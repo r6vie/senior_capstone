@@ -381,9 +381,9 @@ the other page ("Sign in" / "Create an account"), display caps 700 15px, `letter
 text; `aria-pressed`), "At least 12 characters.", then "Create account".
 
 **Your name on the cover.** The book's author line (display 700, 4.6% of the book's width, caps, `.16em`) shows
-"Your name" in `--ink-2` until a name field has text, then fills letter by letter from the two fields as they are
-typed: the full name, nothing else. (The board draws the placeholder in `--ink-3`; use `--ink-2`, since `--ink-3`
-is never text.) The cover stays white: no title, no art.
+"Your name" until a name field has text (since the cover paints itself, in the name's own colour rather than
+`--ink-2`, which is too faint over the paint), then fills letter by letter from the two fields as they are
+typed: the full name, nothing else. No title on the cover; its art is the painting loop (Motion, below).
 
 **From an invite link.** Who invited you shows as a library card tucked behind the book, not a message above the
 form: white, 2px ink line, 250px wide, `padding:16px 18px 18px 52px`, turned 5° about its lower left, its left edge
