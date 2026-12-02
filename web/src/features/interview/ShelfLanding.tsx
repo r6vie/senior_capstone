@@ -218,8 +218,9 @@ export function ShelfLanding({
               setPhase("done");
             }}
           >
-            <source src={art.anim.webm} type="video/webm" />
+            {/* H.264 first: Safari on iPhone picks the WebM if listed first but can't decode its 4:4:4 VP9. */}
             <source src={art.anim.mp4} type="video/mp4" />
+            <source src={art.anim.webm} type="video/webm" />
           </video>,
           cover,
         )

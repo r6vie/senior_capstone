@@ -61,7 +61,7 @@ describe("ShelfLanding", () => {
     expect(video.hasAttribute("playsinline")).toBe(true);
     expect(video.hasAttribute("controls")).toBe(false);
     const sources = [...video.querySelectorAll("source")].map((source) => source.getAttribute("src"));
-    expect(sources).toEqual([artFor(book.id).anim?.webm, artFor(book.id).anim?.mp4]);
+    expect(sources).toEqual([artFor(book.id).anim?.mp4, artFor(book.id).anim?.webm]);
 
     await act(async () => {
       fireEvent.canPlay(video);
