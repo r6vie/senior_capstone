@@ -73,12 +73,13 @@ export function AuthPage({ mode }: { mode: "sign-in" | "sign-up" }) {
     <AuthLayout
       caption={signingUp ? "Join" : "Sign in"}
       title={signingUp ? "Join Trove." : "Welcome back."}
+      // Signing in has no line over the book (Josef, 2026-12-02), unless there's news: the session ended.
       voice={
         signingUp
           ? "You are the author of the book you haven’t written yet."
           : arrival?.sessionEnded
             ? "Your session ended. Sign in to pick up where you left off."
-            : "Your book is where you left it."
+            : undefined
       }
       across={
         signingUp ? { to: "/sign-in", label: "Sign in" } : { to: "/sign-up", label: "Create an account" }

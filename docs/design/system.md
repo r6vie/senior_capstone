@@ -365,8 +365,11 @@ the other page ("Sign in" / "Create an account"), display caps 700 15px, `letter
   `--paper`) with a 3px ink rule on its right. At the top, 56px in, the Librarian's line in a caption box (white,
   3px ink line, `padding:18px 24px 20px`, at most 520px, a hard offset shadow `8px 8px 0 -1px var(--paper), 8px
   8px 0 1px var(--ink)`), in Newsreader italic 500 32px/1.2: "You are the author of the book you haven't written
-  yet." (join and confirm) or "Your book is where you left it." (sign in). At the foot, the white book standing on
-  a shelf, centred: the book 270px wide at 236:344, white, 3px ink line, radius 3px 6px 6px 3px, the hinge a 3px
+  yet." (join and confirm). Sign in and the reset have no caption box (Josef, 2026-12-02), except sign in's "Your
+  session ended" line when that happened. At the foot, the book standing on a shelf, centred: 351px wide at
+  236:344 (30% over the board's 270, Josef 2026-12-02), or less where the half's free height asks, so it always
+  stands on the shelf with 32px or more above it (at 1280x720 join's is about 268px, sign in's 325px); on a short
+  window the 56px over the caption, the 72px under the shelf and the form's 64px top give way first. White, 3px ink line, radius 3px 6px 6px 3px, the hinge a 3px
   line 6.5% in, a 4px dot shadow 7px down-right, three blank title lines (`--paper-sunk` with a 2px `--rule`
   under, 84%, 100% and 62% wide). The shelf is a 14px ink bar with a 14px diagonal hatch under it
   (`repeating-linear-gradient(135deg, var(--ink) 0 2px, transparent 2px 7px)`), full width, 72px above the foot.
@@ -381,9 +384,9 @@ the other page ("Sign in" / "Create an account"), display caps 700 15px, `letter
 text; `aria-pressed`), "At least 12 characters.", then "Create account".
 
 **Your name on the cover.** The book's author line (display 700, 4.6% of the book's width, caps, `.16em`) shows
-"Your name" in `--ink-2` until a name field has text, then fills letter by letter from the two fields as they are
-typed: the full name, nothing else. (The board draws the placeholder in `--ink-3`; use `--ink-2`, since `--ink-3`
-is never text.) The cover stays white: no title, no art.
+"Your name" until a name field has text (since the cover paints itself, in the name's own colour rather than
+`--ink-2`, which is too faint over the paint), then fills letter by letter from the two fields as they are
+typed: the full name, nothing else. No title on the cover; its art is the painting loop (Motion, below).
 
 **From an invite link.** Who invited you shows as a library card tucked behind the book, not a message above the
 form: white, 2px ink line, 250px wide, `padding:16px 18px 18px 52px`, turned 5° about its lower left, its left edge
@@ -399,7 +402,7 @@ invite keeps today's message.
 the next box, Backspace goes back, a pasted code fills all six. Then "Confirm" (red) and "Send me a new code"
 (quiet), and at the foot "Wrong address? Start over" (Plex 14px `--ink-2`, the link in ink).
 
-**Sign in.** The same halves, the book closed and blank (no name). Email, Password with Show, then "Sign in" and
+**Sign in.** The same halves, the book with its title and no name. Email, Password with Show, then "Sign in" and
 the quiet "Forgot your password?" beside it.
 
 **Resetting a password** (approved by Josef 2026-11-24; `ResetPasswordPage.tsx`, at `/reset-password`, which the
@@ -409,6 +412,16 @@ for 15 minutes." (the same whether or not it has one; from the email's link, "En
 <email>."), the six code boxes, "New password" with Show and "At least 12 characters.", "Reset password" (red) and
 "Send me a new code" (quiet), and "Wrong address? Start over" at the foot. A reset signs every session out, so the
 page signs in with the new password and goes to the shelf (an unconfirmed student goes to confirm their email).
+
+**The title on the cover.** Every book here carries the working title "What Only You Know", lettered as the shelf's
+covers are (Barlow 800 caps at 16.5% of the book's width, line-height .92, balanced), top left, with the name 5% under
+it on join and confirm. Over the dark paint of mesa, city and lighthouse at dusk (in their loops from about 1 s to
+21 s, and on their stills) the title takes the cover's own light ink and the name sits on a white knockout, as on a
+Mosaic cover; everywhere else both are in ink. Measured on every loop's frames, the darkest 5% behind each: 4.9:1 or
+more on the seven other covers all the way through, and on the three dark ones at rest. On those three, for about a
+second and a half as the dark sky lands and as it lifts, the title's ground is half dark and half paper and neither
+colour holds (it dips to about 2:1); the switch falls at the crossover to keep that short. The name, on its knockout,
+holds throughout.
 
 **Motion: the blank book paints itself** (board StartPaint, approved by Josef 2026-11-23; built 2026-12-02,
 `PaintingCover.tsx`). On join, confirm, sign in and the password reset, the white cover plays a watercolour's slow

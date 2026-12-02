@@ -125,24 +125,42 @@
   width: var(--line-heavy);
   background: var(--ink);
 }
+/* The working title every unwritten book carries, lettered as the shelf's covers are (BookObject's proportions). */
+.auth-booktitle {
+  position: relative;
+  z-index: 3;
+  color: var(--ink);
+  font: 800 calc(var(--w) * 0.165) / 0.92 var(--font-display);
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  text-wrap: balance;
+  transition: color 400ms ease;
+}
 .auth-author {
   position: relative;
   z-index: 3;
+  align-self: flex-start;
+  margin: calc(var(--w) * 0.05) 0 0 -0.3em;
+  padding: 0 0.3em 0.05em;
+  background-color: transparent;
   overflow-wrap: anywhere;
   font: 700 calc(var(--w) * 0.046) / 1.2 var(--font-display);
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  transition: color 400ms ease;
+  transition: background-color 400ms ease;
+}
+/* Over a cover's dark paint the name sits on white, as on a Mosaic cover. */
+.auth-author[data-knockout] {
+  background-color: var(--white);
 }
 @media (prefers-reduced-motion: reduce) {
+  .auth-booktitle,
   .auth-author {
     transition: none;
   }
 }
-/* Where the name will go, until a name field has text. */
-.auth-author[data-ghost] {
-  color: var(--ink-2);
-}
+/* "Your name", where the name will go until a name field has text, takes the typed name's colour: over the painting
+   cover, grey would be too faint (2.3:1 over winter), while ink, or the cover's light ink over dark paint, holds 4.5:1. */
 /* The invite: a library card tucked behind the book, tilted out from under it. */
 .auth-card {
   position: absolute;
@@ -381,7 +399,7 @@
     align-content: stretch;
   }
   .auth-l {
-    padding-top: 56px;
+    padding-top: clamp(var(--s-6), calc(100dvh - 830px + var(--s-6)), 56px);
     border-bottom: 0;
     border-right: var(--line-heavy) solid var(--ink);
   }
@@ -392,11 +410,14 @@
   .auth-cap p {
     font-size: 32px;
   }
+  /* The book is 351px wide (30% over the board's 270, Josef 2026-12-02), or as wide as the half's free height allows
+     with room above it, so a short window never runs it into the caption or the top bar. */
   .auth-stage {
     padding: 0 56px;
+    container-type: size;
   }
   .auth-book {
-    --w: 270px;
+    --w: min(351px, calc((100cqh - var(--s-6)) * 236 / 344));
   }
   .auth-card {
     left: calc(50% + 96px);
@@ -410,11 +431,13 @@
   .auth-card-r {
     margin-top: 10px;
   }
+  /* The board's 72px under the shelf and 56px over the caption, giving way on a short window so the book keeps its
+     size (each shrinks with the height under about 830px). */
   .auth-shelf {
-    margin-bottom: 72px;
+    margin-bottom: clamp(28px, calc(100dvh - 830px + 28px), 72px);
   }
   .auth-r {
-    padding: var(--s-8) 72px var(--s-6);
+    padding: clamp(var(--s-6), calc(100dvh - 830px + var(--s-6)), var(--s-8)) 72px var(--s-6);
   }
   .auth-title {
     font-size: 52px;

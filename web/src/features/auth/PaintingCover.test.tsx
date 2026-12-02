@@ -1,7 +1,7 @@
 import { fireEvent, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { BOOK_ARTS } from "../../ui/art/bookArt";
-import { PaintingCover } from "./PaintingCover";
+import { type CoverInks, PaintingCover } from "./PaintingCover";
 
 const watercolours = BOOK_ARTS.filter((art) => art.category === "watercolor");
 
@@ -55,34 +55,35 @@ describe("PaintingCover", () => {
     expect(watercolours.map((art) => art.cover)).toContain(still);
   });
 
-  it("gives the name the cover's light ink over dark paint, and ink again once it washes off", () => {
-    const inks: (string | null)[] = [];
-    render(<PaintingCover onInk={(ink) => inks.push(ink)} />);
+  it("over a dark cover's paint, sets the title in its own light ink and the name on a knockout", () => {
+    const inks: CoverInks[] = [];
+    render(<PaintingCover onInk={(next) => inks.push(next)} />);
     const dark = ["watercolor/mesa", "watercolor/city", "watercolor/lighthouse-dusk"];
     for (let index = 0; index < 10; index++) {
       const id = playing();
       const art = watercolours.find((candidate) => candidate.id === id);
       const video = document.querySelector("video.auth-paint") as HTMLVideoElement;
-      for (const [time, inked] of [
+      for (const [time, painted] of [
         [0.5, false],
         [10, true],
         [22, false],
       ] as const) {
         Object.defineProperty(video, "currentTime", { value: time, configurable: true });
         fireEvent.timeUpdate(video);
-        expect(inks.at(-1)).toBe(inked && dark.includes(id) ? art?.ink : null);
+        const on = painted && dark.includes(id);
+        expect(inks.at(-1)).toEqual({ title: on ? art?.ink : null, knockout: on });
       }
       finish();
     }
   });
 
-  it("with reduced motion, the still cover's name takes its light ink if it has one", () => {
+  it("with reduced motion, sets the still cover as the loop at rest", () => {
     vi.stubGlobal("matchMedia", (query: string) => ({ matches: query.includes("reduce"), media: query }));
-    const inks: (string | null)[] = [];
-    render(<PaintingCover onInk={(ink) => inks.push(ink)} />);
+    const inks: CoverInks[] = [];
+    render(<PaintingCover onInk={(next) => inks.push(next)} />);
     const still = document.querySelector("img.auth-paint")?.getAttribute("src");
     const art = watercolours.find((candidate) => candidate.cover === still);
-    const light = ["mesa", "city", "lighthouse-dusk"].includes(art?.key ?? "");
-    expect(inks.at(-1)).toBe(light ? art?.ink : null);
+    const dark = ["mesa", "city", "lighthouse-dusk"].includes(art?.key ?? "");
+    expect(inks.at(-1)).toEqual({ title: dark ? art?.ink : null, knockout: dark });
   });
 });
