@@ -132,6 +132,12 @@
   font: 700 calc(var(--w) * 0.046) / 1.2 var(--font-display);
   letter-spacing: 0.16em;
   text-transform: uppercase;
+  transition: color 400ms ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .auth-author {
+    transition: none;
+  }
 }
 /* Where the name will go, until a name field has text. */
 .auth-author[data-ghost] {

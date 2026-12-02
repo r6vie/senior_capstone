@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useId, useRef, useState } from "react";
+import { type CSSProperties, type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import "./Auth.css";
 import { PaintingCover } from "./PaintingCover";
@@ -30,6 +30,8 @@ export function AuthLayout({
   invitedBy?: string | null;
   children: ReactNode;
 }) {
+  // The name's colour over the painting cover: the cover's own light ink while dark paint is behind it.
+  const [nameInk, setNameInk] = useState<string | null>(null);
   return (
     <div className="auth">
       <header className="auth-top">
@@ -57,9 +59,13 @@ export function AuthLayout({
             <span className="auth-book" aria-hidden="true">
               {/* The blank book paints itself in watercolour, one cover after another (board StartPaint). */}
               <span className="auth-cover">
-                <PaintingCover />
+                <PaintingCover onInk={setNameInk} />
                 {author !== undefined && (
-                  <span className="auth-author" data-ghost={author ? undefined : true}>
+                  <span
+                    className="auth-author"
+                    data-ghost={author ? undefined : true}
+                    style={nameInk ? ({ color: nameInk } as CSSProperties) : undefined}
+                  >
                     {author || "Your name"}
                   </span>
                 )}

@@ -54,4 +54,35 @@ describe("PaintingCover", () => {
     const still = document.querySelector("img.auth-paint")?.getAttribute("src");
     expect(watercolours.map((art) => art.cover)).toContain(still);
   });
+
+  it("gives the name the cover's light ink over dark paint, and ink again once it washes off", () => {
+    const inks: (string | null)[] = [];
+    render(<PaintingCover onInk={(ink) => inks.push(ink)} />);
+    const dark = ["watercolor/mesa", "watercolor/city", "watercolor/lighthouse-dusk"];
+    for (let index = 0; index < 10; index++) {
+      const id = playing();
+      const art = watercolours.find((candidate) => candidate.id === id);
+      const video = document.querySelector("video.auth-paint") as HTMLVideoElement;
+      for (const [time, inked] of [
+        [0.5, false],
+        [10, true],
+        [22, false],
+      ] as const) {
+        Object.defineProperty(video, "currentTime", { value: time, configurable: true });
+        fireEvent.timeUpdate(video);
+        expect(inks.at(-1)).toBe(inked && dark.includes(id) ? art?.ink : null);
+      }
+      finish();
+    }
+  });
+
+  it("with reduced motion, the still cover's name takes its light ink if it has one", () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({ matches: query.includes("reduce"), media: query }));
+    const inks: (string | null)[] = [];
+    render(<PaintingCover onInk={(ink) => inks.push(ink)} />);
+    const still = document.querySelector("img.auth-paint")?.getAttribute("src");
+    const art = watercolours.find((candidate) => candidate.cover === still);
+    const light = ["mesa", "city", "lighthouse-dusk"].includes(art?.key ?? "");
+    expect(inks.at(-1)).toBe(light ? art?.ink : null);
+  });
 });
