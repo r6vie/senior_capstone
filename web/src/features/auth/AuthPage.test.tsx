@@ -64,6 +64,13 @@ describe("AuthPage", () => {
     expect(document.querySelector(".auth-author")?.textContent).toBe("Ingrid Solberg");
   });
 
+  it("letters the book's working title on the cover, with no line over the book when signing in", () => {
+    renderPage("sign-in");
+    expect(document.querySelector(".auth-booktitle")?.textContent).toBe("What Only You Know");
+    expect(document.querySelector(".auth-cap")).toBeNull();
+    expect(screen.queryByText("Your book is where you left it.")).toBeNull();
+  });
+
   it("shows the password on request", () => {
     renderPage("sign-in");
     const field = screen.getByLabelText(/^Password/) as HTMLInputElement;

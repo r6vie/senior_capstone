@@ -1,7 +1,7 @@
 import { type CSSProperties, type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import "./Auth.css";
-import { PaintingCover } from "./PaintingCover";
+import { type CoverInks, PaintingCover } from "./PaintingCover";
 
 // The signed-out pages (StartJoin, approved by Josef 2026-11-23): your unwritten book on one side and the form on the
 // other. The left half is the dot ground with the Librarian's line in a caption box and a white book standing on a
@@ -21,7 +21,7 @@ export function AuthLayout({
   caption: string;
   title: string;
   /** The Librarian's line, in the caption box over the book. */
-  voice: string;
+  voice?: string;
   /** The one link to the other signed-out page, top right. */
   across: { to: string; label: string };
   /** The name on the white cover. Empty shows where it will go; leave it out for a book with no name yet. */
@@ -30,8 +30,8 @@ export function AuthLayout({
   invitedBy?: string | null;
   children: ReactNode;
 }) {
-  // The name's colour over the painting cover: the cover's own light ink while dark paint is behind it.
-  const [nameInk, setNameInk] = useState<string | null>(null);
+  // How the title and the name are set over the painting cover: the cover's own ink, or a knockout, over dark paint.
+  const [inks, setInks] = useState<CoverInks>({ title: null, knockout: false });
   return (
     <div className="auth">
       <header className="auth-top">
@@ -44,9 +44,11 @@ export function AuthLayout({
       </header>
       <div className="auth-split">
         <section className="auth-l">
-          <div className="auth-cap">
-            <p>{voice}</p>
-          </div>
+          {voice && (
+            <div className="auth-cap">
+              <p>{voice}</p>
+            </div>
+          )}
           <div className="auth-stage">
             {invitedBy && (
               <p className="auth-card">
@@ -59,12 +61,25 @@ export function AuthLayout({
             <span className="auth-book" aria-hidden="true">
               {/* The blank book paints itself in watercolour, one cover after another (board StartPaint). */}
               <span className="auth-cover">
-                <PaintingCover onInk={setNameInk} />
+                <PaintingCover
+                  onInk={(next) =>
+                    setInks((now) =>
+                      now.title === next.title && now.knockout === next.knockout ? now : next,
+                    )
+                  }
+                />
+                {/* Every member's book has the same working title until the Librarian finds theirs. */}
+                <span
+                  className="auth-booktitle"
+                  style={inks.title ? ({ color: inks.title } as CSSProperties) : undefined}
+                >
+                  What Only You Know
+                </span>
                 {author !== undefined && (
                   <span
                     className="auth-author"
                     data-ghost={author ? undefined : true}
-                    style={nameInk ? ({ color: nameInk } as CSSProperties) : undefined}
+                    data-knockout={inks.knockout || undefined}
                   >
                     {author || "Your name"}
                   </span>
