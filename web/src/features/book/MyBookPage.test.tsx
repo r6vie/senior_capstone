@@ -168,6 +168,8 @@ describe("on the shelf", () => {
     const down = vi.fn(() => new Promise<MyBook>((resolve) => (finish = resolve)));
     show(client("shelf", { takeOffShelf: down }));
     const toggle = await screen.findByRole("switch", { name: "On the shelf" });
+    // Arriving puts the keyboard on the heading first; the switch takes it after that.
+    await waitFor(() => expect(document.activeElement?.tagName).toBe("H1"));
     toggle.focus();
     fireEvent.click(toggle);
     expect(toggle.getAttribute("aria-checked")).toBe("false");

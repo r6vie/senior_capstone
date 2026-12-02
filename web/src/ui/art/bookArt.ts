@@ -33,6 +33,14 @@ const clips = import.meta.glob<string>(
   { eager: true, query: "?url", import: "default" },
 );
 
+// The slow loop of each watercolour (25 s, seamless: it paints in, rests, washes back to paper), for the blank book
+// on the signed-out pages only (Josef, 2026-11-23). URLs only, like the quick clips.
+const loops = import.meta.glob<string>(["./watercolor/anim/*-loop.webm", "./watercolor/anim/*-loop.mp4"], {
+  eager: true,
+  query: "?url",
+  import: "default",
+});
+
 export type ArtCategory = "strata" | "watercolor";
 
 export type BookArt = {
@@ -51,11 +59,19 @@ export type BookArt = {
   page: string;
   /** The cover painting itself in, as WebM and MP4 (the browser picks one). Null if this art has no clip. */
   anim: { webm: string; mp4: string } | null;
+  /** The slow sign-in loop, watercolour only. Null for the others. */
+  loop: { webm: string; mp4: string } | null;
 };
 
 function clipOf(category: ArtCategory, key: string): BookArt["anim"] {
   const webm = clips[`./${category}/anim/${key}-quick.webm`];
   const mp4 = clips[`./${category}/anim/${key}-quick.mp4`];
+  return webm && mp4 ? { webm, mp4 } : null;
+}
+
+function loopOf(category: ArtCategory, key: string): BookArt["loop"] {
+  const webm = loops[`./${category}/anim/${key}-loop.webm`];
+  const mp4 = loops[`./${category}/anim/${key}-loop.mp4`];
   return webm && mp4 ? { webm, mp4 } : null;
 }
 
@@ -79,6 +95,7 @@ function arts<T extends Entry>(
       cover: covers[`./${category}/${art.cover}`] ?? "",
       page: pages[`./${category}/${art.page}`] ?? "",
       anim: clipOf(category, art.key),
+      loop: loopOf(category, art.key),
     };
   });
 }
