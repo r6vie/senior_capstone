@@ -1,4 +1,4 @@
-import { fireEvent, render } from "@testing-library/react";
+import { act, fireEvent, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { BOOK_ARTS } from "../../ui/art/bookArt";
 import { type CoverInks, PaintingCover } from "./PaintingCover";
@@ -7,7 +7,7 @@ const watercolours = BOOK_ARTS.filter((art) => art.category === "watercolor");
 
 function playing(): string {
   const source = document.querySelector("video.auth-paint source")?.getAttribute("src") ?? "";
-  const art = watercolours.find((candidate) => candidate.loop?.webm === source);
+  const art = watercolours.find((candidate) => candidate.loop?.mp4 === source);
   if (!art) throw new Error(`No watercolour loop plays: ${source}`);
   return art.id;
 }
@@ -45,6 +45,16 @@ describe("PaintingCover", () => {
     expect(video.muted).toBe(true);
     expect(video.hasAttribute("playsinline")).toBe(true);
     expect(video.hasAttribute("controls")).toBe(false);
+  });
+
+  it("shows the finished cover if the browser refuses to autoplay, instead of blank paper", async () => {
+    vi.spyOn(HTMLMediaElement.prototype, "play").mockRejectedValue(new DOMException("blocked", "NotAllowedError"));
+    render(<PaintingCover />);
+    await act(async () => {});
+    expect(document.querySelector("video.auth-paint")).toBeNull();
+    const still = document.querySelector("img.auth-paint")?.getAttribute("src");
+    expect(watercolours.map((art) => art.cover)).toContain(still);
+    vi.restoreAllMocks();
   });
 
   it("with reduced motion, shows one finished cover and plays nothing", () => {

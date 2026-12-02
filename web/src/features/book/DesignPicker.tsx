@@ -124,8 +124,9 @@ export function DesignPicker({
                 onEnded={() => setPhase("still")}
                 onError={() => setPhase("still")}
               >
-                <source src={shown.anim.webm} type="video/webm" />
+                {/* H.264 first: Safari on iPhone picks the WebM if listed first but can't decode its 4:4:4 VP9. */}
                 <source src={shown.anim.mp4} type="video/mp4" />
+                <source src={shown.anim.webm} type="video/webm" />
               </video>
             )}
             <span className="book-title">{title}</span>

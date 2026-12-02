@@ -51,8 +51,9 @@ function Sources({ art }: { art: BookArt }) {
   if (!art.loop) return null;
   return (
     <>
-      <source src={art.loop.webm} type="video/webm" />
+      {/* H.264 first: Safari on iPhone picks the WebM if listed first but can't decode its 4:4:4 VP9. */}
       <source src={art.loop.mp4} type="video/mp4" />
+      <source src={art.loop.webm} type="video/webm" />
     </>
   );
 }
@@ -60,6 +61,8 @@ function Sources({ art }: { art: BookArt }) {
 /** `onInk`: how the title and the name should be set over the paint now. */
 export function PaintingCover({ onInk }: { onInk?: (inks: CoverInks) => void }) {
   const [still] = useState(reducedMotion);
+  // The browser refused to play (some phones block autoplay): show the finished cover instead of blank paper.
+  const [refused, setRefused] = useState(false);
   // This round, and the one after it, already shuffled so its first clip can be fetched ahead too.
   const [rounds, setRounds] = useState(() => {
     const first = shuffled(WATERCOLOURS);
@@ -75,8 +78,8 @@ export function PaintingCover({ onInk }: { onInk?: (inks: CoverInks) => void }) 
   // A still cover keeps the ink of its finished paint; a playing one changes it as the paint arrives and washes off.
   // biome-ignore lint/correctness/useExhaustiveDependencies: for each cover
   useEffect(() => {
-    onInk?.(still && current ? inksAt(current, AT_REST_S) : { title: null, knockout: false });
-  }, [current, still]);
+    onInk?.((still || refused) && current ? inksAt(current, AT_REST_S) : { title: null, knockout: false });
+  }, [current, still, refused]);
   const timed = (time: number) => {
     if (!current) return;
     onInk?.(inksAt(current, time));
@@ -85,15 +88,23 @@ export function PaintingCover({ onInk }: { onInk?: (inks: CoverInks) => void }) 
   // Muted video may autoplay; if the browser refuses anyway, the paper stays blank rather than showing controls.
   // biome-ignore lint/correctness/useExhaustiveDependencies: restarts for each cover
   useEffect(() => {
-    if (still) return;
+    if (still || refused) return;
     setPreload(false);
-    video.current?.play?.()?.catch(() => undefined);
+    const element = video.current;
+    // iOS allows autoplay only for muted video, and checks the element itself, so set it before playing.
+    if (element) {
+      element.muted = true;
+      element.defaultMuted = true;
+    }
+    element?.play?.()?.catch((error: unknown) => {
+      if (error instanceof DOMException && error.name === "NotAllowedError") setRefused(true);
+    });
     const timer = setTimeout(() => setPreload(true), PRELOAD_AFTER_MS);
     return () => clearTimeout(timer);
-  }, [at, order, still]);
+  }, [at, order, still, refused]);
 
   if (!current) return null;
-  if (still) return <img className="auth-paint" src={current.cover} alt="" />;
+  if (still || refused) return <img className="auth-paint" src={current.cover} alt="" />;
 
   return (
     <>
