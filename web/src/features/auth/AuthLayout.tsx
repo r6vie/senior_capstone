@@ -1,6 +1,7 @@
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import "./Auth.css";
+import { PaintingCover } from "./PaintingCover";
 
 // The signed-out pages (StartJoin, approved by Josef 2026-11-23): your unwritten book on one side and the form on the
 // other. The left half is the dot ground with the Librarian's line in a caption box and a white book standing on a
@@ -54,10 +55,9 @@ export function AuthLayout({
               </p>
             )}
             <span className="auth-book" aria-hidden="true">
+              {/* The blank book paints itself in watercolour, one cover after another (board StartPaint). */}
               <span className="auth-cover">
-                <span className="auth-bar auth-bar-m" />
-                <span className="auth-bar" />
-                <span className="auth-bar auth-bar-s" />
+                <PaintingCover />
                 {author !== undefined && (
                   <span className="auth-author" data-ghost={author ? undefined : true}>
                     {author || "Your name"}

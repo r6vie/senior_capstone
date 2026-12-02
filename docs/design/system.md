@@ -410,11 +410,13 @@ for 15 minutes." (the same whether or not it has one; from the email's link, "En
 "Send me a new code" (quiet), and "Wrong address? Start over" at the foot. A reset signs every session out, so the
 page signs in with the new password and goes to the shelf (an unconfirmed student goes to confirm their email).
 
-**Motion.** The intro's slow watercolour loop (`docs/design/art/watercolor/set-1/anim/<key>-loop.{webm,mp4}`, 25s, seamless, not in `web/` yet; decision
-2026-11-23 "watercolor animations for all ten, and where they play") is approved for the sign-in pages' book; the
-StartJoin board draws the book still and white, so where the loop sits on it (the white cover, or a cover beside
-it) is not drawn yet: build the still book first. Typing the name has no animation beyond the letters appearing.
-Reduced motion: no loop, the poster.
+**Motion: the blank book paints itself** (board StartPaint, approved by Josef 2026-11-23; built 2026-12-02,
+`PaintingCover.tsx`). On join, confirm, sign in and the password reset, the white cover plays a watercolour's slow
+`loop` clip (25 s: it paints in, rests, washes back to paper) full-bleed under the hinge line and the name, which stays
+in ink at the top left. When one ends the next begins: all ten watercolours in a shuffled order with no repeats, and
+a new round never opens on the cover that just played. The blank title lines go. Only watercolour plays here. One
+clip loads at a time; the next is fetched 4 s into the current one. Reduced motion: no video, one finished cover. The
+phone book is 150px wide, as on the board's phone frame.
 
 **Phone.** The book on a short dot band at the top (the caption box 16px in, 12px 16px 14px padding, 21px type;
 the book smaller, on the shelf bar 28px above the band's foot, the band's foot a 3px ink rule), then the form full
