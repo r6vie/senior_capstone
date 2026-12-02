@@ -48,7 +48,9 @@ describe("PaintingCover", () => {
   });
 
   it("shows the finished cover if the browser refuses to autoplay, instead of blank paper", async () => {
-    vi.spyOn(HTMLMediaElement.prototype, "play").mockRejectedValue(new DOMException("blocked", "NotAllowedError"));
+    vi.spyOn(HTMLMediaElement.prototype, "play").mockRejectedValue(
+      new DOMException("blocked", "NotAllowedError"),
+    );
     render(<PaintingCover />);
     await act(async () => {});
     expect(document.querySelector("video.auth-paint")).toBeNull();
