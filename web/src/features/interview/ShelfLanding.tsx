@@ -237,7 +237,7 @@ export function ShelfLanding({
         <div ref={left} className="sl-group sl-left">
           {leftBooks.map((neighbour) => (
             <div key={neighbour.id} className="sl-neighbour">
-              <BookObject id={neighbour.id} book={neighbour} />
+              <BookObject id={neighbour.id} book={neighbour} design={neighbour.design} />
             </div>
           ))}
         </div>
@@ -247,12 +247,12 @@ export function ShelfLanding({
           role="img"
           aria-label={`${book.title}, by ${book.authorName}, on the shelf`}
         >
-          <BookObject id={book.id} book={book} size="lg" />
+          <BookObject id={book.id} book={book} design={book.design} size="lg" />
         </div>
         <div ref={right} className="sl-group sl-right">
           {rightBooks.map((neighbour) => (
             <div key={neighbour.id} className="sl-neighbour">
-              <BookObject id={neighbour.id} book={neighbour} />
+              <BookObject id={neighbour.id} book={neighbour} design={neighbour.design} />
             </div>
           ))}
         </div>
