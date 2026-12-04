@@ -3,6 +3,8 @@
 
     python3 scripts/seed.py           # add or refresh the samples (safe to run again)
     python3 scripts/seed.py --remove  # remove the samples, and nothing else
+
+For a demo on the live site, add --live with MONGODB_DATABASE=trove_prod (and --remove --live to take them off).
 """
 
 import subprocess
