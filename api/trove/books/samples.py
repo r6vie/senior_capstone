@@ -119,6 +119,23 @@ SAMPLES = [
 # fmt: on
 
 
+# Each sample gets its own cover: the watercolours on the ten newest, so they fill the top shelves, then the strata.
+WATERCOLOR = [
+    "mesa",
+    "hills",
+    "lake",
+    "winter",
+    "city",
+    "blossom",
+    "autumn",
+    "beach",
+    "lighthouse-day",
+    "lighthouse-dusk",
+]
+STRATA = ["lake", "desert", "coast", "valley", "karst", "winter", "fields", "lagoon", "city", "forest"]
+DESIGNS = [f"watercolor/{key}" for key in WATERCOLOR] + [f"strata/{key}" for key in STRATA]
+
+
 def sample_id(index: int) -> str:
     return str(uuid5(NAMESPACE_URL, f"trove-sample-book-{index}"))
 
@@ -135,6 +152,7 @@ def sample_documents(now: datetime) -> list[dict]:
                 "author_name": author_name,
                 "title": title,
                 "cover_style": cover_style,
+                "design": DESIGNS[index % len(DESIGNS)],
                 "blurb": blurb,
                 "chapters": [
                     {

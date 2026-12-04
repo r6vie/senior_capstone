@@ -1,4 +1,4 @@
-"""Add the sample books to your own dev database. Run it with `python3 scripts/seed.py [--remove]`."""
+"""Add the sample books to your own dev database. Run it with `python3 scripts/seed.py [--remove] [--live]`."""
 
 import asyncio
 import sys
@@ -9,14 +9,20 @@ from trove.core.config import get_settings
 from trove.core.database import connect
 
 
-async def main(remove: bool) -> int:
+async def main(remove: bool, live: bool) -> int:
     settings = get_settings()
     if not settings.mongodb_uri:
         print("Set MONGODB_URI in .env first.", file=sys.stderr)
         return 1
-    # Samples belong only in a developer's own database, never a shared or production one.
-    if not settings.mongodb_database.startswith("trove_dev"):
-        print("Refusing to seed: MONGODB_DATABASE must start with trove_dev.", file=sys.stderr)
+    # Samples belong in a developer's own database. The live one takes them only when asked by name, for a demo.
+    if live:
+        if settings.mongodb_database != "trove_prod":
+            print("--live seeds only trove_prod: set MONGODB_DATABASE=trove_prod.", file=sys.stderr)
+            return 1
+    elif not settings.mongodb_database.startswith("trove_dev"):
+        print(
+            "Refusing to seed: MONGODB_DATABASE must start with trove_dev (or pass --live).", file=sys.stderr
+        )
         return 1
     client = connect(settings.mongodb_uri)
     try:
@@ -32,4 +38,4 @@ async def main(remove: bool) -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(asyncio.run(main(remove="--remove" in sys.argv)))
+    sys.exit(asyncio.run(main(remove="--remove" in sys.argv, live="--live" in sys.argv)))
