@@ -146,9 +146,11 @@
   inset: 0;
   background: linear-gradient(-45deg, transparent 48.5%, var(--ink) 49%, var(--ink) 51%, transparent 51.5%);
 }
-.mb-curl:hover {
-  width: 52px;
-  height: 52px;
+@media (hover: hover) {
+  .mb-curl:hover {
+    width: 52px;
+    height: 52px;
+  }
 }
 .mb-curl:focus-visible {
   outline: var(--line-heavy) solid var(--ink);
@@ -188,9 +190,11 @@
   color: var(--ink);
   cursor: pointer;
 }
-.mb-pen:hover {
-  background: var(--ink);
-  color: var(--white);
+@media (hover: hover) {
+  .mb-pen:hover {
+    background: var(--ink);
+    color: var(--white);
+  }
 }
 .mb-pen:focus-visible {
   outline: var(--line-heavy) solid var(--ink);
@@ -379,8 +383,10 @@
     filter 200ms ease,
     transform 200ms ease;
 }
-.mb-design-opt:hover {
-  opacity: 0.8;
+@media (hover: hover) {
+  .mb-design-opt:hover {
+    opacity: 0.8;
+  }
 }
 .mb-design-opt[aria-pressed="true"] {
   opacity: 1;
@@ -394,8 +400,10 @@
 .mb-design-opt .book {
   zoom: 0.56;
 }
-.mb-design-opt .book:hover {
-  transform: none;
+@media (hover: hover) {
+  .mb-design-opt .book:hover {
+    transform: none;
+  }
 }
 .mb-pick .message {
   margin-top: var(--s-4);

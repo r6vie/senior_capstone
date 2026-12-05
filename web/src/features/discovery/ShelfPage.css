@@ -232,9 +232,11 @@
   stroke: currentColor;
   stroke-width: 2.6;
 }
-.blk-arrow:hover {
-  background: var(--ink);
-  color: var(--white);
+@media (hover: hover) {
+  .blk-arrow:hover {
+    background: var(--ink);
+    color: var(--white);
+  }
 }
 /* Red stays the hero's: the block's button is white, with no dot shadow. */
 .blk .button {
@@ -324,9 +326,11 @@ button.book {
     background var(--ease),
     color var(--ease);
 }
-.shelf-nav button:hover:not(:disabled) {
-  background: var(--ink);
-  color: var(--white);
+@media (hover: hover) {
+  .shelf-nav button:hover:not(:disabled) {
+    background: var(--ink);
+    color: var(--white);
+  }
 }
 .shelf-nav button:disabled {
   border-color: var(--ink-3);

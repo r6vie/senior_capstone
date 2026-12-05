@@ -37,9 +37,15 @@
   font: 300 34px / 1 var(--font-sans);
   cursor: pointer;
 }
-.search-close:is(:hover, :focus-visible) {
+.search-close:focus-visible {
   border-color: var(--ink);
   outline: 0;
+}
+@media (hover: hover) {
+  .search-close:hover {
+    border-color: var(--ink);
+    outline: 0;
+  }
 }
 .search-overlay-form {
   display: grid;

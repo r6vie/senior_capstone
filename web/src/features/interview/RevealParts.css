@@ -284,8 +284,10 @@
   text-align: left;
   cursor: pointer;
 }
-.rv-toc button:hover {
-  background: var(--paper-sunk);
+@media (hover: hover) {
+  .rv-toc button:hover {
+    background: var(--paper-sunk);
+  }
 }
 .rv-toc button:focus-visible {
   outline: var(--line-heavy) solid var(--ink);

@@ -275,8 +275,10 @@
   letter-spacing: inherit;
   text-transform: inherit;
 }
-.br-tabs button:hover {
-  color: var(--ink);
+@media (hover: hover) {
+  .br-tabs button:hover {
+    color: var(--ink);
+  }
 }
 .br-tabs button[aria-current] {
   color: var(--ink);
@@ -355,8 +357,10 @@
   cursor: pointer;
   font: inherit;
 }
-.br-toc button:hover {
-  background: var(--paper-sunk);
+@media (hover: hover) {
+  .br-toc button:hover {
+    background: var(--paper-sunk);
+  }
 }
 .br-toc b {
   font: 700 22px / 1 var(--font-display);
@@ -429,9 +433,11 @@
   inset: 0;
   background: linear-gradient(-45deg, transparent 48.5%, var(--ink) 49%, var(--ink) 51%, transparent 51.5%);
 }
-.br-curl:hover {
-  width: 52px;
-  height: 52px;
+@media (hover: hover) {
+  .br-curl:hover {
+    width: 52px;
+    height: 52px;
+  }
 }
 /* The same corner at the left page's foot, turning back. */
 .br-curl-back {
