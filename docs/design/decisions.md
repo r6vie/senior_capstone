@@ -20,8 +20,16 @@ Decisions Josef has made about Trove's look and feel. Newest first.
     fading screentone ground.
   - Continue the interview: A, Folio's bookmarked line (hatched spine, notched ink bookmark); B, the Librarian's
     next question in her serif voice; C, your chapters as hatched spines on the ledge with a dashed space for the next.
-- Waiting for Josef's pick. Interview C assumes that continuing the interview adds a chapter, which is a product
-  question.
+- Second round, same day:
+  - Your book: Josef picked C, with the spine line taken off its little book. A and B were removed.
+  - He then asked for one more: D, the book's own cover art across the whole block.
+  - Continue the interview: Josef turned down all three. B didn't suit him, C wasted space on the ledge, and A was
+    unbalanced. They were replaced by three new graphics:
+    - D: an unwritten ink page on C's screentone ground.
+    - E: a pen nib over a dotted line.
+    - F: a large screentone quote mark.
+  - The "On one line" pairs section was removed.
+- Waiting for Josef's picks: Your book C or D, interview D, E or F.
 
 ## 2026-12-05: desktop, from the phone redesign (canvas page "Trove on a phone", board DesktopFromPhone; waiting for Josef)
 
