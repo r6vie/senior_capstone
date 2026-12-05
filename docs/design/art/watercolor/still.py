@@ -4,7 +4,7 @@ among, each one painted as a few big wet patches with pooled rims and a simple s
 the top; the title's ink comes from the paint (ink.py). The title area (world x 18-200, y 20-175) stays calm wall;
 left of x ~200 nothing rises above y ~180. Light comes from the left; shadows fall right.
 
-python3 still.py [teapot|books|fruit|cello|cranes ...] -> out/<name>-xl.png and out/<name>-sm.png"""
+python3 still.py [umbrellas|kite|books|cello|cranes ...] -> out/<name>-xl.png and out/<name>-sm.png"""
 import math
 import sys
 import numpy as np
@@ -57,50 +57,95 @@ def lit(p, m, cx, cy, rx, ry, amt=0.45):
     p.lift(m * p.soften(p.ellipse(cx, cy, rx, ry), max(rx, ry) * 0.5), amt)
 
 
-def teapot():
-    """The second cup: a round cobalt teapot and two cream cups on a warm wooden table against a soft rose wall;
-    steam rising from the near cup as lifted paper; the teapot lit on its upper left, its shadow thrown right."""
-    p = Paper(seed=301)
-    wall(p, [ROSE, APRICOT, BLUSH], [(0, 300, 1.0, 0.6, 0.7), (120, 290, 0.0, 1.0, 0.45), (0, 160, 0.6, 0.0, 0.3)])
-    tb = 282
-    tab = table(p, tb, [RAW, SIENNA, APRICOT, RAW], 0.9, UMBER, 0.9)
-    body = p.rough(p.ellipse(150, 262, 46, 36) * (Yw < 293), 1.2, 8, fine=0.5)
-    foot = p.rough(p.ellipse(150, 292, 30, 5), 0.6, 4)
-    lid = p.rough(np.maximum(p.ellipse(150, 229, 26, 8) * (Yw < 231), p.ellipse(150, 218, 6, 5)), 0.6, 4, fine=0.4)
-    spout = p.rough(p.poly([(108, 254), (94, 244), (82, 228), (72, 222), (70, 228), (80, 246), (98, 276),
-                            (110, 280)]), 0.8, 5, fine=0.4)
-    handle = p.rough(np.clip(p.ellipse(196, 258, 20, 23) - p.ellipse(196, 258, 12, 15), 0, 1) * (Xw > 188), 0.6, 4)
-    pot = np.clip(np.maximum.reduce([body, foot, lid, spout, handle]), 0, 1)
-    # its shadow: one flat wet patch on the table, thrown right of the base
-    sh = p.rough(p.ellipse(186, 298, 46, 9), 1.0, 8) * tab
-    p.wash(sh * (1 - pot), VIOLET, 1.1, rim=0.6, flow=0.5)
-    p.lift(pot, 0.9)
-    p.loose(pot, [COBALT, ULTRA, COBALT, CERUL], 1.0, n=6, rough=0.6, patch=0.4, ground=0.85)
-    lit(p, pot, 128, 244, 26, 18, 0.5)
-    p.wash(pot * np.clip(ramp_x(130, 200, 0.0, 1.0) * 0.7 + ramp_y(240, 296, 0.0, 1.0) * 0.5, 0, 1), INDIGO, 0.8,
-           rim=0, flow=0.5)
-    p.wash(p.rough(p.stroke([(108, 236), (150, 232), (192, 236)], 3.0, taper=False), 0.4, 6) * body, CREAMW, 0.5,
-           rim=0.6)                                                          # a pale painted band round the shoulder
-    p.wash(lid * ramp_y(212, 232, 0.0, 1.0), INDIGO, 0.6, rim=0)
-    # two cups on saucers, the near one larger and in front, the far one set back and overlapped
-    for cx, cy, s in [(102, 300, 0.8), (54, 318, 1.2)]:
-        sau = p.rough(p.ellipse(cx, cy + 4 * s, 26 * s, 5 * s), 0.5, 4)
-        cup = p.rough(np.maximum(p.ellipse(cx, cy - 12 * s, 17 * s, 13 * s) * (Yw > cy - 12 * s),
-                                 p.ellipse(cx, cy - 12 * s, 17 * s, 4 * s)), 0.5, 4, fine=0.3)
-        ring = p.rough(np.clip(p.ellipse(cx + 18 * s, cy - 8 * s, 6 * s, 6 * s) - p.ellipse(cx + 18 * s, cy - 8 * s,
-                                                                                     3 * s, 3 * s), 0, 1), 0.3, 2)
-        c = np.clip(np.maximum.reduce([sau, cup, ring]), 0, 1)
-        shadow(p, c, 8, 3, VIOLET, 0.8, 2, tab)
-        p.lift(c, 0.92)
-        p.wash(c, CREAMW, 0.6, rim=1.0, flow=0.4)
-        p.wash(c * ramp_x(cx - 10 * s, cx + 24 * s, 0.0, 1.0), SLATE, 0.45, rim=0, flow=0.4)
-        p.wash(p.rough(p.ellipse(cx, cy - 12 * s, 16 * s, 3.5 * s), 0.3, 3) - p.ellipse(cx, cy - 11.5 * s, 13 * s,
-                                                                                         2.4 * s), COBALT, 1.0,
-               rim=0.8)                                                      # the blue rim
-        p.wash(p.ellipse(cx, cy - 11.5 * s, 13 * s, 2.4 * s), SIENNA, 0.9, rim=0.6)   # the tea
-    for pts, w in [([(52, 296), (46, 276), (58, 256), (50, 234), (58, 212)], 4.5),
-                   ([(62, 298), (66, 280), (58, 264), (66, 246)], 3)]:
-        p.lift(p.soften(p.rough(p.stroke(pts, w), 0.8, 8), 1.6), 0.5)
+def umbrellas():
+    """Under one roof: three open umbrellas seen from straight above on wet slate paving, cropped by the page's
+    right and bottom edges; each a ring of panels, lit on the upper left and shaded lower right, their shadows
+    thrown right; a few rain rings lifted from the puddles in the open paving."""
+    p = Paper(seed=351)
+    wall(p, [SLATE, CERUL, PAYNE], [(0, 344, 0.8, 1.0, 0.7), (0, 344, 1.0, 0.4, 0.35), (150, 344, 0.0, 1.0, 0.45)])
+    ground = np.ones((H, W), np.float32)
+    # the paving, one plane seen from above, darkening wet-in-wet toward the umbrellas with no edge to read as a horizon
+    p.wash(ground, PAYNE, 0.6, rim=0, flow=0.5, blotch=0.3, vary=ramp_y(120, 344, 0.0, 1.0))
+    rng = np.random.default_rng(352)
+    for _ in range(7):                                         # rain rings in the puddles, low and to the left
+        x, y, r = rng.uniform(16, 150), rng.uniform(250, 336), rng.uniform(3, 7)
+        p.lift(p.soften(np.clip(p.ellipse(x, y, r, r * 0.55) - p.ellipse(x, y, r * 0.7, r * 0.38), 0, 1), 0.6), 0.45)
+    lx, ly = -0.7071, -0.7071                                  # toward the light, upper left
+
+    def umbrella(cx, cy, r, col, dark, rot, n=8):
+        tips = [(cx + r * math.cos(rot + k * 2 * math.pi / n), cy + r * math.sin(rot + k * 2 * math.pi / n))
+                for k in range(n)]
+        panels = []
+        for k in range(n):
+            a = rot + (k + 0.5) * 2 * math.pi / n
+            mid = (cx + 0.86 * r * math.cos(a), cy + 0.86 * r * math.sin(a))
+            m = p.rough(p.poly([(cx, cy), tips[k], mid, tips[(k + 1) % n]]), 0.5, 6, fine=0.3)
+            panels.append((m, math.cos(a) * lx + math.sin(a) * ly))
+        um = np.clip(np.maximum.reduce([m for m, _ in panels]), 0, 1)
+        sh = p.soften(slide(um, r * 0.16, r * 0.12), 3) * (1 - um)
+        p.wash(sh, PAYNE, 1.2, rim=0.4, flow=0.5)
+        p.lift(um, 0.92)
+        for i, (m, lit_) in enumerate(panels):
+            p.wash(m, col, 1.0 + 0.1 * (i % 2), rim=0.9, flow=0.6, blotch=0.4)
+            p.wash(m, dark, max(0.0, 0.55 - 0.65 * lit_), rim=0.5, flow=0.5)
+            if lit_ > 0.4:
+                p.lift(m * p.soften(p.ellipse(cx + lx * r * 0.45, cy + ly * r * 0.45, r * 0.35, r * 0.35), r * 0.2),
+                       0.3)
+        p.wash(p.rough(p.ellipse(cx, cy, r * 0.06 + 1.2, r * 0.06 + 1.2), 0.2, 2), UMBER, 1.5, rim=0.4)   # the tip
+        return um
+
+    umbrella(176, 274, 66, MUSTARD, SIENNA, 0.2)
+    umbrella(62, 330, 48, TEAL, CYPRESS, -0.15)
+    umbrella(226, 196, 34, PLUM, INDIGO, 0.35)
+    p.finish()
+    return p
+
+
+def kite():
+    """Let out the line: a diamond kite riding high on the right of a wide pale sky, its string falling in a long
+    slack curve to the bottom left corner and its ribbon tail of small bows swinging down in an S; soft clouds left
+    as paper; nothing else."""
+    p = Paper(seed=361)
+    wall(p, [CERUL, ULTRA, APRICOT, ROSE], [(0, 344, 1.0, 0.3, 0.7), (0, 160, 0.5, 0.0, 0.3), (180, 344, 0.0, 1.0, 0.6),
+                                        (240, 344, 0.0, 1.0, 0.3)])
+    for x, y, rx, ry in [(60, 96, 70, 18), (150, 70, 40, 10), (40, 250, 60, 14), (130, 300, 80, 16), (220, 120, 30, 8)]:
+        p.lift(p.soften(p.rough(p.ellipse(x, y, rx, ry), 4, 14), 5), 0.45)
+    kx, ky, rot = 190, 228, -0.35                            # the kite's centre where the spars cross
+    c, s_ = math.cos(rot), math.sin(rot)
+
+    def K(u, v):
+        return (kx + u * c - v * s_, ky + u * s_ + v * c)
+    top, right, bot, left, mid = K(0, -44), K(26, -8), K(0, 58), K(-26, -8), K(0, -8)
+    quads = [([top, right, mid], MUSTARD, 0.1), ([top, mid, left], RUST, -0.2), ([mid, right, bot], RUST, 0.5),
+             ([left, mid, bot], COBALT, 0.4)]
+    km = np.clip(np.maximum.reduce([p.rough(p.poly(q), 0.4, 5, fine=0.3) for q, _, _ in quads]), 0, 1)
+    # the string: a slack curve from the kite's lower spar to the corner
+    sx, sy = K(0, 14)
+    string = [(sx, sy), (sx - 40, sy + 40), (sx - 100, sy + 74), (sx - 160, sy + 96), (-10, 352)]
+    p.wash(p.rough(p.stroke(string, 1.5, taper=False), 0.1, 2), UMBER, 1.2, rim=0)
+    # the tail: a thin line swinging down in an S, with small bows along it
+    tx, ty = bot
+    tail = [(tx, ty), (tx + 8, ty + 12), (tx - 2, ty + 26), (tx - 16, ty + 36), (tx - 14, ty + 48), (tx - 2, ty + 56)]
+    p.wash(p.rough(p.stroke(tail, 1.3, taper=False), 0.1, 2), UMBER, 1.1, rim=0)
+    p.lift(km, 0.92)
+    for q, col, shade in quads:
+        m = p.rough(p.poly(q), 0.4, 5, fine=0.3)
+        p.wash(m, col, 1.05, rim=1.0, flow=0.6, blotch=0.4)
+        p.wash(m, INDIGO, max(0.0, shade) * 0.5, rim=0.3)
+    for a, b in [(top, bot), (left, right)]:                    # the spars
+        p.wash(p.rough(p.stroke([a, b], 1.0, taper=False), 0.1, 2), UMBER, 1.0, rim=0.3)
+    cols = [COBALT, MUSTARD, RUST, TEAL, MUSTARD]
+    for i, t in enumerate([0.18, 0.36, 0.55, 0.73, 0.9]):
+        j = t * (len(tail) - 1)
+        k = int(j)
+        f = j - k
+        bx = tail[k][0] + (tail[k + 1][0] - tail[k][0]) * f
+        by = tail[k][1] + (tail[k + 1][1] - tail[k][1]) * f
+        w = 9 - i * 0.8
+        bow = p.rough(np.maximum(p.poly([(bx, by), (bx - w, by - w * 0.6), (bx - w, by + w * 0.6)]),
+                                 p.poly([(bx, by), (bx + w, by - w * 0.6), (bx + w, by + w * 0.6)])), 0.3, 3)
+        p.lift(bow, 0.9)
+        p.wash(bow, cols[i], 1.1, rim=0.9, flow=0.5)
     p.finish()
     return p
 
@@ -154,71 +199,6 @@ def books():
         p.lift(m, 0.7)
         p.wash(m, [SAP, CYPRESS, SAGE][i % 3], 1.0, rim=1.0, flow=0.6)
         p.wash(m * ramp_x(lx - rx, lx + rx, 0.0, 1.0), CYPRESS, 0.4, rim=0)
-    p.finish()
-    return p
-
-
-def fruit():
-    """Lemons, mostly: a shallow cobalt bowl heaped with lemons and two pears on a dusty mauve cloth against a soft
-    lilac wall; one lemon fallen on the cloth with a leaf tucked under it; violet shadows thrown right."""
-    p = Paper(seed=321)
-    wall(p, [MAUVE, VIOLET, BLUSH], [(0, 300, 1.0, 0.5, 0.55), (0, 300, 0.4, 1.0, 0.45), (0, 160, 0.7, 0.0, 0.25)])
-    tb = 274
-    tab = table(p, tb, [MAUVE, APRICOT, SIENNA, MAUVE], 0.75, UMBER, 0.8)
-    bx, by = 128, 286
-    bowl = p.rough(np.maximum(p.ellipse(bx, by, 74, 30) * (Yw > by), p.ellipse(bx, by, 74, 9)), 1.0, 8, fine=0.4)
-    foot = p.rough(p.ellipse(bx, by + 30, 32, 5), 0.5, 4)
-    fruit_ = []
-    for kind, cx, cy, rx, ry, rot in [("pear", 128, 252, 0, 0, 0.0), ("pear", 190, 256, 0, 0, 0.4),
-                                      ("lemon", 92, 270, 22, 14, -0.2), ("lemon", 166, 268, 23, 15, 0.25),
-                                      ("lemon", 130, 278, 22, 13, 0.0)]:
-        if kind == "lemon":
-            c, s_ = math.cos(rot), math.sin(rot)
-            pts = [(cx + c * u * rx - s_ * v * ry, cy + s_ * u * rx + c * v * ry)
-                   for u, v in [(-1.18, 0), (-0.8, -0.62), (-0.2, -1), (0.4, -0.95), (0.85, -0.55), (1.18, 0),
-                                (0.85, 0.55), (0.4, 0.95), (-0.2, 1), (-0.8, 0.62)]]
-            fruit_.append(("lemon", cx, cy, rx, ry, p.rough(p.poly(pts), 0.3, 6, fine=0.2)))
-        else:
-            m = np.maximum(p.ellipse(cx, cy + 6, 19, 22), p.ellipse(cx + rot * 6, cy - 16, 11, 13))
-            m = np.maximum(m, p.poly([(cx - 12, cy - 4), (cx + 12, cy - 4), (cx + rot * 6 + 10, cy - 18),
-                                      (cx + rot * 6 - 10, cy - 18)]))
-            fruit_.append(("pear", cx, cy, 19, 22, p.rough(m, 0.6, 5, fine=0.4)))
-    cut = 1 - bowl * (Yw > by + 2)
-    fm = np.clip(np.maximum.reduce([f[-1] for f in fruit_]), 0, 1) * cut
-    all_ = np.clip(np.maximum.reduce([fm, bowl, foot]), 0, 1)
-    shadow(p, all_, 18, 8, VIOLET, 1.0, 3, tab)
-    for kind, cx, cy, rx, ry, m in fruit_:                     # back to front, each lifted so nothing shows through
-        m = m * cut
-        p.lift(m, 0.95)
-        if kind == "lemon":
-            p.wash(m, LEMON, 1.1, rim=0.8, flow=0.5)
-            p.wash(m * p.soften(p.ellipse(cx + rx * 0.5, cy + ry * 0.4, rx * 0.7, ry * 0.7), 4), GOLDEN, 1.0,
-                   rim=0.5)                                    # one ochre shadow patch on the right
-        else:
-            p.loose(m, [SAGE, LEMON, SAP], 1.0, n=3, rough=0.5, patch=0.6, ground=0.85)
-            p.wash(m * p.soften(p.ellipse(cx - 6, cy + 2, 8, 9), 4), APRICOT, 0.6, rim=0)
-            p.wash(m * ramp_x(cx - 4, cx + rx, 0.0, 1.0), OLIVE, 0.5, rim=0)
-            p.wash(p.rough(p.stroke([(cx, cy - 28), (cx + 3, cy - 38)], 2.2, taper=False), 0.2, 2), UMBER, 1.2,
-                   rim=0.4)
-        lit(p, m, cx - rx * 0.4, cy - ry * 0.4, rx * 0.5, ry * 0.5, 0.3)
-    bw = np.clip(np.maximum(bowl, foot), 0, 1)
-    p.lift(bw * (1 - fm), 0.9)
-    p.loose(bw, [COBALT, ULTRA, COBALT], 1.0, n=5, rough=0.5, patch=0.45, ground=0.85)
-    p.wash(bw * ramp_x(bx - 30, bx + 74, 0.0, 1.0), INDIGO, 0.7, rim=0)
-    p.lift(bw * p.soften(p.ellipse(bx - 44, by + 8, 16, 5), 4), 0.35)          # the glaze catching the light
-    # the leaf first, then the fallen lemon lying on it
-    leaf = p.rough(p.poly([(212, 330), (196, 330), (180, 334), (170, 340), (186, 340), (204, 336)]), 0.4, 3)
-    fl_pts = [(214 + u * 18, 318 + v * 12) for u, v in [(-1.18, 0), (-0.8, -0.62), (-0.2, -1), (0.4, -0.95),
-                                                       (0.85, -0.55), (1.18, 0), (0.85, 0.55), (0.4, 0.95),
-                                                       (-0.2, 1), (-0.8, 0.62)]]
-    fl = p.rough(p.poly(fl_pts), 0.3, 6, fine=0.2)
-    shadow(p, np.maximum(fl, leaf), 10, 4, VIOLET, 0.9, 2, tab)
-    p.lift(leaf, 0.9)
-    p.wash(leaf, SAP, 0.9, rim=1.0)
-    p.wash(leaf * ramp_x(170, 212, 1.0, 0.0), CYPRESS, 0.6, rim=0)
-    p.lift(fl, 0.95)
-    p.wash(fl, LEMON, 1.1, rim=0.8, flow=0.5)
-    p.wash(fl * p.soften(p.ellipse(224, 322, 13, 9), 4), GOLDEN, 1.0, rim=0.5)
     p.finish()
     return p
 
@@ -330,7 +310,7 @@ def cranes():
     return p
 
 
-SCENES = {"teapot": teapot, "books": books, "fruit": fruit, "cello": cello, "cranes": cranes}
+SCENES = {"umbrellas": umbrellas, "kite": kite, "books": books, "cello": cello, "cranes": cranes}
 
 if __name__ == "__main__":
     for name in sys.argv[1:] or SCENES:

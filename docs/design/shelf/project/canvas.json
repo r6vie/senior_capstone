@@ -1322,28 +1322,12 @@
    "x": 1520,
    "y": 1220
   },
-  "WCCoverTeapot.dc.html": {
-   "h": 1090,
-   "page": "watercolor",
-   "title": "Cover \u00b7 Blue teapot and cups (still life)",
-   "w": 600,
-   "x": 0,
-   "y": 14400
-  },
   "WCCoverBooks.dc.html": {
    "h": 1090,
    "page": "watercolor",
    "title": "Cover \u00b7 Stack of books with a trailing plant (still life)",
    "w": 600,
    "x": 680,
-   "y": 14400
-  },
-  "WCCoverFruit.dc.html": {
-   "h": 1090,
-   "page": "watercolor",
-   "title": "Cover \u00b7 Bowl of lemons and pears (still life)",
-   "w": 600,
-   "x": 1360,
    "y": 14400
   },
   "WCCoverCello.dc.html": {
@@ -1360,6 +1344,30 @@
    "title": "Cover \u00b7 Paper cranes in flight (still life)",
    "w": 600,
    "x": 2720,
+   "y": 14400
+  },
+  "AuthUnify.dc.html": {
+   "h": 8100,
+   "page": "auth",
+   "title": "Sign in and join \u00b7 today and unified",
+   "w": 1760,
+   "x": 0,
+   "y": 0
+  },
+  "WCCoverUmbrellas.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "Cover \u00b7 Umbrellas from above in the rain (still life)",
+   "w": 600,
+   "x": 0,
+   "y": 14400
+  },
+  "WCCoverKite.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "Cover \u00b7 A kite on a long line (still life)",
+   "w": 600,
+   "x": 1360,
    "y": 14400
   }
  },
@@ -1709,9 +1717,9 @@
   "WCBookBeach.dc.html",
   "WCBookLighthouse.dc.html",
   "WCBookLighthouse2.dc.html",
-  "WCCoverTeapot.dc.html",
+  "WCCoverUmbrellas.dc.html",
   "WCCoverBooks.dc.html",
-  "WCCoverFruit.dc.html",
+  "WCCoverKite.dc.html",
   "WCCoverCello.dc.html",
   "WCCoverCranes.dc.html",
   "Brand2CT1.dc.html",
@@ -1724,7 +1732,8 @@
   "StartReveal.dc.html",
   "StartPaint.dc.html",
   "StartOpen.dc.html",
-  "StudioPaint.dc.html"
+  "StudioPaint.dc.html",
+  "AuthUnify.dc.html"
  ],
  "pages": [
   {
@@ -1806,6 +1815,10 @@
   {
    "id": "start",
    "name": "Getting started"
+  },
+  {
+   "id": "auth",
+   "name": "Sign in and join"
   }
  ],
  "title": "Trove Shelf"

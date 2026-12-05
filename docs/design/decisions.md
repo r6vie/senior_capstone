@@ -531,6 +531,15 @@ Decisions Josef has made about Trove's look and feel. Newest first.
   the plant's leaves fewer and larger; the lemons simplified; paper halos removed; darker table fronts and cast
   shadows thrown right. Shadows no longer wrap round the page edge. Still open from the critic: four of the five
   share the wall, table and object-low-right layout.
+- **Teapot and fruit replaced by two concepts off the table (Josef, 2026-12-05: "I like the cranes, the books and
+  the cello ... I was looking for more varied layouts too, not just items on table").** `WCCoverUmbrellas` ("Under
+  One Roof", Owen Gallagher): three open umbrellas seen from straight above on wet slate paving, mustard, teal and
+  plum, cropped by the right and bottom edges, each a ring of panels lit on the upper left, shadows thrown right, a
+  few rain rings in the puddles; the paving one soft wet gradient so nothing reads as a horizon. `WCCoverKite` ("Let
+  Out the Line", Priya Raman): a rust, mustard and cobalt diamond kite riding on the right of a wide pale sky
+  warming to apricot, its string a long slack curve to the bottom left corner, its tail of small bows swinging down.
+  They take the teapot's and fruit's places in the row; those two boards are removed. Checked by eye at shelf size;
+  no critic round on these two.
 
 ## 2026-11-19: the book screen is B, the book opens (approved)
 

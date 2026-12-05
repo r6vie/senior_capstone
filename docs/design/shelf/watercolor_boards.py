@@ -5,7 +5,7 @@ edge (Josef, 2026-11-21), so the ink is chosen from the paint behind the title (
 dark top, the book's own dark ink on a light one.
 
 python3 watercolor_boards.py <root> lighthouse=<blob> lighthouse3=<blob> autumn3=<blob> mesa=<blob> hills=<blob> lake=<blob> winter=<blob> city=<blob> blossom=<blob> prairie=<blob> beach=<blob>
-  teapot=<blob> books=<blob> fruit=<blob> cello=<blob> cranes=<blob>
+  umbrellas=<blob> books=<blob> kite=<blob> cello=<blob> cranes=<blob>
 -> <root>/project/WCCover{Lighthouse,Harbor,Autumn}2.dc.html (round 2, painted to the top). Round 1's boards
 (WCCover{Lighthouse,Harbor,Autumn}, white tops) stay on the canvas as Josef asked; their art is no longer rendered by
 covers.py, which now paints the round 2 skies."""
@@ -57,12 +57,14 @@ BOOKS = [
          title="Off the Clock", author="Leilani Cruz", ink="#5a2f2a"),
     # a new theme, still lifes of everyday objects (Josef, 2026-12-05: "5 more new designs, this time in a new theme
     # other than environments"; art/watercolor/still.py)
-    dict(key="teapot", file="WCCoverTeapot", label="Watercolor, still life · blue teapot and cups",
-         title="The Tea Shop Years", author="Mei Lin Okada", ink="#4a2a2a"),
+    # the teapot and the fruit bowl replaced by two concepts off the table (Josef, 2026-12-05: "it gets a little
+    # repetitive ... more varied layouts too, not just items on table")
+    dict(key="umbrellas", file="WCCoverUmbrellas", label="Watercolor, still life · umbrellas from above in the rain",
+         title="Under One Roof", author="Owen Gallagher", ink="#1f2a3a"),
     dict(key="books", file="WCCoverBooks", label="Watercolor, still life · stack of books with a trailing plant",
          title="Notes in the Margins", author="Clara Montgomery", ink="#24384a"),
-    dict(key="fruit", file="WCCoverFruit", label="Watercolor, still life · bowl of lemons and pears",
-         title="Lemons, Mostly", author="Sofia Marchetti", ink="#3e2c4a"),
+    dict(key="kite", file="WCCoverKite", label="Watercolor, still life · a kite on a long line",
+         title="Let Out the Line", author="Priya Raman", ink="#24384a"),
     dict(key="cello", file="WCCoverCello", label="Watercolor, still life · cello in window light",
          title="Practice, Daily", author="Daniel Osei", ink="#1f3a3a"),
     dict(key="cranes", file="WCCoverCranes", label="Watercolor, still life · paper cranes in flight",
