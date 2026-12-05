@@ -91,6 +91,48 @@ BOOKS = [
              ("Volunteers who stay", "How a crew of retirees and students kept coming back every summer."),
              ("The ferry schedule decides", "Planning everything around the boats and the weather."),
              ("Telling the story", "What visitors remember, and what she cut from the tour.")]),
+    # the third set (Josef, 2026-12-05: "get to work on the first one that doesn't have a book screen ... go through
+    # 5 book screens"; art/watercolor/pages3.py)
+    dict(key="prairie", file="WCBookPrairie", label="Watercolor · a storm building over the prairie farm",
+         title="Weather the Season", author="Caleb Hart", ink="#33364a",
+         blurb="I took over my family's wheat farm the year of the worst drought in a generation. What it takes to "
+               "plan around weather you can't control, borrow against a harvest, and keep a small farm going.",
+         ch=[("The first dry spring", "The forecasts he trusted, the ones he didn't, and the field he let go."),
+             ("Money and the harvest", "Loans, crop insurance and the bank meeting he still remembers."),
+             ("Neighbours in a bad year", "Shared equipment, shared work, and asking for help out loud."),
+             ("Planting anyway", "Why he kept sowing, and what changed on the farm after.")]),
+    dict(key="umbrellas", file="WCBookUmbrellas", label="Watercolor · a rainy square seen from above",
+         title="Under One Roof", author="Owen Gallagher", ink="#1f2a3a",
+         blurb="Seven years running a co-working space in an old market hall. How to turn strangers into a "
+               "community, keep the rent paid, and make a shared space feel like everyone's on a wet Monday.",
+         ch=[("Signing the lease", "The building, the numbers, and the first twelve members."),
+             ("House rules", "The few rules that mattered, and the many he dropped."),
+             ("When members clash", "Noise, kitchens, money: settling it without losing anyone."),
+             ("A room that runs itself", "Handing the place to the people who use it.")]),
+    dict(key="cranes", file="WCBookCranes", label="Watercolor · paper cranes over a folded valley",
+         title="A Thousand Folds", author="Hana Mori", ink="#4a2e22",
+         blurb="Twelve years designing packaging, one fold at a time. How a flat sheet becomes a box people keep, "
+               "prototyping with paper before software, and the patience a thousand small revisions take.",
+         ch=[("Start with a sheet", "Why every project still begins with paper and a ruler."),
+             ("Prototype in an afternoon", "Fast, ugly models, and showing them before they're ready."),
+             ("The client's first no", "Reading what a rejection is really about."),
+             ("Small changes, many times", "How the thousandth revision is the one that ships.")]),
+    dict(key="bloom", file="WCBookBloom", label="Watercolor · a peony bed from above",
+         title="Coming into Bloom", author="Hana Sato", ink="#3a2a33",
+         blurb="I was the quiet one in every meeting until I started a small flower farm on weekends. Finding a "
+               "voice, selling at markets, and how growing something slowly changed how I lead at work.",
+         ch=[("The quiet years", "Meetings, notes she never sent, and the review that named it."),
+             ("A quarter acre", "The first beds, the first frost, and a borrowed truck."),
+             ("Talking at the market", "Selling peonies to strangers turned out to be practice."),
+             ("Leading like a gardener", "What she brought back to the office on Monday.")]),
+    dict(key="tulip", file="WCBookTulip", label="Watercolor · tulip fields in spring",
+         title="Late Bloomer", author="Ravi Menon", ink="#3a2a33",
+         blurb="I went back to university at thirty-eight to study engineering, alongside students half my age. "
+               "What it's like to start over late, learn hard maths again, and land a first job at forty-two.",
+         ch=[("The decision", "The job he left, the savings he counted, and his kids' reaction."),
+             ("Back in a lecture hall", "Calculus again, study groups, and asking for help first."),
+             ("The internship", "Being the oldest intern, and what that turned out to be worth."),
+             ("Starting at forty-two", "What a late start gives you that an early one doesn't.")]),
 ]
 
 W, H = 1440, 1090

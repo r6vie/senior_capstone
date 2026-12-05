@@ -1416,31 +1416,31 @@
    "title": "Cover \u00b7 The strata desert arch, in watercolour",
    "w": 600,
    "x": 0,
-   "y": 18000
+   "y": 21600
   },
   "WCCoverStacks.dc.html": {
    "h": 1090,
    "page": "watercolor",
    "title": "Cover \u00b7 The strata sea cliffs by moonlight, in watercolour",
    "w": 600,
-   "x": 680,
-   "y": 18000
+   "x": 0,
+   "y": 22800
   },
   "WCCoverHarvest.dc.html": {
    "h": 1090,
    "page": "watercolor",
    "title": "Cover \u00b7 The strata autumn hills, in watercolour",
    "w": 600,
-   "x": 1360,
-   "y": 18000
+   "x": 0,
+   "y": 24000
   },
   "WCCoverKarst.dc.html": {
    "h": 1090,
    "page": "watercolor",
    "title": "Cover \u00b7 The strata karst river, in watercolour",
    "w": 600,
-   "x": 2040,
-   "y": 18000
+   "x": 0,
+   "y": 25200
   },
   "WCCoverFlock.dc.html": {
    "h": 1090,
@@ -1475,32 +1475,32 @@
    "page": "watercolor"
   },
   "WCCoverStrataHarvest.dc.html": {
-   "x": 680,
-   "y": 19200,
+   "x": 0,
+   "y": 27600,
    "w": 600,
    "h": 1090,
    "title": "Cover \u00b7 The strata long fields at harvest, in watercolour",
    "page": "watercolor"
   },
   "WCCoverStrataLagoon.dc.html": {
-   "x": 1360,
-   "y": 19200,
+   "x": 0,
+   "y": 28800,
    "w": 600,
    "h": 1090,
    "title": "Cover \u00b7 The strata volcanic lagoon, in watercolour",
    "page": "watercolor"
   },
   "WCCoverStrataDusk.dc.html": {
-   "x": 2040,
-   "y": 19200,
+   "x": 0,
+   "y": 30000,
    "w": 600,
    "h": 1090,
    "title": "Cover \u00b7 The strata lakefront city at dusk, in watercolour",
    "page": "watercolor"
   },
   "WCCoverStrataFirs.dc.html": {
-   "x": 2720,
-   "y": 19200,
+   "x": 0,
+   "y": 31200,
    "w": 600,
    "h": 1090,
    "title": "Cover \u00b7 The strata fir forest, in watercolour",
@@ -1544,6 +1544,110 @@
    "title": "Cover \u00b7 Tulips seen side-on, one close and open (story)",
    "w": 600,
    "x": 2040,
+   "y": 14400
+  },
+  "WCBookArch.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "Book screen \u00b7 the strata desert arch, in watercolour",
+   "w": 1440,
+   "x": 680,
+   "y": 21600
+  },
+  "WCBookStacks.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "Book screen \u00b7 the strata sea cliffs by moonlight, in watercolour",
+   "w": 1440,
+   "x": 680,
+   "y": 22800
+  },
+  "WCBookHarvest.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "Book screen \u00b7 the strata autumn hills, in watercolour",
+   "w": 1440,
+   "x": 680,
+   "y": 24000
+  },
+  "WCBookKarst.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "Book screen \u00b7 the strata karst river, in watercolour",
+   "w": 1440,
+   "x": 680,
+   "y": 25200
+  },
+  "WCBookStrataHarvest.dc.html": {
+   "x": 680,
+   "y": 27600,
+   "w": 1440,
+   "h": 1090,
+   "title": "Book screen \u00b7 the strata long fields at harvest, in watercolour",
+   "page": "watercolor"
+  },
+  "WCBookStrataLagoon.dc.html": {
+   "x": 680,
+   "y": 28800,
+   "w": 1440,
+   "h": 1090,
+   "title": "Book screen \u00b7 the strata volcanic lagoon, in watercolour",
+   "page": "watercolor"
+  },
+  "WCBookStrataDusk.dc.html": {
+   "x": 680,
+   "y": 30000,
+   "w": 1440,
+   "h": 1090,
+   "title": "Book screen \u00b7 the strata lakefront city at dusk, in watercolour",
+   "page": "watercolor"
+  },
+  "WCBookStrataFirs.dc.html": {
+   "x": 680,
+   "y": 31200,
+   "w": 1440,
+   "h": 1090,
+   "title": "Book screen \u00b7 the strata fir forest, in watercolour",
+   "page": "watercolor"
+  },
+  "WCBookPrairie.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "Book screen \u00b7 prairie storm over the farm",
+   "w": 1440,
+   "x": 680,
+   "y": 10800
+  },
+  "WCBookUmbrellas.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "Book screen \u00b7 a rainy square seen from above",
+   "w": 1440,
+   "x": 3400,
+   "y": 14400
+  },
+  "WCBookCranes.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "Book screen \u00b7 paper cranes over a folded valley",
+   "w": 1440,
+   "x": 4920,
+   "y": 14400
+  },
+  "WCBookBloom.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "Book screen \u00b7 a peony bed from above",
+   "w": 1440,
+   "x": 6440,
+   "y": 14400
+  },
+  "WCBookTulip.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "Book screen \u00b7 tulip fields in spring",
+   "w": 1440,
+   "x": 7960,
    "y": 14400
   }
  },
@@ -1863,6 +1967,7 @@
   "WCCoverCity.dc.html",
   "WCCoverBlossom.dc.html",
   "WCCoverPrairie.dc.html",
+  "WCBookPrairie.dc.html",
   "WCCoverBeach.dc.html",
   "MyBookNow.dc.html",
   "STCoverLayers.dc.html",
@@ -1892,7 +1997,9 @@
   "WCBookLighthouse.dc.html",
   "WCBookLighthouse2.dc.html",
   "WCCoverUmbrellas.dc.html",
+  "WCBookUmbrellas.dc.html",
   "WCCoverCranes.dc.html",
+  "WCBookCranes.dc.html",
   "Brand2CT1.dc.html",
   "Brand2CT2.dc.html",
   "Brand2CT3.dc.html",
@@ -1928,10 +2035,20 @@
   "WCCoverStrataDusk.dc.html",
   "WCCoverStrataFirs.dc.html",
   "WCCoverBloom.dc.html",
+  "WCBookBloom.dc.html",
   "WCCoverTulip.dc.html",
+  "WCBookTulip.dc.html",
   "WCCoverRain.dc.html",
   "WCBookPeak.dc.html",
-  "WCBookStrataAurora.dc.html"
+  "WCBookArch.dc.html",
+  "WCBookStacks.dc.html",
+  "WCBookHarvest.dc.html",
+  "WCBookKarst.dc.html",
+  "WCBookStrataAurora.dc.html",
+  "WCBookStrataHarvest.dc.html",
+  "WCBookStrataLagoon.dc.html",
+  "WCBookStrataDusk.dc.html",
+  "WCBookStrataFirs.dc.html"
  ],
  "pages": [
   {

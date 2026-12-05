@@ -1129,3 +1129,15 @@ The flock is no longer a clean M. Now a thin tail trails in from the left and sw
 ## 2026-12-05 · Watercolour: first lighthouse and harbour covers removed
 
 At Josef's request, "Keeping the Light" (the first lighthouse on the headland) and "Harbor Season" (hillside harbour town) are off the canvas, because neither has a book page to go with it. The second lighthouse and its book page stay.
+
+## 2026-12-05 · Watercolour: book screens for prairie, umbrellas, cranes, bloom and tulip
+
+At Josef's request, the five watercolour covers that had no book screen now each have one, with title-page art in art/watercolor/pages3.py. Each page went through two critic rounds. Each is the cover's place or idea opened up into a richer scene:
+
+- **Weather the Season:** a supercell over the prairie, with rain veils, gold light low on the left, a farmstead with a barn, silo and windbreak, a curving road, a stock pond and overlapping fields.
+- **Under One Roof:** a rainy square from above, with two streams of umbrellas, a zebra crossing, a plane tree's crown, a café awning with tables and puddles.
+- **A Thousand Folds:** paper cranes over a valley folded from paper at sunrise, with four ranges of lit and shaded facets, mist, a sun, a folding river and dark facet anchors.
+- **Coming into Bloom:** a peony bed from above, with a carpet of leaves, peonies at every stage, buds and a stone path curving toward the great peony. The paper is lifted to each flower's own outline, so the petals sit clean on the leaves with no halo.
+- **Late Bloomer:** a tulip farm side-on, with converging colour bands, a canal, a farmhouse and poplars, close tulips with one great coral cup, and the late closed bud leaning in.
+
+The prairie book sits beside its cover. The story row has no room beside each cover, so those four books sit to the right of the row (x 3400 to 7960, y 14400). The sample books' blurbs and chapters are in shelf/watercolor_book.py.
