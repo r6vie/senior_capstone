@@ -1152,3 +1152,8 @@ The prairie book sits beside its cover. The story row has no room beside each co
 ## 2026-12-05 · Watercolour page laid out in columns of 10, numbered
 
 At Josef's request, the Covers: Watercolor page now reads in columns of 10 covers, top to bottom and then left to right. Each column is 2240 wide and each row 1200 tall. Every book screen sits directly to the right of its cover, and covers without a book screen stand alone. Each design is numbered in its board names, 1-35, with the cover and its book screen sharing a number. This includes the strata watercolour boards from the other art session.
+
+- 2026-12-05, watercolour book screens (Josef's notes on the peony and the tulips). Peony: the greens are lighter,
+  larger and lower in contrast and fade out much earlier; the flowers spread across the bed (left, middle and right)
+  with no overlaps; the buds are gone. Tulips: redone as one long row seen from beside it, in perspective, sharp and
+  open close by, softening into blurred blobs toward the horizon; busier than the peony on purpose.

@@ -366,58 +366,34 @@ def peony(p, rng, cx, cy, R, cols, heart=True, d=1.0):
 
 
 def bloom():
-    """Coming into Bloom, wider: the whole peony bed seen from above in early summer. A carpet of big leaves in sage,
-    sap and olive spreads up the right side and along the bottom, bleeding out into the paper toward the text; in it
-    the peonies at every stage: the great open one low on the right, deeper than on the cover; a cream one and a
-    coral one half open beside it; others further off, smaller; tight buds on the leaves' edges, one just splitting
-    to show pink. (Josef, 2026-12-05: lighter greens, no stepping stones.)"""
+    """Coming into Bloom, wider: the whole peony bed seen from above in early summer. A pale, quiet carpet of a few
+    big soft leaves along the bottom, fading out into the paper early; peonies at every stage spread across it from
+    the left to the right: the great open one low on the right, a gold one and a pink one low on the left, a coral
+    one and smaller far ones between, none crowding another.
+    (Josef, 2026-12-05: lighter, larger, softer greens that fade sooner; no stepping stones; flowers spread out.)"""
     p = Paper(seed=731)
     rng = np.random.default_rng(732)
-    fade = bleed(280, 420, 240)
-    sky(p, [SAGE, LEMON, BLUSH], [(0, 684, 0.6, 1.0, 0.5), (0, 684, 0.6, 0.0, 0.25), (250, 684, 0.0, 0.7, 0.3)], fade)
-    # the leaves: a carpet of big lobes, darker toward the bottom, out of the text corner
-    bed = np.clip(fade * 1.5, 0, 1)
-    carpet = p.soften(p.rough(np.clip(bed * 1.3 - 0.25, 0, 1), 8, 40, fine=0.4), 4)
-    p.loose(carpet, [SAGE, LEMON, SAGE, SAP], 0.32, n=14, rough=0.9, patch=0.3, ground=0.7)
-    for _ in range(170):
-        x, y = rng.uniform(-20, 600), rng.uniform(320, 704)
-        if x < 470 and y < 400 + rng.uniform(0, 40):
-            continue
-        a = rng.uniform(0, 2 * math.pi)
-        L, w = rng.uniform(55, 100), rng.uniform(20, 34)
-        lf = p.soften(p.rough(p.poly(lobe(x, y, a, 0, L, w)), 2, 12, fine=0.4), 1.0)
-        col = str(rng.choice([SAGE, SAP, SAGE, LEMON, TEAL]))
-        p.wash(lf * np.clip(fade * 1.4, 0, 1), col, rng.uniform(0.25, 0.45), rim=1.0, rimw=1.3, flow=0.6, blotch=0.4)
-    p.wash(np.clip(fade * 1.4, 0, 1) * ramp_y(450, 704, 0.0, 1.0), SAP, 0.12, rim=0, flow=0.6, blotch=0.3)
-    for x, y, a_ in [(80, 420, 0.4), (180, 440, 2.6), (40, 500, 1.2), (250, 400, 3.8)]:   # lighter young leaves
-        lf = p.soften(p.rough(p.poly(lobe(x, y, a_, 0, 70, 26)), 2, 12, fine=0.4), 1.0)
-        p.wash(lf, LEMON, 0.6, rim=1.2, rimw=1.3, flow=0.6, blotch=0.3)
-        p.wash(lf, SAGE, 0.3, rim=0)
-    # the peonies: far small ones first, then the near ones, the great one last
-    # leaves and a bloom filling the upper right
-    for x, y, a_, L, w in [(500, 230, 2.4, 80, 28), (540, 280, 1.2, 90, 30), (480, 300, 3.4, 70, 26),
-                           (556, 232, 4.4, 70, 24)]:
-        lf = p.soften(p.rough(p.poly(lobe(x, y, a_, 0, L, w)), 2, 12, fine=0.4), 1.0)
-        p.wash(lf, SAP, 0.7, rim=1.2, rimw=1.3, flow=0.6, blotch=0.3)
-    for cx, cy, R, cols in [(520, 250, 46, [BLUSH, PINK, ROSE, PLUM]), (470, 380, 22, [LEMON, BLUSH, APRICOT, ROSE]),
-                            (370, 470, 34, [PINK, ROSE, PLUM, PLUM]), (240, 530, 18, [BLUSH, BLUSH, PINK, ROSE]),
-                            (548, 346, 28, [CORAL, APRICOT, CORAL, ROSE])]:
+    fade = bleed(400, 520, 150)
+    sky(p, [SAGE, LEMON, BLUSH], [(0, 684, 0.6, 1.0, 0.35), (0, 684, 0.6, 0.0, 0.2), (250, 684, 0.0, 0.7, 0.25)], fade)
+    # the leaves: a few big soft lobes, pale and close in value, so the bed reads calm under the flowers
+    bed = np.clip(fade * 1.4, 0, 1)
+    carpet = p.soften(p.rough(np.clip(bed * 1.3 - 0.25, 0, 1), 10, 50, fine=0.4), 6)
+    p.loose(carpet, [SAGE, LEMON, SAGE], 0.22, n=10, rough=0.9, patch=0.4, ground=0.7)
+    for _ in range(46):
+        x, y = rng.uniform(-30, 610), rng.uniform(440, 720)
+        a_ = rng.uniform(0, 2 * math.pi)
+        L, w = rng.uniform(90, 150), rng.uniform(36, 56)
+        lf = p.soften(p.rough(p.poly(lobe(x, y, a_, 0, L, w)), 4, 20, fine=0.4), 3)
+        col = str(rng.choice([SAGE, SAGE, LEMON, SAP]))
+        p.wash(lf * bed, col, rng.uniform(0.14, 0.26), rim=0.6, rimw=1.4, flow=0.6, blotch=0.3)
+    # the peonies, spread across the bed and clear of one another: far small ones first, the great one last
+    for cx, cy, R, cols in [(540, 410, 40, [BLUSH, PINK, ROSE, PLUM]), (392, 470, 26, [LEMON, BLUSH, APRICOT, ROSE]),
+                            (60, 510, 24, [PINK, ROSE, PLUM, PLUM]), (240, 500, 22, [BLUSH, BLUSH, PINK, ROSE])]:
         peony(p, rng, cx, cy, R, cols)
-    for x, y, a_ in [(372, 430, 1.0), (580, 300, 2.2), (226, 506, 0.3)]:          # leaves tucked over the far ones
-        lf = p.soften(p.rough(p.poly(lobe(x, y, a_, 0, 46, 16)), 1.6, 10, fine=0.4), 1.0)
-        p.wash(lf, SAP, 0.6, rim=1.2, flow=0.6, blotch=0.3)
-    peony(p, rng, 330, 600, 62, [GOLDEN, LEMON, APRICOT, CORAL], d=1.1)             # the cream one
-    peony(p, rng, 514, 456, 56, [CORAL, APRICOT, CORAL, ROSE])              # the coral one, half open
-    peony(p, rng, 450, 596, 140, [BLUSH, PINK, ROSE, PLUM], d=1.1)          # the great one
-    # buds on the leaves' edges, one splitting to show pink
-    for x, y, r, split in [(430, 410, 12, False), (350, 500, 14, True), (270, 566, 13, True), (500, 330, 14, False),
-                           (580, 560, 13, True), (560, 420, 12, False)]:
-        bud = p.soften(p.rough(p.ellipse(x, y, r, r * 1.05), 1.0, 6), 0.8)
-        p.lift(bud, 0.6)
-        p.wash(bud, SAP, 0.8, rim=1.4, rimw=1.3, flow=0.6)
-        p.wash(bud * ramp_x(x - r, x + r, 0.0, 1.0), CYPRESS, 0.35, rim=0)
-        if split:
-            p.wash(bud * p.soften(p.ellipse(x - r * 0.2, y - r * 0.3, r * 0.6, r * 0.5), r * 0.3), PINK, 0.9, rim=0.6)
+    peony(p, rng, 150, 616, 58, [GOLDEN, LEMON, APRICOT, CORAL], d=1.1)             # the gold one, low left
+    peony(p, rng, 280, 586, 34, [PINK, ROSE, PINK, PLUM])                           # a pink one beside it
+    peony(p, rng, 568, 530, 44, [CORAL, APRICOT, CORAL, ROSE])                      # the coral one, at the edge
+    peony(p, rng, 430, 616, 118, [BLUSH, PINK, ROSE, PLUM], d=1.1)                  # the great one
     p.finish()
     return p
 
@@ -426,8 +402,9 @@ def tulip():
     """Late Bloomer, wider: a tulip farm in spring, side-on. A pale washed sky of turquoise and blush with soft long
     clouds; far off, a line of poplars and a low farmhouse with a barn by a canal; the fields running to the
     horizon in long converging bands of colour, coral, gold, rose, plum, with green rows between; the canal holding
-    the sky; close in front on the right, tall tulips climbing the page, one great open coral cup among gold and rose
-    ones, and beside them one bud still tightly closed, the late one."""
+    the sky; and beside us one long row of tulips running from the lower right back to the horizon, the near ones
+    big and sharp, softer and smaller further off, far away only blooms of colour melting into one band; among the
+    near open cups one bud still tightly closed, the late one. (Josef, 2026-12-05: one long busy row.)"""
     p = Paper(seed=741)
     rng = np.random.default_rng(742)
     hz = 470
@@ -510,52 +487,58 @@ def tulip():
         p.wash(m, SAP, d, rim=1.0, rimw=1.3, flow=0.6, blotch=0.4)
         p.wash(m * p.soften(p.stroke([base, m2, tip], bulge * 0.5, taper=True), bulge * 0.3), CYPRESS, 0.35, rim=0)
 
-    # the close tulips on the right: back ones first, then the great one and the closed bud beside it
-    for bx, by, sz, tilt, cs, ds, base in [
-            (370, 470, 50, 0.08, [PINK, ROSE, BLUSH], [0.7, 0.8, 0.6], (360, 710)),
-            (590, 360, 56, 0.12, [GOLDEN, APRICOT, LEMON], [0.7, 0.85, 0.6], (580, 720))]:
-        stem([base, ((base[0] + bx) / 2, (base[1] + by) / 2), (bx, by)], 6, 0.75)
-        flower(bx, by, sz, tilt, cs, ds)
-    # the deep green under the close flowers, so the cups have something dark to stand against
-    for cx, cy, rx, ry, col, d in [(380, 660, 100, 50, CYPRESS, 0.8), (520, 620, 90, 60, SAP, 0.75),
-                                   (450, 700, 140, 40, CYPRESS, 0.7), (560, 690, 60, 40, PAYNE, 0.5),
-                                   (320, 700, 60, 30, OLIVE, 0.7)]:
-        m = p.soften(p.rough(p.ellipse(cx, cy, rx, ry), ry * 0.25, rx * 0.4, fine=0.4), 1.2)
-        p.wash(m, col, d, rim=1.5, rimw=1.4, flow=0.5, blotch=0.1)
-    # the line of tulips, smaller toward the left, the colours of the rows behind them
-    for bx, by, sz, cs in [(446, 470, 44, [CORAL, APRICOT, APRICOT]), (300, 446, 46, [PINK, ROSE, BLUSH]), (412, 504, 53, [GOLDEN, MUSTARD, LEMON]),
-                           (560, 470, 46, [PINK, ROSE, BLUSH])]:
-        stem([(bx - 4, 720), (bx - 2, (720 + by) / 2), (bx, by)], 4 + sz * 0.05, 0.8)
-        flower(bx, by, sz, 0.05, cs, [0.75, 0.85, 0.6])
-    # a mass of broad leaves at the bottom right, overlapping
-    for base, tip, bulge, d in [((300, 720), (250, 600), 26, 0.6), ((350, 720), (330, 560), 32, 0.7),
-                                ((400, 720), (360, 500), 40, 0.75), ((450, 720), (420, 540), 36, 0.7),
-                                ((490, 720), (580, 520), 40, 0.7), ((540, 720), (600, 600), 28, 0.65),
-                                ((420, 720), (500, 590), 30, 0.8), ((330, 720), (420, 640), 24, 0.75)]:
-        leaf(base, tip, bulge, d + 0.15)
-    # the row running back beside the lane toward the horizon: tulips near, then only soft blooms of colour on a
-    # green mound, smaller and looser the further they go, the way watercolour loses detail with distance
-    for k in range(18):
-        tt = (k / 17) ** 0.8
-        x, y = 344 - 100 * tt + rng.uniform(-3, 3), 676 - 202 * tt + rng.uniform(-2, 2)
-        r = 30 - 25 * tt
-        g = p.soften(p.rough(p.ellipse(x + 4, y + r * 0.9, r * 1.4, r * 0.7), r * 0.3, r * 0.8, fine=0.4), 1 + 3 * tt)
-        p.wash(g, SAP, 0.5 - 0.2 * tt, rim=1.0, flow=0.6, blotch=0.3)
-        col = [CORAL, PINK, GOLDEN, PLUM, APRICOT][k % 5]
-        bl = p.soften(p.rough(p.ellipse(x, y, r, r * 0.9), r * 0.3, r * 0.7, fine=0.4), 0.6 + 3.5 * tt)
-        p.lift(bl, 0.35)
-        p.wash(bl, col, 1.15 - 0.45 * tt, rim=1.3 - 0.8 * tt, rimw=1.3, flow=0.6, blotch=0.2)
-    stem([(500, 720), (504, 580), (508, 470), (510, 446)], 8)
-    flower(510, 446, 112, 0.04, [CORAL, CORAL, APRICOT], [0.85, 0.85, 0.75])
-    pool = p.soften(p.rough(p.ellipse(512, 394, 20, 26), 3, 12, fine=0.3), 6)
-    p.wash(pool, SIENNA, 0.45, rim=0.8, flow=0.7, blotch=0.3)
-    # the late one: a closed bud on its own stem, leaning in from the right edge
-    stem([(596, 720), (588, 520), (572, 390), (562, 350)], 7, 0.85)
-    bud = p.soften(p.rough(p.poly(lobe(562, 354, -math.pi / 2 - 0.3, -4, 70, 19)), 1.2, 10), 1.0)
-    p.lift(bud, 0.75)
-    p.wash(bud, SAGE, 0.9, rim=1.4, rimw=1.3, flow=0.6, blotch=0.3)
-    p.wash(bud * ramp_x(520, 580, 0.0, 1.0), SAP, 0.5, rim=0)
-    p.wash(bud * p.soften(p.ellipse(542, 296, 12, 22), 9), CORAL, 0.9, rim=0.6)        # colour just showing
+    # one long row of tulips running from beside us, low on the right, back to the horizon: near ones big and sharp,
+    # each a flower; further back smaller and softer; far off only blooms of colour melting into one band
+    rx, rg = 560, 724                         # where the row's centre line meets the bottom of the page (depth 1)
+
+    def at(z, off=0.0):
+        return vx + (rx + off - vx) / z, hz + 3 + (rg - hz - 3) / z
+    cols5 = [(CORAL, CORAL, APRICOT), (PINK, ROSE, BLUSH), (GOLDEN, MUSTARD, LEMON), (PLUM, PINK, BLUSH),
+             (APRICOT, CORAL, LEMON), (ROSE, PINK, BLUSH)]
+    items = []
+    z = 0.68
+    while z < 34:
+        for off in (-96, -32, 32, 96):
+            items.append((z + rng.uniform(-0.06, 0.06) * z, off + rng.uniform(-18, 18)))
+        z += 0.2 * z ** 0.9
+    items.sort(key=lambda it: -it[0])
+    # the row's own green: a long band of foliage under the flowers, tapering to the horizon
+    near_l, near_r = at(1.0, -150), at(1.0, 150)
+    far_l, far_r = at(34, -150), at(34, 150)
+    band_ = p.soften(p.rough(p.poly([far_l, far_r, (near_r[0], 720), (near_l[0], 720)]), 3, 20, fine=0.4), 2)
+    p.loose(band_, [SAP, SAGE, OLIVE, SAP], 0.7, n=10, rough=0.8, patch=0.3, ground=0.7)
+    p.wash(band_ * ramp_y(hz, 720, 0.0, 1.0), CYPRESS, 0.35, rim=0)
+    # far: accumulate the blooms by colour and by depth, then wash each group softly
+    groups = {}
+    for zz, off in items:
+        if zz < 4.5:
+            continue
+        x, gy = at(zz, off)
+        h, r = 196 / zz, 50 / zz
+        key = (0 if zz < 9 else 1, items.index((zz, off)) % len(cols5))
+        m = p.ellipse(x, gy - h, max(r, 1.6), max(r * 0.9, 1.4))
+        groups[key] = m if key not in groups else np.maximum(groups[key], m)
+    for (band_i, ci), m in sorted(groups.items()):
+        m = p.soften(p.rough(m, 1.0 + band_i, 6, fine=0.4), 0.8 + 2.2 * band_i)
+        p.wash(m, cols5[ci][0], 0.85 - 0.25 * band_i, rim=1.2 - 0.6 * band_i, rimw=1.3, flow=0.6, blotch=0.2)
+    # near: each tulip painted as a flower with its stem and a leaf, sharpest closest
+    for k, (zz, off) in enumerate(it for it in items if it[0] < 4.5):
+        x, gy = at(zz, off)
+        h, sz = 196 / zz, 100 / zz
+        hx = x + rng.uniform(-6, 6) / zz
+        cs = cols5[int(rng.integers(len(cols5)))]
+        stem([(x, min(gy, 730)), ((x + hx) / 2, gy - h * 0.5), (hx, gy - h)], max(2.5, 6 / zz), 0.8)
+        if zz < 3.2:
+            leaf((x, min(gy, 724)), (x + rng.choice([-1, 1]) * 40 / zz, gy - h * 0.55), 16 / zz, 0.8)
+        if 1.1 < zz < 1.4 and -60 < off < 0:          # the late one: still a closed bud among the open cups
+            bud = p.soften(p.rough(p.poly(lobe(hx, gy - h + sz * 0.1, -math.pi / 2 - 0.15, -4, sz * 0.9, sz * 0.26)),
+                                   1.0, 8), 0.8)
+            p.lift(bud, 0.75)
+            p.wash(bud, SAGE, 0.9, rim=1.4, rimw=1.3, flow=0.6, blotch=0.3)
+            p.wash(bud * p.soften(p.ellipse(hx, gy - h - sz * 0.5, sz * 0.14, sz * 0.25), sz * 0.12), CORAL, 0.9,
+                   rim=0.6)
+            continue
+        flower(hx, gy - h, sz, rng.uniform(-0.12, 0.12), list(cs), [0.8, 0.9, 0.7])
     p.finish()
     return p
 
