@@ -518,6 +518,19 @@ Decisions Josef has made about Trove's look and feel. Newest first.
   critic round, the boats and palms held as Josef set them; its fixes are applied (the far point made clearly land,
   the grass tufts replaced by soft shade, one cloud strip dropped; the surf soft and wet and clear of the small
   boat's bow, fewer ripples, a deeper near plane) and not re-reviewed.
+- **Five covers in a new theme, still lifes (Josef, 2026-12-05: "5 more new designs, this time in a new theme other
+  than environments ... in the same watercolor style").** Everyday objects in the abstract watercolour language,
+  each a few wet patches on a wall painted to the top, the objects low or on the right so the title corner stays
+  calm. `art/watercolor/still.py`; boards `WCCoverTeapot` ("The Tea Shop Years", Mei Lin Okada), `WCCoverBooks`
+  ("Notes in the Margins", Clara Montgomery), `WCCoverFruit` ("Lemons, Mostly", Sofia Marchetti), `WCCoverCello`
+  ("Practice, Daily", Daniel Osei) and `WCCoverCranes` ("A Thousand Folds", Hana Mori), sample books, in a new row
+  under the dusk lighthouse. Titles at 5:1 or better. One Josef-eye critic round; its fixes are applied and not
+  re-reviewed: the cello rebuilt (cello proportions, leaning right, the fingerboard stopping partway, a scroll, the
+  window light a warm slant onto it, the bow on the wall); the cranes repainted as wet patches with no drop
+  shadows, in varied poses, two overlapping, the coral made rust; the books' even stripes and labels broken up and
+  the plant's leaves fewer and larger; the lemons simplified; paper halos removed; darker table fronts and cast
+  shadows thrown right. Shadows no longer wrap round the page edge. Still open from the critic: four of the five
+  share the wall, table and object-low-right layout.
 
 ## 2026-11-19: the book screen is B, the book opens (approved)
 
