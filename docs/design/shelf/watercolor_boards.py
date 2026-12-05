@@ -63,12 +63,8 @@ BOOKS = [
     # repetitive ... more varied layouts too, not just items on table")
     dict(key="umbrellas", file="WCCoverUmbrellas", label="Watercolor, still life · umbrellas from above in the rain",
          title="Under One Roof", author="Owen Gallagher", ink="#1f2a3a"),
-    dict(key="books", file="WCCoverBooks", label="Watercolor, still life · stack of books with a trailing plant",
-         title="Notes in the Margins", author="Clara Montgomery", ink="#24384a"),
     # the kite replaced by light alone (Josef, 2026-12-05: "too empty ... focus less on items and something else")
-    dict(key="window", file="WCCoverWindow", label="Watercolor, still life · late sun through a window",
-         title="Late Afternoon", author="Nadia Haddad", ink="#3a2a44"),
-    dict(key="cello", file="WCCoverCello", label="Watercolor, still life · cello in window light",
+    dict(key="cello", file="WCCoverCello", label="Watercolor, still life · a cello in a practice room",
          title="Practice, Daily", author="Daniel Osei", ink="#1f3a3a"),
     dict(key="cranes", file="WCCoverCranes", label="Watercolor, still life · paper cranes in flight",
          title="A Thousand Folds", author="Hana Mori", ink="#4a2e22"),
@@ -82,7 +78,7 @@ BOOKS = [
          title="Setting Out", author="Theo Lindgren", ink="#4a2e44"),
     # the second five, fields and patterns that fill the cover (Josef, 2026-12-05: "experiment with some subtle full
     # screen stuff like patterns"; art/watercolor/metaphor2.py)
-    dict(key="lamp", file="WCCoverLamp", label="Watercolor, story · lamplight on a night desk",
+    dict(key="lamp", file="WCCoverLamp", label="Watercolor, story · a desk lamp's cone of light at night",
          title="Midnight Oil", author="Imani Brooks", ink="#f6efe0"),
     dict(key="stars", file="WCCoverStars", label="Watercolor, story · a sky of stars, a few joined",
          title="Connecting the Dots", author="Lucas Ferreira", ink="#f6efe0"),

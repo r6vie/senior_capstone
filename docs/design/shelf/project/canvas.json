@@ -1250,20 +1250,12 @@
    "x": 2720,
    "y": 15600
   },
-  "WCCoverBooks.dc.html": {
-   "h": 1090,
-   "page": "watercolor",
-   "title": "Cover \u00b7 Stack of books with a trailing plant (still life)",
-   "w": 600,
-   "x": 680,
-   "y": 14400
-  },
   "WCCoverCello.dc.html": {
    "h": 1090,
    "page": "watercolor",
-   "title": "Cover \u00b7 Cello in window light (still life)",
+   "title": "Cover \u00b7 A cello in a practice room, chair, stand and score (still life)",
    "w": 600,
-   "x": 2040,
+   "x": 680,
    "y": 14400
   },
   "WCCoverCity.dc.html": {
@@ -1287,7 +1279,7 @@
    "page": "watercolor",
    "title": "Cover \u00b7 Paper cranes in flight (still life)",
    "w": 600,
-   "x": 2720,
+   "x": 1360,
    "y": 14400
   },
   "WCCoverHarbor.dc.html": {
@@ -1317,7 +1309,7 @@
   "WCCoverLamp.dc.html": {
    "h": 1090,
    "page": "watercolor",
-   "title": "Cover \u00b7 Lamplight on a night desk, a notebook and pencil (story)",
+   "title": "Cover \u00b7 A desk lamp's cone of light at night (story)",
    "w": 600,
    "x": 680,
    "y": 16800
@@ -1400,14 +1392,6 @@
    "title": "Cover \u00b7 Umbrellas from above in the rain (still life)",
    "w": 600,
    "x": 0,
-   "y": 14400
-  },
-  "WCCoverWindow.dc.html": {
-   "h": 1090,
-   "page": "watercolor",
-   "title": "Cover \u00b7 Late sun through a window (still life)",
-   "w": 600,
-   "x": 1360,
    "y": 14400
   },
   "WCCoverWinter.dc.html": {
@@ -1513,6 +1497,46 @@
    "w": 600,
    "x": 0,
    "y": 16800
+  },
+  "WCCoverStrataAurora.dc.html": {
+   "x": 0,
+   "y": 19200,
+   "w": 600,
+   "h": 1090,
+   "title": "Cover \u00b7 The strata winter aurora, in watercolour",
+   "page": "watercolor"
+  },
+  "WCCoverStrataHarvest.dc.html": {
+   "x": 680,
+   "y": 19200,
+   "w": 600,
+   "h": 1090,
+   "title": "Cover \u00b7 The strata long fields at harvest, in watercolour",
+   "page": "watercolor"
+  },
+  "WCCoverStrataLagoon.dc.html": {
+   "x": 1360,
+   "y": 19200,
+   "w": 600,
+   "h": 1090,
+   "title": "Cover \u00b7 The strata volcanic lagoon, in watercolour",
+   "page": "watercolor"
+  },
+  "WCCoverStrataDusk.dc.html": {
+   "x": 2040,
+   "y": 19200,
+   "w": 600,
+   "h": 1090,
+   "title": "Cover \u00b7 The strata lakefront city at dusk, in watercolour",
+   "page": "watercolor"
+  },
+  "WCCoverStrataFirs.dc.html": {
+   "x": 2720,
+   "y": 19200,
+   "w": 600,
+   "h": 1090,
+   "title": "Cover \u00b7 The strata fir forest, in watercolour",
+   "page": "watercolor"
   }
  },
  "createdOnFiles": {
@@ -1862,8 +1886,6 @@
   "WCBookLighthouse.dc.html",
   "WCBookLighthouse2.dc.html",
   "WCCoverUmbrellas.dc.html",
-  "WCCoverBooks.dc.html",
-  "WCCoverWindow.dc.html",
   "WCCoverCello.dc.html",
   "WCCoverCranes.dc.html",
   "Brand2CT1.dc.html",
@@ -1895,7 +1917,12 @@
   "WCCoverArch.dc.html",
   "WCCoverStacks.dc.html",
   "WCCoverHarvest.dc.html",
-  "WCCoverKarst.dc.html"
+  "WCCoverKarst.dc.html",
+  "WCCoverStrataAurora.dc.html",
+  "WCCoverStrataHarvest.dc.html",
+  "WCCoverStrataLagoon.dc.html",
+  "WCCoverStrataDusk.dc.html",
+  "WCCoverStrataFirs.dc.html"
  ],
  "pages": [
   {

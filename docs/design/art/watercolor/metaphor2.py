@@ -16,11 +16,11 @@ import numpy as np
 from PIL import Image, ImageDraw
 sys.path.insert(0, ".")
 from paint import Paper, ramp_y, ramp_x, blur, S, W, H
-from abstract import (ULTRA, CERUL, PAYNE, SIENNA, RAW, ROSE, SAP, UMBER, VIOLET, APRICOT, SAGE, TEAL,
+from abstract import (ULTRA, CERUL, PAYNE, SIENNA, RAW, ROSE, SAP, UMBER, TERRA, VIOLET, APRICOT, SAGE, TEAL,
                       CYPRESS, MAUVE, LEMON, OLIVE, Xw, Yw, sky)
 from abstract2 import INDIGO, SLATE, GOLDEN
 from still import slide, MUSTARD, CREAMW
-from metaphor import NIGHTW, patches
+from metaphor import NIGHTW, patches, spline
 
 
 def quiet(lo=0.0):
@@ -101,61 +101,53 @@ def stones():
 
 
 def lamp():
-    """Midnight Oil: a desk at night seen from above, deep navy to the edges; one big soft pool of warm lamplight low
-    on the right, and in it an open notebook, its pages written in faint lines, a pencil laid across it, the rim of a
-    mug cut by the page's edge; everything fading into the dark as it leaves the light."""
+    """Midnight Oil: late at night, side-on. The dark is big wet-in-wet blooms of ultramarine, indigo and violet with
+    backruns where they met; a lampshade comes in off the right edge and throws one wide cone of warm light down
+    onto the desk, its edges bleeding into the blue; in the light an open book and a mug, painted as a few flat
+    washes. The title's corner is the deep night."""
     p = Paper(seed=461)
-    cx, cy, R = 166, 280, 104
-    # the night: three big overlapping glazes of navy with wet edges, fading softly into the lamp's pool
-    pool = p.soften(p.ellipse(cx, cy, R, R * 0.84), 22)
-    dark = 1 - pool
-    for shape, col, d in ((p.ellipse(60, 90, 220, 200), ULTRA, 1.1),
-                          (p.ellipse(220, 60, 170, 160), INDIGO, 1.0),
-                          (p.ellipse(20, 300, 150, 140), VIOLET, 0.9),
-                          (p.ellipse(120, 150, 110, 90), INDIGO, 0.7)):
-        m = p.soften(p.rough(shape, 8, 50, fine=0.3), 1.5)
-        p.wash(m * dark, col, d, rim=1.0, rimw=1.4, flow=0.5, blotch=0.15, gran=0.04)
-    p.wash(dark, NIGHTW, 0.55, rim=0, flow=0.5, blotch=0.25, gran=0.04)
-    # the light: warm and soft-edged, as the lamp throws it
-    p.lift(pool, 0.85)
-    p.wash(pool, APRICOT, 0.75, rim=0, flow=0.5)
-    p.wash(p.soften(p.ellipse(cx, cy, R * 0.55, R * 0.45), 18), GOLDEN, 0.35, rim=0)
-    lightv = np.clip(pool * 1.2, 0, 1)
-
-    def rot(pts, ox, oy, a):
-        c, s_ = math.cos(a), math.sin(a)
-        return [(ox + u * c - v * s_, oy + u * s_ + v * c) for u, v in pts]
-    # the notebook, open, turned a little: two flat wet washes of cream with pooled edges, the gutter a soft shade,
-    # its writing only a few broad pale bands of blue-grey, as a brush would suggest it
-    ox, oy, a = 160, 286, -0.22
-    left = p.soften(p.rough(p.poly(rot([(-50, -34), (-2, -32), (-2, 34), (-48, 36)], ox, oy, a)), 1.4, 14, fine=0.2), 0.8)
-    right = p.soften(p.rough(p.poly(rot([(2, -32), (50, -34), (52, 36), (2, 34)], ox, oy, a)), 1.4, 14, fine=0.2), 0.8)
-    book = np.clip(np.maximum(left, right), 0, 1)
-    p.wash(p.soften(slide(book, 5, 6), 6) * (1 - book), SIENNA, 0.45, rim=0)
-    p.lift(book, 0.85)
-    p.wash(book, CREAMW, 0.6, rim=1.0, rimw=1.3, flow=0.6, blotch=0.35)
-    p.wash(book * (1 - lightv * 0.8), UMBER, 0.5, rim=0)
-    gutter = p.soften(p.poly(rot([(-7, -33), (7, -33), (7, 35), (-7, 35)], ox, oy, a)), 4) * book
-    p.wash(gutter, SIENNA, 0.45, rim=0, flow=0.5)
-    rng = np.random.default_rng(462)
-    for side, (u0, u1) in ((left, (-42, -11)), (right, (11, 42))):
-        for v in np.arange(-20, 24, 9.5):
-            e = u1 - rng.uniform(0, 10)
-            pts = rot([(u0 + rng.uniform(0, 3), v), (e, v + rng.uniform(-0.6, 0.6))], ox, oy, a)
-            band = p.soften(p.rough(p.stroke(pts, 2.6, taper=False), 0.6, 6, fine=0.3), 1.0) * side
-            p.wash(band, SLATE, 0.3, rim=0.5, flow=0.6, blotch=0.4)
-    # the pencil: one broad ochre brushstroke across the right page, its point a dab of umber
-    pa = -0.75
-    pen = p.soften(p.rough(p.stroke(rot([(-44, 0), (24, 0)], 186, 288, pa), 4.4, taper=False), 0.5, 6, fine=0.3), 0.7)
-    tip = p.soften(p.rough(p.stroke(rot([(24, 0), (34, 0)], 186, 288, pa), 3.8, taper=True), 0.4, 4), 0.6)
-    p.wash(p.soften(slide(pen, 3, 4), 3) * (1 - pen), SIENNA, 0.35, rim=0)
-    p.lift(np.maximum(pen, tip), 0.85)
-    p.wash(pen, MUSTARD, 1.0, rim=1.0, rimw=1.0, flow=0.6, blotch=0.4)
-    p.wash(tip, UMBER, 0.8, rim=0.8, flow=0.5)
-    # where the mug stood: a coffee ring left on the desk, in the light, its edge pooled and soft
-    ring_ = p.soften(p.rough(p.ellipse(130, 228, 15, 14), 0.8, 6), 1.0) - p.soften(p.ellipse(130, 228, 12.6, 11.6), 1.4)
-    p.wash(np.clip(ring_, 0, 1), UMBER, 0.55, rim=0.8, flow=0.6)
-    p.wash(p.soften(p.ellipse(130, 228, 14, 13), 3), SIENNA, 0.15, rim=0)
+    # the night: wet-in-wet, colours dropped into each other, blooms left where they dried
+    sky(p, [INDIGO, ULTRA, VIOLET], [(0, 344, 1.0, 0.8, 1.0), (0, 344, 0.5, 0.2, 0.5), (150, 344, 0.0, 0.6, 0.4)])
+    for cx, cy, rx, ry, col, d in ((40, 80, 150, 110, ULTRA, 0.6), (200, 50, 110, 90, INDIGO, 0.7),
+                                   (20, 250, 110, 110, VIOLET, 0.55)):
+        m = p.soften(p.rough(p.ellipse(cx, cy, rx, ry), 12, 60, fine=0.4), 3)
+        p.wash(m, col, d, rim=1.0, rimw=2.0, flow=0.6, blotch=0.2)
+    # the cone of light from the shade down to the desk, bleeding at its edges
+    cone = p.soften(p.rough(p.poly([(206, 178), (248, 178), (262, 306), (60, 306)]), 4, 30, fine=0.5), 11)
+    p.lift(cone, 0.75)
+    p.wash(cone, LEMON, 0.5, rim=0, flow=0.6, blotch=0.2)
+    p.wash(cone * ramp_y(178, 306, 0.2, 1.0), APRICOT, 0.6, rim=0, flow=0.6, blotch=0.25)
+    bloom = p.soften(p.rough(p.ellipse(176, 304, 96, 26), 5, 30, fine=0.5), 6)
+    p.lift(bloom, 0.6)
+    p.wash(bloom, APRICOT, 0.55, rim=0.8, rimw=2, flow=0.7, blotch=0.5)
+    # the shade: a dark warm wash coming in off the right edge, lit gold along its lower rim
+    shade = p.soften(p.rough(p.poly([(214, 140), (250, 140), (254, 180), (202, 180)]), 1.0, 10, fine=0.3), 0.8)
+    p.wash(shade, UMBER, 1.0, rim=1.0, flow=0.6, blotch=0.4)
+    p.wash(shade * ramp_x(200, 240, 0.0, 1.0), NIGHTW, 0.6, rim=0)
+    rimlight = p.soften(p.stroke([(203, 179), (252, 179)], 2.6, taper=False), 1.2)
+    p.lift(rimlight, 0.6)
+    p.wash(rimlight, GOLDEN, 0.9, rim=0)
+    # the desk: warm where the light falls, sinking into the blue either side
+    desk = p.soften(p.rough((Yw > 304 + 2 * np.sin(Xw / 40)).astype(np.float32), 0.8, 20), 0.8)
+    p.wash(desk, SIENNA, 0.8, rim=1.0, flow=0.7, blotch=0.5)
+    p.wash(desk * (1 - p.soften(bloom, 6)), INDIGO, 0.9, rim=0, flow=0.6)
+    # in the light: an open book lying flat, and a mug; flat washes and a wet shadow each
+    book = p.soften(p.rough(p.poly([(96, 305), (130, 288), (142, 296), (154, 287), (188, 303), (142, 309)]), 0.8, 8,
+                            fine=0.3), 0.6)
+    mug = p.soften(p.rough(p.poly([(196, 272), (216, 272), (215, 305), (197, 305)]), 0.6, 8, fine=0.3), 0.6)
+    handle = p.soften(p.rough(np.clip(p.ellipse(220, 287, 7, 8) - p.ellipse(220, 287, 4, 5) * 2, 0, 1)
+                              * (Xw > 215), 0.4, 4), 0.5)
+    for m, col, d in ((book, CREAMW, 0.6), (mug, TERRA, 0.9), (handle, TERRA, 0.9)):
+        p.wash(p.soften(slide(m, -6, 1.5), 3) * desk * (1 - m), UMBER, 0.6, rim=0)
+        p.lift(m, 0.85)
+        p.wash(m, col, d, rim=1.0, rimw=1.2, flow=0.6, blotch=0.4)
+    p.wash(mug * ramp_x(198, 216, 0.0, 1.0), VIOLET, 0.6, rim=0)
+    p.wash(book * ramp_x(96, 188, 0.6, 0.0), RAW, 0.4, rim=0)
+    gut = p.soften(p.stroke([(142, 296), (142, 308)], 2.2, taper=True), 1.0) * book
+    p.wash(gut, SIENNA, 0.5, rim=0)
+    steam = p.soften(p.rough(p.stroke(spline([(204, 268), (198, 254), (206, 240), (200, 224)], 12), 3, taper=True),
+                             1.2, 8), 2.5)
+    p.lift(steam, 0.3)
     p.finish()
     return p
 

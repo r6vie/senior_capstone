@@ -211,6 +211,46 @@ def cello():
     beam = p.soften(p.poly([(20, 236), (90, 226), (196, 344), (60, 344)]), 7)
     p.lift(beam, 0.4)
     p.wash(beam, APRICOT, 0.5, rim=0, flow=0.6)
+    # the window itself, thrown onto the wall as two tall warm panes split by a soft mullion
+    for x0 in (14, 52):
+        pane = p.soften(p.rough(p.poly([(x0, 188), (x0 + 32, 184), (x0 + 36, 262), (x0 + 4, 266)]), 1.2, 12), 2.5)
+        p.lift(pane, 0.35)
+        p.wash(pane, APRICOT, 0.45, rim=0.6, rimw=1.4, flow=0.6, blotch=0.3)
+    # a faded rose rug under it all, loose and wet
+    rug = p.soften(p.rough(p.ellipse(120, 334, 110, 16), 3, 20, fine=0.4), 1.2)
+    p.wash(rug, ROSE, 0.55, rim=0.9, flow=0.6, blotch=0.4)
+    p.wash(rug * ramp_y(326, 350, 0.0, 1.0), TERRA, 0.35, rim=0)
+    # a plain wooden chair turned a little, where the player sits
+    chair = np.zeros((H, W), np.float32)
+    for pts, w_ in (([(52, 200), (54, 286)], 3.0), ([(86, 198), (88, 284)], 3.0),          # the back's uprights
+                    ([(52, 214), (86, 212)], 2.6), ([(52, 232), (86, 230)], 2.2),          # its rails
+                    ([(50, 312), (52, 284)], 2.6), ([(98, 318), (100, 288)], 2.6),         # the legs
+                    ([(70, 320), (72, 292)], 2.2), ([(116, 314), (114, 288)], 2.2)):
+        chair = np.maximum(chair, p.stroke(pts, w_, taper=False))
+    seat = p.poly([(46, 282), (96, 280), (122, 290), (70, 294)])
+    chair = p.soften(p.rough(np.maximum(chair, seat), 0.6, 6, fine=0.3), 0.6)
+    p.wash(p.soften(slide(chair, 9, 0), 3) * floor * (1 - chair), PAYNE, 0.5, rim=0)
+    p.lift(chair, 0.6)
+    p.wash(chair, SIENNA, 0.9, rim=0.9, flow=0.6, blotch=0.35)
+    p.wash(chair * ramp_x(40, 120, 0.0, 1.0), UMBER, 0.5, rim=0)
+    # the music stand beside it, its score open, the notes only soft bands
+    stand = p.soften(p.rough(np.maximum.reduce([p.stroke([(128, 318), (130, 226)], 1.6, taper=False),
+                                                p.stroke([(118, 322), (130, 312), (142, 322)], 1.4, taper=False)]),
+                             0.3, 4), 0.5)
+    p.wash(stand, PAYNE, 1.1, rim=0.5, flow=0.5)
+    score = p.soften(p.rough(p.poly([(104, 206), (154, 200), (158, 232), (108, 238)]), 0.8, 8, fine=0.3), 0.6)
+    p.lift(score, 0.85)
+    p.wash(score, CREAMW, 0.5, rim=1.0, flow=0.6, blotch=0.3)
+    for k in range(4):
+        y0 = 210 + k * 6.5
+        band = p.soften(p.stroke([(110, y0 + 0.5), (152, y0 - 4.5)], 1.6, taper=False), 0.8) * score
+        p.wash(band, SLATE, 0.45, rim=0.3, flow=0.6)
+    # loose pages fallen on the floor
+    for pts in ([(14, 326), (46, 320), (52, 334), (18, 340)], [(40, 338), (72, 334), (76, 346), (42, 348)]):
+        pg = p.soften(p.rough(p.poly(pts), 0.6, 6), 0.6)
+        p.lift(pg, 0.8)
+        p.wash(pg, CREAMW, 0.45, rim=1.0, flow=0.6)
+        p.wash(pg * ramp_y(pts[0][1] - 6, pts[0][1] + 18, 0.0, 1.0), SLATE, 0.2, rim=0)
     # the cello in its own frame: u across, v up the axis from the endpin, leaning a = 8 degrees to the right
     px, py, a = 176, 338, math.radians(8)
     ca, sa = math.cos(a), math.sin(a)

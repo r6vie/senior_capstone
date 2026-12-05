@@ -1095,3 +1095,10 @@ indigo, violet) with wet edges and almost no grain, still fading softly into the
 few broad pale bands, the pencil one broad ochre stroke, the coffee ring's edge pooled and soft. The gold drop's
 falling trail is gone. The flock is now one long wave across the lower sky, rising off the right edge, the low sun
 moved out from under it.
+
+**2026-12-05 · Watercolor: a radical lamp, a fuller cello, books and window removed.** Josef asked for a more radical
+watercolour Midnight Oil: it is now side-on, the night wet-in-wet ultramarine, indigo and violet, a lampshade coming
+in off the right edge throwing one wide cone of warm light onto the desk, an open book and a terracotta mug with a
+wisp of steam in it. The cello got more of a room: the window thrown on the wall as two warm panes, a wooden chair,
+a music stand with its score as soft bands, pages fallen on the floor, a rose rug. The stack of books and the late
+sun through a window are off the canvas; the cello and the cranes moved left to close the row.
