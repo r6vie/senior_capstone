@@ -33,7 +33,8 @@ Decisions Josef has made about Trove's look and feel. Newest first.
   - Your book: C, with no spine line.
   - Continue the interview: D, on the same screentone ground.
     - Its blank page is replaced by a fountain-pen nib, tilted as if writing.
-    - The nib is drawn as an ink barrel, a white nib with a shoulder line, a breather hole and a slit.
+    - The nib is drawn as an ink barrel, a white nib and one breather hole. Josef asked for less detail, so the
+      shoulder line and slit came off.
 - The board now shows only these two picks and the pair together.
 
 ## 2026-12-05: desktop, from the phone redesign (canvas page "Trove on a phone", board DesktopFromPhone; waiting for Josef)
