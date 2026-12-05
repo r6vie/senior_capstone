@@ -384,6 +384,20 @@
   overflow-y: auto;
   white-space: pre-wrap;
 }
+/* A growing field: as tall as its text, never a box with its own scroll (RevealParts.tsx, fitText). */
+.rv-field[data-grow] {
+  flex: none;
+}
+.rv-field[data-grow] .rv-fld {
+  overflow: hidden;
+  white-space: pre-wrap;
+}
+.rv-text[data-grow] .rv-fld {
+  min-height: 160px;
+}
+.rv-label {
+  font: 500 14px / 1.2 var(--font-sans);
+}
 .rv-back .rv-text {
   margin-top: 18px;
 }

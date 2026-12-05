@@ -184,3 +184,53 @@ export function DesignPicker({
     </div>
   );
 }
+
+/** The cover chooser on a phone, in the bottom sheet: every design in three columns with the member's title lettered
+ *  on it, the current one ringed and the rest dimmed. A tap picks one and it saves. */
+export function CoverChoices({
+  current,
+  title,
+  author,
+  error,
+  onPick,
+}: {
+  current: BookArt;
+  title: string;
+  author: string;
+  error: string | null;
+  onPick: (art: BookArt) => Promise<void>;
+}) {
+  // The ring moves at once; if the save is refused, it goes back to the cover the book has.
+  const [picked, setPicked] = useState<BookArt | null>(null);
+  const ringed = picked ?? current;
+  return (
+    <>
+      <ul className="mb-covers">
+        {BOOK_ARTS.map((art) => (
+          <li key={art.id}>
+            <button
+              type="button"
+              className="mb-cover-opt"
+              aria-label={art.name}
+              aria-pressed={art.id === ringed.id}
+              onClick={async () => {
+                if (art.id === ringed.id) return;
+                setPicked(art);
+                await onPick(art);
+                setPicked((now) => (now === art ? null : now));
+              }}
+            >
+              <Cover art={art} title={title} author={author} />
+            </button>
+          </li>
+        ))}
+      </ul>
+      {error && (
+        <p className="message message-error mb-covers-problem" role="alert">
+          <span>!</span>
+          <span>{error}</span>
+        </p>
+      )}
+    </>
+  );
+}
