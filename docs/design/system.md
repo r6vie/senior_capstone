@@ -272,7 +272,7 @@ Canvas page "Trove on a phone", board beside the phone one. These phone patterns
     the same `--r` radius, not a pill.
 - **Compact shelf hero.** The hero is 300px tall, laid out as today: the caption, title (Barlow 800, 46px), author,
   reason and the red button on the left; the 150px cover on the right, on today's burst (thin and thick rays meeting
-  behind the book round a dark hole, from 54% of the hero's width to its right edge). No ring of short streaks.
+  behind the book round a dark hole, only over the hero's last 28%, centred on the book). No ring of short streaks.
   - Under it, two blocks on one line, each half the width and 76px tall (white, 2px ink): "Your book" (thumbnail,
     caption, title, Open) and "Your interview" with a white "Continue the interview" button at its right. Red stays
     the hero's.
