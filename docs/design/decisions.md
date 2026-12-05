@@ -1071,3 +1071,13 @@ edges laid round a flat apricot pool, the coffee ring moved into the light. The 
 its contour lines, sage low to ochre high, faded in the title's corner. He liked the seedlings and the map; he
 doesn't like the door, the stair or the stone wall (left on the canvas pending his call).
 Josef then asked for the lamp's original soft light edge back (the hard wet edge round the pool was ugly): the pool is soft again, the navy glazes keep their wet edges away from the light.
+
+**2026-12-05 · Watercolor: flock, fold and ink replace the door, stair and stone wall; thread and ripple revised.**
+Josef didn't like the door, the stair or the stone wall and asked for new ideas in their place. Changing Course is a
+murmuration at dusk, one tilted fold of soft grey-violet birds over apricot and lavender. Unfolding is a sheet opened
+flat, five uneven creases meeting low on the right, the facets overlapping glazes with darker wet edges (no white
+crease lines) and the title's corner one big pale facet. Drop by Drop is ink blooming in clear water, teal, plum and
+indigo clouds with soft plumes, a last gold drop falling in. He also asked for one more colour and more strings in
+the thread (terracotta added, ribbons closer, each wave its own period) and a softer, wetter ripple (looser rings,
+uneven spacing, no stray droplets, the ginkgo's edge softened). One critic round on all five; its land strip under
+the flock was tried and dropped as too heavy. Titles all clear 4.5:1 (lowest: the ripple, 5.0:1).

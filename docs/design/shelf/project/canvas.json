@@ -2,6 +2,14 @@
  "v": 3,
  "attachments": {},
  "boards": {
+  "AuthUnify.dc.html": {
+   "h": 8000,
+   "page": "auth",
+   "title": "Sign in and join \u00b7 today and unified",
+   "w": 1760,
+   "x": 0,
+   "y": 0
+  },
   "BookObject.dc.html": {
    "h": 1080,
    "title": "The book object \u00b7 states and 3D notes",
@@ -123,6 +131,14 @@
    "w": 1440,
    "x": 0,
    "y": 3120
+  },
+  "DesktopFromPhone.dc.html": {
+   "h": 4500,
+   "page": "mobile",
+   "title": "Desktop \u00b7 what the phone redesign brings back",
+   "w": 1760,
+   "x": 1880,
+   "y": 0
   },
   "ElevateA.dc.html": {
    "expand": "fill",
@@ -754,6 +770,14 @@
    "x": 0,
    "y": 7000
   },
+  "MobileRedesign.dc.html": {
+   "h": 8000,
+   "page": "mobile",
+   "title": "Trove on a phone \u00b7 today and redesigned",
+   "w": 1760,
+   "x": 0,
+   "y": 0
+  },
   "MyBookD2.dc.html": {
    "expand": "fill",
    "h": 8000,
@@ -927,6 +951,14 @@
    "w": 1200,
    "x": 1990,
    "y": 2920
+  },
+  "ShelfBlocks.dc.html": {
+   "h": 1200,
+   "page": "mobile",
+   "title": "Shelf blocks \u00b7 picked: Your book C, interview D with the pen",
+   "w": 1760,
+   "x": 3760,
+   "y": 0
   },
   "StartInterview.dc.html": {
    "h": 5982,
@@ -1210,6 +1242,30 @@
    "x": 0,
    "y": 6000
   },
+  "WCCoverBoat.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "Cover \u00b7 A paper boat setting out (story)",
+   "w": 600,
+   "x": 2720,
+   "y": 15600
+  },
+  "WCCoverBooks.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "Cover \u00b7 Stack of books with a trailing plant (still life)",
+   "w": 600,
+   "x": 680,
+   "y": 14400
+  },
+  "WCCoverCello.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "Cover \u00b7 Cello in window light (still life)",
+   "w": 600,
+   "x": 2040,
+   "y": 14400
+  },
   "WCCoverCity.dc.html": {
    "h": 1090,
    "page": "watercolor",
@@ -1217,6 +1273,22 @@
    "w": 600,
    "x": 0,
    "y": 4800
+  },
+  "WCCoverContour.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "Cover \u00b7 A contour map and a compass rose off true north (story)",
+   "w": 600,
+   "x": 2720,
+   "y": 16800
+  },
+  "WCCoverCranes.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "Cover \u00b7 Paper cranes in flight (still life)",
+   "w": 600,
+   "x": 2720,
+   "y": 14400
   },
   "WCCoverHarbor.dc.html": {
    "h": 1090,
@@ -1241,6 +1313,14 @@
    "w": 600,
    "x": 0,
    "y": 2400
+  },
+  "WCCoverLamp.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "Cover \u00b7 Lamplight on a night desk, a notebook and pencil (story)",
+   "w": 600,
+   "x": 680,
+   "y": 16800
   },
   "WCCoverLighthouse.dc.html": {
    "h": 1090,
@@ -1282,6 +1362,54 @@
    "x": 0,
    "y": 10800
   },
+  "WCCoverRipple.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "Cover \u00b7 Ripples on still water, soft and wet (story)",
+   "w": 600,
+   "x": 2040,
+   "y": 15600
+  },
+  "WCCoverSprouts.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "Cover \u00b7 Rows of seedlings from above, growing toward the corner (story)",
+   "w": 600,
+   "x": 2040,
+   "y": 16800
+  },
+  "WCCoverStars.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "Cover \u00b7 A dusk sky, the Milky Way, a few stars joined (story)",
+   "w": 600,
+   "x": 1360,
+   "y": 16800
+  },
+  "WCCoverThread.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "Cover \u00b7 A wavy pile of thread in wet ribbons (story)",
+   "w": 600,
+   "x": 680,
+   "y": 15600
+  },
+  "WCCoverUmbrellas.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "Cover \u00b7 Umbrellas from above in the rain (still life)",
+   "w": 600,
+   "x": 0,
+   "y": 14400
+  },
+  "WCCoverWindow.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "Cover \u00b7 Late sun through a window (still life)",
+   "w": 600,
+   "x": 1360,
+   "y": 14400
+  },
   "WCCoverWinter.dc.html": {
    "h": 1090,
    "page": "watercolor",
@@ -1322,156 +1450,68 @@
    "x": 1520,
    "y": 1220
   },
-  "WCCoverBooks.dc.html": {
+  "WCCoverPeak.dc.html": {
    "h": 1090,
    "page": "watercolor",
-   "title": "Cover \u00b7 Stack of books with a trailing plant (still life)",
+   "title": "Cover \u00b7 The strata mountain lake, in watercolour",
+   "w": 600,
+   "x": 0,
+   "y": 18000
+  },
+  "WCCoverArch.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "Cover \u00b7 The strata desert arch, in watercolour",
    "w": 600,
    "x": 680,
-   "y": 14400
+   "y": 18000
   },
-  "WCCoverCello.dc.html": {
+  "WCCoverStacks.dc.html": {
    "h": 1090,
    "page": "watercolor",
-   "title": "Cover \u00b7 Cello in window light (still life)",
-   "w": 600,
-   "x": 2040,
-   "y": 14400
-  },
-  "WCCoverCranes.dc.html": {
-   "h": 1090,
-   "page": "watercolor",
-   "title": "Cover \u00b7 Paper cranes in flight (still life)",
-   "w": 600,
-   "x": 2720,
-   "y": 14400
-  },
-  "AuthUnify.dc.html": {
-   "h": 8100,
-   "page": "auth",
-   "title": "Sign in and join \u00b7 today and unified",
-   "w": 1760,
-   "x": 0,
-   "y": 0
-  },
-  "WCCoverUmbrellas.dc.html": {
-   "h": 1090,
-   "page": "watercolor",
-   "title": "Cover \u00b7 Umbrellas from above in the rain (still life)",
-   "w": 600,
-   "x": 0,
-   "y": 14400
-  },
-  "MobileRedesign.dc.html": {
-   "h": 11920,
-   "page": "mobile",
-   "title": "Trove on a phone \u00b7 today and redesigned",
-   "w": 1760,
-   "x": 0,
-   "y": 0
-  },
-  "WCCoverWindow.dc.html": {
-   "h": 1090,
-   "page": "watercolor",
-   "title": "Cover \u00b7 Late sun through a window (still life)",
+   "title": "Cover \u00b7 The strata sea cliffs by moonlight, in watercolour",
    "w": 600,
    "x": 1360,
-   "y": 14400
+   "y": 18000
   },
-  "DesktopFromPhone.dc.html": {
-   "h": 4500,
-   "page": "mobile",
-   "title": "Desktop \u00b7 what the phone redesign brings back",
-   "w": 1760,
-   "x": 1880,
-   "y": 0
-  },
-  "ShelfBlocks.dc.html": {
-   "h": 1440,
-   "page": "mobile",
-   "title": "Shelf blocks \u00b7 Your book C or D, three new interview blocks",
-   "w": 1760,
-   "x": 3760,
-   "y": 0
-  },
-  "WCCoverDoor.dc.html": {
+  "WCCoverHarvest.dc.html": {
    "h": 1090,
    "page": "watercolor",
-   "title": "Cover \u00b7 A door left open (story)",
+   "title": "Cover \u00b7 The strata autumn hills, in watercolour",
+   "w": 600,
+   "x": 2040,
+   "y": 18000
+  },
+  "WCCoverKarst.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "Cover \u00b7 The strata karst river, in watercolour",
+   "w": 600,
+   "x": 2720,
+   "y": 18000
+  },
+  "WCCoverFlock.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "Cover \u00b7 A murmuration turning at dusk (story)",
    "w": 600,
    "x": 0,
    "y": 15600
   },
-  "WCCoverThread.dc.html": {
+  "WCCoverFold.dc.html": {
    "h": 1090,
    "page": "watercolor",
-   "title": "Cover \u00b7 A wavy pile of thread in wet ribbons (story)",
-   "w": 600,
-   "x": 680,
-   "y": 15600
-  },
-  "WCCoverStair.dc.html": {
-   "h": 1090,
-   "page": "watercolor",
-   "title": "Cover \u00b7 Soft flights of steps climbing to the light (story)",
+   "title": "Cover \u00b7 A sheet of paper unfolded, its creases meeting (story)",
    "w": 600,
    "x": 1360,
    "y": 15600
   },
-  "WCCoverRipple.dc.html": {
+  "WCCoverInk.dc.html": {
    "h": 1090,
    "page": "watercolor",
-   "title": "Cover \u00b7 Ripples on still water (story)",
-   "w": 600,
-   "x": 2040,
-   "y": 15600
-  },
-  "WCCoverBoat.dc.html": {
-   "h": 1090,
-   "page": "watercolor",
-   "title": "Cover \u00b7 A paper boat setting out (story)",
-   "w": 600,
-   "x": 2720,
-   "y": 15600
-  },
-  "WCCoverStones.dc.html": {
-   "h": 1090,
-   "page": "watercolor",
-   "title": "Cover \u00b7 A dry-stone wall, one gold slab set proud (story)",
+   "title": "Cover \u00b7 Ink blooming in clear water (story)",
    "w": 600,
    "x": 0,
-   "y": 16800
-  },
-  "WCCoverLamp.dc.html": {
-   "h": 1090,
-   "page": "watercolor",
-   "title": "Cover \u00b7 Lamplight on a night desk, a notebook and pencil (story)",
-   "w": 600,
-   "x": 680,
-   "y": 16800
-  },
-  "WCCoverStars.dc.html": {
-   "h": 1090,
-   "page": "watercolor",
-   "title": "Cover \u00b7 A dusk sky, the Milky Way, a few stars joined (story)",
-   "w": 600,
-   "x": 1360,
-   "y": 16800
-  },
-  "WCCoverSprouts.dc.html": {
-   "h": 1090,
-   "page": "watercolor",
-   "title": "Cover \u00b7 Rows of seedlings from above, growing toward the corner (story)",
-   "w": 600,
-   "x": 2040,
-   "y": 16800
-  },
-  "WCCoverContour.dc.html": {
-   "h": 1090,
-   "page": "watercolor",
-   "title": "Cover \u00b7 A contour map and a compass rose off true north (story)",
-   "w": 600,
-   "x": 2720,
    "y": 16800
   }
  },
@@ -1841,16 +1881,21 @@
   "MobileRedesign.dc.html",
   "DesktopFromPhone.dc.html",
   "ShelfBlocks.dc.html",
-  "WCCoverDoor.dc.html",
+  "WCCoverFlock.dc.html",
   "WCCoverThread.dc.html",
-  "WCCoverStair.dc.html",
+  "WCCoverFold.dc.html",
   "WCCoverRipple.dc.html",
   "WCCoverBoat.dc.html",
-  "WCCoverStones.dc.html",
+  "WCCoverInk.dc.html",
   "WCCoverLamp.dc.html",
   "WCCoverStars.dc.html",
   "WCCoverSprouts.dc.html",
-  "WCCoverContour.dc.html"
+  "WCCoverContour.dc.html",
+  "WCCoverPeak.dc.html",
+  "WCCoverArch.dc.html",
+  "WCCoverStacks.dc.html",
+  "WCCoverHarvest.dc.html",
+  "WCCoverKarst.dc.html"
  ],
  "pages": [
   {

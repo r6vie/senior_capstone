@@ -128,27 +128,28 @@ def thread():
     rng = np.random.default_rng(412)
     calm = np.clip(ramp_y(90, 250, 0.0, 1.0) + ramp_x(150, 236, 0.0, 0.7), 0, 1) ** 1.4
     xs = np.linspace(-40, 276, 140)
-    cols = [ULTRA, TEAL, INDIGO, CERUL, ULTRA, TEAL, INDIGO]
+    cols = [ULTRA, TEAL, TERRA, INDIGO, CERUL, TERRA, ULTRA, TEAL, INDIGO, TERRA]
 
     def ribbon(pts, w, col, d):
         body = p.soften(p.rough(p.stroke(pts, w, taper=False), 1.0, 10, fine=0.4), w * 0.12)
-        p.wash(body * (0.08 + 0.92 * calm), col, d, rim=0.9, flow=0.7, blotch=0.5)
+        p.wash(body * (0.03 + 0.97 * calm), col, d, rim=0.9, flow=0.7, blotch=0.5)
         for j in range(rng.integers(1, 3)):              # a strand or two settling darker inside the ribbon
             off = rng.uniform(-w * 0.3, w * 0.3)
             sp = [(x, y + off + 1.2 * math.sin(x / 23 + j)) for x, y in pts]
             st = p.soften(p.rough(p.stroke(sp, rng.uniform(1.6, 2.6), taper=False), 0.5, 5), 0.7)
-            p.wash(st * body * (0.08 + 0.92 * calm), col, d * 0.7, rim=0.3, flow=0.6)
+            p.wash(st * body * (0.03 + 0.97 * calm), col, d * 0.7, rim=0.3, flow=0.6)
     base = -30.0
     k = 0
     while base < 380:
-        slope, amp, lam = rng.uniform(0.1, 0.3), rng.uniform(10, 20), rng.uniform(150, 240)
+        slope, amp, lam = rng.uniform(0.1, 0.3), rng.uniform(5, 24), rng.uniform(90, 260)
         ph = rng.uniform(0, 2 * math.pi)
-        ys = base + slope * (xs + 40) + amp * np.sin(2 * math.pi * xs / lam + ph)
+        ys = (base + slope * (xs + 40) + amp * np.sin(2 * math.pi * xs / lam + ph)
+              + rng.uniform(0.5, 2.5) * np.sin(2 * math.pi * xs / rng.uniform(70, 120) + ph * 2))
         ribbon(list(zip(xs, ys)), rng.uniform(8, 18), cols[k % len(cols)], rng.uniform(0.45, 0.7))
-        base += rng.uniform(13, 30)
+        base += rng.uniform(8, 20)
         k += 1
     # two ribbons crossing steeply
-    for x0, x1, col in ((40, 236, INDIGO), (236, 120, TEAL)):
+    for x0, x1, col in ((40, 236, INDIGO), (236, 120, TEAL), (-10, 150, TERRA)):
         ys = np.linspace(110, 380, 140)
         xx = x0 + (x1 - x0) * (ys - 110) / 270 + 9 * np.sin(ys / 40)
         ribbon(list(zip(xx, ys)), 12, col, 0.5)
@@ -219,20 +220,19 @@ def ripple():
         amp = math.exp(-rad / 150)
         k1, k2 = rng.integers(2, 5), rng.uniform(0, 2 * math.pi)
         brk = np.clip(0.75 + 0.45 * np.sin(k1 * ang + k2), 0, 1) if rad > 40 else 1.0
-        crest = p.soften(p.rough(np.clip(ring(cx, cy, rad, w, sq) * 2, 0, 1), 0.8, 14, fine=0.2), 0.6) * brk * calm
-        trough = p.soften(p.rough(np.clip(ring(cx, cy, rad - w * 1.5, w * 0.9, sq) * 2, 0, 1), 0.8, 14, fine=0.2),
-                          0.6) * brk * calm
-        p.wash(trough, INDIGO, 0.85 * amp + 0.1, rim=1.0, flow=0.5)
-        p.lift(crest, 0.5 * amp + 0.08)
-        p.wash(crest, TEAL, 0.35 * amp, rim=0.8, flow=0.5)
-        rad = rad * 1.42 + 3
+        crest = p.soften(p.rough(np.clip(ring(cx, cy, rad, w, sq) * 2, 0, 1), 1.5 + rad * 0.02, 26, fine=0.4),
+                         0.8 + w * 0.35) * brk * calm
+        trough = p.soften(p.rough(np.clip(ring(cx, cy, rad - w * 1.5, w * 1.1, sq) * 2, 0, 1), 1.5 + rad * 0.02, 26,
+                                  fine=0.4), 0.8 + w * 0.3) * brk * calm
+        p.wash(trough, INDIGO, 0.5 * amp + 0.08, rim=0.7, rimw=1.4, flow=0.7, blotch=0.4)
+        p.lift(crest, 0.4 * amp + 0.06)
+        p.wash(crest, TEAL, 0.3 * amp, rim=0.5, flow=0.7, blotch=0.4)
+        rad = rad * rng.uniform(1.3, 1.6) + rng.uniform(1, 6)
     # where the stone went in: the brightest note, a small lifted ring and a few droplets still falling back
     p.lift(p.soften(p.ellipse(cx, cy, 3.2, 2.6), 0.6), 0.85)
     p.lift(ring(cx, cy, 5.5, 1.4, sq), 0.6)
-    for dx, dy, rr in [(-7, -12, 1.4), (6, -16, 1.1), (11, -8, 0.9)]:
-        p.lift(p.soften(p.ellipse(cx + dx, cy + dy, rr, rr), 0.3), 0.85)
     # the ginkgo leaf on a crest, turned along the ring, a soft shade under it
-    rc = radii[6]
+    rc = min(radii, key=lambda r_: abs(r_ - 150))
     phi = math.radians(14)
     lx, ly = cx + rc * math.cos(phi), cy + rc * math.sin(phi) * sq
     rot = phi + math.pi / 2 - 0.2
@@ -246,8 +246,10 @@ def ripple():
     leaf = p.rough(p.poly(fan), 0.6, 4, fine=0.4) * (1 - notch)
     stem = p.rough(p.stroke([R(0, 0), R(3, 9), R(8, 13)], 1.1, taper=False), 0.1, 2)
     lm = np.clip(np.maximum(leaf, stem), 0, 1)
-    p.wash(p.soften(slide(lm, 3, 4), 2) * (1 - lm), NIGHTW, 0.7, rim=0)
-    p.lift(lm, 0.95)
+    lm = p.soften(lm, 0.6)
+    p.wash(p.soften(slide(lm, 3, 4), 3) * (1 - lm), NIGHTW, 0.45, rim=0)
+    p.lift(p.soften(lm, 4) * (1 - lm), 0.2)
+    p.lift(lm, 0.9)
     p.wash(lm, MUSTARD, 1.15, rim=0.9, flow=0.5)
     p.wash(lm * ramp_x(lx - 18, lx + 18, 0.0, 1.0), SIENNA, 0.5, rim=0)
     for a in np.linspace(math.radians(35), math.radians(145), 6):              # its fanned veins

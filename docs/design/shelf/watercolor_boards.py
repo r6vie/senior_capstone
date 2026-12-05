@@ -74,20 +74,14 @@ BOOKS = [
          title="A Thousand Folds", author="Hana Mori", ink="#4a2e22"),
     # covers for the shape of a member's story, not their job (Josef, 2026-12-05: "really think about what the app
     # is about and what covers people really want"; art/watercolor/metaphor.py)
-    dict(key="door", file="WCCoverDoor", label="Watercolor, story · a door left open on a dim room",
-         title="The Door Left Open", author="Jonah Whitfield", ink="#2c2a44"),
     dict(key="thread", file="WCCoverThread", label="Watercolor, story · a wavy pile of thread in wet ribbons",
          title="Pulling the Thread", author="Ana Lucía Ortega", ink="#2a3350"),
-    dict(key="stair", file="WCCoverStair", label="Watercolor, story · soft flights of steps climbing to the light",
-         title="The Long Climb", author="Kwame Mensah", ink="#1c2633"),
     dict(key="ripple", file="WCCoverRipple", label="Watercolor, story · ripples spreading on still water",
          title="Small Stones", author="Grace Okafor", ink="#1f3348"),
     dict(key="boat", file="WCCoverBoat", label="Watercolor, story · a paper boat setting out",
          title="Setting Out", author="Theo Lindgren", ink="#4a2e44"),
     # the second five, fields and patterns that fill the cover (Josef, 2026-12-05: "experiment with some subtle full
     # screen stuff like patterns"; art/watercolor/metaphor2.py)
-    dict(key="stones", file="WCCoverStones", label="Watercolor, story · a dry-stone wall, one gold stone",
-         title="Stone by Stone", author="Mateo Alvarez", ink="#2e3036"),
     dict(key="lamp", file="WCCoverLamp", label="Watercolor, story · lamplight on a night desk",
          title="Midnight Oil", author="Imani Brooks", ink="#f6efe0"),
     dict(key="stars", file="WCCoverStars", label="Watercolor, story · a sky of stars, a few joined",
@@ -96,6 +90,13 @@ BOOKS = [
          title="What Grows", author="Elena Petrova", ink="#2e2418"),
     dict(key="contour", file="WCCoverContour", label="Watercolor, story · a contour map and a compass rose",
          title="True North", author="Sam Okonkwo", ink="#3a2a1e"),
+    # replacements for the door, the stair and the stone wall (Josef, 2026-12-05; art/watercolor/metaphor3.py)
+    dict(key="flock", file="WCCoverFlock", label="Watercolor, story · a murmuration turning at dusk",
+         title="Changing Course", author="Priya Raman", ink="#2c2a44"),
+    dict(key="fold", file="WCCoverFold", label="Watercolor, story · a sheet of paper unfolded, its creases",
+         title="Unfolding", author="Mira Kowalski", ink="#3a2a1e"),
+    dict(key="ink", file="WCCoverInk", label="Watercolor, story · ink blooming in clear water",
+         title="Drop by Drop", author="Tomás Reyes", ink="#1f3348"),
 ]
 
 for b in BOOKS:
