@@ -109,12 +109,13 @@ def lamp():
     # the night: three big overlapping glazes of navy with wet edges, fading softly into the lamp's pool
     pool = p.soften(p.ellipse(cx, cy, R, R * 0.84), 22)
     dark = 1 - pool
-    for shape, col, d in ((p.ellipse(60, 90, 220, 200), INDIGO, 1.0),
-                          (p.ellipse(220, 60, 170, 160), NIGHTW, 0.8),
-                          (p.ellipse(20, 300, 150, 140), PAYNE, 0.7)):
+    for shape, col, d in ((p.ellipse(60, 90, 220, 200), ULTRA, 1.1),
+                          (p.ellipse(220, 60, 170, 160), INDIGO, 1.0),
+                          (p.ellipse(20, 300, 150, 140), VIOLET, 0.9),
+                          (p.ellipse(120, 150, 110, 90), INDIGO, 0.7)):
         m = p.soften(p.rough(shape, 8, 50, fine=0.3), 1.5)
-        p.wash(m * dark, col, d, rim=0.9, flow=0.4, blotch=0.15)
-    p.wash(dark, NIGHTW, 0.5, rim=0, flow=0.4, blotch=0.12)
+        p.wash(m * dark, col, d, rim=1.0, rimw=1.4, flow=0.5, blotch=0.15, gran=0.04)
+    p.wash(dark, NIGHTW, 0.55, rim=0, flow=0.5, blotch=0.25, gran=0.04)
     # the light: warm and soft-edged, as the lamp throws it
     p.lift(pool, 0.85)
     p.wash(pool, APRICOT, 0.75, rim=0, flow=0.5)
@@ -124,42 +125,37 @@ def lamp():
     def rot(pts, ox, oy, a):
         c, s_ = math.cos(a), math.sin(a)
         return [(ox + u * c - v * s_, oy + u * s_ + v * c) for u, v in pts]
-    # the notebook, open, turned a little; the gutter shaded; lines of writing as faint soft strokes
+    # the notebook, open, turned a little: two flat wet washes of cream with pooled edges, the gutter a soft shade,
+    # its writing only a few broad pale bands of blue-grey, as a brush would suggest it
     ox, oy, a = 160, 286, -0.22
-    left = p.soften(p.rough(p.poly(rot([(-50, -34), (-2, -32), (-2, 34), (-48, 36)], ox, oy, a)), 0.8, 6, fine=0.4), 1.2)
-    right = p.soften(p.rough(p.poly(rot([(2, -32), (50, -34), (52, 36), (2, 34)], ox, oy, a)), 0.8, 6, fine=0.4), 1.2)
+    left = p.soften(p.rough(p.poly(rot([(-50, -34), (-2, -32), (-2, 34), (-48, 36)], ox, oy, a)), 1.4, 14, fine=0.2), 0.8)
+    right = p.soften(p.rough(p.poly(rot([(2, -32), (50, -34), (52, 36), (2, 34)], ox, oy, a)), 1.4, 14, fine=0.2), 0.8)
     book = np.clip(np.maximum(left, right), 0, 1)
-    p.wash(p.soften(slide(book, 5, 6), 5) * (1 - book), SIENNA, 0.5, rim=0)
-    p.lift(book, 0.9)
-    p.wash(book, CREAMW, 0.55, rim=0.3, flow=0.6, blotch=0.3)
-    p.wash(book * (1 - lightv * 0.8), UMBER, 0.6, rim=0)
-    gutter = p.soften(p.poly(rot([(-6, -33), (6, -33), (6, 35), (-6, 35)], ox, oy, a)), 3) * book
-    p.wash(gutter, SIENNA, 0.5, rim=0)
+    p.wash(p.soften(slide(book, 5, 6), 6) * (1 - book), SIENNA, 0.45, rim=0)
+    p.lift(book, 0.85)
+    p.wash(book, CREAMW, 0.6, rim=1.0, rimw=1.3, flow=0.6, blotch=0.35)
+    p.wash(book * (1 - lightv * 0.8), UMBER, 0.5, rim=0)
+    gutter = p.soften(p.poly(rot([(-7, -33), (7, -33), (7, 35), (-7, 35)], ox, oy, a)), 4) * book
+    p.wash(gutter, SIENNA, 0.45, rim=0, flow=0.5)
     rng = np.random.default_rng(462)
-    lines = np.zeros((H, W), np.float32)
-    for side, (u0, u1) in ((left, (-44, -9)), (right, (9, 44))):
-        for v in np.arange(-22, 26, 7.5):
-            u = u0 + rng.uniform(0, 4)
-            while u < u1 - 6:                                   # each line a few broken strokes of writing
-                e = min(u1, u + rng.uniform(6, 18))
-                pts = rot([(u, v + rng.uniform(-0.5, 0.5)), (e, v + rng.uniform(-0.5, 0.5))], ox, oy, a)
-                lines = np.maximum(lines, p.stroke(pts, 0.7, taper=True) * side)
-                u = e + rng.uniform(2, 6)
-    p.wash(p.soften(lines, 0.35), PAYNE, 0.45, rim=0)
-    # the pencil: one ochre stroke across the right page, its point dark
+    for side, (u0, u1) in ((left, (-42, -11)), (right, (11, 42))):
+        for v in np.arange(-20, 24, 9.5):
+            e = u1 - rng.uniform(0, 10)
+            pts = rot([(u0 + rng.uniform(0, 3), v), (e, v + rng.uniform(-0.6, 0.6))], ox, oy, a)
+            band = p.soften(p.rough(p.stroke(pts, 2.6, taper=False), 0.6, 6, fine=0.3), 1.0) * side
+            p.wash(band, SLATE, 0.3, rim=0.5, flow=0.6, blotch=0.4)
+    # the pencil: one broad ochre brushstroke across the right page, its point a dab of umber
     pa = -0.75
-    pen = p.soften(p.rough(p.stroke(rot([(-44, 0), (26, 0)], 186, 288, pa), 3.2, taper=False), 0.2, 3), 0.5)
-    tip = p.soften(p.stroke(rot([(26, 0), (35, 0)], 186, 288, pa), 2.6, taper=True), 0.4)
-    p.wash(p.soften(slide(pen, 3, 4), 2.5) * (1 - pen), SIENNA, 0.4, rim=0)
-    p.lift(np.maximum(pen, tip), 0.9)
-    p.wash(pen, MUSTARD, 1.15, rim=0.4, flow=0.5)
-    p.wash(pen * p.soften(p.stroke(rot([(-44, 1), (26, 1)], 186, 288, pa), 1.4, taper=False), 0.5), SIENNA, 0.5, rim=0)
-    p.wash(tip, UMBER, 1.0, rim=0.3)
-    p.wash(p.soften(p.stroke(rot([(32, 0), (35, 0)], 186, 288, pa), 1.2, taper=True), 0.3), PAYNE, 1.2, rim=0)
-    # where the mug stood: a coffee ring left on the desk, in the light
-    ring_ = p.soften(p.rough(p.ellipse(130, 228, 15, 14), 0.4, 4), 0.6) - p.soften(p.ellipse(130, 228, 13.4, 12.4), 1.0)
-    p.wash(np.clip(ring_, 0, 1), UMBER, 0.75, rim=0.6, flow=0.5)
-    p.wash(p.soften(p.ellipse(130, 228, 14, 13), 3), SIENNA, 0.12, rim=0)
+    pen = p.soften(p.rough(p.stroke(rot([(-44, 0), (24, 0)], 186, 288, pa), 4.4, taper=False), 0.5, 6, fine=0.3), 0.7)
+    tip = p.soften(p.rough(p.stroke(rot([(24, 0), (34, 0)], 186, 288, pa), 3.8, taper=True), 0.4, 4), 0.6)
+    p.wash(p.soften(slide(pen, 3, 4), 3) * (1 - pen), SIENNA, 0.35, rim=0)
+    p.lift(np.maximum(pen, tip), 0.85)
+    p.wash(pen, MUSTARD, 1.0, rim=1.0, rimw=1.0, flow=0.6, blotch=0.4)
+    p.wash(tip, UMBER, 0.8, rim=0.8, flow=0.5)
+    # where the mug stood: a coffee ring left on the desk, in the light, its edge pooled and soft
+    ring_ = p.soften(p.rough(p.ellipse(130, 228, 15, 14), 0.8, 6), 1.0) - p.soften(p.ellipse(130, 228, 12.6, 11.6), 1.4)
+    p.wash(np.clip(ring_, 0, 1), UMBER, 0.55, rim=0.8, flow=0.6)
+    p.wash(p.soften(p.ellipse(130, 228, 14, 13), 3), SIENNA, 0.15, rim=0)
     p.finish()
     return p
 

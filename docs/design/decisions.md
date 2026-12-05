@@ -1088,3 +1088,10 @@ small winged birds over a soft violet body of wash, thick where it curls and thi
 cloud streaks and a pale low sun. The ripple's sharp white centre became a soft wet bloom of light and the ginkgo
 moved in from the corner onto a ring. The paper boat's fine fold lines broke the style: its facets are now flat
 wet washes with pooled edges, the folds only a soft shade, the reflection softer and more broken.
+
+**2026-12-05 · Watercolor: lamp, flock and ink.** Josef: the lamp still looked like a pencil drawing; a weird yellow
+straight line in the ink; change the flock's shape. The lamp's night is now clear blue and violet glazes (ultramarine,
+indigo, violet) with wet edges and almost no grain, still fading softly into the light; the notebook's writing is a
+few broad pale bands, the pencil one broad ochre stroke, the coffee ring's edge pooled and soft. The gold drop's
+falling trail is gone. The flock is now one long wave across the lower sky, rising off the right edge, the low sun
+moved out from under it.

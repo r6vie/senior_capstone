@@ -33,12 +33,12 @@ def flock():
                                    (230, 196, 60, 6, MAUVE, 0.25)):
         m = p.soften(p.rough(p.ellipse(cx, cy, rx, ry), 3, 26, fine=0.4), 2.2)
         p.wash(m * (0.4 + 0.6 * quiet(0.0)), col, d, rim=0.7, rimw=1.4, flow=0.6, blotch=0.3)
-    sun = p.soften(p.ellipse(58, 290, 14, 14), 1.5)
-    p.lift(p.soften(p.ellipse(58, 290, 40, 30), 18), 0.3)
+    sun = p.soften(p.ellipse(186, 318, 14, 14), 1.5)
+    p.lift(p.soften(p.ellipse(186, 318, 40, 30), 18), 0.3)
     p.lift(sun, 0.65)
     p.wash(sun, LEMON, 0.55, rim=0.6)
     # the flock: a ribbon sweeping down from the upper right and curling back, a soft body of wash where it is thick
-    path = np.array(spline([(256, 146), (204, 178), (160, 214), (140, 248), (158, 272), (200, 276), (236, 258)], 40))
+    path = np.array(spline([(62, 270), (104, 236), (150, 214), (184, 238), (204, 262), (226, 236), (252, 196)], 40))
     D = np.zeros((H, W), np.float32)
     n = len(path)
     for i, (x, y) in enumerate(path):
@@ -54,7 +54,7 @@ def flock():
     rng = np.random.default_rng(512)
     birds = []
     for _ in range(26000):
-        x, y = rng.uniform(70, 240), rng.uniform(120, 300)
+        x, y = rng.uniform(30, 240), rng.uniform(150, 310)
         dv = D[min(H - 1, int(y * S)), min(W - 1, int(x * S))]
         if rng.uniform() > 0.02 + 0.5 * dv ** 1.5 or dv < 0.04:
             continue
@@ -146,8 +146,6 @@ def ink():
     bloom(212, 214, 16, MUSTARD, 0.9, n=10, drift=(0.0, 1.0))
     halo = p.soften(p.ellipse(212, 206, 9, 9), 4)
     p.lift(halo, 0.45)
-    trail = p.soften(p.stroke([(214, 150), (213, 180), (212, 200)], 0.9, taper=True), 0.6)
-    p.wash(trail, MUSTARD, 0.6, rim=0)
     bead = p.soften(p.ellipse(212, 206, 2.6, 2.6), 0.4)
     p.lift(bead, 0.6)
     p.wash(bead, GOLDEN, 1.3, rim=0.5)
