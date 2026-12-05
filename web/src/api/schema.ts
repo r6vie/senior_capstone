@@ -166,7 +166,7 @@ export interface paths {
         get?: never;
         /**
          * Update My Context
-         * @description Record student, alumni and founder context. It never restricts who the member can meet.
+         * @description Record student, alumni or not-part-of-CWRU, and founder context. It never restricts who the member can meet.
          */
         put: operations["update_my_context_auth_me_context_put"];
         post?: never;
@@ -1785,11 +1785,12 @@ export interface components {
         };
         /**
          * MemberContextUpdate
-         * @description How the member relates to CWRU, plus founder status. Neither limits who they can meet.
+         * @description How the member relates to CWRU (student, alumni, both, or not part of CWRU), plus founder status.
+         *     Neither limits who they can meet.
          */
         MemberContextUpdate: {
             /** Affiliations */
-            affiliations: ("current_student" | "alumni")[];
+            affiliations: ("current_student" | "alumni" | "not_cwru")[];
             /** Founder */
             founder: boolean;
         };
@@ -2285,7 +2286,7 @@ export interface components {
             /** Email Notifications */
             email_notifications: boolean;
             /** Affiliations */
-            affiliations: ("current_student" | "alumni")[] | null;
+            affiliations: ("current_student" | "alumni" | "not_cwru")[] | null;
             /** Founder */
             founder: boolean | null;
             /** Verified */

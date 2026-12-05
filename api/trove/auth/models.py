@@ -25,7 +25,9 @@ def not_blank(password: SecretStr) -> SecretStr:
 
 
 Name = Annotated[NonEmptyText, Field(max_length=60)]
-Affiliation = Literal["current_student", "alumni"]
+Affiliation = Literal["current_student", "alumni", "not_cwru"]
+# For members with no CWRU tie (Josef, 2026-12-05), so it can't be combined with the other two.
+NOT_CWRU = "not_cwru"
 
 
 class SignupRequest(LoginRequest):
@@ -109,7 +111,8 @@ class NotificationSettingsUpdate(RequestBody):
 
 
 class MemberContextUpdate(RequestBody):
-    """How the member relates to CWRU, plus founder status. Neither limits who they can meet."""
+    """How the member relates to CWRU (student, alumni, both, or not part of CWRU), plus founder status.
+    Neither limits who they can meet."""
 
     affiliations: list[Affiliation] = Field(min_length=1, max_length=2)
     founder: bool
@@ -119,6 +122,8 @@ class MemberContextUpdate(RequestBody):
     def affiliations_are_unique(cls, value: list[Affiliation]) -> list[Affiliation]:
         if len(value) != len(set(value)):
             raise ValueError("Choose each affiliation only once.")
+        if NOT_CWRU in value and len(value) > 1:
+            raise ValueError("Not part of CWRU can't be combined with student or alumni.")
         return value
 
 

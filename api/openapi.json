@@ -393,7 +393,7 @@
           "Accounts"
         ],
         "summary": "Update My Context",
-        "description": "Record student, alumni and founder context. It never restricts who the member can meet.",
+        "description": "Record student, alumni or not-part-of-CWRU, and founder context. It never restricts who the member can meet.",
         "operationId": "update_my_context_auth_me_context_put",
         "requestBody": {
           "content": {
@@ -4567,7 +4567,8 @@
               "type": "string",
               "enum": [
                 "current_student",
-                "alumni"
+                "alumni",
+                "not_cwru"
               ]
             },
             "type": "array",
@@ -4587,7 +4588,7 @@
           "founder"
         ],
         "title": "MemberContextUpdate",
-        "description": "How the member relates to CWRU, plus founder status. Neither limits who they can meet."
+        "description": "How the member relates to CWRU (student, alumni, both, or not part of CWRU), plus founder status.\nNeither limits who they can meet."
       },
       "Message": {
         "properties": {
@@ -5839,7 +5840,8 @@
                   "type": "string",
                   "enum": [
                     "current_student",
-                    "alumni"
+                    "alumni",
+                    "not_cwru"
                   ]
                 },
                 "type": "array"
