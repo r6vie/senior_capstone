@@ -1070,3 +1070,4 @@ deeper where they overlap; the gold strand is gone. The lamp's night is three bi
 edges laid round a flat apricot pool, the coffee ring moved into the light. The map is tinted in wet bands between
 its contour lines, sage low to ochre high, faded in the title's corner. He liked the seedlings and the map; he
 doesn't like the door, the stair or the stone wall (left on the canvas pending his call).
+Josef then asked for the lamp's original soft light edge back (the hard wet edge round the pool was ugly): the pool is soft again, the navy glazes keep their wet edges away from the light.

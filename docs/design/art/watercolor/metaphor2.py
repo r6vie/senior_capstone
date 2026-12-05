@@ -106,21 +106,19 @@ def lamp():
     mug cut by the page's edge; everything fading into the dark as it leaves the light."""
     p = Paper(seed=461)
     cx, cy, R = 166, 280, 104
-    # the light first: a big flat wet patch of apricot with a hard pooled edge, a deeper gold patch inside it
-    pool = p.soften(p.rough(p.ellipse(cx, cy, R, R * 0.84), 6, 40, fine=0.5), 1.5)
-    p.wash(pool, APRICOT, 0.6, rim=1.0, flow=0.5, blotch=0.25)
-    inner = p.soften(p.rough(p.ellipse(cx + 4, cy + 4, R * 0.58, R * 0.48), 5, 30, fine=0.5), 1.2)
-    p.wash(inner, GOLDEN, 0.35, rim=0.9, flow=0.5, blotch=0.2)
-    # the night: three big overlapping glazes of navy laid round the light, each with its own wet edge
-    dark = 1 - p.soften(p.rough(p.ellipse(cx, cy, R * 0.9, R * 0.75), 6, 40, fine=0.5), 0.4)
+    # the night: three big overlapping glazes of navy with wet edges, fading softly into the lamp's pool
+    pool = p.soften(p.ellipse(cx, cy, R, R * 0.84), 22)
+    dark = 1 - pool
     for shape, col, d in ((p.ellipse(60, 90, 220, 200), INDIGO, 1.0),
                           (p.ellipse(220, 60, 170, 160), NIGHTW, 0.8),
                           (p.ellipse(20, 300, 150, 140), PAYNE, 0.7)):
         m = p.soften(p.rough(shape, 8, 50, fine=0.3), 1.5)
         p.wash(m * dark, col, d, rim=0.9, flow=0.4, blotch=0.15)
-    p.wash(dark, NIGHTW, 0.5, rim=1.0, flow=0.4, blotch=0.12)
-    # the light's warmth bleeding into the dark at its edge
-    p.wash(p.soften(pool, 6) * dark, SIENNA, 0.35, rim=0)
+    p.wash(dark, NIGHTW, 0.5, rim=0, flow=0.4, blotch=0.12)
+    # the light: warm and soft-edged, as the lamp throws it
+    p.lift(pool, 0.85)
+    p.wash(pool, APRICOT, 0.75, rim=0, flow=0.5)
+    p.wash(p.soften(p.ellipse(cx, cy, R * 0.55, R * 0.45), 18), GOLDEN, 0.35, rim=0)
     lightv = np.clip(pool * 1.2, 0, 1)
 
     def rot(pts, ox, oy, a):
