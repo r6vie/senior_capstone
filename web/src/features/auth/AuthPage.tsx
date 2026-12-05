@@ -67,8 +67,6 @@ export function AuthPage({ mode }: { mode: "sign-in" | "sign-up" }) {
     }
   }
 
-  const invited = inviteCheck !== null && "inviter" in inviteCheck;
-
   return (
     <AuthLayout
       caption={signingUp ? "Join" : "Sign in"}
@@ -90,7 +88,7 @@ export function AuthPage({ mode }: { mode: "sign-in" | "sign-up" }) {
       {signingUp && inviteCheck && "problem" in inviteCheck && (
         <p role="alert" className="message message-error">
           <span>!</span>
-          <span>{`${inviteCheck.problem} You can still join with a case.edu email.`}</span>
+          <span>{`${inviteCheck.problem} You can still sign up without it.`}</span>
         </p>
       )}
       <form onSubmit={submit} className="auth-form">
@@ -105,18 +103,7 @@ export function AuthPage({ mode }: { mode: "sign-in" | "sign-up" }) {
             <TextField label="Last name" value={lastName} onChange={setLastName} autoComplete="family-name" />
           </div>
         )}
-        <TextField
-          label="Email"
-          type="email"
-          value={email}
-          onChange={setEmail}
-          autoComplete="email"
-          hint={
-            signingUp && !invited
-              ? "Students: your case.edu email. Alumni: ask a Trove member for an invite link."
-              : undefined
-          }
-        />
+        <TextField label="Email" type="email" value={email} onChange={setEmail} autoComplete="email" />
         <PasswordField
           value={password}
           onChange={setPassword}

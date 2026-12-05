@@ -255,6 +255,12 @@ Josef asked for these early. I6 runs for real now: C4 calls `interview.service.a
 - The frontend is waiting to be wired to the generated client.
 - The eval (`evals/librarian`) needs Josef's yes before each run.
 
+**TODO · Retire the bearer token** · Daniel (auth) · `todo` (2026-12-05, orchestrator for Josef)
+- Sign-in moved to an HttpOnly session cookie in the 2026-12 release. That release still returns
+  `access_token` from `POST /auth/login` and `/auth/verify`, and still accepts `Authorization: Bearer`.
+- In the next release, once members have signed in again, remove both (`trove/auth/service.py`,
+  `LoginResponse`). Tests sign in with the cookie instead.
+
 ## Open questions waiting on the team
 
 Cross-feature questions to settle at the next sync:

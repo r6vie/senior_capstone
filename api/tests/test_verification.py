@@ -1,4 +1,4 @@
-"""CWRU verification (docs/trove.md §9.2): a case.edu code for students, an invite for alumni."""
+"""Membership (docs/trove.md §9.2): any email confirms a 6-digit code; an invite skips it."""
 
 from datetime import UTC, datetime, timedelta
 
@@ -70,12 +70,21 @@ async def test_the_code_is_stored_as_a_hash(client, database, sent_codes):
     assert sent_codes[0][1] not in str(stored)
 
 
-async def test_only_exactly_case_edu_counts(client, sent_codes):
-    for email in ("sam@alumni.case.edu", "sam@case.edu.evil.com", "sam@notcase.edu", "sam@gmail.com"):
+async def test_any_email_can_sign_up_and_still_confirms_a_code(client, database, sent_codes):
+    emails = ("sam@alumni.case.edu", "sam@gmail.com", "sam@notcase.edu")
+    for email in emails:
         response = await client.post("/auth/signup", json={**STUDENT, "email": email})
-        assert response.status_code == 422, email
-        assert "case.edu" in response.json()["detail"]
-    assert sent_codes == []
+        assert response.status_code == 201, email
+        assert response.json()["verified"] is False
+    assert [to for to, _ in sent_codes] == list(emails)
+    # Nothing is inferred from the address.
+    user = await database.users.find_one({"email": "sam@gmail.com"})
+    assert user.get("affiliations") is None
+    login = {"email": "sam@gmail.com", "password": STUDENT["password"]}
+    assert (await client.post("/auth/login", json=login)).status_code == 403
+    verified = await client.post("/auth/verify", json={"email": "sam@gmail.com", "code": sent_codes[1][1]})
+    assert verified.status_code == 200
+    assert (await client.post("/auth/login", json=login)).status_code == 200
 
 
 async def test_a_wrong_code_is_refused_and_five_tries_kill_the_code(client, sent_codes):

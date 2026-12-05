@@ -366,7 +366,7 @@ def spark_titles_of(interview: dict) -> list[str]:
 def off_limits_of(interview: dict) -> list[dict]:
     """What the member removed or declined. The Librarian doesn't ask about it or propose it again."""
     return [
-        {"title": item["title"], "summary": item["summary"]}
+        {"title": item["title"], "text": books.chapter_text(item)}
         for item in [*interview.get("removed_chapters", []), *interview.get("declined_changes", [])]
     ]
 
@@ -379,7 +379,7 @@ async def remember_removed(database: AsyncDatabase, interview_id: str, chapters:
 
 
 def _remembered(chapter: dict) -> dict:
-    return {"id": chapter.get("id"), "title": chapter["title"], "summary": chapter["summary"]}
+    return {"id": chapter.get("id"), "title": chapter["title"], "text": books.chapter_text(chapter)}
 
 
 async def resume_text_of(database: AsyncDatabase, interview: dict) -> str | None:
@@ -719,42 +719,7 @@ async def write_draft(database: AsyncDatabase, claude: Claude, interview_id: str
     if updated is not None:
         # The interview has ended, so the résumé text goes (docs/trove.md §4).
         await database.resume_texts.delete_one({"_id": interview_id})
-        await asyncio.gather(
-            prepare_books(database, claude, updated), prepare_bodies(database, claude, updated)
-        )
-
-
-async def prepare_bodies(database: AsyncDatabase, claude: Claude, interview: dict) -> None:
-    """Write the text of every chapter in the pool, once for all three titles: a title changes a chapter's
-    angle, never its facts. Kept on the interview by chapter id, and put on the book if it's there already."""
-    draft = Draft.model_validate(interview["draft"])
-    bodies = await engine.write_bodies(
-        claude, turns=book_turns(interview), chapters=draft.pool, leaks=leak_check(interview)
-    )
-    await database.interviews.update_one({"_id": interview["_id"]}, {"$set": {"bodies": bodies}})
-    await books.set_chapter_bodies(database, interview["user_id"], bodies)
-
-
-def with_bodies(interview: dict, chapters: list[DraftChapter]) -> list[dict]:
-    """The chapters as the book stores them, with the text written for each, where there is one yet."""
-    bodies = interview.get("bodies") or {}
-    return [{**chapter.model_dump(), "body": bodies.get(chapter.id)} for chapter in chapters]
-
-
-async def write_changed_bodies(
-    database: AsyncDatabase, claude: Claude, interview_id: str, chapters: list[dict]
-) -> None:
-    """Runs in the background after a revision: text for the chapters it added or changed."""
-    interview = await database.interviews.find_one({"_id": interview_id})
-    if interview is None or not chapters:
-        return
-    bodies = await engine.write_bodies(
-        claude,
-        turns=book_turns(interview),
-        chapters=[DraftChapter.model_validate(chapter) for chapter in chapters],
-        leaks=leak_check(interview),
-    )
-    await books.set_chapter_bodies(database, interview["user_id"], bodies)
+        await prepare_books(database, claude, updated)
 
 
 # While the member reads the three titles, the book for each is finished in the background, so the one
@@ -918,12 +883,9 @@ async def write_book(database: AsyncDatabase, claude: Claude, interview_id: str)
             database,
             author_id=interview["user_id"],
             title=interview["chosen_title"],
-            chapters=with_bodies(interview, finished.chapters),
+            chapters=[chapter.model_dump() for chapter in finished.chapters],
             blurb=finished.blurb,
         )
-    # Text written after this interview was read, before the book was there to take it.
-    fresh = await database.interviews.find_one({"_id": interview_id}, {"bodies": 1})
-    await books.set_chapter_bodies(database, interview["user_id"], (fresh or {}).get("bodies") or {})
     await database.interviews.update_one(
         {"_id": interview_id, "stage": "finishing"},
         {
@@ -1004,7 +966,7 @@ async def change_title(database: AsyncDatabase, claude: Claude, user: dict, inde
         database,
         user["_id"],
         title=title,
-        chapters=with_bodies(interview, finished.chapters),
+        chapters=[chapter.model_dump() for chapter in finished.chapters],
         blurb=finished.blurb,
     )
     if book is None:
@@ -1395,8 +1357,6 @@ async def apply_revision(
             raise conflict("That can't be applied to your book as it is now. Please look at it again.")
         if removed:
             await remember_removed(database, interview["_id"], removed)
-        changed = [*parts["improved"], *parts["added"]]
-        background.add_task(write_changed_bodies, database, claude, interview["_id"], changed)
     declined = [
         _remembered(change)
         for change in proposal["changes"]
@@ -1418,7 +1378,7 @@ def _approved_chapter(change: dict, chapter_id: str) -> dict:
     return {
         "id": chapter_id,
         "title": change["title"],
-        "summary": change["summary"],
+        "text": books.chapter_text(change),
         "quotes": change["quotes"],
     }
 
@@ -1440,10 +1400,10 @@ async def propose_removal(database: AsyncDatabase, user: dict, chapter_id: str) 
         kind="remove",
         chapter_id=chapter_id,
         title=chapter["title"],
-        summary=chapter["summary"],
+        text=books.chapter_text(chapter),
         quotes=chapter["quotes"],
         note="Takes this chapter out of your book.",
-        current={"title": chapter["title"], "summary": chapter["summary"]},
+        current={"title": chapter["title"], "text": books.chapter_text(chapter)},
     )
     updated = await database.interviews.find_one_and_update(
         {"_id": interview["_id"], "stage": "done"},
@@ -1521,7 +1481,7 @@ def spark_view(spark: dict) -> SparkResponse:
 
 async def spark_cues(database: AsyncDatabase, interview: dict) -> list[dict]:
     """What the Librarian may work from now: only ids and titles, newest first, up to the round's
-    limit. Never a chapter's summary, its author or the title of its book."""
+    limit. Never a chapter's text, its author or the title of its book."""
     room = MAX_SPARKS_PER_ROUND - interview.get("sparks_asked", 0)
     if room <= 0:
         return []

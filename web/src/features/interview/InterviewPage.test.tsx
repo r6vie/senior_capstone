@@ -58,7 +58,7 @@ function bookWith(blurb: string | null, chapters = 4): DraftBook {
     chapters: CHAPTER_TITLES.slice(0, chapters).map((title, index) => ({
       id: String(index),
       title,
-      summary: "What I check first.",
+      text: "What I check first.",
       quotes: [`I said this about ${title}.`],
     })),
   };
@@ -110,7 +110,7 @@ describe("InterviewPage", () => {
 
   describe("the opening (StartOpen)", () => {
     function signIn() {
-      session.set("token");
+      session.set();
       vi.spyOn(api, "GET").mockResolvedValue({
         data: {
           id: "u1",
@@ -897,7 +897,7 @@ describe("InterviewPage", () => {
     const titles = [{ id: "0", title: "Finding the Step That Went Wrong", why: "You fix schedules." }];
 
     it("signs the title choices with the member's full name", async () => {
-      session.set("token");
+      session.set();
       vi.spyOn(api, "GET").mockResolvedValue({
         data: {
           id: "u1",
@@ -989,7 +989,7 @@ describe("InterviewPage", () => {
       const edit = vi.spyOn(client, "editChapter").mockResolvedValue({
         ...bookWith("I fix schedules that slipped."),
         chapters: bookWith(null).chapters.map((chapter, index) =>
-          index === 0 ? { ...chapter, summary: "In my own words." } : chapter,
+          index === 0 ? { ...chapter, text: "In my own words." } : chapter,
         ),
         canUndo: false,
         status: "draft",
@@ -1000,7 +1000,7 @@ describe("InterviewPage", () => {
       fireEvent.focus(text);
       fireEvent.change(text, { target: { value: "In my own words." } });
       fireEvent.blur(text);
-      await waitFor(() => expect(edit).toHaveBeenCalledWith("0", { summary: "In my own words." }));
+      await waitFor(() => expect(edit).toHaveBeenCalledWith("0", { text: "In my own words." }));
       expect(screen.getByLabelText("Chapter 1 title")).toBeTruthy();
     });
 

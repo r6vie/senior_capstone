@@ -17,6 +17,7 @@ import re
 import sys
 from pathlib import Path
 
+from trove.books.service import chapter_text
 from trove.interview.engine import Turn
 
 from .interview.personas import PERSONAS
@@ -89,8 +90,8 @@ def _titles(section: str) -> list[dict]:
 def _chapters(section: str) -> list[dict]:
     chapters = []
     for match in re.finditer(r"^- \*\*(.+?)\*\*: (.*(?:\n  > .*)*)", section, flags=re.M):
-        summary, *quotes = match.group(2).split("\n  > ")
-        chapters.append({"title": match.group(1), "summary": summary.strip(), "quotes": quotes})
+        text, *quotes = match.group(2).split("\n  > ")
+        chapters.append({"title": match.group(1), "text": text.strip(), "quotes": quotes})
     return chapters
 
 
@@ -150,9 +151,7 @@ def packet(run: dict) -> str:
     if book["blurbs"].get("finished"):
         lines += ["Back cover:", "", book["blurbs"]["finished"], ""]
     for n, chapter in enumerate(book["chapters"], start=1):
-        lines += [f"Chapter {n}: {chapter['title']}", "", chapter["summary"], ""]
-        if chapter.get("body"):
-            lines += ["Text:", "", chapter["body"], ""]
+        lines += [f"Chapter {n}: {chapter['title']}", "", chapter_text(chapter), ""]
         lines += [f"> {quote}" for quote in chapter["quotes"]]
         lines += [""]
     return "\n".join(lines)
@@ -166,9 +165,7 @@ def reader_packet(run: dict) -> str:
     if book["blurbs"].get("finished"):
         lines += [book["blurbs"]["finished"], ""]
     for n, chapter in enumerate(book["chapters"], start=1):
-        lines += [f"{n}. {chapter['title']}", "", chapter["summary"], ""]
-        if chapter.get("body"):
-            lines += [chapter["body"], ""]
+        lines += [f"{n}. {chapter['title']}", "", chapter_text(chapter), ""]
     return "\n".join(lines)
 
 
@@ -186,17 +183,11 @@ def audit_packet(run: dict) -> str:
     number = 0
     for label, chapter in written:
         lines += [f"## {label}: {chapter['title']}"]
-        for sentence in _split_sentences(chapter["summary"]):
+        # Numbered with a B, so the chapter texts are counted apart from the rest.
+        for sentence in _split_sentences(chapter_text(chapter)):
             number += 1
-            lines += [f"[S{number}] {sentence}"]
+            lines += [f"[B{number}] {sentence}"]
         lines += [""]
-        if chapter.get("body"):
-            # Numbered with a B, so the chapter texts are counted apart from the rest.
-            lines += [f"## {label} text: {chapter['title']}"]
-            for sentence in _split_sentences(chapter["body"]):
-                number += 1
-                lines += [f"[B{number}] {sentence}"]
-            lines += [""]
     for name, blurb in (book.get("blurbs") or {}).items():
         if name != "draft":
             lines += [f"## Back cover ({name})"]

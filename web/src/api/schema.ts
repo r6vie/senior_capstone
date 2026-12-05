@@ -15,8 +15,8 @@ export interface paths {
         put?: never;
         /**
          * Signup
-         * @description Create an account. Students use their case.edu email and get a code to enter at POST /auth/verify;
-         *     alumni sign up with an invite from a member. Then sign in with POST /auth/login.
+         * @description Create an account with any email address. Without an invite, a 6-digit code goes to that address, to
+         *     enter at POST /auth/verify; with one, the account is ready. Then sign in with POST /auth/login.
          */
         post: operations["signup_auth_signup_post"];
         delete?: never;
@@ -34,7 +34,11 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Login */
+        /**
+         * Login
+         * @description Sign in. The web app's session is the HttpOnly cookie this sets, good for 30 days. The token in the
+         *     body is for the API docs and scripts, sent as `Authorization: Bearer`.
+         */
         post: operations["login_auth_login_post"];
         delete?: never;
         options?: never;
@@ -183,7 +187,8 @@ export interface paths {
         put?: never;
         /**
          * Logout
-         * @description Revoke this session. Other signed-in sessions stay active.
+         * @description Sign out: revoke this session and clear the cookie. Other signed-in sessions stay active. Answers 204
+         *     even if the session had already ended, so signing out always works.
          */
         post: operations["logout_auth_logout_post"];
         delete?: never;
@@ -203,7 +208,7 @@ export interface paths {
         put?: never;
         /**
          * Verify
-         * @description Confirm a case.edu email with the 6-digit code we sent. Signs the member in.
+         * @description Confirm an email address with the 6-digit code we sent. Signs the member in, as POST /auth/login does.
          */
         post: operations["verify_auth_verify_post"];
         delete?: never;
@@ -373,8 +378,8 @@ export interface paths {
         head?: never;
         /**
          * Edit My Chapter
-         * @description Change a chapter's title, summary or text. Its quotes stay. Text the member saves is theirs: the
-         *     Librarian never writes over it.
+         * @description Change a chapter's title or text. Its quotes stay. Text the member saves is theirs: a change of
+         *     title never writes over it.
          */
         patch: operations["edit_my_chapter_books_me_chapters__chapter_id__patch"];
         trace?: never;
@@ -1278,10 +1283,8 @@ export interface components {
             id: string;
             /** Title */
             title: string;
-            /** Summary */
-            summary: string;
-            /** Body */
-            body?: string | null;
+            /** Text */
+            text: string;
             /** Quotes */
             quotes: string[];
         };
@@ -1334,8 +1337,8 @@ export interface components {
             chapter_id: string | null;
             /** Title */
             title: string;
-            /** Summary */
-            summary: string;
+            /** Text */
+            text: string;
             /** Quotes */
             quotes: string[];
             /** Note */
@@ -1350,22 +1353,18 @@ export interface components {
             id: string;
             /** Title */
             title: string;
-            /** Summary */
-            summary: string;
-            /** Body */
-            body?: string | null;
+            /** Text */
+            text: string;
         };
         /**
          * ChapterEdit
-         * @description The member's own words for a chapter's title, summary or text. Its quotes stay as they are.
+         * @description The member's own words for a chapter's title or text. Its quotes stay as they are.
          */
         ChapterEdit: {
             /** Title */
             title?: string | null;
-            /** Summary */
-            summary?: string | null;
-            /** Body */
-            body?: string | null;
+            /** Text */
+            text?: string | null;
         };
         /** CheckoutRequest */
         CheckoutRequest: {
@@ -1423,8 +1422,8 @@ export interface components {
         CurrentChapter: {
             /** Title */
             title: string;
-            /** Summary */
-            summary: string;
+            /** Text */
+            text: string;
         };
         /**
          * DeleteAccountRequest

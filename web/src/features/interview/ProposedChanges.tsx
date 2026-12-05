@@ -385,8 +385,8 @@ export function ChangesScreen({
             }
             note={change.note}
             name={change.title}
-            now={change.now ? { title: change.now.title, text: change.now.summary } : null}
-            proposed={change.kind === "remove" ? null : { title: change.title, text: change.summary }}
+            now={change.now ? { title: change.now.title, text: change.now.text } : null}
+            proposed={change.kind === "remove" ? null : { title: change.title, text: change.text }}
             choice={choices[change.id]}
             onChoose={(choice) => {
               const next = { ...choices, [change.id]: choice };

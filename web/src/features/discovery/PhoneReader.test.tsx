@@ -14,8 +14,8 @@ const book = {
   author_name: "Maya Okafor",
   blurb: "What a hospital looks like from the people who keep it running at 3 a.m.",
   chapters: [
-    { id: "c1", title: "Handoffs are where things break", summary: "Most mistakes begin between shifts." },
-    { id: "c2", title: "Charge nurses run the hospital", summary: "Who decides which bed a patient gets." },
+    { id: "c1", title: "Handoffs are where things break", text: "Most mistakes begin between shifts." },
+    { id: "c2", title: "Charge nurses run the hospital", text: "Who decides which bed a patient gets." },
   ],
 };
 

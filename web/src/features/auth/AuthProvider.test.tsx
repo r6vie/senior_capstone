@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AuthProvider, useAuth } from "./AuthProvider";
 
 const api = vi.hoisted(() => ({ GET: vi.fn(), POST: vi.fn() }));
-const session = vi.hoisted(() => ({ get: vi.fn(() => null), set: vi.fn(), clear: vi.fn() }));
+const session = vi.hoisted(() => ({ get: vi.fn(() => false), set: vi.fn(), clear: vi.fn() }));
 
 vi.mock("../../api/client", () => ({ api, session, SESSION_ENDED: "trove:session-ended" }));
 
@@ -25,6 +25,19 @@ describe("AuthProvider", () => {
   beforeEach(() => {
     localStorage.clear();
     api.POST.mockResolvedValue({ data: {}, response: { status: 204 } });
+    api.GET.mockResolvedValue({ data: undefined, response: { status: 401 } });
+  });
+
+  it("asks the server who is signed in, since the session cookie can't be read", async () => {
+    api.GET.mockResolvedValue({ data: { id: "u1" }, response: { status: 200 } });
+    render(
+      <AuthProvider>
+        <Who />
+      </AuthProvider>,
+    );
+    expect(await screen.findByText("signed in")).toBeTruthy();
+    expect(api.GET).toHaveBeenCalledWith("/auth/me");
+    expect(session.set).toHaveBeenCalled();
   });
 
   it("clears interview drafts on sign-out, so the next person on this computer can't read them", async () => {
@@ -44,7 +57,6 @@ describe("AuthProvider", () => {
   });
 
   it("signs out where the member is when the session ends, keeping their unsent drafts", async () => {
-    session.get.mockReturnValue("token" as never);
     api.GET.mockResolvedValue({ data: { id: "u1" }, response: { status: 200 } });
     localStorage.setItem("trove_interview_draft:u1:What do you know?", "half an answer");
     render(
@@ -58,6 +70,5 @@ describe("AuthProvider", () => {
 
     expect(screen.getByText("session ended")).toBeTruthy();
     expect(localStorage.getItem("trove_interview_draft:u1:What do you know?")).toBe("half an answer");
-    session.get.mockReturnValue(null);
   });
 });

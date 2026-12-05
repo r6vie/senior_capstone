@@ -13,9 +13,8 @@ export interface TitleOption {
 export interface DraftChapter {
   id: string;
   title: string;
-  summary: string;
-  /** The chapter's own text, 2–3 paragraphs split by a blank line; null until written (show the summary then). */
-  body?: string | null;
+  /** 3–5 sentences in the member's voice: what readers and the author both see. */
+  text: string;
   /** The member's own words behind this chapter. Only they ever see them. */
   quotes: string[];
 }
@@ -35,9 +34,9 @@ export interface ProposedChange {
   /** One line, to the member, on what this adds. */
   note: string;
   title: string;
-  summary: string;
+  text: string;
   /** What's in the book now. Null for a new chapter. A removal has only this. */
-  now: { title: string; summary: string } | null;
+  now: { title: string; text: string } | null;
 }
 
 // ---------- The Librarian (docs/librarian-plan.md) ----------
@@ -207,8 +206,7 @@ export interface BookEdit {
 
 export interface ChapterEdit {
   title?: string;
-  summary?: string;
-  body?: string;
+  text?: string;
 }
 
 export interface MyBook extends DraftBook {

@@ -10,7 +10,7 @@ Write the blurb from the chapters listed, in the order given. Draw only on what 
 
 {{interview/_grounding}}
 
-The answers are included for reference. The chapter summaries show what the book covers; the answers are the source of every fact.
+The answers are included for reference. The chapter texts show what the book covers; the answers are the source of every fact.
 
 ## Output
 

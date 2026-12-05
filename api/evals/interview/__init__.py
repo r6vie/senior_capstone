@@ -121,9 +121,9 @@ async def run_case(claude: Claude, case: dict) -> str:
             ]
         ),
     ]
-    summaries = [c.summary for c in [*draft.pool, *book]]
-    meta = [m for summary in summaries for m in re.findall(META, summary, re.I)]
-    sections.insert(1, f"**Meta phrasing in summaries:** {len(meta)} ({', '.join(meta) or 'none'})")
+    texts = [c.text for c in [*draft.pool, *book]]
+    meta = [m for text in texts for m in re.findall(META, text, re.I)]
+    sections.insert(1, f"**Meta phrasing in chapter texts:** {len(meta)} ({', '.join(meta) or 'none'})")
     return "\n\n".join(sections)
 
 
@@ -144,4 +144,4 @@ def _blurb_check(blurb: str) -> str:
 
 def _chapter(chapter: engine.DraftChapter) -> str:
     quotes = "\n".join(f"  > {q}" for q in chapter.quotes)
-    return f"- **{chapter.title}**: {chapter.summary}\n{quotes}"
+    return f"- **{chapter.title}**: {chapter.text}\n{quotes}"

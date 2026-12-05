@@ -177,6 +177,7 @@ async def test_only_the_two_people_can_answer(client, database):
     assert (
         await client.post(f"/checkouts/{checkout_id}/met", json={"answer": "maybe"}, headers=ana)
     ).status_code == 422
+    client.cookies.clear()  # signing in left a session cookie behind
     assert (await client.post("/checkouts/x/met", json={"answer": "met"})).status_code == 401
     assert (await client.get("/checkouts/past-meets")).status_code == 401
 

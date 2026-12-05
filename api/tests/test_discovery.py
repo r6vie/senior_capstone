@@ -31,7 +31,7 @@ def book(book_id: str, author_id: str, *, status: str = "on_shelf", title: str |
             {
                 "id": "chapter-1",
                 "title": "The turning point",
-                "summary": "How a difficult choice became a new direction.",
+                "text": "How a difficult choice became a new direction.",
                 "quotes": ["Private grounding words."],
             }
         ],
@@ -71,11 +71,11 @@ async def test_searches_public_book_text_and_author_names(client, database):
     matching["author_name"] = "Maya Chen"
     matching["blurb"] = "A move from research into public-interest teaching."
     matching["chapters"][0]["title"] = "The final experiment"
-    matching["chapters"][0]["summary"] = "How a difficult semester clarified the next direction."
+    matching["chapters"][0]["text"] = "How a difficult semester clarified the next direction."
     other = book("other", "other-author", title="Growing a Neighborhood Garden")
     other["blurb"] = "Neighbors share seeds and seasonal harvests."
     other["chapters"][0]["title"] = "The first tomato"
-    other["chapters"][0]["summary"] = "Choosing a sunny plot and preparing the soil."
+    other["chapters"][0]["text"] = "Choosing a sunny plot and preparing the soil."
     await database.books.insert_many(
         [
             matching,
@@ -99,7 +99,7 @@ async def test_search_is_partial_ranked_and_returns_a_public_excerpt(client, dat
     title_match = book("title", "author-one", title="Engineering a Career Change")
     title_match["blurb"] = "A practical account of starting over."
     summary_match = book("summary", "author-two", title="A Different Path")
-    summary_match["chapters"][0]["summary"] = "What engineering taught me about career changes."
+    summary_match["chapters"][0]["text"] = "What engineering taught me about career changes."
     await database.books.insert_many([summary_match, title_match])
 
     results = (await client.get("/discovery/search", params={"q": "engi career"}, headers=headers)).json()[

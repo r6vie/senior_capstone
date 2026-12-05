@@ -232,6 +232,11 @@
   font: 600 18px / 1.25 var(--font-serif);
 }
 .pr-toc-summary {
+  /* A chapter's text is three or four sentences: its opening is enough to choose by. */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
   grid-column: 2;
   margin-top: 6px;
   color: var(--ink-2);

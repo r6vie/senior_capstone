@@ -484,7 +484,7 @@ export function PhoneReader({ bookId, card, origin, example, onDismiss, onNaviga
                 <button type="button" onClick={() => turnTo(at + 2)}>
                   <b aria-hidden="true">{at + 1}</b>
                   <span className="pr-toc-title">{chapter.title}</span>
-                  {chapter.summary && <span className="pr-toc-summary">{chapter.summary}</span>}
+                  {chapter.text && <span className="pr-toc-summary">{chapter.text}</span>}
                 </button>
               </li>
             ))}
@@ -510,8 +510,7 @@ export function PhoneReader({ bookId, card, origin, example, onDismiss, onNaviga
           <h2 className="pr-chapter-title" data-page-heading tabIndex={-1}>
             {chapter.title}
           </h2>
-          {/* What a reader sees of a chapter (one text once chapters carry it; the summary until then). */}
-          {chapter.summary && <p className="pr-text">{chapter.summary}</p>}
+          {chapter.text && <p className="pr-text">{chapter.text}</p>}
           {/* The next chapter's title ends the page, and leads on to it. */}
           {next ? (
             <button type="button" className="pr-next" onClick={() => turnTo(page.number + 2)}>

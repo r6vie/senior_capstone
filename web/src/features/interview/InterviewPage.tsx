@@ -897,7 +897,8 @@ export function InterviewPage({
 // The API's limits (books/models.py and the engine's).
 export const MAX_BOOK_TITLE = 80;
 export const MAX_CHAPTER_TITLE = 100;
-export const MAX_SUMMARY = 300;
+// The API's limit on a chapter's text the member writes (api/trove/books/models.py, MAX_CHAPTER_TEXT).
+export const MAX_CHAPTER_TEXT = 1200;
 export const MAX_BLURB = 600;
 
 export function bookFields(book: DraftBook) {
@@ -912,7 +913,7 @@ export function bookFields(book: DraftBook) {
 export function chapterFields(chapter: DraftChapter) {
   return [
     { key: "title", label: "Chapter title", value: chapter.title, max: MAX_CHAPTER_TITLE },
-    { key: "summary", label: "What it's about", value: chapter.summary, max: MAX_SUMMARY, multiline: true },
+    { key: "text", label: "What it's about", value: chapter.text, max: MAX_CHAPTER_TEXT, multiline: true },
   ];
 }
 

@@ -5,7 +5,7 @@ import secrets
 from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime, timedelta
 
-from fastapi import Depends, HTTPException, Request, Security
+from fastapi import Depends, HTTPException, Request, Response, Security
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pwdlib import PasswordHash
 from pymongo import ReturnDocument
@@ -16,8 +16,21 @@ from trove.auth.models import ContactDetailsResponse, ContactDetailsUpdate, Memb
 from trove.core.config import get_settings
 from trove.core.database import get_database
 
-SESSION_SECONDS = 7 * 24 * 3600
+# Signing in lasts about a month, so a new tab or an emailed link finds the member still signed in.
+SESSION_SECONDS = 30 * 24 * 3600
+# The web app's session: an HttpOnly cookie, out of reach of the page's scripts. The bearer token is still
+# accepted, for the API docs, scripts and tests, and for browser tabs opened before the cookie existed.
 bearer = HTTPBearer(auto_error=False, description="The access_token returned by POST /auth/login.")
+SESSION_COOKIE = "trove_session"
+# Over https the name carries the __Host- prefix, which browsers accept only on a Secure cookie for the
+# exact host at path /: nothing on another subdomain can set or shadow it.
+SECURE_SESSION_COOKIE = f"__Host-{SESSION_COOKIE}"
+# Cookies go along with requests by themselves, so a request signed in by the cookie must also carry this
+# header. A page on another site can't add it: a custom header needs a CORS preflight, and the API allows
+# none. SameSite=Lax already keeps the cookie off other sites' POSTs; this covers old browsers and same-site
+# pages that aren't Trove's.
+CSRF_HEADER = "X-Trove-CSRF"
+SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
 password_hasher = PasswordHash.recommended()
 # Unknown emails still run a password check, so response timing doesn't reveal which accounts exist.
 DUMMY_HASH = password_hasher.hash("Not a real account password.")
@@ -70,10 +83,59 @@ def public_user(user: dict) -> UserResponse:
     )
 
 
-def get_session_token(credentials: HTTPAuthorizationCredentials | None = Security(bearer)) -> str:
-    if credentials is None or len(credentials.credentials) > 256:
+def cookie_is_secure() -> bool:
+    """Secure wherever the site is served over https. Development on http://localhost can't keep a Secure
+    cookie in every browser (Safari refuses it), so there it relaxes."""
+    return get_settings().frontend_url.startswith("https://")
+
+
+def session_cookie_name() -> str:
+    return SECURE_SESSION_COOKIE if cookie_is_secure() else SESSION_COOKIE
+
+
+def set_session_cookie(response: Response, token: str) -> None:
+    response.set_cookie(
+        session_cookie_name(),
+        token,
+        max_age=SESSION_SECONDS,
+        path="/",
+        secure=cookie_is_secure(),
+        httponly=True,
+        # Lax, not Strict: a member opening an emailed link arrives signed in.
+        samesite="lax",
+    )
+
+
+def clear_session_cookie(response: Response) -> None:
+    response.delete_cookie(
+        session_cookie_name(), path="/", secure=cookie_is_secure(), httponly=True, samesite="lax"
+    )
+
+
+def require_csrf_header(request: Request) -> None:
+    """Refuse a state-changing request that a page on another site could have sent."""
+    if request.method not in SAFE_METHODS and request.headers.get(CSRF_HEADER) != "1":
+        raise HTTPException(status_code=403, detail="Please reload the page and try again.")
+
+
+def find_session_token(request: Request, credentials: HTTPAuthorizationCredentials | None) -> str | None:
+    """The session token this request carries, or None. A bearer token wins over the cookie."""
+    if credentials is not None:
+        token = credentials.credentials
+    else:
+        token = request.cookies.get(session_cookie_name())
+        if token:
+            require_csrf_header(request)
+    return token if token and len(token) <= 256 else None
+
+
+def get_session_token(
+    request: Request, credentials: HTTPAuthorizationCredentials | None = Security(bearer)
+) -> str:
+    token = find_session_token(request, credentials)
+    if token is None:
         raise unauthorized()
-    return credentials.credentials
+    return token
 
 
 async def get_current_user(

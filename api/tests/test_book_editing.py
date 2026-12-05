@@ -67,50 +67,81 @@ async def test_an_edit_on_the_shelf_is_live_at_once_and_undo_takes_it_back(clien
 
 
 async def test_a_chapter_edit_keeps_its_quotes_and_can_be_undone(client, database, author):
-    response = await edit_chapter(client, author, "c1", summary="I ran the schedule nobody else would touch.")
+    response = await edit_chapter(client, author, "c1", text="I ran the schedule nobody else would touch.")
     assert response.status_code == 200, response.text
     chapter = response.json()["chapters"][1]
-    assert chapter["summary"] == "I ran the schedule nobody else would touch."
+    assert chapter["text"] == "I ran the schedule nobody else would touch."
     assert chapter["title"] == "Chapter 1"
     assert chapter["quotes"] == [OLD_ANSWER]
 
     undone = (await client.post("/interview/book/undo", headers=author["headers"])).json()
-    assert undone["chapters"][1]["summary"] == "Summary 1."
+    assert undone["chapters"][1]["text"] == "Summary one."
 
 
 async def test_a_chapters_text_is_the_members_once_they_edit_it(client, database, author):
     reader = await member(client, "reader@case.edu", "Rae", "Jones")
-    assert (await my_book(client, author))["chapters"][0]["body"] is None
-    await books.set_chapter_bodies(database, author["id"], {"c0": "The Librarian's text.", "nope": "Lost."})
-    book = await my_book(client, author)
-    assert [c["body"] for c in book["chapters"]] == ["The Librarian's text.", None, None]
-    # Readers see it too.
-    seen = (await client.get(f"/books/{book['id']}", headers=reader["headers"])).json()
-    assert seen["chapters"][0]["body"] == "The Librarian's text."
-
-    text = "I ran the schedule.\n\nNobody else would touch it."
-    response = await edit_chapter(client, author, "c0", body=f"  {text}  ")
+    text = "I ran the schedule. Nobody else would touch it."
+    response = await edit_chapter(client, author, "c0", text=f"  {text}  ")
     assert response.status_code == 200, response.text
-    assert response.json()["chapters"][0]["body"] == text
-    assert response.json()["chapters"][0]["summary"] == "Summary 0."
-    # The Librarian's text never goes over the member's, nor over text that's already there.
-    await books.set_chapter_bodies(database, author["id"], {"c0": "Rewritten.", "c1": "New text."})
-    assert [c["body"] for c in (await my_book(client, author))["chapters"]][:2] == [text, "New text."]
+    assert response.json()["chapters"][0]["text"] == text
+    # Readers see the same words.
+    book = await my_book(client, author)
+    seen = (await client.get(f"/books/{book['id']}", headers=reader["headers"])).json()
+    assert seen["chapters"][0]["text"] == text
+    assert "body" not in seen["chapters"][0] and "summary" not in seen["chapters"][0]
     undone = (await client.post("/interview/book/undo", headers=author["headers"])).json()
-    assert undone["chapters"][0]["body"] == "The Librarian's text."
+    assert undone["chapters"][0]["text"] == "Summary zero."
 
 
-def test_a_revision_keeps_the_text_a_member_wrote():
+def test_a_new_title_keeps_the_text_a_member_wrote():
     old = [
-        {"id": "c0", "title": "T", "summary": "S.", "body": "Mine.", "body_edited": True},
-        {"id": "c1", "body": "B."},
+        {"id": "c0", "title": "T", "text": "Mine.", "text_edited": True},
+        # Saved before 2026-12-05: the flag had the old name, and the text was the body.
+        {"id": "c1", "title": "T", "summary": "S.", "body": "Old mine.", "body_edited": True},
+        {"id": "c2", "title": "T", "text": "Librarian's."},
     ]
-    improved = [
-        {"id": "c0", "title": "Better", "summary": "S."},
-        {"id": "c1", "title": "Also", "summary": "S."},
+    new = [{"id": f"c{n}", "title": "Angled", "text": "Angled."} for n in range(3)]
+    kept = books.keep_edited_texts(old, new)
+    assert [c["text"] for c in kept] == ["Mine.", "Old mine.", "Angled."]
+
+
+def test_an_approved_improvement_replaces_the_text():
+    old = [
+        {"id": "c0", "title": "T", "text": "Mine.", "text_edited": True},
+        {"id": "c1", "title": "U", "text": "B."},
     ]
+    improved = [{"id": "c0", "title": "Better", "text": "Mine, and what I just added.", "quotes": []}]
     chapters = books.revised_chapters(old, improved=improved, added=[], removed=[])
-    assert [(c["title"], c.get("body")) for c in chapters] == [("Better", "Mine."), ("Also", None)]
+    assert [(c["title"], c["text"]) for c in chapters] == [
+        ("Better", "Mine, and what I just added."),
+        ("U", "B."),
+    ]
+
+
+async def test_a_book_saved_before_one_text_reads_its_body_or_summary(client, database, author):
+    await database.books.update_one(
+        {"author_id": author["id"]},
+        {
+            "$set": {
+                "chapters.0": {
+                    "id": "c0",
+                    "title": "A",
+                    "summary": "Short.",
+                    "body": "Long.",
+                    "quotes": ["q"],
+                },
+                "chapters.1": {
+                    "id": "c1",
+                    "title": "B",
+                    "summary": "Only a summary.",
+                    "body": None,
+                    "quotes": ["q"],
+                },
+            }
+        },
+    )
+    chapters = (await my_book(client, author))["chapters"]
+    assert [c["text"] for c in chapters[:2]] == ["Long.", "Only a summary."]
 
 
 async def test_undoing_an_edit_doesnt_put_the_members_words_off_limits(client, database, author):
@@ -147,7 +178,15 @@ async def test_bad_book_edits_are_refused(client, author, body):
 
 @pytest.mark.parametrize(
     "body",
-    [{}, {"summary": ""}, {"summary": "x" * 301}, {"title": "x" * 101}, {"body": " "}, {"body": "x" * 4001}],
+    [
+        {},
+        {"text": ""},
+        {"text": " "},
+        {"text": "x" * 1201},
+        {"title": "x" * 101},
+        {"summary": "Gone."},
+        {"body": "Gone."},
+    ],
 )
 async def test_bad_chapter_edits_are_refused(client, author, body):
     assert (await edit_chapter(client, author, "c0", **body)).status_code == 422
@@ -172,7 +211,7 @@ async def test_an_unknown_chapter_is_404(client, author):
 async def test_contact_details_cant_go_on_a_book(client, author, text):
     for response in (
         await edit(client, author, blurb=text),
-        await edit_chapter(client, author, "c0", summary=text),
+        await edit_chapter(client, author, "c0", text=text),
     ):
         assert response.status_code == 422
         assert response.json()["detail"] == books.CONTACT_REFUSED
