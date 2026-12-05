@@ -1,0 +1,733 @@
+{
+  "set": "watercolor-2",
+  "category": "watercolor",
+  "approved": "2026-12-05",
+  "approvedBy": "Josef",
+  "replaces": [
+    "watercolor-1",
+    "strata-1"
+  ],
+  "cover": {
+    "file": "472x688 webp, the 236x344 cover world at 2x, painted edge to edge",
+    "shelfBook": "176x257 CSS px",
+    "largeBook": "236x344 CSS px"
+  },
+  "page": {
+    "file": "1140x1368 webp, the 570x684 title page at 2x",
+    "fills": "the left (title) page of the opened book, behind the text"
+  },
+  "strataToWatercolor": {
+    "strata/lake": "watercolor/mountain-lake",
+    "strata/desert": "watercolor/desert-arch",
+    "strata/coast": "watercolor/sea-cliffs",
+    "strata/valley": "watercolor/autumn-hills",
+    "strata/karst": "watercolor/karst",
+    "strata/winter": "watercolor/aurora",
+    "strata/fields": "watercolor/long-fields",
+    "strata/lagoon": "watercolor/lagoon",
+    "strata/city": "watercolor/lakefront",
+    "strata/forest": "watercolor/forest"
+  },
+  "arts": [
+    {
+      "key": "mesa",
+      "name": "Desert butte at dusk",
+      "coverInk": "#f6efe0",
+      "pageInk": "#3a2c3a",
+      "coverInkContrast": 7.39,
+      "cover": "covers/mesa.webp",
+      "page": "pages/mesa.webp",
+      "canvas": {
+        "cover": "WCCoverMesa",
+        "book": "WCBookMesa",
+        "sampleTitle": "The High Desert",
+        "sampleAuthor": "Lucia Navarro"
+      },
+      "anim": {
+        "quick": "anim/mesa-quick",
+        "loop": "anim/mesa-loop",
+        "poster": "anim/mesa-poster.webp"
+      }
+    },
+    {
+      "key": "hills",
+      "name": "Patchwork hills",
+      "coverInk": "#4a4a2e",
+      "pageInk": "#4a4a2e",
+      "coverInkContrast": 7.59,
+      "cover": "covers/hills.webp",
+      "page": "pages/hills.webp",
+      "canvas": {
+        "cover": "WCCoverHills",
+        "book": "WCBookHills",
+        "sampleTitle": "Slow Harvest",
+        "sampleAuthor": "Tomas Rinaldi"
+      },
+      "anim": {
+        "quick": "anim/hills-quick",
+        "loop": "anim/hills-loop",
+        "poster": "anim/hills-poster.webp"
+      }
+    },
+    {
+      "key": "lake",
+      "name": "Alpine lake",
+      "coverInk": "#182e44",
+      "pageInk": "#182e44",
+      "coverInkContrast": 7.01,
+      "cover": "covers/lake.webp",
+      "page": "pages/lake.webp",
+      "canvas": {
+        "cover": "WCCoverLake",
+        "book": "WCBookLake",
+        "sampleTitle": "Above the Tree Line",
+        "sampleAuthor": "Ingrid Solberg"
+      },
+      "anim": {
+        "quick": "anim/lake-quick",
+        "loop": "anim/lake-loop",
+        "poster": "anim/lake-poster.webp"
+      }
+    },
+    {
+      "key": "winter",
+      "name": "Winter dusk with firs",
+      "coverInk": "#2e1f35",
+      "pageInk": "#2e1f35",
+      "coverInkContrast": 6.76,
+      "cover": "covers/winter.webp",
+      "page": "pages/winter.webp",
+      "canvas": {
+        "cover": "WCCoverWinter",
+        "book": "WCBookWinter",
+        "sampleTitle": "First Snow",
+        "sampleAuthor": "Hannah Lindqvist"
+      },
+      "anim": {
+        "quick": "anim/winter-quick",
+        "loop": "anim/winter-loop",
+        "poster": "anim/winter-poster.webp"
+      }
+    },
+    {
+      "key": "city",
+      "name": "City at night on the river",
+      "coverInk": "#f6efe0",
+      "pageInk": "#2c2d52",
+      "coverInkContrast": 4.97,
+      "cover": "covers/city.webp",
+      "page": "pages/city.webp",
+      "canvas": {
+        "cover": "WCCoverCity",
+        "book": "WCBookCity",
+        "sampleTitle": "After Hours",
+        "sampleAuthor": "Marcus Bell"
+      },
+      "anim": {
+        "quick": "anim/city-quick",
+        "loop": "anim/city-loop",
+        "poster": "anim/city-poster.webp"
+      }
+    },
+    {
+      "key": "blossom",
+      "name": "Blossom tree by a pond",
+      "coverInk": "#5a3048",
+      "pageInk": "#5a3048",
+      "coverInkContrast": 8.56,
+      "cover": "covers/blossom.webp",
+      "page": "pages/blossom.webp",
+      "canvas": {
+        "cover": "WCCoverBlossom",
+        "book": "WCBookBlossom",
+        "sampleTitle": "Second Spring",
+        "sampleAuthor": "Aiko Tanaka"
+      },
+      "anim": {
+        "quick": "anim/blossom-quick",
+        "loop": "anim/blossom-loop",
+        "poster": "anim/blossom-poster.webp"
+      }
+    },
+    {
+      "key": "autumn",
+      "name": "Autumn river with a bridge",
+      "coverInk": "#5a3420",
+      "pageInk": "#5a3420",
+      "coverInkContrast": 6.09,
+      "cover": "covers/autumn.webp",
+      "page": "pages/autumn.webp",
+      "canvas": {
+        "cover": "WCCoverAutumn3",
+        "book": "WCBookAutumn",
+        "sampleTitle": "The Long Way Home",
+        "sampleAuthor": "Emmett Clarke"
+      },
+      "anim": {
+        "quick": "anim/autumn-quick",
+        "loop": "anim/autumn-loop",
+        "poster": "anim/autumn-poster.webp"
+      }
+    },
+    {
+      "key": "beach",
+      "name": "Beach at sunset",
+      "coverInk": "#44201f",
+      "pageInk": "#44201f",
+      "coverInkContrast": 6.16,
+      "cover": "covers/beach.webp",
+      "page": "pages/beach.webp",
+      "canvas": {
+        "cover": "WCCoverBeach",
+        "book": "WCBookBeach",
+        "sampleTitle": "Off the Clock",
+        "sampleAuthor": "Leilani Cruz"
+      },
+      "anim": {
+        "quick": "anim/beach-quick",
+        "loop": "anim/beach-loop",
+        "poster": "anim/beach-poster.webp"
+      }
+    },
+    {
+      "key": "lighthouse-day",
+      "name": "Lighthouse by day with the harbor boats",
+      "coverInk": "#2c3e5c",
+      "pageInk": "#2c3e5c",
+      "coverInkContrast": 10.38,
+      "cover": "covers/lighthouse-day.webp",
+      "page": "pages/lighthouse-day.webp",
+      "canvas": {
+        "cover": "WCCoverLighthouse3",
+        "book": "WCBookLighthouse",
+        "sampleTitle": "Keeping the Light",
+        "sampleAuthor": "Maren Holt"
+      },
+      "anim": {
+        "quick": "anim/lighthouse-day-quick",
+        "loop": "anim/lighthouse-day-loop",
+        "poster": "anim/lighthouse-day-poster.webp"
+      }
+    },
+    {
+      "key": "prairie",
+      "name": "Prairie storm over the farm",
+      "coverInk": "#f6efe0",
+      "pageInk": "#33364a",
+      "coverInkContrast": 5.97,
+      "cover": "covers/prairie.webp",
+      "page": "pages/prairie.webp",
+      "canvas": {
+        "cover": "WCCoverPrairie",
+        "book": "WCBookPrairie",
+        "sampleTitle": "Weather the Season",
+        "sampleAuthor": "Caleb Hart"
+      },
+      "anim": {
+        "quick": "anim/prairie-quick",
+        "loop": "anim/prairie-loop",
+        "poster": "anim/prairie-poster.webp"
+      }
+    },
+    {
+      "key": "lighthouse-dusk",
+      "name": "Lighthouse at dusk with its beam",
+      "coverInk": "#f6efe0",
+      "pageInk": "#2c3e5c",
+      "coverInkContrast": 6.09,
+      "cover": "covers/lighthouse-dusk.webp",
+      "page": "pages/lighthouse-dusk.webp",
+      "canvas": {
+        "cover": "WCCoverLighthouse2",
+        "book": "WCBookLighthouse2",
+        "sampleTitle": "Keeping the Light",
+        "sampleAuthor": "Maren Holt"
+      },
+      "anim": {
+        "quick": "anim/lighthouse-dusk-quick",
+        "loop": "anim/lighthouse-dusk-loop",
+        "poster": "anim/lighthouse-dusk-poster.webp"
+      }
+    },
+    {
+      "key": "umbrellas",
+      "name": "Umbrellas from above in the rain",
+      "coverInk": "#f6efe0",
+      "pageInk": "#1f2a3a",
+      "coverInkContrast": 2.66,
+      "cover": "covers/umbrellas.webp",
+      "page": "pages/umbrellas.webp",
+      "canvas": {
+        "cover": "WCCoverUmbrellas",
+        "book": "WCBookUmbrellas",
+        "sampleTitle": "Under One Roof",
+        "sampleAuthor": "Owen Gallagher"
+      },
+      "anim": {
+        "quick": "anim/umbrellas-quick",
+        "loop": "anim/umbrellas-loop",
+        "poster": "anim/umbrellas-poster.webp"
+      }
+    },
+    {
+      "key": "cranes",
+      "name": "Paper cranes in flight",
+      "coverInk": "#4a2e22",
+      "pageInk": "#4a2e22",
+      "coverInkContrast": 8.88,
+      "cover": "covers/cranes.webp",
+      "page": "pages/cranes.webp",
+      "canvas": {
+        "cover": "WCCoverCranes",
+        "book": "WCBookCranes",
+        "sampleTitle": "A Thousand Folds",
+        "sampleAuthor": "Hana Mori"
+      },
+      "anim": {
+        "quick": "anim/cranes-quick",
+        "loop": "anim/cranes-loop",
+        "poster": "anim/cranes-poster.webp"
+      }
+    },
+    {
+      "key": "bloom",
+      "name": "A peony opening",
+      "coverInk": "#3a2a33",
+      "pageInk": "#3a2a33",
+      "coverInkContrast": 12.43,
+      "cover": "covers/bloom.webp",
+      "page": "pages/bloom.webp",
+      "canvas": {
+        "cover": "WCCoverBloom",
+        "book": "WCBookBloom",
+        "sampleTitle": "Coming into Bloom",
+        "sampleAuthor": "Hana Sato"
+      },
+      "anim": {
+        "quick": "anim/bloom-quick",
+        "loop": "anim/bloom-loop",
+        "poster": "anim/bloom-poster.webp"
+      }
+    },
+    {
+      "key": "tulip",
+      "name": "Tulips, one close and open",
+      "coverInk": "#3a2a33",
+      "pageInk": "#3a2a33",
+      "coverInkContrast": 13.0,
+      "cover": "covers/tulip.webp",
+      "page": "pages/tulip.webp",
+      "canvas": {
+        "cover": "WCCoverTulip",
+        "book": "WCBookTulip",
+        "sampleTitle": "Late Bloomer",
+        "sampleAuthor": "Ravi Menon"
+      },
+      "anim": {
+        "quick": "anim/tulip-quick",
+        "loop": "anim/tulip-loop",
+        "poster": "anim/tulip-poster.webp"
+      }
+    },
+    {
+      "key": "rain",
+      "name": "City lights through rain",
+      "coverInk": "#f6efe0",
+      "pageInk": "#262b5e",
+      "coverInkContrast": 7.8,
+      "cover": "covers/rain.webp",
+      "page": "pages/rain.webp",
+      "canvas": {
+        "cover": "WCCoverRain",
+        "book": "WCBookRain",
+        "sampleTitle": "Waiting It Out",
+        "sampleAuthor": "Clara Jensen"
+      },
+      "anim": {
+        "quick": "anim/rain-quick",
+        "loop": "anim/rain-loop",
+        "poster": "anim/rain-poster.webp"
+      }
+    },
+    {
+      "key": "flock",
+      "name": "A murmuration at dusk",
+      "coverInk": "#2c2a44",
+      "pageInk": "#2c2a44",
+      "coverInkContrast": 8.51,
+      "cover": "covers/flock.webp",
+      "page": "pages/flock.webp",
+      "canvas": {
+        "cover": "WCCoverFlock",
+        "book": "WCBookFlock",
+        "sampleTitle": "Changing Course",
+        "sampleAuthor": "Priya Raman"
+      },
+      "anim": {
+        "quick": "anim/flock-quick",
+        "loop": "anim/flock-loop",
+        "poster": "anim/flock-poster.webp"
+      }
+    },
+    {
+      "key": "thread",
+      "name": "A wavy pile of thread",
+      "coverInk": "#2a3350",
+      "pageInk": "#2a3350",
+      "coverInkContrast": 9.02,
+      "cover": "covers/thread.webp",
+      "page": "pages/thread.webp",
+      "canvas": {
+        "cover": "WCCoverThread",
+        "book": "WCBookThread",
+        "sampleTitle": "Pulling the Thread",
+        "sampleAuthor": "Ana Lucía Ortega"
+      },
+      "anim": {
+        "quick": "anim/thread-quick",
+        "loop": "anim/thread-loop",
+        "poster": "anim/thread-poster.webp"
+      }
+    },
+    {
+      "key": "fold",
+      "name": "A sheet of paper unfolded",
+      "coverInk": "#3a2a1e",
+      "pageInk": "#3a2a1e",
+      "coverInkContrast": 11.43,
+      "cover": "covers/fold.webp",
+      "page": "pages/fold.webp",
+      "canvas": {
+        "cover": "WCCoverFold",
+        "book": "WCBookFold",
+        "sampleTitle": "Unfolding",
+        "sampleAuthor": "Mira Kowalski"
+      },
+      "anim": {
+        "quick": "anim/fold-quick",
+        "loop": "anim/fold-loop",
+        "poster": "anim/fold-poster.webp"
+      }
+    },
+    {
+      "key": "ripple",
+      "name": "Ripples on still water",
+      "coverInk": "#1f3348",
+      "pageInk": "#1f3348",
+      "coverInkContrast": 5.05,
+      "cover": "covers/ripple.webp",
+      "page": "pages/ripple.webp",
+      "canvas": {
+        "cover": "WCCoverRipple",
+        "book": "WCBookRipple",
+        "sampleTitle": "Small Stones",
+        "sampleAuthor": "Grace Okafor"
+      },
+      "anim": {
+        "quick": "anim/ripple-quick",
+        "loop": "anim/ripple-loop",
+        "poster": "anim/ripple-poster.webp"
+      }
+    },
+    {
+      "key": "boat",
+      "name": "A paper boat setting out",
+      "coverInk": "#4a2e44",
+      "pageInk": "#4a2e44",
+      "coverInkContrast": 7.8,
+      "cover": "covers/boat.webp",
+      "page": "pages/boat.webp",
+      "canvas": {
+        "cover": "WCCoverBoat",
+        "book": "WCBookBoat",
+        "sampleTitle": "Setting Out",
+        "sampleAuthor": "Theo Lindgren"
+      },
+      "anim": {
+        "quick": "anim/boat-quick",
+        "loop": "anim/boat-loop",
+        "poster": "anim/boat-poster.webp"
+      }
+    },
+    {
+      "key": "ink",
+      "name": "Ink blooming in water",
+      "coverInk": "#1f3348",
+      "pageInk": "#1f3348",
+      "coverInkContrast": 10.56,
+      "cover": "covers/ink.webp",
+      "page": "pages/ink.webp",
+      "canvas": {
+        "cover": "WCCoverInk",
+        "book": "WCBookInk",
+        "sampleTitle": "Drop by Drop",
+        "sampleAuthor": "Tomás Reyes"
+      },
+      "anim": {
+        "quick": "anim/ink-quick",
+        "loop": "anim/ink-loop",
+        "poster": "anim/ink-poster.webp"
+      }
+    },
+    {
+      "key": "stars",
+      "name": "A dusk sky, a few stars joined",
+      "coverInk": "#f6efe0",
+      "pageInk": "#262b5e",
+      "coverInkContrast": 9.11,
+      "cover": "covers/stars.webp",
+      "page": "pages/stars.webp",
+      "canvas": {
+        "cover": "WCCoverStars",
+        "book": "WCBookStars",
+        "sampleTitle": "Connecting the Dots",
+        "sampleAuthor": "Lucas Ferreira"
+      },
+      "anim": {
+        "quick": "anim/stars-quick",
+        "loop": "anim/stars-loop",
+        "poster": "anim/stars-poster.webp"
+      }
+    },
+    {
+      "key": "sprouts",
+      "name": "Rows of seedlings",
+      "coverInk": "#2e2418",
+      "pageInk": "#2e2418",
+      "coverInkContrast": 6.38,
+      "cover": "covers/sprouts.webp",
+      "page": "pages/sprouts.webp",
+      "canvas": {
+        "cover": "WCCoverSprouts",
+        "book": "WCBookSprouts",
+        "sampleTitle": "What Grows",
+        "sampleAuthor": "Elena Petrova"
+      },
+      "anim": {
+        "quick": "anim/sprouts-quick",
+        "loop": "anim/sprouts-loop",
+        "poster": "anim/sprouts-poster.webp"
+      }
+    },
+    {
+      "key": "contour",
+      "name": "A contour map and a compass rose",
+      "coverInk": "#3a2a1e",
+      "pageInk": "#3a2a1e",
+      "coverInkContrast": 9.62,
+      "cover": "covers/contour.webp",
+      "page": "pages/contour.webp",
+      "canvas": {
+        "cover": "WCCoverContour",
+        "book": "WCBookContour",
+        "sampleTitle": "True North",
+        "sampleAuthor": "Sam Okonkwo"
+      },
+      "anim": {
+        "quick": "anim/contour-quick",
+        "loop": "anim/contour-loop",
+        "poster": "anim/contour-poster.webp"
+      }
+    },
+    {
+      "key": "mountain-lake",
+      "name": "Mountain lake",
+      "coverInk": "#16302e",
+      "pageInk": "#16302e",
+      "coverInkContrast": 11.96,
+      "cover": "covers/mountain-lake.webp",
+      "page": "pages/mountain-lake.webp",
+      "canvas": {
+        "cover": "WCCoverPeak",
+        "book": "WCBookPeak",
+        "sampleTitle": "The Night Shift Knows",
+        "sampleAuthor": "Maya Okafor"
+      },
+      "anim": {
+        "quick": "anim/mountain-lake-quick",
+        "loop": "anim/mountain-lake-loop",
+        "poster": "anim/mountain-lake-poster.webp"
+      }
+    },
+    {
+      "key": "desert-arch",
+      "name": "Desert arch at dusk",
+      "coverInk": "#4e2418",
+      "pageInk": "#4e2418",
+      "coverInkContrast": 7.1,
+      "cover": "covers/desert-arch.webp",
+      "page": "pages/desert-arch.webp",
+      "canvas": {
+        "cover": "WCCoverArch",
+        "book": "WCBookArch",
+        "sampleTitle": "What the Desert Teaches",
+        "sampleAuthor": "Lucía Hernández-Brooks"
+      },
+      "anim": {
+        "quick": "anim/desert-arch-quick",
+        "loop": "anim/desert-arch-loop",
+        "poster": "anim/desert-arch-poster.webp"
+      }
+    },
+    {
+      "key": "sea-cliffs",
+      "name": "Sea cliffs by moonlight",
+      "coverInk": "#26304f",
+      "pageInk": "#26304f",
+      "coverInkContrast": 5.98,
+      "cover": "covers/sea-cliffs.webp",
+      "page": "pages/sea-cliffs.webp",
+      "canvas": {
+        "cover": "WCCoverStacks",
+        "book": "WCBookStacks",
+        "sampleTitle": "Notes From the Edge",
+        "sampleAuthor": "Callum O’Donnell"
+      },
+      "anim": {
+        "quick": "anim/sea-cliffs-quick",
+        "loop": "anim/sea-cliffs-loop",
+        "poster": "anim/sea-cliffs-poster.webp"
+      }
+    },
+    {
+      "key": "autumn-hills",
+      "name": "Autumn hills",
+      "coverInk": "#263a2d",
+      "pageInk": "#263a2d",
+      "coverInkContrast": 9.43,
+      "cover": "covers/autumn-hills.webp",
+      "page": "pages/autumn-hills.webp",
+      "canvas": {
+        "cover": "WCCoverHarvest",
+        "book": "WCBookHarvest",
+        "sampleTitle": "A Slow Harvest",
+        "sampleAuthor": "Mei Lin Okada"
+      },
+      "anim": {
+        "quick": "anim/autumn-hills-quick",
+        "loop": "anim/autumn-hills-loop",
+        "poster": "anim/autumn-hills-poster.webp"
+      }
+    },
+    {
+      "key": "karst",
+      "name": "Karst river in mist",
+      "coverInk": "#2f4637",
+      "pageInk": "#2f4637",
+      "coverInkContrast": 7.45,
+      "cover": "covers/karst.webp",
+      "page": "pages/karst.webp",
+      "canvas": {
+        "cover": "WCCoverKarst",
+        "book": "WCBookKarst",
+        "sampleTitle": "Two Years Upriver",
+        "sampleAuthor": "Wen Zhao"
+      },
+      "anim": {
+        "quick": "anim/karst-quick",
+        "loop": "anim/karst-loop",
+        "poster": "anim/karst-poster.webp"
+      }
+    },
+    {
+      "key": "aurora",
+      "name": "Winter night, aurora",
+      "coverInk": "#f6efe0",
+      "pageInk": "#1f3348",
+      "coverInkContrast": 15.12,
+      "cover": "covers/aurora.webp",
+      "page": "pages/aurora.webp",
+      "canvas": {
+        "cover": "WCCoverStrataAurora",
+        "book": "WCBookStrataAurora",
+        "sampleTitle": "Long Nights, Clear Skies",
+        "sampleAuthor": "Ingrid Solberg"
+      },
+      "anim": {
+        "quick": "anim/aurora-quick",
+        "loop": "anim/aurora-loop",
+        "poster": "anim/aurora-poster.webp"
+      }
+    },
+    {
+      "key": "long-fields",
+      "name": "Long fields at harvest",
+      "coverInk": "#4a3a22",
+      "pageInk": "#4a3a22",
+      "coverInkContrast": 9.34,
+      "cover": "covers/long-fields.webp",
+      "page": "pages/long-fields.webp",
+      "canvas": {
+        "cover": "WCCoverStrataHarvest",
+        "book": "WCBookStrataHarvest",
+        "sampleTitle": "The Patient Field",
+        "sampleAuthor": "Dewi Santoso"
+      },
+      "anim": {
+        "quick": "anim/long-fields-quick",
+        "loop": "anim/long-fields-loop",
+        "poster": "anim/long-fields-poster.webp"
+      }
+    },
+    {
+      "key": "lagoon",
+      "name": "Volcanic lagoon",
+      "coverInk": "#23415a",
+      "pageInk": "#23415a",
+      "coverInkContrast": 7.26,
+      "cover": "covers/lagoon.webp",
+      "page": "pages/lagoon.webp",
+      "canvas": {
+        "cover": "WCCoverStrataLagoon",
+        "book": "WCBookStrataLagoon",
+        "sampleTitle": "Island Time Isn’t Slow",
+        "sampleAuthor": "Keoni Akana"
+      },
+      "anim": {
+        "quick": "anim/lagoon-quick",
+        "loop": "anim/lagoon-loop",
+        "poster": "anim/lagoon-poster.webp"
+      }
+    },
+    {
+      "key": "lakefront",
+      "name": "Lakefront city at dusk",
+      "coverInk": "#3a2c4a",
+      "pageInk": "#3a2c4a",
+      "coverInkContrast": 8.02,
+      "cover": "covers/lakefront.webp",
+      "page": "pages/lakefront.webp",
+      "canvas": {
+        "cover": "WCCoverStrataDusk",
+        "book": "WCBookStrataDusk",
+        "sampleTitle": "Small Bets, Big City",
+        "sampleAuthor": "Danielle Owens"
+      },
+      "anim": {
+        "quick": "anim/lakefront-quick",
+        "loop": "anim/lakefront-loop",
+        "poster": "anim/lakefront-poster.webp"
+      }
+    },
+    {
+      "key": "forest",
+      "name": "Fir forest in morning light",
+      "coverInk": "#283d2e",
+      "pageInk": "#283d2e",
+      "coverInkContrast": 9.77,
+      "cover": "covers/forest.webp",
+      "page": "pages/forest.webp",
+      "canvas": {
+        "cover": "WCCoverStrataFirs",
+        "book": "WCBookStrataFirs",
+        "sampleTitle": "Room to Grow",
+        "sampleAuthor": "Noah Bergstrom"
+      },
+      "anim": {
+        "quick": "anim/forest-quick",
+        "loop": "anim/forest-loop",
+        "poster": "anim/forest-poster.webp"
+      }
+    }
+  ]
+}

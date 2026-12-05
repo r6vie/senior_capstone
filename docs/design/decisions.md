@@ -1210,3 +1210,11 @@ paint's own hue, then judged by eye and by a fresh critic. Every cover had the r
 Umbrellas to cream (a dark ink went murky on the slate rain; cream reads clean and picks up the umbrellas' yellows),
 and Arch (#4e2418), Beach (#44201f), Lake (#182e44) and Winter (#2e1f35) a step darker in the same hue, so the author
 line holds on the mid-tone skies. The other 30 stay as they are.
+
+## 2026-12-05 · Watercolor set 2 for the app; strata leaves
+
+Josef: "all book designs are ready and approved, prepare them for export", and strata designs "are being removed
+from the app completely, instead being replaced by all these watercolor designs". Packaged all 35 watercolour books
+from the live canvas as `docs/design/art/watercolor/set-2` (covers 472 x 688, title pages 1140 x 1368, manifest with
+cover and page inks). Set 1's ten keep their keys. Each retired strata design maps to its own watercolour repainting
+so members who chose one keep the same picture. The animations session makes the clips for all 35, async.
