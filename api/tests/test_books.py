@@ -29,7 +29,7 @@ def book(number: int, **fields) -> dict:
         "title": f"Book {number}",
         "cover_style": "cover-1",
         "blurb": None,
-        "chapters": [{"id": "c1", "title": "One thing", "summary": "About it.", "quotes": ["My own words."]}],
+        "chapters": [{"id": "c1", "title": "One thing", "text": "About it.", "quotes": ["My own words."]}],
         "copies": 3,
         "status": "on_shelf",
         "published_at": NOW - timedelta(hours=number),
@@ -58,7 +58,7 @@ async def test_open_a_book(client, database):
         "cover_style": "cover-1",
         "design": None,
         "blurb": "A blurb.",
-        "chapters": [{"id": "c1", "title": "One thing", "summary": "About it.", "body": None}],
+        "chapters": [{"id": "c1", "title": "One thing", "text": "About it."}],
     }
 
 

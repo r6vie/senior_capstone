@@ -35,6 +35,8 @@ PUBLIC_FIELDS = {
     "blurb": 1,
     "chapters.id": 1,
     "chapters.title": 1,
+    "chapters.text": 1,
+    # Chapters from before 2026-12-05, until scripts/migrate_chapter_text.py has run.
     "chapters.summary": 1,
     "chapters.body": 1,
     "copies": 1,
@@ -241,7 +243,7 @@ async def retitle_draft(
         {
             "$set": {
                 "title": title,
-                "chapters": keep_edited_bodies(old["chapters"], chapters),
+                "chapters": keep_edited_texts(old["chapters"], chapters),
                 "updated_at": datetime.now(UTC),
             },
             # The old back cover described the old book.
@@ -252,34 +254,26 @@ async def retitle_draft(
     return await _named(database, await _set_unedited_blurb(database, book, blurb))
 
 
-def body_edited(chapter: dict) -> bool:
-    """Whether the member wrote this chapter's text themselves. The Librarian never rewrites it."""
-    return bool(chapter.get("body_edited"))
+def text_edited(chapter: dict) -> bool:
+    """Whether the member wrote this chapter's text themselves. A change of title never rewrites it.
+    `body_edited` is the flag's name on chapters from before 2026-12-05."""
+    return bool(chapter.get("text_edited") or chapter.get("body_edited"))
 
 
-def keep_edited_bodies(old: list[dict], new: list[dict]) -> list[dict]:
+def chapter_text(chapter: dict) -> str:
+    """A stored chapter's text. Chapters from before 2026-12-05 have a `summary` and maybe a `body`."""
+    return chapter.get("text") or chapter.get("body") or chapter.get("summary") or ""
+
+
+def keep_edited_texts(old: list[dict], new: list[dict]) -> list[dict]:
     """`new`, with the text the member wrote on any chapter that carries on (by id) kept as they wrote it."""
-    edited = {c["id"]: c for c in old if body_edited(c)}
+    edited = {c["id"]: c for c in old if text_edited(c)}
     return [
-        {**chapter, "body": edited[chapter["id"]]["body"], "body_edited": True}
+        {**chapter, "text": chapter_text(edited[chapter["id"]]), "text_edited": True}
         if chapter["id"] in edited
         else chapter
         for chapter in new
     ]
-
-
-async def set_chapter_bodies(database: AsyncDatabase, author_id: str, bodies: dict[str, str]) -> None:
-    """Put the Librarian's text on the author's chapters, by chapter id, where the chapter has none yet
-    and the member hasn't written their own. Each chapter is checked in its own update, so an edit
-    saved meanwhile is never overwritten."""
-    for chapter_id, body in bodies.items():
-        if not body:
-            continue
-        await database.books.update_one(
-            {"author_id": author_id},
-            {"$set": {"chapters.$[c].body": body}},
-            array_filters=[{"c.id": chapter_id, "c.body": None, "c.body_edited": {"$ne": True}}],
-        )
 
 
 def revised_chapters(
@@ -287,11 +281,11 @@ def revised_chapters(
 ) -> list[dict]:
     """The chapters after a revision. `improved` replace the ones with their ids, in place. `added`
     each go where their `position` says (1 is first), or at the end without one."""
+    # An improved chapter takes the text the member approved, in place of any they wrote before.
     replacements = {chapter["id"]: chapter for chapter in improved}
-    result = keep_edited_bodies(
-        chapters,
-        [replacements.get(chapter["id"], chapter) for chapter in chapters if chapter["id"] not in removed],
-    )
+    result = [
+        replacements.get(chapter["id"], chapter) for chapter in chapters if chapter["id"] not in removed
+    ]
     for chapter in added:
         position = chapter.get("position")
         index = len(result) if position is None else max(0, min(position - 1, len(result)))
@@ -477,24 +471,20 @@ async def edit_chapter(
     chapter_id: str,
     *,
     title: str | None = None,
-    summary: str | None = None,
-    body: str | None = None,
+    text: str | None = None,
 ) -> dict:
-    """Save the member's own chapter title, summary or text. Its quotes stay. On a published book, undo
-    takes it back."""
-    check_text(title, summary, body)
+    """Save the member's own chapter title or text. Its quotes stay. On a published book, undo takes it
+    back."""
+    check_text(title, text)
     book = await _own_book(database, author_id)
     index = next((n for n, c in enumerate(book["chapters"]) if c["id"] == chapter_id), None)
     if index is None:
         raise EditRefused(404, "That chapter isn't in your book.")
-    # Field by field, so the Librarian's text landing on this chapter meanwhile isn't written back out.
     changes: dict = {}
     if title is not None:
         changes[f"chapters.{index}.title"] = title
-    if summary is not None:
-        changes[f"chapters.{index}.summary"] = summary
-    if body is not None:
-        changes |= {f"chapters.{index}.body": body, f"chapters.{index}.body_edited": True}
+    if text is not None:
+        changes |= {f"chapters.{index}.text": text, f"chapters.{index}.text_edited": True}
     if book["status"] != DRAFT:
         changes["previous_version"] = _snapshot(book)
     return await _save(database, book, changes)

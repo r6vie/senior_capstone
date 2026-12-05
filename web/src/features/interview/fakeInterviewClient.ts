@@ -100,22 +100,22 @@ const CHAPTERS = [
   {
     id: "ch-1",
     title: "The offer I wasn't ready for",
-    summary: "The first time, a lab offered a place and I said no without knowing why.",
+    text: "The first time, a lab offered a place and I said no without knowing why.",
   },
   {
     id: "ch-2",
     title: "What I told my advisor",
-    summary: "The conversation where I said it out loud, and what he asked back.",
+    text: "The conversation where I said it out loud, and what he asked back.",
   },
   {
     id: "ch-3",
     title: "The second time",
-    summary: "A different offer, a clearer reason, and what changed in how I decided.",
+    text: "A different offer, a clearer reason, and what changed in how I decided.",
   },
   {
     id: "ch-4",
     title: "What I do now",
-    summary: "The work that taught me faster, and what I'd tell someone standing where I stood.",
+    text: "The work that taught me faster, and what I'd tell someone standing where I stood.",
   },
 ];
 
@@ -130,11 +130,10 @@ const CHANGES: ProposedChange[] = [
     kind: "improve",
     note: "Adds what your advisor asked you back.",
     title: "What I told my advisor",
-    summary:
-      "The conversation where I said it out loud, and what he asked back. He asked what I would do with the extra year, and I had no answer.",
+    text: "The conversation where I said it out loud, and what he asked back. He asked what I would do with the extra year, and I had no answer.",
     now: {
       title: "What I told my advisor",
-      summary: "The conversation where I said it out loud, and what he asked back.",
+      text: "The conversation where I said it out loud, and what he asked back.",
     },
   },
   {
@@ -142,7 +141,7 @@ const CHANGES: ProposedChange[] = [
     kind: "new",
     note: "You described who noticed first.",
     title: "The person who noticed first",
-    summary: "A labmate told me I'd stopped talking about the degree, a full year before I admitted it.",
+    text: "A labmate told me I'd stopped talking about the degree, a full year before I admitted it.",
     now: null,
   },
 ];
@@ -547,12 +546,12 @@ export function createFakeInterviewClient(authorName: string, delay = 1200): Int
         for (const change of CHANGES) {
           if (!approved.includes(change.id)) continue;
           const existing = stored.book.chapters.find((chapter) => chapter.title === change.now?.title);
-          if (existing) existing.summary = change.summary;
+          if (existing) existing.text = change.text;
           else
             stored.book.chapters.push({
               id: change.id,
               title: change.title,
-              summary: change.summary,
+              text: change.text,
               quotes: [],
             });
         }

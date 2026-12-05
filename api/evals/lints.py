@@ -9,6 +9,7 @@ whether a book is good; evals/rubric.md is for that.
 import re
 from dataclasses import dataclass
 
+from trove.books.service import chapter_text
 from trove.interview import engine
 from trove.interview.engine import Turn
 
@@ -374,7 +375,7 @@ def lint_book(book: dict, turns: list[Turn], *, resume: str | None = None, autho
     for name, blurb in (book.get("blurbs") or {}).items():
         findings += _lint_blurb(blurb, f"blurb {name}")
     # What a reader sees, and what a member can put on the shelf.
-    shelf = {w: f"{c['title']}. {c['summary']} {c.get('body') or ''}" for w, c in written.items()} | {
+    shelf = {w: f"{c['title']}. {chapter_text(c)}" for w, c in written.items()} | {
         f"blurb {n}": b for n, b in (book.get("blurbs") or {}).items()
     }
     shelf |= {f"title {n}": t["title"] for n, t in enumerate(book.get("titles", []), start=1)}
@@ -382,9 +383,7 @@ def lint_book(book: dict, turns: list[Turn], *, resume: str | None = None, autho
     for where, text in shelf.items():
         findings += _lint_grounding(text, answers, where, resume=resume, author=author)
     # Titles are in title case, so the name check only reads running text.
-    prose = {w: f"{c['summary']} {c.get('body') or ''}" for w, c in written.items()} | (
-        book.get("blurbs") or {}
-    )
+    prose = {w: chapter_text(c) for w, c in written.items()} | (book.get("blurbs") or {})
     for where, text in prose.items():
         findings += [Finding("warn", "possible name", where, name) for name in _names(text)]
     return findings
@@ -439,29 +438,23 @@ def _content_words(text: str) -> set[str]:
 
 def _lint_chapter(chapter: dict, turns: list[Turn], where: str) -> list[Finding]:
     findings = []
-    title, summary, quotes = chapter["title"], chapter["summary"], chapter["quotes"]
+    title, text, quotes = chapter["title"], chapter_text(chapter), chapter["quotes"]
     if not 2 <= len(title.split()) <= 8:
         findings.append(Finding("error", "title length", where, title))
     if ":" in title:
         findings.append(Finding("warn", "colon in title", where, title))
-    if len(summary) > 300:
-        findings.append(Finding("error", "summary length", where, f"{len(summary)} chars"))
-    if _sentences(summary) > 2:
-        findings.append(Finding("warn", "summary sentences", where, str(_sentences(summary))))
-    if len(re.findall(r"\b(then|next|after that|finally|second)\b", summary, re.I)) >= 2:
-        findings.append(Finding("warn", "steps in summary", where, summary[:80]))
-    if found := re.findall(META, summary, re.I):
+    if len(text) > engine.MAX_TEXT:
+        findings.append(Finding("error", "text length", where, f"{len(text)} chars"))
+    if not 3 <= _sentences(text) <= 5:
+        findings.append(Finding("warn", "text sentences", where, str(_sentences(text))))
+    if len(re.findall(r"\b(then|next|after that|finally|second)\b", text, re.I)) >= 2:
+        findings.append(Finding("warn", "steps in text", where, text[:80]))
+    if found := re.findall(META, text, re.I):
         findings.append(Finding("error", "meta phrasing", where, ", ".join(found)))
-    if found := re.findall(r"\byou(r)?\b", summary, re.I):
-        findings.append(Finding("warn", "second person", where, summary[:80]))
-    if not re.search(r"\b(I|my|me|mine|we|our)\b", summary):
-        findings.append(Finding("warn", "not first person", where, summary[:80]))
-    # A quote earns its place by adding a line the summary can't say, not by repeating it.
-    said = set(re.findall(r"[a-z']+", summary.lower()))
-    for quote in quotes:
-        words = set(re.findall(r"[a-z']+", quote.lower()))
-        if words and len(words & said) / len(words) >= 0.7:
-            findings.append(Finding("warn", "quote repeats summary", where, quote[:70]))
+    if found := re.findall(r"\byou(r)?\b", text, re.I):
+        findings.append(Finding("warn", "second person", where, text[:80]))
+    if not re.search(r"\b(I|my|me|mine|we|our)\b", text):
+        findings.append(Finding("warn", "not first person", where, text[:80]))
     if not 1 <= len(quotes) <= 3:
         findings.append(Finding("error", "quote count", where, str(len(quotes))))
     grounded = engine.grounded_quotes(quotes, turns)
@@ -559,17 +552,18 @@ NOTE_PRAISE = (
 )
 
 
-def lint_change(change: dict, *, current_summary: str | None = None, where: str = "change") -> list[Finding]:
+def lint_change(change: dict, *, current_text: str | None = None, where: str = "change") -> list[Finding]:
     """One proposed change to a shelved book, in the shape `revise_book` returns."""
-    findings = _lint_grounding(change["summary"], change["summary"], where, resume=None, author="")
-    if len(change["summary"]) > 300:
-        findings.append(Finding("error", "summary length", where, f"{len(change['summary'])} chars"))
+    text = change["text"]
+    findings = _lint_grounding(text, text, where, resume=None, author="")
+    if len(text) > engine.MAX_TEXT:
+        findings.append(Finding("error", "text length", where, f"{len(text)} chars"))
     if found := re.findall(NOTE_PRAISE, change.get("note") or "", re.I):
         findings.append(Finding("error", "praise in note", where, ", ".join(found)))
-    if current_summary:
+    if current_text:
         # The screen underlines added words, so an improvement has to keep what was there (R4-03).
-        kept = [s for s in re.split(r"(?<=[.!?])\s+", current_summary) if s and s in change["summary"]]
-        total = len(re.split(r"(?<=[.!?])\s+", current_summary))
+        kept = [s for s in re.split(r"(?<=[.!?])\s+", current_text) if s and s in text]
+        total = len(re.split(r"(?<=[.!?])\s+", current_text))
         if len(kept) < total:
             findings.append(
                 Finding("warn", "improve reworded", where, f"kept {len(kept)} of {total} sentences")

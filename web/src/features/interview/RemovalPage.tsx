@@ -73,7 +73,7 @@ export function RemovalPage({ client = apiInterviewClient }: { client?: Intervie
         <ChangeCard
           caption="Removing"
           name={chapter.title}
-          now={{ title: chapter.title, text: chapter.summary }}
+          now={{ title: chapter.title, text: chapter.text }}
           proposed={null}
         />
         <div className="iv-row">
@@ -130,7 +130,7 @@ export function RemovalPage({ client = apiInterviewClient }: { client?: Intervie
         <ChangeCard
           caption="Removing"
           name={chapter.title}
-          now={{ title: chapter.title, text: chapter.summary }}
+          now={{ title: chapter.title, text: chapter.text }}
           proposed={null}
         />
         <BackCover

@@ -204,7 +204,7 @@ TITLES = [
 POOL = [
     {
         "title": "Splitting a fry line between two jobs",
-        "summary": "I was keeping up with the window until I saw the fryer person stopping to take orders and "
+        "text": "I was keeping up with the window until I saw the fryer person stopping to take orders and "
         "make change. I had one person walk the line taking orders and money, writing each on the paper boat, "
         "so the fryer only cooked. Waits went from around 25 minutes to under 10.",
         "quotes": [
@@ -214,7 +214,7 @@ POOL = [
     },
     {
         "title": "Checking the simple things before the tools",
-        "summary": "When a bed frame rocked, I checked whether the slats were sitting right, then tightened the "
+        "text": "When a bed frame rocked, I checked whether the slats were sitting right, then tightened the "
         "bolts by hand before grabbing a tool. A jammed printer got the same order: tray seated, jam light, "
         "then the back panel.",
         "quotes": [
@@ -224,7 +224,7 @@ POOL = [
     },
     {
         "title": "Why the creek numbers jumped after rain",
-        "summary": "The first couple months of nitrate readings were pretty useless, since we sampled at "
+        "text": "The first couple months of nitrate readings were pretty useless, since we sampled at "
         "different times of day and some samples came right after rain. We changed it so we always went to "
         "the same spot at 7am every Tuesday, kept a log of rain, and ran a blank sample each time.",
         "quotes": [
@@ -236,7 +236,7 @@ POOL = [
     },
     {
         "title": "Stuck with the line at the county fair",
-        "summary": "My family has a fry stand at the county fair, and I worked there every summer. I was usually "
+        "text": "My family has a fry stand at the county fair, and I worked there every summer. I was usually "
         "the one who got stuck with the line when it backed up.",
         "quotes": [
             "my family has a fry stand at the county fair, and I worked there every summer",
@@ -245,7 +245,7 @@ POOL = [
     },
     {
         "title": "Running it one night for my mom",
-        "summary": "My mom was running the fryer and was skeptical of the change, so I showed her by doing it for "
+        "text": "My mom was running the fryer and was skeptical of the change, so I showed her by doing it for "
         "one night. After that she didn't really argue.",
         "quotes": [
             "My mom was the one running the fryer, and she was skeptical at first, so I just showed her by doing it for a night",
@@ -362,7 +362,7 @@ def _draft(text: str) -> dict:
 
 def _finish(text: str) -> dict:
     pool = json.loads(re.search(r"<pool>\n(.*?)\n</pool>", text, re.DOTALL).group(1))
-    chapters = [{"pool_id": c["pool_id"], "title": c["title"], "summary": c["summary"]} for c in pool[:4]]
+    chapters = [{"pool_id": c["pool_id"], "title": c["title"], "text": c["text"]} for c in pool[:4]]
     return {"chapters": chapters, "blurb": FINISHED_BLURB}
 
 
@@ -372,14 +372,6 @@ def _book_chapters(text: str) -> list[dict]:
 
 def _blurb(_text: str) -> dict:
     return {"blurb": REMOVED_BLURB}
-
-
-def _body(text: str) -> dict:
-    """The chapter's own summary, then the whole answers its quotes come from: every word the member's."""
-    chapter = json.loads(re.search(r"<chapter>\n(.*?)\n</chapter>", text, re.DOTALL).group(1))
-    answers = re.findall(r"^A\d+: (.*)$", text, re.M)
-    sources = [a for a in answers if any(q in a for q in chapter["quotes"])] or answers[:1]
-    return {"body": "\n\n".join([chapter["summary"], *sources[:2]])}
 
 
 ADDING_QUESTIONS = [
@@ -446,7 +438,7 @@ def _revise(text: str) -> dict:
                 "kind": "new",
                 "chapter_id": None,
                 "title": NEW_CHAPTER_TITLE,
-                "summary": answers[0][:300],
+                "text": answers[0][:600],
                 "quotes": [quote],
                 "note": "Adds a chapter from what you just told me.",
                 "position": None,
@@ -461,7 +453,7 @@ def _revise(text: str) -> dict:
                 "kind": "improve",
                 "chapter_id": chapter["id"],
                 "title": chapter["title"],
-                "summary": f"{chapter['summary'][: 299 - len(quote)]} {quote}",
+                "text": f"{chapter['text'][: 599 - len(quote)]} {quote}",
                 "quotes": [quote],
                 "note": "Adds what you just said to this chapter.",
                 "position": None,
@@ -511,7 +503,6 @@ REPLIES = {
     "interview/draft": _draft,
     "interview/finish": _finish,
     "interview/blurb": _blurb,
-    "interview/body": _body,
 }
 
 

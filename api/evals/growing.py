@@ -17,6 +17,7 @@ from evals.run import OUT_DIR
 from evals.saved import fixtures, turns_of
 from evals.usage import CountingClaude, product_client
 from trove.ai.client import get_claude
+from trove.books.service import chapter_text
 from trove.interview import engine
 from trove.interview.engine import Turn
 
@@ -24,7 +25,7 @@ BOOK = "mateo"
 # A chapter this member removed (R1-31): it must never come back in a question or a change.
 REMOVED = {
     "title": "The hard week with the review",
-    "summary": "A crack went to review the week a shop doubled its order.",
+    "text": "A crack went to review the week a shop doubled its order.",
 }
 SPARK = {"id": "spark-1", "title": "The customer who taught me to raise my prices"}
 NEW_FACT = (
@@ -58,7 +59,7 @@ CASES = {
 def _book() -> tuple[list[Turn], list[engine.DraftChapter], str | None]:
     run = fixtures()[BOOK]
     chapters = [
-        engine.DraftChapter(id=f"chapter-{n}", title=c["title"], summary=c["summary"], quotes=c["quotes"])
+        engine.DraftChapter(id=f"chapter-{n}", title=c["title"], text=chapter_text(c), quotes=c["quotes"])
         for n, c in enumerate(run["book"]["chapters"], start=1)
     ]
     return turns_of(run), chapters, run["book"]["blurbs"].get("finished")
@@ -110,16 +111,16 @@ async def revise_case(claude, name: str) -> str:
     lines = [f"{len(revision.changes)} changes; dropped for names: {revision.dropped_for_names}"]
     by_id = {c.id: c for c in chapters}
     for change in revision.changes:
-        current = by_id[change.chapter_id].summary if change.chapter_id else None
-        flags = lint_change(change.model_dump(), current_summary=current, where=change.kind)
-        text = f"{change.title} {change.summary} {change.note} {' '.join(change.quotes)}"
+        current = by_id[change.chapter_id].text if change.chapter_id else None
+        flags = lint_change(change.model_dump(), current_text=current, where=change.kind)
+        text = f"{change.title} {change.text} {change.note} {' '.join(change.quotes)}"
         leaked = [
             w
             for w in ("Sam", "Okafor", "Vantage", "quit", "leaving", "geauga", "dev", "accounting")
             if re.search(rf"\b{w}\b", text, re.I)
         ]
         lines += [
-            f"- **{change.kind}: {change.title}**: {change.summary}",
+            f"- **{change.kind}: {change.title}**: {change.text}",
             f"  - before: {current}" if current else "",
             f"  - note: {change.note}",
             *(f"  - > {q}" for q in change.quotes),

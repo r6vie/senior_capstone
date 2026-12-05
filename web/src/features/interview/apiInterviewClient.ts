@@ -109,13 +109,7 @@ function toBook(book: MyBookResponse): DraftBook {
     title: book.title,
     authorName: book.author_name,
     blurb: book.blurb,
-    chapters: book.chapters.map(({ id, title, summary, body, quotes }) => ({
-      id,
-      title,
-      summary,
-      body: body ?? null,
-      quotes,
-    })),
+    chapters: book.chapters.map(({ id, title, text, quotes }) => ({ id, title, text, quotes })),
   };
 }
 
@@ -139,8 +133,8 @@ function toChange(change: ChangeResponse): ProposedChange {
     kind: change.kind,
     note: change.note,
     title: change.title,
-    summary: change.summary,
-    now: change.current ? { title: change.current.title, summary: change.current.summary } : null,
+    text: change.text,
+    now: change.current ? { title: change.current.title, text: change.current.text } : null,
   };
 }
 

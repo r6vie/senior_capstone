@@ -17,7 +17,7 @@ from trove.ai.prompts import load_prompt
 from trove.ai.scripted import ScriptedClaude
 from trove.auth.service import on_account_deleted
 from trove.books.models import BookCard
-from trove.books.service import PUBLISHED, get_book_of, get_public_book, list_shelf
+from trove.books.service import PUBLISHED, chapter_text, get_book_of, get_public_book, list_shelf
 from trove.checkouts.service import fully_checked_out
 from trove.discovery.models import LibrarianRecommendation, SearchResponse, SearchResult
 from trove.interview.service import has_open_interview
@@ -81,8 +81,8 @@ def _searchable_fields(book: dict) -> list[tuple[int, str]]:
     if book.get("blurb"):
         fields.append((4, book["blurb"]))
     for chapter in book.get("chapters", []):
-        fields.append((6, f"{chapter['title']} — {chapter['summary']}"))
-        fields.append((3, chapter["summary"]))
+        fields.append((6, f"{chapter['title']} — {chapter_text(chapter)}"))
+        fields.append((3, chapter_text(chapter)))
     return fields
 
 
@@ -145,7 +145,7 @@ def _story(book: dict, *, candidate: bool = False) -> dict:
         "title": book["title"],
         "blurb": book.get("blurb"),
         "chapters": [
-            {"title": chapter["title"], "summary": chapter["summary"]} for chapter in book.get("chapters", [])
+            {"title": chapter["title"], "text": chapter_text(chapter)} for chapter in book.get("chapters", [])
         ],
     }
     if candidate:
@@ -162,7 +162,7 @@ def _public_text(book: dict) -> str:
     story = _story(book)
     parts = [story["title"], story.get("blurb") or ""]
     for chapter in story["chapters"]:
-        parts.extend((chapter["title"], chapter["summary"]))
+        parts.extend((chapter["title"], chapter["text"]))
     return " ".join(parts)
 
 
