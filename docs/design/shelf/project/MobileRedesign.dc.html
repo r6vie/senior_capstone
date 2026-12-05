@@ -211,7 +211,8 @@ body{margin:0;background:#e9e9e4;color:var(--ink);font:400 16px/1.5 var(--font-s
 .bk.st{position:relative}
 .bk.wc .nm,.leaf .lt span{background:transparent}
 /* shade over a page while a sheet is up: dot tone, never blur */
-.shade{position:absolute;z-index:45;inset:0;background:radial-gradient(circle,var(--ink) 1.1px,transparent 1.5px) 0 0/5px 5px;opacity:.55}
+/* the scrim, sitewide (Josef, 2026-12-05): lighter, not darker; a paper wash with soft dots over it */
+.shade{position:absolute;z-index:45;inset:0;background:radial-gradient(circle,color-mix(in srgb,var(--ink) 34%,transparent) 1.1px,transparent 1.5px) 0 0/5px 5px,color-mix(in srgb,var(--paper) 76%,transparent)}
 .sheet{position:absolute;z-index:46;left:0;right:0;bottom:0;background:var(--paper);border-top:var(--line-heavy) solid var(--ink);border-radius:14px 14px 0 0}
 .sheet .grab{display:block;width:44px;height:5px;margin:9px auto 0;border-radius:3px;background:var(--ink)}
 .sheet-h{display:flex;align-items:center;justify-content:space-between;padding:6px 12px 6px 20px}

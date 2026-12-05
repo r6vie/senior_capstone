@@ -2,6 +2,14 @@
 
 Decisions Josef has made about Trove's look and feel. Newest first.
 
+## 2026-12-05: the scrim goes lighter, sitewide (Josef; boards MobileRedesign and DesktopFromPhone)
+
+- **Josef:** keep the dots, but instead of making the page behind slightly darker, make it lighter, as the shelf does
+  while a book opens. A sitewide change to the fixed tier, at his ask.
+- The scrim behind the reader, sheets, the phone menu and dialogs is now a paper wash at 76% with ink dots at 34%
+  over it (`.scrim` in `tokens.css`; rule added to system.md's fixed tier). It replaces paper 55% with dots 62%.
+- Drawn on both boards: the phone's cover sheet, menu and notebook, and the desktop reader spreads.
+
 ## 2026-12-05: shelf blocks, three ways each (canvas page "Trove on a phone", board ShelfBlocks; waiting for Josef)
 
 - Josef likes the two blocks under the recommendation minimal and without a shadow, but they read as placeholders.

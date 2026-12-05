@@ -35,6 +35,8 @@ Fixed isn't frozen: when one of these turns out to be a real limit, raise it wit
 - The three faces and their jobs; caps only on short display-face labels.
 - 5px corner radius; the search field and avatar are square; the bubble exception as above (Folio, approved 2026-11-19).
 - Dot tone for shade; no blur, gradient or glow.
+- The scrim lightens, never darkens (Josef, 2026-12-05): behind the reader, a sheet, the menu or a dialog, the page
+  under it takes a paper wash at 76% with ink dots at 34% over it (`.scrim` in `tokens.css`).
 - The book object: white, outlined, a dot shadow, title and full name only.
 - Every product rule in `CLAUDE.md` (names, no counts or ratings, no cold messages, no performance features).
 
@@ -344,7 +346,7 @@ On a phone, these patterns win over matching desktop ones.
   - Text fields grow with their content and never scroll inside themselves.
   - The pen (a 44px round button) sits on the cover's lower-right corner.
 - **Bottom sheet.** It rises from below with a 3px top rule, a 14px top radius and a 44×5 grab handle.
-  - The page behind it gets a dot-tone shade: `--ink` dots, opacity .55, never blur.
+  - The page behind it gets the scrim: a paper wash with soft ink dots, lighter, never darker, never blur.
   - It closes on a tap on the shade, a drag down or ×.
   - The cover chooser is one: three columns of designs with the member's title lettered on each, the current one
     ringed (3px outline, 4px offset), the rest dimmed as in D2.
@@ -682,7 +684,7 @@ moving to another page clears it. The tab icon is the wordmark's tilted ink squa
 
 ### Opening a reader's book (D1, 2026-11-18, Alvisa)
 
-- A modal book spread covers the whole app, with an ink backdrop at 94% opacity. This stronger
+- A modal book spread covers the whole app, with an ink backdrop at 94% opacity (superseded: the scrim, 2026-12-05). This stronger
   dimming and the slower opening are Alvisa's explicit choices for focusing on the selected book.
 - The closed cover starts at the selected book's position. Growth and its leftward hinge rotation
   overlap, settling into a two-page spread. This action-triggered opening is an exception to the
@@ -714,8 +716,8 @@ workshopped with Josef frame by frame. Rules it keeps, for any later change:
   compositor.
 - **Closing (560ms).** Its own curve, not the opening reversed: prompt from the first frame, no swell, slowing onto
   the shelf, back to the copy it came from (a book on two shelves leaves only the clicked copy's place empty).
-- **Around it.** One full-window layer of paper at 55% and dots at 62% ink over the shelf (the shelf itself is never
-  faded, which flashed it); the clicked copy's dot shadow dissolves out as it lifts and back as it returns.
+- **Around it.** The scrim: one full-window layer, a paper wash at 76% with ink dots at 34% over the shelf (changed
+  2026-12-05 from paper 55% and dots 62%, at Josef's ask; the shelf itself is never faded separately, which flashed it); the clicked copy's dot shadow dissolves out as it lifts and back as it returns.
 - **Turning.** Each leaf is six hinged strips that curl as it turns (edge leading, then trailing); a jump turns a
   leaf per spread passed (up to four, 110ms apart), each stacking above the last. Both pages carry a corner:
   forward at the right page's foot, back at the left's from the first chapter on.
