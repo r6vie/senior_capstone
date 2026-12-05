@@ -1393,6 +1393,14 @@
    "w": 1760,
    "x": 3760,
    "y": 0
+  },
+  "Brand3.dc.html": {
+   "h": 5900,
+   "page": "brand",
+   "title": "Brand · round 3: three identities grown from Trove’s own look",
+   "w": 1760,
+   "x": 0,
+   "y": 12180
   }
  },
  "createdOnFiles": {
@@ -1587,6 +1595,15 @@
    "w": 240,
    "x": 0,
    "y": -300
+  },
+  "brand3": {
+   "kind": "title1",
+   "maxW": 1760,
+   "page": "brand",
+   "text": "Brand · round 3: a logo and marketing identity grown from Trove as it now looks",
+   "w": 240,
+   "x": 0,
+   "y": 11880
   }
  },
  "order": [
@@ -1760,7 +1777,8 @@
   "AuthUnify.dc.html",
   "MobileRedesign.dc.html",
   "DesktopFromPhone.dc.html",
-  "ShelfBlocks.dc.html"
+  "ShelfBlocks.dc.html",
+  "Brand3.dc.html"
  ],
  "pages": [
   {

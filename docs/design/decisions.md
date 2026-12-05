@@ -10,6 +10,40 @@ Decisions Josef has made about Trove's look and feel. Newest first.
   over it (`.scrim` in `tokens.css`; rule added to system.md's fixed tier). It replaces paper 55% with dots 62%.
 - Drawn on both boards: the phone's cover sheet, menu and notebook, and the desktop reader spreads.
 
+## 2026-12-05: brand, round 3 (canvas page "Brand", board Brand3; waiting for Josef)
+
+- **Josef:** "We need a new logo and marketing identity."
+- **Starting point:** rounds 1 and 2 were drawn before the product found its look. Round 1 was too basic, and round 2
+  brought in type and colour the site has since moved past. Round 3 grows each direction from Trove as it now looks:
+  ink on paper, screentone, the Librarian's burst, the book object, the shelf blocks' heavy pen line, and red only
+  for the action.
+- **Each direction shows:** the lockup on paper and on ink, the mark from 16px to 96px, the app icon and browser
+  tab, the top bar, a poster, a square post and a story.
+- **The three directions:**
+  - **A · The unwritten book.** An open book with wavy, splayed page edges that tapers into a long pen nib. The
+    spine is the nib's slit, with a solid breather hole. One page is in screentone. Below 32px it is drawn
+    separately: a solid nib with the slit and hole cut out. Lower-case Newsreader wordmark; the tagline "the book
+    you haven't written yet".
+  - **B · The Librarian's tile.** Today's tilted ink square, filled with the burst converging on a book through a
+    soft tunnel. Barlow caps wordmark as today. Marketing is the burst on a real cover.
+  - **C · Manga lettering.** TROVE drawn letter by letter in heavy, leaning condensed caps, with screentone rising
+    from the foot and a dot-tone extrude. Marketing is drawn as manga panels.
+- **Critic round, one (fresh subagent).**
+  - What it found:
+    - A read as a heart, then as a shield or shirt collar.
+    - B's burst reads small as a "sparkle", close to the look of AI tools.
+    - C's small mark, the O as a book, reads as a zero.
+    - Rays ran under B's headlines.
+  - Fixed:
+    - A redrawn with splayed, wavy page edges, a longer nib and matching page lines on both pages, plus a separate
+      small master.
+    - Rays cleared from behind every headline.
+    - A's cards rebalanced.
+    - C's "Find the trove in yourself" line retired.
+    - The stacked O dropped from C on ink.
+  - Its pick was A, with C's manga panels as A's marketing.
+- **Copy** only says what Trove does today. "For CWRU students and alumni" follows the launch community.
+
 ## 2026-12-05: shelf blocks in the mocks, and the hero's burst redrawn (boards MobileRedesign, DesktopFromPhone)
 
 - Josef approved the shelf blocks.
