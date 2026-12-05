@@ -3,8 +3,8 @@ think about what the app is about and what covers people really want"; then "do 
 each one can stand out among all of our covers"). Each owns one signature no other cover on the shelf has:
 
   door     the turn: the darkest cover, a dim room, a door swung open on a bright garden, its light on the floor
-  thread   untangling: the palest, a single drawn line, a snarl at the left run calm into a spool at the right
-  stair    the slow climb: a spiral stair seen from straight above, a vortex down to a lit floor
+  thread   untangling: the whole cover a soft pile of wavy thread, pale in the title's corner
+  stair    the slow climb: a spiral stair seen from straight above, soft wet treads winding down to a lit floor
   ripple   impact: full-bleed rings spreading from one point across still water
   boat     setting out: one small white paper boat on a huge field of reflected evening sky
 
@@ -119,135 +119,90 @@ def door():
     return p
 
 
-def _snarl(cx, cy, rng):
-    """A tangle: two or three big loops and a few small ones wandering round a centre, one continuous smooth line."""
-    t = np.linspace(0, 4.2 * math.pi, 900)
-    fs = [(1.0, 28), (2.1, 13), (3.3, 7), (5.1, 3)]
-    ph = rng.uniform(0, 2 * math.pi, (4, 2))
-    x = cx + sum(a * np.cos(f * t + ph[i, 0]) for i, (f, a) in enumerate(fs))
-    y = cy + sum(a * 0.72 * np.sin(f * t * 1.05 + ph[i, 1]) for i, (f, a) in enumerate(fs))
-    return list(zip(x, y))
-
-
 def thread():
-    """Pulling the Thread: one deep blue thread on pale linen seen from above. At the lower left a snarl of big
-    loops, its frayed end loose; it leaves the knot in one smooth taut curve and winds onto a wooden spool at the
-    right, arriving tangent to the barrel. Soft fold shadows in the cloth; the thread a painted line, darker where
-    it crosses itself."""
+    """Pulling the Thread: the whole cover a soft pile of thread, long wavy strands lying in loose bundles of blues and
+    teal on pale linen, one mustard strand running through them; the strands sparse and pale in the title's corner,
+    thick and deep toward the lower right, darker wherever they cross."""
     p = Paper(seed=411)
-    sky(p, [RAW, SAGE, APRICOT], [(0, 344, 0.6, 0.9, 0.3), (0, 344, 0.2, 0.9, 0.22), (180, 344, 0.0, 1.0, 0.25)])
-    for pts in [[(60, 360), (180, 236), (260, 224), (260, 240), (196, 252), (84, 360)],
-                [(-20, 300), (40, 280), (40, 292), (-20, 318)]]:
-        p.wash(p.soften(p.rough(p.poly(pts), 3, 24), 7), SLATE, 0.22, rim=0.2, flow=0.6)   # folds in the linen
+    sky(p, [RAW, APRICOT, SAGE], [(0, 344, 0.6, 0.9, 0.3), (0, 344, 0.2, 1.0, 0.22), (150, 344, 0.0, 1.0, 0.2)])
     rng = np.random.default_rng(412)
-    cx, cy = 70, 270
-    sn = _snarl(cx, cy, rng)
-    sx, sy0, sy1 = 196, 228, 314                                   # the spool, upright
-    bw, fw = 17, 26                                                # barrel and flange half widths
-    ex, ey = sn[-1]
-    pull = spline([(ex, ey), (ex + 20, ey + 10), (120, 296), (156, 296), (sx - bw - 6, 284), (sx - bw + 1, 282)], 20)
-    start = spline([(10, 336), (26, 322), sn[0]], 10)
-    line = start + sn + pull
-    # its shadow first, faint
-    full = p.rough(p.stroke(line, 3.0, taper=False), 0.25, 3, fine=0.3)
-    p.wash(p.soften(slide(full, 2.5, 3), 1.6) * (1 - full), VIOLET, 0.5, rim=0, flow=0.5)
-    # the spool
-    top = p.rough(p.ellipse(sx, sy0, fw, 7), 0.2, 3)
-    bot = p.rough(p.ellipse(sx, sy1, fw, 7), 0.2, 3)
-    rimt = p.rough(p.poly([(sx - fw, sy0), (sx + fw, sy0), (sx + fw, sy0 + 5), (sx - fw, sy0 + 5)]), 0.1, 2)
-    rimb = p.rough(p.poly([(sx - fw, sy1 - 7), (sx + fw, sy1 - 7), (sx + fw, sy1), (sx - fw, sy1)]), 0.1, 2)
-    barrel = p.rough(p.poly([(sx - bw, sy0 + 3), (sx + bw, sy0 + 3), (sx + bw, sy1 - 4), (sx - bw, sy1 - 4)]),
-                     0.1, 2)
-    wood = np.clip(np.maximum.reduce([top, bot, rimt, rimb]), 0, 1)
-    spool = np.clip(np.maximum(wood, barrel), 0, 1)
-    p.wash(p.soften(slide(spool, 10, 6), 3.5) * (1 - spool), VIOLET, 0.85, rim=0.3, flow=0.5)
-    p.lift(spool, 0.9)
-    p.wash(wood, RAW, 1.05, rim=0.9, flow=0.5)
-    p.wash(wood * ramp_x(sx - fw, sx + fw, 0.0, 1.0), SIENNA, 0.75, rim=0)
-    p.wash(top * ramp_y(sy0 - 7, sy0 + 7, 0.0, 1.0), SIENNA, 0.35, rim=0)
-    p.wash(p.soften(p.ellipse(sx, sy0, 4.5, 1.8), 0.4), UMBER, 1.4, rim=0.4)        # the hole
-    wound = barrel * (1 - wood)
-    p.wash(wound, ULTRA, 1.2, rim=0.7, flow=0.5, blotch=0.3)
-    p.wash(wound * ramp_x(sx - bw, sx + bw, 0.0, 1.0), INDIGO, 1.0, rim=0)
-    for yy in np.arange(sy0 + 9, sy1 - 8, 3.2):                                       # the windings, soft
-        p.lift(p.soften(p.stroke([(sx - bw + 1, yy), (sx, yy + 1.2), (sx + bw - 1, yy)], 0.8, taper=False), 0.4)
-               * wound * ramp_x(sx + bw, sx - bw, 0.0, 1.0), 0.3)
-    p.lift(wound * p.soften(p.poly([(sx - bw + 3, sy0 + 6), (sx - bw + 9, sy0 + 6), (sx - bw + 9, sy1 - 8),
-                                    (sx - bw + 3, sy1 - 8)]), 2.5), 0.35)
-    # the thread, painted in runs so it glazes darker where it crosses itself, a little thicker in the knot
-    p.lift(full, 0.8)
-    runs = [line[i:i + 90] for i in range(0, len(line) - 1, 80)]
-    for i, run in enumerate(runs):
-        if len(run) < 2:
-            continue
-        w = 3.0 if i < len(runs) - 2 else 2.6
-        m = p.rough(p.stroke(run, w, taper=False), 0.25, 3, fine=0.3)
-        p.wash(m, ULTRA, 0.75, rim=1.0, flow=0.5, blotch=0.3)
-    p.wash(full, INDIGO, 0.35, rim=0)
+    calm = np.clip(ramp_y(90, 250, 0.0, 1.0) + ramp_x(150, 236, 0.0, 0.7), 0, 1) ** 1.4
+    xs = np.linspace(-40, 276, 140)
+    cols = [ULTRA, INDIGO, TEAL, CERUL, ULTRA, INDIGO]
+    free = p.soften(p.ellipse(204, 300, 34, 26), 10)
+    base = -30.0
+    k = 0
+    while base < 380:
+        slope, amp, lam = rng.uniform(0.1, 0.3), rng.uniform(10, 20), rng.uniform(150, 240)
+        ph, amp2, ph2 = rng.uniform(0, 2 * math.pi), rng.uniform(1, 3), rng.uniform(0, 2 * math.pi)
+        n = rng.integers(3, 10)
+        col = cols[k % len(cols)]
+        for j in range(n):
+            off = j * rng.uniform(2.6, 3.6)
+            ys = (base + off + slope * (xs + 40) + amp * np.sin(2 * math.pi * xs / lam + ph + j * 0.06)
+                  + amp2 * np.sin(2 * math.pi * xs / (lam * 0.5) + ph2 + j * 0.2))
+            m = p.rough(p.stroke(list(zip(xs, ys)), rng.uniform(1.5, 2.2), taper=False), 0.1, 4, fine=0.2)
+            m = m * (1 - free)
+            p.wash(p.soften(slide(m, 1.6, 2.0), 1.2) * (1 - m) * calm, VIOLET, 0.3, rim=0)
+            p.wash(m * (0.06 + 0.94 * calm), col, 0.75, rim=0.8, flow=0.5, blotch=0.3)
+        base += rng.uniform(16, 44) + (26 if k == 5 else 0)
+        k += 1
+    # two bundles crossing steeply
+    for x0, x1, col in ((40, 236, INDIGO), (236, 120, TEAL)):
+        for j in range(5):
+            ys = np.linspace(120, 380, 140)
+            xx = x0 + (x1 - x0) * (ys - 120) / 260 + 9 * np.sin(ys / 40 + j * 0.15) + j * 3.0
+            m = p.rough(p.stroke(list(zip(xx, ys)), 1.8, taper=False), 0.1, 4, fine=0.2)
+            p.wash(m * (0.06 + 0.94 * calm) * (1 - free), col, 0.7, rim=0.7, flow=0.5, blotch=0.3)
+    # the gold thread: through the weave, then pulled out free into open paper at the lower right, a loose curl
+    gold = spline([(-20, 170), (40, 196), (90, 222), (130, 246), (160, 268), (184, 290), (204, 304), (218, 298),
+                   (214, 286), (202, 290), (206, 300)], 16)
+    m = p.rough(p.stroke(gold, 3.2, taper=False), 0.1, 4, fine=0.2)
+    p.wash(p.soften(slide(m, 2, 2.5), 1.2) * (1 - m) * calm, UMBER, 0.45, rim=0)
+    p.lift(m * (0.1 + 0.9 * calm), 0.8)
+    p.wash(m * (0.1 + 0.9 * calm), MUSTARD, 1.15, rim=0.6, flow=0.5)
+    p.wash(m * (0.1 + 0.9 * calm), SIENNA, 0.3, rim=0)
     p.finish()
     return p
 
 
 def stair():
-    """The Long Climb: a spiral stair seen from straight above. Warm stone treads fan round a well and wind inward,
-    each turn half the size of the one above and deeper in shade, the seams between turns one continuous spiral;
-    the floor far below a warm pool of light. The stair comes in off the lower right; the stairwell round it is
-    cool grey-blue stone."""
+    """The Long Climb: flights of steps seen side-on, layered like hills, the nearest warm and dark at the bottom,
+    each flight behind it paler and higher, climbing off the right edge into a warm light. Every step is a soft
+    wet block with rounded corners, no hard edges; the title's corner is open sky."""
     p = Paper(seed=421)
-    sky(p, [SLATE, CERUL], [(0, 344, 0.7, 1.0, 0.55), (0, 344, 1.0, 0.4, 0.3)])
-    patches(p, [(40, 70, 120, 90, CERUL, 0.25), (210, 150, 90, 80, SLATE, 0.3), (40, 250, 90, 90, PAYNE, 0.3)])
-    cx, cy = 184, 290
-    R0, q = 196, 0.45                                       # radius as the stair comes in; each turn down is q times
-    b = -math.log(q) / (2 * math.pi)
-    tmax = math.log(R0 / 9.0) / b
-    dth = 2 * math.pi / 13.3                                # steps per turn, not whole, so no spokes line up
-    a0 = math.radians(45)
+    sky(p, [APRICOT, CERUL, SLATE], [(0, 344, 0.2, 0.7, 0.6), (0, 344, 0.9, 0.2, 0.55), (0, 200, 0.6, 0.0, 0.35)])
+    glow = p.soften(p.ellipse(250, 150, 90, 70), 40)
+    p.lift(glow, 0.5)
+    p.wash(glow, APRICOT, 0.6, rim=0)
 
-    def r(th):
-        return R0 * math.exp(-b * th)
+    def flight(x0, y0, tread, riser, round_):
+        # the profile: flat treads and upright risers from (x0, y0) up to the right edge, ground below
+        pts = [(-20, y0), (x0, y0)]
+        x, y = x0, y0
+        while x < 260:
+            pts += [(x, y - riser), (x + tread, y - riser)]
+            x, y = x + tread, y - riser
+        pts += [(260, y), (260, 380), (-20, 380)]
+        return p.soften(p.rough(p.poly(pts), 0.3, 8, fine=0.15), round_)
 
-    def P(th, rad):
-        a = a0 + th
-        return (cx + rad * math.cos(a), cy + rad * math.sin(a))
-    steps = int(tmax / dth)
-    stairm = np.zeros((H, W), np.float32)
-    for i in reversed(range(steps)):                          # deepest first; each turn above lies over the next
-        tha, thb = i * dth, (i + 1) * dth
-        ts = np.linspace(tha, thb, 8)
-        outer = [P(t, r(t) * 1.012) for t in ts]
-        inner = [P(t, r(t + 2 * math.pi) * 0.99) for t in ts[::-1]]
-        m = p.rough(p.poly(outer + inner), 0.2, 4, fine=0.2)
-        stairm = np.maximum(stairm, m)
-        depth = min(1.0, tha / (tmax * 0.85))
-        a = a0 + (tha + thb) / 2
-        lit_ = max(0.0, -math.cos(a) * 0.7 - math.sin(a) * 0.7)
-        p.lift(m, 0.92)
-        p.wash(m, [RAW, APRICOT, RAW][i % 3], 0.95, rim=0.6, flow=0.5)
-        p.wash(m, SIENNA, 0.15 + 0.3 * depth + 0.3 * (1 - lit_), rim=0)
-        p.wash(m, INDIGO, depth ** 1.4 * 1.5, rim=0, flow=0.4)
-        # the riser's shade along the step's leading edge, always on the same side, so the eye winds down
-        rise = p.soften(p.rough(p.poly([P(thb - dth * 0.22, r(thb) * 1.0), P(thb, r(thb) * 1.0),
-                                        P(thb, r(thb + 2 * math.pi)), P(thb - dth * 0.22, r(thb + 2 * math.pi))]),
-                                0.15, 3), 0.6) * m
-        p.wash(rise, UMBER, 0.75 + 0.5 * depth, rim=0.5)
-    # the seam between turns: one continuous spiral of shade under each turn's edge, softer and wet, no outline
-    th = np.linspace(0, tmax, 1600)
-    for j in range(0, len(th) - 60, 60):
-        seg = [P(t, r(t) * 1.0) for t in th[j:j + 61]]
-        w = max(0.5, 3.2 * r(th[j]) / R0)
-        m = p.soften(p.stroke(seg, w, taper=False), w * 0.3)
-        p.wash(m, NIGHTW, 0.55 + 0.4 * th[j] / tmax, rim=0.8, flow=0.5)
-    # the floor at the bottom of the well: a warm pool of light, its glow on the lowest treads
-    glow = p.soften(p.ellipse(cx, cy, 22, 22), 8)
-    p.lift(glow, 0.55)
-    p.wash(glow, APRICOT, 0.5, rim=0)
-    pool = p.soften(p.ellipse(cx, cy, 10, 10), 2)
-    p.lift(pool, 0.95)
-    p.wash(pool, LEMON, 0.7, rim=0.6)
-    p.wash(pool * ramp_x(cx - 10, cx + 10, 0.0, 1.0), APRICOT, 0.5, rim=0)
-    # the stairwell wall beyond the stair's outer edge, a shade of the stone along it
-    edge = [P(t, r(t) * 1.05) for t in np.linspace(0, 2 * math.pi, 300)]
-    p.wash(p.soften(p.stroke(edge, 6, taper=False), 3) * (1 - stairm), PAYNE, 0.45, rim=0)
+    # back to front: (x0, y0, tread, riser, colour, density, shade)
+    layers = [(70, 262, 30, 16, SLATE, 0.65, VIOLET),
+              (0, 310, 38, 22, ROSE, 0.55, VIOLET),
+              (20, 350, 46, 30, SIENNA, 0.8, UMBER)]
+    for x0, y0, tread, riser, col, d, shade in layers:
+        m = flight(x0, y0, tread, riser, 3.2)
+        p.lift(m, 0.6)
+        p.wash(m, col, d, rim=0.6, flow=0.5, blotch=0.15)
+        # each riser a soft shade just under its tread edge: the light is from the upper right
+        x, y = x0, y0
+        while x < 260:
+            face = p.soften(p.poly([(x - 2, y + 2), (x - 2, y - riser + 1), (x + tread * 0.3, y - riser + 1),
+                                    (x + tread * 0.12, y + 2)]), 3.0) * m
+            p.wash(face, shade, d * 0.5, rim=0.15, flow=0.4)
+            x, y = x + tread, y - riser
+        # the flight darkens toward its foot, where it meets the one in front
+        p.wash(m * ramp_y(y0 - 60, y0 + 30, 0.0, 1.0), shade, d * 0.35, rim=0)
     p.finish()
     return p
 
@@ -313,10 +268,9 @@ def ripple():
 
 
 def boat():
-    """Setting Out: a puddle on a wet pavement holds the whole evening sky upside down: warm peach far off at the top
+    """Setting Out: a puddle holds the whole evening sky upside down: warm peach far off at the top
     deepening to violet near us, reflected clouds lit rose; one small white paper boat low on the right, its
-    reflection a darker broken copy beneath it, a soft wake opening behind it; the dark wet asphalt wrapping the
-    lower left corner and running up the left side, the puddle's edge darker where it's wettest."""
+    reflection a darker broken copy beneath it, a soft wake opening behind it."""
     p = Paper(seed=441)
     sky(p, [APRICOT, ROSE, MAUVE, ULTRA], [(0, 220, 1.0, 0.2, 0.8), (40, 260, 0.0, 1.0, 0.5),
                                            (150, 344, 0.0, 1.0, 0.8), (220, 344, 0.0, 1.0, 0.9)])
@@ -328,13 +282,6 @@ def boat():
         p.wash(c, MAUVE, 0.5, rim=0.4, flow=0.6, blotch=0.4)
         p.wash(p.soften(slide(c, 0, -2.5), 1.5) * c, ROSE, 0.5, rim=0)          # lit rose on the near edge
     # the asphalt: wraps the lower left corner and runs up the left side; a darker wet rim along the puddle
-    for pts in [[(-20, 300), (6, 304), (16, 318), (34, 326), (52, 338), (62, 352), (-20, 360)]]:
-        sh_ = p.rough(p.poly(pts), 1.0, 8, fine=0.6)
-        p.lift(sh_, 0.6)
-        p.wash(sh_, SLATE, 0.7, rim=0.4, flow=0.5, gran=0.9)
-        p.wash(sh_, RAW, 0.3, rim=0, flow=0.5, gran=0.9)
-        wet = p.soften(p.rough(p.stroke(pts[:-1], 3, taper=False), 1.0, 6), 1.5) * sh_
-        p.wash(wet, PAYNE, 0.6, rim=0.4)                        # darker where the puddle wets its edge
     bx, wl = 176, 282                                               # the boat's centre and waterline
     hull = p.rough(p.poly([(bx - 27, wl - 12), (bx + 27, wl - 12), (bx + 17, wl), (bx - 17, wl)]), 0.15, 2)
     tipl = p.rough(p.poly([(bx - 27, wl - 12), (bx - 31, wl - 17), (bx - 20, wl - 12)]), 0.1, 2)

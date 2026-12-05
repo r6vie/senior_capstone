@@ -1386,6 +1386,14 @@
    "x": 1880,
    "y": 0
   },
+  "ShelfBlocks.dc.html": {
+   "h": 2260,
+   "page": "mobile",
+   "title": "Shelf blocks \u00b7 Your book and the interview, three ways each",
+   "w": 1760,
+   "x": 3760,
+   "y": 0
+  },
   "WCCoverDoor.dc.html": {
    "h": 1090,
    "page": "watercolor",
@@ -1397,7 +1405,7 @@
   "WCCoverThread.dc.html": {
    "h": 1090,
    "page": "watercolor",
-   "title": "Cover \u00b7 A thread pulled to its spool (story)",
+   "title": "Cover \u00b7 A wavy pile of thread, one gold strand pulled free (story)",
    "w": 600,
    "x": 680,
    "y": 15600
@@ -1405,7 +1413,7 @@
   "WCCoverStair.dc.html": {
    "h": 1090,
    "page": "watercolor",
-   "title": "Cover \u00b7 A spiral stair from above (story)",
+   "title": "Cover \u00b7 Soft flights of steps climbing to the light (story)",
    "w": 600,
    "x": 1360,
    "y": 15600
@@ -1425,6 +1433,46 @@
    "w": 600,
    "x": 2720,
    "y": 15600
+  },
+  "WCCoverStones.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "Cover \u00b7 A dry-stone wall, one gold slab set proud (story)",
+   "w": 600,
+   "x": 0,
+   "y": 16800
+  },
+  "WCCoverLamp.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "Cover \u00b7 Lamplight on a night desk, a notebook and pencil (story)",
+   "w": 600,
+   "x": 680,
+   "y": 16800
+  },
+  "WCCoverStars.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "Cover \u00b7 A dusk sky, the Milky Way, a few stars joined (story)",
+   "w": 600,
+   "x": 1360,
+   "y": 16800
+  },
+  "WCCoverSprouts.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "Cover \u00b7 Rows of seedlings from above, growing toward the corner (story)",
+   "w": 600,
+   "x": 2040,
+   "y": 16800
+  },
+  "WCCoverContour.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "Cover \u00b7 A contour map and a compass rose off true north (story)",
+   "w": 600,
+   "x": 2720,
+   "y": 16800
   }
  },
  "createdOnFiles": {
@@ -1778,11 +1826,6 @@
   "WCCoverWindow.dc.html",
   "WCCoverCello.dc.html",
   "WCCoverCranes.dc.html",
-  "WCCoverDoor.dc.html",
-  "WCCoverThread.dc.html",
-  "WCCoverStair.dc.html",
-  "WCCoverRipple.dc.html",
-  "WCCoverBoat.dc.html",
   "Brand2CT1.dc.html",
   "Brand2CT2.dc.html",
   "Brand2CT3.dc.html",
@@ -1796,7 +1839,18 @@
   "StudioPaint.dc.html",
   "AuthUnify.dc.html",
   "MobileRedesign.dc.html",
-  "DesktopFromPhone.dc.html"
+  "DesktopFromPhone.dc.html",
+  "ShelfBlocks.dc.html",
+  "WCCoverDoor.dc.html",
+  "WCCoverThread.dc.html",
+  "WCCoverStair.dc.html",
+  "WCCoverRipple.dc.html",
+  "WCCoverBoat.dc.html",
+  "WCCoverStones.dc.html",
+  "WCCoverLamp.dc.html",
+  "WCCoverStars.dc.html",
+  "WCCoverSprouts.dc.html",
+  "WCCoverContour.dc.html"
  ],
  "pages": [
   {

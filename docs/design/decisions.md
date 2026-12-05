@@ -1046,3 +1046,19 @@ Pending Josef's review.
 - **Feel:** modern, but serif and library-like, in warm colors.
 
 Pending Josef's review of the new canvas.
+
+**2026-12-05 · Watercolor: thread, stair and boat reworked; five more story covers.** Josef: the thread was "just
+an item on the page", the stair "too sharp", the boat's paved corner had to go; build the other five ideas, trying
+"subtle full screen stuff like patterns". So the thread is now a pile of wavy strands filling the cover, fading out
+in the title's corner, with one gold strand pulled free into a loose curl at the lower right. The spiral stair kept
+reading as a wheel from above, so it became soft side-on flights of steps, layered like hills, rounded wet corners,
+climbing to warm light off the right edge. The boat lost its pavement. The new five each fill the cover:
+a dry-stone wall that thins to paper in the title's corner with one gold slab set proud (Stone by Stone); a navy
+desk with one warm pool of lamplight, a loose notebook, a pencil and a coffee ring (Midnight Oil); a dusk sky with a
+faint Milky Way leading to seven stars joined by broken gold lines (Connecting the Dots); furrowed soil from above,
+seeds becoming seedlings becoming one big plant at the lower right (What Grows); a pale contour map with a
+translucent compass rose and a slim needle 35° off its N tick (True North). One critic round: no cut-paper rims or
+drop shadows, slabs not pebbles, fewer and wetter leaves, softer star lines, no rose-coloured rim round the lamp's
+pool. Titles all clear 4.5:1 (lowest: What Grows, 6.4:1); Midnight Oil and Connecting the Dots are lettered cream.
+The live canvas had lost the first story row's entries (another write over it), so they were put back at y 15600;
+the new five sit at y 16800.

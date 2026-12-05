@@ -6,7 +6,8 @@ dark top, the book's own dark ink on a light one.
 
 python3 watercolor_boards.py <root> lighthouse=<blob> lighthouse3=<blob> autumn3=<blob> mesa=<blob> hills=<blob> lake=<blob> winter=<blob> city=<blob> blossom=<blob> prairie=<blob> beach=<blob>
   umbrellas=<blob> books=<blob> window=<blob>
-  door=<blob> thread=<blob> stair=<blob> ripple=<blob> boat=<blob> cello=<blob> cranes=<blob>
+  door=<blob> thread=<blob> stair=<blob> ripple=<blob> boat=<blob>
+  stones=<blob> lamp=<blob> stars=<blob> sprouts=<blob> contour=<blob> cello=<blob> cranes=<blob>
 -> <root>/project/WCCover{Lighthouse,Harbor,Autumn}2.dc.html (round 2, painted to the top). Round 1's boards
 (WCCover{Lighthouse,Harbor,Autumn}, white tops) stay on the canvas as Josef asked; their art is no longer rendered by
 covers.py, which now paints the round 2 skies."""
@@ -75,14 +76,26 @@ BOOKS = [
     # is about and what covers people really want"; art/watercolor/metaphor.py)
     dict(key="door", file="WCCoverDoor", label="Watercolor, story · a door left open on a dim room",
          title="The Door Left Open", author="Jonah Whitfield", ink="#2c2a44"),
-    dict(key="thread", file="WCCoverThread", label="Watercolor, story · a snarled thread pulled to its spool",
+    dict(key="thread", file="WCCoverThread", label="Watercolor, story · a wavy pile of thread, one gold strand pulled free",
          title="Pulling the Thread", author="Ana Lucía Ortega", ink="#2a3350"),
-    dict(key="stair", file="WCCoverStair", label="Watercolor, story · a spiral stair from above",
+    dict(key="stair", file="WCCoverStair", label="Watercolor, story · soft flights of steps climbing to the light",
          title="The Long Climb", author="Kwame Mensah", ink="#1c2633"),
     dict(key="ripple", file="WCCoverRipple", label="Watercolor, story · ripples spreading on still water",
          title="Small Stones", author="Grace Okafor", ink="#1f3348"),
     dict(key="boat", file="WCCoverBoat", label="Watercolor, story · a paper boat setting out",
          title="Setting Out", author="Theo Lindgren", ink="#4a2e44"),
+    # the second five, fields and patterns that fill the cover (Josef, 2026-12-05: "experiment with some subtle full
+    # screen stuff like patterns"; art/watercolor/metaphor2.py)
+    dict(key="stones", file="WCCoverStones", label="Watercolor, story · a dry-stone wall, one gold stone",
+         title="Stone by Stone", author="Mateo Alvarez", ink="#2e3036"),
+    dict(key="lamp", file="WCCoverLamp", label="Watercolor, story · lamplight on a night desk",
+         title="Midnight Oil", author="Imani Brooks", ink="#f6efe0"),
+    dict(key="stars", file="WCCoverStars", label="Watercolor, story · a sky of stars, a few joined",
+         title="Connecting the Dots", author="Lucas Ferreira", ink="#f6efe0"),
+    dict(key="sprouts", file="WCCoverSprouts", label="Watercolor, story · rows of seedlings from above",
+         title="What Grows", author="Elena Petrova", ink="#2e2418"),
+    dict(key="contour", file="WCCoverContour", label="Watercolor, story · a contour map and a compass rose",
+         title="True North", author="Sam Okonkwo", ink="#3a2a1e"),
 ]
 
 for b in BOOKS:
