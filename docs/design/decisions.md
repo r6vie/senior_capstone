@@ -18,7 +18,8 @@ Decisions Josef has made about Trove's look and feel. Newest first.
   corner back; under the hero, "Your book" and a "Continue the interview" block share one line; the shelf arrows stay
   on the right; the desktop messages page is refined around the bubbles (sunk rail, one centred column, a search-style
   composer); the composer field takes the search field's radius on the phone too. The spreads keep today's spine
-  tabs, inner rule and dot shade at the fold.
+  tabs, inner rule and dot shade at the fold. The hero keeps today's burst, with the book on the right on desktop;
+  the phone hero keeps its layout but takes today's rays in place of the ring of streaks.
 
 ## 2026-12-05: Trove on a phone (canvas page "Trove on a phone", board MobileRedesign; waiting for Josef)
 

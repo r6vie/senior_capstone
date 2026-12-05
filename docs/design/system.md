@@ -270,8 +270,9 @@ Canvas page "Trove on a phone", board beside the phone one. These phone patterns
   - The composer bar is pinned to the foot (88px, 2px rule above), on the same column: **the field is the search
     field** (44px, `--r` radius, white, 2px ink line, 15px sans) with Send (44px) beside it. The phone composer uses
     the same `--r` radius, not a pill.
-- **Compact shelf hero.** The hero is 300px tall: a 150px cover with the burst as a ring behind it, the caption,
-  title (Barlow 800, 46px), author and reason beside it, and the red button at its lower right.
+- **Compact shelf hero.** The hero is 300px tall, laid out as today: the caption, title (Barlow 800, 46px), author,
+  reason and the red button on the left; the 150px cover on the right, on today's burst (thin and thick rays meeting
+  behind the book round a dark hole, from 54% of the hero's width to its right edge). No ring of short streaks.
   - Under it, two blocks on one line, each half the width and 76px tall (white, 2px ink): "Your book" (thumbnail,
     caption, title, Open) and "Your interview" with a white "Continue the interview" button at its right. Red stays
     the hero's.
@@ -342,8 +343,9 @@ On a phone, these patterns win over matching desktop ones.
   - It closes on a tap on the shade, a drag down or ×.
   - The cover chooser is one: three columns of designs with the member's title lettered on each, the current one
     ringed (3px outline, 4px offset), the rest dimmed as in D2.
-- **Compact shelf hero.** A 104px cover sits beside the caption, title and author. The burst shrinks to a ring
-  behind the cover. The reason and a full-width red button sit under it.
+- **Compact shelf hero.** A 104px cover sits beside the caption, title and author. Behind the cover, today's
+  burst in a 130×182 box that stops short of the words: thin and thick rays meeting behind the book round a dark
+  hole. No ring of short streaks. The reason and a full-width red button sit under it.
   - "Your book" becomes one 64px row.
   - The first shelf (124px covers) shows on the first screen.
 - **Chat layout.** A conversation opens at its newest message.
