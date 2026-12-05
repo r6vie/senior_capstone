@@ -1,7 +1,7 @@
 from datetime import datetime
-from typing import Literal
+from typing import Annotated, Literal, get_args
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, BeforeValidator, Field, model_validator
 
 from trove.core.models import NonEmptyText, RequestBody
 from trove.interview.engine import MAX_BLURB, old_chapter_shape
@@ -9,19 +9,10 @@ from trove.interview.engine import MAX_BLURB, old_chapter_shape
 # Books are plain white for now; the style is stored so covers can differ later without a migration.
 CoverStyle = Literal["cover-1", "cover-2", "cover-3", "cover-4", "cover-5", "cover-6", "cover-7", "cover-8"]
 BookStatus = Literal["draft", "on_shelf", "off_shelf"]
-# The cover designs a member can choose on My book: "<kind>/<key>", one per approved art in web/src/ui/art/*/manifest.json
-# (tests/test_book_editing.py checks the two lists match). A book without one gets its art from a hash of its id.
+# The cover designs a member can choose on My book: "watercolor/<key>", one per approved art in
+# web/src/ui/art/watercolor/manifest.json, watercolor set 2 (Josef, 2026-12-05; tests/test_book_editing.py checks the
+# two lists match). A book without one gets its art from a hash of its id.
 Design = Literal[
-    "strata/lake",
-    "strata/desert",
-    "strata/coast",
-    "strata/valley",
-    "strata/karst",
-    "strata/winter",
-    "strata/fields",
-    "strata/lagoon",
-    "strata/city",
-    "strata/forest",
     "watercolor/mesa",
     "watercolor/hills",
     "watercolor/lake",
@@ -31,8 +22,60 @@ Design = Literal[
     "watercolor/autumn",
     "watercolor/beach",
     "watercolor/lighthouse-day",
+    "watercolor/prairie",
     "watercolor/lighthouse-dusk",
+    "watercolor/umbrellas",
+    "watercolor/cranes",
+    "watercolor/bloom",
+    "watercolor/tulip",
+    "watercolor/rain",
+    "watercolor/flock",
+    "watercolor/thread",
+    "watercolor/fold",
+    "watercolor/ripple",
+    "watercolor/boat",
+    "watercolor/ink",
+    "watercolor/stars",
+    "watercolor/sprouts",
+    "watercolor/contour",
+    "watercolor/mountain-lake",
+    "watercolor/desert-arch",
+    "watercolor/sea-cliffs",
+    "watercolor/autumn-hills",
+    "watercolor/karst",
+    "watercolor/aurora",
+    "watercolor/long-fields",
+    "watercolor/lagoon",
+    "watercolor/lakefront",
+    "watercolor/forest",
 ]
+# Set 2 replaced the strata designs, each with its watercolour repainting (`strataToWatercolor` in the manifest), so a
+# member who chose one keeps the same picture. trove/migrate_designs.py rewrites the stored values once.
+STRATA_TO_WATERCOLOR: dict[str, str] = {
+    "strata/lake": "watercolor/mountain-lake",
+    "strata/desert": "watercolor/desert-arch",
+    "strata/coast": "watercolor/sea-cliffs",
+    "strata/valley": "watercolor/autumn-hills",
+    "strata/karst": "watercolor/karst",
+    "strata/winter": "watercolor/aurora",
+    "strata/fields": "watercolor/long-fields",
+    "strata/lagoon": "watercolor/lagoon",
+    "strata/city": "watercolor/lakefront",
+    "strata/forest": "watercolor/forest",
+}
+DESIGNS = frozenset(get_args(Design))
+
+
+def current_design(value: object) -> object:
+    """A stored design as it reads now: a strata design as its repainting, and one no longer offered as none, so a
+    book stored before the migration still reads."""
+    if isinstance(value, str) and value not in DESIGNS:
+        return STRATA_TO_WATERCOLOR.get(value)
+    return value
+
+
+# A design read back from the database.
+StoredDesign = Annotated[Design | None, BeforeValidator(current_design)]
 # The AI's chapter text and blurbs have these limits too. Titles have none in the prompts, so these
 # leave room (docs/review/decisions.md, row 30).
 MAX_BOOK_TITLE = 80
@@ -67,7 +110,7 @@ class BookCard(BaseModel):
     author_name: str
     cover_style: CoverStyle
     # The cover design the author chose; null means the art comes from the book's id.
-    design: Design | None = None
+    design: StoredDesign = None
     blurb: str | None
 
 
@@ -90,7 +133,7 @@ class MyBookResponse(BaseModel):
     title: str
     author_name: str
     cover_style: CoverStyle
-    design: Design | None = None
+    design: StoredDesign = None
     blurb: str | None
     chapters: list[AuthorChapter]
     copies: int

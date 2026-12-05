@@ -166,7 +166,7 @@ export interface paths {
         get?: never;
         /**
          * Update My Context
-         * @description Record student, alumni and founder context. It never restricts who the member can meet.
+         * @description Record student, alumni or not-part-of-CWRU, and founder context. It never restricts who the member can meet.
          */
         put: operations["update_my_context_auth_me_context_put"];
         post?: never;
@@ -1305,7 +1305,7 @@ export interface components {
              */
             cover_style: "cover-1" | "cover-2" | "cover-3" | "cover-4" | "cover-5" | "cover-6" | "cover-7" | "cover-8";
             /** Design */
-            design?: ("strata/lake" | "strata/desert" | "strata/coast" | "strata/valley" | "strata/karst" | "strata/winter" | "strata/fields" | "strata/lagoon" | "strata/city" | "strata/forest" | "watercolor/mesa" | "watercolor/hills" | "watercolor/lake" | "watercolor/winter" | "watercolor/city" | "watercolor/blossom" | "watercolor/autumn" | "watercolor/beach" | "watercolor/lighthouse-day" | "watercolor/lighthouse-dusk") | null;
+            design?: ("watercolor/mesa" | "watercolor/hills" | "watercolor/lake" | "watercolor/winter" | "watercolor/city" | "watercolor/blossom" | "watercolor/autumn" | "watercolor/beach" | "watercolor/lighthouse-day" | "watercolor/prairie" | "watercolor/lighthouse-dusk" | "watercolor/umbrellas" | "watercolor/cranes" | "watercolor/bloom" | "watercolor/tulip" | "watercolor/rain" | "watercolor/flock" | "watercolor/thread" | "watercolor/fold" | "watercolor/ripple" | "watercolor/boat" | "watercolor/ink" | "watercolor/stars" | "watercolor/sprouts" | "watercolor/contour" | "watercolor/mountain-lake" | "watercolor/desert-arch" | "watercolor/sea-cliffs" | "watercolor/autumn-hills" | "watercolor/karst" | "watercolor/aurora" | "watercolor/long-fields" | "watercolor/lagoon" | "watercolor/lakefront" | "watercolor/forest") | null;
             /** Blurb */
             blurb: string | null;
         };
@@ -1319,7 +1319,7 @@ export interface components {
             /** Blurb */
             blurb?: string | null;
             /** Design */
-            design?: ("strata/lake" | "strata/desert" | "strata/coast" | "strata/valley" | "strata/karst" | "strata/winter" | "strata/fields" | "strata/lagoon" | "strata/city" | "strata/forest" | "watercolor/mesa" | "watercolor/hills" | "watercolor/lake" | "watercolor/winter" | "watercolor/city" | "watercolor/blossom" | "watercolor/autumn" | "watercolor/beach" | "watercolor/lighthouse-day" | "watercolor/lighthouse-dusk") | null;
+            design?: ("watercolor/mesa" | "watercolor/hills" | "watercolor/lake" | "watercolor/winter" | "watercolor/city" | "watercolor/blossom" | "watercolor/autumn" | "watercolor/beach" | "watercolor/lighthouse-day" | "watercolor/prairie" | "watercolor/lighthouse-dusk" | "watercolor/umbrellas" | "watercolor/cranes" | "watercolor/bloom" | "watercolor/tulip" | "watercolor/rain" | "watercolor/flock" | "watercolor/thread" | "watercolor/fold" | "watercolor/ripple" | "watercolor/boat" | "watercolor/ink" | "watercolor/stars" | "watercolor/sprouts" | "watercolor/contour" | "watercolor/mountain-lake" | "watercolor/desert-arch" | "watercolor/sea-cliffs" | "watercolor/autumn-hills" | "watercolor/karst" | "watercolor/aurora" | "watercolor/long-fields" | "watercolor/lagoon" | "watercolor/lakefront" | "watercolor/forest") | null;
         };
         /**
          * Change
@@ -1785,11 +1785,12 @@ export interface components {
         };
         /**
          * MemberContextUpdate
-         * @description How the member relates to CWRU, plus founder status. Neither limits who they can meet.
+         * @description How the member relates to CWRU (student, alumni, both, or not part of CWRU), plus founder status.
+         *     Neither limits who they can meet.
          */
         MemberContextUpdate: {
             /** Affiliations */
-            affiliations: ("current_student" | "alumni")[];
+            affiliations: ("current_student" | "alumni" | "not_cwru")[];
             /** Founder */
             founder: boolean;
         };
@@ -1836,7 +1837,7 @@ export interface components {
              */
             cover_style: "cover-1" | "cover-2" | "cover-3" | "cover-4" | "cover-5" | "cover-6" | "cover-7" | "cover-8";
             /** Design */
-            design?: ("strata/lake" | "strata/desert" | "strata/coast" | "strata/valley" | "strata/karst" | "strata/winter" | "strata/fields" | "strata/lagoon" | "strata/city" | "strata/forest" | "watercolor/mesa" | "watercolor/hills" | "watercolor/lake" | "watercolor/winter" | "watercolor/city" | "watercolor/blossom" | "watercolor/autumn" | "watercolor/beach" | "watercolor/lighthouse-day" | "watercolor/lighthouse-dusk") | null;
+            design?: ("watercolor/mesa" | "watercolor/hills" | "watercolor/lake" | "watercolor/winter" | "watercolor/city" | "watercolor/blossom" | "watercolor/autumn" | "watercolor/beach" | "watercolor/lighthouse-day" | "watercolor/prairie" | "watercolor/lighthouse-dusk" | "watercolor/umbrellas" | "watercolor/cranes" | "watercolor/bloom" | "watercolor/tulip" | "watercolor/rain" | "watercolor/flock" | "watercolor/thread" | "watercolor/fold" | "watercolor/ripple" | "watercolor/boat" | "watercolor/ink" | "watercolor/stars" | "watercolor/sprouts" | "watercolor/contour" | "watercolor/mountain-lake" | "watercolor/desert-arch" | "watercolor/sea-cliffs" | "watercolor/autumn-hills" | "watercolor/karst" | "watercolor/aurora" | "watercolor/long-fields" | "watercolor/lagoon" | "watercolor/lakefront" | "watercolor/forest") | null;
             /** Blurb */
             blurb: string | null;
             /** Chapters */
@@ -2014,7 +2015,7 @@ export interface components {
              */
             cover_style: "cover-1" | "cover-2" | "cover-3" | "cover-4" | "cover-5" | "cover-6" | "cover-7" | "cover-8";
             /** Design */
-            design?: ("strata/lake" | "strata/desert" | "strata/coast" | "strata/valley" | "strata/karst" | "strata/winter" | "strata/fields" | "strata/lagoon" | "strata/city" | "strata/forest" | "watercolor/mesa" | "watercolor/hills" | "watercolor/lake" | "watercolor/winter" | "watercolor/city" | "watercolor/blossom" | "watercolor/autumn" | "watercolor/beach" | "watercolor/lighthouse-day" | "watercolor/lighthouse-dusk") | null;
+            design?: ("watercolor/mesa" | "watercolor/hills" | "watercolor/lake" | "watercolor/winter" | "watercolor/city" | "watercolor/blossom" | "watercolor/autumn" | "watercolor/beach" | "watercolor/lighthouse-day" | "watercolor/prairie" | "watercolor/lighthouse-dusk" | "watercolor/umbrellas" | "watercolor/cranes" | "watercolor/bloom" | "watercolor/tulip" | "watercolor/rain" | "watercolor/flock" | "watercolor/thread" | "watercolor/fold" | "watercolor/ripple" | "watercolor/boat" | "watercolor/ink" | "watercolor/stars" | "watercolor/sprouts" | "watercolor/contour" | "watercolor/mountain-lake" | "watercolor/desert-arch" | "watercolor/sea-cliffs" | "watercolor/autumn-hills" | "watercolor/karst" | "watercolor/aurora" | "watercolor/long-fields" | "watercolor/lagoon" | "watercolor/lakefront" | "watercolor/forest") | null;
             /** Blurb */
             blurb: string | null;
             /** Chapters */
@@ -2285,7 +2286,7 @@ export interface components {
             /** Email Notifications */
             email_notifications: boolean;
             /** Affiliations */
-            affiliations: ("current_student" | "alumni")[] | null;
+            affiliations: ("current_student" | "alumni" | "not_cwru")[] | null;
             /** Founder */
             founder: boolean | null;
             /** Verified */

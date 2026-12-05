@@ -184,8 +184,8 @@ The concept comes from Overdue, where every person *is* a book about themselves.
   book leaves the shelf. A member's off-shelf book may privately shape their own recommendation, but
   an off-shelf book is never recommended to somebody else.
 - **Member context for matching (Alvisa, 2026-11-23):** before the first book interview, a member
-  records whether they are a current student, alumni, or both, and separately whether they are a
-  founder. Existing members answer once, and the values can be changed later. They are ordinary
+  records whether they are a current student, alumni, both, or not part of CWRU (§9.2), and
+  separately whether they are a founder. Existing members answer once, and the values can be changed later. They are ordinary
   member metadata but are not shown prominently or required on the book. They provide context for
   future matching work; the D3 scorer does not prefer or exclude a pairing because of them.
 - **Recommend a book:** you can recommend a book in the app to anyone you've met (your Past meets), or to anyone else by sharing a link (§9.5).
@@ -275,8 +275,9 @@ The concept comes from Overdue, where every person *is* a book about themselves.
 ### 9.2 Membership and affiliation (revised 2026-11-23)
 
 There are no public affiliation badges. Before a member begins their first book interview, they
-record whether they are a current student, alumni, or both, and independently whether they are a
-founder. Existing members can supply or change the same context in Settings. It is not shown on the
+record whether they are a current student, alumni, or both, or not part of CWRU, and independently
+whether they are a founder. "Not part of CWRU" (Josef, 2026-12-05) is for people with no CWRU tie,
+now that anyone can sign up; it can't be combined with student or alumni. Existing members can supply or change the same context in Settings. It is not shown on the
 book and does not restrict or prioritize who may match with whom. The values are member-supplied;
 email and invite history never infer them.
 
@@ -284,7 +285,7 @@ Joining (Josef, 2026-12-05, replacing the case.edu rule of 2026-11-16, A2, Danie
 
 - **Anyone can sign up with any email address.** No case.edu address and no invite is needed.
 - **Every sign-up without an invite confirms its email** with a 6-digit code sent to it, whatever the domain. Nothing about the member is inferred from the address.
-- **Student or alum is self-declared** in "Your place in the CWRU community", as above.
+- **Student, alum or not part of CWRU is self-declared** in "Your place in the CWRU community", as above.
 - **Invite links stay as they were:** a link from a verified member skips the code and shows "Invited by…".
   - Each link works once and expires after 14 days; a member can have 5 open at a time; we record who invited whom.
   - Still open for later: graduation-year review, an alumni-office partnership, and LinkedIn education data (needs partner access we don't have).

@@ -7,7 +7,10 @@ export type Affiliation = MemberContext["affiliations"][number];
 const AFFILIATIONS: { value: Affiliation; label: string }[] = [
   { value: "current_student", label: "Current student" },
   { value: "alumni", label: "Alumni" },
+  { value: "not_cwru", label: "Not part of CWRU" },
 ];
+// Someone with no CWRU tie can't also be a student or alum, so choosing either side clears the other.
+const NOT_CWRU: Affiliation = "not_cwru";
 
 export function MemberContextFields({
   affiliations,
@@ -22,9 +25,11 @@ export function MemberContextFields({
 }) {
   function change(value: Affiliation, checked: boolean) {
     onAffiliationsChange(
-      AFFILIATIONS.map((option) => option.value).filter((option) =>
-        option === value ? checked : affiliations.includes(option),
-      ),
+      AFFILIATIONS.map((option) => option.value).filter((option) => {
+        if (option === value) return checked;
+        if (checked && (option === NOT_CWRU || value === NOT_CWRU)) return false;
+        return affiliations.includes(option);
+      }),
     );
   }
 

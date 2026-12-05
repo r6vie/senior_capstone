@@ -812,11 +812,11 @@ html[data-touch] :is(:focus, :focus-visible, :focus-within) {
   font-size: 8.5px;
 }
 
-/* The desktop books (Josef, 2026-11-21; docs/design/art/strata/set-1/README.md): the shelf book larger, so the cover
-   and its type read better, with a narrow hinge and strata cover type, the name right under the title; the large
-   book the same scaled by 1.34. A cover with art (.book-art, from ui/art/bookArt.ts) shows it full-bleed under the
-   outline, its type in the art's ink (--art-ink) and, on a strata cover, the name on a white knockout (--art-knockout). The phone and the other sizes keep
-   the book above, with its art. */
+/* The desktop books (Josef, 2026-11-21): the shelf book larger, so the cover and its type read better, with a narrow
+   hinge, the name right under the title; the large book the same scaled by 1.34. A cover with art (.book-art, from
+   ui/art/bookArt.ts) shows it full-bleed under the outline, its type in the art's ink (--art-ink) and the name on the
+   paint (--art-knockout is transparent for watercolours). The phone and the other sizes keep the book above, with its
+   art. */
 /* Art at every size and width (2026-11-24, applying Josef's approved covers everywhere, so no book of yours is
    ever white): the same picture cropped to fill the cover, its type in the art's ink and the name right under the
    title, in the space each art leaves for the type at the top left. The desktop rules below refine it. */

@@ -765,6 +765,60 @@ reviewed the first render; its fixes are applied (kerning, drawn wordmarks so no
   critic round, the boats and palms held as Josef set them; its fixes are applied (the far point made clearly land,
   the grass tufts replaced by soft shade, one cloud strip dropped; the surf soft and wet and clear of the small
   boat's bow, fewer ripples, a deeper near plane) and not re-reviewed.
+- **Five covers in a new theme, still lifes (Josef, 2026-12-05: "5 more new designs, this time in a new theme other
+  than environments ... in the same watercolor style").** Everyday objects in the abstract watercolour language,
+  each a few wet patches on a wall painted to the top, the objects low or on the right so the title corner stays
+  calm. `art/watercolor/still.py`; boards `WCCoverTeapot` ("The Tea Shop Years", Mei Lin Okada), `WCCoverBooks`
+  ("Notes in the Margins", Clara Montgomery), `WCCoverFruit` ("Lemons, Mostly", Sofia Marchetti), `WCCoverCello`
+  ("Practice, Daily", Daniel Osei) and `WCCoverCranes` ("A Thousand Folds", Hana Mori), sample books, in a new row
+  under the dusk lighthouse. Titles at 5:1 or better. One Josef-eye critic round; its fixes are applied and not
+  re-reviewed: the cello rebuilt (cello proportions, leaning right, the fingerboard stopping partway, a scroll, the
+  window light a warm slant onto it, the bow on the wall); the cranes repainted as wet patches with no drop
+  shadows, in varied poses, two overlapping, the coral made rust; the books' even stripes and labels broken up and
+  the plant's leaves fewer and larger; the lemons simplified; paper halos removed; darker table fronts and cast
+  shadows thrown right. Shadows no longer wrap round the page edge. Still open from the critic: four of the five
+  share the wall, table and object-low-right layout.
+- **Teapot and fruit replaced by two concepts off the table (Josef, 2026-12-05: "I like the cranes, the books and
+  the cello ... I was looking for more varied layouts too, not just items on table").** `WCCoverUmbrellas` ("Under
+  One Roof", Owen Gallagher): three open umbrellas seen from straight above on wet slate paving, mustard, teal and
+  plum, cropped by the right and bottom edges, each a ring of panels lit on the upper left, shadows thrown right, a
+  few rain rings in the puddles; the paving one soft wet gradient so nothing reads as a horizon. `WCCoverKite` ("Let
+  Out the Line", Priya Raman): a rust, mustard and cobalt diamond kite riding on the right of a wide pale sky
+  warming to apricot, its string a long slack curve to the bottom left corner, its tail of small bows swinging down.
+  They take the teapot's and fruit's places in the row; those two boards are removed. Checked by eye at shelf size;
+  no critic round on these two.
+- **Umbrellas cleaned; the kite replaced by light alone (Josef, 2026-12-05: "love the umbrellas but there is a weird
+  white smudge at the bottom ... I don't like the kite, it's too empty, redo another direction for it, focus less
+  on items and something else").** The umbrellas lose their rain rings, the only lifted paper on that cover.
+  `WCCoverWindow` ("Late Afternoon", Nadia Haddad) has no object: low sun through a four-paned window falls across a
+  shaded violet wall as a slanting warm patch (a true parallelogram, the frame's cross left as shade), leaf shadows
+  in clusters along a branch dapple the light, and a soft rose bounce warms the wall around it. It takes the kite's
+  place; the kite board is removed. Checked by eye at shelf size; no critic round.
+- **Five covers for the shape of a story, not a job (Josef, 2026-12-05: "really think about what the app is about and
+  what covers people really want", then "do the first 5 ... think about how each one can stand out").** A member's
+  book is about a turn, a slow build, a long road, untangling something, helping others or starting out, so these
+  covers are metaphors for those shapes rather than objects of a trade. Each owns a signature no other cover has.
+  `art/watercolor/metaphor.py`; a new row under the still lifes:
+  - `WCCoverDoor` ("The Door Left Open", Jonah Whitfield): the darkest cover. A dim indigo room, a door swung in
+    on its right hinge (cut by the page's edge) onto sky, round trees and a gold lawn, its light warming the jamb
+    and falling across broad floorboards as a wedge toward the lower left. Its light comes from the right: the
+    door is the subject, the one knowing exception to light from the left. Title cream.
+  - `WCCoverThread` ("Pulling the Thread", Ana Lucía Ortega): the palest. Linen from above with soft folds; one
+    deep blue thread snarled in big loops at the lower left, darker where it crosses itself, leaves the knot in one
+    smooth taut curve and winds tangent onto a wooden spool at the right.
+  - `WCCoverStair` ("The Long Climb", Kwame Mensah): a spiral stair from straight above on cool grey-blue stone,
+    warm treads winding inward, each turn half the last, the seams between turns one continuous wet spiral, riser
+    shade always on one side, a pool of warm light at the bottom. No outlines.
+  - `WCCoverRipple` ("Small Stones", Grace Okafor): full-bleed teal to indigo water, broad rings widening and fading
+    from a bright point low on the left (a lifted ring and droplets), stilled in the title's corner; a ginkgo leaf
+    riding a crest at the lower right.
+  - `WCCoverBoat` ("Setting Out", Theo Lindgren): a puddle holding the evening sky upside down, peach to violet,
+    varied reflected clouds; one small white paper boat low on the right, a darker broken reflection, a soft wake;
+    a corner of granular wet pavement at the lower left.
+  Titles at 5:1 or better. One Josef-eye critic round, fixes applied and not re-reviewed: the stair rebuilt as a
+  true spiral (it read as a dartboard) and moved off the ripple's spot; the door widened to real proportions with
+  a leaf and a saturated view; the thread thicker, smoother and larger; the ripple's impact made the brightest
+  note and its rings broad wet bands; the boat's pavement made pavement, not a cliff, and its reflection solid.
 
 ## 2026-11-19: the book screen is B, the book opens (approved)
 
@@ -1520,3 +1574,174 @@ Pending Josef's review of the new canvas.
 - Watercolour: the `reveal` clips are removed from `watercolor/set-1/anim/`; the reveal, the picks and the studio
   use `quick`; `loop` (sign-in intro only) is the one slow animation. Manifest, README and `encode_anim.sh` follow.
 - Board `StudioPaint` shows the two styles' quick versions side by side and all ten strata covers at shelf size.
+**2026-12-05 · Watercolor: thread, stair and boat reworked; five more story covers.** Josef: the thread was "just
+an item on the page", the stair "too sharp", the boat's paved corner had to go; build the other five ideas, trying
+"subtle full screen stuff like patterns". So the thread is now a pile of wavy strands filling the cover, fading out
+in the title's corner, with one gold strand pulled free into a loose curl at the lower right. The spiral stair kept
+reading as a wheel from above, so it became soft side-on flights of steps, layered like hills, rounded wet corners,
+climbing to warm light off the right edge. The boat lost its pavement. The new five each fill the cover:
+a dry-stone wall that thins to paper in the title's corner with one gold slab set proud (Stone by Stone); a navy
+desk with one warm pool of lamplight, a loose notebook, a pencil and a coffee ring (Midnight Oil); a dusk sky with a
+faint Milky Way leading to seven stars joined by broken gold lines (Connecting the Dots); furrowed soil from above,
+seeds becoming seedlings becoming one big plant at the lower right (What Grows); a pale contour map with a
+translucent compass rose and a slim needle 35° off its N tick (True North). One critic round: no cut-paper rims or
+drop shadows, slabs not pebbles, fewer and wetter leaves, softer star lines, no rose-coloured rim round the lamp's
+pool. Titles all clear 4.5:1 (lowest: What Grows, 6.4:1); Midnight Oil and Connecting the Dots are lettered cream.
+The live canvas had lost the first story row's entries (another write over it), so they were put back at y 15600;
+the new five sit at y 16800.
+
+**2026-12-05 · Watercolor: thread, lamp and map brought back to wet paint.** Josef: the thread read as pencil, and
+he didn't like the gold strand; the lamp was pretty but didn't look like the rest; the contour map needed some
+watercolour too. The thread is now broad wavy ribbons of blue and teal glaze, a darker strand settling inside each,
+deeper where they overlap; the gold strand is gone. The lamp's night is three big overlapping navy glazes with wet
+edges laid round a flat apricot pool, the coffee ring moved into the light. The map is tinted in wet bands between
+its contour lines, sage low to ochre high, faded in the title's corner. He liked the seedlings and the map; he
+doesn't like the door, the stair or the stone wall (left on the canvas pending his call).
+Josef then asked for the lamp's original soft light edge back (the hard wet edge round the pool was ugly): the pool is soft again, the navy glazes keep their wet edges away from the light.
+
+**2026-12-05 · Watercolor: flock, fold and ink replace the door, stair and stone wall; thread and ripple revised.**
+Josef didn't like the door, the stair or the stone wall and asked for new ideas in their place. Changing Course is a
+murmuration at dusk, one tilted fold of soft grey-violet birds over apricot and lavender. Unfolding is a sheet opened
+flat, five uneven creases meeting low on the right, the facets overlapping glazes with darker wet edges (no white
+crease lines) and the title's corner one big pale facet. Drop by Drop is ink blooming in clear water, teal, plum and
+indigo clouds with soft plumes, a last gold drop falling in. He also asked for one more colour and more strings in
+the thread (terracotta added, ribbons closer, each wave its own period) and a softer, wetter ripple (looser rings,
+uneven spacing, no stray droplets, the ginkgo's edge softened). One critic round on all five; its land strip under
+the flock was tried and dropped as too heavy. Titles all clear 4.5:1 (lowest: the ripple, 5.0:1).
+
+**2026-12-05 · Watercolor: the flock, the ripple's centre and the boat's lines.** Josef: the murmuration looked
+"dirty and random" and needed more; no ground under it, subtle clouds, birds with small wings. It is now a ribbon of
+small winged birds over a soft violet body of wash, thick where it curls and thinning to strays, with long faint
+cloud streaks and a pale low sun. The ripple's sharp white centre became a soft wet bloom of light and the ginkgo
+moved in from the corner onto a ring. The paper boat's fine fold lines broke the style: its facets are now flat
+wet washes with pooled edges, the folds only a soft shade, the reflection softer and more broken.
+
+**2026-12-05 · Watercolor: lamp, flock and ink.** Josef: the lamp still looked like a pencil drawing; a weird yellow
+straight line in the ink; change the flock's shape. The lamp's night is now clear blue and violet glazes (ultramarine,
+indigo, violet) with wet edges and almost no grain, still fading softly into the light; the notebook's writing is a
+few broad pale bands, the pencil one broad ochre stroke, the coffee ring's edge pooled and soft. The gold drop's
+falling trail is gone. The flock is now one long wave across the lower sky, rising off the right edge, the low sun
+moved out from under it.
+
+**2026-12-05 · Watercolor: a radical lamp, a fuller cello, books and window removed.** Josef asked for a more radical
+watercolour Midnight Oil: it is now side-on, the night wet-in-wet ultramarine, indigo and violet, a lampshade coming
+in off the right edge throwing one wide cone of warm light onto the desk, an open book and a terracotta mug with a
+wisp of steam in it. The cello got more of a room: the window thrown on the wall as two warm panes, a wooden chair,
+a music stand with its score as soft bands, pages fallen on the floor, a rose rug. The stack of books and the late
+sun through a window are off the canvas; the cello and the cranes moved left to close the row.
+Josef then dropped the cello too (via the orchestrator); the cranes moved left beside the umbrellas.
+
+**2026-12-05 · Watercolor: three more directions; the lamp's book redone.** Josef asked for three new directions:
+Coming into Bloom (a big peony from above, petals as overlapping wet glazes deepening to plum at the heart, a pale
+second flower half off the lower left), Choosing a Path (a meadow from above, two sandy paths wide near us and
+narrowing as they cross low on the right, a deeper grass wash inside the crossing), and Waiting It Out (rain on a
+window at dusk, the street's lights blurred into soft wet discs over a warm glow, a few large flat drops, none in
+the title's corner). One critic round: no vein lines, no yellow specks, no beaded drops or stem-like trickles. He
+also asked to take the cup off the lamp cover and make the book larger and better: it is now one big open book,
+pages rising in two curves with fanned pages beneath, a terracotta cover showing. The three new covers fill the
+places on the still-life row left by the books, window and cello.
+
+## 2026-12-05 · Watercolour: tulips replace the paths
+
+Josef asked to replace "Choosing a Path" with a new, original flower bloom from a different angle than the peony seen from above. "Late Bloomer" (Ravi Menon) shows tulips side-on. One big coral cup sits low and close, with a deeper wet pool where its petals fold. A gold tulip stands behind it and a pale one is cut off by the right edge. Broad leaves rise from a wet green bed, under a pale blue-green sky with a faint blush. A critic round moved the big tulip in from the edge, deepened the ground, removed a lone far-left bud, softened the pink sky patch and widened the stems. Title contrast is 10.9:1.
+
+## 2026-12-05 · Watercolour: flock without its dark wash
+
+At Josef's request, the violet and Payne's grey wash that sat behind the birds is gone. The flock is now just the winged birds against the dusk sky. Title contrast is 8.5:1.
+
+## 2026-12-05 · Watercolour: a looser flock; lamp removed
+
+The flock is no longer a clean M. Now a thin tail trails in from the left and swells into a lopsided body that bulges low and leans up to the right, with a loose lobe breaking off the top. At Josef's request, "Midnight Oil" (a desk lamp's cone of light) is off the canvas; its code stays in metaphor2.py.
+
+## 2026-12-05 · Watercolour: first lighthouse and harbour covers removed
+
+At Josef's request, "Keeping the Light" (the first lighthouse on the headland) and "Harbor Season" (hillside harbour town) are off the canvas, because neither has a book page to go with it. The second lighthouse and its book page stay.
+
+## 2026-12-05 · Watercolour: book screens for prairie, umbrellas, cranes, bloom and tulip
+
+At Josef's request, the five watercolour covers that had no book screen now each have one, with title-page art in art/watercolor/pages3.py. Each page went through two critic rounds. Each is the cover's place or idea opened up into a richer scene:
+
+- **Weather the Season:** a supercell over the prairie, with rain veils, gold light low on the left, a farmstead with a barn, silo and windbreak, a curving road, a stock pond and overlapping fields.
+- **Under One Roof:** a rainy square from above, with two streams of umbrellas, a zebra crossing, a plane tree's crown, a café awning with tables and puddles.
+- **A Thousand Folds:** paper cranes over a valley folded from paper at sunrise, with four ranges of lit and shaded facets, mist, a sun, a folding river and dark facet anchors.
+- **Coming into Bloom:** a peony bed from above, with a carpet of leaves, peonies at every stage, buds and a stone path curving toward the great peony. The paper is lifted to each flower's own outline, so the petals sit clean on the leaves with no halo.
+- **Late Bloomer:** a tulip farm side-on, with converging colour bands, a canal, a farmhouse and poplars, close tulips with one great coral cup, and the late closed bud leaning in.
+
+The prairie book sits beside its cover. The story row has no room beside each cover, so those four books sit to the right of the row (x 3400 to 7960, y 14400). The sample books' blurbs and chapters are in shelf/watercolor_book.py.
+
+## 2026-12-05 · Watercolour book screens: Josef's first notes
+
+- **Tulip:** a longer line of tulips with thinner stems. The row no longer stands in the lane. It runs back along the lane's edge as soft blooms on a green mound, and they lose shape with distance, the way watercolour loses detail.
+- **Peony:** the leaf carpet is much lighter and no longer overpowering, and the stepping stones are gone.
+- **Cranes:** each mountain's foot now dissolves into the mist, so no straight, see-through base edges remain. The cranes sit lower and are spread across the valley.
+- **Umbrellas:** the puddles, the zebra crossing and the tree are gone, and the grey fades out sooner. The umbrellas are packed close at the bottom and thin out going up.
+
+## 2026-12-05 · Watercolour page laid out in columns of 10, numbered
+
+At Josef's request, the Covers: Watercolor page now reads in columns of 10 covers, top to bottom and then left to right. Each column is 2240 wide and each row 1200 tall. Every book screen sits directly to the right of its cover, and covers without a book screen stand alone. Each design is numbered in its board names, 1-35, with the cover and its book screen sharing a number. This includes the strata watercolour boards from the other art session.
+
+- 2026-12-05, watercolour book screens (Josef's notes on the peony and the tulips). Peony: the greens are lighter,
+  larger and lower in contrast and fade out much earlier; the flowers spread across the bed (left, middle and right)
+  with no overlaps; the buds are gone. Tulips: redone as one long row seen from beside it, in perspective, sharp and
+  open close by, softening into blurred blobs toward the horizon; busier than the peony on purpose.
+
+- 2026-12-05, watercolour book screens 16-18 (art/watercolor/pages4.py), two critic rounds each. Rain, expanded:
+  the whole street beyond the rainy window at dusk, one big near lamp and the rest receding, car lights with soft
+  reflections on the wet road, a lit shop, a dark frame on the left, the sill with a steaming mug. Murmuration, kept
+  simple: a wide dusk over the marsh, the flock one big ribbon folding over on the right, a small group breaking away,
+  the sun on the water, reeds in two planes. Thread, expanded: a corner of woven cloth fraying into loose ribbons that
+  rise up the right side, the rust one pulled highest.
+
+- 2026-12-05, book screens 16-18 redone (Josef: thread "just ugly", 17 "not interesting", 16 "too dark, busy, and
+  ugly ... dont like the mug"); two critic rounds each. Rain: light and calm, a pale blue-hour wash, a few big soft
+  lights low on the right with warm reflections, three faint drops; no buildings, sill or mug. Starlings: his idea,
+  birds on two power wires by a pole at dusk, painted one by one in clusters, growing toward the pole, a few lifting
+  off and the murmuration sweeping left above the wires. Thread: a dyer's workshop, hanks of yarn dip-dyed in two
+  colours hanging from a rod, a paler row behind, indigo the darkest; no cloth, no ribbons.
+
+## 2026-12-05 · Watercolor book screen 17: a small loose flock of large starlings
+
+Josef: "remove the flock of small birds all together, only have the larger ones ... a small, more distributed flock
+of birds from the larger designs". The tiny-bird murmuration is gone. In its place are about 34 of the large flying
+starlings, spaced out on one sweep from the pole across both wires down toward the sun. They get only a little smaller
+along the sweep, and none are tiny. Following the critic, none sit high above the pole, the pole top is thinned, the
+flock ends to the upper left of the sun without touching it, and the perched birds sit in clusters of 2 to 4 with
+uneven bare wire between them. The board is WCBookFlock (art: art/watercolor/pages4.py flock).
+
+## 2026-12-05 · Watercolor book screen 20 smoothed to match its cover
+
+Josef: "cover 20 is nice and smooth with the ripples, and I dont see that in the book screen ... smoothen out the
+bookscreen so it looks more like the cover". This session took the screen over from the animations session, which
+agreed. It is repainted in art/watercolor/pages4.py ripple(). The water is the cover's smooth teal-to-indigo gradient
+in big unblotched washes with no hard glaze edges, so the clouds in it are only deeper or paler. There is one stone's
+broad, continuous, blurred rings spreading from a soft bright point, plus an older set's last faint rings off the right
+edge. One ginkgo leaf rides a crest. It is only water, no shore, as Josef asked earlier. Following the critic, the edge
+of the water stays out of the title block (left of x 470, down to y 350). The board is WCBookRipple, built from the
+"ripplewc" entry in shelf/watercolor_book.py.
+
+## 2026-12-05 · Watercolor book screen 20: the three-stone layout back, restyled smooth
+
+Josef: "I still wanted the three ripples, just smoothened out, I wanted a re-styling of the previous layout, not the
+book cover layout". The earlier page's layout is restored: an old set of rings on the right, a quiet set on the left,
+the newest bright set low in the middle, three ginkgo leaves in their old places, and the darker pools below. It is
+painted the cover's way, with big unblotched washes and every ring one continuous blurred band. Following the critic,
+the right set reaches up the right edge again, the left set is a step darker, and the newest set is the strongest,
+with a larger bright core.
+
+## 2026-12-05 · Title inks checked on every watercolour cover
+
+Josef: "do a comprehensive check that the correct title color is picked for each design, dark/light and color, so
+that all look the best they can". All 35 watercolour covers were measured behind the title (mean and 5th/95th
+percentile luminance, the paint's hue) and mocked at shelf size in their live ink, cream and a dark ink of the
+paint's own hue, then judged by eye and by a fresh critic. Every cover had the right light/dark choice. Five changed:
+Umbrellas to cream (a dark ink went murky on the slate rain; cream reads clean and picks up the umbrellas' yellows),
+and Arch (#4e2418), Beach (#44201f), Lake (#182e44) and Winter (#2e1f35) a step darker in the same hue, so the author
+line holds on the mid-tone skies. The other 30 stay as they are.
+
+## 2026-12-05 · Watercolor set 2 for the app; strata leaves
+
+Josef: "all book designs are ready and approved, prepare them for export", and strata designs "are being removed
+from the app completely, instead being replaced by all these watercolor designs". Packaged all 35 watercolour books
+from the live canvas as `docs/design/art/watercolor/set-2` (covers 472 x 688, title pages 1140 x 1368, manifest with
+cover and page inks). Set 1's ten keep their keys. Each retired strata design maps to its own watercolour repainting
+so members who chose one keep the same picture. The animations session makes the clips for all 35, async.

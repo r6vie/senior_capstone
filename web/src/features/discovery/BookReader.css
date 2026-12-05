@@ -713,7 +713,7 @@
   letter-spacing: 0.16em;
   text-transform: uppercase;
 }
-/* The title page's art, behind its text, anchored to the foot (docs/design/art/strata/set-1/README.md). */
+/* The title page's art, behind its text, anchored to the foot. */
 .br-page-art {
   position: absolute;
   z-index: -1;

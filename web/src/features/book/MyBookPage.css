@@ -342,33 +342,6 @@
 .mb-pick h2:focus {
   outline: none;
 }
-.mb-kinds {
-  display: flex;
-  gap: 4px;
-  margin: var(--s-5) 0 0 -9px;
-}
-.mb-kinds button {
-  display: inline-grid;
-  place-items: center;
-  min-height: var(--tap);
-  padding: 0 9px;
-  border: 0;
-  border-bottom: var(--line-heavy) solid transparent;
-  background: none;
-  color: var(--ink-2);
-  cursor: pointer;
-  font: 600 15px / 1 var(--font-display);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-.mb-kinds [aria-selected="true"] {
-  color: var(--ink);
-  border-bottom-color: var(--ink);
-}
-.mb-kinds button:focus-visible {
-  outline: var(--line-heavy) solid var(--ink);
-  outline-offset: 2px;
-}
 .mb-designs {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));

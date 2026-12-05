@@ -1,18 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { ArtImage } from "../../ui/art/ArtImage";
-import { type ArtCategory, BOOK_ARTS, type BookArt, coverInk } from "../../ui/art/bookArt";
+import { BOOK_ARTS, type BookArt, coverInk } from "../../ui/art/bookArt";
 import { Button } from "../../ui/Button";
 import { reducedMotion } from "../interview/librarian/pen";
 
 // Changing the design (My book D2, approved by Josef 2026-11-23): the book closes and steps aside, and the designs of
-// one kind open beside it, each as the member's own cover with no names. Those not chosen sit back, smaller, fainter
+// open beside it, each as the member's own cover with no names. Those not chosen sit back, smaller, fainter
 // and less saturated. Choosing one fades the closed book back to paper (about 0.4 s), then the new cover paints itself
 // in with its quick clip (about 4 s). With reduced motion it simply swaps.
 
-const KINDS: { category: ArtCategory; label: string }[] = [
-  { category: "strata", label: "Mosaic" },
-  { category: "watercolor", label: "Watercolour" },
-];
 const TO_PAPER_MS = 400;
 // A clip that can't start in this long (slow connection, autoplay refused) gives way to the still cover.
 const CLIP_WAIT_MS = 1500;
@@ -48,7 +44,6 @@ export function DesignPicker({
   onUse: (art: BookArt) => void;
   onBack: () => void;
 }) {
-  const [kind, setKind] = useState<ArtCategory>(current.category);
   const [chosen, setChosen] = useState(current);
   // What the closed book shows: it changes only once it has faded to paper.
   const [shown, setShown] = useState(current);
@@ -103,8 +98,6 @@ export function DesignPicker({
     };
   }, [phase, shown]);
 
-  const designs = BOOK_ARTS.filter((art) => art.category === kind);
-
   return (
     <div className="mb-design">
       <div className="mb-closed" data-phase={phase} data-cut={cut || undefined} aria-hidden="true">
@@ -138,21 +131,8 @@ export function DesignPicker({
         <h2 id="mb-pick-title" ref={heading} tabIndex={-1}>
           Choose a design
         </h2>
-        <div className="mb-kinds" role="tablist" aria-label="Kinds of design">
-          {KINDS.map((item) => (
-            <button
-              key={item.category}
-              type="button"
-              role="tab"
-              aria-selected={kind === item.category}
-              onClick={() => setKind(item.category)}
-            >
-              {item.label}
-            </button>
-          ))}
-        </div>
         <ul className="mb-designs">
-          {designs.map((art) => (
+          {BOOK_ARTS.map((art) => (
             <li key={art.id}>
               <button
                 type="button"

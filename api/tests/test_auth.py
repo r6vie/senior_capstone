@@ -236,6 +236,20 @@ async def test_members_record_and_change_their_community_context(client):
     assert changed.json()["founder"] is False
 
 
+async def test_members_with_no_cwru_tie_say_so(client):
+    headers = auth(await sign_in(client))
+    response = await client.put(
+        "/auth/me/context", json={"affiliations": ["not_cwru"], "founder": True}, headers=headers
+    )
+    assert response.status_code == 200
+    assert (await client.get("/auth/me", headers=headers)).json()["affiliations"] == ["not_cwru"]
+    # And they can change it later, like anyone.
+    changed = await client.put(
+        "/auth/me/context", json={"affiliations": ["alumni"], "founder": True}, headers=headers
+    )
+    assert changed.json()["affiliations"] == ["alumni"]
+
+
 async def test_member_context_needs_an_affiliation_and_explicit_founder_status(client):
     headers = auth(await sign_in(client))
     for body in (
@@ -243,6 +257,8 @@ async def test_member_context_needs_an_affiliation_and_explicit_founder_status(c
         {"affiliations": ["student"], "founder": False},
         {"affiliations": ["alumni", "alumni"], "founder": False},
         {"affiliations": ["alumni"]},
+        {"affiliations": ["not_cwru", "alumni"], "founder": False},
+        {"affiliations": ["current_student", "not_cwru"], "founder": False},
     ):
         assert (await client.put("/auth/me/context", json=body, headers=headers)).status_code == 422
 

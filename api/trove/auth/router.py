@@ -240,7 +240,7 @@ async def update_my_context(
     user: dict = Depends(get_current_user),
     database: AsyncDatabase = Depends(get_database),
 ) -> UserResponse:
-    """Record student, alumni and founder context. It never restricts who the member can meet."""
+    """Record student, alumni or not-part-of-CWRU, and founder context. It never restricts who the member can meet."""
     changes = await set_member_context(database, user["_id"], data)
     return public_user({**user, **changes})
 

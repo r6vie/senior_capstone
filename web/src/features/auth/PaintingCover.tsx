@@ -3,11 +3,12 @@ import { BOOK_ARTS, type BookArt } from "../../ui/art/bookArt";
 import { reducedMotion } from "../interview/librarian/pen";
 
 // The blank book paints itself (Josef, 2026-11-23; board StartPaint): on the signed-out pages the white cover paints
-// one watercolour in, rests, washes back to paper, and the next one comes to life. All ten, in a shuffled order with
-// no repeats until each has played; only watercolour animates here. One clip loads at a time, and the next is
-// fetched once the current one is playing. Reduced motion: one finished cover, still.
+// one watercolour in, rests, washes back to paper, and the next one comes to life. Every art with a loop, in a
+// shuffled order with no repeats until each has played. One clip loads at a time, and the next is fetched once the
+// current one is playing. Reduced motion, or no art with a loop yet (set 2's clips come later): one finished cover,
+// still.
 
-const WATERCOLOURS = BOOK_ARTS.filter((art) => art.category === "watercolor" && art.loop);
+const WATERCOLOURS = BOOK_ARTS.filter((art) => art.loop);
 // The next clip starts loading a little into the current one, so it never competes with the page itself.
 const PRELOAD_AFTER_MS = 4000;
 
@@ -15,7 +16,8 @@ const PRELOAD_AFTER_MS = 4000;
 // own light ink (`ink` in the art manifest), and the name, lower down where the horizon mixes dark and light, sits on
 // a white knockout, as the name does on a Mosaic cover. Measured on every loop's frames (4 a second, the darkest 5%
 // behind each): at rest the title reads 6.0:1 or more in its own ink, and on the seven covers not listed ink reads
-// 4.9:1 or more for the title and the name all the way through.
+// 4.9:1 or more for the title and the name all the way through. Measured on set 1's loops: measure again when set 2's
+// arrive.
 // The switches fall where the cover's own ink starts and stops reading better than ink. Around each, for about a
 // second and a half as the dark sky lands and lifts, the title's ground is half dark and half paper, and neither
 // colour reads well; switching at the crossover keeps that as short as it can be.
@@ -30,10 +32,30 @@ const AT_REST_S = 15;
 /** The title's colour (null: ink), and whether the name needs its knockout. */
 export type CoverInks = { title: string | null; knockout: boolean };
 
+/** A finished cover with no loop to measure: the title in the cover's own ink, chosen for its finished paint, and the
+ *  name, set in the UI's ink, on a knockout where that ink is light (cream on a dark sky). */
+function stillInks(art: BookArt): CoverInks {
+  return { title: art.ink, knockout: isLight(art.ink) };
+}
+
+/** Whether a "#rrggbb" art ink is a light one. */
+function isLight(hex: string): boolean {
+  const [r, g, b] = [1, 3, 5].map((at) => Number.parseInt(hex.slice(at, at + 2), 16) / 255) as [
+    number,
+    number,
+    number,
+  ];
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.5;
+}
+
 function inksAt(art: BookArt, time: number): CoverInks {
   const dark = DARK_PAINT_S[art.key];
   const inside = Boolean(dark && time >= dark[0] && time < dark[1]);
   return { title: inside ? art.ink : null, knockout: inside };
+}
+
+function restingInks(art: BookArt): CoverInks {
+  return art.loop ? inksAt(art, AT_REST_S) : stillInks(art);
 }
 
 function shuffled(arts: BookArt[], notFirst?: BookArt): BookArt[] {
@@ -60,7 +82,10 @@ function Sources({ art }: { art: BookArt }) {
 
 /** `onInk`: how the title and the name should be set over the paint now. */
 export function PaintingCover({ onInk }: { onInk?: (inks: CoverInks) => void }) {
-  const [still] = useState(reducedMotion);
+  // With no loops at all, the book shows a finished cover, as with reduced motion.
+  const [still] = useState(() => reducedMotion() || WATERCOLOURS.length === 0);
+  // The cover shown still when there are no loops to play.
+  const [resting] = useState(() => BOOK_ARTS[Math.floor(Math.random() * BOOK_ARTS.length)]);
   // The browser refused to play (some phones block autoplay): show the finished cover instead of blank paper.
   const [refused, setRefused] = useState(false);
   // This round, and the one after it, already shuffled so its first clip can be fetched ahead too.
@@ -72,13 +97,13 @@ export function PaintingCover({ onInk }: { onInk?: (inks: CoverInks) => void }) 
   const [at, setAt] = useState(0);
   const [preload, setPreload] = useState(false);
   const video = useRef<HTMLVideoElement>(null);
-  const current = order[at];
+  const current = WATERCOLOURS.length ? order[at] : resting;
   const next = at + 1 < order.length ? order[at + 1] : rounds.after[0];
 
   // A still cover keeps the ink of its finished paint; a playing one changes it as the paint arrives and washes off.
   // biome-ignore lint/correctness/useExhaustiveDependencies: for each cover
   useEffect(() => {
-    onInk?.((still || refused) && current ? inksAt(current, AT_REST_S) : { title: null, knockout: false });
+    onInk?.((still || refused) && current ? restingInks(current) : { title: null, knockout: false });
   }, [current, still, refused]);
   const timed = (time: number) => {
     if (!current) return;
