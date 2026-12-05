@@ -99,8 +99,17 @@ export function AuthPage({ mode }: { mode: "sign-in" | "sign-up" }) {
               value={firstName}
               onChange={setFirstName}
               autoComplete="given-name"
+              autoCorrect="off"
+              spellCheck={false}
             />
-            <TextField label="Last name" value={lastName} onChange={setLastName} autoComplete="family-name" />
+            <TextField
+              label="Last name"
+              value={lastName}
+              onChange={setLastName}
+              autoComplete="family-name"
+              autoCorrect="off"
+              spellCheck={false}
+            />
           </div>
         )}
         <TextField label="Email" type="email" value={email} onChange={setEmail} autoComplete="email" />

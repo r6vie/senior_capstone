@@ -65,12 +65,13 @@ export function PhoneReader({ bookId, card, origin, example, onDismiss: dismiss,
   // A book closing lets the shelf take taps, so another book can open before this one is home: once it has been
   // replaced it must not close the page the member is on now.
   const gone = useRef(false);
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    // Set again on mount: React's development double mount runs the cleanup once before the reader is really gone.
+    gone.current = false;
+    return () => {
       gone.current = true;
-    },
-    [],
-  );
+    };
+  }, []);
   const onDismiss = useCallback(() => {
     if (!gone.current) dismiss();
   }, [dismiss]);
@@ -302,10 +303,11 @@ export function PhoneReader({ bookId, card, origin, example, onDismiss: dismiss,
               }),
             ]
           : []),
-        // The pages stay under the leaf until it has shut over them.
+        // The pages stay under the leaf until it has shut over them, then go at once, so the shelf fades back in
+        // under the flying cover. (Visibility animated from visible to hidden stays visible until the very end.)
         ...(room.current
           ? [
-              room.current.animate([{ visibility: "visible" }, { visibility: "hidden" }], {
+              room.current.animate([{ visibility: "hidden" }, { visibility: "hidden" }], {
                 delay: SHUT_MS,
                 duration: total - SHUT_MS,
                 fill: "forwards",

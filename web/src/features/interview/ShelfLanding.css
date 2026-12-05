@@ -87,8 +87,9 @@
 }
 
 /* ---------- The cover arriving ---------- */
-/* White until its paint comes: the still art waits, and the title and name are set in ink on the white cover. */
-.shelf-landing:not([data-phase="done"]) .sl-mine img.book-art {
+/* White until its paint comes: the still art waits, and the title and name are set in ink on the white cover. From the
+   paint on, the still sits under the clip, so when the clip ends and goes there is no frame with neither. */
+.shelf-landing:is([data-phase="flight"], [data-phase="white"]) .sl-mine img.book-art {
   visibility: hidden;
 }
 .shelf-landing .sl-mine .book-cover :is(.book-title, .book-author) {
@@ -103,9 +104,11 @@
 .shelf-landing:is([data-phase="flight"], [data-phase="white"]) .sl-mine .book-cover .book-author {
   background-color: var(--white);
 }
-/* As the paint reaches them, near the clip's end, they take the cover's own ink. */
+/* As the paint reaches them they take the cover's own ink: near the clip's end, or at once on a dark cover. */
 .shelf-landing[data-phase="paint"] .sl-mine .book-cover :is(.book-title, .book-author) {
   transition-delay: var(--sl-ink-delay, 2.4s);
+  /* On a dark cover the dark paint arrives in half a second, so the ink turns as fast (ShelfLanding.tsx). */
+  transition-duration: var(--sl-ink-turn, 1200ms);
 }
 /* The clip sits exactly where the still art does (styles.css, .book-art), under the type. */
 .sl-clip {

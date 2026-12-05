@@ -246,6 +246,29 @@ function DeleteSection({ email }: { email: string }) {
   );
 }
 
+/** The one sign-out at every width: the phone also has it in the ☰ menu, the desktop bar has none. */
+function SignOutSection() {
+  const { signOut } = useAuth();
+  const [busy, setBusy] = useState(false);
+  return (
+    <section aria-label="Sign out" className="page-row settings-sign-out">
+      <div>
+        <Button
+          variant="secondary"
+          disabled={busy}
+          aria-busy={busy}
+          onClick={() => {
+            setBusy(true);
+            void signOut();
+          }}
+        >
+          Sign out
+        </Button>
+      </div>
+    </section>
+  );
+}
+
 export function SettingsPage() {
   usePageTitle("Settings");
   const { user, refreshUser } = useAuth();
@@ -263,6 +286,7 @@ export function SettingsPage() {
       <EmailSection initial={user.email_notifications} onChanged={refreshUser} />
       <InviteSection />
       <DeleteSection email={user.email} />
+      <SignOutSection />
     </main>
   );
 }

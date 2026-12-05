@@ -392,7 +392,8 @@ export function ShelfPage() {
           card={
             selected?.card?.id === bookId ? selected.card : shelf.books.find((book) => book.id === bookId)
           }
-          origin={navigationType === "PUSH" ? selected?.origin : undefined}
+          // Opened from the shelf, also in place of a book still flying home (a replace); never on back or forward.
+          origin={navigationType !== "POP" ? selected?.origin : undefined}
           onDismiss={dismiss}
         />
       )}

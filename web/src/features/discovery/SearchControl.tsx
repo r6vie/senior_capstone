@@ -179,6 +179,8 @@ export function SearchControl({ triggerRef }: { triggerRef: RefObject<HTMLInputE
               onChange={(event) => setQuery(event.target.value)}
               placeholder="Search stories, topics, and people"
               autoComplete="off"
+              autoCapitalize="none"
+              autoCorrect="off"
             />
           </div>
           <Button type="submit" disabled={query.trim().length < 2 || busy}>
@@ -217,6 +219,7 @@ export function SearchControl({ triggerRef }: { triggerRef: RefObject<HTMLInputE
                     <BookObject
                       id={result.book.id}
                       book={{ title: result.book.title, authorName: result.book.author_name }}
+                      design={result.book.design}
                       out={opened?.result.book.id === result.book.id}
                       onOpen={(element) => openBook(result, element)}
                       onInterest={() => {

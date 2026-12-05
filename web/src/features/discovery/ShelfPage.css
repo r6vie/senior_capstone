@@ -91,6 +91,10 @@
 .feature-action .button {
   border-color: var(--white);
 }
+/* While the Librarian is still looking there is nothing to do yet: no empty row of black under the reason. */
+.feature-action:empty {
+  display: none;
+}
 .feature-book {
   grid-area: book;
   position: relative;
