@@ -2,6 +2,19 @@
 
 Decisions Josef has made about Trove's look and feel. Newest first.
 
+## 2026-12-05: desktop, from the phone redesign (canvas page "Trove on a phone", board DesktopFromPhone; waiting for Josef)
+
+- Josef liked the phone chat and asked that desktop get it too, along with whatever else from the phone redesign
+  improves desktop.
+- Each phone change was checked against today's desktop at 1440×900, captured from the local app. Four carry over,
+  each drawn beside today:
+  - messages as a chat with a book rail;
+  - a 300px shelf hero, so the first shelf is on the first screen;
+  - the reader's button fixed at the foot of the left page over the scene, plus chapter text (still the open
+    product question);
+  - My book's growing text field.
+- Phone-only: the ☰ menu, the full-screen reader, the bottom sheet, the notebook peek and the sticky join cover.
+
 ## 2026-12-05: Trove on a phone (canvas page "Trove on a phone", board MobileRedesign; waiting for Josef)
 
 - From Quality's mobile audit: today's 390-wide screens beside a phone-first redesign for each redesign item.

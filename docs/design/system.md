@@ -256,6 +256,31 @@ so leave the art layer out (keep a place for one image under each page's content
 
 Patterns added after v1. Each entry: name, the task it solves, date, owner, snippet or link.
 
+### Desktop, from the phone redesign (DesktopFromPhone, 2026-12-05, Trove UI; waiting for Josef)
+
+Canvas page "Trove on a phone", board beside the phone one. These phone patterns also apply on desktop:
+
+- **Chat layout on desktop** (at Josef's ask).
+  - A 400px rail on the left holds back to Checkouts, the book's cover (150px), "Checking out" with the title and the
+    other member, and the meeting time with a link to Times.
+  - Right of a 2px rule, the conversation: a 72px header (name, book title in caps), messages anchored to the
+    bottom and opening at the newest, bubbles at most 560px wide, and the composer pinned to the foot of the window.
+- **Compact shelf hero.** The hero is 300px tall: a 150px cover with the burst as a ring behind it, the caption,
+  title (Barlow 800, 46px), author and reason beside it, and the red button at its lower right.
+  - "Your book" is one 64px row.
+  - The first shelf's covers sit fully above the fold at 1440×900.
+- **Reader's button in one place.** "Ask to check out" floats over the scene at the foot of the left page (64px
+  from the left, 40px from the foot) on every spread, title or contents.
+- **Chapter page with its text.** Number (60px), title (30px), the summary as standfirst over a 2px rule, then the
+  text at 16.5px/1.58. This is the same product question as on the phone.
+- **Growing text field in My book.** The chapter text field grows to its content; the page scrolls.
+
+Phone-only, not carried over:
+- the ☰ menu (desktop keeps the nav row);
+- the full-screen reader and the bottom sheet;
+- the notebook peek;
+- the sticky join cover.
+
 ### Trove on a phone (MobileRedesign, 2026-12-05, Trove UI; waiting for Josef)
 
 From Quality's mobile audit (`docs/qa/mobile-audit.md`, C1, C2, M1–M3, M7, m2, m3). Canvas page "Trove on a phone".

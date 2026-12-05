@@ -1377,6 +1377,14 @@
    "w": 600,
    "x": 1360,
    "y": 14400
+  },
+  "DesktopFromPhone.dc.html": {
+   "h": 4500,
+   "page": "mobile",
+   "title": "Desktop · what the phone redesign brings back",
+   "w": 1760,
+   "x": 1880,
+   "y": 0
   }
  },
  "createdOnFiles": {
@@ -1742,7 +1750,8 @@
   "StartOpen.dc.html",
   "StudioPaint.dc.html",
   "AuthUnify.dc.html",
-  "MobileRedesign.dc.html"
+  "MobileRedesign.dc.html",
+  "DesktopFromPhone.dc.html"
  ],
  "pages": [
   {
