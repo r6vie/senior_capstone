@@ -540,6 +540,13 @@ Decisions Josef has made about Trove's look and feel. Newest first.
   warming to apricot, its string a long slack curve to the bottom left corner, its tail of small bows swinging down.
   They take the teapot's and fruit's places in the row; those two boards are removed. Checked by eye at shelf size;
   no critic round on these two.
+- **Umbrellas cleaned; the kite replaced by light alone (Josef, 2026-12-05: "love the umbrellas but there is a weird
+  white smudge at the bottom ... I don't like the kite, it's too empty, redo another direction for it, focus less
+  on items and something else").** The umbrellas lose their rain rings, the only lifted paper on that cover.
+  `WCCoverWindow` ("Late Afternoon", Nadia Haddad) has no object: low sun through a four-paned window falls across a
+  shaded violet wall as a slanting warm patch (a true parallelogram, the frame's cross left as shade), leaf shadows
+  in clusters along a branch dapple the light, and a soft rose bounce warms the wall around it. It takes the kite's
+  place; the kite board is removed. Checked by eye at shelf size; no critic round.
 
 ## 2026-11-19: the book screen is B, the book opens (approved)
 

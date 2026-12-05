@@ -4,7 +4,7 @@ among, each one painted as a few big wet patches with pooled rims and a simple s
 the top; the title's ink comes from the paint (ink.py). The title area (world x 18-200, y 20-175) stays calm wall;
 left of x ~200 nothing rises above y ~180. Light comes from the left; shadows fall right.
 
-python3 still.py [umbrellas|kite|books|cello|cranes ...] -> out/<name>-xl.png and out/<name>-sm.png"""
+python3 still.py [umbrellas|window|books|cello|cranes ...] -> out/<name>-xl.png and out/<name>-sm.png"""
 import math
 import sys
 import numpy as np
@@ -60,16 +60,12 @@ def lit(p, m, cx, cy, rx, ry, amt=0.45):
 def umbrellas():
     """Under one roof: three open umbrellas seen from straight above on wet slate paving, cropped by the page's
     right and bottom edges; each a ring of panels, lit on the upper left and shaded lower right, their shadows
-    thrown right; a few rain rings lifted from the puddles in the open paving."""
+    thrown right."""
     p = Paper(seed=351)
     wall(p, [SLATE, CERUL, PAYNE], [(0, 344, 0.8, 1.0, 0.7), (0, 344, 1.0, 0.4, 0.35), (150, 344, 0.0, 1.0, 0.45)])
     ground = np.ones((H, W), np.float32)
     # the paving, one plane seen from above, darkening wet-in-wet toward the umbrellas with no edge to read as a horizon
     p.wash(ground, PAYNE, 0.6, rim=0, flow=0.5, blotch=0.3, vary=ramp_y(120, 344, 0.0, 1.0))
-    rng = np.random.default_rng(352)
-    for _ in range(7):                                         # rain rings in the puddles, low and to the left
-        x, y, r = rng.uniform(16, 150), rng.uniform(250, 336), rng.uniform(3, 7)
-        p.lift(p.soften(np.clip(p.ellipse(x, y, r, r * 0.55) - p.ellipse(x, y, r * 0.7, r * 0.38), 0, 1), 0.6), 0.45)
     lx, ly = -0.7071, -0.7071                                  # toward the light, upper left
 
     def umbrella(cx, cy, r, col, dark, rot, n=8):
@@ -101,51 +97,50 @@ def umbrellas():
     return p
 
 
-def kite():
-    """Let out the line: a diamond kite riding high on the right of a wide pale sky, its string falling in a long
-    slack curve to the bottom left corner and its ribbon tail of small bows swinging down in an S; soft clouds left
-    as paper; nothing else."""
-    p = Paper(seed=361)
-    wall(p, [CERUL, ULTRA, APRICOT, ROSE], [(0, 344, 1.0, 0.3, 0.7), (0, 160, 0.5, 0.0, 0.3), (180, 344, 0.0, 1.0, 0.6),
-                                        (240, 344, 0.0, 1.0, 0.3)])
-    for x, y, rx, ry in [(60, 96, 70, 18), (150, 70, 40, 10), (40, 250, 60, 14), (130, 300, 80, 16), (220, 120, 30, 8)]:
-        p.lift(p.soften(p.rough(p.ellipse(x, y, rx, ry), 4, 14), 5), 0.45)
-    kx, ky, rot = 190, 228, -0.35                            # the kite's centre where the spars cross
-    c, s_ = math.cos(rot), math.sin(rot)
+def window():
+    """Late afternoon: no object, only light. Low sun through a four-paned window falls across a shaded plaster wall
+    as a slanting warm patch, its panes split by the soft cross of the frame; the shadows of leaves outside dapple
+    the light, thickest toward the right; the wall in shade a cool violet, calm in the title's corner."""
+    p = Paper(seed=371)
+    wall(p, [VIOLET, MAUVE, SLATE], [(0, 344, 0.8, 1.0, 0.8), (0, 344, 1.0, 0.4, 0.45), (180, 344, 0.0, 1.0, 0.55)])
+    # the window's light: a 2 x 2 grid of panes, sheared down to the left, the frame left as shade between them
+    q = [(128, 198), (300, 192), (212, 366), (40, 372)]        # top left, top right, bottom right, bottom left
 
-    def K(u, v):
-        return (kx + u * c - v * s_, ky + u * s_ + v * c)
-    top, right, bot, left, mid = K(0, -44), K(26, -8), K(0, 58), K(-26, -8), K(0, -8)
-    quads = [([top, right, mid], MUSTARD, 0.1), ([top, mid, left], RUST, -0.2), ([mid, right, bot], RUST, 0.5),
-             ([left, mid, bot], COBALT, 0.4)]
-    km = np.clip(np.maximum.reduce([p.rough(p.poly(q), 0.4, 5, fine=0.3) for q, _, _ in quads]), 0, 1)
-    # the string: a slack curve from the kite's lower spar to the corner
-    sx, sy = K(0, 14)
-    string = [(sx, sy), (sx - 40, sy + 40), (sx - 100, sy + 74), (sx - 160, sy + 96), (-10, 352)]
-    p.wash(p.rough(p.stroke(string, 1.5, taper=False), 0.1, 2), UMBER, 1.2, rim=0)
-    # the tail: a thin line swinging down in an S, with small bows along it
-    tx, ty = bot
-    tail = [(tx, ty), (tx + 8, ty + 12), (tx - 2, ty + 26), (tx - 16, ty + 36), (tx - 14, ty + 48), (tx - 2, ty + 56)]
-    p.wash(p.rough(p.stroke(tail, 1.3, taper=False), 0.1, 2), UMBER, 1.1, rim=0)
-    p.lift(km, 0.92)
-    for q, col, shade in quads:
-        m = p.rough(p.poly(q), 0.4, 5, fine=0.3)
-        p.wash(m, col, 1.05, rim=1.0, flow=0.6, blotch=0.4)
-        p.wash(m, INDIGO, max(0.0, shade) * 0.5, rim=0.3)
-    for a, b in [(top, bot), (left, right)]:                    # the spars
-        p.wash(p.rough(p.stroke([a, b], 1.0, taper=False), 0.1, 2), UMBER, 1.0, rim=0.3)
-    cols = [COBALT, MUSTARD, RUST, TEAL, MUSTARD]
-    for i, t in enumerate([0.18, 0.36, 0.55, 0.73, 0.9]):
-        j = t * (len(tail) - 1)
-        k = int(j)
-        f = j - k
-        bx = tail[k][0] + (tail[k + 1][0] - tail[k][0]) * f
-        by = tail[k][1] + (tail[k + 1][1] - tail[k][1]) * f
-        w = 9 - i * 0.8
-        bow = p.rough(np.maximum(p.poly([(bx, by), (bx - w, by - w * 0.6), (bx - w, by + w * 0.6)]),
-                                 p.poly([(bx, by), (bx + w, by - w * 0.6), (bx + w, by + w * 0.6)])), 0.3, 3)
-        p.lift(bow, 0.9)
-        p.wash(bow, cols[i], 1.1, rim=0.9, flow=0.5)
+    def at(u, v):
+        top = (q[0][0] + (q[1][0] - q[0][0]) * u, q[0][1] + (q[1][1] - q[0][1]) * u)
+        bot = (q[3][0] + (q[2][0] - q[3][0]) * u, q[3][1] + (q[2][1] - q[3][1]) * u)
+        return (top[0] + (bot[0] - top[0]) * v, top[1] + (bot[1] - top[1]) * v)
+    g = 0.035
+    panes = []
+    for u0, u1 in [(0, 0.5 - g), (0.5 + g, 1)]:
+        for v0, v1 in [(0, 0.5 - g * 0.8), (0.5 + g * 0.8, 1)]:
+            panes.append(p.rough(p.poly([at(u0, v0), at(u1, v0), at(u1, v1), at(u0, v1)]), 0.8, 10, fine=0.3))
+    light = p.soften(np.clip(np.maximum.reduce(panes), 0, 1), 2.5)
+    p.wash(p.soften(light, 26) * (1 - light), ROSE, 0.45, rim=0, flow=0.6)       # the light bouncing off the wall
+    p.lift(light, 0.88)
+    p.wash(light, APRICOT, 0.8, rim=0.5, flow=0.6, blotch=0.4)
+    p.wash(light * ramp_x(40, 260, 0.0, 1.0), LEMON, 0.5, rim=0, flow=0.5)
+    p.wash(light * ramp_y(160, 362, 0.0, 1.0), ROSE, 0.35, rim=0, flow=0.5)
+    # leaf shadows from a branch outside on the right, laid only in the light
+    rng = np.random.default_rng(372)
+    leaves = np.zeros((H, W), np.float32)
+    branch = [(250, 190), (216, 226), (186, 256), (146, 296), (108, 336)]
+    for _ in range(9):                                        # clusters of leaves, each a few overlapping blades
+        k = rng.integers(0, len(branch) - 1)
+        t = rng.uniform()
+        cx_ = branch[k][0] + (branch[k + 1][0] - branch[k][0]) * t + rng.normal(0, 14)
+        cy_ = branch[k][1] + (branch[k + 1][1] - branch[k][1]) * t + rng.normal(0, 12)
+        for _ in range(rng.integers(4, 8)):
+            r = rng.uniform(7, 14)
+            a = rng.uniform(0, math.pi)
+            bx, by = cx_ + rng.normal(0, 7), cy_ + rng.normal(0, 7)
+            pts = [(bx + math.cos(a) * r * c_ - math.sin(a) * r * 0.42 * s2, by + math.sin(a) * r * c_ +
+                    math.cos(a) * r * 0.42 * s2) for c_, s2 in [(-1, 0), (-0.3, 0.9), (0.4, 0.8), (1, 0),
+                                                                (0.4, -0.8), (-0.3, -0.9)]]
+            leaves = np.maximum(leaves, p.rough(p.poly(pts), 0.6, 5, fine=0.3))
+    leaves = np.maximum(leaves, p.rough(p.stroke(branch, 2.6), 0.4, 6))
+    p.wash(p.soften(leaves, 1.3) * light, VIOLET, 0.8, rim=0.4, flow=0.6, blotch=0.4)
+    p.wash(p.soften(leaves, 1.3) * light * ramp_x(100, 260, 0.0, 1.0), PLUM, 0.4, rim=0)
     p.finish()
     return p
 
@@ -310,7 +305,7 @@ def cranes():
     return p
 
 
-SCENES = {"umbrellas": umbrellas, "kite": kite, "books": books, "cello": cello, "cranes": cranes}
+SCENES = {"umbrellas": umbrellas, "window": window, "books": books, "cello": cello, "cranes": cranes}
 
 if __name__ == "__main__":
     for name in sys.argv[1:] or SCENES:
