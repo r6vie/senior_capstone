@@ -2,6 +2,20 @@
 
 Decisions Josef has made about Trove's look and feel. Newest first.
 
+## 2026-12-05: brand, shading C picked; the open extrusion refined (board Brand; not yet approved)
+
+- **Josef:** go with C, tone on the face and an open depth, but refine the extrusion; it didn't look professional.
+- The depth is now drawn as a real solid, painted back to front: the back face, then each side face that turns
+  toward the viewer, then the front face.
+  - Sides split only at sharp corners, so a fold line shows where a side turns and curves stay one surface.
+  - Every edge (face, folds, back) is one ink line of one weight. Before, the back edges were lighter than the face.
+- The depth is deeper (12, 13 before the lean). The earlier shallow depth filled its faces in with line.
+- A paper gap round each letter cuts the depth of the letter before it, so each depth passes cleanly behind the
+  next letter.
+- A face seen almost edge-on (the R's leg) is filled ink instead of drawn as two lines a hair apart.
+- Small sizes keep a solid ink depth: the top bar, footers and marks up to 48px. At 16px the mark is a plain solid T.
+- The six-option grid is gone from the board.
+
 ## 2026-12-05: brand, the depth becomes a true extrusion; six shading options (board Brand; waiting for Josef's pick)
 
 - **Josef:** the depth looked unpolished. Rebuild it as a true extrusion, where every corner runs back on a straight
