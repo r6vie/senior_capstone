@@ -1157,3 +1157,10 @@ At Josef's request, the Covers: Watercolor page now reads in columns of 10 cover
   larger and lower in contrast and fade out much earlier; the flowers spread across the bed (left, middle and right)
   with no overlaps; the buds are gone. Tulips: redone as one long row seen from beside it, in perspective, sharp and
   open close by, softening into blurred blobs toward the horizon; busier than the peony on purpose.
+
+- 2026-12-05, watercolour book screens 16-18 (art/watercolor/pages4.py), two critic rounds each. Rain, expanded:
+  the whole street beyond the rainy window at dusk, one big near lamp and the rest receding, car lights with soft
+  reflections on the wet road, a lit shop, a dark frame on the left, the sill with a steaming mug. Murmuration, kept
+  simple: a wide dusk over the marsh, the flock one big ribbon folding over on the right, a small group breaking away,
+  the sun on the water, reeds in two planes. Thread, expanded: a corner of woven cloth fraying into loose ribbons that
+  rise up the right side, the rust one pulled highest.
