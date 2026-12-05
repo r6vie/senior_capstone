@@ -13,13 +13,15 @@ Decisions Josef has made about Trove's look and feel. Newest first.
 ## 2026-12-05: shelf blocks, three ways each (canvas page "Trove on a phone", board ShelfBlocks; waiting for Josef)
 
 - Josef likes the two blocks under the recommendation minimal and without a shadow, but they read as placeholders.
-  The board draws three designs each at 1:1, all 92px tall so any pair shares a line:
-  - Your book: A, the cover's art as a band; B, a page of the book with the reader's peeled corner; C, a library
-    card with the title in the hand and "On the shelf" stamped.
-  - Continue the interview: A, the Librarian's next question; B, a strip of the notebook; C, a pen nib and the end
-    of the member's last answer with the caret.
-- Waiting for Josef's pick. Interview A, B and C each need data to be checked before building (the waiting
-  question, the latest notebook lines, the last answer).
+  A first round (cover band, page with corner, library card; next question, notebook strip, pen nib) did not match
+  Trove's design language, said Josef, and was redrawn from Trove's own parts only. Each option is drawn at 1:1, all
+  92px tall so any pair shares a line:
+  - Your book: A, Folio's spine card with the square arrow; B, your book on the shelf's ink ledge; C, your book on a
+    fading screentone ground.
+  - Continue the interview: A, Folio's bookmarked line (hatched spine, notched ink bookmark); B, the Librarian's
+    next question in her serif voice; C, your chapters as hatched spines on the ledge with a dashed space for the next.
+- Waiting for Josef's pick. Interview C assumes that continuing the interview adds a chapter, which is a product
+  question.
 
 ## 2026-12-05: desktop, from the phone redesign (canvas page "Trove on a phone", board DesktopFromPhone; waiting for Josef)
 

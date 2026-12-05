@@ -211,7 +211,8 @@ body{margin:0;background:#e9e9e4;color:var(--ink);font:400 16px/1.5 var(--font-s
 .bk.st{position:relative}
 .bk.wc .nm,.leaf .lt span{background:transparent}
 /* shade over a page while a sheet is up: dot tone, never blur */
-.shade{position:absolute;z-index:45;inset:0;background:radial-gradient(circle,var(--ink) 1.1px,transparent 1.5px) 0 0/5px 5px;opacity:.55}
+/* the scrim, sitewide (Josef, 2026-12-05): lighter, not darker; a paper wash with soft dots over it */
+.shade{position:absolute;z-index:45;inset:0;background:radial-gradient(circle,color-mix(in srgb,var(--ink) 34%,transparent) 1.1px,transparent 1.5px) 0 0/5px 5px,color-mix(in srgb,var(--paper) 76%,transparent)}
 .sheet{position:absolute;z-index:46;left:0;right:0;bottom:0;background:var(--paper);border-top:var(--line-heavy) solid var(--ink);border-radius:14px 14px 0 0}
 .sheet .grab{display:block;width:44px;height:5px;margin:9px auto 0;border-radius:3px;background:var(--ink)}
 .sheet-h{display:flex;align-items:center;justify-content:space-between;padding:6px 12px 6px 20px}
@@ -516,7 +517,7 @@ background:repeating-conic-gradient(from 0deg at var(--c),var(--white) 0 1.3deg,
 .shd .rw .ledge{left:-44px;right:-44px;height:12px}
 
 /* reader spread */
-.back-dots{position:absolute;inset:0;z-index:30;background:radial-gradient(circle,var(--ink) 1.2px,transparent 1.6px) 0 0/5px 5px;opacity:.42}
+.back-dots{position:absolute;inset:0;z-index:30;background:radial-gradient(circle,color-mix(in srgb,var(--ink) 34%,transparent) 1.1px,transparent 1.5px) 0 0/5px 5px,color-mix(in srgb,var(--paper) 76%,transparent)}
 .spread{position:absolute;z-index:31;left:136px;top:96px;width:1168px;height:708px;padding:12px;background:var(--ink)}
 .spread .pp{position:absolute;top:12px;bottom:12px;width:572px;background:var(--paper);overflow:hidden}
 .spread .pl{left:12px}
@@ -583,57 +584,55 @@ background:repeating-conic-gradient(from 0deg at var(--c),var(--white) 0 1.3deg,
 .blk .btn{margin-left:auto;flex:none;min-height:44px;min-width:0;padding:0 22px;font-size:15px;background:var(--white);color:var(--ink)}
 .blk .btn::before{display:none}
 
-/* Your book A: the cover's art as a band */
-.ya{padding-left:0}
-.ya .band{position:relative;align-self:stretch;flex:none;width:168px;background-size:cover;background-position:50% 62%;border-right:var(--line) solid var(--ink)}
-.ya .band::before{content:"";position:absolute;left:11px;top:0;bottom:0;width:var(--line-heavy);background:var(--ink)}
-.ya .st{display:inline-flex;align-items:center;gap:7px;margin-top:7px;font:500 13px/1 var(--font-sans);color:var(--ink-2)}
-.ya .st i{width:8px;height:8px;border-radius:50%;background:var(--ink)}
+/* Trove's own parts only (system.md, Folio): the hatched spine, the notched ink bookmark, the ink ledge with its hatch,
+   the book object, screentone grounds, the square arrow button, the Librarian's serif voice. */
+.hatch{position:absolute;left:0;top:0;bottom:0;width:60px;background:repeating-linear-gradient(45deg,var(--ink) 0 1px,transparent 1px 6px),repeating-linear-gradient(-45deg,var(--ink) 0 1px,transparent 1px 6px);-webkit-mask-image:linear-gradient(90deg,#000,transparent);mask-image:linear-gradient(90deg,#000,transparent)}
+.sq{margin-left:auto;flex:none;display:grid;place-items:center;width:40px;height:40px;border:var(--line) solid var(--ink);border-radius:var(--r);background:var(--white)}
+.sq svg{width:18px;height:18px;fill:none;stroke:var(--ink);stroke-width:2.6}
+.blk .bk{position:relative;flex:none}
+.blk .bk .tt{display:none}
+.bmk{position:absolute;top:-2px;width:22px;height:64px;background:var(--ink);clip-path:polygon(0 0,100% 0,100% 100%,50% 78%,0 100%)}
+.lg{position:absolute;left:0;right:0;bottom:16px;height:10px;background:var(--ink)}
+.lg::after{content:"";position:absolute;left:0;right:0;top:10px;height:16px;background:repeating-linear-gradient(135deg,var(--ink) 0 1px,transparent 1px 7px);-webkit-mask-image:linear-gradient(#000,transparent);mask-image:linear-gradient(#000,transparent)}
+.tg{position:absolute;left:0;top:0;bottom:0;width:300px;background:radial-gradient(circle,var(--ink) .8px,transparent 1.2px) 0 0/5px 5px;-webkit-mask-image:linear-gradient(90deg,#000 30%,transparent);mask-image:linear-gradient(90deg,#000 30%,transparent)}
 
-/* Your book B: a page of your book; the peeled corner opens it */
-.yb{display:block;padding:15px 26px 0}
-.yb .rh{display:flex;justify-content:space-between;padding-bottom:8px;border-bottom:1px solid var(--rule);font:700 11px/1 var(--font-display);letter-spacing:.18em;text-transform:uppercase;color:var(--ink-2)}
-.yb .ln{display:flex;align-items:baseline;gap:14px;margin:13px 0 0;font:italic 400 21px/1.2 var(--font-serif)}
-.yb .ln b{font:800 20px/1 var(--font-display);font-style:normal}
-.yb .open{position:absolute;right:58px;bottom:16px;min-height:0}
-.yb .corner{width:40px;height:40px}
+/* Your book A: spine card */
+.ya{padding-left:40px}
+/* Your book B: on its ledge */
+.yb{align-items:flex-start;padding-top:0}
+.yb .bk{margin-top:7px}
+.yb .t{margin-top:16px}
+.yb .open{position:relative;z-index:1;align-self:flex-start;margin-top:12px}
+/* Your book C: on a screentone ground */
+.yc{padding-left:34px}
+.yc .bk,.yc .t,.yc .sq{position:relative;z-index:1}
+.yc .t{background:var(--white);padding:4px 10px 4px 8px;margin-left:-8px}
 
-/* Your book C: a library card */
-.yc{padding:0 22px 0 0;background:var(--white) repeating-linear-gradient(180deg,transparent 0 29px,var(--rule) 29px 30px) 0 4px/100% 100%}
-.yc .mg{align-self:stretch;flex:none;width:118px;display:flex;align-items:flex-start;padding:14px 0 0 20px;border-right:3px double var(--ink);background:var(--white)}
-.yc .hand{font:600 34px/1 var(--font-hand,"Caveat",cursive);transform:translateY(5px)}
-.yc .stamp{margin-left:auto;padding:7px 10px 6px;border:var(--line) solid var(--ink);border-radius:3px;transform:rotate(-5deg);font:800 14px/1 var(--font-display);letter-spacing:.14em;text-transform:uppercase;opacity:.82}
-.yc .open{margin-left:14px}
-
-/* Interview A: the Librarian's next question */
-.ia .qm{flex:none;align-self:flex-start;margin-top:12px;font:600 84px/.8 var(--font-serif)}
-.ia .t{min-width:0;flex:1}
-.ia q{display:-webkit-box;margin-top:6px;font:italic 400 17.5px/1.28 var(--font-serif);overflow:hidden;-webkit-line-clamp:2;-webkit-box-orient:vertical;quotes:none}
-
-/* Interview B: a strip of the Librarian's notebook */
-.ib{padding-left:44px;background:var(--white) repeating-linear-gradient(180deg,transparent 0 27px,var(--rule) 27px 28px) 0 10px/100% 100%}
-.ib::before{content:"";position:absolute;left:0;top:0;bottom:0;width:22px;background:repeating-linear-gradient(45deg,var(--ink) 0 1px,transparent 1px 5px),repeating-linear-gradient(-45deg,var(--ink) 0 1px,transparent 1px 5px);opacity:.35;border-right:var(--line) solid var(--ink)}
-.ib .nt{display:flex;flex-direction:column;gap:2px;min-width:0}
-.ib .nt span{font:500 23px/1.12 var(--font-hand,"Caveat",cursive)}
-.ib .nt span.old{opacity:.5;font-size:20px}
-.ib .nt u{text-decoration-thickness:2px;text-underline-offset:4px}
-
-/* Interview C: where you left off, the pen still on the line */
-.ic .ivpen{position:static;border:0;border-radius:0;background:none;flex:none;width:44px;height:58px}
-.ic .ivpen path,.ic .ivpen line{fill:none;stroke:var(--ink);stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round}
-.ic .t{min-width:0;flex:1}
-.ic .lo{display:block;margin-top:7px;font:400 18px/1.3 var(--font-serif);white-space:nowrap}
-.ic .caret{display:inline-block;width:2px;height:19px;margin-left:2px;vertical-align:-3px;background:var(--ink)}
+/* Interview A: bookmarked line */
+.ia{padding-left:118px}
+.ia .bmk{left:76px}
+.ia .v{font-size:21px}
+/* Interview B: the Librarian's voice */
+.ib .t{min-width:0;flex:1}
+.ib q{display:-webkit-box;margin-top:6px;font:italic 400 18px/1.3 var(--font-serif);overflow:hidden;-webkit-line-clamp:2;-webkit-box-orient:vertical;quotes:none}
+.ib .rule{flex:none;align-self:stretch;width:0;border-left:var(--line) dotted var(--ink);margin:16px 0}
+/* Interview C: chapters on a ledge, a space for the next */
+.ic{align-items:flex-start}
+.ic .row{flex:none;display:flex;align-items:flex-end;gap:5px;height:66px;margin-left:4px}
+.ic .row i{display:block;width:13px;border:var(--line) solid var(--ink);border-radius:2px 3px 3px 2px;background:var(--white) repeating-linear-gradient(45deg,var(--ink) 0 1px,transparent 1px 5px)}
+.ic .row i.e{border-style:dashed;background:none}
+.ic .t{margin-top:18px}
+.ic .btn{align-self:flex-start;margin-top:12px;position:relative;z-index:1}
 </style>
 </helmet>
 <div class="kw"><header><span class="cap">The shelf · under the recommendation</span>
 <h1>“Your book” and “Continue the interview”, three ways each</h1>
-<p class="lede">Each drawn at 1:1 (the half-width block on a 1440 desktop), white with a 2px ink line and no shadow, as you liked. Pick one for each block; they share a 92px height so any two sit on one line.</p>
+<p class="lede">Redrawn from Trove’s own parts only (the hatched spine, the notched bookmark, the ink ledge, the book object, screentone, the square arrow, the Librarian’s serif voice). Each drawn at 1:1 (the half-width block on a 1440 desktop), white with a 2px ink line and no shadow, as you liked. Pick one for each block; they share a 92px height so any two sit on one line.</p>
 <div class="flags"><b>Needs Josef’s pick</b><ul>
 <li><b>Your book:</b> A, B or C.</li>
 <li><b>Continue the interview:</b> A, B or C.</li>
-<li><b>Data to check before building:</b> interview A needs the next question the Librarian will ask (if one is waiting); interview B needs the Librarian’s latest notebook lines; interview C needs the end of the member’s last answer. All three are the member’s own, shown only to them.</li>
-</ul></div></header><h2 class="sec">Your book</h2><div class="opt"><div><span class="lbl new">Option A</span><div class="blk ya"><span class="band" style="background-image:url(/_blob/5d251fb92e1c06aed2a215e341145bf6)"></span><div><span class="k">Your book</span><b class="v">Check the slats first</b><span class="st"><i></i>On the shelf</span></div><a class="open">Open<span>›</span></a></div></div><p class="note"><b>The cover as a band.</b> Your cover’s art fills the block’s left end, spine line and all, so it reads as your book before you read the title. “On the shelf” is its state, as the My book switch sets it.</p></div><div class="opt"><div><span class="lbl new">Option B</span><div class="blk yb"><div class="rh"><span>Check the slats first</span><span>Ingrid Solberg</span></div><p class="ln"><b>1</b>Splitting a fry line between two jobs</p><a class="open">Open</a><span class="corner"></span></div></div><p class="note"><b>A page of your book.</b> Running head with the title and your name, the first chapter set like the reader’s contents, and the reader’s peeled corner: the block is the first page, and turning it opens the book.</p></div><div class="opt"><div><span class="lbl new">Option C</span><div class="blk yc"><span class="mg"><span class="k">Your book</span></span><span class="hand">Check the slats first</span><span class="stamp">On the shelf</span><a class="open">Open</a></div></div><p class="note"><b>A library card.</b> Ruled like a checkout card, your title in the Librarian’s hand on the line, and “On the shelf” stamped in ink. Ties “your book” to the library the rest of Trove is.</p></div><h2 class="sec">Continue the interview</h2><div class="opt"><div><span class="lbl new">Option A</span><div class="blk ia"><span class="qm">“</span><div class="t"><span class="k">The Librarian asks next</span><q>When you split the line into two jobs, how did you decide who did which?</q></div><a class="btn">Continue the interview</a></div></div><p class="note"><b>The next question, waiting.</b> The Librarian’s next question to you, at most two lines, in the interview’s italic. The reason to continue is the question itself.</p></div><div class="opt"><div><span class="lbl new">Option B</span><div class="blk ib"><div class="nt"><span class="old">the fryer only cooked.</span><span>ask: who owned the <u>boats?</u></span></div><a class="btn">Continue the interview</a></div></div><p class="note"><b>A strip of the notebook.</b> The Librarian’s notebook from the interview, hatched margin and ruled lines, with its latest notes in the hand. Ink here, not red, so the hero’s button stays the one red thing.</p></div><div class="opt"><div><span class="lbl new">Option C</span><div class="blk ic"><svg class="ivpen" viewBox="0 0 44 58" aria-hidden="true"><path d="M22 4 L36 26 L26 46 L18 46 L8 26 Z"/><line x1="22" y1="26" x2="22" y2="46"/><path d="M22 26 m-3 0 a3 3 0 1 0 6 0 a3 3 0 1 0 -6 0"/><line x1="4" y1="54" x2="40" y2="54"/></svg><div class="t"><span class="k">Where you left off</span><span class="lo">…the job that needs its own person.<i class="caret"></i></span></div><a class="btn">Continue the interview</a></div></div><p class="note"><b>Where you left off.</b> A pen nib on a line, and the end of your last answer with the caret still after it, as if the page is waiting for the next word.</p></div><div class="pairs"><h2 class="sec">On one line</h2><span class="lbl">A with A</span><div class="row2b"><div class="blk ya"><span class="band" style="background-image:url(/_blob/5d251fb92e1c06aed2a215e341145bf6)"></span><div><span class="k">Your book</span><b class="v">Check the slats first</b><span class="st"><i></i>On the shelf</span></div><a class="open">Open<span>›</span></a></div><div class="blk ia"><span class="qm">“</span><div class="t"><span class="k">The Librarian asks next</span><q>When you split the line into two jobs, how did you decide who did which?</q></div><a class="btn">Continue the interview</a></div></div><span class="lbl">B with B</span><div class="row2b"><div class="blk yb"><div class="rh"><span>Check the slats first</span><span>Ingrid Solberg</span></div><p class="ln"><b>1</b>Splitting a fry line between two jobs</p><a class="open">Open</a><span class="corner"></span></div><div class="blk ib"><div class="nt"><span class="old">the fryer only cooked.</span><span>ask: who owned the <u>boats?</u></span></div><a class="btn">Continue the interview</a></div></div><span class="lbl">C with C</span><div class="row2b"><div class="blk yc"><span class="mg"><span class="k">Your book</span></span><span class="hand">Check the slats first</span><span class="stamp">On the shelf</span><a class="open">Open</a></div><div class="blk ic"><svg class="ivpen" viewBox="0 0 44 58" aria-hidden="true"><path d="M22 4 L36 26 L26 46 L18 46 L8 26 Z"/><line x1="22" y1="26" x2="22" y2="46"/><path d="M22 26 m-3 0 a3 3 0 1 0 6 0 a3 3 0 1 0 -6 0"/><line x1="4" y1="54" x2="40" y2="54"/></svg><div class="t"><span class="k">Where you left off</span><span class="lo">…the job that needs its own person.<i class="caret"></i></span></div><a class="btn">Continue the interview</a></div></div></div></div>
+<li><b>Data to check before building:</b> interview B needs the question the Librarian has waiting, if there is one. Interview C assumes continuing the interview adds a chapter; that is a product question.</li>
+</ul></div></header><h2 class="sec">Your book</h2><div class="opt"><div><span class="lbl new">Option A</span><div class="blk ya"><span class="hatch"></span><div class="bk st " style="--w:42px;"><div class="cv"><img src="/_blob/5d251fb92e1c06aed2a215e341145bf6" alt=""></div><p class="tt">Check the slats first<br><span class="nm">Ingrid Solberg</span></p></div><div><span class="k">Your book</span><b class="v">Check the slats first</b></div><span class="sq"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></span></div></div><p class="note"><b>Spine card.</b> Folio’s card: the cross-hatched spine fading in from the left edge, your book standing on it, the title in serif and the shelf’s square arrow to open it.</p></div><div class="opt"><div><span class="lbl new">Option B</span><div class="blk yb"><span class="lg"></span><div class="bk st " style="--w:34px;"><div class="cv"><img src="/_blob/5d251fb92e1c06aed2a215e341145bf6" alt=""></div><p class="tt">Check the slats first<br><span class="nm">Ingrid Solberg</span></p></div><div class="t"><span class="k">Your book</span><b class="v">Check the slats first</b></div><a class="open">Open</a></div></div><p class="note"><b>On its ledge.</b> Your book stands on the shelf’s ink ledge with the hatch under it, as on every shelf below; the block is a one-book shelf of your own.</p></div><div class="opt"><div><span class="lbl new">Option C</span><div class="blk yc"><span class="tg"></span><div class="bk st " style="--w:42px;"><div class="cv"><img src="/_blob/5d251fb92e1c06aed2a215e341145bf6" alt=""></div><p class="tt">Check the slats first<br><span class="nm">Ingrid Solberg</span></p></div><div class="t"><span class="k">Your book</span><b class="v">Check the slats first</b></div><span class="sq"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></span></div></div><p class="note"><b>On a screentone ground.</b> A fine dot ground behind your book, dissolving to white toward the title, the way tone grounds fade elsewhere. The square arrow opens it.</p></div><h2 class="sec">Continue the interview</h2><div class="opt"><div><span class="lbl new">Option A</span><div class="blk ia"><span class="hatch"></span><span class="bmk"></span><div><span class="k">Waiting for you</span><b class="v">Your interview</b></div><a class="btn">Continue the interview</a></div></div><p class="note"><b>Bookmarked line.</b> Folio’s recipe for the one thing waiting for you: the hatched spine, the notched ink bookmark hanging from the top edge, an eyebrow, a name and one secondary button.</p></div><div class="opt"><div><span class="lbl new">Option B</span><div class="blk ib"><div class="t"><span class="k">The Librarian asks</span><q>When you split the line into two jobs, how did you decide who did which?</q></div><span class="rule"></span><a class="btn">Continue the interview</a></div></div><p class="note"><b>The Librarian’s voice.</b> The next question in the Librarian’s serif italic, a dotted rule, then the button. The reason to continue is the question.</p></div><div class="opt"><div><span class="lbl new">Option C</span><div class="blk ic"><span class="lg"></span><span class="row"><i style="height:52px"></i><i style="height:58px"></i><i style="height:48px"></i><i style="height:56px"></i><i class="e" style="height:54px"></i></span><div class="t"><span class="k">Your interview</span><b class="v">The next chapter</b></div><a class="btn">Continue the interview</a></div></div><p class="note"><b>The next chapter.</b> Your chapters as hatched spines on the ink ledge, and a dashed space for the next one. Pairs with “On its ledge”.</p></div><div class="pairs"><h2 class="sec">On one line</h2><span class="lbl">A with A</span><div class="row2b"><div class="blk ya"><span class="hatch"></span><div class="bk st " style="--w:42px;"><div class="cv"><img src="/_blob/5d251fb92e1c06aed2a215e341145bf6" alt=""></div><p class="tt">Check the slats first<br><span class="nm">Ingrid Solberg</span></p></div><div><span class="k">Your book</span><b class="v">Check the slats first</b></div><span class="sq"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></span></div><div class="blk ia"><span class="hatch"></span><span class="bmk"></span><div><span class="k">Waiting for you</span><b class="v">Your interview</b></div><a class="btn">Continue the interview</a></div></div><span class="lbl">B with B</span><div class="row2b"><div class="blk yb"><span class="lg"></span><div class="bk st " style="--w:34px;"><div class="cv"><img src="/_blob/5d251fb92e1c06aed2a215e341145bf6" alt=""></div><p class="tt">Check the slats first<br><span class="nm">Ingrid Solberg</span></p></div><div class="t"><span class="k">Your book</span><b class="v">Check the slats first</b></div><a class="open">Open</a></div><div class="blk ib"><div class="t"><span class="k">The Librarian asks</span><q>When you split the line into two jobs, how did you decide who did which?</q></div><span class="rule"></span><a class="btn">Continue the interview</a></div></div><span class="lbl">C with C</span><div class="row2b"><div class="blk yc"><span class="tg"></span><div class="bk st " style="--w:42px;"><div class="cv"><img src="/_blob/5d251fb92e1c06aed2a215e341145bf6" alt=""></div><p class="tt">Check the slats first<br><span class="nm">Ingrid Solberg</span></p></div><div class="t"><span class="k">Your book</span><b class="v">Check the slats first</b></div><span class="sq"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></span></div><div class="blk ic"><span class="lg"></span><span class="row"><i style="height:52px"></i><i style="height:58px"></i><i style="height:48px"></i><i style="height:56px"></i><i class="e" style="height:54px"></i></span><div class="t"><span class="k">Your interview</span><b class="v">The next chapter</b></div><a class="btn">Continue the interview</a></div></div></div></div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1760,"height":2260}}'>
 class Component extends DCLogic {
