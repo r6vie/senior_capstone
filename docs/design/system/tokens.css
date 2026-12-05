@@ -478,8 +478,12 @@ body {
   inset: 8px -8px -8px 8px;
   background: radial-gradient(circle, var(--ink) 1.3px, transparent 1.7px) 0 0 / 5px 5px;
 }
+/* The scrim behind anything that opens over a page (the reader, a sheet, the menu, a dialog) lightens what is under
+   it, like the shelf fading to paper as a book opens: a paper wash with soft ink dots over it. Josef, 2026-12-05. */
 .scrim {
-  background: radial-gradient(circle, var(--ink) 1.3px, transparent 1.7px) 0 0 / 6px 6px, var(--paper);
+  background:
+    radial-gradient(circle, color-mix(in srgb, var(--ink) 34%, transparent) 1.1px, transparent 1.5px) 0 0 / 5px 5px,
+    color-mix(in srgb, var(--paper) 76%, transparent);
 }
 .skeleton {
   background: radial-gradient(circle, var(--ink) 0.8px, transparent 1.2px) 0 0 / 5px 5px, var(--paper);

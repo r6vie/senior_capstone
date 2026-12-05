@@ -2,6 +2,197 @@
 
 Decisions Josef has made about Trove's look and feel. Newest first.
 
+## 2026-12-05: brand, the depth becomes a true extrusion; six shading options (board Brand; waiting for Josef's pick)
+
+- **Josef:** the depth looked unpolished. Rebuild it as a true extrusion, where every corner runs back on a straight
+  diagonal. The logo itself stays flat; this is only about the depth. Show options for the dot shading.
+- The old depth was six stacked shifted copies. That left notched corners, and on black it stuck out past the
+  keyline. It wasn't intentional.
+- The depth is now computed as the exact shape each letter sweeps when pushed back (a Minkowski sum, flattened to
+  one path). The corners are straight inside the R and O as well.
+  - The back edges are 75% of the face outline's weight.
+  - Counter walls have no line where dots fill them.
+  - On black, the keyline wraps letters and depth as one silhouette.
+- The T mark and the small cut use the same geometry with solid depth.
+- Shading options, A to F:
+  - A: tone on the face, dotted depth.
+  - B: tone on the face, solid depth.
+  - C: tone on the face, open depth.
+  - D: clean face, dotted depth.
+  - E: clean face, solid depth.
+  - F: clean face, depth toned from the foot.
+  - The rest of the board shows A until Josef picks.
+
+## 2026-12-05: brand, manga lettering chosen and refined (canvas page "Brand", board Brand; not yet approved)
+
+- **Josef:** go with round 3's C, manga lettering, and refine it. Remove A, B and rounds 1 and 2 from the canvas.
+  Use round 3's burst-on-a-cover marketing (from B) instead of the manga panels, with streaks that don't
+  pixelate when zoomed out.
+- The Brand page now holds one board. Rounds 1 to 3 are gone from the canvas; their files stay in git history.
+- Wordmark: TROVE lettered by hand with paper letters, an ink outline, screentone rising from the foot, and a dot-tone
+  extrude drawn as one swept slab, so it doesn't double the outline.
+  - Letters redrawn: bigger R and O counters, a real R leg, clear gaps between letters.
+  - On black, a paper keyline goes round the letters.
+  - Small sizes (top bar, marketing footers) keep the extrude, solid instead of dotted.
+- Small mark: the lettered T, which replaces the O (it read as a zero). At 16 and 24px it's a solid leaning T
+  with a slab extrude, cut off by a paper gap.
+- Marketing: ink panels with a real cover in the Librarian's burst, Barlow caps headlines and the wordmark in the
+  footer.
+- The streaks are SVG wedges instead of a repeating conic gradient. A conic gradient breaks into dashes when
+  scaled down, and wedges stay smooth. Each wedge starts at its own radius, so the centre opens as a soft tunnel.
+  There are 50 to 56 wedges at 78% white, fading out before the headlines.
+- The shelf hero bursts in the approved mocks still use the conic gradient. They can move to wedges if the same
+  pixelation shows there.
+
+## 2026-12-05: the scrim goes lighter, sitewide (Josef; boards MobileRedesign and DesktopFromPhone)
+
+- **Josef:** keep the dots, but instead of making the page behind slightly darker, make it lighter, as the shelf does
+  while a book opens. A sitewide change to the fixed tier, at his ask.
+- The scrim behind the reader, sheets, the phone menu and dialogs is now a paper wash at 76% with ink dots at 34%
+  over it (`.scrim` in `tokens.css`; rule added to system.md's fixed tier). It replaces paper 55% with dots 62%.
+- Drawn on both boards: the phone's cover sheet, menu and notebook, and the desktop reader spreads.
+
+## 2026-12-05: brand, round 3 (canvas page "Brand", board Brand3; waiting for Josef)
+
+- **Josef:** "We need a new logo and marketing identity."
+- **Starting point:** rounds 1 and 2 were drawn before the product found its look. Round 1 was too basic, and round 2
+  brought in type and colour the site has since moved past. Round 3 grows each direction from Trove as it now looks:
+  ink on paper, screentone, the Librarian's burst, the book object, the shelf blocks' heavy pen line, and red only
+  for the action.
+- **Each direction shows:** the lockup on paper and on ink, the mark from 16px to 96px, the app icon and browser
+  tab, the top bar, a poster, a square post and a story.
+- **The three directions:**
+  - **A · The unwritten book.** An open book with wavy, splayed page edges that tapers into a long pen nib. The
+    spine is the nib's slit, with a solid breather hole. One page is in screentone. Below 32px it is drawn
+    separately: a solid nib with the slit and hole cut out. Lower-case Newsreader wordmark; the tagline "the book
+    you haven't written yet".
+  - **B · The Librarian's tile.** Today's tilted ink square, filled with the burst converging on a book through a
+    soft tunnel. Barlow caps wordmark as today. Marketing is the burst on a real cover.
+  - **C · Manga lettering.** TROVE drawn letter by letter in heavy, leaning condensed caps, with screentone rising
+    from the foot and a dot-tone extrude. Marketing is drawn as manga panels.
+- **Critic round, one (fresh subagent).**
+  - What it found:
+    - A read as a heart, then as a shield or shirt collar.
+    - B's burst reads small as a "sparkle", close to the look of AI tools.
+    - C's small mark, the O as a book, reads as a zero.
+    - Rays ran under B's headlines.
+  - Fixed:
+    - A redrawn with splayed, wavy page edges, a longer nib and matching page lines on both pages, plus a separate
+      small master.
+    - Rays cleared from behind every headline.
+    - A's cards rebalanced.
+    - C's "Find the trove in yourself" line retired.
+    - The stacked O dropped from C on ink.
+  - Its pick was A, with C's manga panels as A's marketing.
+- **Copy** only says what Trove does today. "For CWRU students and alumni" follows the launch community.
+
+## 2026-12-05: shelf blocks in the mocks, and the hero's burst redrawn (boards MobileRedesign, DesktopFromPhone)
+
+- Josef approved the shelf blocks.
+  - Desktop: the shelf's first screen now has the approved pair under the hero. On the left is "Your book" (C, its
+    book on a screentone ground, with the square arrow). On the right is the interview (D, a tilted pen on the same
+    ground, with "Continue the interview").
+  - Phone: the "Your book" block is the same block at 76px tall. The phone had no interview block before and still
+    has none.
+- Desktop burst: Josef disliked the sharp circle round the book and asked for something closer to today's tunnel
+  fade.
+  - The rays are today's pattern: a long ray and a short one every 10deg.
+  - They converge on the book and fade softly into a dark hole from 70px out to 260px, with no hard ring.
+  - They fade out again before the words.
+- Phone burst, in three steps:
+  - First the streaks came from the hero's top-right corner and faded out naturally over the black block, no longer
+    cut into a square panel behind the book.
+  - Josef found them too fine, too thin and too many, so they became bold rays (2.4°).
+  - He then asked for them centred behind the book and fading sooner. They now converge on the cover's centre, one
+    every 10°, and fade out between 62px and 126px from it, clear of the words.
+  - The rule above the reason is removed.
+- **Josef approved everything on the "Trove on a phone" page on 2026-12-05:** MobileRedesign, DesktopFromPhone,
+  ShelfBlocks and the lighter scrim. It is sent for implementation, as "Build handoff: Trove on a phone and desktop"
+  in system.md.
+
+## 2026-12-05: shelf blocks (canvas page "Trove on a phone", board ShelfBlocks; picked by Josef)
+
+- Josef likes the two blocks under the recommendation minimal and without a shadow, but they read as placeholders.
+  A first round (cover band, page with corner, library card; next question, notebook strip, pen nib) did not match
+  Trove's design language, said Josef, and was redrawn from Trove's own parts only. Each option is drawn at 1:1, all
+  92px tall so any pair shares a line:
+  - Your book: A, Folio's spine card with the square arrow; B, your book on the shelf's ink ledge; C, your book on a
+    fading screentone ground.
+  - Continue the interview: A, Folio's bookmarked line (hatched spine, notched ink bookmark); B, the Librarian's
+    next question in her serif voice; C, your chapters as hatched spines on the ledge with a dashed space for the next.
+- Second round, same day:
+  - Your book: Josef picked C, with the spine line taken off its little book. A and B were removed.
+  - He then asked for one more: D, the book's own cover art across the whole block.
+  - Continue the interview: Josef turned down all three. B didn't suit him, C wasted space on the ledge, and A was
+    unbalanced. They were replaced by three new graphics:
+    - D: an unwritten ink page on C's screentone ground.
+    - E: a pen nib over a dotted line.
+    - F: a large screentone quote mark.
+  - The "On one line" pairs section was removed.
+- Picked by Josef:
+  - Your book: C, with no spine line.
+  - Continue the interview: D, on the same screentone ground.
+    - Its blank page is replaced by a fountain-pen nib, tilted as if writing.
+    - The nib is drawn as an ink barrel, a white nib and one breather hole. Josef asked for less detail, so the
+      shoulder line and slit came off. Its line is the little book's 3px ink edge, with the same rounded corners and a solid
+      dot for the hole, so the two blocks are drawn alike.
+- The board now shows only these two picks and the pair together.
+
+## 2026-12-05: desktop, from the phone redesign (canvas page "Trove on a phone", board DesktopFromPhone; approved by Josef 2026-12-05)
+
+- Josef liked the phone chat and asked that desktop get it too, along with whatever else from the phone redesign
+  improves desktop.
+- Each phone change was checked against today's desktop at 1440×900, captured from the local app. Four carry over,
+  each drawn beside today:
+  - messages as a chat with a book rail;
+  - a 300px shelf hero, so the first shelf is on the first screen;
+  - the reader's button fixed at the foot of the left page over the scene, plus chapter text (still the open
+    product question);
+  - My book's growing text field.
+- Phone-only: the ☰ menu, the full-screen reader, the bottom sheet, the notebook peek and the sticky join cover.
+- Josef's changes (2026-12-05): the reader's button goes back under the content, and the left page gets its peeled
+  corner back; under the hero, "Your book" and a "Continue the interview" block share one line; the shelf arrows stay
+  on the right; the desktop messages page is refined around the bubbles (sunk rail, one centred column, a search-style
+  composer); the composer field takes the search field's radius on the phone too. The spreads keep today's spine
+  tabs, inner rule and dot shade at the fold. The hero keeps today's burst, with the book on the right on desktop;
+  later redrawn at Josef's ask: on desktop the book is centred in the right 440px on a burst drawn for that space; on
+  the phone the hero is rebuilt as words left, the book on its own burst panel right, then the reason and button.
+  Covers on both boards now take each art's lettering colour, as in the app.
+
+## 2026-12-05: Trove on a phone (canvas page "Trove on a phone", board MobileRedesign; approved by Josef 2026-12-05)
+
+- From Quality's mobile audit: today's 390-wide screens beside a phone-first redesign for each redesign item.
+  - The reader (C1, C2): full screen; the cover opens into a title page carrying its scene; a pager that follows the
+    finger; a matching close; "Ask to check out" floating over every page. Drawn as key frames with timings.
+  - My book (M1, M2): one page at a time, with a Cover tab, growing fields, sticky tabs and the cover chooser as a
+    bottom sheet.
+  - The shelf's first screen (M3): a compact hero, with the first shelf above the fold.
+  - Messages (M7): a chat that opens at the newest message, with the composer on the keyboard.
+  - Join (m3): a sticky mini cover while the member types their name.
+  - The interview notebook (m2): a two-note peek, a half sheet while the Librarian writes.
+- Josef's changes (2026-12-05): the reader's button floats over the page with no bar under it, and a menu at the top
+  (☰) replaces the tab bar on a phone.
+- Josef, on the open: a mid-swing frame showed a cover-shaped lid over a page-shaped page, which broke the idea
+  that the inside of the book is the page. The cover now grows into the page's exact shape before it swings, and
+  the grow and swing overlap so the motion never stops. Same start and end. The board adds a live loop.
+- Kept as they are: the interview intro, titles, review, shelf landing, checkouts, meeting times, settings, empty
+  states and the painting book.
+- **Product question for Josef:** should readers see the chapter text, or only the summary as today? trove.md says
+  title and summary; the 11-24 chapter-text decision implies the text.
+- Patterns recorded in system.md, Additions, "Trove on a phone".
+
+## 2026-12-05: sign in and join, unified (canvas page "Sign in and join", board AuthUnify; waiting for Josef)
+
+- **Josef:** a polished, unified sign up and log in, today beside updated, desktop and phone, with shadows that don't
+  look weird or noisy, led by the page's purpose.
+- **Board:** today's screens (captured from a local copy at 1440 and 390) beside the redesign for join, the typed
+  name, an invite, confirm, sign in and the reset.
+- **Proposed:** the dot field goes (clean paper, one ledge with the shelf's light hatch, one book). One shade rule: only
+  things standing on paper cast a shadow, all the same dot tone down and to the right (the book, the red button). No
+  caption-box outline. Join leads with the line set large as type and the path in four steps beside the book (new
+  copy, needs a yes). Sign in and reset: the book alone, centred. Phone: the heading sits in the band beside a 112px
+  book, so the first field is above the fold. Confirm and Send me a code stay red and check on the press.
+
 ## 2026-11-23: My book, a calmer page and a design studio (canvas page "My book"; waiting for Josef's approval)
 
 Josef rejected concepts A and B (the notebook does not belong on My book; it felt blocky, old and unbalanced) and asked for a more airy, considered page with the interview as an important block, and a design studio that is

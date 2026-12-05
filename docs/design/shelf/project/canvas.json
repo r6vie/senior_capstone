@@ -9,94 +9,6 @@
    "x": 1520,
    "y": 964
   },
-  "Brand2A.dc.html": {
-   "h": 5100,
-   "page": "brand",
-   "title": "2A · The Magpie",
-   "w": 1760,
-   "x": 1880,
-   "y": 4720
-  },
-  "Brand2B.dc.html": {
-   "h": 5100,
-   "page": "brand",
-   "title": "2B · Overprint",
-   "w": 1760,
-   "x": 3760,
-   "y": 4720
-  },
-  "Brand2C.dc.html": {
-   "h": 6860,
-   "page": "brand",
-   "title": "2C · Wet Ink",
-   "w": 1760,
-   "x": 5640,
-   "y": 4720
-  },
-  "Brand2CT1.dc.html": {
-   "h": 4440,
-   "page": "brand",
-   "title": "2C · type 1 · Caslon, set bold",
-   "w": 1760,
-   "x": 7520,
-   "y": 4720
-  },
-  "Brand2CT2.dc.html": {
-   "h": 4440,
-   "page": "brand",
-   "title": "2C · type 2 · Soft ink",
-   "w": 1760,
-   "x": 9400,
-   "y": 4720
-  },
-  "Brand2CT3.dc.html": {
-   "h": 4440,
-   "page": "brand",
-   "title": "2C · type 3 · Grotesque and book",
-   "w": 1760,
-   "x": 11280,
-   "y": 4720
-  },
-  "Brand2Think.dc.html": {
-   "h": 1720,
-   "page": "brand",
-   "title": "Round 2 · what changed",
-   "w": 1760,
-   "x": 0,
-   "y": 4720
-  },
-  "BrandA.dc.html": {
-   "h": 4300,
-   "page": "brand",
-   "title": "A · Bookmark",
-   "w": 1760,
-   "x": 1880,
-   "y": 0
-  },
-  "BrandB.dc.html": {
-   "h": 4300,
-   "page": "brand",
-   "title": "B · Facing pages",
-   "w": 1760,
-   "x": 3760,
-   "y": 0
-  },
-  "BrandC.dc.html": {
-   "h": 4300,
-   "page": "brand",
-   "title": "C · The blank cover",
-   "w": 1760,
-   "x": 5640,
-   "y": 0
-  },
-  "BrandThink.dc.html": {
-   "h": 2580,
-   "page": "brand",
-   "title": "Brand · the thinking",
-   "w": 1760,
-   "x": 0,
-   "y": 0
-  },
   "CoverDirections.dc.html": {
    "expand": "fill",
    "h": 3000,
@@ -1321,6 +1233,86 @@
    "w": 1440,
    "x": 1520,
    "y": 1220
+  },
+  "WCCoverBooks.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "Cover · Stack of books with a trailing plant (still life)",
+   "w": 600,
+   "x": 680,
+   "y": 14400
+  },
+  "WCCoverCello.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "Cover · Cello in window light (still life)",
+   "w": 600,
+   "x": 2040,
+   "y": 14400
+  },
+  "WCCoverCranes.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "Cover · Paper cranes in flight (still life)",
+   "w": 600,
+   "x": 2720,
+   "y": 14400
+  },
+  "AuthUnify.dc.html": {
+   "h": 8100,
+   "page": "auth",
+   "title": "Sign in and join · today and unified",
+   "w": 1760,
+   "x": 0,
+   "y": 0
+  },
+  "WCCoverUmbrellas.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "Cover · Umbrellas from above in the rain (still life)",
+   "w": 600,
+   "x": 0,
+   "y": 14400
+  },
+  "MobileRedesign.dc.html": {
+   "h": 11920,
+   "page": "mobile",
+   "title": "Trove on a phone · today and redesigned",
+   "w": 1760,
+   "x": 0,
+   "y": 0
+  },
+  "WCCoverWindow.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "Cover · Late sun through a window (still life)",
+   "w": 600,
+   "x": 1360,
+   "y": 14400
+  },
+  "DesktopFromPhone.dc.html": {
+   "h": 4500,
+   "page": "mobile",
+   "title": "Desktop · what the phone redesign brings back",
+   "w": 1760,
+   "x": 1880,
+   "y": 0
+  },
+  "ShelfBlocks.dc.html": {
+   "h": 1200,
+   "page": "mobile",
+   "title": "Shelf blocks · picked: Your book C, interview D with the pen",
+   "w": 1760,
+   "x": 3760,
+   "y": 0
+  },
+  "Brand.dc.html": {
+   "h": 3000,
+   "page": "brand",
+   "title": "Brand · manga lettering, refined",
+   "w": 1760,
+   "x": 0,
+   "y": 0
   }
  },
  "createdOnFiles": {
@@ -1334,21 +1326,12 @@
  "notes": {
   "brand": {
    "kind": "title1",
-   "maxW": 2120,
+   "maxW": 1760,
    "page": "brand",
-   "text": "Brand · round 1: the thinking, then three identities (logo, product, marketing)",
+   "text": "Brand · manga lettering, refined: the wordmark, the T mark and the burst marketing",
    "w": 240,
    "x": 0,
    "y": -300
-  },
-  "brand2": {
-   "kind": "title1",
-   "maxW": 7400,
-   "page": "brand",
-   "text": "Brand · round 2: a made thing at the centre, and new typefaces for the site",
-   "w": 240,
-   "x": 0,
-   "y": 4420
   },
   "covers": {
    "kind": "title1",
@@ -1657,21 +1640,15 @@
   "WCBookCity.dc.html",
   "WCBookBlossom.dc.html",
   "WCBookAutumn.dc.html",
-  "BrandThink.dc.html",
-  "BrandA.dc.html",
-  "BrandB.dc.html",
-  "BrandC.dc.html",
   "WCCoverLighthouse3.dc.html",
-  "Brand2Think.dc.html",
-  "Brand2A.dc.html",
-  "Brand2B.dc.html",
-  "Brand2C.dc.html",
   "WCBookBeach.dc.html",
   "WCBookLighthouse.dc.html",
   "WCBookLighthouse2.dc.html",
-  "Brand2CT1.dc.html",
-  "Brand2CT2.dc.html",
-  "Brand2CT3.dc.html",
+  "WCCoverUmbrellas.dc.html",
+  "WCCoverBooks.dc.html",
+  "WCCoverWindow.dc.html",
+  "WCCoverCello.dc.html",
+  "WCCoverCranes.dc.html",
   "MyBookD2.dc.html",
   "StartNow.dc.html",
   "StartJoin.dc.html",
@@ -1679,7 +1656,12 @@
   "StartReveal.dc.html",
   "StartPaint.dc.html",
   "StartOpen.dc.html",
-  "StudioPaint.dc.html"
+  "StudioPaint.dc.html",
+  "AuthUnify.dc.html",
+  "MobileRedesign.dc.html",
+  "DesktopFromPhone.dc.html",
+  "ShelfBlocks.dc.html",
+  "Brand.dc.html"
  ],
  "pages": [
   {
@@ -1761,6 +1743,14 @@
   {
    "id": "start",
    "name": "Getting started"
+  },
+  {
+   "id": "auth",
+   "name": "Sign in and join"
+  },
+  {
+   "id": "mobile",
+   "name": "Trove on a phone"
   }
  ],
  "title": "Trove Shelf"
