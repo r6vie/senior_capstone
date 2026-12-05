@@ -100,6 +100,11 @@ body {
   outline: var(--line-heavy) solid var(--fg);
   outline-offset: 3px;
 }
+/* A heading the page moves focus to (tabindex -1) is a reading place for a screen reader, not a control, so it never
+   draws a ring: Safari draws one after a tap, as if it were typed to (audit m5). */
+[tabindex="-1"]:focus-visible {
+  outline: none;
+}
 
 @media (prefers-reduced-motion: reduce) {
   * {

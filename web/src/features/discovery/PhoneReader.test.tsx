@@ -1,0 +1,139 @@
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { forgetLoadedBooks } from "./bookPreload";
+import { ShelfPage } from "./ShelfPage";
+
+const api = vi.hoisted(() => ({ GET: vi.fn() }));
+vi.mock("../../api/client", () => ({ api }));
+vi.mock("../book/SparkButton", () => ({ SparkButton: () => <button type="button">Save a spark</button> }));
+
+const book = {
+  id: "night-shift",
+  title: "The Night Shift Knows",
+  author_name: "Maya Okafor",
+  blurb: "What a hospital looks like from the people who keep it running at 3 a.m.",
+  chapters: [
+    { id: "c1", title: "Handoffs are where things break", summary: "Most mistakes begin between shifts." },
+    { id: "c2", title: "Charge nurses run the hospital", summary: "Who decides which bed a patient gets." },
+  ],
+};
+
+function response(data: unknown, status = 200) {
+  return { data, response: { status, ok: status < 400 } };
+}
+
+function renderAt(path: string) {
+  return render(
+    <MemoryRouter initialEntries={[path]}>
+      <Routes>
+        <Route path="/" element={<ShelfPage />} />
+        <Route path="/books/:bookId" element={<ShelfPage />} />
+        <Route path="/checkouts/new/:bookId" element={<p>Checkout form</p>} />
+        <Route path="/my-book" element={<p>My book page</p>} />
+      </Routes>
+    </MemoryRouter>,
+  );
+}
+
+beforeEach(() => {
+  vi.resetAllMocks();
+  // A phone: the reader is a page at a time over the whole screen.
+  vi.stubGlobal(
+    "matchMedia",
+    (query: string) =>
+      ({
+        matches: query === "(max-width: 719px)",
+        media: query,
+        addEventListener() {},
+        removeEventListener() {},
+      }) as unknown as MediaQueryList,
+  );
+  for (const method of ["showModal", "close"] as const)
+    Object.defineProperty(HTMLDialogElement.prototype, method, {
+      configurable: true,
+      writable: true,
+      value(this: HTMLDialogElement) {
+        if (method === "showModal") this.setAttribute("open", "");
+        else this.removeAttribute("open");
+      },
+    });
+  api.GET.mockImplementation(async (path: string) => {
+    if (path === "/books") return response({ books: [book], next: null });
+    if (path === "/books/{book_id}") return response(book);
+    if (path === "/books/me") return response(null);
+    if (path === "/discovery/recommendation")
+      return response({ state: "create_book", book: null, reason: null });
+    if (path === "/checkouts") return response({ reading: [], lending: [] });
+    throw new Error(`Unexpected path ${path}`);
+  });
+});
+afterEach(() => {
+  cleanup();
+  forgetLoadedBooks();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+describe("The book on a phone", () => {
+  it("opens to the title page with the check-out button floating over it", async () => {
+    renderAt(`/books/${book.id}`);
+    const dialog = await screen.findByRole("dialog", { name: book.title });
+    const reader = within(dialog);
+    expect(reader.getByRole("heading", { level: 1, name: book.title })).toBeTruthy();
+    expect(reader.getByRole("button", { name: "Close the book" })).toBeTruthy();
+    const ask = await reader.findByRole("link", { name: "Ask to check out" });
+    expect(ask.getAttribute("href")).toBe(`/checkouts/new/${book.id}`);
+    // The title page, the contents, two chapters and the back cover.
+    expect(dialog.querySelectorAll(".pr-marks i")).toHaveLength(5);
+  });
+
+  it("goes to a chapter from the contents, and on from its end to the next", async () => {
+    renderAt(`/books/${book.id}`);
+    const dialog = await screen.findByRole("dialog", { name: book.title });
+    fireEvent.click(await within(dialog).findByRole("button", { name: "Contents" }));
+    const contents = await within(dialog).findByRole("region", { name: "Contents" });
+    fireEvent.click(within(contents).getByRole("button", { name: /Handoffs are where things break/ }));
+    const chapter = await within(dialog).findByRole("region", { name: "Chapter 1" });
+    expect(within(chapter).getByText("Most mistakes begin between shifts.")).toBeTruthy();
+    fireEvent.click(within(chapter).getByRole("button", { name: /Charge nurses run the hospital/ }));
+    await waitFor(() =>
+      expect(within(dialog).getByRole("region", { name: "Chapter 2" }).hasAttribute("inert")).toBe(false),
+    );
+    // Only the page in view can be reached.
+    expect(chapter.hasAttribute("inert")).toBe(true);
+  });
+
+  it("turns with the arrow keys and ends on the back cover", async () => {
+    renderAt(`/books/${book.id}`);
+    const dialog = await screen.findByRole("dialog", { name: book.title });
+    await waitFor(() => expect(dialog.querySelectorAll(".pr-marks i")).toHaveLength(5));
+    for (let turn = 0; turn < 6; turn++) fireEvent.keyDown(dialog, { key: "ArrowRight" });
+    await waitFor(() => expect(dialog.textContent).toContain("Back cover, page 5 of 5"));
+  });
+
+  it("closes with Escape and unlocks the shelf", async () => {
+    renderAt(`/books/${book.id}`);
+    const dialog = await screen.findByRole("dialog", { name: book.title });
+    expect(document.documentElement.style.overflow).toBe("hidden");
+    fireEvent(dialog, new Event("cancel", { bubbles: false, cancelable: true }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(document.documentElement.style.overflow).not.toBe("hidden");
+  });
+
+  it("offers My book on the member's own book", async () => {
+    api.GET.mockImplementation(async (path: string) => {
+      if (path === "/books/me") return response({ id: book.id });
+      if (path === "/books/{book_id}") return response(book);
+      if (path === "/books") return response({ books: [book], next: null });
+      if (path === "/checkouts") return response({ reading: [], lending: [] });
+      return response({ state: "create_book", book: null, reason: null });
+    });
+    renderAt(`/books/${book.id}`);
+    const dialog = await screen.findByRole("dialog", { name: book.title });
+    expect((await within(dialog).findByRole("link", { name: "My book" })).getAttribute("href")).toBe(
+      "/my-book",
+    );
+    expect(within(dialog).queryByRole("link", { name: "Ask to check out" })).toBeNull();
+  });
+});

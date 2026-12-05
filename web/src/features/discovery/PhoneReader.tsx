@@ -1,0 +1,623 @@
+import {
+  type CSSProperties,
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
+import { createPortal } from "react-dom";
+import { Link } from "react-router-dom";
+import { ArtImage } from "../../ui/art/ArtImage";
+import { coverInk, pageInk } from "../../ui/art/bookArt";
+import { Button } from "../../ui/Button";
+import type { ReaderProps } from "./BookReader";
+import "./PhoneReader.css";
+import { useReaderBook } from "./useReaderBook";
+
+// The open book on a phone (docs/design/system.md, "Trove on a phone": full-screen reader, floating check-out
+// button, the phone open, pager). The book takes the whole screen, a page at a time: the title page, the contents,
+// each chapter, the back cover. The page follows the finger sideways; up and down scroll the page. "Ask to check
+// out" floats over the foot of every page.
+
+/** The open (each step's length and curve as specified). */
+const LIFT_MS = 90;
+const GROW_MS = 240;
+const GROW_EASE = "cubic-bezier(.25,.75,.25,1)";
+const SWING_MS = 420;
+const SWING_EASE = "cubic-bezier(.45,0,.2,1)";
+/** The swing starts this long before the grow ends, so nothing stops between them. */
+const OVERLAP_MS = 50;
+const CHROME_MS = 200;
+const HOME_MS = 360;
+const FADE_MS = 150;
+/** The longest the cover waits, lifted in its place, for the book's pages before it opens anyway. */
+const HOLD_MS = 600;
+/** The pager: a release past a third of the width, or a flick, turns. */
+const TURN_SHARE = 1 / 3;
+const FLICK = 0.3;
+const TURN_MS = 220;
+const SPRING_MS = 180;
+/** Pulled down this far from the top of a page, the book closes. */
+const PULL_CLOSE = 120;
+
+type Rect = { x: number; y: number; width: number; height: number };
+type Page = { kind: "title" } | { kind: "contents" } | { kind: "chapter"; number: number } | { kind: "back" };
+
+function reduced(): boolean {
+  return Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
+}
+
+function px(value: number) {
+  return `${value}px`;
+}
+
+function boxFrame(rect: Rect, lift = 0): Keyframe {
+  return { left: px(rect.x), top: px(rect.y - lift), width: px(rect.width), height: px(rect.height) };
+}
+
+export function PhoneReader({ bookId, card, origin, example, onDismiss, onNavigate }: ReaderProps) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const track = useRef<HTMLDivElement>(null);
+  const shade = useRef<HTMLDivElement>(null);
+  const room = useRef<HTMLDivElement>(null);
+  const leafBox = useRef<HTMLDivElement>(null);
+  const leaf = useRef<HTMLDivElement>(null);
+  const leafType = useRef<HTMLSpanElement>(null);
+  const tone = useRef<HTMLSpanElement>(null);
+  const { book, art, artLoaded, error, missing, ownBook, retry } = useReaderBook(
+    bookId,
+    card?.design,
+    example,
+  );
+
+  // The cover in flight, from its place on the shelf to the page or back. Only with somewhere to come from.
+  const [flight, setFlight] = useState<{ from: Rect; to: Rect; lift: number } | null>(null);
+  const [index, setIndex] = useState(0);
+  const indexRef = useRef(0);
+  indexRef.current = index;
+
+  const title =
+    book?.title ??
+    card?.title ??
+    (missing ? "Book unavailable" : error ? "Couldn't open this book" : "Opening book");
+  const author = book?.author_name ?? card?.author_name;
+  const chapters = book?.chapters ?? [];
+  const blurb = book?.blurb;
+  const pages: Page[] =
+    book && !missing
+      ? [
+          { kind: "title" },
+          { kind: "contents" },
+          ...chapters.map((_, at) => ({ kind: "chapter" as const, number: at + 1 })),
+          ...(blurb ? [{ kind: "back" as const }] : []),
+        ]
+      : [{ kind: "title" }];
+  const count = pages.length;
+  const countRef = useRef(count);
+  countRef.current = count;
+
+  // Whole: the pages and the right button are known (or nothing more is coming).
+  const whole =
+    artLoaded && (Boolean(example) || missing || Boolean(error) || (book !== null && ownBook !== null));
+  const ready = useRef(whole);
+  ready.current = whole;
+  const held = useRef<Animation[]>([]);
+  useEffect(() => {
+    const go = () => {
+      for (const animation of held.current) if (animation.playState === "paused") animation.play();
+      held.current = [];
+    };
+    if (whole) {
+      go();
+      return;
+    }
+    const timer = setTimeout(go, HOLD_MS);
+    return () => clearTimeout(timer);
+  }, [whole]);
+
+  /** The book's place on the shelf now (it kept its room, hidden, while the book was out), else where it came from. */
+  const slot = useCallback((): Rect | null => {
+    const shelfBook = document.querySelector<HTMLElement>(".book[data-out]");
+    const place = shelfBook?.getBoundingClientRect() ?? origin;
+    if (!place?.width) return null;
+    return { x: place.x, y: place.y, width: place.width, height: place.height };
+  }, [origin]);
+
+  const pageRect = useCallback((): Rect => {
+    const box = dialog.current?.getBoundingClientRect();
+    return { x: 0, y: 0, width: box?.width || window.innerWidth, height: box?.height || window.innerHeight };
+  }, []);
+
+  // ---------- Open ----------
+  // biome-ignore lint/correctness/useExhaustiveDependencies: it opens once
+  useLayoutEffect(() => {
+    const modal = dialog.current;
+    if (!modal) return;
+    const opener = document.activeElement as HTMLElement | null;
+    const root = document.documentElement;
+    const before = root.style.overflow;
+    root.style.overflow = "hidden";
+    modal.showModal();
+    const from = origin?.width ? origin : null;
+    if (from && !reduced()) setFlight({ from, to: pageRect(), lift: 8 });
+    else modal.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: FADE_MS, easing: "ease-out" });
+    return () => {
+      modal.close();
+      root.style.overflow = before;
+      if (opener?.isConnected) opener.focus({ preventScroll: true });
+    };
+  }, []);
+
+  // The flight itself, run once its cover is in place: the open (to the page, then the swing) or the way home.
+  const closing = useRef(false);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: each flight runs once, when it starts
+  useLayoutEffect(() => {
+    const box = leafBox.current;
+    const face = leaf.current;
+    const type = leafType.current;
+    if (!flight || !box || !face || !type) return;
+    if (typeof box.animate !== "function") {
+      // Nowhere to animate (no Web Animations): the book is simply open, or simply closed.
+      if (closing.current) onDismiss();
+      else setFlight(null);
+      return;
+    }
+    // The lettering is drawn at the shelf book's size, so it scales from that.
+    const base = closing.current ? flight.to : flight.from;
+    const scale = (rect: Rect) => `scale(${rect.width / base.width})`;
+    const running: Animation[] = [];
+    if (!closing.current) {
+      const grown = LIFT_MS + GROW_MS;
+      const lifted = LIFT_MS / grown;
+      running.push(
+        box.animate(
+          [
+            { ...boxFrame(flight.from), easing: "ease-out" },
+            { ...boxFrame(flight.from, flight.lift), offset: lifted, easing: GROW_EASE },
+            boxFrame(flight.to),
+          ],
+          { duration: grown, fill: "both" },
+        ),
+        type.animate(
+          [
+            { transform: scale(flight.from), easing: "ease-out" },
+            { transform: scale(flight.from), offset: lifted, easing: GROW_EASE },
+            { transform: scale(flight.to) },
+          ],
+          { duration: grown, fill: "both" },
+        ),
+        face.animate([{ transform: "rotateY(0deg)" }, { transform: "rotateY(-100deg)" }], {
+          duration: SWING_MS,
+          delay: grown - OVERLAP_MS,
+          easing: SWING_EASE,
+          fill: "both",
+        }),
+        ...(tone.current
+          ? [
+              tone.current.animate([{ opacity: 0 }, { opacity: 0.7 }], {
+                duration: SWING_MS,
+                delay: grown - OVERLAP_MS,
+                easing: SWING_EASE,
+                fill: "both",
+              }),
+            ]
+          : []),
+        ...(shade.current
+          ? [
+              shade.current.animate([{ opacity: 0 }, { opacity: 1 }], {
+                duration: GROW_MS,
+                delay: LIFT_MS,
+                easing: GROW_EASE,
+                fill: "backwards",
+              }),
+            ]
+          : []),
+        // The pages are there, unseen, from the moment the cover is exactly their size.
+        ...(room.current
+          ? [room.current.animate([{ visibility: "hidden" }, { visibility: "hidden" }], { duration: grown })]
+          : []),
+      );
+      // The top row and the button come in over the swing's last 200ms.
+      for (const chrome of dialog.current?.querySelectorAll<HTMLElement>(".pr-top, .pr-ask") ?? [])
+        running.push(
+          chrome.animate([{ opacity: 0 }, { opacity: 1 }], {
+            duration: CHROME_MS,
+            delay: grown - OVERLAP_MS + SWING_MS - CHROME_MS,
+            easing: "ease-out",
+            fill: "backwards",
+          }),
+        );
+      const last = running[2];
+      last?.finished.then(
+        () => setFlight(null),
+        () => undefined,
+      );
+      if (!ready.current) {
+        // Until the pages are whole, the cover waits lifted in its place, never longer than HOLD_MS.
+        for (const animation of running) animation.pause();
+        held.current = running;
+      }
+    } else {
+      // Home: the page cross-fades to the cover in the first 40%, and the cover flies back to its slot.
+      const ease = "cubic-bezier(.3,0,.2,1)";
+      running.push(
+        box.animate([boxFrame(flight.from), boxFrame(flight.to)], {
+          duration: HOME_MS,
+          easing: ease,
+          fill: "both",
+        }),
+        type.animate([{ transform: scale(flight.from) }, { transform: scale(flight.to) }], {
+          duration: HOME_MS,
+          easing: ease,
+          fill: "both",
+        }),
+        face.animate([{ opacity: 0 }, { opacity: 1, offset: 0.4 }, { opacity: 1 }], {
+          duration: HOME_MS,
+          fill: "both",
+        }),
+        ...(room.current
+          ? [
+              room.current.animate([{ opacity: 1 }, { opacity: 0, offset: 0.4 }, { opacity: 0 }], {
+                duration: HOME_MS,
+                fill: "both",
+              }),
+            ]
+          : []),
+        ...(shade.current
+          ? [
+              shade.current.animate([{ opacity: 1 }, { opacity: 0 }], {
+                duration: HOME_MS,
+                easing: ease,
+                fill: "both",
+              }),
+            ]
+          : []),
+      );
+      const home = () => {
+        const shelfBook = document.querySelector<HTMLElement>(".book[data-out]");
+        if (shelfBook) delete shelfBook.dataset.returning;
+        onDismiss();
+      };
+      running[0]?.finished.then(home, home);
+    }
+  }, [flight]);
+
+  function close(pulled = 0) {
+    if (closing.current) return;
+    const home = slot();
+    closing.current = true;
+    if (!home || reduced()) {
+      const fade = dialog.current?.animate?.([{ opacity: 1 }, { opacity: 0 }], {
+        duration: FADE_MS,
+        easing: "ease-in",
+        fill: "both",
+      });
+      if (fade) fade.finished.then(onDismiss, onDismiss);
+      else onDismiss();
+      return;
+    }
+    const shelfBook = document.querySelector<HTMLElement>(".book[data-out]");
+    if (shelfBook) shelfBook.dataset.returning = "true";
+    const page = pageRect();
+    // The opening is over, or is cut short here: either way the cover starts from the page.
+    for (const animation of dialog.current?.getAnimations?.({ subtree: true }) ?? []) animation.cancel();
+    held.current = [];
+    setFlight({ from: { ...page, y: pulled }, to: home, lift: 0 });
+  }
+
+  // ---------- Turning ----------
+  const turnTo = useCallback((to: number, ms = TURN_MS) => {
+    const strip = track.current;
+    const next = Math.max(0, Math.min(to, countRef.current - 1));
+    if (strip) {
+      const quiet = reduced();
+      strip.style.transition = quiet ? "none" : `transform ${ms}ms ${ms === TURN_MS ? "ease-out" : "ease"}`;
+      strip.style.transform = `translate3d(${-100 * next}%, 0, 0)`;
+      delete strip.dataset.moving;
+      if (quiet && next !== indexRef.current)
+        strip.children[next]?.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: FADE_MS });
+    }
+    if (next !== indexRef.current) {
+      setIndex(next);
+      // The new page's heading, for a screen reader; never with a ring or a scroll.
+      requestAnimationFrame(() =>
+        track.current?.children[next]
+          ?.querySelector<HTMLElement>("[data-page-heading]")
+          ?.focus({ preventScroll: true }),
+      );
+    }
+  }, []);
+
+  // The finger: sideways drags the pages 1:1, down from a page's top pulls the book to close, anything else scrolls.
+  useEffect(() => {
+    const strip = track.current;
+    if (!strip) return;
+    let start: { x: number; y: number; at: number; top: number } | null = null;
+    let axis: "x" | "y" | "pull" | null = null;
+    let last = { x: 0, at: 0, v: 0 };
+    let dx = 0;
+    let dy = 0;
+    const width = () => strip.clientWidth || window.innerWidth;
+    const onStart = (event: TouchEvent) => {
+      const touch = event.touches[0];
+      if (!touch || event.touches.length > 1 || closing.current) {
+        start = null;
+        return;
+      }
+      const page = strip.children[indexRef.current] as HTMLElement | undefined;
+      start = { x: touch.clientX, y: touch.clientY, at: event.timeStamp, top: page?.scrollTop ?? 0 };
+      last = { x: touch.clientX, at: event.timeStamp, v: 0 };
+      axis = null;
+      dx = 0;
+      dy = 0;
+    };
+    const onMove = (event: TouchEvent) => {
+      const touch = event.touches[0];
+      if (!start || !touch) return;
+      dx = touch.clientX - start.x;
+      dy = touch.clientY - start.y;
+      if (!axis) {
+        if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+        axis = Math.abs(dx) > Math.abs(dy) ? "x" : dy > 0 && start.top <= 0 ? "pull" : "y";
+        strip.style.transition = "none";
+        if (axis === "x") strip.dataset.moving = "true";
+      }
+      if (axis === "y") return;
+      event.preventDefault();
+      if (axis === "x") {
+        const at = indexRef.current;
+        // Past the first or last page the page gives a little, and no more.
+        const edge = (at === 0 && dx > 0) || (at === countRef.current - 1 && dx < 0);
+        const shift = edge ? dx / 3 : dx;
+        strip.style.transform = `translate3d(calc(${-100 * at}% + ${shift}px), 0, 0)`;
+        const elapsed = event.timeStamp - last.at;
+        if (elapsed > 0)
+          last = { x: touch.clientX, at: event.timeStamp, v: (touch.clientX - last.x) / elapsed };
+      } else {
+        strip.style.translate = `0 ${Math.max(0, dy)}px`;
+      }
+    };
+    const onEnd = () => {
+      if (!start) return;
+      const at = indexRef.current;
+      if (axis === "x") {
+        const fast = Math.abs(last.v) > FLICK && Math.sign(last.v) === Math.sign(dx);
+        const far = Math.abs(dx) > width() * TURN_SHARE;
+        const to = far || fast ? at + (dx < 0 ? 1 : -1) : at;
+        const turns = to !== at && to >= 0 && to < countRef.current;
+        turnTo(turns ? to : at, turns ? TURN_MS : SPRING_MS);
+      } else if (axis === "pull") {
+        if (dy > PULL_CLOSE) close(dy);
+        else {
+          strip.style.transition = `translate ${SPRING_MS}ms ease`;
+          strip.style.translate = "";
+        }
+      }
+      start = null;
+      axis = null;
+    };
+    strip.addEventListener("touchstart", onStart, { passive: true });
+    strip.addEventListener("touchmove", onMove, { passive: false });
+    strip.addEventListener("touchend", onEnd);
+    strip.addEventListener("touchcancel", onEnd);
+    return () => {
+      strip.removeEventListener("touchstart", onStart);
+      strip.removeEventListener("touchmove", onMove);
+      strip.removeEventListener("touchend", onEnd);
+      strip.removeEventListener("touchcancel", onEnd);
+    };
+  });
+
+  // ---------- The pages ----------
+  const isOwn = Boolean(book && ownBook?.id === book.id);
+  const ask =
+    example || !book || missing ? null : isOwn ? (
+      <Link to="/my-book" className="button button-secondary" onClick={onNavigate}>
+        My book
+      </Link>
+    ) : (
+      <Link
+        to={`/checkouts/new/${encodeURIComponent(book.id)}`}
+        className="button button-primary"
+        onClick={onNavigate}
+      >
+        Ask to check out
+      </Link>
+    );
+
+  const state = missing ? (
+    <div className="empty" role="status">
+      <p>This book isn't on the shelf anymore.</p>
+    </div>
+  ) : error ? (
+    <div className="message message-error" role="alert">
+      <p>{error}</p>
+      <Button variant="secondary" onClick={retry}>
+        Try again
+      </Button>
+    </div>
+  ) : !book ? (
+    <p role="status">Opening the book…</p>
+  ) : null;
+
+  const backAt = blurb ? count - 1 : -1;
+
+  function pageContent(page: Page): ReactNode {
+    if (page.kind === "title")
+      return (
+        <>
+          <ArtImage className="pr-page-art" src={art.page} />
+          {example && <span className="caption pr-caption">Example book</span>}
+          <h1 className="pr-title" data-page-heading tabIndex={-1}>
+            {title}
+          </h1>
+          {author && <p className="byline pr-byline">by {author}</p>}
+          {blurb && <p className="pr-blurb">{blurb}</p>}
+          {state}
+        </>
+      );
+    if (page.kind === "contents")
+      return (
+        <>
+          <h2 className="pr-page-name" data-page-heading tabIndex={-1}>
+            Contents
+          </h2>
+          <ol className="pr-toc">
+            {chapters.map((chapter, at) => (
+              <li key={chapter.id}>
+                <button type="button" onClick={() => turnTo(at + 2)}>
+                  <b aria-hidden="true">{at + 1}</b>
+                  <span className="pr-toc-title">{chapter.title}</span>
+                  {chapter.summary && <span className="pr-toc-summary">{chapter.summary}</span>}
+                </button>
+              </li>
+            ))}
+            {blurb && (
+              <li className="pr-toc-back">
+                <button type="button" onClick={() => turnTo(backAt)}>
+                  Back cover
+                </button>
+              </li>
+            )}
+          </ol>
+        </>
+      );
+    if (page.kind === "chapter") {
+      const chapter = chapters[page.number - 1];
+      const next = chapters[page.number];
+      if (!chapter) return null;
+      return (
+        <article aria-label={chapter.title}>
+          <span className="pr-number" aria-hidden="true">
+            {page.number}
+          </span>
+          <h2 className="pr-chapter-title" data-page-heading tabIndex={-1}>
+            {chapter.title}
+          </h2>
+          {/* What a reader sees of a chapter (one text once chapters carry it; the summary until then). */}
+          {chapter.summary && <p className="pr-text">{chapter.summary}</p>}
+          {/* The next chapter's title ends the page, and leads on to it. */}
+          {next ? (
+            <button type="button" className="pr-next" onClick={() => turnTo(page.number + 2)}>
+              <b aria-hidden="true">{page.number + 1}</b>
+              <span>{next.title}</span>
+              <i aria-hidden="true">›</i>
+            </button>
+          ) : (
+            blurb && (
+              <button type="button" className="pr-next pr-next-back" onClick={() => turnTo(backAt)}>
+                <span>Back cover</span>
+                <i aria-hidden="true">›</i>
+              </button>
+            )
+          )}
+        </article>
+      );
+    }
+    return (
+      <>
+        <h2 className="pr-page-name" data-page-heading tabIndex={-1}>
+          Back cover
+        </h2>
+        <p className="pr-back">{blurb}</p>
+        {author && <p className="byline pr-byline">by {author}</p>}
+      </>
+    );
+  }
+
+  function pageName(page: Page) {
+    if (page.kind === "title") return "Title page";
+    if (page.kind === "contents") return "Contents";
+    if (page.kind === "back") return "Back cover";
+    return `Chapter ${page.number}`;
+  }
+
+  const lettering = flight && (
+    <div className="pr-leaf-box" ref={leafBox} aria-hidden="true">
+      <div className="pr-leaf" ref={leaf} style={coverInk(art)}>
+        <ArtImage className="pr-leaf-art" src={art.cover} />
+        {/* The lettering at the shelf book's own size and breaks, scaled with the cover's width as it grows. */}
+        <span
+          className="book pr-leaf-type"
+          ref={leafType}
+          style={{ "--bs": (closing.current ? flight.to : flight.from).width / 176 } as CSSProperties}
+        >
+          <span className="book-cover">
+            <span className="book-title">{book?.title ?? card?.title}</span>
+            <span className="book-author">{author}</span>
+          </span>
+        </span>
+        <span className="pr-leaf-tone" ref={tone} />
+      </div>
+    </div>
+  );
+
+  return createPortal(
+    <dialog
+      ref={dialog}
+      className="phone-reader"
+      style={pageInk(art)}
+      aria-label={title}
+      onCancel={(event) => {
+        event.preventDefault();
+        close();
+      }}
+      onKeyDown={(event) => {
+        if (event.key === "ArrowRight") {
+          event.preventDefault();
+          turnTo(indexRef.current + 1);
+        } else if (event.key === "ArrowLeft") {
+          event.preventDefault();
+          turnTo(indexRef.current - 1);
+        }
+      }}
+    >
+      <div className="pr-shade" ref={shade} aria-hidden="true" />
+      <div className="pr-room" ref={room}>
+        <header className="pr-top">
+          <button type="button" className="pr-close" aria-label="Close the book" onClick={() => close()}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M5 5l14 14M19 5L5 19" />
+            </svg>
+          </button>
+          <span className="pr-marks" aria-hidden="true">
+            {pages.map((page, at) => (
+              <i key={pageName(page)} data-current={at === index || undefined} />
+            ))}
+          </span>
+          <span className="pr-said" aria-live="polite">
+            {count > 1 ? `${pageName(pages[index] ?? { kind: "title" })}, page ${index + 1} of ${count}` : ""}
+          </span>
+          {count > 1 && (
+            <button
+              type="button"
+              className="pr-contents"
+              aria-current={index === 1 ? "page" : undefined}
+              onClick={() => turnTo(1)}
+            >
+              Contents
+            </button>
+          )}
+        </header>
+        <div className="pr-track" ref={track} style={{ transform: `translate3d(${-100 * index}%, 0, 0)` }}>
+          {pages.map((page, at) => (
+            <section
+              key={pageName(page)}
+              className={`pr-page pr-page-${page.kind}`}
+              aria-label={pageName(page)}
+              aria-hidden={at !== index || undefined}
+              inert={at !== index || undefined}
+            >
+              {pageContent(page)}
+            </section>
+          ))}
+        </div>
+        {ask && <div className="pr-ask">{ask}</div>}
+      </div>
+      {lettering}
+    </dialog>,
+    document.body,
+  );
+}

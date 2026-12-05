@@ -893,65 +893,6 @@
   }
 }
 
-/* ---------- Phone: one page at a time, at full width, with the same head controls ---------- */
-@media (max-width: 719px) {
-  .book-reader {
-    --bar: 56px;
-    /* The tab bar is at the foot of the screen on a phone. There is no flight here, so the room is the box. */
-    inset: var(--bar) 0 64px;
-    height: auto;
-  }
-  .br-fit {
-    width: 100%;
-    height: 100%;
-  }
-  .br-book {
-    position: absolute;
-    inset: 0;
-    width: auto;
-    height: auto;
-    transform: none;
-  }
-  .br-page.br-phone {
-    position: absolute;
-    inset: var(--s-3) var(--s-3) var(--s-3);
-    width: auto;
-    height: auto;
-    padding: 108px var(--s-5) var(--s-6);
-    border-width: var(--line);
-    border-radius: 4px;
-    overflow-y: auto;
-  }
-  .br-head-phone {
-    top: 10px;
-    left: var(--s-4);
-    right: var(--s-4);
-    height: auto;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    row-gap: 2px;
-  }
-  .br-head-phone .br-tabs {
-    flex-wrap: wrap;
-  }
-  .br-title {
-    font-size: 32px;
-  }
-  .br-number {
-    font-size: 84px;
-  }
-  .br-chapter-title {
-    font-size: 28px;
-  }
-  /* At the page's foot: after the words on a long page, in the corner on a short one. */
-  .br-phone .br-curl {
-    position: relative;
-    align-self: flex-end;
-    margin: auto calc(-1 * var(--s-5) - var(--line)) calc(-1 * var(--s-6)) 0;
-    flex: none;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   :is(.br-book[data-arrive], .book-reader[data-leave] .br-book),
   :is(.br-book[data-arrive], .book-reader[data-leave] .br-book) .br-static.br-left,

@@ -9,18 +9,20 @@ import {
 } from "react";
 import { createPortal, flushSync } from "react-dom";
 import { Link } from "react-router-dom";
-import { errorMessage } from "../../api/errors";
 import type { components } from "../../api/schema";
 import { ArtImage } from "../../ui/art/ArtImage";
-import { artFor, artReady, coverInk, loadArt, pageInk } from "../../ui/art/bookArt";
+import { coverInk, pageInk } from "../../ui/art/bookArt";
 import { Button } from "../../ui/Button";
+import { useNarrow } from "../../ui/useNarrow";
 import "./BookReader.css";
-import { loadBook, loadedBook, loadedOwnBook, loadOwnBook } from "./bookPreload";
+import { PhoneReader } from "./PhoneReader";
+import { useReaderBook } from "./useReaderBook";
 
 // Book screen B, "the book opens" (docs/design/system.md, "Handoff: the open book"). The book opens over the
 // shelf, under the library's top bar, and everything for the book is inside it: Close and the page tabs at
 // the heads of the pages, Ask to check out on the title page and under the contents. Each page is one flat
-// plane carrying its own content, so a turn rotates a plane about the spine in 3D.
+// plane carrying its own content, so a turn rotates a plane about the spine in 3D. On a phone the book is a page at
+// a time over the whole screen instead (PhoneReader.tsx).
 
 export type BookCard = components["schemas"]["BookCard"];
 type PublicBook = components["schemas"]["PublicBookResponse"];
@@ -102,27 +104,7 @@ function reduced(): boolean {
   return Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
 }
 
-function useNarrow(): boolean {
-  const query = "(max-width: 719px)";
-  const [narrow, setNarrow] = useState(() => Boolean(window.matchMedia?.(query).matches));
-  useEffect(() => {
-    const list = window.matchMedia?.(query);
-    if (!list) return;
-    const change = () => setNarrow(list.matches);
-    list.addEventListener?.("change", change);
-    return () => list.removeEventListener?.("change", change);
-  }, []);
-  return narrow;
-}
-
-export function BookReader({
-  bookId,
-  card,
-  origin,
-  example,
-  onDismiss,
-  onNavigate,
-}: {
+export interface ReaderProps {
   bookId: string;
   card?: BookCard;
   origin?: BookOrigin;
@@ -130,37 +112,28 @@ export function BookReader({
   onDismiss: () => void;
   /** The reader is about to follow one of its links; an owning overlay can leave with it. */
   onNavigate?: () => void;
-}) {
+}
+
+/** An open book: the spread on desktop, a page at a time on a phone (a width change mid-read swaps one for the other). */
+export function BookReader(props: ReaderProps) {
+  return useNarrow() ? <PhoneReader {...props} /> : <SpreadReader {...props} />;
+}
+
+function SpreadReader({ bookId, card, origin, example, onDismiss, onNavigate }: ReaderProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const fit = useRef<HTMLDivElement>(null);
   const object = useRef<HTMLDivElement>(null);
-  const [book, setBook] = useState<PublicBook | null>(() => example ?? loadedBook(bookId));
-  // The same art as the book's cover on the shelf: its cover while it is closed, its title page once open.
-  const art = artFor(bookId, card?.design ?? book?.design);
-  // Its art decoded before it opens, so no picture comes in mid-flight (loaded ahead with the book on the shelf).
-  const [artLoaded, setArtLoaded] = useState(() => artReady(art));
-  useEffect(() => {
-    let stale = false;
-    loadArt(art).then(() => {
-      if (!stale) setArtLoaded(true);
-    });
-    return () => {
-      stale = true;
-    };
-  }, [art]);
-  const [error, setError] = useState<string | null>(null);
-  const [missing, setMissing] = useState(false);
-  const [attempt, setAttempt] = useState(0);
-  const [ownBook, setOwnBook] = useState<{ id: string | null } | null>(() => loadedOwnBook());
+  const { book, art, artLoaded, error, missing, ownBook, retry } = useReaderBook(
+    bookId,
+    card?.design,
+    example,
+  );
   // Spread 0 is the title page and the contents; spread n is chapter n facing the contents.
   const [spread, setSpread] = useState(0);
   const [turn, setTurn] = useState<Turn | null>(null);
   const [scale, setScale] = useState(1);
   // The closed cover's lines, exactly as the shelf book broke them (printCover), so its print never reflows.
   const [printed, setPrinted] = useState<{ title: string[]; name: string[] } | null>(null);
-  const narrow = useNarrow();
-  // On a phone, one page at a time: the title page, the contents, then each chapter.
-  const [page, setPage] = useState(0);
 
   const title =
     book?.title ??
@@ -280,7 +253,7 @@ export function BookReader({
     // Where the book's place on the shelf is now (it kept its room, hidden, while the book was out).
     const shelfBook = document.querySelector<HTMLElement>(".book[data-out]");
     const place = shelfBook?.getBoundingClientRect() ?? origin;
-    if (!modal || !element || !place?.width || narrow || reduced()) {
+    if (!modal || !element || !place?.width || reduced()) {
       onDismiss();
       return;
     }
@@ -332,11 +305,11 @@ export function BookReader({
     root.style.scrollbarGutter = "stable";
     root.style.overflow = "hidden";
     modal.showModal();
-    if (!narrow) fitToRoom();
+    fitToRoom();
     const element = object.current;
     // A second run (React's development double-run) restarts the opening cleanly.
     if (element) delete element.dataset.arrive;
-    if (element && origin && !narrow && aim(element, origin)) {
+    if (element && origin && aim(element, origin)) {
       element.dataset.arrive = "true";
       // Its pages must be whole before they show: until the book's contents (and whether it is the member's own)
       // are in, it waits closed in its place on the shelf, where it looks just like the book it replaced.
@@ -356,39 +329,6 @@ export function BookReader({
     };
   }, [origin]);
 
-  // A retry (attempt > 0) fetches again rather than reusing the failed answer.
-  useEffect(() => {
-    if (example) return;
-    let stale = false;
-    setError(null);
-    setMissing(false);
-    loadBook(bookId, attempt > 0)
-      .then(({ data, error: failure, response }) => {
-        if (stale) return;
-        if (data) setBook(data);
-        else if (response.status === 404) setMissing(true);
-        else setError(errorMessage(failure));
-      })
-      .catch(() => {
-        if (!stale) setError("Couldn't load this book. Please try again.");
-      });
-    return () => {
-      stale = true;
-    };
-  }, [bookId, example, attempt]);
-
-  useEffect(() => {
-    if (example) return;
-    let stale = false;
-    // Only to tell the member's own book apart: its button is My book, not Ask to check out.
-    loadOwnBook().then((known) => {
-      if (!stale && known) setOwnBook(known);
-    });
-    return () => {
-      stale = true;
-    };
-  }, [example]);
-
   // ---------- Turning ----------
   const turnTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => clearTimeout(turnTimer.current ?? undefined), []);
@@ -405,13 +345,6 @@ export function BookReader({
       if (!book || turn) return;
       // A turn means the opening is over, even if its end was never seen (a hidden tab renders no frames).
       if (object.current) delete object.current.dataset.arrive;
-      if (narrow) {
-        const next = Math.max(0, Math.min(to, last + 1));
-        if (next === page) return;
-        setPage(next);
-        focusHeading();
-        return;
-      }
       const next = Math.max(0, Math.min(to, last));
       if (next === spread) return;
       // Reduced motion: no turn, the spread just changes with a short fade.
@@ -430,15 +363,11 @@ export function BookReader({
         TURN_MS + (turnStops(spread, next).length - 2) * LEAF_STAGGER_MS,
       );
     },
-    [book, turn, narrow, last, page, spread, focusHeading],
+    [book, turn, last, spread, focusHeading],
   );
 
-  // Where "forward" and "back" go: a spread at a time, or a page at a time on a phone.
-  const at = narrow ? page : spread;
-  const forward = () => goTo(at + 1);
-  const back = () => goTo(at - 1);
-
-  const swipe = useRef<{ x: number; y: number } | null>(null);
+  const forward = () => goTo(spread + 1);
+  const back = () => goTo(spread - 1);
 
   // ---------- The pages ----------
   const isOwn = Boolean(book && ownBook?.id === book.id);
@@ -457,9 +386,6 @@ export function BookReader({
       </Link>
     );
 
-  // Which tab is current: Contents for spread 0 (and the title page on a phone), else the chapter.
-  const currentChapter = narrow ? (page >= 2 ? page - 1 : 0) : spread;
-
   const close = (
     <button type="button" className="br-close" onClick={closeBook}>
       <span aria-hidden="true">✕</span> <span className="br-close-words">Close the book</span>
@@ -470,11 +396,7 @@ export function BookReader({
     book &&
     !missing && (
       <nav className="br-tabs" aria-label="Pages of this book">
-        <button
-          type="button"
-          aria-current={current === 0 ? "page" : undefined}
-          onClick={() => goTo(narrow ? 1 : 0)}
-        >
+        <button type="button" aria-current={current === 0 ? "page" : undefined} onClick={() => goTo(0)}>
           Contents
         </button>
         {chapters.map((chapter, index) => (
@@ -483,7 +405,7 @@ export function BookReader({
             type="button"
             aria-label={`Chapter ${index + 1}: ${chapter.title}`}
             aria-current={current === index + 1 ? "page" : undefined}
-            onClick={() => goTo(narrow ? index + 2 : index + 1)}
+            onClick={() => goTo(index + 1)}
           >
             {index + 1}
           </button>
@@ -494,7 +416,7 @@ export function BookReader({
   const titlePage = (
     <>
       {example && <span className="caption br-caption">Example book</span>}
-      <h1 className="br-title" data-page-heading={narrow ? true : undefined} tabIndex={-1}>
+      <h1 className="br-title" tabIndex={-1}>
         {title}
       </h1>
       {author && <p className="byline br-byline">by {author}</p>}
@@ -510,7 +432,7 @@ export function BookReader({
   ) : error ? (
     <div className="message message-error" role="alert">
       <p>{error}</p>
-      <Button variant="secondary" onClick={() => setAttempt((value) => value + 1)}>
+      <Button variant="secondary" onClick={retry}>
         Try again
       </Button>
     </div>
@@ -527,11 +449,7 @@ export function BookReader({
         <ol className={compact ? "br-toc br-toc-compact" : "br-toc"}>
           {chapters.map((chapter, index) => (
             <li key={chapter.id} aria-current={current === index + 1 ? "page" : undefined}>
-              <button
-                type="button"
-                aria-label={chapter.title}
-                onClick={() => goTo(narrow ? index + 2 : index + 1)}
-              >
+              <button type="button" aria-label={chapter.title} onClick={() => goTo(index + 1)}>
                 <b aria-hidden="true">{index + 1}</b>
                 <span className="br-toc-title">{chapter.title}</span>
                 <i aria-hidden="true">›</i>
@@ -626,18 +544,6 @@ export function BookReader({
     );
   }
 
-  function phonePage(at: number): ReactNode {
-    return (
-      <>
-        <div className="br-head br-head-phone">
-          {close}
-          {tabs(currentChapter)}
-        </div>
-        {at === 0 ? titlePage : at === 1 ? contents(false) : chapterPage(at - 1)}
-      </>
-    );
-  }
-
   // ---------- Layout ----------
   const turning = turn !== null;
   const ahead = turn && turn.to > turn.from;
@@ -666,116 +572,77 @@ export function BookReader({
       }}
     >
       <div className="br-dots" aria-hidden="true" />
-      <div
-        className="br-fit"
-        ref={fit}
-        style={{ "--k": narrow ? 1 : scale } as CSSProperties}
-        onTouchStart={(event) => {
-          const touch = event.touches[0];
-          if (touch) swipe.current = { x: touch.clientX, y: touch.clientY };
-        }}
-        onTouchEnd={(event) => {
-          const start = swipe.current;
-          const touch = event.changedTouches[0];
-          swipe.current = null;
-          if (!start || !touch) return;
-          const dx = touch.clientX - start.x;
-          if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(touch.clientY - start.y)) {
-            if (dx < 0) forward();
-            else back();
-          }
-        }}
-      >
-        <div
-          className="br-book"
-          ref={object}
-          data-turning={turning || undefined}
-          data-narrow={narrow || undefined}
-        >
-          {!narrow && (
-            <>
-              <div className="br-board" aria-hidden="true" />
-              <div className="br-spine" aria-hidden="true" />
-              <div className="br-edge" aria-hidden="true" />
-              {/* The page block's own edges, so the closed book has depth. Edge-on, and thin, once open. */}
-              <div className="br-block br-block-side" aria-hidden="true" />
-              <div className="br-block br-block-spine" aria-hidden="true" />
-              <div className="br-block br-block-head" aria-hidden="true" />
-              <div className="br-block br-block-foot" aria-hidden="true" />
-            </>
-          )}
-          {narrow ? (
-            <section key={page} className="br-page br-phone br-static" aria-label="Page">
-              {phonePage(page)}
-              {page < last + 1 && book && !missing && (
-                <button type="button" className="br-curl" aria-label="Turn the page" onClick={forward} />
-              )}
-            </section>
-          ) : (
-            <>
-              <section
-                key={`l${staticLeft}`}
-                className="br-page br-left br-static"
-                aria-label={staticLeft === 0 ? "Title page" : "Contents"}
-              >
-                {pageOf(staticLeft, "left")}
-              </section>
-              <section
-                key={`r${staticRight}`}
-                className="br-page br-right br-static"
-                aria-label={staticRight === 0 ? "Contents" : "Chapter"}
-                aria-busy={!book && !error && !missing}
-              >
-                {pageOf(staticRight, "right")}
-              </section>
-              {turn &&
-                // The turning leaves, one per spread passed, each rotating about the spine: hinged strips, so
-                // the paper bends as it turns. A leaf lies above the ones still to turn and, once over, above the
-                // ones turned before it (--z-from, --z-to), so the stack keeps its order on both sides.
-                turnStops(turn.from, turn.to)
-                  .slice(1)
-                  .map((stop, leaf, stops) => (
-                    <div
-                      key={stop}
-                      className={`br-leaf ${ahead ? "br-leaf-forward" : "br-leaf-back"}`}
-                      style={
-                        {
-                          "--delay": `${leaf * LEAF_STAGGER_MS}ms`,
-                          "--z-from": `${(stops.length - leaf) * 0.5}px`,
-                          "--z-to": `${(leaf + 1) * 0.5}px`,
-                        } as CSSProperties
-                      }
-                      aria-hidden="true"
-                      inert
-                    >
-                      {leafStrip(
-                        { from: leaf === 0 ? turn.from : (stops[leaf - 1] ?? turn.from), to: stop },
-                        Boolean(ahead),
-                        0,
-                      )}
-                    </div>
-                  ))}
-              <div className="br-cover" aria-hidden="true">
-                <div className="br-cover-rim br-cover-side" />
-                <div className="br-cover-rim br-cover-spine" />
-                <div className="br-cover-rim br-cover-head" />
-                <div className="br-cover-rim br-cover-foot" />
-                <div className="br-cover-front" style={coverInk(art)}>
-                  <ArtImage className="br-cover-art" src={art.cover} />
-                  <div className="br-cover-type">
-                    <strong>{printed ? printLines(printed.title) : title}</strong>
-                    <span>{printed ? printLines(printed.name) : author}</span>
-                  </div>
+      <div className="br-fit" ref={fit} style={{ "--k": scale } as CSSProperties}>
+        <div className="br-book" ref={object} data-turning={turning || undefined}>
+          <div className="br-board" aria-hidden="true" />
+          <div className="br-spine" aria-hidden="true" />
+          <div className="br-edge" aria-hidden="true" />
+          {/* The page block's own edges, so the closed book has depth. Edge-on, and thin, once open. */}
+          <div className="br-block br-block-side" aria-hidden="true" />
+          <div className="br-block br-block-spine" aria-hidden="true" />
+          <div className="br-block br-block-head" aria-hidden="true" />
+          <div className="br-block br-block-foot" aria-hidden="true" />
+          <section
+            key={`l${staticLeft}`}
+            className="br-page br-left br-static"
+            aria-label={staticLeft === 0 ? "Title page" : "Contents"}
+          >
+            {pageOf(staticLeft, "left")}
+          </section>
+          <section
+            key={`r${staticRight}`}
+            className="br-page br-right br-static"
+            aria-label={staticRight === 0 ? "Contents" : "Chapter"}
+            aria-busy={!book && !error && !missing}
+          >
+            {pageOf(staticRight, "right")}
+          </section>
+          {turn &&
+            // The turning leaves, one per spread passed, each rotating about the spine: hinged strips, so
+            // the paper bends as it turns. A leaf lies above the ones still to turn and, once over, above the
+            // ones turned before it (--z-from, --z-to), so the stack keeps its order on both sides.
+            turnStops(turn.from, turn.to)
+              .slice(1)
+              .map((stop, leaf, stops) => (
+                <div
+                  key={stop}
+                  className={`br-leaf ${ahead ? "br-leaf-forward" : "br-leaf-back"}`}
+                  style={
+                    {
+                      "--delay": `${leaf * LEAF_STAGGER_MS}ms`,
+                      "--z-from": `${(stops.length - leaf) * 0.5}px`,
+                      "--z-to": `${(leaf + 1) * 0.5}px`,
+                    } as CSSProperties
+                  }
+                  aria-hidden="true"
+                  inert
+                >
+                  {leafStrip(
+                    { from: leaf === 0 ? turn.from : (stops[leaf - 1] ?? turn.from), to: stop },
+                    Boolean(ahead),
+                    0,
+                  )}
                 </div>
-                {/* The cover's inside is the left of the spread: the board, the page edge and the title page,
-                    so the book opens into itself rather than fading in. */}
-                <div className="br-cover-back" inert>
-                  <div className="br-cover-edge" />
-                  <div className="br-page br-left br-cover-page">{pageOf(spread, "left")}</div>
-                </div>
+              ))}
+          <div className="br-cover" aria-hidden="true">
+            <div className="br-cover-rim br-cover-side" />
+            <div className="br-cover-rim br-cover-spine" />
+            <div className="br-cover-rim br-cover-head" />
+            <div className="br-cover-rim br-cover-foot" />
+            <div className="br-cover-front" style={coverInk(art)}>
+              <ArtImage className="br-cover-art" src={art.cover} />
+              <div className="br-cover-type">
+                <strong>{printed ? printLines(printed.title) : title}</strong>
+                <span>{printed ? printLines(printed.name) : author}</span>
               </div>
-            </>
-          )}
+            </div>
+            {/* The cover's inside is the left of the spread: the board, the page edge and the title page,
+                    so the book opens into itself rather than fading in. */}
+            <div className="br-cover-back" inert>
+              <div className="br-cover-edge" />
+              <div className="br-page br-left br-cover-page">{pageOf(spread, "left")}</div>
+            </div>
+          </div>
         </div>
       </div>
     </dialog>,
