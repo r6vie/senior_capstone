@@ -1148,3 +1148,7 @@ The prairie book sits beside its cover. The story row has no room beside each co
 - **Peony:** the leaf carpet is much lighter and no longer overpowering, and the stepping stones are gone.
 - **Cranes:** each mountain's foot now dissolves into the mist, so no straight, see-through base edges remain. The cranes sit lower and are spread across the valley.
 - **Umbrellas:** the puddles, the zebra crossing and the tree are gone, and the grey fades out sooner. The umbrellas are packed close at the bottom and thin out going up.
+
+## 2026-12-05 · Watercolour page laid out in columns of 10, numbered
+
+At Josef's request, the Covers: Watercolor page now reads in columns of 10 covers, top to bottom and then left to right. Each column is 2240 wide and each row 1200 tall. Every book screen sits directly to the right of its cover, and covers without a book screen stand alone. Each design is numbered in its board names, 1-35, with the cover and its book screen sharing a number. This includes the strata watercolour boards from the other art session.
