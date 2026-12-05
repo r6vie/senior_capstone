@@ -151,14 +151,14 @@ def umbrella(p, cx, cy, r, col, dark, rot, n=8, shadow=1.0):
 
 
 def umbrellas():
-    """Under One Roof, wider: a rainy square seen from straight above. Wet slate paving bleeds in from the right and
-    below, its big flagstones in loose glazes; a broad zebra crossing slants across the lower left in pale lifted
-    bands; a plane tree's crown, a huge soft green cloud, fills the upper right; a cafe's striped awning edges in at
-    the bottom right. Under it all a crowd of open umbrellas drifts across the square in one loose stream, mustard,
-    teal, plum, coral and ink, the big ones near, the small ones far; puddles hold their colours."""
+    """Under One Roof, wider: a rainy square seen from straight above. Wet slate paving bleeds in from below, fading
+    out early into the paper, its big flagstones in loose glazes; a cafe's striped awning and two tables edge in at
+    the bottom right. A crowd of open umbrellas, mustard, teal, plum, coral and ink, packed shoulder to shoulder at
+    the bottom of the page and thinning out as it goes up, the last few far apart. (Josef, 2026-12-05: no puddles,
+    crossing or tree.)"""
     p = Paper(seed=711)
     rng = np.random.default_rng(712)
-    fade = bleed(250, 400, 220)
+    fade = bleed(340, 480, 150)
     sky(p, [SLATE, CERUL, PAYNE], [(0, 684, 0.8, 1.0, 0.8), (0, 684, 0.6, 0.3, 0.35), (300, 684, 0.0, 1.0, 0.55)],
         fade)
     # the flagstones: big uneven glazes, the joints left as slightly paler paving between them
@@ -168,25 +168,9 @@ def umbrellas():
         p.wash(st * fade, str(rng.choice([SLATE, PAYNE, CERUL, VIOLET])), rng.uniform(0.1, 0.18), rim=0.8, flow=0.5,
                blotch=0.2)
     # warmer wet patches in the paving, grey-ochre where the light catches it
-    for cx, cy, rx, ry, col in [(130, 400, 120, 34, RAW), (360, 470, 110, 30, UMBER), (300, 380, 90, 24, MAUVE)]:
+    for cx, cy, rx, ry, col in [(130, 560, 120, 34, RAW), (360, 600, 110, 30, UMBER), (480, 470, 90, 24, MAUVE)]:
         m = p.soften(p.rough(p.ellipse(cx, cy, rx, ry), 8, 30, fine=0.4), 3)
         p.wash(m * fade, col, 0.22, rim=1.2, rimw=1.4, flow=0.6, blotch=0.3)
-    # the zebra crossing: pale bands lifted across the lower left, sheared with the street
-    for k in range(5):
-        x0 = 6 + k * 42
-        band_ = p.soften(p.rough(p.poly([(x0, 700), (x0 + 26, 700), (x0 + 126, 470), (x0 + 100, 470)]), 1.6, 12,
-                                 fine=0.3), 1.6)
-        p.lift(band_ * fade * ramp_y(470, 520, 0.0, 1.0), 0.75)
-        p.wash(band_ * fade * ramp_y(470, 520, 0.0, 1.0), CERUL, 0.15, rim=1.4, rimw=1.2)
-    # the plane tree, from above: one huge soft crown on the upper right, darker at its heart, its shadow below
-    crown = np.zeros((H, W), np.float32)
-    for cx, cy, rx, ry in [(536, 226, 62, 58), (510, 176, 40, 36), (560, 150, 34, 34), (520, 296, 50, 36),
-                           (494, 246, 26, 30), (566, 296, 34, 34), (580, 216, 26, 40)]:
-        crown = np.maximum(crown, p.rough(p.ellipse(cx, cy, rx, ry), ry * 0.3, max(6, rx * 0.4), fine=0.6))
-    crown = p.soften(crown, 1.5)
-    p.wash(p.soften(slide(crown, 14, 12), 6) * (1 - crown) * fade, PAYNE, 0.6, rim=0, flow=0.5)
-    p.loose(crown, [SAGE, SAP, OLIVE, SAGE, LEMON], 0.85, n=18, rough=0.8, patch=0.28, ground=0.6)
-    p.wash(crown * p.soften(p.ellipse(546, 236, 36, 36), 16), CYPRESS, 0.9, rim=0)
     # the cafe awning, its stripes running in from the bottom right edge
     # two cafe tables beside it, round tops seen from above with their shadows
     for cx, cy in [(496, 546), (552, 516)]:
@@ -205,25 +189,19 @@ def umbrellas():
             p.wash(p.rough(st, 0.6, 6, fine=0.3), SAP, 1.0, rim=0.9, flow=0.6, blotch=0.3)
             p.wash(p.rough(st, 0.6, 6, fine=0.3), CYPRESS, 0.3, rim=0)
     p.wash(aw * ramp_y(580, 704, 0.0, 0.6), PAYNE, 0.35, rim=0)
-    # puddles: pale lifted pools holding the colours of the umbrellas above them
-    for cx, cy, rx, ry, col in [(330, 560, 40, 14, MUSTARD), (170, 560, 46, 12, TEAL), (420, 430, 30, 10, PLUM),
-                                (90, 470, 40, 10, CORAL), (250, 440, 34, 9, INDIGO)]:
-        pud = p.soften(p.rough(p.ellipse(cx, cy, rx, ry), ry * 0.4, rx * 0.4, fine=0.4), 1.2)
-        p.lift(pud, 0.6)
-        p.wash(pud, CERUL, 0.3, rim=1.0)
-        p.wash(pud * p.soften(p.ellipse(cx - rx * 0.3, cy, rx * 0.4, ry * 0.5), 3), col, 0.6, rim=0)
-    # the crowd: one loose stream of umbrellas crossing the square, near ones big, far ones small
-    for cx, cy, r, col, dark, rot in [
-            (500, 400, 30, TEAL, CYPRESS, 0.3), (440, 470, 36, CORAL, TERRA, 0.1), (530, 470, 26, INDIGO, PAYNE, 0.5),
-            (372, 520, 54, MUSTARD, SIENNA, 0.2), (290, 600, 52, TEAL, CYPRESS, -0.1),
-            (384, 624, 38, INDIGO, PAYNE, 0.4), (214, 664, 48, PLUM, INDIGO, 0.2), (330, 680, 34, CORAL, TERRA, 0.7),
-            (560, 380, 20, MUSTARD, SIENNA, 0.1),
-            # a second, looser stream from the lower left up across the crossing
-            (60, 520, 22, CORAL, TERRA, 0.4), (120, 490, 18, TEAL, CYPRESS, 0.2), (170, 520, 24, INDIGO, PAYNE, 0.1),
-            (230, 480, 20, MUSTARD, SIENNA, 0.5), (210, 560, 30, CORAL, TERRA, -0.2), (300, 470, 22, PLUM, INDIGO, 0.3),
-            (350, 430, 18, TEAL, CYPRESS, 0.6), (130, 600, 34, INDIGO, PAYNE, 0.3), (410, 380, 16, CORAL, TERRA, 0.2),
-            (460, 360, 18, PLUM, INDIGO, 0.5),
-            (80, 664, 60, TEAL, CYPRESS, 0.15)]:                                         # the big near one
+    # the crowd: packed close at the bottom, thinning out as they go up the page, the last few far apart
+    crowd = [
+        # near the bottom, shoulder to shoulder
+        (70, 676, 56, TEAL, CYPRESS, 0.15), (176, 690, 48, PLUM, INDIGO, 0.2), (280, 676, 54, MUSTARD, SIENNA, 0.2),
+        (380, 692, 46, INDIGO, PAYNE, 0.4), (150, 612, 42, CORAL, TERRA, -0.2), (250, 600, 40, TEAL, CYPRESS, -0.1),
+        (350, 616, 44, CORAL, TERRA, 0.7), (50, 590, 36, INDIGO, PAYNE, 0.3), (430, 620, 34, PLUM, INDIGO, 0.5),
+        # thinning
+        (100, 520, 30, MUSTARD, SIENNA, 0.5), (230, 530, 32, PLUM, INDIGO, 0.3), (350, 540, 30, TEAL, CYPRESS, 0.6),
+        (420, 470, 26, CORAL, TERRA, 0.1),
+        # sparse, far apart
+        (170, 450, 22, INDIGO, PAYNE, 0.1), (330, 440, 20, MUSTARD, SIENNA, 0.4), (540, 420, 22, TEAL, CYPRESS, 0.3),
+        (520, 360, 17, CORAL, TERRA, 0.2)]
+    for cx, cy, r, col, dark, rot in sorted(crowd, key=lambda u: u[1]):
         umbrella(p, cx, cy, r, col, dark, rot)
     p.finish()
     return p
@@ -304,7 +282,9 @@ def cranes():
     ]
     for k, (d, peaks, (lit, shade)) in enumerate(ranges):
         for ax, ay, lx, ly, rx, ry in peaks:
-            facet_peak(p, (ax, ay), (lx, ly), (rx, ry), lit, shade, d, fade=np.clip(fade * 1.6, 0, 1))
+            base = max(ly, ry)              # each mountain's foot dissolves into the mist: no straight base edge
+            facet_peak(p, (ax, ay), (lx, ly), (rx, ry), lit, shade, d,
+                       fade=np.clip(fade * 1.6, 0, 1) * ramp_y(base - (base - ay) * 0.45, base - 2, 1.0, 0.0))
         # mist lying along the foot of each range
         my = [486, 504, 540, 576][k]
         mist = p.soften(p.rough(p.poly([(-20, my - 18), (600, my - 24), (600, my + 8), (-20, my + 10)]), 6, 50), 9)
@@ -330,15 +310,17 @@ def cranes():
                                           ((560, 630), (450, 710), (660, 710), OLIVE, UMBER)]:
         facet_peak(p, apex, left, right, lit, shade, 1.0)
     # the flock: a long string of small ones going away over the ranges, a handful mid-flight, one big and close
-    for i in range(9):
-        t = i / 8
-        x, y = 350 + 130 * t + rng.uniform(-8, 8), 420 - 56 * t + rng.uniform(-6, 6)
-        crane(p, x, y, 0.29 - 0.12 * t, str(rng.choice([RUST, COBALT, TEAL, PLUM])), INDIGO, 1, -0.2,
-              bool(i % 2))
-    for x, y, s, col, dark, fl, rot, dn in [(170, 420, 0.85, GOLDEN, SIENNA, 1, -0.1, True),
-                                            (260, 400, 0.8, PINK, PLUM, 1, 0.1, False),
-                                            (420, 372, 1.05, COBALT, INDIGO, 1, -0.25, True),
-                                            (520, 230, 1.5, TURQ, TEAL, -1, -0.1, False)]:
+    # small far cranes scattered loosely across the valley, low over the ranges
+    for x, y in [(70, 470), (150, 500), (226, 462), (330, 488), (372, 452), (452, 494), (512, 458), (556, 500),
+                 (284, 520)]:
+        crane(p, x + rng.uniform(-6, 6), y + rng.uniform(-6, 6), rng.uniform(0.22, 0.32),
+              str(rng.choice([RUST, COBALT, TEAL, PLUM])), INDIGO, int(rng.choice([1, -1])), rng.uniform(-0.3, 0.2),
+              bool(rng.uniform() > 0.5))
+    for x, y, s, col, dark, fl, rot, dn in [(110, 430, 0.8, GOLDEN, SIENNA, 1, -0.1, True),
+                                            (250, 410, 0.85, PINK, PLUM, 1, 0.1, False),
+                                            (400, 404, 1.0, COBALT, INDIGO, 1, -0.25, True),
+                                            (540, 420, 0.8, RUST, UMBER, -1, 0.15, False),
+                                            (500, 320, 1.4, TURQ, TEAL, -1, -0.1, False)]:
         crane(p, x, y, s, col, dark, fl, rot, dn)
     p.finish()
     return p
@@ -388,7 +370,7 @@ def bloom():
     sap and olive spreads up the right side and along the bottom, bleeding out into the paper toward the text; in it
     the peonies at every stage: the great open one low on the right, deeper than on the cover; a cream one and a
     coral one half open beside it; others further off, smaller; tight buds on the leaves' edges, one just splitting
-    to show pink; a curving path of pale flagstones running in from the lower left with fallen petals on it."""
+    to show pink. (Josef, 2026-12-05: lighter greens, no stepping stones.)"""
     p = Paper(seed=731)
     rng = np.random.default_rng(732)
     fade = bleed(280, 420, 240)
@@ -396,7 +378,7 @@ def bloom():
     # the leaves: a carpet of big lobes, darker toward the bottom, out of the text corner
     bed = np.clip(fade * 1.5, 0, 1)
     carpet = p.soften(p.rough(np.clip(bed * 1.3 - 0.25, 0, 1), 8, 40, fine=0.4), 4)
-    p.loose(carpet, [SAGE, SAP, OLIVE, SAGE], 0.55, n=14, rough=0.9, patch=0.3, ground=0.7)
+    p.loose(carpet, [SAGE, LEMON, SAGE, SAP], 0.32, n=14, rough=0.9, patch=0.3, ground=0.7)
     for _ in range(170):
         x, y = rng.uniform(-20, 600), rng.uniform(320, 704)
         if x < 470 and y < 400 + rng.uniform(0, 40):
@@ -404,19 +386,9 @@ def bloom():
         a = rng.uniform(0, 2 * math.pi)
         L, w = rng.uniform(55, 100), rng.uniform(20, 34)
         lf = p.soften(p.rough(p.poly(lobe(x, y, a, 0, L, w)), 2, 12, fine=0.4), 1.0)
-        col = str(rng.choice([SAGE, SAP, OLIVE, SAP, TEAL]))
-        p.wash(lf * np.clip(fade * 1.4, 0, 1), col, rng.uniform(0.45, 0.75), rim=1.0, rimw=1.3, flow=0.6, blotch=0.4)
-    p.wash(np.clip(fade * 1.4, 0, 1) * ramp_y(450, 704, 0.0, 1.0), CYPRESS, 0.35, rim=0, flow=0.6, blotch=0.3)
-    # the path: pale flagstones curving in from the lower left, petals fallen on them
-    for cx, cy, rx, ry in [(34, 688, 56, 27), (106, 660, 46, 22), (172, 642, 40, 19), (234, 626, 33, 16),
-                           (288, 612, 27, 13)]:
-        st = p.soften(p.rough(p.ellipse(cx, cy, rx, ry), ry * 0.3, rx * 0.4, fine=0.4), 1.0)
-        p.lift(st, 0.75)
-        p.wash(st, APRICOT, 0.35, rim=1.6, rimw=1.3, flow=0.5)
-        p.wash(st, RAW, 0.35, rim=0.8, flow=0.5)
-        p.wash(st * ramp_x(cx - rx, cx + rx, 0.0, 1.0), UMBER, 0.3, rim=0)
-        p.wash(p.soften(st, 3) * (1 - st), SAP, 0.4, rim=0)                         # the bed creeping over its edge
-        p.wash(st * ramp_x(cx - rx, cx + rx, 0.0, 1.0), SLATE, 0.3, rim=0)
+        col = str(rng.choice([SAGE, SAP, SAGE, LEMON, TEAL]))
+        p.wash(lf * np.clip(fade * 1.4, 0, 1), col, rng.uniform(0.25, 0.45), rim=1.0, rimw=1.3, flow=0.6, blotch=0.4)
+    p.wash(np.clip(fade * 1.4, 0, 1) * ramp_y(450, 704, 0.0, 1.0), SAP, 0.12, rim=0, flow=0.6, blotch=0.3)
     for x, y, a_ in [(80, 420, 0.4), (180, 440, 2.6), (40, 500, 1.2), (250, 400, 3.8)]:   # lighter young leaves
         lf = p.soften(p.rough(p.poly(lobe(x, y, a_, 0, 70, 26)), 2, 12, fine=0.4), 1.0)
         p.wash(lf, LEMON, 0.6, rim=1.2, rimw=1.3, flow=0.6, blotch=0.3)
@@ -540,10 +512,9 @@ def tulip():
 
     # the close tulips on the right: back ones first, then the great one and the closed bud beside it
     for bx, by, sz, tilt, cs, ds, base in [
-            (300, 560, 48, -0.1, [GOLDEN, GOLDEN, LEMON], [0.7, 0.8, 0.6], (296, 710)),
             (370, 470, 50, 0.08, [PINK, ROSE, BLUSH], [0.7, 0.8, 0.6], (360, 710)),
             (590, 360, 56, 0.12, [GOLDEN, APRICOT, LEMON], [0.7, 0.85, 0.6], (580, 720))]:
-        stem([base, ((base[0] + bx) / 2, (base[1] + by) / 2), (bx, by)], 13, 0.75)
+        stem([base, ((base[0] + bx) / 2, (base[1] + by) / 2), (bx, by)], 6, 0.75)
         flower(bx, by, sz, tilt, cs, ds)
     # the deep green under the close flowers, so the cups have something dark to stand against
     for cx, cy, rx, ry, col, d in [(380, 660, 100, 50, CYPRESS, 0.8), (520, 620, 90, 60, SAP, 0.75),
@@ -551,8 +522,10 @@ def tulip():
                                    (320, 700, 60, 30, OLIVE, 0.7)]:
         m = p.soften(p.rough(p.ellipse(cx, cy, rx, ry), ry * 0.25, rx * 0.4, fine=0.4), 1.2)
         p.wash(m, col, d, rim=1.5, rimw=1.4, flow=0.5, blotch=0.1)
-    for bx, by, sz, cs in [(300, 446, 46, [PINK, ROSE, BLUSH]), (412, 504, 53, [GOLDEN, MUSTARD, LEMON])]:
-        stem([(bx - 4, 720), (bx - 2, (720 + by) / 2), (bx, by)], 13, 0.8)
+    # the line of tulips, smaller toward the left, the colours of the rows behind them
+    for bx, by, sz, cs in [(446, 470, 44, [CORAL, APRICOT, APRICOT]), (300, 446, 46, [PINK, ROSE, BLUSH]), (412, 504, 53, [GOLDEN, MUSTARD, LEMON]),
+                           (560, 470, 46, [PINK, ROSE, BLUSH])]:
+        stem([(bx - 4, 720), (bx - 2, (720 + by) / 2), (bx, by)], 4 + sz * 0.05, 0.8)
         flower(bx, by, sz, 0.05, cs, [0.75, 0.85, 0.6])
     # a mass of broad leaves at the bottom right, overlapping
     for base, tip, bulge, d in [((300, 720), (250, 600), 26, 0.6), ((350, 720), (330, 560), 32, 0.7),
@@ -560,12 +533,24 @@ def tulip():
                                 ((490, 720), (580, 520), 40, 0.7), ((540, 720), (600, 600), 28, 0.65),
                                 ((420, 720), (500, 590), 30, 0.8), ((330, 720), (420, 640), 24, 0.75)]:
         leaf(base, tip, bulge, d + 0.15)
-    stem([(500, 720), (504, 580), (508, 470), (510, 446)], 15)
+    # the row running back beside the lane toward the horizon: tulips near, then only soft blooms of colour on a
+    # green mound, smaller and looser the further they go, the way watercolour loses detail with distance
+    for k in range(18):
+        tt = (k / 17) ** 0.8
+        x, y = 344 - 100 * tt + rng.uniform(-3, 3), 676 - 202 * tt + rng.uniform(-2, 2)
+        r = 30 - 25 * tt
+        g = p.soften(p.rough(p.ellipse(x + 4, y + r * 0.9, r * 1.4, r * 0.7), r * 0.3, r * 0.8, fine=0.4), 1 + 3 * tt)
+        p.wash(g, SAP, 0.5 - 0.2 * tt, rim=1.0, flow=0.6, blotch=0.3)
+        col = [CORAL, PINK, GOLDEN, PLUM, APRICOT][k % 5]
+        bl = p.soften(p.rough(p.ellipse(x, y, r, r * 0.9), r * 0.3, r * 0.7, fine=0.4), 0.6 + 3.5 * tt)
+        p.lift(bl, 0.35)
+        p.wash(bl, col, 1.15 - 0.45 * tt, rim=1.3 - 0.8 * tt, rimw=1.3, flow=0.6, blotch=0.2)
+    stem([(500, 720), (504, 580), (508, 470), (510, 446)], 8)
     flower(510, 446, 112, 0.04, [CORAL, CORAL, APRICOT], [0.85, 0.85, 0.75])
     pool = p.soften(p.rough(p.ellipse(512, 394, 20, 26), 3, 12, fine=0.3), 6)
     p.wash(pool, SIENNA, 0.45, rim=0.8, flow=0.7, blotch=0.3)
     # the late one: a closed bud on its own stem, leaning in from the right edge
-    stem([(596, 720), (588, 520), (572, 390), (562, 350)], 16, 0.85)
+    stem([(596, 720), (588, 520), (572, 390), (562, 350)], 7, 0.85)
     bud = p.soften(p.rough(p.poly(lobe(562, 354, -math.pi / 2 - 0.3, -4, 70, 19)), 1.2, 10), 1.0)
     p.lift(bud, 0.75)
     p.wash(bud, SAGE, 0.9, rim=1.4, rimw=1.3, flow=0.6, blotch=0.3)

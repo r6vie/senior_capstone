@@ -1141,3 +1141,10 @@ At Josef's request, the five watercolour covers that had no book screen now each
 - **Late Bloomer:** a tulip farm side-on, with converging colour bands, a canal, a farmhouse and poplars, close tulips with one great coral cup, and the late closed bud leaning in.
 
 The prairie book sits beside its cover. The story row has no room beside each cover, so those four books sit to the right of the row (x 3400 to 7960, y 14400). The sample books' blurbs and chapters are in shelf/watercolor_book.py.
+
+## 2026-12-05 · Watercolour book screens: Josef's first notes
+
+- **Tulip:** a longer line of tulips with thinner stems. The row no longer stands in the lane. It runs back along the lane's edge as soft blooms on a green mound, and they lose shape with distance, the way watercolour loses detail.
+- **Peony:** the leaf carpet is much lighter and no longer overpowering, and the stepping stones are gone.
+- **Cranes:** each mountain's foot now dissolves into the mist, so no straight, see-through base edges remain. The cranes sit lower and are spread across the valley.
+- **Umbrellas:** the puddles, the zebra crossing and the tree are gone, and the grey fades out sooner. The umbrellas are packed close at the bottom and thin out going up.
