@@ -112,6 +112,13 @@
   height: 100%;
   object-fit: cover;
 }
+/* Safari on iPhone draws a video whose height is a percentage short of its box, leaving paper at the foot; a height
+   from the clip's own shape, held to at least the box, fills it everywhere. */
+video.auth-paint {
+  bottom: auto;
+  height: auto;
+  min-height: 100%;
+}
 .auth-paint-next {
   display: none;
 }

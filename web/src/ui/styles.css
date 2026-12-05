@@ -828,6 +828,12 @@ html[data-touch] :is(:focus, :focus-visible, :focus-within) {
   height: calc(100% + 2 * var(--line));
   object-fit: cover;
 }
+/* Safari on iPhone draws a video whose height is a percentage short of its box, leaving paper at the foot; a height
+   from the clip's own shape, held to at least the box, fills it everywhere. */
+video.book-art {
+  height: auto;
+  min-height: calc(100% + 2 * var(--line));
+}
 .book-cover:has(> .book-art)::before {
   z-index: 1;
 }

@@ -3,25 +3,12 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { BOOK_ARTS, type BookArt } from "../../ui/art/bookArt";
 import type { CoverInks } from "./PaintingCover";
 
-// Set 2's loops come later, so the real arts have none yet. The playing tests give ten of them loops, as set 1 had.
-const SET_1 = [
-  "mesa",
-  "hills",
-  "lake",
-  "winter",
-  "city",
-  "blossom",
-  "autumn",
-  "beach",
-  "lighthouse-day",
-  "lighthouse-dusk",
-];
-const looping: BookArt[] = BOOK_ARTS.map((art) =>
-  SET_1.includes(art.key)
-    ? { ...art, loop: { mp4: `/anim/${art.key}-loop.mp4`, webm: `/anim/${art.key}-loop.webm` } }
-    : art,
-);
+// Every set 2 watercolour has its loop. "No loops" is the same arts with theirs taken away.
+const looping: BookArt[] = BOOK_ARTS;
 const watercolours = looping.filter((art) => art.loop);
+const unlooped: BookArt[] = BOOK_ARTS.map((art) => ({ ...art, loop: null }));
+// The covers whose paint behind the title is too dark for ink (PaintingCover.tsx, DARK_PAINT_S).
+const DARK = ["mesa", "city", "prairie", "lighthouse-dusk", "rain", "stars", "aurora"];
 
 async function paintingCover(arts: BookArt[]) {
   vi.resetModules();
@@ -45,9 +32,9 @@ afterEach(() => {
   vi.doUnmock("../../ui/art/bookArt");
 });
 
-describe("PaintingCover, before set 2's loops arrive", () => {
+describe("PaintingCover, with no loops", () => {
   it("shows one finished cover and plays nothing", async () => {
-    const PaintingCover = await paintingCover(BOOK_ARTS);
+    const PaintingCover = await paintingCover(unlooped);
     render(<PaintingCover />);
     expect(document.querySelector("video")).toBeNull();
     const still = document.querySelector("img.auth-paint")?.getAttribute("src");
@@ -55,7 +42,7 @@ describe("PaintingCover, before set 2's loops arrive", () => {
   });
 
   it("sets the title in the cover's own ink, and the name on a knockout only where that ink is light", async () => {
-    const PaintingCover = await paintingCover(BOOK_ARTS);
+    const PaintingCover = await paintingCover(unlooped);
     const inks: CoverInks[] = [];
     render(<PaintingCover onInk={(next) => inks.push(next)} />);
     const still = document.querySelector("img.auth-paint")?.getAttribute("src");
@@ -65,17 +52,18 @@ describe("PaintingCover, before set 2's loops arrive", () => {
 });
 
 describe("PaintingCover, with loops", () => {
-  it("plays every art that has a loop, and only those", async () => {
+  it("plays all 35 watercolours in a round, each once", async () => {
+    expect(watercolours).toHaveLength(35);
     const PaintingCover = await paintingCover(looping);
     render(<PaintingCover />);
     const round: string[] = [];
-    for (let index = 0; index < 10; index++) {
+    for (let index = 0; index < watercolours.length; index++) {
       round.push(playing());
       finish();
     }
     expect(new Set(round)).toEqual(new Set(watercolours.map((art) => art.id)));
     // A new round doesn't open on the cover that just played.
-    expect(playing()).not.toBe(round[9]);
+    expect(playing()).not.toBe(round.at(-1));
   });
 
   it("plays muted and inline, with no controls", async () => {
@@ -113,8 +101,8 @@ describe("PaintingCover, with loops", () => {
     const PaintingCover = await paintingCover(looping);
     const inks: CoverInks[] = [];
     render(<PaintingCover onInk={(next) => inks.push(next)} />);
-    const dark = ["watercolor/mesa", "watercolor/city", "watercolor/lighthouse-dusk"];
-    for (let index = 0; index < 10; index++) {
+    const dark = DARK.map((key) => `watercolor/${key}`);
+    for (let index = 0; index < watercolours.length; index++) {
       const id = playing();
       const art = watercolours.find((candidate) => candidate.id === id);
       const video = document.querySelector("video.auth-paint") as HTMLVideoElement;
@@ -139,7 +127,7 @@ describe("PaintingCover, with loops", () => {
     render(<PaintingCover onInk={(next) => inks.push(next)} />);
     const still = document.querySelector("img.auth-paint")?.getAttribute("src");
     const art = watercolours.find((candidate) => candidate.cover === still);
-    const dark = ["mesa", "city", "lighthouse-dusk"].includes(art?.key ?? "");
+    const dark = DARK.includes(art?.key ?? "");
     expect(inks.at(-1)).toEqual({ title: dark ? art?.ink : null, knockout: dark });
   });
 });

@@ -20,8 +20,8 @@ const pages = import.meta.glob<string>("./watercolor/pages/*.webp", {
 
 // The quick paint-in clip of each cover (about 4 seconds, 472x688 like the cover; Josef, 2026-11-23), played once when a
 // member's book first lands on the shelf. Its first frame is the white cover and its last is the cover itself.
-// URLs only: a clip is downloaded when a <video> asks for it. Set 2's clips come later from the animations work; until
-// an art has one, it is null and the cover shows the still.
+// URLs only: a clip is downloaded when a <video> asks for it. An art with no clip has null, and its cover shows the
+// still.
 const clips = import.meta.glob<string>(["./watercolor/anim/*-quick.webm", "./watercolor/anim/*-quick.mp4"], {
   eager: true,
   query: "?url",

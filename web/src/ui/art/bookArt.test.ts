@@ -20,13 +20,12 @@ describe("book art", () => {
     expect(seen.size).toBe(BOOK_ARTS.length);
   });
 
-  it("gives a cover its own clips in both formats when it has them, and null until then", () => {
+  it("gives every cover its own quick clip and loop, in both formats", () => {
     for (const art of BOOK_ARTS) {
-      if (art.anim) {
-        expect(art.anim.webm).toMatch(new RegExp(`${art.key}-quick.*\\.webm`));
-        expect(art.anim.mp4).toMatch(new RegExp(`${art.key}-quick.*\\.mp4`));
-      }
-      if (art.loop) expect(art.loop.mp4).toMatch(new RegExp(`${art.key}-loop.*\\.mp4`));
+      expect(art.anim?.webm).toMatch(new RegExp(`${art.key}-quick.*\\.webm`));
+      expect(art.anim?.mp4).toMatch(new RegExp(`${art.key}-quick.*\\.mp4`));
+      expect(art.loop?.webm).toMatch(new RegExp(`${art.key}-loop.*\\.webm`));
+      expect(art.loop?.mp4).toMatch(new RegExp(`${art.key}-loop.*\\.mp4`));
     }
   });
 

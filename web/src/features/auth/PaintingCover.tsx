@@ -5,7 +5,7 @@ import { reducedMotion } from "../interview/librarian/pen";
 // The blank book paints itself (Josef, 2026-11-23; board StartPaint): on the signed-out pages the white cover paints
 // one watercolour in, rests, washes back to paper, and the next one comes to life. Every art with a loop, in a
 // shuffled order with no repeats until each has played. One clip loads at a time, and the next is fetched once the
-// current one is playing. Reduced motion, or no art with a loop yet (set 2's clips come later): one finished cover,
+// current one is playing. Reduced motion, or no art with a loop: one finished cover,
 // still.
 
 const WATERCOLOURS = BOOK_ARTS.filter((art) => art.loop);
@@ -14,17 +14,21 @@ const PRELOAD_AFTER_MS = 4000;
 
 // The seconds of each 25 s loop when its paint behind the title is too dark for ink: then the title takes the cover's
 // own light ink (`ink` in the art manifest), and the name, lower down where the horizon mixes dark and light, sits on
-// a white knockout, as the name does on a Mosaic cover. Measured on every loop's frames (4 a second, the darkest 5%
-// behind each): at rest the title reads 6.0:1 or more in its own ink, and on the seven covers not listed ink reads
-// 4.9:1 or more for the title and the name all the way through. Measured on set 1's loops: measure again when set 2's
-// arrive.
+// a white knockout. Measured on set 2's loops (2026-12-05), 4 frames a second, the darkest 5% of the paint behind the
+// title and the name: the seven covers listed have cream ink and paint too dark for ink; on the other 28, ink reads
+// 4.9:1 or more for the title all the way through (ripple dips to 4.3:1, still well over the 3:1 a title this large
+// needs) and 4.5:1 or more for the name (sprouts dips to 4.0:1 for two seconds as its soil paints in).
 // The switches fall where the cover's own ink starts and stops reading better than ink. Around each, for about a
 // second and a half as the dark sky lands and lifts, the title's ground is half dark and half paper, and neither
 // colour reads well; switching at the crossover keeps that as short as it can be.
 const DARK_PAINT_S: Record<string, [number, number]> = {
-  mesa: [1.25, 21],
-  city: [2, 20.75],
+  mesa: [1.25, 21.25],
+  city: [2, 21],
+  prairie: [1.25, 21],
   "lighthouse-dusk": [1.25, 21],
+  rain: [1.5, 20.75],
+  stars: [1.25, 21.25],
+  aurora: [1, 22],
 };
 // A still cover (reduced motion) is the loop at rest.
 const AT_REST_S = 15;
