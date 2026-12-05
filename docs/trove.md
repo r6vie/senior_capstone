@@ -50,7 +50,7 @@ The concept comes from Overdue, where every person *is* a book about themselves.
   - Alumni: "I'll get flooded", "what's in it for me", "another profile to maintain", "anonymous requests feel sketchy", "students will no-show", "my employer could see this".
   - Students: "I have nothing interesting to say", "I already have LinkedIn/Handshake", "video calls with strangers are awkward", "networking is fake".
   - Everyone: "it'll be empty", "AI wrote it, so it's fake", "where does my data go".
-- **How we verify that someone is part of CWRU.** For students, a case.edu email. Alumni have no clean check yet (see §9.2).
+- **How we verify that someone is part of CWRU.** We don't, for now (Josef, 2026-12-05): anyone can sign up with any email, and members say themselves whether they are a student or alum (see §9.2).
 - **How members sign in.** The rebuild starts with the email and password sign-in carried over from FoundersCircle. Whether to switch to one-time email codes (as in Overdue) or add LinkedIn is still open.
 
 ## 3. The book
@@ -67,8 +67,8 @@ The concept comes from Overdue, where every person *is* a book about themselves.
 - **Adding to the book:** the author can reopen the interview from their book at any time to add detail or chapters (as in Overdue's author interview).
 - **What a book holds** (B1):
   - A title, the author's full name, a cover style, an optional blurb, and the chapters in reading order.
-  - Each chapter has a title, a short summary and the quotes from the interview it's grounded in. Readers see the title and summary; only the author sees the quotes.
-  - **Chapter text** (Josef, 2026-11-24): each chapter also has a medium-length text written by the AI, 150–250 words in 2–3 short paragraphs, in the member's first person and built from their own sentences near-verbatim. It tells the story and holds back the full how-to, which is what the call is for. It's grounded like everything else in the book, and the member can edit it; once they do, the AI never writes over it. A chapter without text shows its summary.
+  - Each chapter has a title, one text and the quotes from the interview it's grounded in. Readers and the author see the title and text; only the author sees the quotes.
+  - **A chapter is one text** (Josef, 2026-12-05, replacing the summary and the separate chapter text of 2026-11-24: "There should be only one."): 3–5 sentences in one paragraph, in the member's first person and built from their own sentences near-verbatim. It's a short preview of that conversation: specific enough to believe, open enough that someone wants to ask. It tells the story and holds back the full how-to, which is what the call is for. It's grounded like everything else in the book, and the member can edit it; a change of title keeps the member's own text, and an improvement they approve replaces it.
   - Copies default to 3 (1–10). Readers never see the number.
   - A book is a draft or on the shelf. Only books on the shelf are visible to readers, newest first.
   - Covers are plain white for now. Each book stores a cover style so covers can differ later.
@@ -156,13 +156,13 @@ The concept comes from Overdue, where every person *is* a book about themselves.
   it from its shelf position, enlarging it while the front cover opens to the left. Everything
   behind it, including navigation, is very dim. The settled spread has the title and full author
   name on the left and the table of contents on the right. Contents continue onto another page
-  when they do not fit; selecting a chapter turns to its summary, with Back to contents available.
+  when they do not fit; selecting a chapter turns to its text, with Back to contents available.
   Close or Escape returns to the shelf. The existing checkout form is reached from the reader.
   Reduced-motion users get the same reader without the movement.
 
 - **Shelves will be grouped by categories.** The categories are still to be defined, and they will not be genres.
 - **D2 smart search (Alvisa, 2026-11-22):** search the public text already in each available book:
-  title, author's full name, blurb, chapter titles and chapter summaries. Do not make another
+  title, author's full name, blurb, chapter titles and chapter text. Do not make another
   Claude call, and never search grounding quotes, interview answers, contacts or checkout data.
   The existing top-bar field stays visible; focusing it opens a paper-colored translucent layer
   over the current page. After two characters, results update 200 ms after typing and show the
@@ -280,10 +280,12 @@ founder. Existing members can supply or change the same context in Settings. It 
 book and does not restrict or prioritize who may match with whom. The values are member-supplied;
 email and invite history never infer them.
 
-Membership verification (decided 2026-11-16, A2, Daniel):
+Joining (Josef, 2026-12-05, replacing the case.edu rule of 2026-11-16, A2, Daniel):
 
-- **Students:** a code sent to their case.edu email. The address must end in exactly `@case.edu`.
-- **Alumni:** an invite link from a verified member. Alumni are reached through members we already have, so no outside check is needed for now.
+- **Anyone can sign up with any email address.** No case.edu address and no invite is needed.
+- **Every sign-up without an invite confirms its email** with a 6-digit code sent to it, whatever the domain. Nothing about the member is inferred from the address.
+- **Student or alum is self-declared** in "Your place in the CWRU community", as above.
+- **Invite links stay as they were:** a link from a verified member skips the code and shows "Invited by…".
   - Each link works once and expires after 14 days; a member can have 5 open at a time; we record who invited whom.
   - Still open for later: graduation-year review, an alumni-office partnership, and LinkedIn education data (needs partner access we don't have).
 - **Sign-in stays email and password.** The emailed code only proves the address belongs to the person.

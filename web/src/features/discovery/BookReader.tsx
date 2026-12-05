@@ -535,7 +535,7 @@ export function BookReader({
                 <b aria-hidden="true">{index + 1}</b>
                 <span className="br-toc-title">{chapter.title}</span>
                 <i aria-hidden="true">›</i>
-                {!compact && chapter.summary && <span className="br-toc-summary">{chapter.summary}</span>}
+                {!compact && chapter.text && <span className="br-toc-summary">{chapter.text}</span>}
               </button>
             </li>
           ))}
@@ -555,7 +555,7 @@ export function BookReader({
         <h2 className="br-chapter-title" data-page-heading tabIndex={-1}>
           {chapter.title}
         </h2>
-        {chapter.summary && <p className="br-summary">{chapter.summary}</p>}
+        {chapter.text && <p className="br-summary">{chapter.text}</p>}
       </article>
     );
   };

@@ -42,7 +42,7 @@ def plan(**overrides) -> dict:
 
 
 def chapter(quote: str, title: str = "Thick without gums") -> dict:
-    return {"title": title, "summary": "How to get texture from fermentation alone.", "quotes": [quote]}
+    return {"title": title, "text": "How to get texture from fermentation alone.", "quotes": [quote]}
 
 
 TITLES = [{"title": f"Title {n}", "why": "You kept coming back to it."} for n in range(3)]
@@ -146,9 +146,7 @@ async def test_draft_retries_when_the_blurb_is_too_long():
 
 def a_draft() -> Draft:
     return Draft(
-        pool=[
-            DraftChapter(id=f"c{n}", title=f"Pool {n}", summary="S.", quotes=[ANSWERS[n]]) for n in range(4)
-        ],
+        pool=[DraftChapter(id=f"c{n}", title=f"Pool {n}", text="S.", quotes=[ANSWERS[n]]) for n in range(4)],
         titles=[TitleOption(**t) for t in TITLES],
         blurb="I know the pool.",
     )
@@ -156,11 +154,11 @@ def a_draft() -> Draft:
 
 async def test_finish_uses_pool_ids_and_quotes_and_ignores_unknown_or_repeated_ids():
     picked = [
-        {"pool_id": "c2", "title": "First", "summary": "Angled."},
-        {"pool_id": "nope", "title": "Ghost", "summary": "?"},
-        {"pool_id": "c0", "title": "Second", "summary": "Angled."},
-        {"pool_id": "c2", "title": "Again", "summary": "?"},
-        {"pool_id": "c1", "title": "Third", "summary": "Angled."},
+        {"pool_id": "c2", "title": "First", "text": "Angled."},
+        {"pool_id": "nope", "title": "Ghost", "text": "?"},
+        {"pool_id": "c0", "title": "Second", "text": "Angled."},
+        {"pool_id": "c2", "title": "Again", "text": "?"},
+        {"pool_id": "c1", "title": "Third", "text": "Angled."},
     ]
     claude = FakeClaude([reply({"chapters": picked, "blurb": BLURB})])
     finished = await engine.finish_book(claude, turns=turns(), draft=a_draft(), title="Title 1")
@@ -173,7 +171,7 @@ async def test_finish_uses_pool_ids_and_quotes_and_ignores_unknown_or_repeated_i
 
 
 async def test_finish_tops_up_a_short_pick_from_the_pool():
-    picked = [{"pool_id": "c3", "title": "Only", "summary": "S."}]
+    picked = [{"pool_id": "c3", "title": "Only", "text": "S."}]
     claude = FakeClaude([reply({"chapters": picked, "blurb": ""})])
     finished = await engine.finish_book(claude, turns=turns(), draft=a_draft(), title="Title 0")
     assert [c.id for c in finished.chapters] == ["c3", "c0", "c1"]
@@ -184,9 +182,9 @@ async def test_finish_tops_up_a_short_pick_from_the_pool():
 async def test_no_chapter_keeps_the_books_title():
     # Quality's real run: the book and its chapter 1 were both "Almost nothing is really lost".
     title = "Almost nothing is really lost"
-    echo = [{"pool_id": "c0", "title": "Almost nothing is really lost.", "summary": "S."}]
-    rest = [{"pool_id": f"c{n}", "title": f"T{n}", "summary": "S."} for n in (1, 2)]
-    fixed = [{"pool_id": "c0", "title": "The bin under the bench", "summary": "S."}]
+    echo = [{"pool_id": "c0", "title": "Almost nothing is really lost.", "text": "S."}]
+    rest = [{"pool_id": f"c{n}", "title": f"T{n}", "text": "S."} for n in (1, 2)]
+    fixed = [{"pool_id": "c0", "title": "The bin under the bench", "text": "S."}]
     claude = FakeClaude(
         [reply({"chapters": echo + rest, "blurb": BLURB}), reply({"chapters": fixed + rest, "blurb": BLURB})]
     )
@@ -325,7 +323,7 @@ def test_a_quote_needs_five_words():
 
 async def test_book_output_with_a_resume_only_term_retries_then_drops_it():
     said = [engine.Turn(question="Q?", answer=a, phase="dig") for a in ANSWERS]
-    leak = {"title": "My time at Brindle", "summary": "It was at Brindle.", "quotes": [ANSWERS[0]]}
+    leak = {"title": "My time at Brindle", "text": "It was at Brindle.", "quotes": [ANSWERS[0]]}
     clean = [chapter(answer, f"Clean {n}") for n, answer in enumerate(ANSWERS[:3])]
     claude = FakeClaude(
         [
@@ -363,7 +361,7 @@ async def test_revise_wont_ground_two_changes_on_one_quote():
         "kind": "new",
         "chapter_id": None,
         "title": "First",
-        "summary": "S.",
+        "text": "S.",
         "quotes": [ANSWERS[1]],
         "note": "N.",
     }
@@ -381,7 +379,7 @@ async def test_revise_drops_a_change_with_a_resume_only_term():
         "kind": "new",
         "chapter_id": None,
         "title": "My time at Brindle",
-        "summary": "S.",
+        "text": "S.",
         "quotes": [ANSWERS[1]],
         "note": "N.",
     }
@@ -405,7 +403,7 @@ async def test_revise_retries_a_leak_once_and_can_recover():
         "kind": "new",
         "chapter_id": None,
         "title": "Soy",
-        "summary": "S.",
+        "text": "S.",
         "quotes": [ANSWERS[1]],
         "note": "N.",
     }
@@ -427,7 +425,7 @@ async def test_a_note_that_praises_is_replaced():
         "kind": "new",
         "chapter_id": None,
         "title": "Soy",
-        "summary": "S.",
+        "text": "S.",
         "quotes": [ANSWERS[1]],
         "note": "A richer, more vivid telling of your story.",
     }
@@ -437,9 +435,9 @@ async def test_a_note_that_praises_is_replaced():
 
 
 async def test_finish_retries_a_leak_once():
-    pool = [DraftChapter(id=f"c{n}", title=f"Pool {n}", summary="S.", quotes=[ANSWERS[n]]) for n in range(3)]
+    pool = [DraftChapter(id=f"c{n}", title=f"Pool {n}", text="S.", quotes=[ANSWERS[n]]) for n in range(3)]
     draft = engine.Draft(pool=pool, titles=[], blurb="Fallback.")
-    picks = [{"pool_id": f"c{n}", "title": f"T{n}", "summary": "S."} for n in range(3)]
+    picks = [{"pool_id": f"c{n}", "title": f"T{n}", "text": "S."} for n in range(3)]
     claude = FakeClaude(
         [
             reply({"chapters": [{**picks[0], "title": "At Brindle"}, *picks[1:]], "blurb": BLURB}),
@@ -454,9 +452,9 @@ async def test_finish_retries_a_leak_once():
 
 
 async def test_finish_rejects_a_title_close_to_a_spark():
-    pool = [DraftChapter(id=f"c{n}", title=f"Pool {n}", summary="S.", quotes=[ANSWERS[n]]) for n in range(3)]
+    pool = [DraftChapter(id=f"c{n}", title=f"Pool {n}", text="S.", quotes=[ANSWERS[n]]) for n in range(3)]
     draft = engine.Draft(pool=pool, titles=[], blurb="Fallback.")
-    picks = [{"pool_id": f"c{n}", "title": f"Mine {n}", "summary": "New."} for n in range(3)]
+    picks = [{"pool_id": f"c{n}", "title": f"Mine {n}", "text": "New."} for n in range(3)]
     picks[0]["title"] = "Why gums feel wrong"
     claude = FakeClaude([reply({"chapters": picks, "blurb": BLURB})])
     book = await engine.finish_book(
@@ -471,7 +469,7 @@ async def test_every_skip_of_a_round_stays_in_the_status():
         engine.Turn(question="About math?", answer="", phase="adding"),
         engine.Turn(question="About printers?", answer="A real answer here for this one.", phase="adding"),
     ]
-    chapter_one = DraftChapter(id="c0", title="T", summary="S.", quotes=["q"])
+    chapter_one = DraftChapter(id="c0", title="T", text="S.", quotes=["q"])
     claude = FakeClaude([reply({"question": "Next?", "topic": "t", "done": False})])
     await engine.next_adding_turn(claude, turns=said, round_start=0, chapters=[chapter_one], sparks=[])
     assert "stay off these subjects: About math?" in sent(claude)
@@ -491,57 +489,24 @@ def test_shape_is_told_to_close_after_it_has_run_long():
     assert "run its course" not in engine._status(turns(8) + shaped[:1])
 
 
-def test_a_long_summary_is_cut_at_a_sentence_that_fits():
-    first = "I rebuilt the line. " * 10
-    summary = engine._fit_summary(first + "x" * 200 + ".")
-    assert summary == first.strip()
-    assert len(summary) <= engine.MAX_SUMMARY
+def test_a_long_text_is_cut_at_a_sentence_that_fits():
+    first = "I rebuilt the line and kept the old one running. " * 18
+    text = engine._fit_text(first + "x" * 200 + ".")
+    assert text == first.strip()
+    assert len(text) <= engine.MAX_TEXT
 
 
-def test_one_long_sentence_stays_whole():
-    long = "word " * 80 + "end."
-    assert engine._fit_summary(long) == long
+def test_one_long_sentence_stays_whole_and_a_text_is_one_paragraph():
+    long = "word " * 200 + "end."
+    assert engine._fit_text(long) == long.strip()
+    assert engine._fit_text("I did it.\n\nThen again.") == "I did it. Then again."
 
 
-# A chapter's text.
-
-BODY = " ".join([ANSWERS[1]] * 6) + "\n\n\n" + " ".join([ANSWERS[2]] * 3)
-
-
-def body(text: str):
-    return text_message(json.dumps({"body": text}))
-
-
-async def test_a_chapters_text_is_checked_and_retried_once():
-    chapter = a_draft().pool[1]
-    claude = FakeClaude([body(BODY)])
-    written = await engine.write_body(claude, turns=turns(), chapter=chapter)
-    # Paragraphs keep one blank line between them.
-    assert written == " ".join([ANSWERS[1]] * 6) + "\n\n" + " ".join([ANSWERS[2]] * 3)
-    assert claude.requests[0]["system"] == load_prompt("interview/body")
-    assert "Grounding" in load_prompt("interview/body")
-    assert '"title": "Pool 1"' in sent(claude) and ANSWERS[0] in sent(claude)
-
-    # A number the member never said, too short, or about the book: one retry, then no text at all.
-    invented = BODY + " By then I had 40 stores."
-    claude = FakeClaude([body(invented), body("Too short.")])
-    assert await engine.write_body(claude, turns=turns(), chapter=chapter) is None
-    assert "the member never said the number 40" in sent(claude)
-    assert engine.body_problems("In this chapter I explain. " + BODY, turns())
-    assert engine.body_problems(BODY, turns(), leaks=lambda text: "soy" in text)
-    assert engine.body_problems(BODY, turns()) == []
-
-
-async def test_each_chapter_gets_its_text_and_a_failure_loses_only_that_one():
-    pool = a_draft().pool[:3]
-    claude = FakeClaude([body(BODY), ClaudeRefused, body(BODY)])
-
-    async def create(**params):
-        reply = claude.responses.pop(0)
-        if reply is ClaudeRefused:
-            raise ClaudeRefused()
-        return reply
-
-    claude.create = create
-    bodies = await engine.write_bodies(claude, turns=turns(), chapters=pool)
-    assert len(bodies) == 2 and set(bodies) <= {"c0", "c1", "c2"}
+def test_what_the_code_checks_of_a_chapters_text():
+    said = ANSWERS[1]
+    assert engine.text_problems(said, turns()) == []
+    assert "the member never said the number 40" in engine.text_problems(
+        f"{said} By then I had 40 stores.", turns()
+    )
+    assert engine.text_problems(f"In this chapter I explain. {said}", turns())
+    assert engine.text_problems(said, turns(), leaks=lambda text: "soy" in text)

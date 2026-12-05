@@ -1,7 +1,8 @@
 from datetime import UTC, datetime
 from uuid import uuid4
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, Response
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, Response, Security
+from fastapi.security import HTTPAuthorizationCredentials
 from pymongo.asynchronous.database import AsyncDatabase
 from pymongo.errors import DuplicateKeyError
 from starlette.concurrency import run_in_threadpool
@@ -24,23 +25,26 @@ from trove.auth.models import (
 from trove.auth.service import (
     DUMMY_HASH,
     SESSION_SECONDS,
+    bearer,
+    clear_session_cookie,
     contact_details_of,
     create_session,
     delete_account,
+    find_session_token,
     get_current_user,
-    get_session_token,
     limit_attempts,
     password_hasher,
     public_user,
+    require_csrf_header,
     set_contact_details,
     set_email_notifications,
     set_member_context,
+    set_session_cookie,
     token_digest,
 )
 from trove.auth.verification import (
     check_reset_code,
     code_digest,
-    is_case_email,
     is_verified,
     new_verification,
     start_password_reset,
@@ -59,8 +63,8 @@ async def signup(
     background_tasks: BackgroundTasks,
     database: AsyncDatabase = Depends(get_database),
 ) -> UserResponse:
-    """Create an account. Students use their case.edu email and get a code to enter at POST /auth/verify;
-    alumni sign up with an invite from a member. Then sign in with POST /auth/login."""
+    """Create an account with any email address. Without an invite, a 6-digit code goes to that address, to
+    enter at POST /auth/verify; with one, the account is ready. Then sign in with POST /auth/login."""
     await limit_attempts(request, database, "signup", limit=5, seconds=3600)
     now = datetime.now(UTC)
     password_hash = await run_in_threadpool(password_hasher.hash, data.password.get_secret_value())
@@ -83,11 +87,6 @@ async def signup(
             )
         user |= {"verified": True, "invited_by": inviter_id}
     elif get_settings().verification_required:
-        if not is_case_email(data.email):
-            raise HTTPException(
-                status_code=422,
-                detail="Sign up with your case.edu email, or use an invite link from a Trove member.",
-            )
         code, record = new_verification(user["_id"], now)
         user |= {"verified": False, "verification": record}
     try:
@@ -123,8 +122,13 @@ async def signup(
 async def login(
     data: LoginRequest,
     request: Request,
+    response: Response,
     database: AsyncDatabase = Depends(get_database),
 ) -> LoginResponse:
+    """Sign in. The web app's session is the HttpOnly cookie this sets, good for 30 days. The token in the
+    body is for the API docs and scripts, sent as `Authorization: Bearer`."""
+    # Also refused from another site, so nobody can sign a visitor in to an account of theirs.
+    require_csrf_header(request)
     await limit_attempts(request, database, "login", limit=10, seconds=900)
     user = await database.users.find_one({"email": data.email})
     password_hash = (user or {}).get("password_hash") or DUMMY_HASH
@@ -136,8 +140,9 @@ async def login(
             headers={"WWW-Authenticate": "Bearer"},
         )
     if not is_verified(user):
-        raise HTTPException(status_code=403, detail="Please confirm your case.edu email first.")
+        raise HTTPException(status_code=403, detail="Please confirm your email first.")
     token = await create_session(database, user["_id"])
+    set_session_cookie(response, token)
     return LoginResponse(access_token=token, expires_in=SESSION_SECONDS)
 
 
@@ -250,15 +255,22 @@ async def delete_me(
     if data.email != user["email"]:
         raise HTTPException(status_code=422, detail="That is not the email address on this account.")
     await delete_account(database, user["_id"])
-    return Response(status_code=204)
+    response = Response(status_code=204)
+    clear_session_cookie(response)
+    return response
 
 
 @router.post("/logout", status_code=204, response_class=Response)
 async def logout(
-    user: dict = Depends(get_current_user),
-    token: str = Depends(get_session_token),
+    request: Request,
+    credentials: HTTPAuthorizationCredentials | None = Security(bearer),
     database: AsyncDatabase = Depends(get_database),
 ) -> Response:
-    """Revoke this session. Other signed-in sessions stay active."""
-    await database.sessions.delete_one({"token_hash": token_digest(token), "user_id": user["_id"]})
-    return Response(status_code=204)
+    """Sign out: revoke this session and clear the cookie. Other signed-in sessions stay active. Answers 204
+    even if the session had already ended, so signing out always works."""
+    token = find_session_token(request, credentials)
+    if token is not None:
+        await database.sessions.delete_one({"token_hash": token_digest(token)})
+    response = Response(status_code=204)
+    clear_session_cookie(response)
+    return response

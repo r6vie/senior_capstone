@@ -19,10 +19,10 @@ const changes: ProposedChange[] = [
     kind: "improve",
     note: "Adds what the collector showed you.",
     title: "Selling the Ones I Couldn't Fix",
-    summary: "I kept them for a year, hoping I would learn how. He showed me a test.",
+    text: "I kept them for a year, hoping I would learn how. He showed me a test.",
     now: {
       title: "Selling the Ones I Couldn't Fix",
-      summary: "I kept them for a year, hoping I would learn how.",
+      text: "I kept them for a year, hoping I would learn how.",
     },
   },
   {
@@ -30,7 +30,7 @@ const changes: ProposedChange[] = [
     kind: "new",
     note: "You described what you gave up.",
     title: "What I Gave Up for the Garage",
-    summary: "I go every Saturday.",
+    text: "I go every Saturday.",
     now: null,
   },
 ];
@@ -213,8 +213,8 @@ describe("proposed changes", () => {
       kind: "remove",
       note: "You asked to take this chapter out of your book.",
       title: "Four",
-      summary: "",
-      now: { title: "Four", summary: "About four." },
+      text: "",
+      now: { title: "Four", text: "About four." },
     };
     show(client({ id: "me", stage: "proposing", changes: [removal], blurb: null }));
     expect(await screen.findByText("Removing")).toBeTruthy();
@@ -463,7 +463,7 @@ describe("removing a chapter from the shelf", () => {
     chapters: ["One", "Two", "Three", "Four"].map((title, index) => ({
       id: String(index),
       title,
-      summary: `About ${title}.`,
+      text: `About ${title}.`,
       quotes: [],
     })),
   };

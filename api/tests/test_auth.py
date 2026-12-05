@@ -89,6 +89,7 @@ async def test_name_changes_are_validated(client):
     assert (
         await client.patch("/auth/me", json={"email": "new@example.com"}, headers=headers)
     ).status_code == 422
+    client.cookies.clear()  # signing in left a session cookie behind
     assert (await client.patch("/auth/me", json={"last_name": "Okafor"})).status_code == 401
 
 

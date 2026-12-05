@@ -18,7 +18,7 @@ def book(book_id: str, author_id: str, **fields) -> dict:
         "title": f"The book {book_id}",
         "cover_style": "cover-1",
         "blurb": None,
-        "chapters": [{"id": "c1", "title": "One thing", "summary": "About it.", "quotes": ["My words."]}],
+        "chapters": [{"id": "c1", "title": "One thing", "text": "About it.", "quotes": ["My words."]}],
         "copies": 3,
         "status": "on_shelf",
         "published_at": NOW,

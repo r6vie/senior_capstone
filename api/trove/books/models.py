@@ -4,7 +4,7 @@ from typing import Literal
 from pydantic import BaseModel, Field, model_validator
 
 from trove.core.models import NonEmptyText, RequestBody
-from trove.interview.engine import MAX_BLURB, MAX_SUMMARY
+from trove.interview.engine import MAX_BLURB, old_chapter_shape
 
 # Books are plain white for now; the style is stored so covers can differ later without a migration.
 CoverStyle = Literal["cover-1", "cover-2", "cover-3", "cover-4", "cover-5", "cover-6", "cover-7", "cover-8"]
@@ -33,22 +33,25 @@ Design = Literal[
     "watercolor/lighthouse-day",
     "watercolor/lighthouse-dusk",
 ]
-# The AI's summaries and blurbs have these limits too. Titles have none in the prompts, so these
+# The AI's chapter text and blurbs have these limits too. Titles have none in the prompts, so these
 # leave room (docs/review/decisions.md, row 30).
 MAX_BOOK_TITLE = 80
 MAX_CHAPTER_TITLE = 100
-# The Librarian writes 150-250 words; this leaves the member room to write more.
-MAX_CHAPTER_BODY = 4000
+# The Librarian writes 3 to 5 sentences and keeps under MAX_TEXT; this leaves the member some room past that.
+MAX_CHAPTER_TEXT = 1200
 DEFAULT_COPIES = 3
 
 
 class Chapter(BaseModel):
     id: str
     title: str
-    summary: str
-    # The chapter's text, a few short paragraphs separated by a blank line. Null until the Librarian has
-    # written it, or on books from before chapters had text: show the summary instead.
-    body: str | None = None
+    # 3 to 5 sentences in the author's voice, one paragraph: a short preview of what the call is about.
+    text: str
+
+    @model_validator(mode="before")
+    @classmethod
+    def _old_shape(cls, data):
+        return old_chapter_shape(data)
 
 
 class AuthorChapter(Chapter):
@@ -117,15 +120,14 @@ class BookEdit(RequestBody):
 
 
 class ChapterEdit(RequestBody):
-    """The member's own words for a chapter's title, summary or text. Its quotes stay as they are."""
+    """The member's own words for a chapter's title or text. Its quotes stay as they are."""
 
     title: NonEmptyText | None = Field(None, max_length=MAX_CHAPTER_TITLE)
-    summary: NonEmptyText | None = Field(None, max_length=MAX_SUMMARY)
-    # Once the member saves their own text, the Librarian never writes over it.
-    body: NonEmptyText | None = Field(None, max_length=MAX_CHAPTER_BODY)
+    # Once the member saves their own text, a change of title never writes over it.
+    text: NonEmptyText | None = Field(None, max_length=MAX_CHAPTER_TEXT)
 
     @model_validator(mode="after")
     def something_to_change(self):
-        if self.title is None and self.summary is None and self.body is None:
-            raise ValueError("Send a title, a summary or a text to change.")
+        if self.title is None and self.text is None:
+            raise ValueError("Send a title or a text to change.")
         return self

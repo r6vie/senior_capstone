@@ -6,10 +6,10 @@ import { clearAllDrafts } from "../interview/AnswerPanel";
 
 type User = components["schemas"]["UserResponse"];
 
-// Signing in with the right password before the case.edu code is entered (the API answers 403).
+// Signing in with the right password before the emailed code is entered (the API answers 403).
 export class NeedsVerification extends Error {
   constructor() {
-    super("Please confirm your case.edu email first.");
+    super("Please confirm your email first.");
   }
 }
 
@@ -19,7 +19,7 @@ interface AuthValue {
   // The session ended on its own while the app was open (not a sign-out), so sign-in can say so.
   sessionEnded: boolean;
   signIn: (email: string, password: string) => Promise<void>;
-  // "verify" when a code was sent to a case.edu address; "signed-in" when the account is ready (an invite).
+  // "verify" when a code was sent to the address; "signed-in" when the account is ready (an invite).
   signUp: (
     firstName: string,
     lastName: string,
@@ -37,7 +37,8 @@ const AuthContext = createContext<AuthValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState(Boolean(session.get()));
+  // The session is an HttpOnly cookie, so only the server can say whether there is one.
+  const [loading, setLoading] = useState(true);
   const [sessionEnded, setSessionEnded] = useState(false);
 
   // Any call that finds the session gone signs the member out where they are (api/client.ts). Unlike signOut,
@@ -54,13 +55,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const loadUser = useCallback(async () => {
     const { data, response } = await api.GET("/auth/me");
-    if (response.status === 401) session.clear();
+    if (data) session.set();
+    else if (response.status === 401) session.clear();
     setUser(data ?? null);
   }, []);
 
   useEffect(() => {
-    if (!session.get()) return;
-    loadUser().finally(() => setLoading(false));
+    loadUser()
+      .catch(() => setUser(null))
+      .finally(() => setLoading(false));
   }, [loadUser]);
 
   const signIn = useCallback(
@@ -70,7 +73,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (response?.status === 403) throw new NeedsVerification();
         throw new Error(errorMessage(error));
       }
-      session.set(data.access_token);
+      // The server set the session cookie.
       setSessionEnded(false);
       await loadUser();
     },
@@ -94,13 +97,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     async (email: string, code: string) => {
       const { data, error } = await api.POST("/auth/verify", { body: { email, code } });
       if (!data) throw new Error(errorMessage(error));
-      session.set(data.access_token);
       await loadUser();
     },
     [loadUser],
   );
 
   const signOut = useCallback(async () => {
+    // Ends the session on the server and clears the cookie.
     await api.POST("/auth/logout").catch(() => undefined);
     session.clear();
     // Unsent interview answers and edits stay in this browser's storage; on a shared computer the next

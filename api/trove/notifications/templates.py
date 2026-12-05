@@ -22,7 +22,7 @@ def checkout_requested(
 def verification_code(code: str, verify_url: str) -> Email:
     return Email(
         subject=f"Your Trove code: {code}",
-        heading="Confirm your case.edu email",
+        heading="Confirm your email",
         paragraphs=[
             f"Your code is {code}.",
             "It works for 15 minutes. If you didn't sign up for Trove, ignore this email.",

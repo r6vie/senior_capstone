@@ -7,16 +7,15 @@ Errors: ClaudeRefused when Claude declines, Anthropic SDK errors as they come, a
 (pydantic's ValidationError is one) when a reply is unusable even after a retry.
 """
 
-import asyncio
 import json
 import re
 from collections.abc import Callable
 from difflib import SequenceMatcher
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 from uuid import uuid4
 
 from anthropic import transform_schema
-from pydantic import AfterValidator, BaseModel, Field
+from pydantic import AfterValidator, BaseModel, Field, model_validator
 
 from trove.ai.client import Claude, text_of
 from trove.ai.prompts import load_prompt
@@ -179,10 +178,9 @@ NOT_NAMES = frozenset(
 )
 # The back-cover blurb fits the book's `blurb` field (B1).
 MAX_BLURB = 600
-# The prompts ask for at most this, and real runs have come back a few characters over.
-MAX_SUMMARY = 300
-# A chapter's text: the prompt asks for 150-250 words. Outside these it's thin or padded, and dropped.
-BODY_WORDS = (90, 320)
+# A chapter's text: the prompts ask for 3 to 5 sentences, about 60-110 words. Longer text is cut back to
+# its last whole sentence that fits.
+MAX_TEXT = 900
 _FRAMING = re.compile(
     r"\b(this chapter|the chapter|the reader|readers|this book|my book|the call|a call)\b", re.I
 )
@@ -231,11 +229,28 @@ class AddingTurn(BaseModel):
     builds_on: str | None = Field(None, description="The id of the notebook entry this builds on, if any.")
 
 
+def old_chapter_shape(data: Any) -> Any:
+    """Chapters saved before 2026-12-05 had a short `summary` and sometimes a longer `body` instead of one
+    `text`. The body, where there is one, is the closer of the two to a chapter's text now. Read here until
+    scripts/migrate_chapter_text.py has run on every database."""
+    if isinstance(data, dict) and "text" not in data and ("summary" in data or "body" in data):
+        text = data.get("body") or data.get("summary") or ""
+        data = {k: v for k, v in data.items() if k not in ("summary", "body", "body_edited")}
+        data["text"] = text
+    return data
+
+
 class DraftChapter(BaseModel):
     id: str
     title: str
-    summary: str
+    # 3 to 5 sentences in the member's voice: what readers and the author both see.
+    text: str
     quotes: list[str]
+
+    @model_validator(mode="before")
+    @classmethod
+    def _old_shape(cls, data: Any) -> Any:
+        return old_chapter_shape(data)
 
 
 class TitleOption(BaseModel):
@@ -257,7 +272,12 @@ class FinishedBook(BaseModel):
 
 class CurrentChapter(BaseModel):
     title: str
-    summary: str
+    text: str
+
+    @model_validator(mode="before")
+    @classmethod
+    def _old_shape(cls, data: Any) -> Any:
+        return old_chapter_shape(data)
 
 
 class Change(BaseModel):
@@ -268,7 +288,7 @@ class Change(BaseModel):
     # The chapter an `improve` replaces or a `remove` takes out. Null for a new chapter.
     chapter_id: str | None
     title: str
-    summary: str
+    text: str
     quotes: list[str]
     # One line to the member on what changed.
     note: str
@@ -276,6 +296,11 @@ class Change(BaseModel):
     current: CurrentChapter | None
     # Where a new chapter goes, 1 being first. Null means last.
     position: int | None = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def _old_shape(cls, data: Any) -> Any:
+        return old_chapter_shape(data)
 
 
 class Revision(BaseModel):
@@ -307,22 +332,22 @@ class TurnPlan(BaseModel):
     builds_on: str | None = Field(None, description="The id of the notebook entry this builds on, if any.")
 
 
-def _fit_summary(summary: str) -> str:
-    """A summary cut back to its last whole sentence that fits. One long sentence stays whole, since
-    cutting it would leave half a thought under the member's name."""
-    summary = summary.strip()
-    if len(summary) <= MAX_SUMMARY:
-        return summary
-    ends = [m.end() for m in re.finditer(r"[.!?](?=\s|$)", summary[: MAX_SUMMARY + 1])]
-    return summary[: ends[-1]] if ends else summary
+def _fit_text(text: str) -> str:
+    """A chapter's text as one paragraph, cut back to its last whole sentence that fits. One long sentence
+    stays whole, since cutting it would leave half a thought under the member's name."""
+    text = " ".join(text.split())
+    if len(text) <= MAX_TEXT:
+        return text
+    ends = [m.end() for m in re.finditer(r"[.!?](?=\s|$)", text[: MAX_TEXT + 1])]
+    return text[: ends[-1]] if ends else text
 
 
-Summary = Annotated[str, AfterValidator(_fit_summary)]
+ChapterText = Annotated[str, AfterValidator(_fit_text)]
 
 
 class _Chapter(BaseModel):
     title: str
-    summary: Summary
+    text: ChapterText
     quotes: list[str]
 
 
@@ -335,7 +360,7 @@ class _Draft(BaseModel):
 class _FinishedChapter(BaseModel):
     pool_id: str
     title: str
-    summary: Summary
+    text: ChapterText
 
 
 class _Finished(BaseModel):
@@ -347,15 +372,11 @@ class _Blurb(BaseModel):
     blurb: str
 
 
-class _Body(BaseModel):
-    body: str = Field(description="The chapter's text: 2 or 3 short paragraphs, separated by a blank line.")
-
-
 class _Change(BaseModel):
     kind: Literal["new", "improve"]
     chapter_id: str | None
     title: str
-    summary: Summary
+    text: ChapterText
     quotes: list[str]
     note: str
     position: int | None = Field(
@@ -447,20 +468,25 @@ async def draft_book(
         written = [
             raw.blurb,
             *(f"{t.title} {t.why}" for t in raw.titles),
-            *(f"{c.title} {c.summary}" for c in raw.pool),
         ]
-        if attempt == 0 and any(leaks(text) for text in written):
+        if attempt == 0 and (
+            any(leaks(text) for text in written)
+            or any(_chapter_problems(c.title, c.text, turns, leaks) for c in raw.pool)
+        ):
             continue
         pool = []
         used: set[str] = set()
         for chapter in raw.pool:
             # A quote grounds only one chapter: three chapters on one sentence are one chapter.
             quotes = _unused(grounded_quotes(chapter.quotes, turns), used)
-            public = f"{chapter.title} {chapter.summary}"
-            if quotes and not leaks(public) and not _too_close_to_a_spark(chapter.title, spark_titles):
+            if (
+                quotes
+                and not _chapter_problems(chapter.title, chapter.text, turns, leaks)
+                and not _too_close_to_a_spark(chapter.title, spark_titles)
+            ):
                 used |= {_normalize(quote) for quote in quotes}
                 pool.append(
-                    DraftChapter(id=str(uuid4()), title=chapter.title, summary=chapter.summary, quotes=quotes)
+                    DraftChapter(id=str(uuid4()), title=chapter.title, text=chapter.text, quotes=quotes)
                 )
         titles = [t for t in raw.titles if not leaks(f"{t.title} {t.why}")]
         blurb = _usable_blurb(raw.blurb)
@@ -486,15 +512,13 @@ async def finish_book(
     """3 to 5 chapters from the pool, in reading order, angled to the chosen title, and the blurb
     rewritten for them. Anything that fails a check falls back to the pool's own text."""
     pool = {chapter.id: chapter for chapter in draft.pool}
-    listing = json.dumps(
-        [{"pool_id": c.id, "title": c.title, "summary": c.summary} for c in draft.pool], indent=1
-    )
+    listing = json.dumps([{"pool_id": c.id, "title": c.title, "text": c.text} for c in draft.pool], indent=1)
     content = (
         f"{_transcript(turns)}\n\n<pool>\n{listing}\n</pool>\n\n"
         f"<chosen_title>{title}</chosen_title>\n\nFinish the book for this title."
     )
     raw = await _ask(claude, "interview/finish", content, _Finished, BOOK_EFFORT)
-    if any(leaks(f"{c.title} {c.summary}") for c in raw.chapters) or leaks(raw.blurb):
+    if any(_chapter_problems(c.title, c.text, turns, leaks) for c in raw.chapters) or leaks(raw.blurb):
         raw = await _ask(claude, "interview/finish", content, _Finished, BOOK_EFFORT)
     elif any(_echoes_title(c.title, title) for c in raw.chapters):
         again = (
@@ -507,7 +531,7 @@ async def finish_book(
         source = pool.get(chosen.pool_id)
         if source and all(c.id != source.id for c in chapters):
             unusable = (
-                leaks(f"{chosen.title} {chosen.summary}")
+                bool(_chapter_problems(chosen.title, chosen.text, turns, leaks))
                 or _too_close_to_a_spark(chosen.title, spark_titles)
                 # The pool's own title, unless that one is the book's title too.
                 or (_echoes_title(chosen.title, title) and not _echoes_title(source.title, title))
@@ -515,9 +539,7 @@ async def finish_book(
             chapters.append(
                 source
                 if unusable
-                else DraftChapter(
-                    id=source.id, title=chosen.title, summary=chosen.summary, quotes=source.quotes
-                )
+                else DraftChapter(id=source.id, title=chosen.title, text=chosen.text, quotes=source.quotes)
             )
     # A short or garbled pick still yields a usable book: top up from the pool, in pool order.
     for source in draft.pool:
@@ -536,7 +558,7 @@ async def write_blurb(
     claude: Claude, *, turns: list[Turn], chapters: list[DraftChapter], leaks: Callable[[str], bool] = _never
 ) -> str:
     """A fresh back-cover blurb for these chapters, after a change to what the book covers."""
-    listing = json.dumps([{"title": c.title, "summary": c.summary} for c in chapters], indent=1)
+    listing = json.dumps([{"title": c.title, "text": c.text} for c in chapters], indent=1)
     content = (
         f"{_transcript(turns)}\n\n<book_chapters>\n{listing}\n</book_chapters>\n\n"
         "Write the back-cover blurb for this book."
@@ -549,57 +571,26 @@ async def write_blurb(
     raise ValueError("The blurb was empty, too long or carried a term the member never said.")
 
 
-def body_problems(body: str, turns: list[Turn], leaks: Callable[[str], bool] = _never) -> list[str]:
-    """What the code can check of a chapter's text. A number the member never said is the invented
+def text_problems(text: str, turns: list[Turn], leaks: Callable[[str], bool] = _never) -> list[str]:
+    """What the code can check of a chapter's public words. A number the member never said is the invented
     claim that's easiest to catch."""
     problems = []
-    words = len(body.split())
-    if not BODY_WORDS[0] <= words <= BODY_WORDS[1]:
-        problems.append(f"it's {words} words; write 150 to 250")
     said = " ".join(turn.answer for turn in turns)
     for number in sorted(
-        set(re.findall(r"\d+(?:[.,]\d+)?", body)) - set(re.findall(r"\d+(?:[.,]\d+)?", said))
+        set(re.findall(r"\d+(?:[.,]\d+)?", text)) - set(re.findall(r"\d+(?:[.,]\d+)?", said))
     ):
         problems.append(f"the member never said the number {number}")
-    if found := _FRAMING.search(body):
+    if found := _FRAMING.search(text):
         problems.append(f"it talks about the book or the reader ({found.group(0)!r})")
-    if leaks(body):
+    if leaks(text):
         problems.append("it uses a term the member never said")
     return problems
 
 
-async def write_body(
-    claude: Claude, *, turns: list[Turn], chapter: DraftChapter, leaks: Callable[[str], bool] = _never
-) -> str | None:
-    """The text of one chapter, in the member's voice and from their answers. One retry with what broke,
-    then None: a chapter without text shows its summary, which is better than a line they never said."""
-    listing = json.dumps(
-        {"title": chapter.title, "summary": chapter.summary, "quotes": chapter.quotes}, indent=1
+def _chapter_problems(title: str, text: str, turns: list[Turn], leaks: Callable[[str], bool]) -> list[str]:
+    return text_problems(text, turns, leaks) + (
+        ["its title uses a term the member never said"] if leaks(title) else []
     )
-    content = f"{_transcript(turns)}\n\n<chapter>\n{listing}\n</chapter>\n\nWrite this chapter's text."
-    for _ in range(2):
-        body = (await _ask(claude, "interview/body", content, _Body, BOOK_EFFORT)).body.strip()
-        body = re.sub(r"\n\s*\n+", "\n\n", body)
-        problems = body_problems(body, turns, leaks)
-        if not problems:
-            return body
-        content += "\n\nYour last text broke these rules. Write it again:\n- " + "\n- ".join(problems)
-    return None
-
-
-async def write_bodies(
-    claude: Claude, *, turns: list[Turn], chapters: list[DraftChapter], leaks: Callable[[str], bool] = _never
-) -> dict[str, str]:
-    """The text of each chapter, by chapter id, written at the same time. A chapter that fails is left out."""
-
-    async def one(chapter: DraftChapter) -> tuple[str, str | None]:
-        try:
-            return chapter.id, await write_body(claude, turns=turns, chapter=chapter, leaks=leaks)
-        except Exception:
-            return chapter.id, None
-
-    written = await asyncio.gather(*(one(chapter) for chapter in chapters))
-    return {chapter_id: body for chapter_id, body in written if body}
 
 
 async def next_adding_turn(
@@ -658,7 +649,7 @@ async def revise_book(
         "Propose the changes these new answers earn."
     )
     raw = await _ask(claude, "interview/revise", content, _Revision, BOOK_EFFORT)
-    if any(leaks(f"{c.title} {c.summary}") for c in raw.changes) or leaks(raw.blurb):
+    if any(_chapter_problems(c.title, c.text, turns, leaks) for c in raw.changes) or leaks(raw.blurb):
         raw = await _ask(claude, "interview/revise", content, _Revision, BOOK_EFFORT)
     by_id = {chapter.id: chapter for chapter in chapters}
     new_turns = turns[round_start:]
@@ -671,14 +662,18 @@ async def revise_book(
             q for q in grounded_quotes(change.quotes, turns) if not _names_someone(q, new_turns, others)
         ]
         new_quotes = _unused(grounded_quotes(quotes, new_turns), used)
-        public = f"{change.title} {change.summary}"
+        public = f"{change.title} {change.text}"
         said_new = grounded_quotes(change.quotes, new_turns)
         if _mentions_any(public, others) or (
             not new_quotes and any(_names_someone(quote, new_turns, others) for quote in said_new)
         ):
             named = True
             continue
-        if not new_quotes or leaks(public) or _too_close_to_a_spark(change.title, spark_titles):
+        if (
+            not new_quotes
+            or _chapter_problems(change.title, change.text, turns, leaks)
+            or _too_close_to_a_spark(change.title, spark_titles)
+        ):
             continue
         current = None
         if change.kind == "improve":
@@ -687,10 +682,10 @@ async def revise_book(
                 continue
             # Text that didn't change isn't a change, whatever quote it cites.
             if _normalize(change.title) == _normalize(chapter.title) and _normalize(
-                change.summary
-            ) == _normalize(chapter.summary):
+                change.text
+            ) == _normalize(chapter.text):
                 continue
-            current = CurrentChapter(title=chapter.title, summary=chapter.summary)
+            current = CurrentChapter(title=chapter.title, text=chapter.text)
             # The chapter keeps the words it stands on, plus what was added.
             quotes = [*chapter.quotes, *new_quotes]
         elif change.kind == "new" and room > 0:
@@ -705,7 +700,7 @@ async def revise_book(
                 kind=change.kind,
                 chapter_id=change.chapter_id if change.kind == "improve" else None,
                 title=change.title,
-                summary=change.summary,
+                text=change.text,
                 quotes=quotes,
                 note=PLAIN_NOTE if _PRAISE.search(change.note) else change.note,
                 current=current,
@@ -837,7 +832,7 @@ def _adding_blocks(
 ) -> list[dict]:
     """The book and the earlier interview, then one block per new turn with a cache breakpoint on
     the newest, so each question of the round reads what came before from the cache."""
-    listing = json.dumps([{"title": c.title, "summary": c.summary} for c in chapters], indent=1)
+    listing = json.dumps([{"title": c.title, "text": c.text} for c in chapters], indent=1)
     new = turns[round_start:]
     blocks = [
         {

@@ -1,6 +1,6 @@
 """Invite links: how alumni join (docs/trove.md §9.2).
 
-A verified member makes a link; whoever signs up with it is verified without a case.edu email.
+A verified member makes a link; whoever signs up with it is verified without an emailed code.
 Each link works once and expires after 14 days, a member can have 5 open at a time, and we keep
 who invited whom. Only a hash of the link's token is stored, so it can be shown once.
 """

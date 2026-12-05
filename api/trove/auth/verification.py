@@ -1,7 +1,8 @@
-"""Proving someone belongs to CWRU (docs/trove.md §9.2).
+"""Proving an email address is the member's (docs/trove.md §9.2).
 
-Students get a 6-digit code at their case.edu address. Alumni join with a single-use invite from a
-verified member (see `invites.py`). Accounts made before verification existed count as verified.
+Anyone can sign up with any address (2026-12-05). Without an invite they get a 6-digit code there; with a
+single-use invite from a verified member (see `invites.py`) they skip it. Accounts made before verification
+existed count as verified.
 """
 
 import hmac
@@ -16,11 +17,6 @@ from trove.auth.service import token_digest
 CODE_MINUTES = 15
 MAX_ATTEMPTS = 5
 RESEND_SECONDS = 60
-
-
-def is_case_email(email: str) -> bool:
-    """Exactly `@case.edu`; `x@alumni.case.edu` or `x@case.edu.evil.com` do not count. Emails arrive lowercased."""
-    return email.endswith("@case.edu")
 
 
 def is_verified(user: dict) -> bool:

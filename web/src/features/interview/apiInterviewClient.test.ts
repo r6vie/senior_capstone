@@ -130,7 +130,7 @@ describe("apiInterviewClient", () => {
       kind: "remove",
       chapter_id: "c9",
       title: "T",
-      summary: "",
+      text: "",
       note: "",
       current: null,
     };
@@ -269,7 +269,7 @@ describe("apiInterviewClient", () => {
         author_name: "A",
         blurb: null,
         status: "draft",
-        chapters: [{ id: "1", title: "C", summary: "S", quotes: ["My words."] }],
+        chapters: [{ id: "1", title: "C", text: "S", quotes: ["My words."] }],
       }),
     );
     const state = await apiInterviewClient.changeTitle("me", "1");
@@ -325,7 +325,7 @@ describe("apiInterviewClient", () => {
       kind: "remove",
       chapter_id: "c",
       title: "T",
-      summary: "",
+      text: "",
       note: "",
       current: null,
     };
@@ -354,10 +354,10 @@ describe("apiInterviewClient", () => {
     const patch = vi.spyOn(api, "PATCH").mockResolvedValue(ok(offShelf));
     await expect(apiInterviewClient.editBook({ title: "T" })).resolves.toMatchObject({ status: "off_shelf" });
     expect(patch).toHaveBeenCalledWith("/books/me", { body: { title: "T" } });
-    await apiInterviewClient.editChapter("c1", { summary: "S" });
+    await apiInterviewClient.editChapter("c1", { text: "S" });
     expect(patch).toHaveBeenLastCalledWith("/books/me/chapters/{chapter_id}", {
       params: { path: { chapter_id: "c1" } },
-      body: { summary: "S" },
+      body: { text: "S" },
     });
     const post = vi.spyOn(api, "POST").mockResolvedValue(ok(offShelf));
     await apiInterviewClient.takeOffShelf();
@@ -424,7 +424,7 @@ describe("apiInterviewClient", () => {
   });
 
   it("maps proposed changes, and marks what's new", async () => {
-    const change = { quotes: [], title: "T", summary: "S", note: "N" };
+    const change = { quotes: [], title: "T", text: "S", note: "N" };
     vi.spyOn(api, "GET").mockResolvedValue(
       ok({
         ...interview({ question: null, blurb: "Old." }),
@@ -432,7 +432,7 @@ describe("apiInterviewClient", () => {
         stage: "revising",
         changes: [
           { ...change, id: "1", kind: "new", chapter_id: null, current: null },
-          { ...change, id: "2", kind: "improve", chapter_id: "c", current: { title: "T0", summary: "S0" } },
+          { ...change, id: "2", kind: "improve", chapter_id: "c", current: { title: "T0", text: "S0" } },
         ],
       }),
     );
@@ -441,7 +441,7 @@ describe("apiInterviewClient", () => {
       blurb: "Old.",
       changes: [
         { id: "1", kind: "new", now: null },
-        { id: "2", kind: "improve", now: { title: "T0", summary: "S0" } },
+        { id: "2", kind: "improve", now: { title: "T0", text: "S0" } },
       ],
     });
   });

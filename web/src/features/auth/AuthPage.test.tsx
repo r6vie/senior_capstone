@@ -94,10 +94,10 @@ describe("AuthPage", () => {
     expect(screen.queryByLabelText("Last name")).toBeNull();
   });
 
-  it("tells students to use case.edu and alumni to ask for an invite", () => {
+  it("takes any email address, with no case.edu or invite instructions", () => {
     renderPage("sign-up");
-    expect(screen.getByText(/your case\.edu email/)).toBeTruthy();
-    expect(screen.getByText(/ask a Trove member for an invite link/)).toBeTruthy();
+    expect(screen.queryByText(/case\.edu/)).toBeNull();
+    expect(screen.queryByText(/invite link/)).toBeNull();
   });
 
   it("sends a student to the code page after signing up", async () => {
@@ -163,14 +163,16 @@ describe("AuthPage", () => {
     renderPage("sign-up", "/?invite=old");
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toContain("already been used or has expired");
-    expect(alert.textContent).toContain("case.edu email");
+    expect(alert.textContent).toContain("You can still sign up without it.");
     expect(screen.getByRole("button", { name: "Create account" })).toBeTruthy();
   });
 
   it("shows the reason when sign-up is refused", async () => {
-    auth.signUp.mockRejectedValue(new Error("Sign up with your case.edu email, or use an invite link."));
+    auth.signUp.mockRejectedValue(new Error("An account with this email already exists."));
     renderPage("sign-up");
     fillIn("ada@gmail.com");
-    expect((await screen.findByRole("alert")).textContent).toContain("Sign up with your case.edu email");
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      "An account with this email already exists.",
+    );
   });
 });

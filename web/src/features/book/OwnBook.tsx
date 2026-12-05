@@ -127,7 +127,7 @@ export function OwnBook({
             <b>{index + 1}</b>
             <span className="rv-toc-t">{item.title}</span>
             <i aria-hidden="true">›</i>
-            {!compact && <span className="rv-toc-s">{item.summary}</span>}
+            {!compact && <span className="rv-toc-s">{item.text}</span>}
           </button>
         </li>
       ))}
@@ -200,9 +200,8 @@ export function OwnBook({
           track={track}
           className="rv-text"
           long
-          // The chapter's own text once it's written; until then its summary stands in, and is what's edited.
-          value={chapter.body ?? chapter.summary}
-          onSave={(text) => onEditChapter(chapter.id, chapter.body ? { body: text } : { summary: text })}
+          value={chapter.text}
+          onSave={(text) => onEditChapter(chapter.id, { text })}
         />
         {canRemove && (
           <div className="rv-confirm">

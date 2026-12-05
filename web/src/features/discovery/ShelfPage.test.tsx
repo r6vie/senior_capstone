@@ -17,7 +17,7 @@ const book = {
   chapters: Array.from({ length: 7 }, (_, index) => ({
     id: `chapter-${index}`,
     title: `Conversation ${index + 1}`,
-    summary: `The story behind conversation ${index + 1}.`,
+    text: `The story behind conversation ${index + 1}.`,
     quotes: ["Private interview answer"],
   })),
   contacts: { email: "private@example.com" },

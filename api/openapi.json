@@ -11,7 +11,7 @@
           "Accounts"
         ],
         "summary": "Signup",
-        "description": "Create an account. Students use their case.edu email and get a code to enter at POST /auth/verify;\nalumni sign up with an invite from a member. Then sign in with POST /auth/login.",
+        "description": "Create an account with any email address. Without an invite, a 6-digit code goes to that address, to\nenter at POST /auth/verify; with one, the account is ready. Then sign in with POST /auth/login.",
         "operationId": "signup_auth_signup_post",
         "requestBody": {
           "content": {
@@ -53,6 +53,7 @@
           "Accounts"
         ],
         "summary": "Login",
+        "description": "Sign in. The web app's session is the HttpOnly cookie this sets, good for 30 days. The token in the\nbody is for the API docs and scripts, sent as `Authorization: Bearer`.",
         "operationId": "login_auth_login_post",
         "requestBody": {
           "content": {
@@ -439,7 +440,7 @@
           "Accounts"
         ],
         "summary": "Logout",
-        "description": "Revoke this session. Other signed-in sessions stay active.",
+        "description": "Sign out: revoke this session and clear the cookie. Other signed-in sessions stay active. Answers 204\neven if the session had already ended, so signing out always works.",
         "operationId": "logout_auth_logout_post",
         "responses": {
           "204": {
@@ -459,7 +460,7 @@
           "Verification and invites"
         ],
         "summary": "Verify",
-        "description": "Confirm a case.edu email with the 6-digit code we sent. Signs the member in.",
+        "description": "Confirm an email address with the 6-digit code we sent. Signs the member in, as POST /auth/login does.",
         "operationId": "verify_auth_verify_post",
         "requestBody": {
           "content": {
@@ -908,7 +909,7 @@
           "Books"
         ],
         "summary": "Edit My Chapter",
-        "description": "Change a chapter's title, summary or text. Its quotes stay. Text the member saves is theirs: the\nLibrarian never writes over it.",
+        "description": "Change a chapter's title or text. Its quotes stay. Text the member saves is theirs: a change of\ntitle never writes over it.",
         "operationId": "edit_my_chapter_books_me_chapters__chapter_id__patch",
         "security": [
           {
@@ -3004,20 +3005,9 @@
             "type": "string",
             "title": "Title"
           },
-          "summary": {
+          "text": {
             "type": "string",
-            "title": "Summary"
-          },
-          "body": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Body"
+            "title": "Text"
           },
           "quotes": {
             "items": {
@@ -3031,7 +3021,7 @@
         "required": [
           "id",
           "title",
-          "summary",
+          "text",
           "quotes"
         ],
         "title": "AuthorChapter"
@@ -3217,9 +3207,9 @@
             "type": "string",
             "title": "Title"
           },
-          "summary": {
+          "text": {
             "type": "string",
-            "title": "Summary"
+            "title": "Text"
           },
           "quotes": {
             "items": {
@@ -3260,7 +3250,7 @@
           "kind",
           "chapter_id",
           "title",
-          "summary",
+          "text",
           "quotes",
           "note",
           "current"
@@ -3278,27 +3268,16 @@
             "type": "string",
             "title": "Title"
           },
-          "summary": {
+          "text": {
             "type": "string",
-            "title": "Summary"
-          },
-          "body": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Body"
+            "title": "Text"
           }
         },
         "type": "object",
         "required": [
           "id",
           "title",
-          "summary"
+          "text"
         ],
         "title": "Chapter"
       },
@@ -3317,37 +3296,24 @@
             ],
             "title": "Title"
           },
-          "summary": {
+          "text": {
             "anyOf": [
               {
                 "type": "string",
-                "maxLength": 300,
+                "maxLength": 1200,
                 "minLength": 1
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Summary"
-          },
-          "body": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 4000,
-                "minLength": 1
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Body"
+            "title": "Text"
           }
         },
         "additionalProperties": false,
         "type": "object",
         "title": "ChapterEdit",
-        "description": "The member's own words for a chapter's title, summary or text. Its quotes stay as they are."
+        "description": "The member's own words for a chapter's title or text. Its quotes stay as they are."
       },
       "CheckoutRequest": {
         "properties": {
@@ -3501,15 +3467,15 @@
             "type": "string",
             "title": "Title"
           },
-          "summary": {
+          "text": {
             "type": "string",
-            "title": "Summary"
+            "title": "Text"
           }
         },
         "type": "object",
         "required": [
           "title",
-          "summary"
+          "text"
         ],
         "title": "CurrentChapter"
       },
