@@ -300,12 +300,17 @@ On a phone, these patterns win over matching desktop ones.
   - The four places in Barlow 800, 27px caps, 58px rows. The current one has a 6px ink bar on its left and
     `--paper-sunk` behind it.
   - Under a 2px rule: the member (avatar and name), then Settings and Sign out in 17px sans.
-- **The phone open.** About 0.6s in all:
+- **The phone open.** About 0.7s in all, one unbroken motion (Josef, 2026-12-05: the turning lid must never be a
+  different size from the page under it):
   - lift, 90ms;
-  - fly and grow from the tapped cover's rectangle to the screen's width, 240ms, `cubic-bezier(.2,.7,.2,1)`, while
-    the shelf fades to paper;
-  - the cover swings 0 → −100° on its left edge (perspective 1100px) over the title page, 270ms. The title page's
-    scene sits where the cover's was.
+  - fly and reshape, 240ms, `cubic-bezier(.25,.75,.25,1)`: the cover grows from the tapped cover's rectangle to the
+    page's exact rectangle (edge to edge, under the status bar), while the shelf fades to paper. Left, top, width
+    and height animate together; the art is re-cropped (object-fit cover, held at its foot), never stretched; the
+    lettering is sized to the leaf's width;
+  - the leaf swings 0 → −100° on the page's left edge (perspective 1400px, centred), 420ms,
+    `cubic-bezier(.45,0,.2,1)`, starting 50ms before the reshape ends so nothing stops. A dot-tone layer on its face
+    goes 0 → 70% as it turns from the light. The top row and the button come in over its last 200ms. The title
+    page's scene sits where the cover's was.
 
   Closing runs this backwards: tap × or pull the page down past 120px, and it flies home to its slot in 360ms. With
   reduced motion, open, turn and close are each a 150ms cross-fade.

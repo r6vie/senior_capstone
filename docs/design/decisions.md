@@ -28,6 +28,9 @@ Decisions Josef has made about Trove's look and feel. Newest first.
   - The interview notebook (m2): a two-note peek, a half sheet while the Librarian writes.
 - Josef's changes (2026-12-05): the reader's button floats over the page with no bar under it, and a menu at the top
   (☰) replaces the tab bar on a phone.
+- Josef, on the open: a mid-swing frame showed a cover-shaped lid over a page-shaped page, which broke the idea
+  that the inside of the book is the page. The cover now grows into the page's exact shape before it swings, and
+  the grow and swing overlap so the motion never stops. Same start and end. The board adds a live loop.
 - Kept as they are: the interview intro, titles, review, shelf landing, checkouts, meeting times, settings, empty
   states and the painting book.
 - **Product question for Josef:** should readers see the chapter text, or only the summary as today? trove.md says
