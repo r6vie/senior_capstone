@@ -38,14 +38,20 @@ def flock():
     p.lift(sun, 0.65)
     p.wash(sun, LEMON, 0.55, rim=0.6)
     # the flock: a ribbon sweeping down from the upper right and curling back; D is how thick it is
-    path = np.array(spline([(62, 270), (104, 236), (150, 214), (184, 238), (204, 262), (226, 236), (252, 196)], 40))
+    # an uneven mass, not a clean letter: a thin tail trailing in from the left, swelling into a lopsided body that
+    # bulges low and leans up to the right, with a loose lobe breaking off its top
+    path = np.array(spline([(58, 282), (92, 266), (124, 246), (156, 238), (186, 246), (208, 236), (232, 214),
+                            (250, 204)], 40))
     D = np.zeros((H, W), np.float32)
     n = len(path)
     for i, (x, y) in enumerate(path):
         u = i / (n - 1)
-        w = 4 + 12 * math.sin(math.pi * u) ** 0.8 * (1 + 0.35 * math.sin(u * 11 + 1))
+        w = 3 + 15 * math.sin(math.pi * u ** 0.75) ** 0.9 * (1 + 0.3 * math.sin(u * 7.3 + 0.4))
         D = np.maximum(D, np.exp(-((Xw - x) ** 2 + (Yw - y) ** 2) / (2 * w * w)).astype(np.float32)
-                       * (0.55 + 0.45 * math.sin(math.pi * u)))
+                       * (0.5 + 0.5 * math.sin(math.pi * u ** 0.75)))
+    for bx, by, rx, ry, k in ((176, 262, 26, 14, 0.75), (200, 214, 14, 10, 0.55), (140, 252, 18, 9, 0.6)):
+        D = np.maximum(D, (k * np.exp(-((Xw - bx) ** 2 / (2 * rx * rx) + (Yw - by) ** 2 / (2 * ry * ry))))
+                       .astype(np.float32))
     D = np.clip(D * (0.85 + 0.3 * warped(18 * S, 77)), 0, 1) * quiet(0.0)
     # no wash behind the birds (Josef, 2026-12-05): the flock is the birds alone, against the dusk
     # the birds themselves: small winged marks, thick in the body, thinning to strays at its edges

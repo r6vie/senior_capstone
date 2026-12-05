@@ -1298,14 +1298,6 @@
    "x": 0,
    "y": 2400
   },
-  "WCCoverLamp.dc.html": {
-   "h": 1090,
-   "page": "watercolor",
-   "title": "Cover \u00b7 A desk lamp's cone of light on an open book (story)",
-   "w": 600,
-   "x": 680,
-   "y": 16800
-  },
   "WCCoverLighthouse.dc.html": {
    "h": 1090,
    "page": "watercolor",
@@ -1940,7 +1932,6 @@
   "WCCoverRipple.dc.html",
   "WCCoverBoat.dc.html",
   "WCCoverInk.dc.html",
-  "WCCoverLamp.dc.html",
   "WCCoverStars.dc.html",
   "WCCoverSprouts.dc.html",
   "WCCoverContour.dc.html",

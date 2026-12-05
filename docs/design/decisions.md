@@ -1121,3 +1121,7 @@ Josef asked to replace "Choosing a Path" with a new, original flower bloom from 
 ## 2026-12-05 · Watercolour: flock without its dark wash
 
 At Josef's request, the violet and Payne's grey wash that sat behind the birds is gone. The flock is now just the winged birds against the dusk sky. Title contrast is 8.5:1.
+
+## 2026-12-05 · Watercolour: a looser flock; lamp removed
+
+The flock is no longer a clean M. Now a thin tail trails in from the left and swells into a lopsided body that bulges low and leans up to the right, with a loose lobe breaking off the top. At Josef's request, "Midnight Oil" (a desk lamp's cone of light) is off the canvas; its code stays in metaphor2.py.

@@ -76,8 +76,6 @@ BOOKS = [
          title="Setting Out", author="Theo Lindgren", ink="#4a2e44"),
     # the second five, fields and patterns that fill the cover (Josef, 2026-12-05: "experiment with some subtle full
     # screen stuff like patterns"; art/watercolor/metaphor2.py)
-    dict(key="lamp", file="WCCoverLamp", label="Watercolor, story · a desk lamp's cone of light at night",
-         title="Midnight Oil", author="Imani Brooks", ink="#f6efe0"),
     dict(key="stars", file="WCCoverStars", label="Watercolor, story · a sky of stars, a few joined",
          title="Connecting the Dots", author="Lucas Ferreira", ink="#f6efe0"),
     dict(key="sprouts", file="WCCoverSprouts", label="Watercolor, story · rows of seedlings from above",
