@@ -2,6 +2,27 @@
 
 Decisions Josef has made about Trove's look and feel. Newest first.
 
+## 2026-12-05: brand, the depth becomes a true extrusion; six shading options (board Brand; waiting for Josef's pick)
+
+- **Josef:** the depth looked unpolished. Rebuild it as a true extrusion, where every corner runs back on a straight
+  diagonal. The logo itself stays flat; this is only about the depth. Show options for the dot shading.
+- The old depth was six stacked shifted copies. That left notched corners, and on black it stuck out past the
+  keyline. It wasn't intentional.
+- The depth is now computed as the exact shape each letter sweeps when pushed back (a Minkowski sum, flattened to
+  one path). The corners are straight inside the R and O as well.
+  - The back edges are 75% of the face outline's weight.
+  - Counter walls have no line where dots fill them.
+  - On black, the keyline wraps letters and depth as one silhouette.
+- The T mark and the small cut use the same geometry with solid depth.
+- Shading options, A to F:
+  - A: tone on the face, dotted depth.
+  - B: tone on the face, solid depth.
+  - C: tone on the face, open depth.
+  - D: clean face, dotted depth.
+  - E: clean face, solid depth.
+  - F: clean face, depth toned from the foot.
+  - The rest of the board shows A until Josef picks.
+
 ## 2026-12-05: brand, manga lettering chosen and refined (canvas page "Brand", board Brand; not yet approved)
 
 - **Josef:** go with round 3's C, manga lettering, and refine it. Remove A, B and rounds 1 and 2 from the canvas.
