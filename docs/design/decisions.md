@@ -9,9 +9,10 @@ Decisions Josef has made about Trove's look and feel. Newest first.
   toward the viewer, then the front face.
   - Sides split only at sharp corners, so a fold line shows where a side turns and curves stay one surface.
   - Every edge (face, folds, back) is one ink line of one weight. Before, the back edges were lighter than the face.
-- The depth is deeper (12, 13 before the lean). The earlier shallow depth filled its faces in with line.
-- A paper gap round each letter cuts the depth of the letter before it, so each depth passes cleanly behind the
-  next letter.
+- The depth is deeper than before. The earlier shallow depth filled its faces in with line.
+- **Josef:** the paper gaps cut the edges and looked bad. They are gone. The letters are spaced wider instead (22),
+  with the depth at 11, 12, so each letter's depth ends in open paper before the next letter. Nothing is cut and
+  nothing touches.
 - A face seen almost edge-on (the R's leg) is filled ink instead of drawn as two lines a hair apart.
 - Small sizes keep a solid ink depth: the top bar, footers and marks up to 48px. At 16px the mark is a plain solid T.
 - The six-option grid is gone from the board.
