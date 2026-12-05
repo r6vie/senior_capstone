@@ -1117,3 +1117,7 @@ places on the still-life row left by the books, window and cello.
 ## 2026-12-05 · Watercolour: tulips replace the paths
 
 Josef asked to replace "Choosing a Path" with a new, original flower bloom from a different angle than the peony seen from above. "Late Bloomer" (Ravi Menon) shows tulips side-on. One big coral cup sits low and close, with a deeper wet pool where its petals fold. A gold tulip stands behind it and a pale one is cut off by the right edge. Broad leaves rise from a wet green bed, under a pale blue-green sky with a faint blush. A critic round moved the big tulip in from the edge, deepened the ground, removed a lone far-left bud, softened the pink sky patch and widened the stems. Title contrast is 10.9:1.
+
+## 2026-12-05 · Watercolour: flock without its dark wash
+
+At Josef's request, the violet and Payne's grey wash that sat behind the birds is gone. The flock is now just the winged birds against the dusk sky. Title contrast is 8.5:1.

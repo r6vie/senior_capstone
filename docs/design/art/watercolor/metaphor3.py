@@ -37,7 +37,7 @@ def flock():
     p.lift(p.soften(p.ellipse(186, 318, 40, 30), 18), 0.3)
     p.lift(sun, 0.65)
     p.wash(sun, LEMON, 0.55, rim=0.6)
-    # the flock: a ribbon sweeping down from the upper right and curling back, a soft body of wash where it is thick
+    # the flock: a ribbon sweeping down from the upper right and curling back; D is how thick it is
     path = np.array(spline([(62, 270), (104, 236), (150, 214), (184, 238), (204, 262), (226, 236), (252, 196)], 40))
     D = np.zeros((H, W), np.float32)
     n = len(path)
@@ -47,9 +47,7 @@ def flock():
         D = np.maximum(D, np.exp(-((Xw - x) ** 2 + (Yw - y) ** 2) / (2 * w * w)).astype(np.float32)
                        * (0.55 + 0.45 * math.sin(math.pi * u)))
     D = np.clip(D * (0.85 + 0.3 * warped(18 * S, 77)), 0, 1) * quiet(0.0)
-    body = p.soften(p.rough((D > 0.22).astype(np.float32), 1.5, 16, fine=0.5), 2.0)
-    p.wash(body, VIOLET, 0.45, rim=0.5, rimw=1.4, flow=0.6, blotch=0.3)
-    p.wash(p.soften(np.clip((D - 0.35) / 0.6, 0, 1), 2.0) * body, PAYNE, 0.55, rim=0, flow=0.6, blotch=0.3)
+    # no wash behind the birds (Josef, 2026-12-05): the flock is the birds alone, against the dusk
     # the birds themselves: small winged marks, thick in the body, thinning to strays at its edges
     rng = np.random.default_rng(512)
     birds = []
