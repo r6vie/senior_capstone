@@ -2,6 +2,27 @@
 
 Decisions Josef has made about Trove's look and feel. Newest first.
 
+## 2026-12-05: brand, manga lettering chosen and refined (canvas page "Brand", board Brand; not yet approved)
+
+- **Josef:** go with round 3's C, manga lettering, and refine it. Remove A, B and rounds 1 and 2 from the canvas.
+  Use round 3's burst-on-a-cover marketing (from B) instead of the manga panels, with streaks that don't
+  pixelate when zoomed out.
+- The Brand page now holds one board. Rounds 1 to 3 are gone from the canvas; their files stay in git history.
+- Wordmark: TROVE lettered by hand with paper letters, an ink outline, screentone rising from the foot, and a dot-tone
+  extrude drawn as one swept slab, so it doesn't double the outline.
+  - Letters redrawn: bigger R and O counters, a real R leg, clear gaps between letters.
+  - On black, a paper keyline goes round the letters.
+  - Small sizes (top bar, marketing footers) keep the extrude, solid instead of dotted.
+- Small mark: the lettered T, which replaces the O (it read as a zero). At 16 and 24px it's a solid leaning T
+  with a slab extrude, cut off by a paper gap.
+- Marketing: ink panels with a real cover in the Librarian's burst, Barlow caps headlines and the wordmark in the
+  footer.
+- The streaks are SVG wedges instead of a repeating conic gradient. A conic gradient breaks into dashes when
+  scaled down, and wedges stay smooth. Each wedge starts at its own radius, so the centre opens as a soft tunnel.
+  There are 50 to 56 wedges at 78% white, fading out before the headlines.
+- The shelf hero bursts in the approved mocks still use the conic gradient. They can move to wedges if the same
+  pixelation shows there.
+
 ## 2026-12-05: the scrim goes lighter, sitewide (Josef; boards MobileRedesign and DesktopFromPhone)
 
 - **Josef:** keep the dots, but instead of making the page behind slightly darker, make it lighter, as the shelf does

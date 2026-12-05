@@ -9,94 +9,6 @@
    "x": 1520,
    "y": 964
   },
-  "Brand2A.dc.html": {
-   "h": 5100,
-   "page": "brand",
-   "title": "2A · The Magpie",
-   "w": 1760,
-   "x": 1880,
-   "y": 4720
-  },
-  "Brand2B.dc.html": {
-   "h": 5100,
-   "page": "brand",
-   "title": "2B · Overprint",
-   "w": 1760,
-   "x": 3760,
-   "y": 4720
-  },
-  "Brand2C.dc.html": {
-   "h": 6860,
-   "page": "brand",
-   "title": "2C · Wet Ink",
-   "w": 1760,
-   "x": 5640,
-   "y": 4720
-  },
-  "Brand2CT1.dc.html": {
-   "h": 4440,
-   "page": "brand",
-   "title": "2C · type 1 · Caslon, set bold",
-   "w": 1760,
-   "x": 7520,
-   "y": 4720
-  },
-  "Brand2CT2.dc.html": {
-   "h": 4440,
-   "page": "brand",
-   "title": "2C · type 2 · Soft ink",
-   "w": 1760,
-   "x": 9400,
-   "y": 4720
-  },
-  "Brand2CT3.dc.html": {
-   "h": 4440,
-   "page": "brand",
-   "title": "2C · type 3 · Grotesque and book",
-   "w": 1760,
-   "x": 11280,
-   "y": 4720
-  },
-  "Brand2Think.dc.html": {
-   "h": 1720,
-   "page": "brand",
-   "title": "Round 2 · what changed",
-   "w": 1760,
-   "x": 0,
-   "y": 4720
-  },
-  "BrandA.dc.html": {
-   "h": 4300,
-   "page": "brand",
-   "title": "A · Bookmark",
-   "w": 1760,
-   "x": 1880,
-   "y": 0
-  },
-  "BrandB.dc.html": {
-   "h": 4300,
-   "page": "brand",
-   "title": "B · Facing pages",
-   "w": 1760,
-   "x": 3760,
-   "y": 0
-  },
-  "BrandC.dc.html": {
-   "h": 4300,
-   "page": "brand",
-   "title": "C · The blank cover",
-   "w": 1760,
-   "x": 5640,
-   "y": 0
-  },
-  "BrandThink.dc.html": {
-   "h": 2580,
-   "page": "brand",
-   "title": "Brand · the thinking",
-   "w": 1760,
-   "x": 0,
-   "y": 0
-  },
   "CoverDirections.dc.html": {
    "expand": "fill",
    "h": 3000,
@@ -1394,13 +1306,13 @@
    "x": 3760,
    "y": 0
   },
-  "Brand3.dc.html": {
-   "h": 5900,
+  "Brand.dc.html": {
+   "h": 2100,
    "page": "brand",
-   "title": "Brand · round 3: three identities grown from Trove’s own look",
+   "title": "Brand · manga lettering, refined",
    "w": 1760,
    "x": 0,
-   "y": 12180
+   "y": 0
   }
  },
  "createdOnFiles": {
@@ -1414,21 +1326,12 @@
  "notes": {
   "brand": {
    "kind": "title1",
-   "maxW": 2120,
+   "maxW": 1760,
    "page": "brand",
-   "text": "Brand · round 1: the thinking, then three identities (logo, product, marketing)",
+   "text": "Brand · manga lettering, refined: the wordmark, the T mark and the burst marketing",
    "w": 240,
    "x": 0,
    "y": -300
-  },
-  "brand2": {
-   "kind": "title1",
-   "maxW": 7400,
-   "page": "brand",
-   "text": "Brand · round 2: a made thing at the centre, and new typefaces for the site",
-   "w": 240,
-   "x": 0,
-   "y": 4420
   },
   "covers": {
    "kind": "title1",
@@ -1595,15 +1498,6 @@
    "w": 240,
    "x": 0,
    "y": -300
-  },
-  "brand3": {
-   "kind": "title1",
-   "maxW": 1760,
-   "page": "brand",
-   "text": "Brand · round 3: a logo and marketing identity grown from Trove as it now looks",
-   "w": 240,
-   "x": 0,
-   "y": 11880
   }
  },
  "order": [
@@ -1746,15 +1640,7 @@
   "WCBookCity.dc.html",
   "WCBookBlossom.dc.html",
   "WCBookAutumn.dc.html",
-  "BrandThink.dc.html",
-  "BrandA.dc.html",
-  "BrandB.dc.html",
-  "BrandC.dc.html",
   "WCCoverLighthouse3.dc.html",
-  "Brand2Think.dc.html",
-  "Brand2A.dc.html",
-  "Brand2B.dc.html",
-  "Brand2C.dc.html",
   "WCBookBeach.dc.html",
   "WCBookLighthouse.dc.html",
   "WCBookLighthouse2.dc.html",
@@ -1763,9 +1649,6 @@
   "WCCoverWindow.dc.html",
   "WCCoverCello.dc.html",
   "WCCoverCranes.dc.html",
-  "Brand2CT1.dc.html",
-  "Brand2CT2.dc.html",
-  "Brand2CT3.dc.html",
   "MyBookD2.dc.html",
   "StartNow.dc.html",
   "StartJoin.dc.html",
@@ -1778,7 +1661,7 @@
   "MobileRedesign.dc.html",
   "DesktopFromPhone.dc.html",
   "ShelfBlocks.dc.html",
-  "Brand3.dc.html"
+  "Brand.dc.html"
  ],
  "pages": [
   {
