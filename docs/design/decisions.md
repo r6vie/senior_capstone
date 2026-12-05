@@ -547,6 +547,31 @@ Decisions Josef has made about Trove's look and feel. Newest first.
   shaded violet wall as a slanting warm patch (a true parallelogram, the frame's cross left as shade), leaf shadows
   in clusters along a branch dapple the light, and a soft rose bounce warms the wall around it. It takes the kite's
   place; the kite board is removed. Checked by eye at shelf size; no critic round.
+- **Five covers for the shape of a story, not a job (Josef, 2026-12-05: "really think about what the app is about and
+  what covers people really want", then "do the first 5 ... think about how each one can stand out").** A member's
+  book is about a turn, a slow build, a long road, untangling something, helping others or starting out, so these
+  covers are metaphors for those shapes rather than objects of a trade. Each owns a signature no other cover has.
+  `art/watercolor/metaphor.py`; a new row under the still lifes:
+  - `WCCoverDoor` ("The Door Left Open", Jonah Whitfield): the darkest cover. A dim indigo room, a door swung in
+    on its right hinge (cut by the page's edge) onto sky, round trees and a gold lawn, its light warming the jamb
+    and falling across broad floorboards as a wedge toward the lower left. Its light comes from the right: the
+    door is the subject, the one knowing exception to light from the left. Title cream.
+  - `WCCoverThread` ("Pulling the Thread", Ana Lucía Ortega): the palest. Linen from above with soft folds; one
+    deep blue thread snarled in big loops at the lower left, darker where it crosses itself, leaves the knot in one
+    smooth taut curve and winds tangent onto a wooden spool at the right.
+  - `WCCoverStair` ("The Long Climb", Kwame Mensah): a spiral stair from straight above on cool grey-blue stone,
+    warm treads winding inward, each turn half the last, the seams between turns one continuous wet spiral, riser
+    shade always on one side, a pool of warm light at the bottom. No outlines.
+  - `WCCoverRipple` ("Small Stones", Grace Okafor): full-bleed teal to indigo water, broad rings widening and fading
+    from a bright point low on the left (a lifted ring and droplets), stilled in the title's corner; a ginkgo leaf
+    riding a crest at the lower right.
+  - `WCCoverBoat` ("Setting Out", Theo Lindgren): a puddle holding the evening sky upside down, peach to violet,
+    varied reflected clouds; one small white paper boat low on the right, a darker broken reflection, a soft wake;
+    a corner of granular wet pavement at the lower left.
+  Titles at 5:1 or better. One Josef-eye critic round, fixes applied and not re-reviewed: the stair rebuilt as a
+  true spiral (it read as a dartboard) and moved off the ripple's spot; the door widened to real proportions with
+  a leaf and a saturated view; the thread thicker, smoother and larger; the ripple's impact made the brightest
+  note and its rings broad wet bands; the boat's pavement made pavement, not a cliff, and its reflection solid.
 
 ## 2026-11-19: the book screen is B, the book opens (approved)
 

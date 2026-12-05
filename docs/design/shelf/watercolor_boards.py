@@ -5,7 +5,8 @@ edge (Josef, 2026-11-21), so the ink is chosen from the paint behind the title (
 dark top, the book's own dark ink on a light one.
 
 python3 watercolor_boards.py <root> lighthouse=<blob> lighthouse3=<blob> autumn3=<blob> mesa=<blob> hills=<blob> lake=<blob> winter=<blob> city=<blob> blossom=<blob> prairie=<blob> beach=<blob>
-  umbrellas=<blob> books=<blob> window=<blob> cello=<blob> cranes=<blob>
+  umbrellas=<blob> books=<blob> window=<blob>
+  door=<blob> thread=<blob> stair=<blob> ripple=<blob> boat=<blob> cello=<blob> cranes=<blob>
 -> <root>/project/WCCover{Lighthouse,Harbor,Autumn}2.dc.html (round 2, painted to the top). Round 1's boards
 (WCCover{Lighthouse,Harbor,Autumn}, white tops) stay on the canvas as Josef asked; their art is no longer rendered by
 covers.py, which now paints the round 2 skies."""
@@ -70,6 +71,18 @@ BOOKS = [
          title="Practice, Daily", author="Daniel Osei", ink="#1f3a3a"),
     dict(key="cranes", file="WCCoverCranes", label="Watercolor, still life · paper cranes in flight",
          title="A Thousand Folds", author="Hana Mori", ink="#4a2e22"),
+    # covers for the shape of a member's story, not their job (Josef, 2026-12-05: "really think about what the app
+    # is about and what covers people really want"; art/watercolor/metaphor.py)
+    dict(key="door", file="WCCoverDoor", label="Watercolor, story · a door left open on a dim room",
+         title="The Door Left Open", author="Jonah Whitfield", ink="#2c2a44"),
+    dict(key="thread", file="WCCoverThread", label="Watercolor, story · a snarled thread pulled to its spool",
+         title="Pulling the Thread", author="Ana Lucía Ortega", ink="#2a3350"),
+    dict(key="stair", file="WCCoverStair", label="Watercolor, story · a spiral stair from above",
+         title="The Long Climb", author="Kwame Mensah", ink="#1c2633"),
+    dict(key="ripple", file="WCCoverRipple", label="Watercolor, story · ripples spreading on still water",
+         title="Small Stones", author="Grace Okafor", ink="#1f3348"),
+    dict(key="boat", file="WCCoverBoat", label="Watercolor, story · a paper boat setting out",
+         title="Setting Out", author="Theo Lindgren", ink="#4a2e44"),
 ]
 
 for b in BOOKS:

@@ -1363,7 +1363,7 @@
    "y": 14400
   },
   "MobileRedesign.dc.html": {
-   "h": 11120,
+   "h": 11920,
    "page": "mobile",
    "title": "Trove on a phone \u00b7 today and redesigned",
    "w": 1760,
@@ -1377,6 +1377,54 @@
    "w": 600,
    "x": 1360,
    "y": 14400
+  },
+  "DesktopFromPhone.dc.html": {
+   "h": 4500,
+   "page": "mobile",
+   "title": "Desktop \u00b7 what the phone redesign brings back",
+   "w": 1760,
+   "x": 1880,
+   "y": 0
+  },
+  "WCCoverDoor.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "Cover \u00b7 A door left open (story)",
+   "w": 600,
+   "x": 0,
+   "y": 15600
+  },
+  "WCCoverThread.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "Cover \u00b7 A thread pulled to its spool (story)",
+   "w": 600,
+   "x": 680,
+   "y": 15600
+  },
+  "WCCoverStair.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "Cover \u00b7 A spiral stair from above (story)",
+   "w": 600,
+   "x": 1360,
+   "y": 15600
+  },
+  "WCCoverRipple.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "Cover \u00b7 Ripples on still water (story)",
+   "w": 600,
+   "x": 2040,
+   "y": 15600
+  },
+  "WCCoverBoat.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "Cover \u00b7 A paper boat setting out (story)",
+   "w": 600,
+   "x": 2720,
+   "y": 15600
   }
  },
  "createdOnFiles": {
@@ -1730,6 +1778,11 @@
   "WCCoverWindow.dc.html",
   "WCCoverCello.dc.html",
   "WCCoverCranes.dc.html",
+  "WCCoverDoor.dc.html",
+  "WCCoverThread.dc.html",
+  "WCCoverStair.dc.html",
+  "WCCoverRipple.dc.html",
+  "WCCoverBoat.dc.html",
   "Brand2CT1.dc.html",
   "Brand2CT2.dc.html",
   "Brand2CT3.dc.html",
@@ -1742,7 +1795,8 @@
   "StartOpen.dc.html",
   "StudioPaint.dc.html",
   "AuthUnify.dc.html",
-  "MobileRedesign.dc.html"
+  "MobileRedesign.dc.html",
+  "DesktopFromPhone.dc.html"
  ],
  "pages": [
   {
