@@ -31,6 +31,9 @@ const SWING_EASE = "cubic-bezier(.45,0,.2,1)";
 const OVERLAP_MS = 50;
 const CHROME_MS = 200;
 const HOME_MS = 360;
+// Closing: the leaf swings shut a little quicker than it opened, after the top row and the button have gone.
+const SHUT_MS = 300;
+const CHROME_OUT_MS = 120;
 const FADE_MS = 150;
 /** The longest the cover waits, lifted in its place, for the book's pages before it opens anyway. */
 const HOLD_MS = 600;
@@ -57,8 +60,20 @@ function boxFrame(rect: Rect, lift = 0): Keyframe {
   return { left: px(rect.x), top: px(rect.y - lift), width: px(rect.width), height: px(rect.height) };
 }
 
-export function PhoneReader({ bookId, card, origin, example, onDismiss, onNavigate }: ReaderProps) {
+export function PhoneReader({ bookId, card, origin, example, onDismiss: dismiss, onNavigate }: ReaderProps) {
   const dialog = useRef<HTMLDialogElement>(null);
+  // A book closing lets the shelf take taps, so another book can open before this one is home: once it has been
+  // replaced it must not close the page the member is on now.
+  const gone = useRef(false);
+  useEffect(
+    () => () => {
+      gone.current = true;
+    },
+    [],
+  );
+  const onDismiss = useCallback(() => {
+    if (!gone.current) dismiss();
+  }, [dismiss]);
   const track = useRef<HTMLDivElement>(null);
   const shade = useRef<HTMLDivElement>(null);
   const room = useRef<HTMLDivElement>(null);
@@ -140,6 +155,8 @@ export function PhoneReader({ bookId, card, origin, example, onDismiss, onNaviga
     const before = root.style.overflow;
     root.style.overflow = "hidden";
     modal.showModal();
+    // The book itself takes focus, not its × (a ring on × when a book opens from a link; QC must-fix C).
+    modal.focus({ preventScroll: true });
     const from = origin?.width ? origin : null;
     if (from && !reduced()) setFlight({ from, to: pageRect(), lift: 8 });
     else modal.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: FADE_MS, easing: "ease-out" });
@@ -240,38 +257,71 @@ export function PhoneReader({ bookId, card, origin, example, onDismiss, onNaviga
         held.current = running;
       }
     } else {
-      // Home: the page cross-fades to the cover in the first 40%, and the cover flies back to its slot.
+      // Home: the opening run backwards. The top row and the button go first, the leaf swings shut over the page,
+      // and the closed cover reshapes and flies home to its slot while the shelf comes back.
       const ease = "cubic-bezier(.3,0,.2,1)";
+      const total = SHUT_MS - OVERLAP_MS + HOME_MS;
+      const shut = (SHUT_MS - OVERLAP_MS) / total;
+      for (const chrome of dialog.current?.querySelectorAll<HTMLElement>(".pr-top, .pr-ask") ?? [])
+        chrome.animate([{ opacity: 1 }, { opacity: 0 }], {
+          duration: CHROME_OUT_MS,
+          easing: "ease-in",
+          fill: "both",
+        });
       running.push(
-        box.animate([boxFrame(flight.from), boxFrame(flight.to)], {
-          duration: HOME_MS,
-          easing: ease,
+        box.animate(
+          [
+            boxFrame(flight.from),
+            { ...boxFrame(flight.from), offset: shut, easing: ease },
+            boxFrame(flight.to),
+          ],
+          {
+            duration: total,
+            fill: "both",
+          },
+        ),
+        type.animate(
+          [
+            { transform: scale(flight.from) },
+            { transform: scale(flight.from), offset: shut, easing: ease },
+            { transform: scale(flight.to) },
+          ],
+          { duration: total, fill: "both" },
+        ),
+        face.animate([{ transform: "rotateY(-100deg)" }, { transform: "rotateY(0deg)" }], {
+          duration: SHUT_MS,
+          easing: SWING_EASE,
           fill: "both",
         }),
-        type.animate([{ transform: scale(flight.from) }, { transform: scale(flight.to) }], {
-          duration: HOME_MS,
-          easing: ease,
-          fill: "both",
-        }),
-        face.animate([{ opacity: 0 }, { opacity: 1, offset: 0.4 }, { opacity: 1 }], {
-          duration: HOME_MS,
-          fill: "both",
-        }),
+        ...(tone.current
+          ? [
+              tone.current.animate([{ opacity: 0.7 }, { opacity: 0 }], {
+                duration: SHUT_MS,
+                easing: SWING_EASE,
+                fill: "both",
+              }),
+            ]
+          : []),
+        // The pages stay under the leaf until it has shut over them.
         ...(room.current
           ? [
-              room.current.animate([{ opacity: 1 }, { opacity: 0, offset: 0.4 }, { opacity: 0 }], {
-                duration: HOME_MS,
-                fill: "both",
+              room.current.animate([{ visibility: "visible" }, { visibility: "hidden" }], {
+                delay: SHUT_MS,
+                duration: total - SHUT_MS,
+                fill: "forwards",
               }),
             ]
           : []),
         ...(shade.current
           ? [
-              shade.current.animate([{ opacity: getComputedStyle(shade.current).opacity }, { opacity: 0 }], {
-                duration: HOME_MS,
-                easing: ease,
-                fill: "both",
-              }),
+              shade.current.animate(
+                [
+                  { opacity: getComputedStyle(shade.current).opacity },
+                  { opacity: getComputedStyle(shade.current).opacity, offset: shut, easing: ease },
+                  { opacity: 0 },
+                ],
+                { duration: total, fill: "both" },
+              ),
             ]
           : []),
       );
@@ -288,6 +338,14 @@ export function PhoneReader({ bookId, card, origin, example, onDismiss, onNaviga
     if (closing.current) return;
     const home = slot();
     closing.current = true;
+    // From here the book is only leaving: the shelf takes the next tap at once. A modal dialog would keep the shelf
+    // inert, and iOS drops a tap that lands on a page still moving under the finger.
+    const modal = dialog.current;
+    if (modal?.open) {
+      modal.close();
+      modal.show();
+    }
+    if (modal) modal.dataset.leaving = "true";
     if (!home || reduced()) {
       const fade = dialog.current?.animate?.([{ opacity: 1 }, { opacity: 0 }], {
         duration: FADE_MS,
@@ -571,6 +629,7 @@ export function PhoneReader({ bookId, card, origin, example, onDismiss, onNaviga
     <dialog
       ref={dialog}
       className="phone-reader"
+      tabIndex={-1}
       style={pageInk(art)}
       aria-label={title}
       onCancel={(event) => {

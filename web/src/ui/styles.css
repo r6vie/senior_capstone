@@ -92,6 +92,12 @@
   box-sizing: border-box;
 }
 
+/* No double-tap zoom: Safari otherwise holds a tap to see whether a second follows, and two quick taps (closing a
+   book, then opening the next) are swallowed as one zoom gesture. Pinch zoom stays. */
+html {
+  touch-action: manipulation;
+}
+
 body {
   margin: 0;
 }
@@ -99,6 +105,12 @@ body {
 :focus-visible {
   outline: var(--line-heavy) solid var(--fg);
   outline-offset: 3px;
+}
+/* On a touch screen, until a key moves focus, nothing draws a focus ring: the caret and the keyboard show where
+   typing goes, and a tap needs no ring (ui/focusRings.ts; audit m5). */
+html[data-touch] :is(:focus, :focus-visible, :focus-within) {
+  /* biome-ignore lint/complexity/noImportantStyles: it must win over every component's own focus ring */
+  outline: none !important;
 }
 /* A heading the page moves focus to (tabindex -1) is a reading place for a screen reader, not a control, so it never
    draws a ring: Safari draws one after a tap, as if it were typed to (audit m5). */
@@ -668,6 +680,16 @@ body {
   inset: 8px -8px -8px 8px;
   border-radius: var(--r);
   background: var(--dots);
+}
+/* Read by screen readers, not drawn. Shared, so a page opened straight from a link never waits on another
+   feature's stylesheet for it. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 /* The scrim behind anything that opens over a page (the reader, a sheet, the menu, a dialog) lightens what is under
    it, like the shelf fading to paper as a book opens: a paper wash with soft ink dots over it. Never darker, never

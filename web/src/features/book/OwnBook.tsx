@@ -208,7 +208,7 @@ export function OwnBook({
     if (page.kind === "cover") {
       leaf = (
         <>
-          <h2 className="iv-visually-hidden" ref={heading} tabIndex={-1}>
+          <h2 className="visually-hidden" ref={heading} tabIndex={-1}>
             Cover
           </h2>
           <div className="mb-stage">
@@ -248,7 +248,7 @@ export function OwnBook({
     } else if (page.kind === "contents") {
       leaf = (
         <>
-          <h2 className="iv-visually-hidden" ref={heading} tabIndex={-1}>
+          <h2 className="visually-hidden" ref={heading} tabIndex={-1}>
             Contents
           </h2>
           {contents(false)}
@@ -260,7 +260,7 @@ export function OwnBook({
           <span className="mb-num" aria-hidden="true">
             {at + 1}
           </span>
-          <h2 className="iv-visually-hidden" ref={heading} tabIndex={-1}>
+          <h2 className="visually-hidden" ref={heading} tabIndex={-1}>
             Chapter {at + 1}
           </h2>
           <div className="mb-fields">
@@ -291,7 +291,7 @@ export function OwnBook({
     } else {
       leaf = (
         <>
-          <h2 className="iv-visually-hidden" ref={heading} tabIndex={-1}>
+          <h2 className="visually-hidden" ref={heading} tabIndex={-1}>
             Back cover
           </h2>
           <div className="mb-fields">
@@ -366,7 +366,7 @@ export function OwnBook({
         <span className="rv-num" aria-hidden="true">
           {at + 1}
         </span>
-        <h2 className="iv-visually-hidden" ref={heading} tabIndex={-1}>
+        <h2 className="visually-hidden" ref={heading} tabIndex={-1}>
           Chapter {at + 1}
         </h2>
         <AutoField

@@ -235,6 +235,8 @@ export function ShelfPage() {
     interest(book.id, book.design);
     navigate(`/books/${encodeURIComponent(book.id)}`, {
       state: { card: book, origin: bounds(element), fromShelf: true, place },
+      // Tapped while the last book was still flying home: this one takes its place, so closing it comes back here.
+      replace: Boolean(bookId),
     });
   }
 

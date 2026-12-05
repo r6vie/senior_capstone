@@ -148,7 +148,7 @@ function RunItems({ run, otherName }: { run: Run; otherName: string }) {
         <div key={message.id} className="chat-said">
           {message.kind === "checkout_note" && <span className="chat-label">{who}, checking out</span>}
           <p className="chat-bubble">
-            <span className="iv-visually-hidden">{who}: </span>
+            <span className="visually-hidden">{who}: </span>
             {message.text}
           </p>
         </div>
@@ -447,7 +447,7 @@ export function MessagesPage() {
                   <span>{error}</span>
                 </p>
               )}
-              <label htmlFor={textId} className="iv-visually-hidden">
+              <label htmlFor={textId} className="visually-hidden">
                 Write to {thread.other_name}
               </label>
               <textarea

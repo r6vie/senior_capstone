@@ -25,7 +25,16 @@
   margin: 0;
 }
 .mb-empty-act {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-4);
   margin-top: 20px;
+}
+@media (max-width: 719px) {
+  .mb-empty-act > .button-primary {
+    flex: 1 1 100%;
+  }
 }
 .mb-page .iv-leftovers {
   width: auto;

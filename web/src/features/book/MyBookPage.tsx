@@ -36,7 +36,7 @@ function NoBookYet({ stage }: { stage: BookStage }) {
       <div className="empty">
         <h3>Your three titles are ready.</h3>
         <p>Pick one and I'll write your book.</p>
-        <div className="iv-row mb-empty-act">
+        <div className="mb-empty-act">
           <Link to="/interview" className="button button-primary">
             See your titles
           </Link>
@@ -49,7 +49,7 @@ function NoBookYet({ stage }: { stage: BookStage }) {
       <div className="empty">
         <h3>Your interview is in progress.</h3>
         <p>Everything you've said so far is saved.</p>
-        <div className="iv-row mb-empty-act">
+        <div className="mb-empty-act">
           <Link to="/interview" className="button button-primary">
             Continue your interview
           </Link>
@@ -64,7 +64,7 @@ function NoBookYet({ stage }: { stage: BookStage }) {
         About ten minutes. You can stop sooner, and leave and come back at any time. Nobody sees your book
         until you put it on the shelf.
       </p>
-      <div className="iv-row mb-empty-act">
+      <div className="mb-empty-act">
         <Link to="/interview" className="button button-primary">
           Start the interview
         </Link>
@@ -293,7 +293,7 @@ export function MyBookPage({ client = apiInterviewClient }: { client?: Interview
         <div className="empty">
           <h3>I couldn't find your book just now.</h3>
           <p>Nothing you've said is lost.</p>
-          <div className="iv-row mb-empty-act">
+          <div className="mb-empty-act">
             <Button onClick={load}>Try again</Button>
           </div>
         </div>

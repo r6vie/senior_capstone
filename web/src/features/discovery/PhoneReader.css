@@ -18,6 +18,12 @@
   color: var(--ink);
   overflow: hidden;
 }
+/* Leaving, it is no longer modal (out of the top layer), so it keeps its place over the app by z-index and lets
+   every tap through to the shelf. */
+.phone-reader[data-leaving] {
+  z-index: 80;
+  pointer-events: none;
+}
 .phone-reader::backdrop {
   background: transparent;
 }

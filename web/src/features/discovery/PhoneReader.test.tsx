@@ -49,12 +49,12 @@ beforeEach(() => {
         removeEventListener() {},
       }) as unknown as MediaQueryList,
   );
-  for (const method of ["showModal", "close"] as const)
+  for (const method of ["showModal", "show", "close"] as const)
     Object.defineProperty(HTMLDialogElement.prototype, method, {
       configurable: true,
       writable: true,
       value(this: HTMLDialogElement) {
-        if (method === "showModal") this.setAttribute("open", "");
+        if (method !== "close") this.setAttribute("open", "");
         else this.removeAttribute("open");
       },
     });

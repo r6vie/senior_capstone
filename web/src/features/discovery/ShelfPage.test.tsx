@@ -60,6 +60,14 @@ beforeEach(() => {
     writable: true,
     value() {},
   });
+  // Closing, the phone reader steps out of the top layer and stays open until its flight home ends.
+  Object.defineProperty(HTMLDialogElement.prototype, "show", {
+    configurable: true,
+    writable: true,
+    value(this: HTMLDialogElement) {
+      this.setAttribute("open", "");
+    },
+  });
   Object.defineProperty(HTMLDialogElement.prototype, "close", {
     configurable: true,
     writable: true,
