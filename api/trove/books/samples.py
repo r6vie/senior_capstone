@@ -5,11 +5,12 @@ is repeatable and `remove_samples` touches nothing else. Run them with `python3 
 """
 
 from datetime import UTC, datetime, timedelta
+from typing import get_args
 from uuid import NAMESPACE_URL, uuid5
 
 from pymongo.asynchronous.database import AsyncDatabase
 
-from trove.books.models import DEFAULT_COPIES
+from trove.books.models import DEFAULT_COPIES, Design
 
 # fmt: off
 # (author_name, title, cover_style, blurb, [(chapter title, text, grounding quote), ...])
@@ -119,21 +120,8 @@ SAMPLES = [
 # fmt: on
 
 
-# Each sample gets its own cover: the watercolours on the ten newest, so they fill the top shelves, then the strata.
-WATERCOLOR = [
-    "mesa",
-    "hills",
-    "lake",
-    "winter",
-    "city",
-    "blossom",
-    "autumn",
-    "beach",
-    "lighthouse-day",
-    "lighthouse-dusk",
-]
-STRATA = ["lake", "desert", "coast", "valley", "karst", "winter", "fields", "lagoon", "city", "forest"]
-DESIGNS = [f"watercolor/{key}" for key in WATERCOLOR] + [f"strata/{key}" for key in STRATA]
+# Each sample gets its own cover, in the order of watercolor set 2 (all 35 are distinct, more than there are samples).
+DESIGNS = list(get_args(Design))
 
 
 def sample_id(index: int) -> str:

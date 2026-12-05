@@ -448,7 +448,7 @@ async def test_a_chosen_design_is_kept_shown_to_readers_and_left_alone_by_undo(c
     assert undone["design"] == "watercolor/lake"
 
 
-@pytest.mark.parametrize("design", ["watercolor/nowhere", "mosaic/lake", "", "strata"])
+@pytest.mark.parametrize("design", ["watercolor/nowhere", "mosaic/lake", "", "strata", "strata/lake"])
 async def test_an_unknown_design_is_refused(client, author, design):
     response = await edit(client, author, design=design)
     assert response.status_code == 422
@@ -458,21 +458,31 @@ async def test_an_unknown_design_is_refused(client, author, design):
 async def test_a_design_can_change_while_proposed_changes_wait(client, author, fake_claude):
     await propose(client, author, fake_claude, change())
     assert (await edit(client, author, title="Not now")).status_code == 409
-    response = await edit(client, author, design="strata/forest")
+    response = await edit(client, author, design="watercolor/forest")
     assert response.status_code == 200, response.text
-    assert response.json()["design"] == "strata/forest"
+    assert response.json()["design"] == "watercolor/forest"
 
 
 def test_the_designs_are_the_web_apps_arts():
     from pathlib import Path
     from typing import get_args
 
-    from trove.books.models import Design
+    from trove.books.models import STRATA_TO_WATERCOLOR, Design
 
     art = Path(__file__).resolve().parents[2] / "web" / "src" / "ui" / "art"
-    web = [
-        f"{kind}/{entry['key']}"
-        for kind in ("strata", "watercolor")
-        for entry in json.loads((art / kind / "manifest.json").read_text())["arts"]
-    ]
-    assert sorted(get_args(Design)) == sorted(web)
+    manifest = json.loads((art / "watercolor" / "manifest.json").read_text())
+    # In the manifest's order, which samples follow.
+    assert list(get_args(Design)) == [f"watercolor/{entry['key']}" for entry in manifest["arts"]]
+    assert manifest["strataToWatercolor"] == STRATA_TO_WATERCOLOR
+    assert not (art / "strata").exists()
+
+
+async def test_a_strata_design_stored_before_the_migration_reads_as_its_repainting(client, database, author):
+    book = await my_book(client, author)
+    await database.books.update_one({"_id": book["id"]}, {"$set": {"design": "strata/city"}})
+    assert (await my_book(client, author))["design"] == "watercolor/lakefront"
+    shelf = (await client.get("/books", headers=author["headers"])).json()["books"]
+    assert next(card for card in shelf if card["id"] == book["id"])["design"] == "watercolor/lakefront"
+    # One that no longer exists at all reads as none, so the book takes its art from its id.
+    await database.books.update_one({"_id": book["id"]}, {"$set": {"design": "mosaic/gone"}})
+    assert (await my_book(client, author))["design"] is None

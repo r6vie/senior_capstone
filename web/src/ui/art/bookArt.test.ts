@@ -1,13 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { artFor, BOOK_ARTS } from "./bookArt";
+import { artFor, BOOK_ARTS, coverInk } from "./bookArt";
 
 describe("book art", () => {
-  it("pools both categories, each art named by category and key", () => {
-    expect(BOOK_ARTS.filter((art) => art.category === "strata")).toHaveLength(10);
-    expect(BOOK_ARTS.filter((art) => art.category === "watercolor")).toHaveLength(10);
+  it("has the 35 watercolours of set 2 and nothing else, each named by its key", () => {
+    expect(BOOK_ARTS).toHaveLength(35);
     expect(new Set(BOOK_ARTS.map((art) => art.id)).size).toBe(BOOK_ARTS.length);
-    expect(BOOK_ARTS.map((art) => art.id)).toContain("watercolor/lake");
-    expect(BOOK_ARTS.map((art) => art.id)).toContain("strata/lake");
+    for (const art of BOOK_ARTS) expect(art.id).toBe(`watercolor/${art.key}`);
+    expect(BOOK_ARTS.map((art) => art.id)).toContain("watercolor/mountain-lake");
     for (const art of BOOK_ARTS) {
       expect(art.cover).not.toBe("");
       expect(art.page).not.toBe("");
@@ -21,15 +20,18 @@ describe("book art", () => {
     expect(seen.size).toBe(BOOK_ARTS.length);
   });
 
-  it("gives every cover its quick paint-in clip, its own and in both formats", () => {
+  it("gives a cover its own clips in both formats when it has them, and null until then", () => {
     for (const art of BOOK_ARTS) {
-      expect(art.anim?.webm).toMatch(new RegExp(`${art.key}-quick.*\\.webm`));
-      expect(art.anim?.mp4).toMatch(new RegExp(`${art.key}-quick.*\\.mp4`));
+      if (art.anim) {
+        expect(art.anim.webm).toMatch(new RegExp(`${art.key}-quick.*\\.webm`));
+        expect(art.anim.mp4).toMatch(new RegExp(`${art.key}-quick.*\\.mp4`));
+      }
+      if (art.loop) expect(art.loop.mp4).toMatch(new RegExp(`${art.key}-loop.*\\.mp4`));
     }
   });
 
-  it("keeps the knockout behind the name on strata covers only", () => {
-    for (const art of BOOK_ARTS) expect(art.knockout).toBe(art.category === "strata");
+  it("sets every name on the paint, with no knockout", () => {
+    for (const art of BOOK_ARTS) expect(coverInk(art)).toMatchObject({ "--art-knockout": "transparent" });
   });
 
   it("uses the design an author chose, and the id's own art when there is none or it's unknown", () => {
@@ -37,5 +39,6 @@ describe("book art", () => {
     expect(artFor("nora-book", chosen?.id)).toBe(chosen);
     expect(artFor("nora-book", null)).toBe(artFor("nora-book"));
     expect(artFor("nora-book", "mosaic/nowhere")).toBe(artFor("nora-book"));
+    expect(artFor("nora-book", "strata/lake")).toBe(artFor("nora-book"));
   });
 });

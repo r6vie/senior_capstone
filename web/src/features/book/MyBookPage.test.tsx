@@ -202,17 +202,16 @@ describe("on the shelf", () => {
 });
 
 describe("changing the design", () => {
-  it("closes the book and shows the designs of its kind, the current one chosen", async () => {
+  it("closes the book and shows every design, the current one chosen", async () => {
     show(client("shelf"));
     fireEvent.click(await screen.findByRole("button", { name: "Change the design" }));
     expect(await screen.findByRole("heading", { name: "Choose a design" })).toBeTruthy();
     const art = artFor("nora-book");
-    const kind = screen.getByRole("tab", { selected: true });
-    expect(kind.textContent).toBe(art.category === "strata" ? "Mosaic" : "Watercolour");
+    expect(screen.queryByRole("tab")).toBeNull();
     const options = screen
       .getAllByRole("button", { pressed: false })
       .filter((b) => b.classList.contains("mb-design-opt"));
-    expect(options).toHaveLength(9);
+    expect(options).toHaveLength(BOOK_ARTS.length - 1);
     expect(screen.getByRole("button", { name: art.name, pressed: true })).toBeTruthy();
   });
 
@@ -220,8 +219,7 @@ describe("changing the design", () => {
     const save = vi.fn(async (edit: { design?: string }) => ({ ...book, design: edit.design ?? null }));
     show(client("shelf", { editBook: save }));
     fireEvent.click(await screen.findByRole("button", { name: "Change the design" }));
-    fireEvent.click(screen.getByRole("tab", { name: "Watercolour" }));
-    const next = BOOK_ARTS.find((art) => art.category === "watercolor" && art.id !== artFor("nora-book").id);
+    const next = BOOK_ARTS.find((art) => art.id !== artFor("nora-book").id);
     fireEvent.click(screen.getByRole("button", { name: next?.name }));
     fireEvent.click(screen.getByRole("button", { name: "Use this design" }));
     expect(await titleField()).toBeTruthy();
