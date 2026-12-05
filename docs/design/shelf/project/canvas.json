@@ -1250,14 +1250,6 @@
    "x": 2720,
    "y": 15600
   },
-  "WCCoverCello.dc.html": {
-   "h": 1090,
-   "page": "watercolor",
-   "title": "Cover \u00b7 A cello in a practice room, chair, stand and score (still life)",
-   "w": 600,
-   "x": 680,
-   "y": 14400
-  },
   "WCCoverCity.dc.html": {
    "h": 1090,
    "page": "watercolor",
@@ -1279,7 +1271,7 @@
    "page": "watercolor",
    "title": "Cover \u00b7 Paper cranes in flight (still life)",
    "w": 600,
-   "x": 1360,
+   "x": 680,
    "y": 14400
   },
   "WCCoverHarbor.dc.html": {
@@ -1886,7 +1878,6 @@
   "WCBookLighthouse.dc.html",
   "WCBookLighthouse2.dc.html",
   "WCCoverUmbrellas.dc.html",
-  "WCCoverCello.dc.html",
   "WCCoverCranes.dc.html",
   "Brand2CT1.dc.html",
   "Brand2CT2.dc.html",

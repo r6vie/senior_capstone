@@ -1102,3 +1102,4 @@ in off the right edge throwing one wide cone of warm light onto the desk, an ope
 wisp of steam in it. The cello got more of a room: the window thrown on the wall as two warm panes, a wooden chair,
 a music stand with its score as soft bands, pages fallen on the floor, a rose rug. The stack of books and the late
 sun through a window are off the canvas; the cello and the cranes moved left to close the row.
+Josef then dropped the cello too (via the orchestrator); the cranes moved left beside the umbrellas.

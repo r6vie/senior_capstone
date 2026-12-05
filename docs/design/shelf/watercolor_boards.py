@@ -64,8 +64,6 @@ BOOKS = [
     dict(key="umbrellas", file="WCCoverUmbrellas", label="Watercolor, still life · umbrellas from above in the rain",
          title="Under One Roof", author="Owen Gallagher", ink="#1f2a3a"),
     # the kite replaced by light alone (Josef, 2026-12-05: "too empty ... focus less on items and something else")
-    dict(key="cello", file="WCCoverCello", label="Watercolor, still life · a cello in a practice room",
-         title="Practice, Daily", author="Daniel Osei", ink="#1f3a3a"),
     dict(key="cranes", file="WCCoverCranes", label="Watercolor, still life · paper cranes in flight",
          title="A Thousand Folds", author="Hana Mori", ink="#4a2e22"),
     # covers for the shape of a member's story, not their job (Josef, 2026-12-05: "really think about what the app
