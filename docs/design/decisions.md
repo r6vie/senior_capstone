@@ -1191,3 +1191,12 @@ broad, continuous, blurred rings spreading from a soft bright point, plus an old
 edge. One ginkgo leaf rides a crest. It is only water, no shore, as Josef asked earlier. Following the critic, the edge
 of the water stays out of the title block (left of x 470, down to y 350). The board is WCBookRipple, built from the
 "ripplewc" entry in shelf/watercolor_book.py.
+
+## 2026-12-05 · Watercolor book screen 20: the three-stone layout back, restyled smooth
+
+Josef: "I still wanted the three ripples, just smoothened out, I wanted a re-styling of the previous layout, not the
+book cover layout". The earlier page's layout is restored: an old set of rings on the right, a quiet set on the left,
+the newest bright set low in the middle, three ginkgo leaves in their old places, and the darker pools below. It is
+painted the cover's way, with big unblotched washes and every ring one continuous blurred band. Following the critic,
+the right set reaches up the right edge again, the left set is a step darker, and the newest set is the strongest,
+with a larger bright core.
