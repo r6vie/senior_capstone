@@ -44,19 +44,18 @@
 .book-reader::backdrop {
   background: transparent;
 }
-/* The shelf behind at 45% under a dot tone dark enough that the open book stands clear of it (Josef,
-   2026-11-21: fainter and darker than the first 60%). Paper at 55% over the shelf reads exactly as the shelf at 45%,
-   and doing it here, on one fixed layer the size of the window, means the long shelf page is never repainted
-   or re-layered when a book opens (fading the shelf itself flashed it). It covers the whole window, the top bar
-   too (Josef, 2026-11-21); the book still opens in the room under the bar. */
+/* The shelf behind takes the sitewide scrim (styles.css, .scrim): a paper wash with soft ink dots, lighter, never
+   darker (Josef, 2026-12-05; it was a darker dot tone). Done here, on one fixed layer the size of the window, so the
+   long shelf page is never repainted or re-layered when a book opens (fading the shelf itself flashed it). It
+   covers the whole window, the top bar too (Josef, 2026-11-21). */
 .br-dots {
   position: fixed;
   inset: 0;
   animation: br-dots-in var(--open-time) var(--open-ease) both;
   background:
-    radial-gradient(circle, color-mix(in srgb, var(--ink) 62%, transparent) 1.15px, transparent 1.55px) 0 0 /
+    radial-gradient(circle, color-mix(in srgb, var(--ink) 34%, transparent) 1.1px, transparent 1.5px) 0 0 /
     5px 5px,
-    color-mix(in srgb, var(--paper) 55%, transparent);
+    color-mix(in srgb, var(--paper) 76%, transparent);
 }
 .book-reader[data-leave] .br-dots {
   animation: br-dots-out var(--open-time) var(--open-ease) both;

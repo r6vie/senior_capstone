@@ -646,10 +646,14 @@ body {
   border-radius: var(--r);
   background: var(--dots);
 }
+/* The scrim behind anything that opens over a page (the reader, a sheet, the menu, a dialog) lightens what is under
+   it, like the shelf fading to paper as a book opens: a paper wash with soft ink dots over it. Never darker, never
+   a blur (fixed tier; Josef, 2026-12-05). */
 .scrim {
   background:
-    radial-gradient(circle, var(--ink) 1.3px, transparent 1.7px) 0 0 / 6px 6px,
-    var(--paper);
+    radial-gradient(circle, color-mix(in srgb, var(--ink) 34%, transparent) 1.1px, transparent 1.5px) 0 0 /
+    5px 5px,
+    color-mix(in srgb, var(--paper) 76%, transparent);
 }
 .skeleton {
   background:
@@ -808,68 +812,65 @@ body {
 img[data-pending] {
   visibility: hidden;
 }
-@media (min-width: 720px) {
+/* The lettered book at every width (Josef, 2026-12-05: "Covers are lettered in their art's coverInk everywhere"):
+   one drawing, scaled by --bs from the 176 x 257 shelf book, so a cover reads the same in the hero, on a phone shelf
+   and in the reader's flight. The large book is the same book at 1.34. Small and tiny books keep the plain cover. */
+.book:not(.book-sm, .book-xs) {
+  --bs: 1;
+  width: calc(176px * var(--bs));
+  height: calc(257px * var(--bs));
+}
+.book.book-lg {
+  --bs: 1.341;
+}
+.book:not(.book-sm, .book-xs) .book-cover {
+  --crease: calc(8px * var(--bs));
+  padding: calc(20px * var(--bs)) calc(13px * var(--bs)) calc(14px * var(--bs)) calc(18px * var(--bs));
+}
+.book:not(.book-sm, .book-xs) .book-cover::before {
+  z-index: 1;
+  left: calc(8px * var(--bs));
+}
+.book:not(.book-sm, .book-xs) .book-title {
+  position: relative;
+  z-index: 1;
+  font: 800 calc(29px * var(--bs)) / 0.92 var(--font-display);
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  text-wrap: balance;
+  color: var(--art-ink, var(--ink));
+}
+.book:not(.book-sm, .book-xs) .book-author {
+  position: relative;
+  z-index: 1;
+  align-self: flex-start;
+  margin: calc(10px * var(--bs)) 0 0 calc(-3px * var(--bs));
+  padding: 0 calc(3px * var(--bs)) calc(1px * var(--bs));
+  background: var(--art-knockout, var(--white));
+  font: 700 calc(13px * var(--bs)) / 1.15 var(--font-display);
+  letter-spacing: 0.16em;
+  /* A name breaks between words, and only inside a word too long for the line (audit m8). */
+  overflow-wrap: break-word;
+  color: var(--art-ink, var(--ink));
+}
+.book-lg:not(.book-sm, .book-xs) .book-cover {
+  padding: 27px 17px 19px 24px;
+  border-width: var(--line-heavy);
+}
+.book-lg:not(.book-sm, .book-xs) .book-cover::before {
+  left: 11px;
+  width: 2px;
+}
+.book-lg:not(.book-sm, .book-xs) .book-art {
+  left: calc(-1 * var(--line-heavy));
+  top: calc(-1 * var(--line-heavy));
+  width: calc(100% + 2 * var(--line-heavy));
+  height: calc(100% + 2 * var(--line-heavy));
+}
+/* On a phone a plain book is the old 122px book's width. */
+@media (max-width: 719px) {
   .book:not(.book-lg, .book-sm, .book-xs) {
-    width: 176px;
-    height: 257px;
-  }
-  .book:not(.book-sm, .book-xs) .book-cover {
-    --crease: 8px;
-    padding: 20px 13px 14px 18px;
-  }
-  .book:not(.book-sm, .book-xs) .book-cover::before {
-    z-index: 1;
-    left: 8px;
-  }
-  .book:not(.book-sm, .book-xs) .book-art {
-    display: block;
-    position: absolute;
-    left: calc(-1 * var(--line));
-    top: calc(-1 * var(--line));
-    width: calc(100% + 2 * var(--line));
-    height: calc(100% + 2 * var(--line));
-    object-fit: cover;
-  }
-  .book:not(.book-sm, .book-xs) .book-title {
-    position: relative;
-    z-index: 1;
-    font: 800 29px / 0.92 var(--font-display);
-    letter-spacing: 0.01em;
-    text-transform: uppercase;
-    text-wrap: balance;
-    color: var(--art-ink, var(--ink));
-  }
-  .book:not(.book-sm, .book-xs) .book-author {
-    position: relative;
-    z-index: 1;
-    align-self: flex-start;
-    margin: 10px 0 0 -3px;
-    padding: 0 3px 1px;
-    background: var(--art-knockout, var(--white));
-    font: 700 13px / 1.15 var(--font-display);
-    letter-spacing: 0.16em;
-    color: var(--art-ink, var(--ink));
-  }
-  .book-lg:not(.book-sm, .book-xs) .book-cover {
-    --crease: 11px;
-    padding: 27px 17px 19px 24px;
-  }
-  .book-lg:not(.book-sm, .book-xs) .book-cover::before {
-    left: 11px;
-    width: 2px;
-  }
-  .book-lg:not(.book-sm, .book-xs) .book-art {
-    left: calc(-1 * var(--line-heavy));
-    top: calc(-1 * var(--line-heavy));
-    width: calc(100% + 2 * var(--line-heavy));
-    height: calc(100% + 2 * var(--line-heavy));
-  }
-  .book-lg:not(.book-sm, .book-xs) .book-title {
-    font-size: 39px;
-  }
-  .book-lg:not(.book-sm, .book-xs) .book-author {
-    margin-top: 13px;
-    font-size: 17px;
+    --bs: 0.693;
   }
 }
 
