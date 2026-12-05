@@ -280,6 +280,8 @@ Canvas page "Trove on a phone", board beside the phone one. These phone patterns
 - **Reader's button and corners as today.** "Ask to check out" sits under the content of the left page (the blurb,
   or the contents list). A peeled corner sits at the foot of the right page, and of the left page whenever there is
   a page to go back to.
+  The spread keeps today's book: the 2px inner rule inside the board's edge, the spine's two tabs at the top and
+  foot of the fold, and dot shade either side of the fold line.
 - **Chapter page with its text.** Number (60px), title (30px), the summary as standfirst over a 2px rule, then the
   text at 16.5px/1.58. This is the same product question as on the phone.
 - **Growing text field in My book.** The chapter text field grows to its content; the page scrolls.
