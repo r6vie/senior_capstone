@@ -1125,3 +1125,7 @@ At Josef's request, the violet and Payne's grey wash that sat behind the birds i
 ## 2026-12-05 · Watercolour: a looser flock; lamp removed
 
 The flock is no longer a clean M. Now a thin tail trails in from the left and swells into a lopsided body that bulges low and leans up to the right, with a loose lobe breaking off the top. At Josef's request, "Midnight Oil" (a desk lamp's cone of light) is off the canvas; its code stays in metaphor2.py.
+
+## 2026-12-05 · Watercolour: first lighthouse and harbour covers removed
+
+At Josef's request, "Keeping the Light" (the first lighthouse on the headland) and "Harbor Season" (hillside harbour town) are off the canvas, because neither has a book page to go with it. The second lighthouse and its book page stay.

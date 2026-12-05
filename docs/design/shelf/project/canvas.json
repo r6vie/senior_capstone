@@ -1274,14 +1274,6 @@
    "x": 680,
    "y": 14400
   },
-  "WCCoverHarbor.dc.html": {
-   "h": 1090,
-   "page": "watercolor",
-   "title": "Cover \u00b7 Hillside harbor town",
-   "w": 600,
-   "x": 680,
-   "y": 12000
-  },
   "WCCoverHills.dc.html": {
    "h": 1090,
    "page": "watercolor",
@@ -1297,14 +1289,6 @@
    "w": 600,
    "x": 0,
    "y": 2400
-  },
-  "WCCoverLighthouse.dc.html": {
-   "h": 1090,
-   "page": "watercolor",
-   "title": "Cover \u00b7 Lighthouse on the headland",
-   "w": 600,
-   "x": 0,
-   "y": 12000
   },
   "WCCoverLighthouse2.dc.html": {
    "h": 1090,
@@ -1866,8 +1850,6 @@
   "FinalCoverForest.dc.html",
   "FinalBookCity.dc.html",
   "FinalBookForest.dc.html",
-  "WCCoverLighthouse.dc.html",
-  "WCCoverHarbor.dc.html",
   "WCCoverLighthouse2.dc.html",
   "WCCoverAutumn3.dc.html",
   "WCCoverMesa.dc.html",
