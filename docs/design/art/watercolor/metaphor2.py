@@ -185,6 +185,15 @@ def stars():
         field = np.maximum(field, p.ellipse(x, y, r, r) * rng.uniform(0.4, 1.0) * ramp_y(240, 320, 1.0, 0.2)[
             int(min(H - 1, y * S)), 0])
     p.lift(p.soften(field, 0.25), 0.7)
+    # a few brighter stars along the band, each with a small glow, so the Milky Way reads at shelf size
+    for _ in range(60):
+        t = rng.uniform(0, 1)
+        x, y = 236 - 110 * t + rng.normal(0, 9), 30 + 220 * t + rng.normal(0, 9) * 0.5
+        if not (0 < x < 236 and 0 < y < 240) or rng.uniform() > 0.3 + 0.7 * quiet_at(x, y, 0.1):
+            continue
+        r = rng.uniform(0.6, 1.0)
+        p.lift(p.soften(p.ellipse(x, y, r * 3, r * 3), r * 2), 0.18)
+        p.lift(p.soften(p.ellipse(x, y, r, r), 0.25), 0.9)
     pts = [(108, 270), (134, 246), (162, 254), (190, 228), (214, 250), (200, 282), (166, 290)]
     edges = [(0, 1), (1, 2), (2, 3), (3, 4), (4, 5), (2, 6)]
     for i, j in edges:
