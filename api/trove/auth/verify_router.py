@@ -19,6 +19,8 @@ from trove.auth.service import (
     full_names_of,
     get_current_user,
     limit_attempts,
+    require_csrf_header,
+    set_session_cookie,
 )
 from trove.auth.verification import check_code, resend_code
 from trove.core.config import get_settings
@@ -32,10 +34,12 @@ router = APIRouter(prefix="/auth", tags=["Verification and invites"])
 async def verify(
     data: VerifyRequest,
     request: Request,
+    response: Response,
     background_tasks: BackgroundTasks,
     database: AsyncDatabase = Depends(get_database),
 ) -> LoginResponse:
-    """Confirm a case.edu email with the 6-digit code we sent. Signs the member in."""
+    """Confirm a case.edu email with the 6-digit code we sent. Signs the member in, as POST /auth/login does."""
+    require_csrf_header(request)
     await limit_attempts(request, database, "verify", limit=10, seconds=900)
     user_id = await check_code(database, data.email, data.code, datetime.now(UTC))
     if user_id is None:
@@ -45,6 +49,7 @@ async def verify(
     user = await database.users.find_one({"_id": user_id}, {"first_name": 1})
     background_tasks.add_task(notify_welcome, database, user_id, user["first_name"])
     token = await create_session(database, user_id)
+    set_session_cookie(response, token)
     return LoginResponse(access_token=token, expires_in=SESSION_SECONDS)
 
 

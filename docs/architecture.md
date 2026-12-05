@@ -21,8 +21,13 @@ removing the `/api` prefix. The frontend never talks to MongoDB or Claude direct
   every 5 seconds. Until it's connected, routes that need the database return 503, and
   `/health` reports `"database": false`.
 - `trove/core/config.py` reads settings from the root `.env`; real environment variables win.
-- **Sessions:** `POST /auth/login` returns a random bearer token. Only its SHA-256 hash is
-  stored, in `sessions`, with a TTL index for expiry. `get_current_user` checks the session and
+- **Sessions:** `POST /auth/login` (and `/auth/verify`) starts a 30-day session: a random token
+  in an HttpOnly, SameSite=Lax cookie (`__Host-trove_session`, Secure, over https; `trove_session`
+  on http://localhost, where Secure can't hold), also returned in the body for the API docs and
+  scripts, which send it as `Authorization: Bearer`. A request signed in by the cookie that changes
+  something must carry `X-Trove-CSRF: 1`, which another site can't add. `POST /auth/logout` ends
+  the session and clears the cookie. Only the token's SHA-256 hash is stored, in `sessions`, with a
+  TTL index for expiry. `get_current_user` checks the session and
   the account on every request, in one database trip (a `$lookup`, so MongoDB 5.0 or later).
 - **Speed:** the database is in the cloud, so every trip costs a network delay (tens of
   milliseconds). A route that shows a list reads each kind of related data once for the whole
@@ -60,14 +65,14 @@ Each new feature adds its rows here in the PR that creates its collections.
 ## Frontend
 
 - `src/app/App.tsx` is the route table. Pages live in `src/features/<feature>/`.
-- `src/api/client.ts` is an `openapi-fetch` client typed by the generated `src/api/schema.ts`. A
-  middleware adds the bearer token from `sessionStorage`.
+- `src/api/client.ts` is an `openapi-fetch` client typed by the generated `src/api/schema.ts`. The
+  browser sends the session cookie itself; a middleware adds the `X-Trove-CSRF` header.
 - **Every page** names the browser tab with `usePageTitle("…")` (`src/ui/usePageTitle.ts`): "<title> · Trove".
   After a page change, focus moves to the new page's `h1` unless the page placed it itself
   (`src/ui/usePageFocus.ts`). A page that throws shows a short error in place of the page, with the
   top bar still working (`src/ui/ErrorBoundary.tsx`); `main.tsx` has a last one around the whole app.
 - `src/features/auth/AuthProvider.tsx` holds the signed-in member. `RequireAuth` guards pages that
-  need a session; with a session on the device, the page starts fetching while the account is checked.
+  need a session; the page waits for `GET /auth/me` to say who is signed in.
 - **Loading:** pages appear whole. A page renders `<PageLoading />` (`src/ui/Loading.tsx`) while it
   fetches what it needs to show, and the `LoadingGate` in `App.tsx` keeps the screen hidden until none
   is left, with a still placeholder after 200ms. Signed-in pages are split out with `lazy` and preloaded

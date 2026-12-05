@@ -110,7 +110,7 @@ describe("InterviewPage", () => {
 
   describe("the opening (StartOpen)", () => {
     function signIn() {
-      session.set("token");
+      session.set();
       vi.spyOn(api, "GET").mockResolvedValue({
         data: {
           id: "u1",
@@ -897,7 +897,7 @@ describe("InterviewPage", () => {
     const titles = [{ id: "0", title: "Finding the Step That Went Wrong", why: "You fix schedules." }];
 
     it("signs the title choices with the member's full name", async () => {
-      session.set("token");
+      session.set();
       vi.spyOn(api, "GET").mockResolvedValue({
         data: {
           id: "u1",

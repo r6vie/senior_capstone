@@ -12,6 +12,7 @@ from httpx import ASGITransport, AsyncClient
 
 from tests.fakes import FakeClaude
 from trove.ai.client import get_claude
+from trove.auth.service import CSRF_HEADER
 from trove.core.config import get_settings
 from trove.core.database import connect, get_database, setup_indexes
 from trove.main import INDEX_SETUPS, app
@@ -68,7 +69,10 @@ def fake_claude():
 
 
 async def http_client():
-    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as http:
+    # The header the web app sends with every call (trove/auth/service.py, CSRF_HEADER).
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://test", headers={CSRF_HEADER: "1"}
+    ) as http:
         yield http
 
 
