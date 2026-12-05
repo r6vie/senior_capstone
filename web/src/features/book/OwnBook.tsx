@@ -241,16 +241,7 @@ export function OwnBook({
               value={book.title}
               onSave={(title) => onEditBook({ title })}
             />
-            {hasBack && (
-              <AutoField
-                label="Blurb"
-                shown
-                grow
-                track={track}
-                value={book.blurb ?? ""}
-                onSave={(blurb) => onEditBook({ blurb })}
-              />
-            )}
+            {/* The blurb is written on the Back cover page, where readers find it (Josef, 2026-12-05). */}
           </div>
         </>
       );

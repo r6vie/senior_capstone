@@ -478,7 +478,11 @@ describe("my book on a phone", () => {
     ]);
     expect(screen.getByRole("button", { name: "Cover" }).getAttribute("aria-current")).toBe("page");
     expect((await titleField()).value).toBe(book.title);
-    expect((screen.getByLabelText("Blurb") as HTMLTextAreaElement).value).toBe(book.blurb);
+    // The blurb is edited on the Back cover page only.
+    expect(screen.queryByLabelText("Blurb")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Back cover" }));
+    expect((screen.getByLabelText("Back cover") as HTMLTextAreaElement).value).toBe(book.blurb);
+    fireEvent.click(screen.getByRole("button", { name: "Cover" }));
     // No spread on a phone.
     expect(document.querySelector(".ib-page")).toBeNull();
   });
