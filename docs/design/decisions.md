@@ -2,6 +2,18 @@
 
 Decisions Josef has made about Trove's look and feel. Newest first.
 
+## 2026-12-05: sign in and join, unified (canvas page "Sign in and join", board AuthUnify; waiting for Josef)
+
+- **Josef:** a polished, unified sign up and log in, today beside updated, desktop and phone, with shadows that don't
+  look weird or noisy, led by the page's purpose.
+- **Board:** today's screens (captured from a local copy at 1440 and 390) beside the redesign for join, the typed
+  name, an invite, confirm, sign in and the reset.
+- **Proposed:** the dot field goes (clean paper, one ledge with the shelf's light hatch, one book). One shade rule: only
+  things standing on paper cast a shadow, all the same dot tone down and to the right (the book, the red button). No
+  caption-box outline. Join leads with the line set large as type and the path in four steps beside the book (new
+  copy, needs a yes). Sign in and reset: the book alone, centred. Phone: the heading sits in the band beside a 112px
+  book, so the first field is above the fold. Confirm and Send me a code stay red and check on the press.
+
 ## 2026-11-23: My book, a calmer page and a design studio (canvas page "My book"; waiting for Josef's approval)
 
 Josef rejected concepts A and B (the notebook does not belong on My book; it felt blocky, old and unbalanced) and asked for a more airy, considered page with the interview as an important block, and a design studio that is

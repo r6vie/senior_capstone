@@ -1321,6 +1321,54 @@
    "w": 1440,
    "x": 1520,
    "y": 1220
+  },
+  "WCCoverTeapot.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "Cover · Blue teapot and cups (still life)",
+   "w": 600,
+   "x": 0,
+   "y": 14400
+  },
+  "WCCoverBooks.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "Cover · Stack of books with a trailing plant (still life)",
+   "w": 600,
+   "x": 680,
+   "y": 14400
+  },
+  "WCCoverFruit.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "Cover · Bowl of lemons and pears (still life)",
+   "w": 600,
+   "x": 1360,
+   "y": 14400
+  },
+  "WCCoverCello.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "Cover · Cello in window light (still life)",
+   "w": 600,
+   "x": 2040,
+   "y": 14400
+  },
+  "WCCoverCranes.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "Cover · Paper cranes in flight (still life)",
+   "w": 600,
+   "x": 2720,
+   "y": 14400
+  },
+  "AuthUnify.dc.html": {
+   "h": 8100,
+   "page": "auth",
+   "title": "Sign in and join · today and unified",
+   "w": 1760,
+   "x": 0,
+   "y": 0
   }
  },
  "createdOnFiles": {
@@ -1669,6 +1717,11 @@
   "WCBookBeach.dc.html",
   "WCBookLighthouse.dc.html",
   "WCBookLighthouse2.dc.html",
+  "WCCoverTeapot.dc.html",
+  "WCCoverBooks.dc.html",
+  "WCCoverFruit.dc.html",
+  "WCCoverCello.dc.html",
+  "WCCoverCranes.dc.html",
   "Brand2CT1.dc.html",
   "Brand2CT2.dc.html",
   "Brand2CT3.dc.html",
@@ -1679,7 +1732,8 @@
   "StartReveal.dc.html",
   "StartPaint.dc.html",
   "StartOpen.dc.html",
-  "StudioPaint.dc.html"
+  "StudioPaint.dc.html",
+  "AuthUnify.dc.html"
  ],
  "pages": [
   {
@@ -1761,6 +1815,10 @@
   {
    "id": "start",
    "name": "Getting started"
+  },
+  {
+   "id": "auth",
+   "name": "Sign in and join"
   }
  ],
  "title": "Trove Shelf"
