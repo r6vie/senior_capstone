@@ -302,16 +302,18 @@ body{margin:0;background:#e9e9e4;color:var(--ink);font:400 16px/1.5 var(--font-s
 .hero{position:relative;padding:0;background:var(--ink);color:var(--white);border-radius:var(--r);isolation:isolate}
 .hero::before{content:"";position:absolute;z-index:-1;inset:6px -6px -6px 6px;border-radius:var(--r);background:var(--dots)}
 .hero .bk{position:relative;z-index:1;color:var(--ink)}
-/* Josef, 2026-12-05: as on desktop, the words on the left and the book on the right on its own burst panel, with a clean edge */
+/* Josef, 2026-12-05: the words on the left and the book on the right; the streaks come from the hero's top-right corner and fade out */
 .hero .g{display:grid;grid-template-columns:1fr 140px;min-height:192px}
 .hero .tx{padding:20px 8px 0 18px}
 .hero .art{position:relative;display:grid;place-items:center;border-radius:0 var(--r) 0 0}
-.hero .burst{position:absolute;inset:0;border-radius:0 var(--r) 0 0;background:repeating-conic-gradient(from 0deg at 50% 50%,var(--white) 0 1.6deg,transparent 1.6deg 10deg);-webkit-mask-image:radial-gradient(circle at 50% 50%,transparent 58px,#000 64px);mask-image:radial-gradient(circle at 50% 50%,transparent 58px,#000 64px)}
-.hero .burst.b{background:repeating-conic-gradient(from 5deg at 50% 50%,var(--white) 0 .7deg,transparent .7deg 10deg);-webkit-mask-image:radial-gradient(circle at 50% 50%,transparent 58px,#000 64px,#000 84px,transparent 98px);mask-image:radial-gradient(circle at 50% 50%,transparent 58px,#000 64px,#000 84px,transparent 98px)}
+.hero .burst{position:absolute;z-index:0;inset:0;border-radius:var(--r);pointer-events:none;
+background:repeating-conic-gradient(from 180deg at 100% 0,var(--white) 0 .8deg,transparent .8deg 2.4deg,var(--white) 2.4deg 2.8deg,transparent 2.8deg 5deg);
+-webkit-mask-image:radial-gradient(circle at 100% 0,#000 70px,transparent 300px);mask-image:radial-gradient(circle at 100% 0,#000 70px,transparent 300px)}
+.hero .g,.hero .rs,.hero .go{position:relative;z-index:1}
 .hero .cap{background:var(--white);color:var(--ink);font-size:11px;padding:4px 7px}
 .hero h1{margin:12px 0 0;font:800 26px/.96 var(--font-display);text-transform:uppercase;letter-spacing:.01em;text-wrap:balance}
 .hero .au{margin:8px 0 0;font:500 14px/1.3 var(--font-sans);color:#d8d8d2}
-.hero .rs{margin:0;padding:14px 18px 0;border-top:1px solid var(--ink-2);font:italic 400 17px/1.38 var(--font-serif)}
+.hero .rs{margin:0;padding:14px 18px 0;font:italic 400 17px/1.38 var(--font-serif)}
 .hero .go{padding:16px 22px 20px 18px}
 .hero .btn{border-color:var(--white)}
 .hero .btn::before{background:radial-gradient(circle,var(--white) 1.1px,transparent 1.5px) 0 0/5px 5px}
@@ -427,6 +429,31 @@ body{margin:0;background:#e9e9e4;color:var(--ink);font:400 16px/1.5 var(--font-s
 .menu .sm2{padding-top:6px}
 .menu .sm2 li{height:46px;font:500 17px/1 var(--font-sans);letter-spacing:0;text-transform:none}
 
+/* Shelf blocks, approved (Josef, 2026-12-05): white, a 2px ink line, --r, no shadow; a screentone ground fading right */
+.blk{position:relative;height:92px;display:flex;align-items:center;gap:20px;padding:0 24px 0 34px;border:var(--line) solid var(--ink);border-radius:var(--r);background:var(--white);overflow:hidden;color:var(--ink)}
+.blk .k{display:block;font:700 12px/1 var(--font-display);letter-spacing:.16em;text-transform:uppercase;color:var(--ink-2)}
+.blk b.v{display:block;margin-top:6px;font:600 22px/1.15 var(--font-serif);letter-spacing:-.01em}
+.blk .btn{margin-left:auto;flex:none;min-height:44px;min-width:0;padding:0 22px;font-size:15px;background:var(--white);color:var(--ink)}
+.blk .btn::before{display:none}
+.blk .sq{margin-left:auto;flex:none;display:grid;place-items:center;width:40px;height:40px;border:var(--line) solid var(--ink);border-radius:var(--r);background:var(--white)}
+.blk .sq svg{width:18px;height:18px;fill:none;stroke:var(--ink);stroke-width:2.6}
+.blk .tg{position:absolute;left:0;top:0;bottom:0;width:300px;background:radial-gradient(circle,var(--ink) .8px,transparent 1.2px) 0 0/5px 5px;-webkit-mask-image:linear-gradient(90deg,#000 30%,transparent);mask-image:linear-gradient(90deg,#000 30%,transparent)}
+.blk .bk,.blk .t,.blk .sq,.blk .btn,.blk .pen2{position:relative;z-index:1}
+.blk .bk{flex:none}
+.blk .bk .tt{display:none}
+.blk .bk .cv::before{display:none}
+.blk .t{background:var(--white);padding:4px 10px 4px 8px;margin-left:-8px}
+.blk .pen2{flex:none;display:grid;place-items:center;width:52px;height:92px;margin-right:6px}
+.nib2{width:38px;height:68px;transform:rotate(32deg);overflow:visible}
+.nib2 .bd{fill:var(--ink)}
+.nib2 .cl{fill:var(--white);stroke:var(--ink);stroke-width:3.2;stroke-linejoin:round}
+.nib2 .ho{fill:var(--ink)}
+
+/* the Your book block at phone width */
+.sh .blk{height:76px;margin-top:18px;padding:0 12px 0 24px;gap:14px}
+.sh .blk .tg{width:200px}
+.sh .blk b.v{margin-top:4px;font-size:18px}
+
 .win.d>.D{zoom:.5695}
 .D{position:relative;width:1440px;height:900px;overflow:hidden;background:var(--paper);color:var(--ink);font:400 16px/1.5 var(--font-sans)}
 .nav{position:absolute;z-index:20;left:0;right:0;top:0;height:80px;display:flex;align-items:center;gap:30px;padding:0 32px 0 34px;background:var(--paper)}
@@ -474,14 +501,11 @@ body{margin:0;background:#e9e9e4;color:var(--ink);font:400 16px/1.5 var(--font-s
 .heroD{position:relative;height:300px;padding:36px 40px 0 56px;background:var(--ink);color:var(--white);border-radius:var(--r);isolation:isolate}
 .heroD::before{content:"";position:absolute;z-index:-1;inset:8px -8px -8px 8px;border-radius:var(--r);background:var(--dots)}
 .heroD .bk{position:absolute;right:145px;top:40px;color:var(--ink)}
-/* A burst drawn for this hero (Josef, 2026-12-05): centred on the book, which sits centred in the right 440px. Long
-   rays every 10deg and short ones between, starting just clear of the book's corners and fading out well before the
-   words, so the sunburst is whole on the left and only runs off the hero's top, foot and right edge. */
+/* The burst as a tunnel (Josef, 2026-12-05): today's rays converging on the book, fading softly into a dark hole round
+   it rather than a hard ring, and fading out again before the words. */
 .heroD .burst{position:absolute;z-index:0;inset:0;border-radius:var(--r);--c:calc(100% - 220px) 50%;
-background:repeating-conic-gradient(from 0deg at var(--c),var(--white) 0 1.3deg,transparent 1.3deg 10deg);
--webkit-mask-image:radial-gradient(circle at var(--c),transparent 146px,#000 154px,#000 228px,transparent 318px);mask-image:radial-gradient(circle at var(--c),transparent 146px,#000 154px,#000 228px,transparent 318px)}
-.heroD .burst.b{background:repeating-conic-gradient(from 5deg at var(--c),var(--white) 0 .6deg,transparent .6deg 10deg);
--webkit-mask-image:radial-gradient(circle at var(--c),transparent 146px,#000 154px,#000 186px,transparent 236px);mask-image:radial-gradient(circle at var(--c),transparent 146px,#000 154px,#000 186px,transparent 236px)}
+background:repeating-conic-gradient(from 0deg at var(--c),var(--white) 0 .8deg,transparent .8deg 3deg,var(--white) 3deg 3.5deg,transparent 3.5deg 10deg);
+-webkit-mask-image:radial-gradient(circle at var(--c),transparent 70px,#000 260px,#000 320px,transparent 420px);mask-image:radial-gradient(circle at var(--c),transparent 70px,#000 260px,#000 320px,transparent 420px)}
 .heroD .cap{background:var(--white);color:var(--ink);font-size:13px}
 .heroD h1{position:relative;margin:14px 0 0;font:800 46px/.96 var(--font-display);letter-spacing:.01em;text-transform:uppercase;max-width:640px}
 .heroD .au{margin:10px 0 0;font:500 16px/1.3 var(--font-sans);color:#d8d8d2}

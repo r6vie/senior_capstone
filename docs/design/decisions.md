@@ -10,6 +10,24 @@ Decisions Josef has made about Trove's look and feel. Newest first.
   over it (`.scrim` in `tokens.css`; rule added to system.md's fixed tier). It replaces paper 55% with dots 62%.
 - Drawn on both boards: the phone's cover sheet, menu and notebook, and the desktop reader spreads.
 
+## 2026-12-05: shelf blocks in the mocks, and the hero's burst redrawn (boards MobileRedesign, DesktopFromPhone)
+
+- Josef approved the shelf blocks.
+  - Desktop: the shelf's first screen now has the approved pair under the hero. On the left is "Your book" (C, its
+    book on a screentone ground, with the square arrow). On the right is the interview (D, a tilted pen on the same
+    ground, with "Continue the interview").
+  - Phone: the "Your book" block is the same block at 76px tall. The phone had no interview block before and still
+    has none.
+- Desktop burst: Josef disliked the sharp circle round the book and asked for something closer to today's tunnel
+  fade.
+  - The rays are today's pattern: a long ray and a short one every 10deg.
+  - They converge on the book and fade softly into a dark hole from 70px out to 260px, with no hard ring.
+  - They fade out again before the words.
+- Phone burst:
+  - The streaks now come from the hero's top-right corner and fade out naturally over the black block. They are no
+    longer cut into a square panel behind the book.
+  - The rule above the reason is removed.
+
 ## 2026-12-05: shelf blocks (canvas page "Trove on a phone", board ShelfBlocks; picked by Josef)
 
 - Josef likes the two blocks under the recommendation minimal and without a shadow, but they read as placeholders.
