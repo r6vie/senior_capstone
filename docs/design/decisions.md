@@ -14,6 +14,10 @@ Decisions Josef has made about Trove's look and feel. Newest first.
     Josef's pick of C and stays clean.
   - The edge-on fill rule is gone. It turned straight sides black while curves stayed open.
 - Each letter's depth tucks behind the next letter's face, with no paper gaps.
+- **Josef, after:** make the lines one step thinner, and fix the ball in the crease.
+  - The lines are thinner: 3.4 instead of 4.0, and 7 instead of 8 at small sizes.
+  - The R's notch between stem and leg came to a 1-unit flat, narrower than the line, so its two strokes merged
+    into a ball. The notch top is now 6 wide, so the strokes stay separate. The rest of the R is unchanged.
 
 ## 2026-12-05: brand, shading C picked; the open extrusion refined (board Brand; not yet approved)
 
