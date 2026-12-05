@@ -256,6 +256,9 @@ so leave the art layer out (keep a place for one image under each page's content
 
 Patterns added after v1. Each entry: name, the task it solves, date, owner, snippet or link.
 
+- **Covers on the boards are lettered as in the app**: each watercolour cover in its art's `coverInk` (cream on
+  city, mesa and lighthouse at dusk), its name on the paint with no knockout; strata covers in ink on a white knockout.
+
 ### Desktop, from the phone redesign (DesktopFromPhone, 2026-12-05, Trove UI; waiting for Josef)
 
 Canvas page "Trove on a phone", board beside the phone one. These phone patterns also apply on desktop:
@@ -270,9 +273,11 @@ Canvas page "Trove on a phone", board beside the phone one. These phone patterns
   - The composer bar is pinned to the foot (88px, 2px rule above), on the same column: **the field is the search
     field** (44px, `--r` radius, white, 2px ink line, 15px sans) with Send (44px) beside it. The phone composer uses
     the same `--r` radius, not a pill.
-- **Compact shelf hero.** The hero is 300px tall, laid out as today: the caption, title (Barlow 800, 46px), author,
-  reason and the red button on the left; the 150px cover on the right, on today's burst (thin and thick rays meeting
-  behind the book round a dark hole, only over the hero's last 28%, centred on the book). No ring of short streaks.
+- **Compact shelf hero.** The hero is 300px tall: the caption, title (Barlow 800, 46px), author, reason and the red
+  button on the left; the 150px cover centred in the right 440px. The burst is drawn for this space, not today's
+  cropped: centred on the book, long rays every 10° (1.3°) and short ones between (0.6°), starting just clear of the
+  book's corners and fading out about 320px from its centre, so it is whole on the words' side and only runs off the
+  hero's top, foot and right edge.
   - Under it, two blocks on one line, each half the width and 76px tall (white, 2px ink): "Your book" (thumbnail,
     caption, title, Open) and "Your interview" with a white "Continue the interview" button at its right. Red stays
     the hero's.
@@ -343,9 +348,10 @@ On a phone, these patterns win over matching desktop ones.
   - It closes on a tap on the shade, a drag down or ×.
   - The cover chooser is one: three columns of designs with the member's title lettered on each, the current one
     ringed (3px outline, 4px offset), the rest dimmed as in D2.
-- **Compact shelf hero.** A 104px cover sits beside the caption, title and author. Behind the cover, today's
-  burst in a 130×182 box that stops short of the words: thin and thick rays meeting behind the book round a dark
-  hole. No ring of short streaks. The reason and a full-width red button sit under it.
+- **Compact shelf hero** (redrawn 2026-12-05). As on desktop: the caption, title (26px) and author on the left;
+  on the right a 140px panel, the full height of that block, holding the 104px cover on its own burst (the same
+  long and short rays, centred on the book, framing it evenly). Under both, a thin rule, the reason across the full
+  width, then the full-width red button.
   - "Your book" becomes one 64px row.
   - The first shelf (124px covers) shows on the first screen.
 - **Chat layout.** A conversation opens at its newest message.
