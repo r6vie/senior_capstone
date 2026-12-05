@@ -1,5 +1,13 @@
-import { type CSSProperties, type ReactNode, useEffect, useId, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import {
+  type CSSProperties,
+  type ReactNode,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
+import { Link, useLocation, useNavigationType } from "react-router-dom";
 import "./Auth.css";
 import { Wordmark } from "../../ui/Wordmark";
 import { type CoverInks, PaintingCover } from "./PaintingCover";
@@ -38,6 +46,14 @@ export function AuthLayout({
   const [inks, setInks] = useState<CoverInks>({ title: null, knockout: false });
   const naming = useNaming();
   const page = useRef<HTMLDivElement>(null);
+  const navigationType = useNavigationType();
+  const { pathname } = useLocation();
+  // A new step starts at its top, as AppShell's pages do: Safari scrolls Join up to keep the password field in view,
+  // and the confirm step would otherwise open there, its cover under the island. Back and forward keep their place.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the path changing is what scrolls
+  useLayoutEffect(() => {
+    if (navigationType !== "POP") window.scrollTo(0, 0);
+  }, [pathname]);
   // On a phone the keyboard pans the screen; the held book follows the part of the page still in view.
   useEffect(() => {
     const view = window.visualViewport;
