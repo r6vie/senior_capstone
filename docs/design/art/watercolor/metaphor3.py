@@ -11,7 +11,7 @@ import math
 import sys
 import numpy as np
 sys.path.insert(0, ".")
-from paint import Paper, ramp_y, ramp_x, S, W, H
+from paint import Paper, ramp_y, ramp_x, warped, S, W, H
 from abstract import (ULTRA, CERUL, PAYNE, SIENNA, RAW, ROSE, UMBER, TERRA, VIOLET, APRICOT, SAGE, TEAL, MAUVE,
                       LEMON, Xw, Yw, sky)
 from abstract2 import INDIGO, GOLDEN
@@ -21,48 +21,55 @@ from metaphor2 import quiet, quiet_at, polys
 
 
 def flock():
-    """Changing Course: a dusk sky in big wet bands of apricot, rose and lavender; across it a murmuration, one long
-    folding ribbon of thousands of small dark birds, thin and scattered as it leaves the title's corner, densest
-    where it turns back on itself low on the right."""
+    """Changing Course: dusk over a marsh. Big wet bands of lavender, rose and apricot, a pale low sun, and across the
+    sky a murmuration: one great flowing shape of birds, painted as layered glazes, pale at its thin edges, deep where
+    the flock folds over itself, a few single birds loose at its rim. Below, a dark band of reeds and a strip of water
+    holding the sky. The title's corner is clear sky."""
     p = Paper(seed=511)
     sky(p, [VIOLET, ROSE, APRICOT], [(0, 344, 0.9, 0.2, 0.5), (0, 344, 0.2, 0.8, 0.45), (120, 344, 0.0, 1.0, 0.55)])
-    patches(p, [(40, 60, 120, 70, VIOLET, 0.3), (200, 230, 90, 60, ROSE, 0.3), (60, 320, 120, 50, APRICOT, 0.35)])
-    # the flock's path: in from the upper right, sweeping down and folding back on itself low on the right
-    path = spline([(250, 176), (200, 212), (140, 246), (96, 280), (100, 304), (150, 300), (204, 278)], 30)
-    path = np.array(path)
-    seg = np.diff(path, axis=0)
-    cum = np.concatenate([[0], np.cumsum(np.hypot(seg[:, 0], seg[:, 1]))])
+    # subtle clouds: long soft wet streaks lying across the dusk, faint in the title's corner
+    for cx, cy, rx, ry, col, d in ((60, 70, 110, 9, VIOLET, 0.22), (190, 118, 90, 7, ROSE, 0.25),
+                                   (40, 214, 120, 10, ROSE, 0.3), (170, 318, 110, 11, VIOLET, 0.3),
+                                   (230, 196, 60, 6, MAUVE, 0.25)):
+        m = p.soften(p.rough(p.ellipse(cx, cy, rx, ry), 3, 26, fine=0.4), 2.2)
+        p.wash(m * (0.4 + 0.6 * quiet(0.0)), col, d, rim=0.7, rimw=1.4, flow=0.6, blotch=0.3)
+    sun = p.soften(p.ellipse(58, 290, 14, 14), 1.5)
+    p.lift(p.soften(p.ellipse(58, 290, 40, 30), 18), 0.3)
+    p.lift(sun, 0.65)
+    p.wash(sun, LEMON, 0.55, rim=0.6)
+    # the flock: a ribbon sweeping down from the upper right and curling back, a soft body of wash where it is thick
+    path = np.array(spline([(256, 146), (204, 178), (160, 214), (140, 248), (158, 272), (200, 276), (236, 258)], 40))
+    D = np.zeros((H, W), np.float32)
+    n = len(path)
+    for i, (x, y) in enumerate(path):
+        u = i / (n - 1)
+        w = 4 + 12 * math.sin(math.pi * u) ** 0.8 * (1 + 0.35 * math.sin(u * 11 + 1))
+        D = np.maximum(D, np.exp(-((Xw - x) ** 2 + (Yw - y) ** 2) / (2 * w * w)).astype(np.float32)
+                       * (0.55 + 0.45 * math.sin(math.pi * u)))
+    D = np.clip(D * (0.85 + 0.3 * warped(18 * S, 77)), 0, 1) * quiet(0.0)
+    body = p.soften(p.rough((D > 0.22).astype(np.float32), 1.5, 16, fine=0.5), 2.0)
+    p.wash(body, VIOLET, 0.45, rim=0.5, rimw=1.4, flow=0.6, blotch=0.3)
+    p.wash(p.soften(np.clip((D - 0.35) / 0.6, 0, 1), 2.0) * body, PAYNE, 0.55, rim=0, flow=0.6, blotch=0.3)
+    # the birds themselves: small winged marks, thick in the body, thinning to strays at its edges
     rng = np.random.default_rng(512)
-    birds, body = [], np.zeros((H, W), np.float32)
-    for _ in range(5200):
-        t = rng.uniform(0, cum[-1])
-        i = min(len(seg) - 1, np.searchsorted(cum, t) - 1)
-        f = (t - cum[i]) / max(1e-6, cum[i + 1] - cum[i])
-        x, y = path[i] + seg[i] * f
-        nx, ny = -seg[i][1], seg[i][0]
-        nl = math.hypot(nx, ny) or 1
-        u = t / cum[-1]
-        width = 10 + 34 * math.sin(math.pi * min(1, u * 1.15)) ** 0.7   # thin at the ends, full at the fold
-        off = rng.normal(0, width * 0.4) * (1 + 0.5 * math.sin(t / 9))
-        x, y = x + nx / nl * off + rng.normal(0, 1.5), y + ny / nl * off + rng.normal(0, 1.5)
-        if not (45 < x < 240 and -4 < y < 322):
+    birds = []
+    for _ in range(26000):
+        x, y = rng.uniform(70, 240), rng.uniform(120, 300)
+        dv = D[min(H - 1, int(y * S)), min(W - 1, int(x * S))]
+        if rng.uniform() > 0.02 + 0.5 * dv ** 1.5 or dv < 0.04:
             continue
-        q = quiet_at(x, y, 0.0)
-        if rng.uniform() > q:
-            continue
-        r = rng.uniform(0.3, 0.6)
-        a = rng.uniform(0, math.pi)
-        c, s_ = math.cos(a), math.sin(a)
-        birds.append([(x + r * 1.6 * c, y + r * 1.6 * s_), (x - r * 0.5 * s_, y + r * 0.5 * c),
-                      (x - r * 1.6 * c, y - r * 1.6 * s_), (x + r * 0.5 * s_, y - r * 0.5 * c)])
+        r = rng.uniform(0.55, 0.95)
+        t = rng.uniform(-0.35, 0.35)
+        c, s_ = math.cos(t), math.sin(t)
+
+        def P(u, v):
+            return (x + (u * c - v * s_) * r, y + (u * s_ + v * c) * r)
+        lift_ = rng.uniform(-0.6, 0.4)                       # wings up or down a little: birds in flight
+        birds.append([P(-2.0, lift_), P(-0.9, -0.1), P(0, 0.35), P(0.9, -0.1), P(2.0, lift_), P(0.8, 0.35),
+                      P(0, 0.75), P(-0.8, 0.35)])
     bm = polys(birds)
-    # the flock as a body first, a soft grey wash where the birds are thickest, then the birds themselves
-    p.wash(p.soften(p.rough(p.soften(bm, 3.5) * 3, 2, 20), 3) * quiet(0.2), PAYNE, 0.35, rim=0.4, flow=0.6,
-           blotch=0.4)
-    core = p.soften(p.rough(np.clip(p.soften(bm, 5) * 6 - 1.2, 0, 1), 2, 18), 2.5)
-    p.wash(core, VIOLET, 0.5, rim=0.6, flow=0.6, blotch=0.4)
-    p.wash(core, PAYNE, 0.2, rim=0.3, flow=0.6)
-    p.wash(p.soften(bm, 0.4), PAYNE, 0.7, rim=0.2, flow=0.5)
+    p.wash(p.soften(bm, 0.3), PAYNE, 0.85, rim=0.2, flow=0.4)
+    p.wash(p.soften(bm, 0.3) * np.clip(D * 1.5, 0, 1), NIGHTW, 0.35, rim=0)
     p.finish()
     return p
 

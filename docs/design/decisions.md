@@ -1081,3 +1081,10 @@ indigo clouds with soft plumes, a last gold drop falling in. He also asked for o
 the thread (terracotta added, ribbons closer, each wave its own period) and a softer, wetter ripple (looser rings,
 uneven spacing, no stray droplets, the ginkgo's edge softened). One critic round on all five; its land strip under
 the flock was tried and dropped as too heavy. Titles all clear 4.5:1 (lowest: the ripple, 5.0:1).
+
+**2026-12-05 · Watercolor: the flock, the ripple's centre and the boat's lines.** Josef: the murmuration looked
+"dirty and random" and needed more; no ground under it, subtle clouds, birds with small wings. It is now a ribbon of
+small winged birds over a soft violet body of wash, thick where it curls and thinning to strays, with long faint
+cloud streaks and a pale low sun. The ripple's sharp white centre became a soft wet bloom of light and the ginkgo
+moved in from the corner onto a ring. The paper boat's fine fold lines broke the style: its facets are now flat
+wet washes with pooled edges, the folds only a soft shade, the reflection softer and more broken.

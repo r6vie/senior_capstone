@@ -229,11 +229,11 @@ def ripple():
         p.wash(crest, TEAL, 0.3 * amp, rim=0.5, flow=0.7, blotch=0.4)
         rad = rad * rng.uniform(1.3, 1.6) + rng.uniform(1, 6)
     # where the stone went in: the brightest note, a small lifted ring and a few droplets still falling back
-    p.lift(p.soften(p.ellipse(cx, cy, 3.2, 2.6), 0.6), 0.85)
-    p.lift(ring(cx, cy, 5.5, 1.4, sq), 0.6)
+    p.lift(p.soften(p.rough(p.ellipse(cx, cy, 9, 7.5), 1.2, 6, fine=0.4), 4), 0.5)       # a soft wet bloom of light
+    p.lift(p.soften(p.ellipse(cx, cy, 3.5, 3), 2.2), 0.4)
     # the ginkgo leaf on a crest, turned along the ring, a soft shade under it
-    rc = min(radii, key=lambda r_: abs(r_ - 150))
-    phi = math.radians(14)
+    rc = min(radii, key=lambda r_: abs(r_ - 112))
+    phi = math.radians(-14)
     lx, ly = cx + rc * math.cos(phi), cy + rc * math.sin(phi) * sq
     rot = phi + math.pi / 2 - 0.2
     cr, sr = math.cos(rot), math.sin(rot)
@@ -275,11 +275,13 @@ def boat():
         p.wash(p.soften(slide(c, 0, -2.5), 1.5) * c, ROSE, 0.5, rim=0)          # lit rose on the near edge
     # the asphalt: wraps the lower left corner and runs up the left side; a darker wet rim along the puddle
     bx, wl = 176, 282                                               # the boat's centre and waterline
-    hull = p.rough(p.poly([(bx - 27, wl - 12), (bx + 27, wl - 12), (bx + 17, wl), (bx - 17, wl)]), 0.15, 2)
-    tipl = p.rough(p.poly([(bx - 27, wl - 12), (bx - 31, wl - 17), (bx - 20, wl - 12)]), 0.1, 2)
-    tipr = p.rough(p.poly([(bx + 27, wl - 12), (bx + 31, wl - 17), (bx + 20, wl - 12)]), 0.1, 2)
-    sail_l = p.rough(p.poly([(bx - 17, wl - 12), (bx - 1, wl - 44), (bx, wl - 12)]), 0.1, 2)
-    sail_r = p.rough(p.poly([(bx, wl - 12), (bx - 1, wl - 44), (bx + 17, wl - 12)]), 0.1, 2)
+    def shape(pts):                                    # a facet painted as a flat wash: a slightly wobbly wet edge
+        return p.soften(p.rough(p.poly(pts), 0.7, 5, fine=0.4), 0.5)
+    hull = shape([(bx - 27, wl - 12), (bx + 27, wl - 12), (bx + 17, wl), (bx - 17, wl)])
+    tipl = shape([(bx - 27, wl - 12), (bx - 31, wl - 17), (bx - 20, wl - 12)])
+    tipr = shape([(bx + 27, wl - 12), (bx + 31, wl - 17), (bx + 20, wl - 12)])
+    sail_l = shape([(bx - 17, wl - 12), (bx - 1, wl - 44), (bx, wl - 12)])
+    sail_r = shape([(bx, wl - 12), (bx - 1, wl - 44), (bx + 17, wl - 12)])
     bm = np.clip(np.maximum.reduce([hull, tipl, tipr, sail_l, sail_r]), 0, 1)
     # its reflection: the boat flipped below the waterline, solid, a step darker than the boat, two wavy breaks
     flip = np.zeros_like(bm)
@@ -288,11 +290,11 @@ def boat():
     flip[wy:wy + span] = bm[wy - span:wy][::-1]
     gaps = np.zeros_like(bm)
     for gy, gw in [(wl + 9, 1.3), (wl + 19, 1.8), (wl + 31, 2.4)]:
-        gaps = np.maximum(gaps, p.rough(p.stroke([(bx - 40, gy), (bx - 10, gy + 1.2), (bx + 12, gy - 0.8),
-                                                  (bx + 40, gy + 0.6)], gw, taper=False), 0.4, 4))
-    refl = p.soften(flip, 0.6) * (1 - gaps) * ramp_y(wl, wl + 46, 1.0, 0.45)
+        gaps = np.maximum(gaps, p.soften(p.rough(p.stroke([(bx - 40, gy), (bx - 10, gy + 1.2), (bx + 12, gy - 0.8),
+                                                           (bx + 40, gy + 0.6)], gw * 1.6, taper=False), 1.0, 6), 1.0))
+    refl = p.soften(flip, 1.4) * (1 - gaps) * ramp_y(wl, wl + 46, 1.0, 0.45)
     p.lift(refl, 0.6)
-    p.wash(refl, VIOLET, 0.55, rim=0.5)
+    p.wash(refl, VIOLET, 0.55, rim=0.3, flow=0.6, blotch=0.3)
     p.wash(refl * (Xw > bx), SLATE, 0.35, rim=0)
     # the wake: two soft wash strokes opening behind the boat to the left
     for dy in (-1, 1):
@@ -301,15 +303,16 @@ def boat():
         p.lift(wk * ramp_x(bx - 80, bx - 18, 0.0, 1.0), 0.3)
     # the boat: paper white, the lit facets on the left barely tinted, the shaded ones violet and slate
     p.lift(bm, 0.97)
-    p.wash(bm, CREAMW, 0.35, rim=0.8)
-    p.wash(sail_r, VIOLET, 0.75, rim=0.6)
+    p.wash(bm, CREAMW, 0.4, rim=1.0, rimw=1.2, flow=0.6, blotch=0.3)
+    p.wash(sail_r, VIOLET, 0.75, rim=0.9, rimw=1.2, flow=0.6, blotch=0.3)
     p.wash(sail_r * ramp_x(bx, bx + 17, 0.0, 1.0), SLATE, 0.35, rim=0)
     p.wash(hull * ramp_y(wl - 12, wl, 0.0, 1.0), VIOLET, 0.45, rim=0)
     p.wash(tipr, VIOLET, 0.6, rim=0.5)
     p.wash(hull * ramp_x(bx - 10, bx + 27, 0.0, 1.0) * ramp_y(wl - 12, wl, 0.3, 1.0), SLATE, 0.3, rim=0)
-    p.wash(p.soften(p.stroke([(bx - 1, wl - 44), (bx, wl - 12)], 0.6, taper=False), 0.2), SLATE, 0.6, rim=0)
-    p.wash(p.soften(p.stroke([(bx - 26, wl - 12), (bx + 26, wl - 12)], 0.6, taper=False), 0.2), SLATE, 0.5,
-           rim=0)                                                               # the fold along the hull's top
+    # the folds: no drawn lines, only a soft shade where one facet turns from another
+    p.wash(p.soften(p.stroke([(bx - 1, wl - 42), (bx, wl - 12)], 2.2, taper=True), 1.2) * bm, SLATE, 0.3, rim=0)
+    p.wash(p.soften(p.stroke([(bx - 24, wl - 11), (bx + 24, wl - 11)], 2.4, taper=False), 1.2) * hull, VIOLET, 0.3,
+           rim=0)
     p.finish()
     return p
 
