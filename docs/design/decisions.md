@@ -1171,3 +1171,12 @@ At Josef's request, the Covers: Watercolor page now reads in columns of 10 cover
   birds on two power wires by a pole at dusk, painted one by one in clusters, growing toward the pole, a few lifting
   off and the murmuration sweeping left above the wires. Thread: a dyer's workshop, hanks of yarn dip-dyed in two
   colours hanging from a rod, a paler row behind, indigo the darkest; no cloth, no ribbons.
+
+## 2026-12-05 · Watercolor book screen 17: a small loose flock of large starlings
+
+Josef: "remove the flock of small birds all together, only have the larger ones ... a small, more distributed flock
+of birds from the larger designs". The tiny-bird murmuration is gone. In its place are about 34 of the large flying
+starlings, spaced out on one sweep from the pole across both wires down toward the sun. They get only a little smaller
+along the sweep, and none are tiny. Following the critic, none sit high above the pole, the pole top is thinned, the
+flock ends to the upper left of the sun without touching it, and the perched birds sit in clusters of 2 to 4 with
+uneven bare wire between them. The board is WCBookFlock (art: art/watercolor/pages4.py flock).

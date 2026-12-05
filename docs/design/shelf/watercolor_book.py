@@ -141,7 +141,7 @@ BOOKS = [
              ("A shape for the days", "Mornings, a library desk, and one coffee out a week."),
              ("Two hundred applications", "What changed when she stopped applying and started asking."),
              ("The offer", "Saying yes, and what she'd tell someone at month six.")]),
-    dict(key="flock", file="WCBookFlock", label="Watercolor · starlings lifting off the wires at dusk",
+    dict(key="flock", file="WCBookFlock", label="Watercolor · a loose flock of starlings lifting off the wires at dusk",
          title="Changing Course", author="Priya Raman", ink="#2c2a44",
          blurb="I left a law career after nine years to become a product designer. Switching fields mid-career, "
                "building a portfolio from nothing, and which old skills turned out to carry over.",

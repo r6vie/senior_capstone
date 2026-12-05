@@ -1133,7 +1133,7 @@
   "WCBookFlock.dc.html": {
    "h": 1090,
    "page": "watercolor",
-   "title": "17 · Book screen · starlings lifting off the wires at dusk",
+   "title": "17 · Book screen · a loose flock of starlings lifting off the wires at dusk",
    "w": 1440,
    "x": 2920,
    "y": 7200
@@ -1633,6 +1633,22 @@
    "w": 1440,
    "x": 1520,
    "y": 1220
+  },
+  "WCBookFold.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "19 · Book screen · a sheet of paper opened out, one corner still folded (story)",
+   "w": 1440,
+   "x": 2920,
+   "y": 9600
+  },
+  "WCBookRipple.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "20 · Book screen · a still pond, small stones adding up (story)",
+   "w": 1440,
+   "x": 2920,
+   "y": 10800
   }
  },
  "createdOnFiles": {
@@ -2021,7 +2037,9 @@
   "WCBookContour.dc.html",
   "WCBookRain.dc.html",
   "WCBookFlock.dc.html",
-  "WCBookThread.dc.html"
+  "WCBookThread.dc.html",
+  "WCBookFold.dc.html",
+  "WCBookRipple.dc.html"
  ],
  "pages": [
   {

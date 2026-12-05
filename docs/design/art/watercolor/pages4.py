@@ -110,7 +110,7 @@ def flock():
                      + ((-(Xw - cx) * math.sin(rot) + (Yw - cy) * math.cos(rot)) ** 2) / (2 * (ry / 1.6) ** 2)))
         m = p.soften(p.rough((e > 0.3).astype(np.float32), 6, 40, fine=0.4), 5) * fade
         p.wash(m, col, d, rim=0.9, rimw=1.6, flow=0.4, blotch=0.08)
-    sx, sy = 150, 618
+    sx, sy = 330, 626
     p.lift(p.soften(p.ellipse(sx, sy, 120, 60), 50) * fade, 0.35)
     sun = p.soften(p.rough(p.ellipse(sx, sy, 22, 22), 1.0, 8), 3)
     p.lift(sun * fade, 0.7)
@@ -184,9 +184,9 @@ def flock():
     # the row on the wires: denser toward the pole, sparse far off where the wire fades
     sheens = [TEAL, PLUM, None, None]
     for k, w in enumerate(wires):
-        x = 150 + k * 24
+        x = 170 + k * 24
         while x < 490 + k * 60:
-            group = int(rng.integers(3, 7))             # little clusters with gaps between them
+            group = int(rng.choice([2, 3, 4]))          # little clusters with uneven bare wire between them
             for g in range(group):
                 y = on_wire(w, x)
                 fv = fade[min(H - 1, int(y * S)), min(W - 1, int(max(0, x) * S))]
@@ -197,37 +197,34 @@ def flock():
                     perched(x, y, s, -1 if rng.uniform() < 0.33 else 1, sheens[int(rng.integers(len(sheens)))], lean,
                             opening=False)
                 x += rng.uniform(15, 20) * s
-            x += rng.uniform(18, 40)
+            x += rng.uniform(26, 64)
     for x, f in ((508, 1), (528, 1), (588, -1)):        # a few on the crossarm itself
         perched(x, 366 - (x - 490) * 0.05, 1.25, f, TEAL if f < 0 else None)
-    # lifting off by the pole: a few large and close, in the air just above the wires
-    for x, y, s, f, up in ((476, 342, 1.6, 1, True), (488, 330, 1.4, -1, False), (500, 318, 1.2, 1, False),
-                           (520, 300, 1.25, 1, True), (470, 286, 1.0, -1, True), (548, 262, 1.0, 1, False),
-                           (500, 250, 0.85, 1, True), (530, 226, 0.75, -1, False)):
-        flying(x, y, s, f, up)
-    # the murmuration above: many small birds rising up the right side, thickest where they gather
-    D = np.zeros((H, W), np.float32)
-    path = spline([(520, 300), (480, 340), (420, 366), (350, 380), (280, 392), (220, 412), (184, 440), (196, 466),
-                   (232, 462)], 40)
-    for i_, (x, y) in enumerate(path):
-        u = i_ / (len(path) - 1)
-        w = 6 + 16 * math.sin(math.pi * u ** 0.8) ** 0.8
-        D = np.maximum(D, ((0.4 + 0.6 * math.sin(math.pi * u ** 0.8)) *
-                           np.exp(-((Xw - x) ** 2 + (Yw - y) ** 2) / (2 * w * w))).astype(np.float32))
-    D = np.clip(D * (0.8 + 0.4 * warped(20 * S, 79)), 0, 1) * np.clip(ramp_x(462, 500, 0.0, 1.0) + ramp_y(340, 370, 0.0, 1.0), 0, 1)
-    birds = []
-    for _ in range(30000):
-        x, y = rng.uniform(150, 580), rng.uniform(280, 500)
-        dv = D[min(H - 1, int(y * S)), min(W - 1, int(x * S))]
-        if dv < 0.12 or rng.uniform() > 0.28 * dv ** 2.0:
+    # the flock (Josef, 2026-12-05: "remove the flock of small birds all together ... a small, more distributed
+    # flock of birds from the larger designs"): a few dozen of the big flying starlings, loosely spread along one
+    # sweep from the pole down across the wires toward the sun, a little smaller the further they are, none tiny
+    path = spline([(505, 330), (450, 380), (390, 420), (340, 470), (300, 520), (280, 560), (290, 580)], 60)
+    seg = np.hypot(np.diff([q[0] for q in path]), np.diff([q[1] for q in path]))
+    cum = np.concatenate([[0], np.cumsum(seg)]) / seg.sum()
+    placed = []
+    tries = 0
+    while len(placed) < 34 and tries < 20000:
+        tries += 1
+        u = rng.uniform() ** 0.9
+        cx = float(np.interp(u, cum, [q[0] for q in path]))
+        cy = float(np.interp(u, cum, [q[1] for q in path]))
+        x, y = cx + rng.normal(0, 30), cy + rng.normal(0, 34)
+        # none high above the pole, none knotted into the birds at the pole top, none on the sun
+        if ((x < 482 and y < 360) or y < 312 or y > 600 or x > 530 or x < 170
+                or (430 < x < 530 and 350 < y < 420 and rng.uniform() < 0.7) or math.hypot(x - sx, y - sy) < 50):
             continue
-        r = rng.uniform(0.9, 1.3) * (0.8 + 0.8 * np.clip((x - 150) / 350, 0, 1))
-        lift_ = rng.uniform(-0.6, 0.4)
-        birds.append([(x - 2 * r, y + lift_ * r), (x - 0.9 * r, y - 0.1 * r), (x, y + 0.35 * r), (x + 0.9 * r,
-                      y - 0.1 * r), (x + 2 * r, y + lift_ * r), (x + 0.8 * r, y + 0.35 * r), (x, y + 0.75 * r),
-                      (x - 0.8 * r, y + 0.35 * r)])
-    bm = p.soften(polys(birds), 0.3)
-    p.wash(bm, PAYNE, 0.85, rim=0.2, flow=0.4)
+        s = (1.45 - 0.75 * u) * rng.uniform(0.9, 1.1)
+        # spaced apart so each bird reads on its own; no clumps, no strays far off the sweep
+        if any(math.hypot(x - qx, y - qy) < 9 * (s + qs) for qx, qy, qs in placed):
+            continue
+        placed.append((x, y, s))
+    for x, y, s in placed:
+        flying(x, y, s, 1 if rng.uniform() < 0.75 else -1, rng.uniform() < 0.5)
     p.finish()
     return p
 
