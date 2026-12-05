@@ -261,13 +261,20 @@ Patterns added after v1. Each entry: name, the task it solves, date, owner, snip
 From Quality's mobile audit (`docs/qa/mobile-audit.md`, C1, C2, M1–M3, M7, m2, m3). Canvas page "Trove on a phone".
 On a phone, these patterns win over matching desktop ones.
 
-- **Full-screen reader.** Under 720px an open book takes the whole screen. The app's top bar and tab bar are hidden,
-  and there is no inset card.
+- **Full-screen reader.** Under 720px an open book takes the whole screen. The app's top bar is hidden, and there is
+  no inset card.
   - The top row (52px) has close (×, 44px), page marks and Contents. Page marks are 16×3px dashes in `--rule`; the
     current one is 26px wide in `--ink`.
   - The title page carries the cover's page art at its foot. The art clears to paper at the top, where the title sits.
-- **Pinned check-out bar.** "Ask to check out" is pinned at the foot of every reader page: paper, a 2px top rule,
-  and a full-width red button. It stays the screen's one red thing.
+- **Floating check-out button.** "Ask to check out" floats over the foot of every reader page (Josef, 2026-12-05).
+  It is a full-width red button with its dot shadow, sitting on the art or the text, with no bar or rule under it.
+  Text pages end 120px above the foot, so the last line clears it. It stays the screen's one red thing.
+- **A menu at the top, no tab bar** (Josef, 2026-12-05). On a phone the top bar holds the wordmark, search and ☰
+  (44px each); there is no tab bar.
+  - ☰ drops a panel from under the status bar, with a 3px bottom rule, over a dot-tone shade. ☰ turns to ×.
+  - The four places in Barlow 800, 27px caps, 58px rows. The current one has a 6px ink bar on its left and
+    `--paper-sunk` behind it.
+  - Under a 2px rule: the member (avatar and name), then Settings and Sign out in 17px sans.
 - **The phone open.** About 0.6s in all:
   - lift, 90ms;
   - fly and grow from the tapped cover's rectangle to the screen's width, 240ms, `cubic-bezier(.2,.7,.2,1)`, while
@@ -297,8 +304,8 @@ On a phone, these patterns win over matching desktop ones.
 - **Compact shelf hero.** A 104px cover sits beside the caption, title and author. The burst shrinks to a ring
   behind the cover. The reason and a full-width red button sit under it.
   - "Your book" becomes one 64px row.
-  - The first shelf (124px covers) shows above the tab bar.
-- **Chat layout.** A conversation opens at its newest message, and the tab bar hides inside it.
+  - The first shelf (124px covers) shows on the first screen.
+- **Chat layout.** A conversation opens at its newest message.
   - Header (62px): back, the other member's name, the book's title in caps on one line.
   - Bubbles have a 16px radius and a 2px ink border, with a 4px corner on the sender's side. Yours sit right on
     `--paper-sunk`, theirs left on white.

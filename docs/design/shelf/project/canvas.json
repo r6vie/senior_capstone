@@ -1362,21 +1362,21 @@
    "x": 0,
    "y": 14400
   },
-  "WCCoverKite.dc.html": {
-   "h": 1090,
-   "page": "watercolor",
-   "title": "Cover · A kite on a long line (still life)",
-   "w": 600,
-   "x": 1360,
-   "y": 14400
-  },
   "MobileRedesign.dc.html": {
-   "h": 11120,
+   "h": 11160,
    "page": "mobile",
    "title": "Trove on a phone · today and redesigned",
    "w": 1760,
    "x": 0,
    "y": 0
+  },
+  "WCCoverWindow.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "Cover · Late sun through a window (still life)",
+   "w": 600,
+   "x": 1360,
+   "y": 14400
   }
  },
  "createdOnFiles": {
@@ -1727,7 +1727,7 @@
   "WCBookLighthouse2.dc.html",
   "WCCoverUmbrellas.dc.html",
   "WCCoverBooks.dc.html",
-  "WCCoverKite.dc.html",
+  "WCCoverWindow.dc.html",
   "WCCoverCello.dc.html",
   "WCCoverCranes.dc.html",
   "Brand2CT1.dc.html",

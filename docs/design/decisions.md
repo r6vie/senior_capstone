@@ -6,13 +6,15 @@ Decisions Josef has made about Trove's look and feel. Newest first.
 
 - From Quality's mobile audit: today's 390-wide screens beside a phone-first redesign for each redesign item.
   - The reader (C1, C2): full screen; the cover opens into a title page carrying its scene; a pager that follows the
-    finger; a matching close; "Ask to check out" pinned on every page. Drawn as key frames with timings.
+    finger; a matching close; "Ask to check out" floating over every page. Drawn as key frames with timings.
   - My book (M1, M2): one page at a time, with a Cover tab, growing fields, sticky tabs and the cover chooser as a
     bottom sheet.
   - The shelf's first screen (M3): a compact hero, with the first shelf above the fold.
   - Messages (M7): a chat that opens at the newest message, with the composer on the keyboard.
   - Join (m3): a sticky mini cover while the member types their name.
   - The interview notebook (m2): a two-note peek, a half sheet while the Librarian writes.
+- Josef's changes (2026-12-05): the reader's button floats over the page with no bar under it, and a menu at the top
+  (☰) replaces the tab bar on a phone.
 - Kept as they are: the interview intro, titles, review, shelf landing, checkouts, meeting times, settings, empty
   states and the painting book.
 - **Product question for Josef:** should readers see the chapter text, or only the summary as today? trove.md says
