@@ -91,9 +91,11 @@
 .feature-action .button {
   border-color: var(--white);
 }
-/* While the Librarian is still looking there is nothing to do yet: no empty row of black under the reason. */
-.feature-action:empty {
-  display: none;
+/* While the Librarian is still looking the row keeps a button's height, so the hero doesn't shrink and then push the
+   shelves down when the button arrives. */
+.feature-action:empty::before {
+  content: "";
+  height: var(--control);
 }
 .feature-book {
   grid-area: book;

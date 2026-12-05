@@ -60,6 +60,43 @@ function boxFrame(rect: Rect, lift = 0): Keyframe {
   return { left: px(rect.x), top: px(rect.y - lift), width: px(rect.width), height: px(rect.height) };
 }
 
+// A book still flying home when another is tapped fades over the next one's lift instead of vanishing in a frame.
+const GHOST_MS = 220;
+// What the flight animates; the ghost keeps each at the value it had when the tap landed.
+const HELD = ["left", "top", "width", "height", "transform", "opacity", "visibility"] as const;
+
+/** Tapped while the last book is still flying home, the next one replaces it at once (ShelfPage): this leaves a still
+ *  copy of the leaving book exactly where it was, under the new one's lift, and fades it out. */
+export function fadeLeavingBook(): void {
+  const leaving = document.querySelector<HTMLElement>(".phone-reader[data-leaving]");
+  if (!leaving?.animate) return;
+  const moving = new Set(
+    leaving.getAnimations?.({ subtree: true }).map((a) => (a.effect as KeyframeEffect)?.target),
+  );
+  const ghost = leaving.cloneNode(true) as HTMLElement;
+  const originals = [leaving, ...leaving.querySelectorAll<HTMLElement>("*")];
+  const copies = [ghost, ...ghost.querySelectorAll<HTMLElement>("*")];
+  originals.forEach((element, index) => {
+    const copy = copies[index];
+    if (!moving.has(element) || !copy?.style) return;
+    const now = getComputedStyle(element);
+    for (const property of HELD) copy.style.setProperty(property, now.getPropertyValue(property));
+  });
+  for (const element of copies) element.removeAttribute("id");
+  ghost.setAttribute("aria-hidden", "true");
+  ghost.inert = true;
+  document.body.append(ghost);
+  const fade = ghost.animate([{ opacity: 1 }, { opacity: 0 }], {
+    duration: GHOST_MS,
+    easing: "ease-out",
+    fill: "forwards",
+  });
+  fade.finished.then(
+    () => ghost.remove(),
+    () => ghost.remove(),
+  );
+}
+
 export function PhoneReader({ bookId, card, origin, example, onDismiss: dismiss, onNavigate }: ReaderProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   // A book closing lets the shelf take taps, so another book can open before this one is home: once it has been

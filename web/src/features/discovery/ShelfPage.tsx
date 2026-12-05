@@ -7,6 +7,7 @@ import { BookObject } from "./BookObject";
 import { type BookCard, type BookOrigin, BookReader } from "./BookReader";
 import { loadBook, loadOwnBook } from "./bookPreload";
 import { FrontDesk } from "./FrontDesk";
+import { fadeLeavingBook } from "./PhoneReader";
 import { useShelf } from "./useShelf";
 import "./ShelfPage.css";
 import { usePageTitle } from "../../ui/usePageTitle";
@@ -233,6 +234,7 @@ export function ShelfPage() {
   function open(book: BookCard, element: HTMLButtonElement, place: string) {
     // On touch there was no pointing first: fetch now, while the book waits closed in its place.
     interest(book.id, book.design);
+    if (bookId) fadeLeavingBook();
     navigate(`/books/${encodeURIComponent(book.id)}`, {
       state: { card: book, origin: bounds(element), fromShelf: true, place },
       // Tapped while the last book was still flying home: this one takes its place, so closing it comes back here.
