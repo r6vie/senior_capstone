@@ -45,9 +45,9 @@ BOOKS = [
     dict(key="hills", file="WCCoverHills", label="Watercolor, abstract · patchwork hills with cypresses",
          title="Slow Harvest", author="Tomas Rinaldi", ink="#4a4a2e"),
     dict(key="lake", file="WCCoverLake", label="Watercolor, abstract · alpine lake",
-         title="Above the Tree Line", author="Ingrid Solberg", ink="#23415a"),
+         title="Above the Tree Line", author="Ingrid Solberg", ink="#182e44"),
     dict(key="winter", file="WCCoverWinter", label="Watercolor, abstract · winter dusk with firs",
-         title="First Snow", author="Hannah Lindqvist", ink="#3e2b45"),
+         title="First Snow", author="Hannah Lindqvist", ink="#2e1f35"),
     # the abstract set, second four (art/watercolor/abstract2.py)
     dict(key="city", file="WCCoverCity", label="Watercolor, abstract · city at night on the river",
          title="After Hours", author="Marcus Bell", ink="#2c2d52"),
@@ -56,13 +56,15 @@ BOOKS = [
     dict(key="prairie", file="WCCoverPrairie", label="Watercolor, abstract · prairie storm",
          title="Weather the Season", author="Caleb Hart", ink="#33364a"),
     dict(key="beach", file="WCCoverBeach", label="Watercolor, abstract · beach at sunset",
-         title="Off the Clock", author="Leilani Cruz", ink="#5a2f2a"),
+         title="Off the Clock", author="Leilani Cruz", ink="#44201f"),
     # a new theme, still lifes of everyday objects (Josef, 2026-12-05: "5 more new designs, this time in a new theme
     # other than environments"; art/watercolor/still.py)
     # the teapot and the fruit bowl replaced by two concepts off the table (Josef, 2026-12-05: "it gets a little
     # repetitive ... more varied layouts too, not just items on table")
+    # inks checked against every cover (Josef, 2026-12-05: "the correct title color ... so that all look the best they
+    # can"): cream reads cleaner than a dark ink on the umbrellas' slate rain; lake, winter and beach a step darker
     dict(key="umbrellas", file="WCCoverUmbrellas", label="Watercolor, still life · umbrellas from above in the rain",
-         title="Under One Roof", author="Owen Gallagher", ink="#1f2a3a"),
+         title="Under One Roof", author="Owen Gallagher", ink="#f6efe0"),
     # the kite replaced by light alone (Josef, 2026-12-05: "too empty ... focus less on items and something else")
     dict(key="cranes", file="WCCoverCranes", label="Watercolor, still life · paper cranes in flight",
          title="A Thousand Folds", author="Hana Mori", ink="#4a2e22"),

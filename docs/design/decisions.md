@@ -1200,3 +1200,13 @@ the newest bright set low in the middle, three ginkgo leaves in their old places
 painted the cover's way, with big unblotched washes and every ring one continuous blurred band. Following the critic,
 the right set reaches up the right edge again, the left set is a step darker, and the newest set is the strongest,
 with a larger bright core.
+
+## 2026-12-05 · Title inks checked on every watercolour cover
+
+Josef: "do a comprehensive check that the correct title color is picked for each design, dark/light and color, so
+that all look the best they can". All 35 watercolour covers were measured behind the title (mean and 5th/95th
+percentile luminance, the paint's hue) and mocked at shelf size in their live ink, cream and a dark ink of the
+paint's own hue, then judged by eye and by a fresh critic. Every cover had the right light/dark choice. Five changed:
+Umbrellas to cream (a dark ink went murky on the slate rain; cream reads clean and picks up the umbrellas' yellows),
+and Arch (#4e2418), Beach (#44201f), Lake (#182e44) and Winter (#2e1f35) a step darker in the same hue, so the author
+line holds on the mid-tone skies. The other 30 stay as they are.
