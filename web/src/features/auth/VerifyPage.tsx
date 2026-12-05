@@ -8,7 +8,7 @@ import { usePageTitle } from "../../ui/usePageTitle";
 import { AuthLayout, CodeField, joiningName } from "./AuthLayout";
 import { useAuth } from "./AuthProvider";
 
-// Students confirm the code we emailed to their case.edu address (docs/trove.md §9.2).
+// A new member confirms the code we emailed to their address (docs/trove.md §9.2).
 export function VerifyPage() {
   usePageTitle("Confirm your email");
   const { verifyEmail } = useAuth();

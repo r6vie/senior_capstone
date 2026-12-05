@@ -45,7 +45,6 @@ from trove.auth.service import (
 from trove.auth.verification import (
     check_reset_code,
     code_digest,
-    is_case_email,
     is_verified,
     new_verification,
     start_password_reset,
@@ -64,8 +63,8 @@ async def signup(
     background_tasks: BackgroundTasks,
     database: AsyncDatabase = Depends(get_database),
 ) -> UserResponse:
-    """Create an account. Students use their case.edu email and get a code to enter at POST /auth/verify;
-    alumni sign up with an invite from a member. Then sign in with POST /auth/login."""
+    """Create an account with any email address. Without an invite, a 6-digit code goes to that address, to
+    enter at POST /auth/verify; with one, the account is ready. Then sign in with POST /auth/login."""
     await limit_attempts(request, database, "signup", limit=5, seconds=3600)
     now = datetime.now(UTC)
     password_hash = await run_in_threadpool(password_hasher.hash, data.password.get_secret_value())
@@ -88,11 +87,6 @@ async def signup(
             )
         user |= {"verified": True, "invited_by": inviter_id}
     elif get_settings().verification_required:
-        if not is_case_email(data.email):
-            raise HTTPException(
-                status_code=422,
-                detail="Sign up with your case.edu email, or use an invite link from a Trove member.",
-            )
         code, record = new_verification(user["_id"], now)
         user |= {"verified": False, "verification": record}
     try:
@@ -146,7 +140,7 @@ async def login(
             headers={"WWW-Authenticate": "Bearer"},
         )
     if not is_verified(user):
-        raise HTTPException(status_code=403, detail="Please confirm your case.edu email first.")
+        raise HTTPException(status_code=403, detail="Please confirm your email first.")
     token = await create_session(database, user["_id"])
     set_session_cookie(response, token)
     return LoginResponse(access_token=token, expires_in=SESSION_SECONDS)

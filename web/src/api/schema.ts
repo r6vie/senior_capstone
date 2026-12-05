@@ -15,8 +15,8 @@ export interface paths {
         put?: never;
         /**
          * Signup
-         * @description Create an account. Students use their case.edu email and get a code to enter at POST /auth/verify;
-         *     alumni sign up with an invite from a member. Then sign in with POST /auth/login.
+         * @description Create an account with any email address. Without an invite, a 6-digit code goes to that address, to
+         *     enter at POST /auth/verify; with one, the account is ready. Then sign in with POST /auth/login.
          */
         post: operations["signup_auth_signup_post"];
         delete?: never;
@@ -208,7 +208,7 @@ export interface paths {
         put?: never;
         /**
          * Verify
-         * @description Confirm a case.edu email with the 6-digit code we sent. Signs the member in, as POST /auth/login does.
+         * @description Confirm an email address with the 6-digit code we sent. Signs the member in, as POST /auth/login does.
          */
         post: operations["verify_auth_verify_post"];
         delete?: never;

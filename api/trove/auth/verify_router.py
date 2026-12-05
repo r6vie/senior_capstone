@@ -38,7 +38,7 @@ async def verify(
     background_tasks: BackgroundTasks,
     database: AsyncDatabase = Depends(get_database),
 ) -> LoginResponse:
-    """Confirm a case.edu email with the 6-digit code we sent. Signs the member in, as POST /auth/login does."""
+    """Confirm an email address with the 6-digit code we sent. Signs the member in, as POST /auth/login does."""
     require_csrf_header(request)
     await limit_attempts(request, database, "verify", limit=10, seconds=900)
     user_id = await check_code(database, data.email, data.code, datetime.now(UTC))

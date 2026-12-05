@@ -50,7 +50,7 @@ The concept comes from Overdue, where every person *is* a book about themselves.
   - Alumni: "I'll get flooded", "what's in it for me", "another profile to maintain", "anonymous requests feel sketchy", "students will no-show", "my employer could see this".
   - Students: "I have nothing interesting to say", "I already have LinkedIn/Handshake", "video calls with strangers are awkward", "networking is fake".
   - Everyone: "it'll be empty", "AI wrote it, so it's fake", "where does my data go".
-- **How we verify that someone is part of CWRU.** For students, a case.edu email. Alumni have no clean check yet (see §9.2).
+- **How we verify that someone is part of CWRU.** We don't, for now (Josef, 2026-12-05): anyone can sign up with any email, and members say themselves whether they are a student or alum (see §9.2).
 - **How members sign in.** The rebuild starts with the email and password sign-in carried over from FoundersCircle. Whether to switch to one-time email codes (as in Overdue) or add LinkedIn is still open.
 
 ## 3. The book
@@ -280,10 +280,12 @@ founder. Existing members can supply or change the same context in Settings. It 
 book and does not restrict or prioritize who may match with whom. The values are member-supplied;
 email and invite history never infer them.
 
-Membership verification (decided 2026-11-16, A2, Daniel):
+Joining (Josef, 2026-12-05, replacing the case.edu rule of 2026-11-16, A2, Daniel):
 
-- **Students:** a code sent to their case.edu email. The address must end in exactly `@case.edu`.
-- **Alumni:** an invite link from a verified member. Alumni are reached through members we already have, so no outside check is needed for now.
+- **Anyone can sign up with any email address.** No case.edu address and no invite is needed.
+- **Every sign-up without an invite confirms its email** with a 6-digit code sent to it, whatever the domain. Nothing about the member is inferred from the address.
+- **Student or alum is self-declared** in "Your place in the CWRU community", as above.
+- **Invite links stay as they were:** a link from a verified member skips the code and shows "Invited by…".
   - Each link works once and expires after 14 days; a member can have 5 open at a time; we record who invited whom.
   - Still open for later: graduation-year review, an alumni-office partnership, and LinkedIn education data (needs partner access we don't have).
 - **Sign-in stays email and password.** The emailed code only proves the address belongs to the person.

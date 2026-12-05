@@ -31,7 +31,7 @@ Affiliation = Literal["current_student", "alumni"]
 class SignupRequest(LoginRequest):
     first_name: Name
     last_name: Name
-    # The token from an invite link. Alumni sign up with one instead of a case.edu email.
+    # The token from an invite link. Signing up with one skips the emailed code.
     invite: Annotated[str, Field(min_length=1, max_length=100)] | None = None
     password: SecretStr = Field(min_length=12, max_length=128)
 
@@ -145,7 +145,7 @@ class UserResponse(BaseModel):
     # Null until an existing member supplies the one-time context. A member can be both.
     affiliations: list[Affiliation] | None
     founder: bool | None
-    # False until a student enters the code sent to their case.edu email.
+    # False until the member enters the code sent to their email.
     verified: bool
     created_at: datetime
 

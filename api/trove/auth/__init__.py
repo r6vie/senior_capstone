@@ -8,8 +8,8 @@ Owns the `users`, `sessions`, `auth_attempts` and `invites` collections. Other f
 user with `Depends(get_current_user)` from `trove.auth.service`; they never read these
 collections directly.
 
-Membership (docs/trove.md §9.2): students confirm a 6-digit code sent to their case.edu email
-(`verification.py`); alumni sign up with a single-use invite from a verified member (`invites.py`).
+Membership (docs/trove.md §9.2): anyone can sign up with any email and confirms a 6-digit code sent to it
+(`verification.py`), or signs up with a single-use invite from a verified member and skips it (`invites.py`).
 Accounts made before this existed count as verified.
 
 A forgotten password is reset with the same kind of emailed code (`verification.py`); a reset

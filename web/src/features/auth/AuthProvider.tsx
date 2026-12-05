@@ -6,10 +6,10 @@ import { clearAllDrafts } from "../interview/AnswerPanel";
 
 type User = components["schemas"]["UserResponse"];
 
-// Signing in with the right password before the case.edu code is entered (the API answers 403).
+// Signing in with the right password before the emailed code is entered (the API answers 403).
 export class NeedsVerification extends Error {
   constructor() {
-    super("Please confirm your case.edu email first.");
+    super("Please confirm your email first.");
   }
 }
 
@@ -19,7 +19,7 @@ interface AuthValue {
   // The session ended on its own while the app was open (not a sign-out), so sign-in can say so.
   sessionEnded: boolean;
   signIn: (email: string, password: string) => Promise<void>;
-  // "verify" when a code was sent to a case.edu address; "signed-in" when the account is ready (an invite).
+  // "verify" when a code was sent to the address; "signed-in" when the account is ready (an invite).
   signUp: (
     firstName: string,
     lastName: string,
