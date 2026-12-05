@@ -509,8 +509,12 @@
   .rv-whys {
     display: none;
   }
+  /* The name readable at this size, and the button's dot shadow inside the screen (audit m10). */
+  .rv-book .rv-author {
+    font-size: 9.5px;
+  }
   .rv-go > .button {
-    width: 100%;
+    width: calc(100% - 7px);
   }
   /* The page tabs stay on one line and scroll sideways if they must. */
   .rv-tabs {
@@ -565,8 +569,19 @@
   justify-content: center;
 }
 @media (max-width: 719px) {
+  /* Tighter on a phone, so "Go to the shelf" is on the first screen (audit m14). */
+  .iv-landing {
+    gap: var(--s-4);
+    padding-top: var(--s-2);
+  }
+  .iv-landing .shelf-landing {
+    padding-top: var(--s-5);
+  }
   .iv-landing-wait {
     height: 240px;
+  }
+  .iv-landing .iv-done-text {
+    gap: var(--s-4);
   }
   .iv-landing .iv-done-text p {
     font-size: 18px;

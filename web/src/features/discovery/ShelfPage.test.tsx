@@ -285,7 +285,7 @@ describe("D1 shelf and reader", () => {
     );
     renderShelf("/books/gone");
     const dialog = await screen.findByRole("dialog");
-    expect(await within(dialog).findByText("This book isn't on the shelf anymore.")).toBeTruthy();
+    expect(await within(dialog).findByText(/This book isn't on the shelf anymore./)).toBeTruthy();
     expect(within(dialog).queryByRole("link", { name: "Ask to check out" })).toBeNull();
   });
   it("retries a failed book request", async () => {

@@ -144,7 +144,9 @@
   .sl-neighbour::after {
     background-size: 2.25px 2.25px;
   }
+  /* The shelf book at its desktop size, its lettering with it (styles.css, --bs). */
   .shelf-landing .book:not(.book-lg) {
+    --bs: 1;
     width: 176px;
     height: 257px;
   }

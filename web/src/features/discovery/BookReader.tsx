@@ -426,8 +426,12 @@ function SpreadReader({ bookId, card, origin, example, onDismiss, onNavigate }: 
   );
 
   const state = missing ? (
+    // Why it's gone, and the way back (audit m13).
     <div className="empty" role="status">
-      <p>This book isn't on the shelf anymore.</p>
+      <p>This book isn't on the shelf anymore. Its author has taken it down, for now or for good.</p>
+      <Button variant="secondary" onClick={closeBook}>
+        Back to the shelf
+      </Button>
     </div>
   ) : error ? (
     <div className="message message-error" role="alert">
