@@ -233,9 +233,11 @@ function useTyping(): boolean {
     const check = () => {
       const active = document.activeElement;
       const coarse = Boolean(window.matchMedia?.("(pointer: coarse)").matches);
-      setTyping(
-        coarse && Boolean(active?.matches?.("textarea, input:not([type='button'], [type='submit'])")),
-      );
+      // The answer is a contenteditable box, not a textarea.
+      const field =
+        active instanceof HTMLElement &&
+        (active.isContentEditable || active.matches("textarea, input:not([type='button'], [type='submit'])"));
+      setTyping(coarse && field);
     };
     // Focus has moved on by the next turn of the loop.
     const later = () => {

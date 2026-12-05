@@ -161,10 +161,12 @@ function RunItems({ run, otherName }: { run: Run; otherName: string }) {
 }
 
 /** The visible screen, which on a phone shrinks as the keyboard comes up: the chat keeps to it, so the composer
- *  rides on the keyboard and the newest message sits just above it. */
-function useKeyboardFit(target: React.RefObject<HTMLElement | null>, onChange: () => void) {
+ *  rides on the keyboard and the newest message sits just above it. The page exists only once the thread has
+ *  loaded (`shown`), so the hook attaches then. */
+function useKeyboardFit(target: React.RefObject<HTMLElement | null>, shown: boolean, onChange: () => void) {
   const changed = useRef(onChange);
   changed.current = onChange;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: attaches again once the page is shown
   useEffect(() => {
     const view = window.visualViewport;
     const box = target.current;
@@ -181,7 +183,7 @@ function useKeyboardFit(target: React.RefObject<HTMLElement | null>, onChange: (
       view.removeEventListener("resize", follow);
       view.removeEventListener("scroll", follow);
     };
-  }, [target]);
+  }, [target, shown]);
 }
 
 export function MessagesPage() {
@@ -213,7 +215,7 @@ export function MessagesPage() {
     const list = scroller.current;
     if (list && atFoot.current) list.scrollTop = list.scrollHeight;
   }, []);
-  useKeyboardFit(page, toFoot);
+  useKeyboardFit(page, Boolean(thread), toFoot);
 
   const load = useCallback(async () => {
     const request = ++latest.current;

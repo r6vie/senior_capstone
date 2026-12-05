@@ -8,6 +8,9 @@ import { type CoverInks, PaintingCover } from "./PaintingCover";
 // shelf; joining letters the member's name onto its cover as they type it. An invite is a library card behind the book.
 // On a phone the book stands on a short dot band above the form.
 
+// The field's label sits above it, under the held book.
+const LABEL_ROOM = 36;
+
 export function AuthLayout({
   caption,
   title,
@@ -39,13 +42,36 @@ export function AuthLayout({
     const view = window.visualViewport;
     const box = page.current;
     if (!naming || !view || !box) return;
-    const follow = () => box.style.setProperty("--view-top", `${view.offsetTop}px`);
-    follow();
+    // Safari scrolls the field to just above the keyboard without knowing the held book covers the top of the screen,
+    // so the field being typed in can end up under it: bring it back to just below the book.
+    const reveal = () => {
+      const field = document.activeElement;
+      const band = box.querySelector(".auth-l");
+      if (!(field instanceof HTMLElement) || !field.closest(".auth-names") || !band) return;
+      const under = band.getBoundingClientRect().bottom;
+      const spot = field.getBoundingClientRect();
+      const foot = view.offsetTop + view.height;
+      if (spot.top < under + LABEL_ROOM || spot.bottom > foot)
+        window.scrollBy(0, spot.top - under - LABEL_ROOM);
+    };
+    const follow = () => {
+      box.style.setProperty("--view-top", `${view.offsetTop}px`);
+      reveal();
+    };
+    // Once the band has shrunk to the book alone, and again as focus moves from one name to the other.
+    let frame = requestAnimationFrame(follow);
+    const moved = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(follow);
+    };
     view.addEventListener("resize", follow);
     view.addEventListener("scroll", follow);
+    document.addEventListener("focusin", moved);
     return () => {
+      cancelAnimationFrame(frame);
       view.removeEventListener("resize", follow);
       view.removeEventListener("scroll", follow);
+      document.removeEventListener("focusin", moved);
       box.style.removeProperty("--view-top");
     };
   }, [naming]);
