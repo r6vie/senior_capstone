@@ -261,7 +261,84 @@ Patterns added after v1. Each entry: name, the task it solves, date, owner, snip
 - **Covers on the boards are lettered as in the app**: each watercolour cover in its art's `coverInk` (cream on
   city, mesa and lighthouse at dusk), its name on the paint with no knockout; strata covers in ink on a white knockout.
 
-### Desktop, from the phone redesign (DesktopFromPhone, 2026-12-05, Trove UI; waiting for Josef)
+### Build handoff: Trove on a phone and desktop (approved by Josef 2026-12-05; not built yet)
+
+Josef approved everything on canvas page "Trove on a phone" on 2026-12-05, and it is ready to build:
+- the boards MobileRedesign, DesktopFromPhone and ShelfBlocks;
+- the lighter scrim.
+
+The specs are the three entries below this one ("Shelf blocks", "Desktop, from the phone redesign" and "Trove on a
+phone"), plus the fixed-tier scrim rule. The boards' HTML is in `docs/design/shelf/project/`, and the decisions,
+newest first, are in `decisions.md` (2026-12-05).
+
+What to build, by area:
+
+1. **The scrim, sitewide** (fixed tier, `tokens.css` `.scrim`).
+   - Behind the reader, sheets, the phone menu and dialogs: a paper wash at 76% with ink dots at 34% over it.
+   - It replaces the darker dot shade and the 94% ink backdrop. Never blur.
+2. **The shelf's first screen** (`web/src/features/discovery/ShelfPage.*`, `FrontDesk.tsx`).
+   - Desktop: the 300px hero with the tunnel burst centred on the book.
+   - Under the hero, the two approved blocks on one line, 92px tall: "Your book" with the cover on screentone and the
+     square arrow, and "Your interview" with the tilted pen and a white "Continue the interview" button.
+   - The shelf arrows stay at the right end of the rule.
+   - Phone: the hero grid (words left, the 104px cover right) with the bold streaks centred on the cover and fading
+     by 126px. Then the reason with no rule above it, the full-width red button, the 76px "Your book" block, and the
+     first shelf on the first screen.
+   - Covers are lettered in their art's `coverInk` everywhere (no knockout on watercolour).
+3. **The reader** (`BookReader.*`).
+   - Desktop: "Ask to check out" under the left page's content, and peeled corners on both pages. The spread keeps
+     today's spine tabs, inner rule and dot shade at the fold.
+   - Phone, under 720px: the full-screen reader, the floating red button over every page with no bar, the pager that
+     follows the finger, and the open motion and its close, as specified (cover reshapes to the page's exact
+     rectangle, then swings). Chapter pages carry their text; see open question 1.
+4. **My book** (`web/src/features/book/`).
+   - The chapter text field grows with its content, on both widths.
+   - Phone: one page at a time, with sticky tabs (Cover, Contents, 1…n, Back cover). The cover chooser is a bottom
+     sheet.
+5. **Messages** (`web/src/features/messaging/`).
+   - Desktop chat: the sunk 380px rail with the book and the meeting, one 760px column opening at the newest message,
+     and the composer pinned to the foot.
+   - The composer field is the search field (44px, `--r`) on both widths.
+   - Phone: a 62px header and the composer on the keyboard.
+6. **The phone shell** (`web/src/ui/` app shell).
+   - The top bar holds the wordmark, search and ☰. There is no tab bar.
+   - The ☰ panel drops from the top over the scrim.
+7. **Interview and join on a phone.**
+   - The notebook peek, and the half sheet while the Librarian writes (`web/src/features/interview/`).
+   - The sticky 132px mini cover while the member types their name (`web/src/features/auth/`).
+
+Open, not decided by this approval:
+1. **Chapter text for readers.** The boards show it. `trove.md` says title and summary only. This needs Josef's
+   explicit yes before building the text.
+2. **When each shelf block shows.** It depends on whether the member has a book and on the interview state
+   (`useRecommendation` already knows `continue_interview`). This was not drawn for every state; ask before deciding.
+3. **An interview block on the phone.** It is not drawn and was not decided; the phone shows "Your book" only.
+4. **Sign in and join, unified** (board AuthUnify, canvas page "Sign in and join") is a separate page and is not part
+   of this approval.
+
+### Shelf blocks: "Your book" and "Your interview" (ShelfBlocks, 2026-12-05, Trove UI; approved by Josef 2026-12-05)
+
+Canvas page "Trove on a phone", board ShelfBlocks. The two blocks under the shelf's hero, drawn from Trove's own parts.
+
+- **Both blocks.**
+  - Size and frame: white, a 2px ink line, `--r` radius, no shadow. 92px tall on desktop, 76px on a phone.
+  - A screentone ground on the left: `--ink` dots (0.8px on a 5px grid), 300px wide (200px on a phone), masked from
+    solid at 30% to clear at its right edge.
+  - The graphic sits on the dots. The words sit on a white chip (4px 10px 4px 8px padding) so they never sit on dots.
+  - The words are an eyebrow in display caps (12px, `.16em`, `--ink-2`) over a serif name (600, 22px; 18px on a
+    phone).
+- **Your book.**
+  - The member's own cover at 42px wide (34px on a phone), with no lettering at that size and no spine line.
+  - Eyebrow "Your book", the book's title.
+  - The square 40px arrow button (2px ink, `--r`) at the right opens My book.
+- **Your interview.**
+  - A fountain-pen nib tilted 32°, drawn in the cover's own edge weight: about a 3px ink line, rounded joins.
+  - The nib is a white body and a solid ink barrel with 3px rounded corners. Its one breather hole is a solid ink
+    dot. No slit and no shoulder line (Josef: less detail).
+  - Eyebrow "Waiting for you", name "Your interview".
+  - A white secondary "Continue the interview" button at the right (no dot shadow, so red stays the hero's).
+
+### Desktop, from the phone redesign (DesktopFromPhone, 2026-12-05, Trove UI; approved by Josef 2026-12-05)
 
 Canvas page "Trove on a phone", board beside the phone one. These phone patterns also apply on desktop:
 
@@ -276,13 +353,13 @@ Canvas page "Trove on a phone", board beside the phone one. These phone patterns
     field** (44px, `--r` radius, white, 2px ink line, 15px sans) with Send (44px) beside it. The phone composer uses
     the same `--r` radius, not a pill.
 - **Compact shelf hero.** The hero is 300px tall: the caption, title (Barlow 800, 46px), author, reason and the red
-  button on the left; the 150px cover centred in the right 440px. The burst is drawn for this space, not today's
-  cropped: centred on the book, long rays every 10° (1.3°) and short ones between (0.6°), starting just clear of the
-  book's corners and fading out about 320px from its centre, so it is whole on the words' side and only runs off the
-  hero's top, foot and right edge.
-  - Under it, two blocks on one line, each half the width and 76px tall (white, 2px ink): "Your book" (thumbnail,
-    caption, title, Open) and "Your interview" with a white "Continue the interview" button at its right. Red stays
-    the hero's.
+  button on the left; the 150px cover centred in the right 440px.
+  - **The burst is a tunnel** (Josef, 2026-12-05: no sharp circle; closer to today's tunnel fade). Today's rays, a
+    long one (.8°) and a short one (.5°) every 10°, converge on the book's centre (`calc(100% - 220px) 50%`). A
+    radial mask fades them softly into a dark hole: transparent at 70px, full at 260px, held to 320px, gone by
+    420px. So there is no hard ring round the book, and the rays fade out again before the words.
+  - **Under it, the two approved shelf blocks on one line** (see "Shelf blocks" below), each half the width, 92px
+    tall: "Your book" on the left and "Your interview" on the right. Red stays the hero's.
   - The shelf's arrows stay at the right end of its rule, as today.
   - The first shelf's covers sit fully above the fold at 1440×900.
 - **Reader's button and corners as today.** "Ask to check out" sits under the content of the left page (the blurb,
@@ -300,7 +377,7 @@ Phone-only, not carried over:
 - the notebook peek;
 - the sticky join cover.
 
-### Trove on a phone (MobileRedesign, 2026-12-05, Trove UI; waiting for Josef)
+### Trove on a phone (MobileRedesign, 2026-12-05, Trove UI; approved by Josef 2026-12-05)
 
 From Quality's mobile audit (`docs/qa/mobile-audit.md`, C1, C2, M1–M3, M7, m2, m3). Canvas page "Trove on a phone".
 On a phone, these patterns win over matching desktop ones.
@@ -350,11 +427,15 @@ On a phone, these patterns win over matching desktop ones.
   - It closes on a tap on the shade, a drag down or ×.
   - The cover chooser is one: three columns of designs with the member's title lettered on each, the current one
     ringed (3px outline, 4px offset), the rest dimmed as in D2.
-- **Compact shelf hero** (redrawn 2026-12-05). As on desktop: the caption, title (26px) and author on the left;
-  on the right a 140px panel, the full height of that block, holding the 104px cover on its own burst (the same
-  long and short rays, centred on the book, framing it evenly). Under both, a thin rule, the reason across the full
-  width, then the full-width red button.
-  - "Your book" becomes one 64px row.
+- **Compact shelf hero** (redrawn 2026-12-05). The hero is a grid: words on the left (`1fr`), the 104px cover on the
+  right (a 140px column, at least 192px tall). The words are the caption, title (26px) and author.
+  - Under both: the reason across the full width (no rule above it), then the full-width red button.
+  - **Streaks** (Josef, 2026-12-05). Bold rays (2.4° every 10°) are centred on the cover's centre and drawn on the
+    hero's whole black block, not boxed into a panel.
+  - A radial mask keeps them full to 62px from the centre, at 35% by 96px, and gone by 126px. They show just past
+    the cover's edges and never reach the words.
+  - "Your book" is the approved shelf block (see "Shelf blocks" below) at 76px tall.
+  - The phone has no interview block.
   - The first shelf (124px covers) shows on the first screen.
 - **Chat layout.** A conversation opens at its newest message.
   - Header (62px): back, the other member's name, the book's title in caps on one line.

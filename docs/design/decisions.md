@@ -23,10 +23,16 @@ Decisions Josef has made about Trove's look and feel. Newest first.
   - The rays are today's pattern: a long ray and a short one every 10deg.
   - They converge on the book and fade softly into a dark hole from 70px out to 260px, with no hard ring.
   - They fade out again before the words.
-- Phone burst:
-  - The streaks now come from the hero's top-right corner and fade out naturally over the black block. They are no
-    longer cut into a square panel behind the book.
+- Phone burst, in three steps:
+  - First the streaks came from the hero's top-right corner and faded out naturally over the black block, no longer
+    cut into a square panel behind the book.
+  - Josef found them too fine, too thin and too many, so they became bold rays (2.4°).
+  - He then asked for them centred behind the book and fading sooner. They now converge on the cover's centre, one
+    every 10°, and fade out between 62px and 126px from it, clear of the words.
   - The rule above the reason is removed.
+- **Josef approved everything on the "Trove on a phone" page on 2026-12-05:** MobileRedesign, DesktopFromPhone,
+  ShelfBlocks and the lighter scrim. It is sent for implementation, as "Build handoff: Trove on a phone and desktop"
+  in system.md.
 
 ## 2026-12-05: shelf blocks (canvas page "Trove on a phone", board ShelfBlocks; picked by Josef)
 
@@ -56,7 +62,7 @@ Decisions Josef has made about Trove's look and feel. Newest first.
       dot for the hole, so the two blocks are drawn alike.
 - The board now shows only these two picks and the pair together.
 
-## 2026-12-05: desktop, from the phone redesign (canvas page "Trove on a phone", board DesktopFromPhone; waiting for Josef)
+## 2026-12-05: desktop, from the phone redesign (canvas page "Trove on a phone", board DesktopFromPhone; approved by Josef 2026-12-05)
 
 - Josef liked the phone chat and asked that desktop get it too, along with whatever else from the phone redesign
   improves desktop.
@@ -77,7 +83,7 @@ Decisions Josef has made about Trove's look and feel. Newest first.
   the phone the hero is rebuilt as words left, the book on its own burst panel right, then the reason and button.
   Covers on both boards now take each art's lettering colour, as in the app.
 
-## 2026-12-05: Trove on a phone (canvas page "Trove on a phone", board MobileRedesign; waiting for Josef)
+## 2026-12-05: Trove on a phone (canvas page "Trove on a phone", board MobileRedesign; approved by Josef 2026-12-05)
 
 - From Quality's mobile audit: today's 390-wide screens beside a phone-first redesign for each redesign item.
   - The reader (C1, C2): full screen; the cover opens into a title page carrying its scene; a pager that follows the
