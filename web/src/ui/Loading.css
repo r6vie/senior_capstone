@@ -7,7 +7,7 @@
   visibility: visible;
 }
 
-/* The still placeholder for a slow load: the wordmark's ink square and one word, in the middle of the page. */
+/* The still placeholder for a slow load: the lettered T over one word, in the middle of the page. */
 .loading-screen {
   position: fixed;
   inset: 0;
@@ -18,6 +18,7 @@
 }
 .loading-say {
   display: inline-flex;
+  flex-direction: column;
   align-items: center;
   gap: var(--s-3);
   margin: 0;
@@ -26,10 +27,10 @@
   text-transform: uppercase;
   color: var(--ink-2);
 }
+/* The mark's full treatment (depth and tone) needs 60px or more (system.md, the brand). */
 .loading-say::before {
   content: "";
-  width: 14px;
-  height: 14px;
-  background: var(--ink);
-  transform: rotate(-6deg);
+  width: 60px;
+  height: 60px;
+  background: url("./brand/mark.svg") center / contain no-repeat;
 }

@@ -590,9 +590,6 @@
     padding-block: var(--s-3);
     row-gap: 0;
   }
-  .iv-top .wordmark {
-    font-size: 22px;
-  }
   .iv-phases {
     order: 1;
     width: 100%;

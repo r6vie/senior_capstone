@@ -1,6 +1,7 @@
 import { type CSSProperties, type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import "./Auth.css";
+import { Wordmark } from "../../ui/Wordmark";
 import { type CoverInks, PaintingCover } from "./PaintingCover";
 
 // The signed-out pages (StartJoin, approved by Josef 2026-11-23): your unwritten book on one side and the form on the
@@ -78,9 +79,7 @@ export function AuthLayout({
   return (
     <div className="auth" ref={page} data-naming={(naming && author !== undefined) || undefined}>
       <header className="auth-top">
-        <Link className="wordmark" to="/" aria-label="Trove home">
-          Trove
-        </Link>
+        <Wordmark />
         <Link className="auth-across" to={across.to}>
           {across.label}
         </Link>

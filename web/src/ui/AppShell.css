@@ -193,9 +193,6 @@
     padding: 0 var(--s-4);
     gap: var(--s-3);
   }
-  .top-bar .wordmark {
-    font-size: 22px;
-  }
   .top-bar-end {
     gap: var(--s-2);
   }
@@ -255,7 +252,6 @@
 }
 .phone-menu-bar .wordmark {
   margin-right: auto;
-  font-size: 22px;
 }
 .phone-menu-bar .menu-button {
   display: grid;

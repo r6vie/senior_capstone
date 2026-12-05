@@ -437,33 +437,20 @@ html[data-touch] :is(:focus, :focus-visible, :focus-within) {
 .nav a[aria-current="page"] {
   border-bottom-color: var(--fg);
 }
+/* The lettered wordmark (ui/Wordmark.tsx): drawn, never typed, so it carries no text styles and no hover underline. */
 .wordmark {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
   min-height: var(--tap);
-  color: inherit;
-  font: 800 28px / 1 var(--font-display);
-  letter-spacing: 0.14em;
-  text-decoration: none;
-  text-transform: uppercase;
+  flex: none;
 }
-@media (hover: hover) {
-  .wordmark:hover {
-    text-decoration: underline;
-    text-decoration-thickness: var(--line);
-    text-underline-offset: var(--s-1);
-  }
+.wordmark img {
+  display: block;
+  width: auto;
+  height: var(--tap);
 }
-.wordmark:active {
-  color: var(--ink-2);
-}
-.wordmark::before {
-  content: "";
-  width: 16px;
-  height: 16px;
-  background: var(--ink);
-  transform: rotate(-6deg);
+.wordmark:active img {
+  opacity: 0.7;
 }
 /* Folio: the search field and avatar are square, on the same 2px line and 44px height as the buttons. */
 .search {

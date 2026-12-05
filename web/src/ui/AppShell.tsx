@@ -5,6 +5,7 @@ import { SearchControl } from "../features/discovery/SearchControl";
 import "./AppShell.css";
 import { ErrorBoundary, PageBroke } from "./ErrorBoundary";
 import { usePageFocus } from "./usePageFocus";
+import { Wordmark } from "./Wordmark";
 
 // The signed-in frame: top bar, navigation and the page's room. Settings is reached from the avatar,
 // so the nav keeps the design's four items (docs/design/system.md, "Navigation"). On a phone the four places
@@ -63,9 +64,7 @@ export function AppShell() {
   return (
     <div className="app-shell">
       <header className="top-bar" ref={topBar}>
-        <Link className="wordmark" to="/" aria-label="Trove home">
-          Trove
-        </Link>
+        <Wordmark />
         <nav className="nav" aria-label="Main">
           {NAV_ITEMS.map((item) => (
             <NavLink key={item.to} to={item.to} end={item.to === "/"}>
@@ -176,9 +175,7 @@ function PhoneMenu({
       />
       <div className="phone-menu-panel" ref={panel} role="dialog" aria-modal="true" aria-label="Menu">
         <div className="phone-menu-bar">
-          <Link className="wordmark" to="/" aria-label="Trove home">
-            Trove
-          </Link>
+          <Wordmark />
           <button
             type="button"
             className="menu-button menu-search"
