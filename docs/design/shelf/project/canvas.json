@@ -17,6 +17,14 @@
    "x": 1520,
    "y": 964
   },
+  "Brand.dc.html": {
+   "h": 2050,
+   "page": "brand",
+   "title": "Brand · manga lettering, refined",
+   "w": 1760,
+   "x": 0,
+   "y": 0
+  },
   "CoverDirections.dc.html": {
    "expand": "fill",
    "h": 3000,
@@ -1050,6 +1058,14 @@
    "x": 0,
    "y": 0
   },
+  "WCBookArch.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "27 · Book screen · the strata desert arch, in watercolour",
+   "w": 1440,
+   "x": 5160,
+   "y": 7200
+  },
   "WCBookAutumn.dc.html": {
    "h": 1090,
    "page": "watercolor",
@@ -1066,6 +1082,14 @@
    "x": 680,
    "y": 8400
   },
+  "WCBookBloom.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "14 · Book screen · a peony bed from above",
+   "w": 1440,
+   "x": 2920,
+   "y": 3600
+  },
   "WCBookBlossom.dc.html": {
    "h": 1090,
    "page": "watercolor",
@@ -1073,6 +1097,14 @@
    "w": 1440,
    "x": 680,
    "y": 6000
+  },
+  "WCBookBoat.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "36 · Book screen · a paper boat setting out from the pier for the lights (story)",
+   "w": 1440,
+   "x": 5160,
+   "y": 0
   },
   "WCBookCity.dc.html": {
    "h": 1090,
@@ -1082,6 +1114,38 @@
    "x": 680,
    "y": 4800
   },
+  "WCBookContour.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "40 · Book screen · a contour map and a compass rose (story)",
+   "w": 1440,
+   "x": 5160,
+   "y": 4800
+  },
+  "WCBookCranes.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "13 · Book screen · paper cranes over a folded valley",
+   "w": 1440,
+   "x": 2920,
+   "y": 2400
+  },
+  "WCBookFlock.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "17 · Book screen · starlings lifting off the wires at dusk",
+   "w": 1440,
+   "x": 2920,
+   "y": 7200
+  },
+  "WCBookHarvest.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "29 · Book screen · the strata autumn hills, in watercolour",
+   "w": 1440,
+   "x": 5160,
+   "y": 9600
+  },
   "WCBookHills.dc.html": {
    "h": 1090,
    "page": "watercolor",
@@ -1089,6 +1153,22 @@
    "w": 1440,
    "x": 680,
    "y": 1200
+  },
+  "WCBookInk.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "37 · Book screen · ink dropped into clear water (story)",
+   "w": 1440,
+   "x": 5160,
+   "y": 1200
+  },
+  "WCBookKarst.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "30 · Book screen · the strata karst river, in watercolour",
+   "w": 1440,
+   "x": 5160,
+   "y": 10800
   },
   "WCBookLake.dc.html": {
    "h": 1090,
@@ -1122,6 +1202,118 @@
    "x": 680,
    "y": 0
   },
+  "WCBookPeak.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "26 · Book screen · the strata mountain lake, in watercolour",
+   "w": 1440,
+   "x": 5160,
+   "y": 6000
+  },
+  "WCBookPrairie.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "10 · Book screen · prairie storm over the farm",
+   "w": 1440,
+   "x": 680,
+   "y": 10800
+  },
+  "WCBookRain.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "16 · Book screen · lights through a rainy window at the blue hour",
+   "w": 1440,
+   "x": 2920,
+   "y": 6000
+  },
+  "WCBookSprouts.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "39 · Book screen · a kitchen garden from above (story)",
+   "w": 1440,
+   "x": 5160,
+   "y": 3600
+  },
+  "WCBookStacks.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "28 · Book screen · the strata sea cliffs by moonlight, in watercolour",
+   "w": 1440,
+   "x": 5160,
+   "y": 8400
+  },
+  "WCBookStars.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "38 · Book screen · a night sky, a few stars joined (story)",
+   "w": 1440,
+   "x": 5160,
+   "y": 2400
+  },
+  "WCBookStrataAurora.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "31 · Book screen · the strata winter aurora, in watercolour",
+   "w": 1440,
+   "x": 7400,
+   "y": 0
+  },
+  "WCBookStrataDusk.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "34 · Book screen · the strata lakefront city at dusk, in watercolour",
+   "w": 1440,
+   "x": 7400,
+   "y": 3600
+  },
+  "WCBookStrataFirs.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "35 · Book screen · the strata fir forest, in watercolour",
+   "w": 1440,
+   "x": 7400,
+   "y": 4800
+  },
+  "WCBookStrataHarvest.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "32 · Book screen · the strata long fields at harvest, in watercolour",
+   "w": 1440,
+   "x": 7400,
+   "y": 1200
+  },
+  "WCBookStrataLagoon.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "33 · Book screen · the strata volcanic lagoon, in watercolour",
+   "w": 1440,
+   "x": 7400,
+   "y": 2400
+  },
+  "WCBookThread.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "18 · Book screen · hand-dyed skeins drying in a dyer's workshop",
+   "w": 1440,
+   "x": 2920,
+   "y": 8400
+  },
+  "WCBookTulip.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "15 · Book screen · tulip fields in spring",
+   "w": 1440,
+   "x": 2920,
+   "y": 4800
+  },
+  "WCBookUmbrellas.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "12 · Book screen · a rainy square seen from above",
+   "w": 1440,
+   "x": 2920,
+   "y": 1200
+  },
   "WCBookWinter.dc.html": {
    "h": 1090,
    "page": "watercolor",
@@ -1129,6 +1321,14 @@
    "w": 1440,
    "x": 680,
    "y": 3600
+  },
+  "WCCoverArch.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "27 · Cover · The strata desert arch, in watercolour",
+   "w": 600,
+   "x": 4480,
+   "y": 7200
   },
   "WCCoverAutumn3.dc.html": {
    "h": 1090,
@@ -1145,6 +1345,14 @@
    "w": 600,
    "x": 0,
    "y": 8400
+  },
+  "WCCoverBloom.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "14 · Cover · A peony opening, seen from above (story)",
+   "w": 600,
+   "x": 2240,
+   "y": 3600
   },
   "WCCoverBlossom.dc.html": {
    "h": 1090,
@@ -1186,6 +1394,30 @@
    "x": 2240,
    "y": 2400
   },
+  "WCCoverFlock.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "17 · Cover · A murmuration turning at dusk (story)",
+   "w": 600,
+   "x": 2240,
+   "y": 7200
+  },
+  "WCCoverFold.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "19 · Cover · A sheet of paper unfolded, its creases meeting (story)",
+   "w": 600,
+   "x": 2240,
+   "y": 9600
+  },
+  "WCCoverHarvest.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "29 · Cover · The strata autumn hills, in watercolour",
+   "w": 600,
+   "x": 4480,
+   "y": 9600
+  },
   "WCCoverHills.dc.html": {
    "h": 1090,
    "page": "watercolor",
@@ -1193,6 +1425,22 @@
    "w": 600,
    "x": 0,
    "y": 1200
+  },
+  "WCCoverInk.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "22 · Cover · Ink blooming in clear water (story)",
+   "w": 600,
+   "x": 4480,
+   "y": 1200
+  },
+  "WCCoverKarst.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "30 · Cover · The strata karst river, in watercolour",
+   "w": 600,
+   "x": 4480,
+   "y": 10800
   },
   "WCCoverLake.dc.html": {
    "h": 1090,
@@ -1226,6 +1474,14 @@
    "x": 0,
    "y": 0
   },
+  "WCCoverPeak.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "26 · Cover · The strata mountain lake, in watercolour",
+   "w": 600,
+   "x": 4480,
+   "y": 6000
+  },
   "WCCoverPrairie.dc.html": {
    "h": 1090,
    "page": "watercolor",
@@ -1233,6 +1489,14 @@
    "w": 600,
    "x": 0,
    "y": 10800
+  },
+  "WCCoverRain.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "16 · Cover · Rain on a window at dusk, the lights blurred (story)",
+   "w": 600,
+   "x": 2240,
+   "y": 6000
   },
   "WCCoverRipple.dc.html": {
    "h": 1090,
@@ -1250,12 +1514,60 @@
    "x": 4480,
    "y": 3600
   },
+  "WCCoverStacks.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "28 · Cover · The strata sea cliffs by moonlight, in watercolour",
+   "w": 600,
+   "x": 4480,
+   "y": 8400
+  },
   "WCCoverStars.dc.html": {
    "h": 1090,
    "page": "watercolor",
    "title": "23 · Cover · A dusk sky, the Milky Way, a few stars joined (story)",
    "w": 600,
    "x": 4480,
+   "y": 2400
+  },
+  "WCCoverStrataAurora.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "31 · Cover · The strata winter aurora, in watercolour",
+   "w": 600,
+   "x": 6720,
+   "y": 0
+  },
+  "WCCoverStrataDusk.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "34 · Cover · The strata lakefront city at dusk, in watercolour",
+   "w": 600,
+   "x": 6720,
+   "y": 3600
+  },
+  "WCCoverStrataFirs.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "35 · Cover · The strata fir forest, in watercolour",
+   "w": 600,
+   "x": 6720,
+   "y": 4800
+  },
+  "WCCoverStrataHarvest.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "32 · Cover · The strata long fields at harvest, in watercolour",
+   "w": 600,
+   "x": 6720,
+   "y": 1200
+  },
+  "WCCoverStrataLagoon.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "33 · Cover · The strata volcanic lagoon, in watercolour",
+   "w": 600,
+   "x": 6720,
    "y": 2400
   },
   "WCCoverThread.dc.html": {
@@ -1265,6 +1577,14 @@
    "w": 600,
    "x": 2240,
    "y": 8400
+  },
+  "WCCoverTulip.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "15 · Cover · Tulips seen side-on, one close and open (story)",
+   "w": 600,
+   "x": 2240,
+   "y": 4800
   },
   "WCCoverUmbrellas.dc.html": {
    "h": 1090,
@@ -1313,326 +1633,6 @@
    "w": 1440,
    "x": 1520,
    "y": 1220
-  },
-  "WCCoverPeak.dc.html": {
-   "h": 1090,
-   "page": "watercolor",
-   "title": "26 · Cover · The strata mountain lake, in watercolour",
-   "w": 600,
-   "x": 4480,
-   "y": 6000
-  },
-  "WCCoverArch.dc.html": {
-   "h": 1090,
-   "page": "watercolor",
-   "title": "27 · Cover · The strata desert arch, in watercolour",
-   "w": 600,
-   "x": 4480,
-   "y": 7200
-  },
-  "WCCoverStacks.dc.html": {
-   "h": 1090,
-   "page": "watercolor",
-   "title": "28 · Cover · The strata sea cliffs by moonlight, in watercolour",
-   "w": 600,
-   "x": 4480,
-   "y": 8400
-  },
-  "WCCoverHarvest.dc.html": {
-   "h": 1090,
-   "page": "watercolor",
-   "title": "29 · Cover · The strata autumn hills, in watercolour",
-   "w": 600,
-   "x": 4480,
-   "y": 9600
-  },
-  "WCCoverKarst.dc.html": {
-   "h": 1090,
-   "page": "watercolor",
-   "title": "30 · Cover · The strata karst river, in watercolour",
-   "w": 600,
-   "x": 4480,
-   "y": 10800
-  },
-  "WCCoverFlock.dc.html": {
-   "h": 1090,
-   "page": "watercolor",
-   "title": "17 · Cover · A murmuration turning at dusk (story)",
-   "w": 600,
-   "x": 2240,
-   "y": 7200
-  },
-  "WCCoverFold.dc.html": {
-   "h": 1090,
-   "page": "watercolor",
-   "title": "19 · Cover · A sheet of paper unfolded, its creases meeting (story)",
-   "w": 600,
-   "x": 2240,
-   "y": 9600
-  },
-  "WCCoverInk.dc.html": {
-   "h": 1090,
-   "page": "watercolor",
-   "title": "22 · Cover · Ink blooming in clear water (story)",
-   "w": 600,
-   "x": 4480,
-   "y": 1200
-  },
-  "WCCoverStrataAurora.dc.html": {
-   "x": 6720,
-   "y": 0,
-   "w": 600,
-   "h": 1090,
-   "title": "31 · Cover · The strata winter aurora, in watercolour",
-   "page": "watercolor"
-  },
-  "WCCoverStrataHarvest.dc.html": {
-   "x": 6720,
-   "y": 1200,
-   "w": 600,
-   "h": 1090,
-   "title": "32 · Cover · The strata long fields at harvest, in watercolour",
-   "page": "watercolor"
-  },
-  "WCCoverStrataLagoon.dc.html": {
-   "x": 6720,
-   "y": 2400,
-   "w": 600,
-   "h": 1090,
-   "title": "33 · Cover · The strata volcanic lagoon, in watercolour",
-   "page": "watercolor"
-  },
-  "WCCoverStrataDusk.dc.html": {
-   "x": 6720,
-   "y": 3600,
-   "w": 600,
-   "h": 1090,
-   "title": "34 · Cover · The strata lakefront city at dusk, in watercolour",
-   "page": "watercolor"
-  },
-  "WCCoverStrataFirs.dc.html": {
-   "x": 6720,
-   "y": 4800,
-   "w": 600,
-   "h": 1090,
-   "title": "35 · Cover · The strata fir forest, in watercolour",
-   "page": "watercolor"
-  },
-  "WCCoverBloom.dc.html": {
-   "h": 1090,
-   "page": "watercolor",
-   "title": "14 · Cover · A peony opening, seen from above (story)",
-   "w": 600,
-   "x": 2240,
-   "y": 3600
-  },
-  "WCCoverRain.dc.html": {
-   "h": 1090,
-   "page": "watercolor",
-   "title": "16 · Cover · Rain on a window at dusk, the lights blurred (story)",
-   "w": 600,
-   "x": 2240,
-   "y": 6000
-  },
-  "WCBookPeak.dc.html": {
-   "h": 1090,
-   "page": "watercolor",
-   "title": "26 · Book screen · the strata mountain lake, in watercolour",
-   "w": 1440,
-   "x": 5160,
-   "y": 6000
-  },
-  "WCBookStrataAurora.dc.html": {
-   "x": 7400,
-   "y": 0,
-   "w": 1440,
-   "h": 1090,
-   "title": "31 · Book screen · the strata winter aurora, in watercolour",
-   "page": "watercolor"
-  },
-  "WCCoverTulip.dc.html": {
-   "h": 1090,
-   "page": "watercolor",
-   "title": "15 · Cover · Tulips seen side-on, one close and open (story)",
-   "w": 600,
-   "x": 2240,
-   "y": 4800
-  },
-  "WCBookArch.dc.html": {
-   "h": 1090,
-   "page": "watercolor",
-   "title": "27 · Book screen · the strata desert arch, in watercolour",
-   "w": 1440,
-   "x": 5160,
-   "y": 7200
-  },
-  "WCBookStacks.dc.html": {
-   "h": 1090,
-   "page": "watercolor",
-   "title": "28 · Book screen · the strata sea cliffs by moonlight, in watercolour",
-   "w": 1440,
-   "x": 5160,
-   "y": 8400
-  },
-  "WCBookHarvest.dc.html": {
-   "h": 1090,
-   "page": "watercolor",
-   "title": "29 · Book screen · the strata autumn hills, in watercolour",
-   "w": 1440,
-   "x": 5160,
-   "y": 9600
-  },
-  "WCBookKarst.dc.html": {
-   "h": 1090,
-   "page": "watercolor",
-   "title": "30 · Book screen · the strata karst river, in watercolour",
-   "w": 1440,
-   "x": 5160,
-   "y": 10800
-  },
-  "WCBookStrataHarvest.dc.html": {
-   "x": 7400,
-   "y": 1200,
-   "w": 1440,
-   "h": 1090,
-   "title": "32 · Book screen · the strata long fields at harvest, in watercolour",
-   "page": "watercolor"
-  },
-  "WCBookStrataLagoon.dc.html": {
-   "x": 7400,
-   "y": 2400,
-   "w": 1440,
-   "h": 1090,
-   "title": "33 · Book screen · the strata volcanic lagoon, in watercolour",
-   "page": "watercolor"
-  },
-  "WCBookStrataDusk.dc.html": {
-   "x": 7400,
-   "y": 3600,
-   "w": 1440,
-   "h": 1090,
-   "title": "34 · Book screen · the strata lakefront city at dusk, in watercolour",
-   "page": "watercolor"
-  },
-  "WCBookStrataFirs.dc.html": {
-   "x": 7400,
-   "y": 4800,
-   "w": 1440,
-   "h": 1090,
-   "title": "35 · Book screen · the strata fir forest, in watercolour",
-   "page": "watercolor"
-  },
-  "WCBookPrairie.dc.html": {
-   "h": 1090,
-   "page": "watercolor",
-   "title": "10 · Book screen · prairie storm over the farm",
-   "w": 1440,
-   "x": 680,
-   "y": 10800
-  },
-  "WCBookUmbrellas.dc.html": {
-   "h": 1090,
-   "page": "watercolor",
-   "title": "12 · Book screen · a rainy square seen from above",
-   "w": 1440,
-   "x": 2920,
-   "y": 1200
-  },
-  "WCBookCranes.dc.html": {
-   "h": 1090,
-   "page": "watercolor",
-   "title": "13 · Book screen · paper cranes over a folded valley",
-   "w": 1440,
-   "x": 2920,
-   "y": 2400
-  },
-  "WCBookBloom.dc.html": {
-   "h": 1090,
-   "page": "watercolor",
-   "title": "14 · Book screen · a peony bed from above",
-   "w": 1440,
-   "x": 2920,
-   "y": 3600
-  },
-  "WCBookTulip.dc.html": {
-   "h": 1090,
-   "page": "watercolor",
-   "title": "15 · Book screen · tulip fields in spring",
-   "w": 1440,
-   "x": 2920,
-   "y": 4800
-  },
-  "Brand.dc.html": {
-   "h": 2100,
-   "page": "brand",
-   "title": "Brand · manga lettering, refined",
-   "w": 1760,
-   "x": 0,
-   "y": 0
-  },
-  "WCBookBoat.dc.html": {
-   "h": 1090,
-   "page": "watercolor",
-   "title": "36 · Book screen · a paper boat on a puddle at dusk (story)",
-   "w": 1440,
-   "x": 5160,
-   "y": 0
-  },
-  "WCBookInk.dc.html": {
-   "h": 1090,
-   "page": "watercolor",
-   "title": "37 · Book screen · ink dropped into clear water (story)",
-   "w": 1440,
-   "x": 5160,
-   "y": 1200
-  },
-  "WCBookStars.dc.html": {
-   "h": 1090,
-   "page": "watercolor",
-   "title": "38 · Book screen · a night sky, a few stars joined (story)",
-   "w": 1440,
-   "x": 5160,
-   "y": 2400
-  },
-  "WCBookSprouts.dc.html": {
-   "h": 1090,
-   "page": "watercolor",
-   "title": "39 · Book screen · a kitchen garden from above (story)",
-   "w": 1440,
-   "x": 5160,
-   "y": 3600
-  },
-  "WCBookContour.dc.html": {
-   "h": 1090,
-   "page": "watercolor",
-   "title": "40 · Book screen · a contour map and a compass rose (story)",
-   "w": 1440,
-   "x": 5160,
-   "y": 4800
-  },
-  "WCBookRain.dc.html": {
-   "h": 1090,
-   "w": 1440,
-   "page": "watercolor",
-   "title": "16 · Book screen · a rainy street at dusk through the window",
-   "x": 2920,
-   "y": 6000
-  },
-  "WCBookFlock.dc.html": {
-   "h": 1090,
-   "w": 1440,
-   "page": "watercolor",
-   "title": "17 · Book screen · a murmuration over the marsh at dusk",
-   "x": 2920,
-   "y": 7200
-  },
-  "WCBookThread.dc.html": {
-   "h": 1090,
-   "w": 1440,
-   "page": "watercolor",
-   "title": "18 · Book screen · woven cloth coming undone into loose threads",
-   "x": 2920,
-   "y": 8400
   }
  },
  "createdOnFiles": {
@@ -2018,7 +2018,10 @@
   "WCBookInk.dc.html",
   "WCBookStars.dc.html",
   "WCBookSprouts.dc.html",
-  "WCBookContour.dc.html"
+  "WCBookContour.dc.html",
+  "WCBookRain.dc.html",
+  "WCBookFlock.dc.html",
+  "WCBookThread.dc.html"
  ],
  "pages": [
   {

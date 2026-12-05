@@ -133,7 +133,7 @@ BOOKS = [
              ("Back in a lecture hall", "Calculus again, study groups, and asking for help first."),
              ("The internship", "Being the oldest intern, and what that turned out to be worth."),
              ("Starting at forty-two", "What a late start gives you that an early one doesn't.")]),
-    dict(key="rain", file="WCBookRain", label="Watercolor · a rainy street at dusk through the window",
+    dict(key="rain", file="WCBookRain", label="Watercolor · lights through a rainy window at the blue hour",
          title="Waiting It Out", author="Clara Jensen", ink="#2a2d4a",
          blurb="Eighteen months between jobs after a layoff, in a city I'd just moved to. How to keep a routine, "
                "money and your nerve through a long search, and what the wait taught me about the work I wanted.",
@@ -141,7 +141,7 @@ BOOKS = [
              ("A shape for the days", "Mornings, a library desk, and one coffee out a week."),
              ("Two hundred applications", "What changed when she stopped applying and started asking."),
              ("The offer", "Saying yes, and what she'd tell someone at month six.")]),
-    dict(key="flock", file="WCBookFlock", label="Watercolor · a murmuration over the marsh at dusk",
+    dict(key="flock", file="WCBookFlock", label="Watercolor · starlings lifting off the wires at dusk",
          title="Changing Course", author="Priya Raman", ink="#2c2a44",
          blurb="I left a law career after nine years to become a product designer. Switching fields mid-career, "
                "building a portfolio from nothing, and which old skills turned out to carry over.",
@@ -149,7 +149,7 @@ BOOKS = [
              ("Learning in public", "Night classes, first critiques, and a portfolio of three projects."),
              ("What carried over", "Arguing a case, reading a room, writing for a tired reader."),
              ("The first design job", "A pay cut, a junior title, and why it was worth it.")]),
-    dict(key="thread", file="WCBookThread", label="Watercolor · woven cloth coming undone into loose threads",
+    dict(key="thread", file="WCBookThread", label="Watercolor · hand-dyed skeins drying in a dyer's workshop",
          title="Pulling the Thread", author="Ana Lucía Ortega", ink="#2a3350",
          blurb="Ten years as an investigative journalist. How one small detail in a public record turns into a "
                "story, keeping sources safe, and knowing when to keep pulling and when to stop.",

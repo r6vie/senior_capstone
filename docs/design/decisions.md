@@ -1164,3 +1164,10 @@ At Josef's request, the Covers: Watercolor page now reads in columns of 10 cover
   simple: a wide dusk over the marsh, the flock one big ribbon folding over on the right, a small group breaking away,
   the sun on the water, reeds in two planes. Thread, expanded: a corner of woven cloth fraying into loose ribbons that
   rise up the right side, the rust one pulled highest.
+
+- 2026-12-05, book screens 16-18 redone (Josef: thread "just ugly", 17 "not interesting", 16 "too dark, busy, and
+  ugly ... dont like the mug"); two critic rounds each. Rain: light and calm, a pale blue-hour wash, a few big soft
+  lights low on the right with warm reflections, three faint drops; no buildings, sill or mug. Starlings: his idea,
+  birds on two power wires by a pole at dusk, painted one by one in clusters, growing toward the pole, a few lifting
+  off and the murmuration sweeping left above the wires. Thread: a dyer's workshop, hanks of yarn dip-dyed in two
+  colours hanging from a rod, a paler row behind, indigo the darkest; no cloth, no ribbons.
