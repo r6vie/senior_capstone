@@ -86,14 +86,20 @@ export function fadeLeavingBook(): void {
   ghost.setAttribute("aria-hidden", "true");
   ghost.inert = true;
   document.body.append(ghost);
-  const fade = ghost.animate([{ opacity: 1 }, { opacity: 0 }], {
-    duration: GHOST_MS,
-    easing: "ease-out",
-    fill: "forwards",
-  });
-  fade.finished.then(
-    () => ghost.remove(),
-    () => ghost.remove(),
+  // The fade's clock starts once the next book's route has rendered and painted (a frame to render, one to paint);
+  // started at once it spent most of itself during that render, and showed as a one-frame drop.
+  requestAnimationFrame(() =>
+    requestAnimationFrame(() => {
+      const fade = ghost.animate([{ opacity: 1 }, { opacity: 0 }], {
+        duration: GHOST_MS,
+        easing: "ease-out",
+        fill: "forwards",
+      });
+      fade.finished.then(
+        () => ghost.remove(),
+        () => ghost.remove(),
+      );
+    }),
   );
 }
 
