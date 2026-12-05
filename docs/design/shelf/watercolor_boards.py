@@ -5,6 +5,9 @@ edge (Josef, 2026-11-21), so the ink is chosen from the paint behind the title (
 dark top, the book's own dark ink on a light one.
 
 python3 watercolor_boards.py <root> lighthouse=<blob> lighthouse3=<blob> autumn3=<blob> mesa=<blob> hills=<blob> lake=<blob> winter=<blob> city=<blob> blossom=<blob> prairie=<blob> beach=<blob>
+  umbrellas=<blob> books=<blob> window=<blob>
+  door=<blob> thread=<blob> stair=<blob> ripple=<blob> boat=<blob>
+  stones=<blob> lamp=<blob> stars=<blob> sprouts=<blob> contour=<blob> cello=<blob> cranes=<blob>
 -> <root>/project/WCCover{Lighthouse,Harbor,Autumn}2.dc.html (round 2, painted to the top). Round 1's boards
 (WCCover{Lighthouse,Harbor,Autumn}, white tops) stay on the canvas as Josef asked; their art is no longer rendered by
 covers.py, which now paints the round 2 skies."""
@@ -42,9 +45,9 @@ BOOKS = [
     dict(key="hills", file="WCCoverHills", label="Watercolor, abstract · patchwork hills with cypresses",
          title="Slow Harvest", author="Tomas Rinaldi", ink="#4a4a2e"),
     dict(key="lake", file="WCCoverLake", label="Watercolor, abstract · alpine lake",
-         title="Above the Tree Line", author="Ingrid Solberg", ink="#23415a"),
+         title="Above the Tree Line", author="Ingrid Solberg", ink="#182e44"),
     dict(key="winter", file="WCCoverWinter", label="Watercolor, abstract · winter dusk with firs",
-         title="First Snow", author="Hannah Lindqvist", ink="#3e2b45"),
+         title="First Snow", author="Hannah Lindqvist", ink="#2e1f35"),
     # the abstract set, second four (art/watercolor/abstract2.py)
     dict(key="city", file="WCCoverCity", label="Watercolor, abstract · city at night on the river",
          title="After Hours", author="Marcus Bell", ink="#2c2d52"),
@@ -53,7 +56,48 @@ BOOKS = [
     dict(key="prairie", file="WCCoverPrairie", label="Watercolor, abstract · prairie storm",
          title="Weather the Season", author="Caleb Hart", ink="#33364a"),
     dict(key="beach", file="WCCoverBeach", label="Watercolor, abstract · beach at sunset",
-         title="Off the Clock", author="Leilani Cruz", ink="#5a2f2a"),
+         title="Off the Clock", author="Leilani Cruz", ink="#44201f"),
+    # a new theme, still lifes of everyday objects (Josef, 2026-12-05: "5 more new designs, this time in a new theme
+    # other than environments"; art/watercolor/still.py)
+    # the teapot and the fruit bowl replaced by two concepts off the table (Josef, 2026-12-05: "it gets a little
+    # repetitive ... more varied layouts too, not just items on table")
+    # inks checked against every cover (Josef, 2026-12-05: "the correct title color ... so that all look the best they
+    # can"): cream reads cleaner than a dark ink on the umbrellas' slate rain; lake, winter and beach a step darker
+    dict(key="umbrellas", file="WCCoverUmbrellas", label="Watercolor, still life · umbrellas from above in the rain",
+         title="Under One Roof", author="Owen Gallagher", ink="#f6efe0"),
+    # the kite replaced by light alone (Josef, 2026-12-05: "too empty ... focus less on items and something else")
+    dict(key="cranes", file="WCCoverCranes", label="Watercolor, still life · paper cranes in flight",
+         title="A Thousand Folds", author="Hana Mori", ink="#4a2e22"),
+    # covers for the shape of a member's story, not their job (Josef, 2026-12-05: "really think about what the app
+    # is about and what covers people really want"; art/watercolor/metaphor.py)
+    dict(key="thread", file="WCCoverThread", label="Watercolor, story · a wavy pile of thread in wet ribbons",
+         title="Pulling the Thread", author="Ana Lucía Ortega", ink="#2a3350"),
+    dict(key="ripple", file="WCCoverRipple", label="Watercolor, story · ripples spreading on still water",
+         title="Small Stones", author="Grace Okafor", ink="#1f3348"),
+    dict(key="boat", file="WCCoverBoat", label="Watercolor, story · a paper boat setting out",
+         title="Setting Out", author="Theo Lindgren", ink="#4a2e44"),
+    # the second five, fields and patterns that fill the cover (Josef, 2026-12-05: "experiment with some subtle full
+    # screen stuff like patterns"; art/watercolor/metaphor2.py)
+    dict(key="stars", file="WCCoverStars", label="Watercolor, story · a sky of stars, a few joined",
+         title="Connecting the Dots", author="Lucas Ferreira", ink="#f6efe0"),
+    dict(key="sprouts", file="WCCoverSprouts", label="Watercolor, story · rows of seedlings from above",
+         title="What Grows", author="Elena Petrova", ink="#2e2418"),
+    dict(key="contour", file="WCCoverContour", label="Watercolor, story · a contour map and a compass rose",
+         title="True North", author="Sam Okonkwo", ink="#3a2a1e"),
+    # replacements for the door, the stair and the stone wall (Josef, 2026-12-05; art/watercolor/metaphor3.py)
+    dict(key="flock", file="WCCoverFlock", label="Watercolor, story · a murmuration turning at dusk",
+         title="Changing Course", author="Priya Raman", ink="#2c2a44"),
+    dict(key="fold", file="WCCoverFold", label="Watercolor, story · a sheet of paper unfolded, its creases",
+         title="Unfolding", author="Mira Kowalski", ink="#3a2a1e"),
+    dict(key="ink", file="WCCoverInk", label="Watercolor, story · ink blooming in clear water",
+         title="Drop by Drop", author="Tomás Reyes", ink="#1f3348"),
+    # three more directions (Josef, 2026-12-05: "come up with 3 new directions"; art/watercolor/metaphor4.py)
+    dict(key="bloom", file="WCCoverBloom", label="Watercolor, story · a peony opening, seen from above",
+         title="Coming into Bloom", author="Hana Sato", ink="#3a2a33"),
+    dict(key="tulip", file="WCCoverTulip", label="Watercolor, story · tulips seen side-on, one close and open",
+         title="Late Bloomer", author="Ravi Menon", ink="#3a2a33"),
+    dict(key="rain", file="WCCoverRain", label="Watercolor, story · rain on a window, the lights blurred",
+         title="Waiting It Out", author="Clara Jensen", ink="#f6efe0"),
 ]
 
 for b in BOOKS:

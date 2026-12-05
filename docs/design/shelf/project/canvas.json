@@ -2,6 +2,14 @@
  "v": 3,
  "attachments": {},
  "boards": {
+  "AuthUnify.dc.html": {
+   "h": 8000,
+   "page": "auth",
+   "title": "Sign in and join · today and unified",
+   "w": 1760,
+   "x": 0,
+   "y": 0
+  },
   "BookObject.dc.html": {
    "h": 1080,
    "title": "The book object · states and 3D notes",
@@ -9,90 +17,10 @@
    "x": 1520,
    "y": 964
   },
-  "Brand2A.dc.html": {
-   "h": 5100,
+  "Brand.dc.html": {
+   "h": 2050,
    "page": "brand",
-   "title": "2A · The Magpie",
-   "w": 1760,
-   "x": 1880,
-   "y": 4720
-  },
-  "Brand2B.dc.html": {
-   "h": 5100,
-   "page": "brand",
-   "title": "2B · Overprint",
-   "w": 1760,
-   "x": 3760,
-   "y": 4720
-  },
-  "Brand2C.dc.html": {
-   "h": 6860,
-   "page": "brand",
-   "title": "2C · Wet Ink",
-   "w": 1760,
-   "x": 5640,
-   "y": 4720
-  },
-  "Brand2CT1.dc.html": {
-   "h": 4440,
-   "page": "brand",
-   "title": "2C · type 1 · Caslon, set bold",
-   "w": 1760,
-   "x": 7520,
-   "y": 4720
-  },
-  "Brand2CT2.dc.html": {
-   "h": 4440,
-   "page": "brand",
-   "title": "2C · type 2 · Soft ink",
-   "w": 1760,
-   "x": 9400,
-   "y": 4720
-  },
-  "Brand2CT3.dc.html": {
-   "h": 4440,
-   "page": "brand",
-   "title": "2C · type 3 · Grotesque and book",
-   "w": 1760,
-   "x": 11280,
-   "y": 4720
-  },
-  "Brand2Think.dc.html": {
-   "h": 1720,
-   "page": "brand",
-   "title": "Round 2 · what changed",
-   "w": 1760,
-   "x": 0,
-   "y": 4720
-  },
-  "BrandA.dc.html": {
-   "h": 4300,
-   "page": "brand",
-   "title": "A · Bookmark",
-   "w": 1760,
-   "x": 1880,
-   "y": 0
-  },
-  "BrandB.dc.html": {
-   "h": 4300,
-   "page": "brand",
-   "title": "B · Facing pages",
-   "w": 1760,
-   "x": 3760,
-   "y": 0
-  },
-  "BrandC.dc.html": {
-   "h": 4300,
-   "page": "brand",
-   "title": "C · The blank cover",
-   "w": 1760,
-   "x": 5640,
-   "y": 0
-  },
-  "BrandThink.dc.html": {
-   "h": 2580,
-   "page": "brand",
-   "title": "Brand · the thinking",
+   "title": "Brand · manga lettering, refined",
    "w": 1760,
    "x": 0,
    "y": 0
@@ -123,6 +51,14 @@
    "w": 1440,
    "x": 0,
    "y": 3120
+  },
+  "DesktopFromPhone.dc.html": {
+   "h": 4500,
+   "page": "mobile",
+   "title": "Desktop · what the phone redesign brings back",
+   "w": 1760,
+   "x": 1880,
+   "y": 0
   },
   "ElevateA.dc.html": {
    "expand": "fill",
@@ -754,6 +690,14 @@
    "x": 0,
    "y": 7000
   },
+  "MobileRedesign.dc.html": {
+   "h": 8000,
+   "page": "mobile",
+   "title": "Trove on a phone · today and redesigned",
+   "w": 1760,
+   "x": 0,
+   "y": 0
+  },
   "MyBookD2.dc.html": {
    "expand": "fill",
    "h": 8000,
@@ -927,6 +871,14 @@
    "w": 1200,
    "x": 1990,
    "y": 2920
+  },
+  "ShelfBlocks.dc.html": {
+   "h": 1200,
+   "page": "mobile",
+   "title": "Shelf blocks · picked: Your book C, interview D with the pen",
+   "w": 1760,
+   "x": 3760,
+   "y": 0
   },
   "StartInterview.dc.html": {
    "h": 5982,
@@ -1106,10 +1058,18 @@
    "x": 0,
    "y": 0
   },
+  "WCBookArch.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "27 · Book screen · the strata desert arch, in watercolour",
+   "w": 1440,
+   "x": 5160,
+   "y": 7200
+  },
   "WCBookAutumn.dc.html": {
    "h": 1090,
    "page": "watercolor",
-   "title": "Book screen · autumn river with a bridge",
+   "title": "7 · Book screen · autumn river with a bridge",
    "w": 1440,
    "x": 680,
    "y": 7200
@@ -1117,39 +1077,103 @@
   "WCBookBeach.dc.html": {
    "h": 1090,
    "page": "watercolor",
-   "title": "Book screen · beach at sunset",
+   "title": "8 · Book screen · beach at sunset",
    "w": 1440,
    "x": 680,
    "y": 8400
   },
+  "WCBookBloom.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "14 · Book screen · a peony bed from above",
+   "w": 1440,
+   "x": 2920,
+   "y": 3600
+  },
   "WCBookBlossom.dc.html": {
    "h": 1090,
    "page": "watercolor",
-   "title": "Book screen · blossom tree by a pond",
+   "title": "6 · Book screen · blossom tree by a pond",
    "w": 1440,
    "x": 680,
    "y": 6000
   },
+  "WCBookBoat.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "36 · Book screen · a paper boat setting out from the pier for the lights (story)",
+   "w": 1440,
+   "x": 5160,
+   "y": 0
+  },
   "WCBookCity.dc.html": {
    "h": 1090,
    "page": "watercolor",
-   "title": "Book screen · city at night on the river",
+   "title": "5 · Book screen · city at night on the river",
    "w": 1440,
    "x": 680,
    "y": 4800
   },
+  "WCBookContour.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "40 · Book screen · a contour map and a compass rose (story)",
+   "w": 1440,
+   "x": 5160,
+   "y": 4800
+  },
+  "WCBookCranes.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "13 · Book screen · paper cranes over a folded valley",
+   "w": 1440,
+   "x": 2920,
+   "y": 2400
+  },
+  "WCBookFlock.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "17 · Book screen · a loose flock of starlings lifting off the wires at dusk",
+   "w": 1440,
+   "x": 2920,
+   "y": 7200
+  },
+  "WCBookHarvest.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "29 · Book screen · the strata autumn hills, in watercolour",
+   "w": 1440,
+   "x": 5160,
+   "y": 9600
+  },
   "WCBookHills.dc.html": {
    "h": 1090,
    "page": "watercolor",
-   "title": "Book screen · patchwork hills",
+   "title": "2 · Book screen · patchwork hills",
    "w": 1440,
    "x": 680,
    "y": 1200
   },
+  "WCBookInk.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "37 · Book screen · ink dropped into clear water (story)",
+   "w": 1440,
+   "x": 5160,
+   "y": 1200
+  },
+  "WCBookKarst.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "30 · Book screen · the strata karst river, in watercolour",
+   "w": 1440,
+   "x": 5160,
+   "y": 10800
+  },
   "WCBookLake.dc.html": {
    "h": 1090,
    "page": "watercolor",
-   "title": "Book screen · alpine lake",
+   "title": "3 · Book screen · alpine lake",
    "w": 1440,
    "x": 680,
    "y": 2400
@@ -1157,7 +1181,7 @@
   "WCBookLighthouse.dc.html": {
    "h": 1090,
    "page": "watercolor",
-   "title": "Book screen · lighthouse by day with the harbor boats",
+   "title": "9 · Book screen · lighthouse by day with the harbor boats",
    "w": 1440,
    "x": 680,
    "y": 9600
@@ -1165,31 +1189,151 @@
   "WCBookLighthouse2.dc.html": {
    "h": 1090,
    "page": "watercolor",
-   "title": "Book screen · lighthouse at dusk with its beam",
+   "title": "11 · Book screen · lighthouse at dusk with its beam",
    "w": 1440,
-   "x": 680,
-   "y": 13200
+   "x": 2920,
+   "y": 0
   },
   "WCBookMesa.dc.html": {
    "h": 1090,
    "page": "watercolor",
-   "title": "Book screen · desert butte at dusk",
+   "title": "1 · Book screen · desert butte at dusk",
    "w": 1440,
    "x": 680,
    "y": 0
   },
+  "WCBookPeak.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "26 · Book screen · the strata mountain lake, in watercolour",
+   "w": 1440,
+   "x": 5160,
+   "y": 6000
+  },
+  "WCBookPrairie.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "10 · Book screen · prairie storm over the farm",
+   "w": 1440,
+   "x": 680,
+   "y": 10800
+  },
+  "WCBookRain.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "16 · Book screen · lights through a rainy window at the blue hour",
+   "w": 1440,
+   "x": 2920,
+   "y": 6000
+  },
+  "WCBookSprouts.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "39 · Book screen · a kitchen garden from above (story)",
+   "w": 1440,
+   "x": 5160,
+   "y": 3600
+  },
+  "WCBookStacks.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "28 · Book screen · the strata sea cliffs by moonlight, in watercolour",
+   "w": 1440,
+   "x": 5160,
+   "y": 8400
+  },
+  "WCBookStars.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "38 · Book screen · a night sky, a few stars joined (story)",
+   "w": 1440,
+   "x": 5160,
+   "y": 2400
+  },
+  "WCBookStrataAurora.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "31 · Book screen · the strata winter aurora, in watercolour",
+   "w": 1440,
+   "x": 7400,
+   "y": 0
+  },
+  "WCBookStrataDusk.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "34 · Book screen · the strata lakefront city at dusk, in watercolour",
+   "w": 1440,
+   "x": 7400,
+   "y": 3600
+  },
+  "WCBookStrataFirs.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "35 · Book screen · the strata fir forest, in watercolour",
+   "w": 1440,
+   "x": 7400,
+   "y": 4800
+  },
+  "WCBookStrataHarvest.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "32 · Book screen · the strata long fields at harvest, in watercolour",
+   "w": 1440,
+   "x": 7400,
+   "y": 1200
+  },
+  "WCBookStrataLagoon.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "33 · Book screen · the strata volcanic lagoon, in watercolour",
+   "w": 1440,
+   "x": 7400,
+   "y": 2400
+  },
+  "WCBookThread.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "18 · Book screen · one thread running through the wet tangle (story)",
+   "w": 1440,
+   "x": 2920,
+   "y": 8400
+  },
+  "WCBookTulip.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "15 · Book screen · tulip fields in spring",
+   "w": 1440,
+   "x": 2920,
+   "y": 4800
+  },
+  "WCBookUmbrellas.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "12 · Book screen · a rainy square seen from above",
+   "w": 1440,
+   "x": 2920,
+   "y": 1200
+  },
   "WCBookWinter.dc.html": {
    "h": 1090,
    "page": "watercolor",
-   "title": "Book screen · winter dusk",
+   "title": "4 · Book screen · winter dusk",
    "w": 1440,
    "x": 680,
    "y": 3600
   },
+  "WCCoverArch.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "27 · Cover · The strata desert arch, in watercolour",
+   "w": 600,
+   "x": 4480,
+   "y": 7200
+  },
   "WCCoverAutumn3.dc.html": {
    "h": 1090,
    "page": "watercolor",
-   "title": "Cover · Autumn river, bridge and trees reworked",
+   "title": "7 · Cover · Autumn river, bridge and trees reworked",
    "w": 600,
    "x": 0,
    "y": 7200
@@ -1197,71 +1341,127 @@
   "WCCoverBeach.dc.html": {
    "h": 1090,
    "page": "watercolor",
-   "title": "Cover · Beach at sunset (abstract)",
+   "title": "8 · Cover · Beach at sunset (abstract)",
    "w": 600,
    "x": 0,
    "y": 8400
   },
+  "WCCoverBloom.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "14 · Cover · A peony opening, seen from above (story)",
+   "w": 600,
+   "x": 2240,
+   "y": 3600
+  },
   "WCCoverBlossom.dc.html": {
    "h": 1090,
    "page": "watercolor",
-   "title": "Cover · Blossom tree by a pond (abstract)",
+   "title": "6 · Cover · Blossom tree by a pond (abstract)",
    "w": 600,
    "x": 0,
    "y": 6000
   },
+  "WCCoverBoat.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "21 · Cover · A paper boat setting out (story)",
+   "w": 600,
+   "x": 4480,
+   "y": 0
+  },
   "WCCoverCity.dc.html": {
    "h": 1090,
    "page": "watercolor",
-   "title": "Cover · City at night (abstract)",
+   "title": "5 · Cover · City at night (abstract)",
    "w": 600,
    "x": 0,
    "y": 4800
   },
-  "WCCoverHarbor.dc.html": {
+  "WCCoverContour.dc.html": {
    "h": 1090,
    "page": "watercolor",
-   "title": "Cover · Hillside harbor town",
+   "title": "25 · Cover · A contour map and a compass rose off true north (story)",
    "w": 600,
-   "x": 680,
-   "y": 12000
+   "x": 4480,
+   "y": 4800
+  },
+  "WCCoverCranes.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "13 · Cover · Paper cranes in flight (still life)",
+   "w": 600,
+   "x": 2240,
+   "y": 2400
+  },
+  "WCCoverFlock.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "17 · Cover · A murmuration turning at dusk (story)",
+   "w": 600,
+   "x": 2240,
+   "y": 7200
+  },
+  "WCCoverFold.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "19 · Cover · A sheet of paper unfolded, its creases meeting (story)",
+   "w": 600,
+   "x": 2240,
+   "y": 9600
+  },
+  "WCCoverHarvest.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "29 · Cover · The strata autumn hills, in watercolour",
+   "w": 600,
+   "x": 4480,
+   "y": 9600
   },
   "WCCoverHills.dc.html": {
    "h": 1090,
    "page": "watercolor",
-   "title": "Cover · Patchwork hills (abstract)",
+   "title": "2 · Cover · Patchwork hills (abstract)",
    "w": 600,
    "x": 0,
    "y": 1200
   },
+  "WCCoverInk.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "22 · Cover · Ink blooming in clear water (story)",
+   "w": 600,
+   "x": 4480,
+   "y": 1200
+  },
+  "WCCoverKarst.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "30 · Cover · The strata karst river, in watercolour",
+   "w": 600,
+   "x": 4480,
+   "y": 10800
+  },
   "WCCoverLake.dc.html": {
    "h": 1090,
    "page": "watercolor",
-   "title": "Cover · Alpine lake (abstract)",
+   "title": "3 · Cover · Alpine lake (abstract)",
    "w": 600,
    "x": 0,
    "y": 2400
   },
-  "WCCoverLighthouse.dc.html": {
-   "h": 1090,
-   "page": "watercolor",
-   "title": "Cover · Lighthouse on the headland",
-   "w": 600,
-   "x": 0,
-   "y": 12000
-  },
   "WCCoverLighthouse2.dc.html": {
    "h": 1090,
    "page": "watercolor",
-   "title": "Cover · Lighthouse at dusk with its beam",
+   "title": "11 · Cover · Lighthouse at dusk with its beam",
    "w": 600,
-   "x": 0,
-   "y": 13200
+   "x": 2240,
+   "y": 0
   },
   "WCCoverLighthouse3.dc.html": {
    "h": 1090,
    "page": "watercolor",
-   "title": "Cover · Lighthouse by day with the harbor boats",
+   "title": "9 · Cover · Lighthouse by day with the harbor boats",
    "w": 600,
    "x": 0,
    "y": 9600
@@ -1269,23 +1469,135 @@
   "WCCoverMesa.dc.html": {
    "h": 1090,
    "page": "watercolor",
-   "title": "Cover · Desert butte at dusk (abstract)",
+   "title": "1 · Cover · Desert butte at dusk (abstract)",
    "w": 600,
    "x": 0,
    "y": 0
   },
+  "WCCoverPeak.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "26 · Cover · The strata mountain lake, in watercolour",
+   "w": 600,
+   "x": 4480,
+   "y": 6000
+  },
   "WCCoverPrairie.dc.html": {
    "h": 1090,
    "page": "watercolor",
-   "title": "Cover · Prairie storm (abstract)",
+   "title": "10 · Cover · Prairie storm (abstract)",
    "w": 600,
    "x": 0,
    "y": 10800
   },
+  "WCCoverRain.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "16 · Cover · Rain on a window at dusk, the lights blurred (story)",
+   "w": 600,
+   "x": 2240,
+   "y": 6000
+  },
+  "WCCoverRipple.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "20 · Cover · Ripples on still water, soft and wet (story)",
+   "w": 600,
+   "x": 2240,
+   "y": 10800
+  },
+  "WCCoverSprouts.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "24 · Cover · Rows of seedlings from above, growing toward the corner (story)",
+   "w": 600,
+   "x": 4480,
+   "y": 3600
+  },
+  "WCCoverStacks.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "28 · Cover · The strata sea cliffs by moonlight, in watercolour",
+   "w": 600,
+   "x": 4480,
+   "y": 8400
+  },
+  "WCCoverStars.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "23 · Cover · A dusk sky, the Milky Way, a few stars joined (story)",
+   "w": 600,
+   "x": 4480,
+   "y": 2400
+  },
+  "WCCoverStrataAurora.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "31 · Cover · The strata winter aurora, in watercolour",
+   "w": 600,
+   "x": 6720,
+   "y": 0
+  },
+  "WCCoverStrataDusk.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "34 · Cover · The strata lakefront city at dusk, in watercolour",
+   "w": 600,
+   "x": 6720,
+   "y": 3600
+  },
+  "WCCoverStrataFirs.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "35 · Cover · The strata fir forest, in watercolour",
+   "w": 600,
+   "x": 6720,
+   "y": 4800
+  },
+  "WCCoverStrataHarvest.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "32 · Cover · The strata long fields at harvest, in watercolour",
+   "w": 600,
+   "x": 6720,
+   "y": 1200
+  },
+  "WCCoverStrataLagoon.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "33 · Cover · The strata volcanic lagoon, in watercolour",
+   "w": 600,
+   "x": 6720,
+   "y": 2400
+  },
+  "WCCoverThread.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "18 · Cover · A wavy pile of thread in wet ribbons (story)",
+   "w": 600,
+   "x": 2240,
+   "y": 8400
+  },
+  "WCCoverTulip.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "15 · Cover · Tulips seen side-on, one close and open (story)",
+   "w": 600,
+   "x": 2240,
+   "y": 4800
+  },
+  "WCCoverUmbrellas.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "12 · Cover · Umbrellas from above in the rain (still life)",
+   "w": 600,
+   "x": 2240,
+   "y": 1200
+  },
   "WCCoverWinter.dc.html": {
    "h": 1090,
    "page": "watercolor",
-   "title": "Cover · Winter dusk (abstract)",
+   "title": "4 · Cover · Winter dusk (abstract)",
    "w": 600,
    "x": 0,
    "y": 3600
@@ -1321,6 +1633,22 @@
    "w": 1440,
    "x": 1520,
    "y": 1220
+  },
+  "WCBookFold.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "19 · Book screen · a sheet of paper opened out, one corner still folded (story)",
+   "w": 1440,
+   "x": 2920,
+   "y": 9600
+  },
+  "WCBookRipple.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "20 · Book screen · a still pond, three stones' rings, smooth like its cover",
+   "w": 1440,
+   "x": 2920,
+   "y": 10800
   }
  },
  "createdOnFiles": {
@@ -1334,21 +1662,12 @@
  "notes": {
   "brand": {
    "kind": "title1",
-   "maxW": 2120,
+   "maxW": 1760,
    "page": "brand",
-   "text": "Brand · round 1: the thinking, then three identities (logo, product, marketing)",
+   "text": "Brand · manga lettering, refined: the wordmark, the T mark and the burst marketing",
    "w": 240,
    "x": 0,
    "y": -300
-  },
-  "brand2": {
-   "kind": "title1",
-   "maxW": 7400,
-   "page": "brand",
-   "text": "Brand · round 2: a made thing at the centre, and new typefaces for the site",
-   "w": 240,
-   "x": 0,
-   "y": 4420
   },
   "covers": {
    "kind": "title1",
@@ -1626,22 +1945,66 @@
   "FinalCoverForest.dc.html",
   "FinalBookCity.dc.html",
   "FinalBookForest.dc.html",
-  "WCCoverLighthouse.dc.html",
-  "WCCoverHarbor.dc.html",
-  "WCCoverLighthouse2.dc.html",
-  "WCCoverAutumn3.dc.html",
   "WCCoverMesa.dc.html",
-  "WCCoverHills.dc.html",
-  "WCCoverLake.dc.html",
-  "WCCoverWinter.dc.html",
   "WCBookMesa.dc.html",
+  "WCCoverHills.dc.html",
   "WCBookHills.dc.html",
+  "WCCoverLake.dc.html",
   "WCBookLake.dc.html",
+  "WCCoverWinter.dc.html",
   "WCBookWinter.dc.html",
   "WCCoverCity.dc.html",
+  "WCBookCity.dc.html",
   "WCCoverBlossom.dc.html",
-  "WCCoverPrairie.dc.html",
+  "WCBookBlossom.dc.html",
+  "WCCoverAutumn3.dc.html",
+  "WCBookAutumn.dc.html",
   "WCCoverBeach.dc.html",
+  "WCBookBeach.dc.html",
+  "WCCoverLighthouse3.dc.html",
+  "WCBookLighthouse.dc.html",
+  "WCCoverPrairie.dc.html",
+  "WCBookPrairie.dc.html",
+  "WCCoverLighthouse2.dc.html",
+  "WCBookLighthouse2.dc.html",
+  "WCCoverUmbrellas.dc.html",
+  "WCBookUmbrellas.dc.html",
+  "WCCoverCranes.dc.html",
+  "WCBookCranes.dc.html",
+  "WCCoverBloom.dc.html",
+  "WCBookBloom.dc.html",
+  "WCCoverTulip.dc.html",
+  "WCBookTulip.dc.html",
+  "WCCoverRain.dc.html",
+  "WCCoverFlock.dc.html",
+  "WCCoverThread.dc.html",
+  "WCCoverFold.dc.html",
+  "WCCoverRipple.dc.html",
+  "WCCoverBoat.dc.html",
+  "WCCoverInk.dc.html",
+  "WCCoverStars.dc.html",
+  "WCCoverSprouts.dc.html",
+  "WCCoverContour.dc.html",
+  "WCCoverPeak.dc.html",
+  "WCBookPeak.dc.html",
+  "WCCoverArch.dc.html",
+  "WCBookArch.dc.html",
+  "WCCoverStacks.dc.html",
+  "WCBookStacks.dc.html",
+  "WCCoverHarvest.dc.html",
+  "WCBookHarvest.dc.html",
+  "WCCoverKarst.dc.html",
+  "WCBookKarst.dc.html",
+  "WCCoverStrataAurora.dc.html",
+  "WCBookStrataAurora.dc.html",
+  "WCCoverStrataHarvest.dc.html",
+  "WCBookStrataHarvest.dc.html",
+  "WCCoverStrataLagoon.dc.html",
+  "WCBookStrataLagoon.dc.html",
+  "WCCoverStrataDusk.dc.html",
+  "WCBookStrataDusk.dc.html",
+  "WCCoverStrataFirs.dc.html",
+  "WCBookStrataFirs.dc.html",
   "MyBookNow.dc.html",
   "STCoverLayers.dc.html",
   "STCoverOrbit.dc.html",
@@ -1654,24 +2017,6 @@
   "STCoverNight.dc.html",
   "STCoverDawn.dc.html",
   "STCoverErg.dc.html",
-  "WCBookCity.dc.html",
-  "WCBookBlossom.dc.html",
-  "WCBookAutumn.dc.html",
-  "BrandThink.dc.html",
-  "BrandA.dc.html",
-  "BrandB.dc.html",
-  "BrandC.dc.html",
-  "WCCoverLighthouse3.dc.html",
-  "Brand2Think.dc.html",
-  "Brand2A.dc.html",
-  "Brand2B.dc.html",
-  "Brand2C.dc.html",
-  "WCBookBeach.dc.html",
-  "WCBookLighthouse.dc.html",
-  "WCBookLighthouse2.dc.html",
-  "Brand2CT1.dc.html",
-  "Brand2CT2.dc.html",
-  "Brand2CT3.dc.html",
   "MyBookD2.dc.html",
   "StartNow.dc.html",
   "StartJoin.dc.html",
@@ -1679,7 +2024,22 @@
   "StartReveal.dc.html",
   "StartPaint.dc.html",
   "StartOpen.dc.html",
-  "StudioPaint.dc.html"
+  "StudioPaint.dc.html",
+  "AuthUnify.dc.html",
+  "MobileRedesign.dc.html",
+  "DesktopFromPhone.dc.html",
+  "ShelfBlocks.dc.html",
+  "Brand.dc.html",
+  "WCBookBoat.dc.html",
+  "WCBookInk.dc.html",
+  "WCBookStars.dc.html",
+  "WCBookSprouts.dc.html",
+  "WCBookContour.dc.html",
+  "WCBookRain.dc.html",
+  "WCBookFlock.dc.html",
+  "WCBookThread.dc.html",
+  "WCBookFold.dc.html",
+  "WCBookRipple.dc.html"
  ],
  "pages": [
   {
@@ -1761,6 +2121,14 @@
   {
    "id": "start",
    "name": "Getting started"
+  },
+  {
+   "id": "auth",
+   "name": "Sign in and join"
+  },
+  {
+   "id": "mobile",
+   "name": "Trove on a phone"
   }
  ],
  "title": "Trove Shelf"
