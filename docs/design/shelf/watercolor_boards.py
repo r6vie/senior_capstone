@@ -94,8 +94,8 @@ BOOKS = [
     # three more directions (Josef, 2026-12-05: "come up with 3 new directions"; art/watercolor/metaphor4.py)
     dict(key="bloom", file="WCCoverBloom", label="Watercolor, story · a peony opening, seen from above",
          title="Coming into Bloom", author="Hana Sato", ink="#3a2a33"),
-    dict(key="crossroads", file="WCCoverCrossroads", label="Watercolor, story · two paths crossing in a meadow",
-         title="Choosing a Path", author="Ravi Menon", ink="#24331f"),
+    dict(key="tulip", file="WCCoverTulip", label="Watercolor, story · tulips seen side-on, one close and open",
+         title="Late Bloomer", author="Ravi Menon", ink="#3a2a33"),
     dict(key="rain", file="WCCoverRain", label="Watercolor, story · rain on a window, the lights blurred",
          title="Waiting It Out", author="Clara Jensen", ink="#f6efe0"),
 ]

@@ -1432,14 +1432,14 @@
    "title": "Cover \u00b7 The strata mountain lake, in watercolour",
    "w": 600,
    "x": 0,
-   "y": 18000
+   "y": 20400
   },
   "WCCoverArch.dc.html": {
    "h": 1090,
    "page": "watercolor",
    "title": "Cover \u00b7 The strata desert arch, in watercolour",
    "w": 600,
-   "x": 680,
+   "x": 0,
    "y": 18000
   },
   "WCCoverStacks.dc.html": {
@@ -1447,7 +1447,7 @@
    "page": "watercolor",
    "title": "Cover \u00b7 The strata sea cliffs by moonlight, in watercolour",
    "w": 600,
-   "x": 1360,
+   "x": 680,
    "y": 18000
   },
   "WCCoverHarvest.dc.html": {
@@ -1455,7 +1455,7 @@
    "page": "watercolor",
    "title": "Cover \u00b7 The strata autumn hills, in watercolour",
    "w": 600,
-   "x": 2040,
+   "x": 1360,
    "y": 18000
   },
   "WCCoverKarst.dc.html": {
@@ -1463,7 +1463,7 @@
    "page": "watercolor",
    "title": "Cover \u00b7 The strata karst river, in watercolour",
    "w": 600,
-   "x": 2720,
+   "x": 2040,
    "y": 18000
   },
   "WCCoverFlock.dc.html": {
@@ -1492,7 +1492,7 @@
   },
   "WCCoverStrataAurora.dc.html": {
    "x": 0,
-   "y": 19200,
+   "y": 26400,
    "w": 600,
    "h": 1090,
    "title": "Cover \u00b7 The strata winter aurora, in watercolour",
@@ -1538,20 +1538,36 @@
    "x": 1360,
    "y": 14400
   },
-  "WCCoverCrossroads.dc.html": {
-   "h": 1090,
-   "page": "watercolor",
-   "title": "Cover \u00b7 Two worn paths crossing in a meadow (story)",
-   "w": 600,
-   "x": 2040,
-   "y": 14400
-  },
   "WCCoverRain.dc.html": {
    "h": 1090,
    "page": "watercolor",
    "title": "Cover \u00b7 Rain on a window at dusk, the lights blurred (story)",
    "w": 600,
    "x": 2720,
+   "y": 14400
+  },
+  "WCBookPeak.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "Book screen \u00b7 the strata mountain lake, in watercolour",
+   "w": 1440,
+   "x": 680,
+   "y": 20400
+  },
+  "WCBookStrataAurora.dc.html": {
+   "x": 680,
+   "y": 26400,
+   "w": 1440,
+   "h": 1090,
+   "title": "Book screen \u00b7 the strata winter aurora, in watercolour",
+   "page": "watercolor"
+  },
+  "WCCoverTulip.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "Cover \u00b7 Tulips seen side-on, one close and open (story)",
+   "w": 600,
+   "x": 2040,
    "y": 14400
   }
  },
@@ -1939,8 +1955,10 @@
   "WCCoverStrataDusk.dc.html",
   "WCCoverStrataFirs.dc.html",
   "WCCoverBloom.dc.html",
-  "WCCoverCrossroads.dc.html",
-  "WCCoverRain.dc.html"
+  "WCCoverTulip.dc.html",
+  "WCCoverRain.dc.html",
+  "WCBookPeak.dc.html",
+  "WCBookStrataAurora.dc.html"
  ],
  "pages": [
   {
