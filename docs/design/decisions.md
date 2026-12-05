@@ -2,6 +2,19 @@
 
 Decisions Josef has made about Trove's look and feel. Newest first.
 
+## 2026-12-05: brand, back to round 3's letters, tight spacing and a shallow depth (board Brand; not yet approved)
+
+- **Josef:** the deep extrusion was too much. Go back to the original's shallow depth and tight spacing. The
+  original letter shapes were nicer too: the redrawn R's bowl had gone thin.
+- The letters are round 3's again (T, R, O, V, E) at round 3's spacing (7). The depth is shallow (6, 7 before
+  the lean).
+- The construction stays: back face, side faces, then the front face, every edge one line weight, tone on the
+  face only.
+  - At this depth the open faces read as a narrow paper band. I compared open, solid and dotted depth; open keeps
+    Josef's pick of C and stays clean.
+  - The edge-on fill rule is gone. It turned straight sides black while curves stayed open.
+- Each letter's depth tucks behind the next letter's face, with no paper gaps.
+
 ## 2026-12-05: brand, shading C picked; the open extrusion refined (board Brand; not yet approved)
 
 - **Josef:** go with C, tone on the face and an open depth, but refine the extrusion; it didn't look professional.
