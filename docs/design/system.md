@@ -272,9 +272,9 @@ Canvas page "Trove on a phone", board beside the phone one. These phone patterns
     the same `--r` radius, not a pill.
 - **Compact shelf hero.** The hero is 300px tall: a 150px cover with the burst as a ring behind it, the caption,
   title (Barlow 800, 46px), author and reason beside it, and the red button at its lower right.
-  - Beside it, a 344px "Your book" block of the same height (white, 2px ink, dot shadow): the member's cover
-    (84px), title and name, and "Continue the interview" as a white button across its foot. Red stays the hero's.
-    This replaces the long "Your book" row.
+  - Under it, two blocks on one line, each half the width and 76px tall (white, 2px ink): "Your book" (thumbnail,
+    caption, title, Open) and "Your interview" with a white "Continue the interview" button at its right. Red stays
+    the hero's.
   - The shelf's arrows stay at the right end of its rule, as today.
   - The first shelf's covers sit fully above the fold at 1440×900.
 - **Reader's button and corners as today.** "Ask to check out" sits under the content of the left page (the blurb,
