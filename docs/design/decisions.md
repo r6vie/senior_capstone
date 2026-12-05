@@ -10,7 +10,7 @@ Decisions Josef has made about Trove's look and feel. Newest first.
   over it (`.scrim` in `tokens.css`; rule added to system.md's fixed tier). It replaces paper 55% with dots 62%.
 - Drawn on both boards: the phone's cover sheet, menu and notebook, and the desktop reader spreads.
 
-## 2026-12-05: shelf blocks, three ways each (canvas page "Trove on a phone", board ShelfBlocks; waiting for Josef)
+## 2026-12-05: shelf blocks (canvas page "Trove on a phone", board ShelfBlocks; picked by Josef)
 
 - Josef likes the two blocks under the recommendation minimal and without a shadow, but they read as placeholders.
   A first round (cover band, page with corner, library card; next question, notebook strip, pen nib) did not match
@@ -29,7 +29,12 @@ Decisions Josef has made about Trove's look and feel. Newest first.
     - E: a pen nib over a dotted line.
     - F: a large screentone quote mark.
   - The "On one line" pairs section was removed.
-- Waiting for Josef's picks: Your book C or D, interview D, E or F.
+- Picked by Josef:
+  - Your book: C, with no spine line.
+  - Continue the interview: D, on the same screentone ground.
+    - Its blank page is replaced by a fountain-pen nib, tilted as if writing.
+    - The nib is drawn as an ink barrel, a white nib with a shoulder line, a breather hole and a slit.
+- The board now shows only these two picks and the pair together.
 
 ## 2026-12-05: desktop, from the phone redesign (canvas page "Trove on a phone", board DesktopFromPhone; waiting for Josef)
 
