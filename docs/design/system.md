@@ -260,17 +260,26 @@ Patterns added after v1. Each entry: name, the task it solves, date, owner, snip
 
 Canvas page "Trove on a phone", board beside the phone one. These phone patterns also apply on desktop:
 
-- **Chat layout on desktop** (at Josef's ask).
-  - A 400px rail on the left holds back to Checkouts, the book's cover (150px), "Checking out" with the title and the
-    other member, and the meeting time with a link to Times.
-  - Right of a 2px rule, the conversation: a 72px header (name, book title in caps), messages anchored to the
-    bottom and opening at the newest, bubbles at most 560px wide, and the composer pinned to the foot of the window.
+- **Chat layout on desktop** (at Josef's ask; refined at his second ask, 2026-12-05).
+  - Under the nav, a 2px rule. A 380px rail in `--paper-sunk` on the left, right-ruled: back to Checkouts (display
+    caps link), the cover (96px) beside "Checking out", the title and "by" the author; under a 2px rule, "Meeting",
+    the time in serif, and "Change time".
+  - The conversation sits in one 760px column, centred in the rest: an 84px header (the other member's initial in
+    an ink square, their name in serif 23px, the book title in caps) over a 2px rule; the day as a thin `--rule`
+    line with its date in the middle; bubbles at most 520px wide, opening at the newest.
+  - The composer bar is pinned to the foot (88px, 2px rule above), on the same column: **the field is the search
+    field** (44px, `--r` radius, white, 2px ink line, 15px sans) with Send (44px) beside it. The phone composer uses
+    the same `--r` radius, not a pill.
 - **Compact shelf hero.** The hero is 300px tall: a 150px cover with the burst as a ring behind it, the caption,
   title (Barlow 800, 46px), author and reason beside it, and the red button at its lower right.
-  - "Your book" is one 64px row.
+  - Beside it, a 344px "Your book" block of the same height (white, 2px ink, dot shadow): the member's cover
+    (84px), title and name, and "Continue the interview" as a white button across its foot. Red stays the hero's.
+    This replaces the long "Your book" row.
+  - The shelf's arrows stay at the right end of its rule, as today.
   - The first shelf's covers sit fully above the fold at 1440×900.
-- **Reader's button in one place.** "Ask to check out" floats over the scene at the foot of the left page (64px
-  from the left, 40px from the foot) on every spread, title or contents.
+- **Reader's button and corners as today.** "Ask to check out" sits under the content of the left page (the blurb,
+  or the contents list). A peeled corner sits at the foot of the right page, and of the left page whenever there is
+  a page to go back to.
 - **Chapter page with its text.** Number (60px), title (30px), the summary as standfirst over a 2px rule, then the
   text at 16.5px/1.58. This is the same product question as on the phone.
 - **Growing text field in My book.** The chapter text field grows to its content; the page scrolls.
@@ -339,7 +348,7 @@ On a phone, these patterns win over matching desktop ones.
   - Header (62px): back, the other member's name, the book's title in caps on one line.
   - Bubbles have a 16px radius and a 2px ink border, with a 4px corner on the sender's side. Yours sit right on
     `--paper-sunk`, theirs left on white.
-  - The composer (a pill field and a red Send) rides on the keyboard.
+  - The composer (a field with the search field's `--r` radius, and a red Send) rides on the keyboard.
 - **Sticky mini cover (join).** While the member types their name, the join band shrinks to the book alone (132px)
   on its ledge, held under the top bar, so the name letters onto the cover in view.
 - **Notebook peek (interview).**

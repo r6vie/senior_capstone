@@ -14,6 +14,10 @@ Decisions Josef has made about Trove's look and feel. Newest first.
     product question);
   - My book's growing text field.
 - Phone-only: the ☰ menu, the full-screen reader, the bottom sheet, the notebook peek and the sticky join cover.
+- Josef's changes (2026-12-05): the reader's button goes back under the content, and the left page gets its peeled
+  corner back; the long "Your book" row becomes a "Continue the interview" block beside the hero; the shelf arrows stay
+  on the right; the desktop messages page is refined around the bubbles (sunk rail, one centred column, a search-style
+  composer); the composer field takes the search field's radius on the phone too.
 
 ## 2026-12-05: Trove on a phone (canvas page "Trove on a phone", board MobileRedesign; waiting for Josef)
 
