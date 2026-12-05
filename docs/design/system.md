@@ -261,6 +261,74 @@ Patterns added after v1. Each entry: name, the task it solves, date, owner, snip
 - **Covers on the boards are lettered as in the app**: each watercolour cover in its art's `coverInk` (cream on
   city, mesa and lighthouse at dusk), its name on the paint with no knockout; strata covers in ink on a white knockout.
 
+### Build handoff: the Trove brand, manga lettering (canvas page "Brand", board `Brand`; approved by Josef 2026-12-05; not built yet)
+
+The new logo and marketing identity. They replace the tilted ink square and the Barlow caps wordmark.
+
+**Files**
+- `docs/design/brand/assets/`: the SVGs to ship, with the colour tokens already resolved.
+- `docs/design/brand/source/`: what generates them. Run `uv run --no-project --with shapely python export.py`
+  there to regenerate the SVGs.
+  - `lettering.py` holds the letters and every rule below.
+  - `extrude.py` holds the extrusion geometry.
+- The board's HTML is in `docs/design/shelf/project/Brand.dc.html`.
+- The reasons behind each choice are in `decisions.md` (2026-12-05, brand).
+
+**The wordmark**
+- **Letters:** TROVE drawn as paths, not typed. These are round 3's letter shapes, set at a 7-unit gap and leaning
+  `skewX(-7)`.
+- **Colour:** paper letters with one ink line of one weight (3.4 units on a 100-unit cap height).
+- **Depth:** an open block extrusion down-right (6, 7 units before the lean).
+  - Painted back to front: the back face, then the side faces that turn toward the viewer, then the front face.
+  - Fold lines show only where a side turns at a sharp corner. Curves stay one surface.
+  - The front face's outline sits outside the face, so sharp creases end in a clean point.
+  - Each letter's depth tucks behind the next letter's face. There are no gaps or cuts.
+- **Tone:** screentone (ink dots) rises from the foot on the front face only. The depth stays open paper.
+- **On black:** a paper keyline wraps the letters and the depth as one silhouette.
+- **Variants:**
+  | Variant | Treatment | File |
+  |---|---|---|
+  | Hero, 60px tall and up | open depth, tone | `wordmark.svg`, `wordmark-on-ink.svg` |
+  | Top bar, 44px tall | solid ink depth, tone on a coarser screen (pitch 9) so the dots stay dots | `wordmark-bar.svg` |
+  | Footers and small uses, under 44px | solid ink depth, no tone | `wordmark-small.svg`, `wordmark-small-on-ink.svg` |
+
+**The mark** (favicon, app icon, anywhere the word won't fit): the lettered T.
+| Size | Treatment | File |
+|---|---|---|
+| 60px and up | open depth and tone | `mark.svg`, `mark-on-ink.svg` |
+| 20–59px | solid ink depth, no tone | `mark-small.svg` |
+| 16px | a plain solid leaning T | `favicon.svg` |
+
+- **App icon:** a paper tile with `mark.svg`, or an ink tile with `mark-on-ink.svg`.
+
+**Where it goes in the app**
+- `web/public/favicon.svg`: replace it with `favicon.svg`.
+- The `.wordmark` links:
+  - in `web/src/ui/AppShell.tsx`, the top bar: `wordmark-bar.svg`;
+  - in `web/src/features/auth/AuthLayout.tsx`: the hero or top-bar wordmark, matching its size;
+  - in `web/src/features/interview/InterviewFrame.tsx` (both bars): `wordmark-bar.svg`.
+  - Keep `aria-label="Trove home"` on each link.
+- `web/src/ui/Loading.css`: the slow-load placeholder used the ink square. It becomes `mark.svg`.
+- Use the SVGs as `<img>` or CSS backgrounds. Their pattern and mask ids aren't unique, so two inline copies on one
+  page would clash.
+
+**Marketing** (posters, square posts, stories)
+- Ink panels with a real cover inside the Librarian's burst.
+- Barlow 800 caps headlines, an italic serif line, and the wordmark on ink in the footer.
+- Shown on the board: a poster at 420×594, a post at 400×400 and a story at 300×534. The copy says only what Trove
+  does.
+- The burst is drawn as tapered vector wedges (`burst()` in `lettering.py`; `burst-poster.svg` is the poster's),
+  never a `repeating-conic-gradient`. A conic gradient breaks into dashes when scaled down, and the wedges stay
+  smooth.
+  - Each wedge starts at its own radius, so the centre opens as a soft tunnel.
+  - There are 50 to 56 wedges at 78% white, fading out before the headline.
+
+**Rules**
+- The brand is ink only. Red stays the one action and never appears in the logo.
+- Don't re-type the wordmark in a font, and don't add a blur or a shadow to it.
+- The shelf hero bursts in the approved mocks still use the conic gradient. They can move to wedges if the same
+  pixelation shows on screen.
+
 ### Build handoff: Trove on a phone and desktop (approved by Josef 2026-12-05; not built yet)
 
 Josef approved everything on canvas page "Trove on a phone" on 2026-12-05, and it is ready to build:

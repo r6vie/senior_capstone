@@ -2,6 +2,48 @@
 
 Decisions Josef has made about Trove's look and feel. Newest first.
 
+## 2026-12-05: the rebrand is approved (Josef), ready to build
+
+- Josef approved the whole board Brand: the manga-lettering wordmark, the T mark and the burst marketing.
+- The spec, sizes and files are in system.md: "Build handoff: the Trove brand".
+- The SVGs and their source are in `docs/design/brand/`.
+
+## 2026-12-05: brand approved (Josef): back to round 3's letters, tight spacing and a shallow depth (board Brand)
+
+- **Josef:** the deep extrusion was too much. Go back to the original's shallow depth and tight spacing. The
+  original letter shapes were nicer too: the redrawn R's bowl had gone thin.
+- The letters are round 3's again (T, R, O, V, E) at round 3's spacing (7). The depth is shallow (6, 7 before
+  the lean).
+- The construction stays: back face, side faces, then the front face, every edge one line weight, tone on the
+  face only.
+  - At this depth the open faces read as a narrow paper band. I compared open, solid and dotted depth; open keeps
+    Josef's pick of C and stays clean.
+  - The edge-on fill rule is gone. It turned straight sides black while curves stayed open.
+- Each letter's depth tucks behind the next letter's face, with no paper gaps.
+- **Josef, after:** make the lines one step thinner, and fix the ball in the crease.
+  - The lines are thinner: 3.4 instead of 4.0, and 7 instead of 8 at small sizes.
+  - The ball in the R's notch came from the line's rounded join swelling where two edges meet at a sharp angle.
+    A flat top fixed it but looked ugly (Josef). Now the notch is a true point, and the face outline sits outside
+    the face: a double-width stroke drawn under the fill. The join falls inside the face and is hidden, so the
+    crease ends in a clean point.
+- **Josef:** the top bar's wordmark gets the tone gradient too. It uses a coarser screen (pitch 9 instead of 6) so the
+  dots still read as dots at 44px. Footers and the small mark stay without tone.
+
+## 2026-12-05: brand, shading C picked; the open extrusion refined (board Brand; not yet approved)
+
+- **Josef:** go with C, tone on the face and an open depth, but refine the extrusion; it didn't look professional.
+- The depth is now drawn as a real solid, painted back to front: the back face, then each side face that turns
+  toward the viewer, then the front face.
+  - Sides split only at sharp corners, so a fold line shows where a side turns and curves stay one surface.
+  - Every edge (face, folds, back) is one ink line of one weight. Before, the back edges were lighter than the face.
+- The depth is deeper than before. The earlier shallow depth filled its faces in with line.
+- **Josef:** the paper gaps cut the edges and looked bad. They are gone. The letters are spaced wider instead (22),
+  with the depth at 11, 12, so each letter's depth ends in open paper before the next letter. Nothing is cut and
+  nothing touches.
+- A face seen almost edge-on (the R's leg) is filled ink instead of drawn as two lines a hair apart.
+- Small sizes keep a solid ink depth: the top bar, footers and marks up to 48px. At 16px the mark is a plain solid T.
+- The six-option grid is gone from the board.
+
 ## 2026-12-05: brand, the depth becomes a true extrusion; six shading options (board Brand; waiting for Josef's pick)
 
 - **Josef:** the depth looked unpolished. Rebuild it as a true extrusion, where every corner runs back on a straight
