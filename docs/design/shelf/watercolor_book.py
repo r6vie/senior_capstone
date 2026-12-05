@@ -157,6 +157,16 @@ BOOKS = [
              ("Sources", "Earning trust, protecting it, and the source she nearly lost."),
              ("Checking everything twice", "The fact-check that saved the story."),
              ("When to stop", "Stories she dropped, and how she knew.")]),
+    # screen 20 taken over from the animations session and smoothed to match its cover (Josef, 2026-12-05);
+    # same book as its "ripplewc" entry, only water, no shore
+    dict(key="ripplewc", file="WCBookRipple", label="Watercolor, story · a still pond, broad soft rings like its cover",
+         title="Small Stones", author="Grace Okafor", ink="#1f3348",
+         blurb="Four years as a teaching assistant, then running a peer tutoring program. Small, steady habits "
+               "that add up over a semester, and how one good session spreads.",
+         ch=[("The first stone", "One student, one hour a week, and what changed by October."),
+             ("Rings that cross", "When tutors started learning from each other's sessions."),
+             ("Still water", "The weeks nothing seemed to happen, and why they mattered."),
+             ("Throwing the next one", "Handing the program on, and what to keep small.")]),
 ]
 
 W, H = 1440, 1090

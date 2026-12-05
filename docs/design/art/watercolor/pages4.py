@@ -3,6 +3,7 @@ like the cranes ... some will be nicer simple and expanded like the umbrellas").
 cover's place or idea opened up; 570 x 684 world units at 2 px; the text corner (x 0-470, y 0-350) left as paper, the
 art climbing on the right; big wet patches, no fine lines, no specks.
 
+  ripple  smooth like its cover: still water, one stone's broad soft rings, one ginkgo leaf
   rain    expanded: the whole street beyond the rainy window at dusk, lights blurred, the sill and a mug in front
   flock   simple: a wide dusk over the marsh, the murmuration one great turning ribbon of birds
   thread  expanded: loose ribbons of thread drifting down the page and weaving into cloth, one pulled loose
@@ -332,7 +333,83 @@ def thread():
     return p
 
 
-SCENES = {"rain": rain, "flock": flock, "thread": thread}
+def ripple():
+    """Small Stones, wider and smooth like its cover (Josef, 2026-12-05: "cover 20 is nice and smooth with the ripples,
+    and I dont see that in the book screen ... smoothen out the bookscreen so it looks more like the cover"): still
+    water seen from just above, the cover's teal deepening to indigo in soft graded washes with no hard glaze edges,
+    a pale breath of reflected sky; one stone's broad soft rings spreading from a bright point low in the middle,
+    widening and fading as they go, an older set's last faint rings drifting in from the right; one ginkgo leaf
+    riding a crest."""
+    from metaphor import ring
+    p = Paper(seed=871)
+    rng = np.random.default_rng(872)
+    # the water's edge kept out of the title's block (left of x 470 down to y 350), and blurred wide
+    corner = 1 - (1 - ramp_x(470, 540, 0.0, 1.0)) * (1 - ramp_y(350, 420, 0.0, 1.0))
+    q = p.soften(np.clip(bleed(320, 470, 200) * 1.1, 0, 1) * corner, 34)
+    # a smooth vertical gradient, teal into blue into indigo, as a few big flat washes with no blotch
+    for col, d, y0, y1 in ((TEAL, 0.7, 300, 520), (ULTRA, 0.5, 380, 640), (INDIGO, 0.55, 480, 720)):
+        p.wash(q * ramp_y(y0, y1, 0.0, 1.0) if col != TEAL else q, col, d, rim=0, flow=0.2, blotch=0.0)
+    # big soft clouds in the water, as on the cover: no edges, only deeper and paler
+    for cx_, cy_, rx_, ry_, col, d in ((120, 480, 160, 60, TEAL, 0.25), (500, 460, 120, 80, ULTRA, 0.22),
+                                       (520, 640, 160, 90, INDIGO, 0.35), (80, 670, 150, 60, INDIGO, 0.22)):
+        m = p.soften(p.ellipse(cx_, cy_, rx_, ry_), 45) * q
+        p.wash(m, col, d, rim=0, flow=0.2, blotch=0.0)
+    skyw = p.soften(p.rough(p.ellipse(470, 400, 90, 34), 8, 40), 22) * q
+    p.lift(skyw, 0.35)
+    p.wash(skyw, APRICOT, 0.18, rim=0, flow=0.5)
+    sq = 0.8
+
+    def rings(cx, cy, r0, rmax, strength, grow=(1.3, 1.6)):
+        ang = np.arctan2((Yw - cy) / sq, Xw - cx)
+        rad, radii = r0, []
+        while rad < rmax:
+            radii.append(rad)
+            w = 2.2 + rad * 0.09
+            amp = math.exp(-rad / 240) * strength
+            k1, k2 = rng.integers(2, 5), rng.uniform(0, 2 * math.pi)
+            # each ring one continuous soft band, only gently stronger and weaker round its circle
+            brk = (0.8 + 0.2 * np.sin(k1 * ang + k2)) if rad > 40 else 1.0
+            crest = p.soften(np.clip(ring(cx, cy, rad, w, sq) * 1.6, 0, 1), 2.0 + w * 0.6) * brk * q
+            trough = p.soften(np.clip(ring(cx, cy, rad - w * 1.5, w * 1.1, sq) * 1.6, 0, 1), 2.0 + w * 0.55) * brk * q
+            p.wash(trough, INDIGO, 0.75 * amp + 0.08, rim=0, flow=0.2, blotch=0.0)
+            p.lift(crest, 0.5 * amp + 0.06)
+            p.wash(crest, TEAL, 0.3 * amp, rim=0, flow=0.2, blotch=0.0)
+            rad = rad * rng.uniform(*grow) + rng.uniform(1, 6)
+        return radii
+    rings(600, 470, 120, 300, 0.35)                     # an older stone's last rings, faint, off the right edge
+    cx, cy = 250, 590
+    radii = rings(cx, cy, 10, 420, 1.3)
+    p.lift(p.soften(p.rough(p.ellipse(cx, cy, 12, 10), 1.2, 6, fine=0.4), 6) * q, 0.5)     # a soft bloom of light
+    p.lift(p.soften(p.ellipse(cx, cy, 4.5, 4), 3) * q, 0.4)
+    # the ginkgo leaf on a crest to the right, turned along the ring, a soft shade under it
+    rc = min(radii, key=lambda r_: abs(r_ - 170))
+    phi = math.radians(-24)
+    lx, ly = cx + rc * math.cos(phi), cy + rc * math.sin(phi) * sq
+    rot = phi + math.pi / 2 - 0.2
+    cr, sr = math.cos(rot), math.sin(rot)
+    sc = 1.3
+
+    def R(u, v):
+        return (lx + (u * cr - v * sr) * sc, ly + (u * sr + v * cr) * sc)
+    fan = [R(0, 0)] + [R(20 * math.cos(a), -17 * math.sin(a)) for a in np.linspace(math.radians(20), math.radians(160),
+                                                                                   14)]
+    notch = p.rough(p.poly([R(0, -6), R(-3, -17), R(3, -17)]), 0.2, 2)
+    leaf = p.rough(p.poly(fan), 0.6, 4, fine=0.4) * (1 - notch)
+    stem = p.rough(p.stroke([R(0, 0), R(3, 9), R(8, 13)], 1.3, taper=False), 0.1, 2)
+    lm = p.soften(np.clip(np.maximum(leaf, stem), 0, 1), 0.6)
+    p.wash(p.soften(slide(lm, 3, 4), 3) * (1 - lm), NIGHTW, 0.45, rim=0)
+    p.lift(p.soften(lm, 4) * (1 - lm), 0.2)
+    p.lift(lm, 0.9)
+    p.wash(lm, MUSTARD, 1.15, rim=0.9, flow=0.5)
+    p.wash(lm * ramp_x(lx - 22, lx + 22, 0.0, 1.0), SIENNA, 0.5, rim=0)
+    for a in np.linspace(math.radians(35), math.radians(145), 6):
+        p.wash(p.soften(p.stroke([R(0, -1), R(17 * math.cos(a), -14 * math.sin(a))], 0.5, taper=False), 0.2) * leaf,
+               SIENNA, 0.5, rim=0)
+    p.finish()
+    return p
+
+
+SCENES = {"rain": rain, "flock": flock, "thread": thread, "ripple": ripple}
 
 if __name__ == "__main__":
     for name in sys.argv[1:] or SCENES:

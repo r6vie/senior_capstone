@@ -1180,3 +1180,14 @@ starlings, spaced out on one sweep from the pole across both wires down toward t
 along the sweep, and none are tiny. Following the critic, none sit high above the pole, the pole top is thinned, the
 flock ends to the upper left of the sun without touching it, and the perched birds sit in clusters of 2 to 4 with
 uneven bare wire between them. The board is WCBookFlock (art: art/watercolor/pages4.py flock).
+
+## 2026-12-05 · Watercolor book screen 20 smoothed to match its cover
+
+Josef: "cover 20 is nice and smooth with the ripples, and I dont see that in the book screen ... smoothen out the
+bookscreen so it looks more like the cover". This session took the screen over from the animations session, which
+agreed. It is repainted in art/watercolor/pages4.py ripple(). The water is the cover's smooth teal-to-indigo gradient
+in big unblotched washes with no hard glaze edges, so the clouds in it are only deeper or paler. There is one stone's
+broad, continuous, blurred rings spreading from a soft bright point, plus an older set's last faint rings off the right
+edge. One ginkgo leaf rides a crest. It is only water, no shore, as Josef asked earlier. Following the critic, the edge
+of the water stays out of the title block (left of x 470, down to y 350). The board is WCBookRipple, built from the
+"ripplewc" entry in shelf/watercolor_book.py.
