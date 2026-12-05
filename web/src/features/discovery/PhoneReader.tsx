@@ -267,7 +267,7 @@ export function PhoneReader({ bookId, card, origin, example, onDismiss, onNaviga
           : []),
         ...(shade.current
           ? [
-              shade.current.animate([{ opacity: 1 }, { opacity: 0 }], {
+              shade.current.animate([{ opacity: getComputedStyle(shade.current).opacity }, { opacity: 0 }], {
                 duration: HOME_MS,
                 easing: ease,
                 fill: "both",
@@ -340,6 +340,18 @@ export function PhoneReader({ bookId, card, origin, example, onDismiss, onNaviga
     let dx = 0;
     let dy = 0;
     const width = () => strip.clientWidth || window.innerWidth;
+    const pull = (by: number, settle: boolean) => {
+      const card = room.current;
+      const behind = shade.current;
+      if (!card || !behind) return;
+      const ease = settle ? `${SPRING_MS}ms ease` : "0s";
+      card.style.transition = `translate ${ease}, scale ${ease}`;
+      behind.style.transition = `opacity ${ease}`;
+      card.toggleAttribute("data-pulled", by > 0);
+      card.style.translate = by ? `0 ${by}px` : "";
+      card.style.scale = by ? String(1 - Math.min(by, 400) / 1600) : "";
+      behind.style.opacity = by ? String(1 - Math.min(by, 300) / 500) : "";
+    };
     const onStart = (event: TouchEvent) => {
       const touch = event.touches[0];
       if (!touch || event.touches.length > 1 || closing.current) {
@@ -376,7 +388,8 @@ export function PhoneReader({ bookId, card, origin, example, onDismiss, onNaviga
         if (elapsed > 0)
           last = { x: touch.clientX, at: event.timeStamp, v: (touch.clientX - last.x) / elapsed };
       } else {
-        strip.style.translate = `0 ${Math.max(0, dy)}px`;
+        // The whole page comes away as a card, a little smaller, and the shelf shows through behind it.
+        pull(Math.max(0, dy), false);
       }
     };
     const onEnd = () => {
@@ -390,10 +403,7 @@ export function PhoneReader({ bookId, card, origin, example, onDismiss, onNaviga
         turnTo(turns ? to : at, turns ? TURN_MS : SPRING_MS);
       } else if (axis === "pull") {
         if (dy > PULL_CLOSE) close(dy);
-        else {
-          strip.style.transition = `translate ${SPRING_MS}ms ease`;
-          strip.style.translate = "";
-        }
+        else pull(0, true);
       }
       start = null;
       axis = null;

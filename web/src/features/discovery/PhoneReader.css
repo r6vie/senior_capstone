@@ -31,6 +31,12 @@
   position: absolute;
   inset: 0;
 }
+/* Pulled down, the page is a card coming away from the shelf. */
+.pr-room[data-pulled] {
+  overflow: hidden;
+  border-radius: var(--r);
+  box-shadow: 0 0 0 var(--line) var(--ink);
+}
 
 /* ---------- The top row ---------- */
 .pr-top {
