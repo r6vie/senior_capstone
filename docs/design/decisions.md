@@ -20,6 +20,8 @@ Decisions Josef has made about Trove's look and feel. Newest first.
     A flat top fixed it but looked ugly (Josef). Now the notch is a true point, and the face outline sits outside
     the face: a double-width stroke drawn under the fill. The join falls inside the face and is hidden, so the
     crease ends in a clean point.
+- **Josef:** the top bar's wordmark gets the tone gradient too. It uses a coarser screen (pitch 9 instead of 6) so the
+  dots still read as dots at 44px. Footers and the small mark stay without tone.
 
 ## 2026-12-05: brand, shading C picked; the open extrusion refined (board Brand; not yet approved)
 
