@@ -1,5 +1,5 @@
-import { useEffect, useRef } from "react";
-import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
+import { type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Link, NavLink, Outlet, useLocation, useNavigationType } from "react-router-dom";
 import { useAuth } from "../features/auth/AuthProvider";
 import { SearchControl } from "../features/discovery/SearchControl";
 import "./AppShell.css";
@@ -7,7 +7,8 @@ import { ErrorBoundary, PageBroke } from "./ErrorBoundary";
 import { usePageFocus } from "./usePageFocus";
 
 // The signed-in frame: top bar, navigation and the page's room. Settings is reached from the avatar,
-// so the nav keeps the design's four items (docs/design/system.md, "Navigation").
+// so the nav keeps the design's four items (docs/design/system.md, "Navigation"). On a phone the four places
+// fold into the ☰ menu, with no tab bar ("Trove on a phone", "A menu at the top, no tab bar").
 export const NAV_ITEMS = [
   { to: "/", label: "Shelf" },
   { to: "/my-book", label: "My book" },
@@ -15,13 +16,36 @@ export const NAV_ITEMS = [
   { to: "/past-meets", label: "Past meets" },
 ];
 
+/** The shelf and a book open over it are one place: moving between them keeps the shelf where it was. */
+function onShelf(path: string) {
+  return path === "/" || path.startsWith("/books/");
+}
+
 export function AppShell() {
   const { user } = useAuth();
   const search = useRef<HTMLInputElement>(null);
   const topBar = useRef<HTMLElement>(null);
   const page = useRef<HTMLDivElement>(null);
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
   const { pathname } = useLocation();
+  const navigationType = useNavigationType();
   usePageFocus(page, topBar);
+
+  // A new page starts at its top, not wherever the last one (or the keyboard on the sign-in page) left the
+  // window. Back and forward keep the browser's place.
+  const lastPath = useRef<string | null>(null);
+  useLayoutEffect(() => {
+    const before = lastPath.current;
+    lastPath.current = pathname;
+    if (before === pathname) return;
+    if (before !== null && (navigationType === "POP" || (onShelf(before) && onShelf(pathname)))) return;
+    window.scrollTo(0, 0);
+  }, [pathname, navigationType]);
+
+  // Moving to another place closes the menu.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the path changing is what closes it
+  useEffect(() => setMenuOpen(false), [pathname]);
 
   // "/" goes to the search, as the key hint in the field says, unless the member is already typing.
   useEffect(() => {
@@ -54,9 +78,29 @@ export function AppShell() {
           <NavLink to="/settings" className="avatar" aria-label="Settings">
             {user?.first_name.charAt(0)}
           </NavLink>
+          <button
+            ref={menuButton}
+            type="button"
+            className="menu-button"
+            aria-label="Menu"
+            aria-expanded={menuOpen}
+            aria-controls="phone-menu"
+            onClick={() => setMenuOpen(true)}
+          >
+            <MenuGlyph />
+          </button>
         </div>
       </header>
-      <div ref={page}>
+      {menuOpen && (
+        <PhoneMenu
+          name={user ? `${user.first_name} ${user.last_name}` : ""}
+          initial={user?.first_name.charAt(0) ?? ""}
+          search={search}
+          returnTo={menuButton}
+          onClose={() => setMenuOpen(false)}
+        />
+      )}
+      <div ref={page} inert={menuOpen || undefined}>
         <ErrorBoundary
           resetKey={pathname}
           fallback={(retry) => (
@@ -72,6 +116,118 @@ export function AppShell() {
         >
           <Outlet />
         </ErrorBoundary>
+      </div>
+    </div>
+  );
+}
+
+function MenuGlyph({ close }: { close?: boolean }) {
+  return (
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      {close ? <path d="M5 5l14 14M19 5L5 19" /> : <path d="M3 6h18M3 12h18M3 18h18" />}
+    </svg>
+  );
+}
+
+/** The phone's ☰ menu: a panel dropping from the top over the scrim, with its own copy of the top bar (☰ turned to
+ *  ×), so it reads the same wherever the page is scrolled. The page behind is inert while it is open. */
+function PhoneMenu({
+  name,
+  initial,
+  search,
+  returnTo,
+  onClose,
+}: {
+  name: string;
+  initial: string;
+  search: RefObject<HTMLInputElement | null>;
+  returnTo: RefObject<HTMLButtonElement | null>;
+  onClose: () => void;
+}) {
+  const { signOut } = useAuth();
+  const panel = useRef<HTMLDivElement>(null);
+  const restore = useRef(true);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    const before = root.style.overflow;
+    root.style.overflow = "hidden";
+    panel.current?.querySelector<HTMLElement>("[aria-current='page'], nav a")?.focus({ preventScroll: true });
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    document.addEventListener("keydown", onKey);
+    const focusBack = returnTo.current;
+    return () => {
+      root.style.overflow = before;
+      document.removeEventListener("keydown", onKey);
+      if (restore.current) focusBack?.focus({ preventScroll: true });
+    };
+  }, [onClose, returnTo]);
+
+  return (
+    <div className="phone-menu" id="phone-menu">
+      <button
+        type="button"
+        className="phone-menu-shade scrim"
+        tabIndex={-1}
+        aria-hidden="true"
+        onClick={onClose}
+      />
+      <div className="phone-menu-panel" ref={panel} role="dialog" aria-modal="true" aria-label="Menu">
+        <div className="phone-menu-bar">
+          <Link className="wordmark" to="/" aria-label="Trove home">
+            Trove
+          </Link>
+          <button
+            type="button"
+            className="menu-button menu-search"
+            aria-label="Search stories, topics, and people"
+            onClick={() => {
+              restore.current = false;
+              onClose();
+              // The search opens from its field, as it does from the top bar.
+              requestAnimationFrame(() => search.current?.focus({ preventScroll: true }));
+            }}
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-3.5-3.5" />
+            </svg>
+          </button>
+          <button type="button" className="menu-button" aria-label="Close the menu" onClick={onClose}>
+            <MenuGlyph close />
+          </button>
+        </div>
+        <div className="phone-menu-drop">
+          <nav className="phone-menu-places" aria-label="Main">
+            {NAV_ITEMS.map((item) => (
+              <NavLink key={item.to} to={item.to} end={item.to === "/"} onClick={onClose}>
+                {item.label}
+              </NavLink>
+            ))}
+          </nav>
+          <div className="phone-menu-member">
+            <p className="phone-menu-who">
+              <span className="avatar" aria-hidden="true">
+                {initial}
+              </span>
+              {name}
+            </p>
+            <NavLink to="/settings" onClick={onClose}>
+              Settings
+            </NavLink>
+            <button
+              type="button"
+              onClick={() => {
+                restore.current = false;
+                void signOut();
+              }}
+            >
+              Sign out
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   );

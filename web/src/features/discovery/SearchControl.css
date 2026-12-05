@@ -10,7 +10,8 @@
   padding: 0;
   border: 0;
   overflow-y: auto;
-  background: color-mix(in srgb, var(--paper) 94%, transparent);
+  /* A page of its own, not a sheet over the shelf: solid, so nothing behind shows through it (audit M6). */
+  background: var(--paper);
   color: var(--ink);
 }
 .search-overlay::backdrop {
@@ -140,17 +141,27 @@
 
 @media (max-width: 719px) {
   .search-overlay-inner {
-    padding: var(--s-6) var(--s-4);
+    padding: var(--s-3) var(--s-4) var(--s-6);
   }
+  /* Close sits on the label's row, clear of the field, so the field can take the whole width (audit M6). */
   .search-close {
-    top: var(--s-2);
-    right: var(--s-2);
+    top: var(--s-3);
+    right: var(--s-3);
   }
   .search-overlay-form {
     grid-template-columns: 1fr;
     width: 100%;
-    margin-top: var(--s-6);
-    padding-right: var(--s-7);
+    margin-top: 0;
+  }
+  .search-overlay-form > label {
+    display: flex;
+    align-items: center;
+    min-height: var(--tap);
+    padding-right: calc(var(--tap) + var(--s-2));
+  }
+  /* Small enough for the whole placeholder on a 375 screen, and 16px or more so iOS doesn't zoom on focus. */
+  .search-overlay-field input {
+    font-size: 17px;
   }
   .search-overlay-form .button {
     width: 100%;

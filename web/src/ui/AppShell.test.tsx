@@ -86,4 +86,26 @@ describe("AppShell", () => {
     expect(screen.getByText("shelf page")).toBeTruthy();
     quiet.mockRestore();
   });
+
+  it("folds the places into the phone's menu, which closes on a choice or Escape", async () => {
+    renderAt("/");
+    const button = screen.getByRole("button", { name: "Menu" });
+    fireEvent.click(button);
+    const menu = screen.getByRole("dialog", { name: "Menu" });
+    const places = menu.querySelector("nav");
+    expect([...(places?.querySelectorAll("a") ?? [])].map((link) => link.textContent)).toEqual(
+      NAV_ITEMS.map((item) => item.label),
+    );
+    expect(menu.querySelector('a[href="/settings"]')).toBeTruthy();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("dialog", { name: "Menu" })).toBeNull();
+    await waitFor(() => expect(document.activeElement).toBe(button));
+    fireEvent.click(button);
+    const myBook = screen
+      .getByRole("dialog", { name: "Menu" })
+      .querySelector<HTMLElement>('a[href="/my-book"]');
+    if (myBook) fireEvent.click(myBook);
+    expect(await screen.findByText("book page")).toBeTruthy();
+    expect(screen.queryByRole("dialog", { name: "Menu" })).toBeNull();
+  });
 });

@@ -1,4 +1,12 @@
-import { type FormEvent, type RefObject, useCallback, useEffect, useRef, useState } from "react";
+import {
+  type FormEvent,
+  type RefObject,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { createPortal } from "react-dom";
 import { api } from "../../api/client";
 import { errorMessage } from "../../api/errors";
@@ -80,10 +88,13 @@ export function SearchControl({ triggerRef }: { triggerRef: RefObject<HTMLInputE
     return () => clearTimeout(timer.current);
   }, [load, open, query]);
 
-  useEffect(() => {
+  // In the layout pass, still inside the tap that opened it, so a phone raises its keyboard for the field; and the
+  // field, not the dialog or its close button, is what the dialog focuses (audit M6).
+  useLayoutEffect(() => {
     if (!open) return;
     const element = dialog.current;
     const previousOverflow = document.documentElement.style.overflow;
+    field.current?.setAttribute("autofocus", "");
     if (element && !element.open) element.showModal();
     document.documentElement.style.overflow = "hidden";
     field.current?.focus();
