@@ -32,8 +32,25 @@ export function AuthLayout({
 }) {
   // How the title and the name are set over the painting cover: the cover's own ink, or a knockout, over dark paint.
   const [inks, setInks] = useState<CoverInks>({ title: null, knockout: false });
+  const naming = useNaming();
+  const page = useRef<HTMLDivElement>(null);
+  // On a phone the keyboard pans the screen; the held book follows the part of the page still in view.
+  useEffect(() => {
+    const view = window.visualViewport;
+    const box = page.current;
+    if (!naming || !view || !box) return;
+    const follow = () => box.style.setProperty("--view-top", `${view.offsetTop}px`);
+    follow();
+    view.addEventListener("resize", follow);
+    view.addEventListener("scroll", follow);
+    return () => {
+      view.removeEventListener("resize", follow);
+      view.removeEventListener("scroll", follow);
+      box.style.removeProperty("--view-top");
+    };
+  }, [naming]);
   return (
-    <div className="auth">
+    <div className="auth" ref={page} data-naming={(naming && author !== undefined) || undefined}>
       <header className="auth-top">
         <Link className="wordmark" to="/" aria-label="Trove home">
           Trove
@@ -97,6 +114,29 @@ export function AuthLayout({
       </div>
     </div>
   );
+}
+
+/** Whether a name field has the keyboard: on a phone the band then shrinks to the book alone, held under the top
+ *  bar, so the name letters onto the cover in view (docs/design/system.md, "Sticky mini cover (join)"). */
+function useNaming(): boolean {
+  const [naming, setNaming] = useState(false);
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const check = () => setNaming(Boolean(document.activeElement?.closest(".auth-names")));
+    // Focus has moved on by the next turn of the loop.
+    const later = () => {
+      clearTimeout(timer);
+      timer = setTimeout(check);
+    };
+    document.addEventListener("focusin", check);
+    document.addEventListener("focusout", later);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("focusin", check);
+      document.removeEventListener("focusout", later);
+    };
+  }, []);
+  return naming;
 }
 
 /** A password field with a Show link inside it, so the member can check what they typed. */

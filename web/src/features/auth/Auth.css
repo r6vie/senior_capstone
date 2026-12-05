@@ -388,6 +388,37 @@
   }
 }
 
+/* A phone, typing a name: the band shrinks to the book alone (132px) on its ledge, held with the top bar at the top of
+   what's in view, so the name letters onto the cover above the keyboard. */
+@media (max-width: 959px) {
+  .auth[data-naming] .auth-top {
+    position: sticky;
+    z-index: 4;
+    top: var(--view-top, 0);
+  }
+  .auth[data-naming] .auth-l {
+    position: sticky;
+    z-index: 3;
+    top: calc(var(--view-top, 0px) + 60px);
+    padding-top: 14px;
+    background: var(--paper);
+    border-bottom: 0;
+  }
+  .auth[data-naming] :is(.auth-cap, .auth-card) {
+    display: none;
+  }
+  .auth[data-naming] .auth-book {
+    --w: 132px;
+  }
+  .auth[data-naming] .auth-shelf {
+    height: 10px;
+    margin-bottom: 16px;
+  }
+  .auth[data-naming] .auth-shelf::after {
+    inset: 10px 0 auto;
+  }
+}
+
 /* A desktop: the two halves side by side, filling the screen under the strip. */
 @media (min-width: 960px) {
   .auth-top {
