@@ -302,13 +302,13 @@ body{margin:0;background:#e9e9e4;color:var(--ink);font:400 16px/1.5 var(--font-s
 .hero{position:relative;padding:0;background:var(--ink);color:var(--white);border-radius:var(--r);isolation:isolate}
 .hero::before{content:"";position:absolute;z-index:-1;inset:6px -6px -6px 6px;border-radius:var(--r);background:var(--dots)}
 .hero .bk{position:relative;z-index:1;color:var(--ink)}
-/* Josef, 2026-12-05: the words on the left and the book on the right; the streaks come from the hero's top-right corner and fade out */
+/* Josef, 2026-12-05: the words on the left and the book on the right; bold streaks centred on the book, fading out soon after its edges */
 .hero .g{display:grid;grid-template-columns:1fr 140px;min-height:192px}
 .hero .tx{padding:20px 8px 0 18px}
 .hero .art{position:relative;display:grid;place-items:center;border-radius:0 var(--r) 0 0}
-.hero .burst{position:absolute;z-index:0;inset:0;border-radius:var(--r);pointer-events:none;
-background:repeating-conic-gradient(from 182deg at 100% 0,var(--white) 0 2.4deg,transparent 2.4deg 9deg);
--webkit-mask-image:radial-gradient(circle at 100% 0,#000 60px,rgba(0,0,0,.45) 150px,transparent 240px);mask-image:radial-gradient(circle at 100% 0,#000 60px,rgba(0,0,0,.45) 150px,transparent 240px)}
+.hero .burst{position:absolute;z-index:0;inset:0;border-radius:var(--r);pointer-events:none;--c:calc(100% - 69px) 95px;
+background:repeating-conic-gradient(from 0deg at var(--c),var(--white) 0 2.4deg,transparent 2.4deg 10deg);
+-webkit-mask-image:radial-gradient(circle at var(--c),#000 62px,rgba(0,0,0,.35) 96px,transparent 126px);mask-image:radial-gradient(circle at var(--c),#000 62px,rgba(0,0,0,.35) 96px,transparent 126px)}
 .hero .g,.hero .rs,.hero .go{position:relative;z-index:1}
 .hero .cap{background:var(--white);color:var(--ink);font-size:11px;padding:4px 7px}
 .hero h1{margin:12px 0 0;font:800 26px/.96 var(--font-display);text-transform:uppercase;letter-spacing:.01em;text-wrap:balance}
