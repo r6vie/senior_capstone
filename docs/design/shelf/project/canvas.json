@@ -1301,7 +1301,7 @@
   "WCCoverLamp.dc.html": {
    "h": 1090,
    "page": "watercolor",
-   "title": "Cover \u00b7 A desk lamp's cone of light at night (story)",
+   "title": "Cover \u00b7 A desk lamp's cone of light on an open book (story)",
    "w": 600,
    "x": 680,
    "y": 16800
@@ -1529,6 +1529,30 @@
    "h": 1090,
    "title": "Cover \u00b7 The strata fir forest, in watercolour",
    "page": "watercolor"
+  },
+  "WCCoverBloom.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "Cover \u00b7 A peony opening, seen from above (story)",
+   "w": 600,
+   "x": 1360,
+   "y": 14400
+  },
+  "WCCoverCrossroads.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "Cover \u00b7 Two worn paths crossing in a meadow (story)",
+   "w": 600,
+   "x": 2040,
+   "y": 14400
+  },
+  "WCCoverRain.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "Cover \u00b7 Rain on a window at dusk, the lights blurred (story)",
+   "w": 600,
+   "x": 2720,
+   "y": 14400
   }
  },
  "createdOnFiles": {
@@ -1913,7 +1937,10 @@
   "WCCoverStrataHarvest.dc.html",
   "WCCoverStrataLagoon.dc.html",
   "WCCoverStrataDusk.dc.html",
-  "WCCoverStrataFirs.dc.html"
+  "WCCoverStrataFirs.dc.html",
+  "WCCoverBloom.dc.html",
+  "WCCoverCrossroads.dc.html",
+  "WCCoverRain.dc.html"
  ],
  "pages": [
   {

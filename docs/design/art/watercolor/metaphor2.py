@@ -103,8 +103,7 @@ def stones():
 def lamp():
     """Midnight Oil: late at night, side-on. The dark is big wet-in-wet blooms of ultramarine, indigo and violet with
     backruns where they met; a lampshade comes in off the right edge and throws one wide cone of warm light down
-    onto the desk, its edges bleeding into the blue; in the light an open book and a mug, painted as a few flat
-    washes. The title's corner is the deep night."""
+    onto the desk, its edges bleeding into the blue; in the light one big open book, painted as a few flat washes. The title's corner is the deep night."""
     p = Paper(seed=461)
     # the night: wet-in-wet, colours dropped into each other, blooms left where they dried
     sky(p, [INDIGO, ULTRA, VIOLET], [(0, 344, 1.0, 0.8, 1.0), (0, 344, 0.5, 0.2, 0.5), (150, 344, 0.0, 0.6, 0.4)])
@@ -131,23 +130,35 @@ def lamp():
     desk = p.soften(p.rough((Yw > 304 + 2 * np.sin(Xw / 40)).astype(np.float32), 0.8, 20), 0.8)
     p.wash(desk, SIENNA, 0.8, rim=1.0, flow=0.7, blotch=0.5)
     p.wash(desk * (1 - p.soften(bloom, 6)), INDIGO, 0.9, rim=0, flow=0.6)
-    # in the light: an open book lying flat, and a mug; flat washes and a wet shadow each
-    book = p.soften(p.rough(p.poly([(96, 305), (130, 288), (142, 296), (154, 287), (188, 303), (142, 309)]), 0.8, 8,
-                            fine=0.3), 0.6)
-    mug = p.soften(p.rough(p.poly([(196, 272), (216, 272), (215, 305), (197, 305)]), 0.6, 8, fine=0.3), 0.6)
-    handle = p.soften(p.rough(np.clip(p.ellipse(220, 287, 7, 8) - p.ellipse(220, 287, 4, 5) * 2, 0, 1)
-                              * (Xw > 215), 0.4, 4), 0.5)
-    for m, col, d in ((book, CREAMW, 0.6), (mug, TERRA, 0.9), (handle, TERRA, 0.9)):
-        p.wash(p.soften(slide(m, -6, 1.5), 3) * desk * (1 - m), UMBER, 0.6, rim=0)
-        p.lift(m, 0.85)
-        p.wash(m, col, d, rim=1.0, rimw=1.2, flow=0.6, blotch=0.4)
-    p.wash(mug * ramp_x(198, 216, 0.0, 1.0), VIOLET, 0.6, rim=0)
-    p.wash(book * ramp_x(96, 188, 0.6, 0.0), RAW, 0.4, rim=0)
-    gut = p.soften(p.stroke([(142, 296), (142, 308)], 2.2, taper=True), 1.0) * book
+    # in the light: one big open book lying on the desk, seen low from the side: its pages rising from the spine in
+    # two soft curves, the block of page edges beneath, a darker cover just showing, a wet shadow to the left
+    def curve(x0, x1, y0, h, n=30):
+        xs = np.linspace(x0, x1, n)
+        t = (xs - x0) / (x1 - x0)
+        return list(zip(xs, y0 - h * np.sin(np.pi * t) ** 0.8))
+    lpage = curve(70, 150, 300, 26)
+    rpage = curve(150, 228, 300, 29)
+    pages = p.soften(p.rough(p.poly(lpage + rpage + [(228, 302), (150, 303), (70, 302)]), 0.6, 8, fine=0.3), 0.6)
+    block = p.soften(p.rough(p.poly([(68, 300), (230, 300), (232, 308), (66, 308)]), 0.4, 8, fine=0.2), 0.5)
+    cover = p.soften(p.rough(p.poly([(62, 305), (236, 305), (238, 311), (60, 311)]), 0.4, 8, fine=0.2), 0.5)
+    book = np.clip(np.maximum.reduce([pages, block, cover]), 0, 1)
+    p.wash(p.soften(slide(book, -10, 2), 4) * desk * (1 - book), UMBER, 0.6, rim=0)
+    p.lift(book, 0.88)
+    p.wash(cover, TERRA, 0.9, rim=1.0, flow=0.6, blotch=0.35)
+    p.wash(cover * ramp_x(60, 238, 0.0, 1.0), UMBER, 0.4, rim=0)
+    p.wash(block, CREAMW, 0.5, rim=0.8, flow=0.6)
+    p.wash(block, RAW, 0.35, rim=0)
+    p.wash(pages, CREAMW, 0.55, rim=1.0, rimw=1.3, flow=0.6, blotch=0.35)
+    p.wash(pages * ramp_x(70, 228, 0.0, 0.6) * ramp_y(282, 302, 0.0, 1.0), RAW, 0.4, rim=0)
+    for x0, x1, h in ((74, 150, 19), (78, 150, 12), (150, 224, 21), (150, 220, 13)):   # the pages fanned under the top one
+        fan = p.soften(p.stroke(curve(x0, x1, 300, h), 1.6, taper=False), 0.9) * pages
+        p.wash(fan, RAW, 0.35, rim=0)
+    gut = p.soften(p.stroke([(150, 290), (150, 304)], 5, taper=True), 2.2) * book
     p.wash(gut, SIENNA, 0.5, rim=0)
-    steam = p.soften(p.rough(p.stroke(spline([(204, 268), (198, 254), (206, 240), (200, 224)], 12), 3, taper=True),
-                             1.2, 8), 2.5)
-    p.lift(steam, 0.3)
+    for k in range(3):                                   # a few lines of print, broad and pale
+        for x0, x1 in ((82, 138), (162, 216)):
+            band = p.soften(p.stroke([(x0 + 4, 292 - k * 4.5), (x1 - 4, 292 - k * 4.5)], 1.6, taper=False), 0.9) * pages
+            p.wash(band, SLATE, 0.18, rim=0)
     p.finish()
     return p
 

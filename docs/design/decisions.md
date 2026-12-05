@@ -1103,3 +1103,13 @@ wisp of steam in it. The cello got more of a room: the window thrown on the wall
 a music stand with its score as soft bands, pages fallen on the floor, a rose rug. The stack of books and the late
 sun through a window are off the canvas; the cello and the cranes moved left to close the row.
 Josef then dropped the cello too (via the orchestrator); the cranes moved left beside the umbrellas.
+
+**2026-12-05 · Watercolor: three more directions; the lamp's book redone.** Josef asked for three new directions:
+Coming into Bloom (a big peony from above, petals as overlapping wet glazes deepening to plum at the heart, a pale
+second flower half off the lower left), Choosing a Path (a meadow from above, two sandy paths wide near us and
+narrowing as they cross low on the right, a deeper grass wash inside the crossing), and Waiting It Out (rain on a
+window at dusk, the street's lights blurred into soft wet discs over a warm glow, a few large flat drops, none in
+the title's corner). One critic round: no vein lines, no yellow specks, no beaded drops or stem-like trickles. He
+also asked to take the cup off the lamp cover and make the book larger and better: it is now one big open book,
+pages rising in two curves with fanned pages beneath, a terracotta cover showing. The three new covers fill the
+places on the still-life row left by the books, window and cello.

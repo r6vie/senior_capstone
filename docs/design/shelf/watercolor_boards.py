@@ -91,6 +91,13 @@ BOOKS = [
          title="Unfolding", author="Mira Kowalski", ink="#3a2a1e"),
     dict(key="ink", file="WCCoverInk", label="Watercolor, story · ink blooming in clear water",
          title="Drop by Drop", author="Tomás Reyes", ink="#1f3348"),
+    # three more directions (Josef, 2026-12-05: "come up with 3 new directions"; art/watercolor/metaphor4.py)
+    dict(key="bloom", file="WCCoverBloom", label="Watercolor, story · a peony opening, seen from above",
+         title="Coming into Bloom", author="Hana Sato", ink="#3a2a33"),
+    dict(key="crossroads", file="WCCoverCrossroads", label="Watercolor, story · two paths crossing in a meadow",
+         title="Choosing a Path", author="Ravi Menon", ink="#24331f"),
+    dict(key="rain", file="WCCoverRain", label="Watercolor, story · rain on a window, the lights blurred",
+         title="Waiting It Out", author="Clara Jensen", ink="#f6efe0"),
 ]
 
 for b in BOOKS:
