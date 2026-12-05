@@ -256,7 +256,7 @@ so leave the art layer out (keep a place for one image under each page's content
 
 Patterns added after v1. Each entry: name, the task it solves, date, owner, snippet or link.
 
-### Build handoff: My book D2, the shelf's book opened to you (MyBookD2, approved by Josef 2026-11-23; not built yet)
+### Build handoff: My book D2, the shelf's book opened to you (MyBookD2, approved by Josef 2026-11-23; built 2026-11-24, `web/src/features/book/`)
 
 The task: write and look after your own book where readers see it. Source of truth for pixels:
 `docs/design/shelf/project/MyBookD2.dc.html` (canvas page "My book", board "My book · D, the shelf's book"). It
@@ -306,7 +306,8 @@ corners turn pages as in the reader.
 `padding:34px 40px 36px`, two columns `minmax(0,1fr) auto`, gap 48px: a white `.caption` "The Librarian", the next
 question it will ask in Newsreader italic 500 32px/1.2 (at most 640px), and on the right "Continue with the
 Librarian" (the page's one red button). With a round already open the button reads "Continue adding to your book".
-Showing the question before Start needs the interview to have it ready (an API change; see the board's note).
+With no round open there is no question yet, so the line reads "There's more to your story." in the same type
+(Josef, 2026-11-24).
 
 **Changing the design.**
 
@@ -324,7 +325,8 @@ Showing the question before Start needs the interview to have it ready (an API c
    from the bottom up). The book does not rotate. A newer choice during a clip starts over from paper. Reduced
    motion: the cover simply swaps.
 5. "Use this design" (red) keeps it and opens the book again with the new scene on the title page; "Back to my
-   book" (quiet) opens it again unchanged.
+   book" (quiet) opens it again unchanged. The choice is stored on the book (`design`, PATCH /books/me), and every
+   screen draws it; a book with none keeps the art its id gives it.
 
 **Names.** The pixel-band style is "Mosaic" wherever its name shows (it was Strata). Code names can stay.
 
@@ -347,7 +349,7 @@ The picker on a phone is not drawn: proposed, a sheet from below (3 columns of d
 avatar should open My book with the My book tab dropped from the nav and Settings moved under the book (Josef
 raised it on 2026-11-23; not drawn or approved yet).
 
-### Build handoff: joining, confirming and signing in (StartJoin, approved by Josef 2026-11-24; not built yet)
+### Build handoff: joining, confirming and signing in (StartJoin, approved by Josef 2026-11-24; built 2026-11-24, `web/src/features/auth/`)
 
 The task: join, confirm your email or sign in, on a desktop screen, with the book you are about to write in view.
 Source of truth: `docs/design/shelf/project/StartJoin.dc.html` (canvas page "Getting started"). It replaces the
@@ -363,8 +365,11 @@ the other page ("Sign in" / "Create an account"), display caps 700 15px, `letter
   `--paper`) with a 3px ink rule on its right. At the top, 56px in, the Librarian's line in a caption box (white,
   3px ink line, `padding:18px 24px 20px`, at most 520px, a hard offset shadow `8px 8px 0 -1px var(--paper), 8px
   8px 0 1px var(--ink)`), in Newsreader italic 500 32px/1.2: "You are the author of the book you haven't written
-  yet." (join and confirm) or "Your book is where you left it." (sign in). At the foot, the white book standing on
-  a shelf, centred: the book 270px wide at 236:344, white, 3px ink line, radius 3px 6px 6px 3px, the hinge a 3px
+  yet." (join and confirm). Sign in and the reset have no caption box (Josef, 2026-12-02), except sign in's "Your
+  session ended" line when that happened. At the foot, the book standing on a shelf, centred: 351px wide at
+  236:344 (30% over the board's 270, Josef 2026-12-02), or less where the half's free height asks, so it always
+  stands on the shelf with 32px or more above it (at 1280x720 join's is about 268px, sign in's 325px); on a short
+  window the 56px over the caption, the 72px under the shelf and the form's 64px top give way first. White, 3px ink line, radius 3px 6px 6px 3px, the hinge a 3px
   line 6.5% in, a 4px dot shadow 7px down-right, three blank title lines (`--paper-sunk` with a 2px `--rule`
   under, 84%, 100% and 62% wide). The shelf is a 14px ink bar with a 14px diagonal hatch under it
   (`repeating-linear-gradient(135deg, var(--ink) 0 2px, transparent 2px 7px)`), full width, 72px above the foot.
@@ -379,9 +384,9 @@ the other page ("Sign in" / "Create an account"), display caps 700 15px, `letter
 text; `aria-pressed`), "At least 12 characters.", then "Create account".
 
 **Your name on the cover.** The book's author line (display 700, 4.6% of the book's width, caps, `.16em`) shows
-"Your name" in `--ink-2` until a name field has text, then fills letter by letter from the two fields as they are
-typed: the full name, nothing else. (The board draws the placeholder in `--ink-3`; use `--ink-2`, since `--ink-3`
-is never text.) The cover stays white: no title, no art.
+"Your name" until a name field has text (since the cover paints itself, in the name's own colour rather than
+`--ink-2`, which is too faint over the paint), then fills letter by letter from the two fields as they are
+typed: the full name, nothing else. No title on the cover; its art is the painting loop (Motion, below).
 
 **From an invite link.** Who invited you shows as a library card tucked behind the book, not a message above the
 form: white, 2px ink line, 250px wide, `padding:16px 18px 18px 52px`, turned 5° about its lower left, its left edge
@@ -397,15 +402,34 @@ invite keeps today's message.
 the next box, Backspace goes back, a pasted code fills all six. Then "Confirm" (red) and "Send me a new code"
 (quiet), and at the foot "Wrong address? Start over" (Plex 14px `--ink-2`, the link in ink).
 
-**Sign in.** The same halves, the book closed and blank (no name). Email, Password with Show, then "Sign in" and
-the quiet "Forgot your password?" beside it. **There is no password reset in the API yet**: that needs a backend
-task and Josef's yes on the flow before the link ships. Until then leave the link out.
+**Sign in.** The same halves, the book with its title and no name. Email, Password with Show, then "Sign in" and
+the quiet "Forgot your password?" beside it.
 
-**Motion.** The intro's slow watercolour loop (`docs/design/art/watercolor/set-1/anim/<key>-loop.{webm,mp4}`, 25s, seamless, not in `web/` yet; decision
-2026-11-23 "watercolor animations for all ten, and where they play") is approved for the sign-in pages' book; the
-StartJoin board draws the book still and white, so where the loop sits on it (the white cover, or a cover beside
-it) is not drawn yet: build the still book first. Typing the name has no animation beyond the letters appearing.
-Reduced motion: no loop, the poster.
+**Resetting a password** (approved by Josef 2026-11-24; `ResetPasswordPage.tsx`, at `/reset-password`, which the
+reset email links to with `?email=`). The same halves and line as sign in, caption "Sign in", title "Reset your
+password.": the email and "Send me a code"; then "If <email> has a Trove account, we sent it a 6-digit code. It works
+for 15 minutes." (the same whether or not it has one; from the email's link, "Enter the 6-digit code we emailed to
+<email>."), the six code boxes, "New password" with Show and "At least 12 characters.", "Reset password" (red) and
+"Send me a new code" (quiet), and "Wrong address? Start over" at the foot. A reset signs every session out, so the
+page signs in with the new password and goes to the shelf (an unconfirmed student goes to confirm their email).
+
+**The title on the cover.** Every book here carries the working title "What Only You Know", lettered as the shelf's
+covers are (Barlow 800 caps at 16.5% of the book's width, line-height .92, balanced), top left, with the name 5% under
+it on join and confirm. Over the dark paint of mesa, city and lighthouse at dusk (in their loops from about 1 s to
+21 s, and on their stills) the title takes the cover's own light ink and the name sits on a white knockout, as on a
+Mosaic cover; everywhere else both are in ink. Measured on every loop's frames, the darkest 5% behind each: 4.9:1 or
+more on the seven other covers all the way through, and on the three dark ones at rest. On those three, for about a
+second and a half as the dark sky lands and as it lifts, the title's ground is half dark and half paper and neither
+colour holds (it dips to about 2:1); the switch falls at the crossover to keep that short. The name, on its knockout,
+holds throughout.
+
+**Motion: the blank book paints itself** (board StartPaint, approved by Josef 2026-11-23; built 2026-12-02,
+`PaintingCover.tsx`). On join, confirm, sign in and the password reset, the white cover plays a watercolour's slow
+`loop` clip (25 s: it paints in, rests, washes back to paper) full-bleed under the hinge line and the name, which stays
+in ink at the top left. When one ends the next begins: all ten watercolours in a shuffled order with no repeats, and
+a new round never opens on the cover that just played. The blank title lines go. Only watercolour plays here. One
+clip loads at a time; the next is fetched 4 s into the current one. Reduced motion: no video, one finished cover. The
+phone book is 150px wide, as on the board's phone frame.
 
 **Phone.** The book on a short dot band at the top (the caption box 16px in, 12px 16px 14px padding, 21px type;
 the book smaller, on the shelf bar 28px above the band's foot, the band's foot a 3px ink rule), then the form full

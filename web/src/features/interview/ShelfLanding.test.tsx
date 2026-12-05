@@ -61,7 +61,7 @@ describe("ShelfLanding", () => {
     expect(video.hasAttribute("playsinline")).toBe(true);
     expect(video.hasAttribute("controls")).toBe(false);
     const sources = [...video.querySelectorAll("source")].map((source) => source.getAttribute("src"));
-    expect(sources).toEqual([artFor(book.id).anim?.webm, artFor(book.id).anim?.mp4]);
+    expect(sources).toEqual([artFor(book.id).anim?.mp4, artFor(book.id).anim?.webm]);
 
     await act(async () => {
       fireEvent.canPlay(video);
@@ -84,6 +84,26 @@ describe("ShelfLanding", () => {
     expect(document.querySelector(".sl-mine img.book-art")?.getAttribute("src")).toBe(artFor(book.id).cover);
     expect(root().dataset.fallback).toBeUndefined();
     expect(landed).toHaveBeenCalledTimes(1);
+  });
+
+  it("draws every book with the cover design its author chose, neighbours included", () => {
+    reduceMotion(true);
+    const chosen = [
+      "watercolor/lake",
+      "watercolor/beach",
+      "watercolor/mesa",
+      "watercolor/hills",
+      "watercolor/autumn",
+    ];
+    const designed = neighbours.map((neighbour, index) => ({ ...neighbour, design: chosen[index + 1] }));
+    render(<ShelfLanding book={{ ...book, design: chosen[0] }} neighbours={designed} from={null} />);
+    const covers = [...document.querySelectorAll(".sl-neighbour img.book-art")].map((img) =>
+      img.getAttribute("src"),
+    );
+    expect(covers).toEqual(designed.map((neighbour) => artFor(neighbour.id, neighbour.design).cover));
+    expect(document.querySelector(".sl-mine img.book-art")?.getAttribute("src")).toBe(
+      artFor(book.id, chosen[0]).cover,
+    );
   });
 
   it("with reduced motion, shows the finished shelf at once with the still cover, and says it has landed", () => {

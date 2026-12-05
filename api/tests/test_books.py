@@ -1,6 +1,8 @@
 from datetime import UTC, datetime, timedelta
+from typing import get_args
 
-from trove.books.samples import SAMPLES, remove_samples, seed_samples
+from trove.books.models import Design
+from trove.books.samples import SAMPLES, remove_samples, sample_documents, seed_samples
 from trove.books.service import get_book_of, get_public_book, list_shelf
 
 SIGNUP = {
@@ -54,8 +56,9 @@ async def test_open_a_book(client, database):
         "title": "Book 1",
         "author_name": "Jordan",
         "cover_style": "cover-1",
+        "design": None,
         "blurb": "A blurb.",
-        "chapters": [{"id": "c1", "title": "One thing", "summary": "About it."}],
+        "chapters": [{"id": "c1", "title": "One thing", "summary": "About it.", "body": None}],
     }
 
 
@@ -143,6 +146,13 @@ async def test_contract_functions(database):
     assert (await get_book_of(database, "author-1"))["_id"] == "book-1"
     assert await get_book_of(database, "someone-else") is None
     assert [b["_id"] for b in await list_shelf(database, limit=10)] == ["book-1"]
+
+
+def test_every_sample_has_its_own_cover_watercolours_first():
+    designs = [document["design"] for document in sample_documents(datetime.now(UTC))]
+    assert len(set(designs)) == len(SAMPLES)
+    assert set(designs) <= set(get_args(Design))
+    assert all(design.startswith("watercolor/") for design in designs[:10])
 
 
 async def test_seed_is_repeatable_and_removes_only_samples(client, database):

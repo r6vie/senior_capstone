@@ -42,6 +42,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/password/forgot": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Forgot Password
+         * @description Email a 6-digit code for POST /auth/password/reset. It works for 15 minutes. Answers the same
+         *     whether or not the email has an account, and sends at most one a minute.
+         */
+        post: operations["forgot_password_auth_password_forgot_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/password/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reset Password
+         * @description Set a new password with the emailed code, and sign out everywhere. Then sign in with POST /auth/login.
+         */
+        post: operations["reset_password_auth_password_reset_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/me": {
         parameters: {
             query?: never;
@@ -310,8 +351,9 @@ export interface paths {
         head?: never;
         /**
          * Edit My Book
-         * @description Change the book's title or back cover, in the member's own words. On a published book it's
-         *     live at once, and POST /interview/book/undo takes it back. 409 while proposed changes wait.
+         * @description Change the book's title or back cover, in the member's own words, or its cover design. On a
+         *     published book it's live at once, and POST /interview/book/undo takes back words. 409 while proposed
+         *     changes wait, except for the design, which no proposal touches.
          */
         patch: operations["edit_my_book_books_me_patch"];
         trace?: never;
@@ -331,7 +373,8 @@ export interface paths {
         head?: never;
         /**
          * Edit My Chapter
-         * @description Change a chapter's title or summary. Its quotes stay.
+         * @description Change a chapter's title, summary or text. Its quotes stay. Text the member saves is theirs: the
+         *     Librarian never writes over it.
          */
         patch: operations["edit_my_chapter_books_me_chapters__chapter_id__patch"];
         trace?: never;
@@ -1237,6 +1280,8 @@ export interface components {
             title: string;
             /** Summary */
             summary: string;
+            /** Body */
+            body?: string | null;
             /** Quotes */
             quotes: string[];
         };
@@ -1256,18 +1301,22 @@ export interface components {
              * @enum {string}
              */
             cover_style: "cover-1" | "cover-2" | "cover-3" | "cover-4" | "cover-5" | "cover-6" | "cover-7" | "cover-8";
+            /** Design */
+            design?: ("strata/lake" | "strata/desert" | "strata/coast" | "strata/valley" | "strata/karst" | "strata/winter" | "strata/fields" | "strata/lagoon" | "strata/city" | "strata/forest" | "watercolor/mesa" | "watercolor/hills" | "watercolor/lake" | "watercolor/winter" | "watercolor/city" | "watercolor/blossom" | "watercolor/autumn" | "watercolor/beach" | "watercolor/lighthouse-day" | "watercolor/lighthouse-dusk") | null;
             /** Blurb */
             blurb: string | null;
         };
         /**
          * BookEdit
-         * @description The member's own words for their book's title or back cover. Plain text.
+         * @description The member's own words for their book's title or back cover (plain text), or its cover design.
          */
         BookEdit: {
             /** Title */
             title?: string | null;
             /** Blurb */
             blurb?: string | null;
+            /** Design */
+            design?: ("strata/lake" | "strata/desert" | "strata/coast" | "strata/valley" | "strata/karst" | "strata/winter" | "strata/fields" | "strata/lagoon" | "strata/city" | "strata/forest" | "watercolor/mesa" | "watercolor/hills" | "watercolor/lake" | "watercolor/winter" | "watercolor/city" | "watercolor/blossom" | "watercolor/autumn" | "watercolor/beach" | "watercolor/lighthouse-day" | "watercolor/lighthouse-dusk") | null;
         };
         /**
          * Change
@@ -1303,16 +1352,20 @@ export interface components {
             title: string;
             /** Summary */
             summary: string;
+            /** Body */
+            body?: string | null;
         };
         /**
          * ChapterEdit
-         * @description The member's own words for a chapter's title or summary. Its quotes stay as they are.
+         * @description The member's own words for a chapter's title, summary or text. Its quotes stay as they are.
          */
         ChapterEdit: {
             /** Title */
             title?: string | null;
             /** Summary */
             summary?: string | null;
+            /** Body */
+            body?: string | null;
         };
         /** CheckoutRequest */
         CheckoutRequest: {
@@ -1783,6 +1836,8 @@ export interface components {
              * @enum {string}
              */
             cover_style: "cover-1" | "cover-2" | "cover-3" | "cover-4" | "cover-5" | "cover-6" | "cover-7" | "cover-8";
+            /** Design */
+            design?: ("strata/lake" | "strata/desert" | "strata/coast" | "strata/valley" | "strata/karst" | "strata/winter" | "strata/fields" | "strata/lagoon" | "strata/city" | "strata/forest" | "watercolor/mesa" | "watercolor/hills" | "watercolor/lake" | "watercolor/winter" | "watercolor/city" | "watercolor/blossom" | "watercolor/autumn" | "watercolor/beach" | "watercolor/lighthouse-day" | "watercolor/lighthouse-dusk") | null;
             /** Blurb */
             blurb: string | null;
             /** Chapters */
@@ -1895,6 +1950,29 @@ export interface components {
             /** Email Notifications */
             email_notifications: boolean;
         };
+        /** PasswordForgotRequest */
+        PasswordForgotRequest: {
+            /**
+             * Email
+             * Format: email
+             */
+            email: string;
+        };
+        /** PasswordResetRequest */
+        PasswordResetRequest: {
+            /**
+             * Email
+             * Format: email
+             */
+            email: string;
+            /** Code */
+            code: string;
+            /**
+             * New Password
+             * Format: password
+             */
+            new_password: string;
+        };
         /**
          * PastMeet
          * @description Someone you met through a checkout (docs/trove.md §8). Both people get one.
@@ -1936,6 +2014,8 @@ export interface components {
              * @enum {string}
              */
             cover_style: "cover-1" | "cover-2" | "cover-3" | "cover-4" | "cover-5" | "cover-6" | "cover-7" | "cover-8";
+            /** Design */
+            design?: ("strata/lake" | "strata/desert" | "strata/coast" | "strata/valley" | "strata/karst" | "strata/winter" | "strata/fields" | "strata/lagoon" | "strata/city" | "strata/forest" | "watercolor/mesa" | "watercolor/hills" | "watercolor/lake" | "watercolor/winter" | "watercolor/city" | "watercolor/blossom" | "watercolor/autumn" | "watercolor/beach" | "watercolor/lighthouse-day" | "watercolor/lighthouse-dusk") | null;
             /** Blurb */
             blurb: string | null;
             /** Chapters */
@@ -2303,6 +2383,68 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["LoginResponse"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    forgot_password_auth_password_forgot_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordForgotRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reset_password_auth_password_reset_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordResetRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

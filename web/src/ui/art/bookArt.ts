@@ -5,8 +5,9 @@ import watercolor from "./watercolor/manifest.json";
 // Book art in two categories, each approved by Josef: strata set 1 (docs/design/art/strata/set-1/README.md,
 // 2026-11-21) and watercolor set 1 (docs/design/art/watercolor/set-1/README.md, 2026-11-23). A book's art is chosen
 // from its id out of every art in every category, so each art is equally likely, the same book has the same art on
-// every screen and after every reload, and its cover and its opened title page always match. Front end only: the
-// book has no art field. The category is on each art so the design chooser can group by it.
+// every screen and after every reload, and its cover and its opened title page always match. On My book the author
+// can choose another design; the book then carries it (`design`), and every screen uses that instead.
+// The category is on each art so the design chooser can group by it.
 
 const covers = import.meta.glob<string>(["./strata/covers/*.webp", "./watercolor/covers/*.webp"], {
   eager: true,
@@ -32,6 +33,14 @@ const clips = import.meta.glob<string>(
   { eager: true, query: "?url", import: "default" },
 );
 
+// The slow loop of each watercolour (25 s, seamless: it paints in, rests, washes back to paper), for the blank book
+// on the signed-out pages only (Josef, 2026-11-23). URLs only, like the quick clips.
+const loops = import.meta.glob<string>(["./watercolor/anim/*-loop.webm", "./watercolor/anim/*-loop.mp4"], {
+  eager: true,
+  query: "?url",
+  import: "default",
+});
+
 export type ArtCategory = "strata" | "watercolor";
 
 export type BookArt = {
@@ -50,11 +59,19 @@ export type BookArt = {
   page: string;
   /** The cover painting itself in, as WebM and MP4 (the browser picks one). Null if this art has no clip. */
   anim: { webm: string; mp4: string } | null;
+  /** The slow sign-in loop, watercolour only. Null for the others. */
+  loop: { webm: string; mp4: string } | null;
 };
 
 function clipOf(category: ArtCategory, key: string): BookArt["anim"] {
   const webm = clips[`./${category}/anim/${key}-quick.webm`];
   const mp4 = clips[`./${category}/anim/${key}-quick.mp4`];
+  return webm && mp4 ? { webm, mp4 } : null;
+}
+
+function loopOf(category: ArtCategory, key: string): BookArt["loop"] {
+  const webm = loops[`./${category}/anim/${key}-loop.webm`];
+  const mp4 = loops[`./${category}/anim/${key}-loop.mp4`];
   return webm && mp4 ? { webm, mp4 } : null;
 }
 
@@ -78,6 +95,7 @@ function arts<T extends Entry>(
       cover: covers[`./${category}/${art.cover}`] ?? "",
       page: pages[`./${category}/${art.page}`] ?? "",
       anim: clipOf(category, art.key),
+      loop: loopOf(category, art.key),
     };
   });
 }
@@ -89,8 +107,11 @@ export const BOOK_ARTS: BookArt[] = [
   ...arts("watercolor", watercolor.arts, (art) => [art.coverInk, art.pageInk]),
 ];
 
-/** The book's art: a stable hash of its id (FNV-1a), modulo every art. */
-export function artFor(bookId: string): BookArt {
+/** The book's art: the design its author chose (an art's id, "<kind>/<key>"), or else a stable hash of its id
+ *  (FNV-1a) modulo every art, so books with no choice keep the art they always had. */
+export function artFor(bookId: string, design?: string | null): BookArt {
+  const chosen = design ? BOOK_ARTS.find((art) => art.id === design) : undefined;
+  if (chosen) return chosen;
   let hash = 0x811c9dc5;
   for (let index = 0; index < bookId.length; index++) {
     hash ^= bookId.charCodeAt(index);

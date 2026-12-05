@@ -78,6 +78,41 @@ async def test_a_chapter_edit_keeps_its_quotes_and_can_be_undone(client, databas
     assert undone["chapters"][1]["summary"] == "Summary 1."
 
 
+async def test_a_chapters_text_is_the_members_once_they_edit_it(client, database, author):
+    reader = await member(client, "reader@case.edu", "Rae", "Jones")
+    assert (await my_book(client, author))["chapters"][0]["body"] is None
+    await books.set_chapter_bodies(database, author["id"], {"c0": "The Librarian's text.", "nope": "Lost."})
+    book = await my_book(client, author)
+    assert [c["body"] for c in book["chapters"]] == ["The Librarian's text.", None, None]
+    # Readers see it too.
+    seen = (await client.get(f"/books/{book['id']}", headers=reader["headers"])).json()
+    assert seen["chapters"][0]["body"] == "The Librarian's text."
+
+    text = "I ran the schedule.\n\nNobody else would touch it."
+    response = await edit_chapter(client, author, "c0", body=f"  {text}  ")
+    assert response.status_code == 200, response.text
+    assert response.json()["chapters"][0]["body"] == text
+    assert response.json()["chapters"][0]["summary"] == "Summary 0."
+    # The Librarian's text never goes over the member's, nor over text that's already there.
+    await books.set_chapter_bodies(database, author["id"], {"c0": "Rewritten.", "c1": "New text."})
+    assert [c["body"] for c in (await my_book(client, author))["chapters"]][:2] == [text, "New text."]
+    undone = (await client.post("/interview/book/undo", headers=author["headers"])).json()
+    assert undone["chapters"][0]["body"] == "The Librarian's text."
+
+
+def test_a_revision_keeps_the_text_a_member_wrote():
+    old = [
+        {"id": "c0", "title": "T", "summary": "S.", "body": "Mine.", "body_edited": True},
+        {"id": "c1", "body": "B."},
+    ]
+    improved = [
+        {"id": "c0", "title": "Better", "summary": "S."},
+        {"id": "c1", "title": "Also", "summary": "S."},
+    ]
+    chapters = books.revised_chapters(old, improved=improved, added=[], removed=[])
+    assert [(c["title"], c.get("body")) for c in chapters] == [("Better", "Mine."), ("Also", None)]
+
+
 async def test_undoing_an_edit_doesnt_put_the_members_words_off_limits(client, database, author):
     await edit_chapter(client, author, "c0", title="My own title")
     await client.post("/interview/book/undo", headers=author["headers"])
@@ -112,7 +147,7 @@ async def test_bad_book_edits_are_refused(client, author, body):
 
 @pytest.mark.parametrize(
     "body",
-    [{}, {"summary": ""}, {"summary": "x" * 301}, {"title": "x" * 101}],
+    [{}, {"summary": ""}, {"summary": "x" * 301}, {"title": "x" * 101}, {"body": " "}, {"body": "x" * 4001}],
 )
 async def test_bad_chapter_edits_are_refused(client, author, body):
     assert (await edit_chapter(client, author, "c0", **body)).status_code == 422
@@ -348,3 +383,57 @@ async def test_a_spark_from_before_the_author_was_recorded_still_goes(client, da
     # The interview's cleanup runs while the book still exists, so it can find the book's sparks.
     await interview.delete_interview_of(database, author["id"])
     assert await database.sparks.find_one({"_id": spark["id"]}) is None
+
+
+# The cover design (My book D2).
+
+
+async def test_a_chosen_design_is_kept_shown_to_readers_and_left_alone_by_undo(client, database, author):
+    reader = await member(client, "reader@case.edu", "Rae", "Jones")
+    assert (await my_book(client, author))["design"] is None
+
+    response = await edit(client, author, design="watercolor/lake")
+    assert response.status_code == 200, response.text
+    book = response.json()
+    assert book["design"] == "watercolor/lake"
+    # A design isn't words: it leaves nothing for undo to take back.
+    assert book["can_undo"] is False
+    seen = (await client.get(f"/books/{book['id']}", headers=reader["headers"])).json()
+    assert seen["design"] == "watercolor/lake"
+    shelf = (await client.get("/books", headers=reader["headers"])).json()["books"]
+    assert next(card for card in shelf if card["id"] == book["id"])["design"] == "watercolor/lake"
+
+    await edit(client, author, title="A New Title")
+    undone = (await client.post("/interview/book/undo", headers=author["headers"])).json()
+    assert undone["title"] == "The Book"
+    assert undone["design"] == "watercolor/lake"
+
+
+@pytest.mark.parametrize("design", ["watercolor/nowhere", "mosaic/lake", "", "strata"])
+async def test_an_unknown_design_is_refused(client, author, design):
+    response = await edit(client, author, design=design)
+    assert response.status_code == 422
+    assert (await my_book(client, author))["design"] is None
+
+
+async def test_a_design_can_change_while_proposed_changes_wait(client, author, fake_claude):
+    await propose(client, author, fake_claude, change())
+    assert (await edit(client, author, title="Not now")).status_code == 409
+    response = await edit(client, author, design="strata/forest")
+    assert response.status_code == 200, response.text
+    assert response.json()["design"] == "strata/forest"
+
+
+def test_the_designs_are_the_web_apps_arts():
+    from pathlib import Path
+    from typing import get_args
+
+    from trove.books.models import Design
+
+    art = Path(__file__).resolve().parents[2] / "web" / "src" / "ui" / "art"
+    web = [
+        f"{kind}/{entry['key']}"
+        for kind in ("strata", "watercolor")
+        for entry in json.loads((art / kind / "manifest.json").read_text())["arts"]
+    ]
+    assert sorted(get_args(Design)) == sorted(web)

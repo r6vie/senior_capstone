@@ -15,7 +15,7 @@ import "./ShelfLanding.css";
 //    Its last frame is the cover, so on `ended` the still cover takes its place with no jump.
 // Reduced motion: a short crossfade to the finished shelf, with the still cover.
 
-export type LandingBook = { id: string; title: string; authorName: string };
+export type LandingBook = { id: string; design?: string | null; title: string; authorName: string };
 
 // flight: travelling to the shelf, still white. white: on the shelf, still white, while the clip gets ready.
 // paint: the clip plays. done: the still cover.
@@ -55,7 +55,7 @@ export function ShelfLanding({
   /** After the cover has painted in, or at once with reduced motion. */
   onLanded?: () => void;
 }) {
-  const art = artFor(book.id);
+  const art = artFor(book.id, book.design);
   const [reduced] = useState(reducedMotion);
   const [phase, setPhase] = useState<Phase>(() =>
     reduced || !art.anim ? "done" : from ? "flight" : "white",
@@ -218,8 +218,9 @@ export function ShelfLanding({
               setPhase("done");
             }}
           >
-            <source src={art.anim.webm} type="video/webm" />
+            {/* H.264 first: Safari on iPhone picks the WebM if listed first but can't decode its 4:4:4 VP9. */}
             <source src={art.anim.mp4} type="video/mp4" />
+            <source src={art.anim.webm} type="video/webm" />
           </video>,
           cover,
         )
@@ -237,7 +238,7 @@ export function ShelfLanding({
         <div ref={left} className="sl-group sl-left">
           {leftBooks.map((neighbour) => (
             <div key={neighbour.id} className="sl-neighbour">
-              <BookObject id={neighbour.id} book={neighbour} />
+              <BookObject id={neighbour.id} book={neighbour} design={neighbour.design} />
             </div>
           ))}
         </div>
@@ -247,12 +248,12 @@ export function ShelfLanding({
           role="img"
           aria-label={`${book.title}, by ${book.authorName}, on the shelf`}
         >
-          <BookObject id={book.id} book={book} size="lg" />
+          <BookObject id={book.id} book={book} design={book.design} size="lg" />
         </div>
         <div ref={right} className="sl-group sl-right">
           {rightBooks.map((neighbour) => (
             <div key={neighbour.id} className="sl-neighbour">
-              <BookObject id={neighbour.id} book={neighbour} />
+              <BookObject id={neighbour.id} book={neighbour} design={neighbour.design} />
             </div>
           ))}
         </div>
