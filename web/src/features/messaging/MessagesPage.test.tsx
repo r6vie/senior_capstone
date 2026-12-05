@@ -74,6 +74,8 @@ function failed(status: number, detail = "Something went wrong.") {
   return { error: { detail }, response: { ok: false, status } };
 }
 
+// The page also reads the member's checkouts, for the book and the meeting beside the conversation.
+const threadLoads = () => api.GET.mock.calls.filter(([path]) => path === "/messages/{checkout_id}");
 const readCalls = () => api.POST.mock.calls.filter(([path]) => path === "/messages/{checkout_id}/read");
 
 describe("MessagesPage", () => {
@@ -82,7 +84,6 @@ describe("MessagesPage", () => {
     expect(await screen.findByRole("heading", { name: "Messages with Ana Diaz" })).toBeTruthy();
     expect(screen.getByText("You, checking out")).toBeTruthy();
     expect(screen.getByText("Hi Ana!")).toBeTruthy();
-    expect(screen.getByText("Ana Diaz")).toBeTruthy();
     expect(screen.getByText("Happy to talk!")).toBeTruthy();
     expect(screen.getByText("Ana confirmed Tuesday at 3pm")).toBeTruthy();
     expect(api.GET).toHaveBeenCalledWith("/messages/{checkout_id}", {
@@ -119,7 +120,7 @@ describe("MessagesPage", () => {
       }),
     );
     await waitFor(() => expect((box as HTMLTextAreaElement).value).toBe(""));
-    expect(api.GET).toHaveBeenCalledTimes(2);
+    expect(threadLoads()).toHaveLength(2);
   });
 
   it("sends once when Send is pressed twice before the first send answers", async () => {
@@ -178,7 +179,10 @@ describe("MessagesPage", () => {
   });
 
   it("offers to try again when the first load fails, including a dropped connection", async () => {
-    api.GET.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    api.GET.mockImplementation(async (path: string) => {
+      if (path === "/messages/{checkout_id}") throw new TypeError("Failed to fetch");
+      return ok({ reading: [], lending: [] });
+    });
     renderPage();
     expect((await screen.findByRole("alert")).textContent).toContain("We couldn't load this conversation.");
     api.GET.mockResolvedValue(ok(thread()));
@@ -199,23 +203,72 @@ describe("MessagesPage", () => {
       vi.advanceTimersByTime(20_000);
     });
     // Once it worked, the same newest message isn't reported again.
-    await waitFor(() => expect(api.GET).toHaveBeenCalledTimes(3));
+    await waitFor(() => expect(threadLoads()).toHaveLength(3));
     expect(readCalls()).toHaveLength(2);
   });
 
   it("checks for new messages every 20 seconds only while the page is visible", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     renderPage();
-    await waitFor(() => expect(api.GET).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(threadLoads()).toHaveLength(1));
     setVisibility("hidden");
     await act(async () => {
       vi.advanceTimersByTime(60_000);
     });
-    expect(api.GET).toHaveBeenCalledTimes(1);
+    expect(threadLoads()).toHaveLength(1);
     setVisibility("visible");
     await act(async () => {
       document.dispatchEvent(new Event("visibilitychange"));
     });
-    await waitFor(() => expect(api.GET).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(threadLoads()).toHaveLength(2));
+  });
+
+  it("puts each person's messages on their own side, with the time under each run", async () => {
+    api.GET.mockResolvedValue(
+      ok(
+        thread({
+          messages: [
+            message("a", { from_me: true, text: "First", sent_at: "2026-11-18T14:00:00Z" }),
+            message("b", { from_me: true, text: "Second", sent_at: "2026-11-18T14:02:00Z" }),
+            message("c", { text: "Reply", sent_at: "2026-11-18T14:05:00Z" }),
+          ],
+        }),
+      ),
+    );
+    renderPage();
+    const first = await screen.findByText("First");
+    const mine = first.closest(".chat-run");
+    expect(mine?.classList.contains("chat-mine")).toBe(true);
+    expect(mine?.textContent).toContain("Second");
+    expect(mine?.querySelectorAll("time")).toHaveLength(1);
+    expect(screen.getByText("Reply").closest(".chat-run")?.classList.contains("chat-mine")).toBe(false);
+  });
+
+  it("shows the book and the meeting beside the conversation", async () => {
+    api.GET.mockImplementation(async (path: string) =>
+      path === "/checkouts"
+        ? ok({
+            reading: [
+              {
+                id: "c1",
+                book_id: "b1",
+                book_title: "Small Town, Big Contracts",
+                author_name: "Ana Diaz",
+                meeting_start: "2026-12-10T19:00:00",
+              },
+            ],
+            lending: [],
+          })
+        : path === "/books/{book_id}"
+          ? failed(404)
+          : ok(thread()),
+    );
+    renderPage();
+    const rail = await screen.findByRole("complementary", { name: "The checkout" });
+    await waitFor(() => expect(rail.textContent).toContain("by Ana Diaz"));
+    expect(rail.textContent).toContain("Checking out");
+    expect(screen.getByRole("link", { name: "Change time" }).getAttribute("href")).toBe(
+      "/checkouts/c1/meeting",
+    );
   });
 });
