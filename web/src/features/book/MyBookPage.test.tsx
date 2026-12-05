@@ -202,17 +202,16 @@ describe("on the shelf", () => {
 });
 
 describe("changing the design", () => {
-  it("closes the book and shows the designs of its kind, the current one chosen", async () => {
+  it("closes the book and shows every design, the current one chosen", async () => {
     show(client("shelf"));
     fireEvent.click(await screen.findByRole("button", { name: "Change the design" }));
     expect(await screen.findByRole("heading", { name: "Choose a design" })).toBeTruthy();
     const art = artFor("nora-book");
-    const kind = screen.getByRole("tab", { selected: true });
-    expect(kind.textContent).toBe(art.category === "strata" ? "Mosaic" : "Watercolour");
+    expect(screen.queryByRole("tab")).toBeNull();
     const options = screen
       .getAllByRole("button", { pressed: false })
       .filter((b) => b.classList.contains("mb-design-opt"));
-    expect(options).toHaveLength(9);
+    expect(options).toHaveLength(BOOK_ARTS.length - 1);
     expect(screen.getByRole("button", { name: art.name, pressed: true })).toBeTruthy();
   });
 
@@ -220,8 +219,7 @@ describe("changing the design", () => {
     const save = vi.fn(async (edit: { design?: string }) => ({ ...book, design: edit.design ?? null }));
     show(client("shelf", { editBook: save }));
     fireEvent.click(await screen.findByRole("button", { name: "Change the design" }));
-    fireEvent.click(screen.getByRole("tab", { name: "Watercolour" }));
-    const next = BOOK_ARTS.find((art) => art.category === "watercolor" && art.id !== artFor("nora-book").id);
+    const next = BOOK_ARTS.find((art) => art.id !== artFor("nora-book").id);
     fireEvent.click(screen.getByRole("button", { name: next?.name }));
     fireEvent.click(screen.getByRole("button", { name: "Use this design" }));
     expect(await titleField()).toBeTruthy();
@@ -436,5 +434,81 @@ describe("MyBookPage", () => {
     await titleField();
     const text = document.body.textContent ?? "";
     expect(text).not.toMatch(/cop(y|ies)|checkouts?\b|views?\b/i);
+  });
+});
+
+describe("my book on a phone", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    vi.stubGlobal(
+      "matchMedia",
+      (query: string) =>
+        ({
+          matches: query === "(max-width: 719px)",
+          media: query,
+          addEventListener() {},
+          removeEventListener() {},
+        }) as unknown as MediaQueryList,
+    );
+    for (const method of ["showModal", "close"] as const)
+      Object.defineProperty(HTMLDialogElement.prototype, method, {
+        configurable: true,
+        writable: true,
+        value(this: HTMLDialogElement) {
+          if (method === "showModal") this.setAttribute("open", "");
+          else this.removeAttribute("open");
+        },
+      });
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("is one page at a time, the cover first, with tabs for every page", async () => {
+    show(client("shelf"));
+    const tabs = await screen.findByRole("navigation", { name: "Pages of this book" });
+    expect([...tabs.querySelectorAll("button")].map((tab) => tab.textContent)).toEqual([
+      "Cover",
+      "Contents",
+      "1",
+      "2",
+      "3",
+      "4",
+      "Back cover",
+    ]);
+    expect(screen.getByRole("button", { name: "Cover" }).getAttribute("aria-current")).toBe("page");
+    expect((await titleField()).value).toBe(book.title);
+    // The blurb is edited on the Back cover page only.
+    expect(screen.queryByLabelText("Blurb")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Back cover" }));
+    expect((screen.getByLabelText("Back cover") as HTMLTextAreaElement).value).toBe(book.blurb);
+    fireEvent.click(screen.getByRole("button", { name: "Cover" }));
+    // No spread on a phone.
+    expect(document.querySelector(".ib-page")).toBeNull();
+  });
+
+  it("opens a chapter on its own page, its title and text as labelled fields", async () => {
+    show(client("shelf"));
+    fireEvent.click(await screen.findByRole("button", { name: "Chapter 3" }));
+    expect((screen.getByLabelText("Chapter title") as HTMLTextAreaElement).value).toBe("Three");
+    expect((screen.getByLabelText("Text") as HTMLTextAreaElement).value).toBe("About Three.");
+    expect(screen.queryByLabelText("Title")).toBeNull();
+  });
+
+  it("changes the cover in a sheet from below: a tap picks it and it saves", async () => {
+    const save = vi.fn(async (edit: { design?: string }) => ({ ...book, design: edit.design ?? null }));
+    show(client("shelf", { editBook: save }));
+    fireEvent.click(await screen.findByRole("button", { name: "Change the cover" }));
+    const sheet = await screen.findByRole("dialog", { name: "Cover" });
+    const current = artFor("nora-book");
+    const options = [...sheet.querySelectorAll<HTMLButtonElement>(".mb-cover-opt")];
+    expect(options).toHaveLength(BOOK_ARTS.length);
+    expect(
+      options.filter((option) => option.getAttribute("aria-pressed") === "true").map((o) => o.ariaLabel),
+    ).toEqual([current.name]);
+    const next = BOOK_ARTS.find((art) => art.id !== current.id);
+    fireEvent.click(screen.getByRole("button", { name: next?.name }));
+    await waitFor(() => expect(save).toHaveBeenCalledWith({ design: next?.id }));
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Cover" })).toBeNull());
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Change the cover" }));
   });
 });

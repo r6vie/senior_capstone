@@ -148,11 +148,11 @@ async def test_contract_functions(database):
     assert [b["_id"] for b in await list_shelf(database, limit=10)] == ["book-1"]
 
 
-def test_every_sample_has_its_own_cover_watercolours_first():
+def test_every_sample_has_its_own_watercolour_cover():
     designs = [document["design"] for document in sample_documents(datetime.now(UTC))]
     assert len(set(designs)) == len(SAMPLES)
     assert set(designs) <= set(get_args(Design))
-    assert all(design.startswith("watercolor/") for design in designs[:10])
+    assert all(design.startswith("watercolor/") for design in designs)
 
 
 async def test_seed_is_repeatable_and_removes_only_samples(client, database):

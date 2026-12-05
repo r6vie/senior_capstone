@@ -5,8 +5,7 @@ dark one, never the cream a dark cover top takes. Sample books only: the titles 
 
 python3 watercolor_book.py <root> mesa_title=<blob> hills_title=<blob> lake_title=<blob> winter_title=<blob>
   city_title=<blob> blossom_title=<blob> autumn_title=<blob> beach_title=<blob> lighthouse_title=<blob>
-  lighthousedusk_title=<blob>
--> <root>/project/WCBook{Mesa,Hills,Lake,Winter,City,Blossom,Autumn,Beach,Lighthouse,Lighthouse2}.dc.html"""
+-> <root>/project/WCBook{Mesa,Hills,Lake,Winter,City,Blossom,Autumn,Beach,Lighthouse}.dc.html"""
 import os
 import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -92,16 +91,82 @@ BOOKS = [
              ("Volunteers who stay", "How a crew of retirees and students kept coming back every summer."),
              ("The ferry schedule decides", "Planning everything around the boats and the weather."),
              ("Telling the story", "What visitors remember, and what she cut from the tour.")]),
-    # the dusk lighthouse with its beam (Josef, 2026-11-23: "add a beam of light from the lighthouse at dusk, and then
-    # make a book screen for it"); the same book as the daytime lighthouse, its page art pages2.lighthouse_dusk
-    dict(key="lighthousedusk", file="WCBookLighthouse2", label="Watercolor · lighthouse at dusk with its beam",
-         title="Keeping the Light", author="Maren Holt", ink="#2c3e5c",
-         blurb="Eight years restoring and running a lighthouse museum on a small island. Raising money for an old "
-               "building, keeping volunteers for years, and telling a place's story to people who come by boat.",
-         ch=[("Inheriting a ruin", "The survey, the leaking lantern, and the first grant she almost missed."),
-             ("Volunteers who stay", "How a crew of retirees and students kept coming back every summer."),
-             ("The ferry schedule decides", "Planning everything around the boats and the weather."),
-             ("Telling the story", "What visitors remember, and what she cut from the tour.")]),
+    # the third set (Josef, 2026-12-05: "get to work on the first one that doesn't have a book screen ... go through
+    # 5 book screens"; art/watercolor/pages3.py)
+    dict(key="prairie", file="WCBookPrairie", label="Watercolor · a storm building over the prairie farm",
+         title="Weather the Season", author="Caleb Hart", ink="#33364a",
+         blurb="I took over my family's wheat farm the year of the worst drought in a generation. What it takes to "
+               "plan around weather you can't control, borrow against a harvest, and keep a small farm going.",
+         ch=[("The first dry spring", "The forecasts he trusted, the ones he didn't, and the field he let go."),
+             ("Money and the harvest", "Loans, crop insurance and the bank meeting he still remembers."),
+             ("Neighbours in a bad year", "Shared equipment, shared work, and asking for help out loud."),
+             ("Planting anyway", "Why he kept sowing, and what changed on the farm after.")]),
+    dict(key="umbrellas", file="WCBookUmbrellas", label="Watercolor · a rainy square seen from above",
+         title="Under One Roof", author="Owen Gallagher", ink="#1f2a3a",
+         blurb="Seven years running a co-working space in an old market hall. How to turn strangers into a "
+               "community, keep the rent paid, and make a shared space feel like everyone's on a wet Monday.",
+         ch=[("Signing the lease", "The building, the numbers, and the first twelve members."),
+             ("House rules", "The few rules that mattered, and the many he dropped."),
+             ("When members clash", "Noise, kitchens, money: settling it without losing anyone."),
+             ("A room that runs itself", "Handing the place to the people who use it.")]),
+    dict(key="cranes", file="WCBookCranes", label="Watercolor · paper cranes over a folded valley",
+         title="A Thousand Folds", author="Hana Mori", ink="#4a2e22",
+         blurb="Twelve years designing packaging, one fold at a time. How a flat sheet becomes a box people keep, "
+               "prototyping with paper before software, and the patience a thousand small revisions take.",
+         ch=[("Start with a sheet", "Why every project still begins with paper and a ruler."),
+             ("Prototype in an afternoon", "Fast, ugly models, and showing them before they're ready."),
+             ("The client's first no", "Reading what a rejection is really about."),
+             ("Small changes, many times", "How the thousandth revision is the one that ships.")]),
+    dict(key="bloom", file="WCBookBloom", label="Watercolor · a peony bed from above",
+         title="Coming into Bloom", author="Hana Sato", ink="#3a2a33",
+         blurb="I was the quiet one in every meeting until I started a small flower farm on weekends. Finding a "
+               "voice, selling at markets, and how growing something slowly changed how I lead at work.",
+         ch=[("The quiet years", "Meetings, notes she never sent, and the review that named it."),
+             ("A quarter acre", "The first beds, the first frost, and a borrowed truck."),
+             ("Talking at the market", "Selling peonies to strangers turned out to be practice."),
+             ("Leading like a gardener", "What she brought back to the office on Monday.")]),
+    dict(key="tulip", file="WCBookTulip", label="Watercolor · tulip fields in spring",
+         title="Late Bloomer", author="Ravi Menon", ink="#3a2a33",
+         blurb="I went back to university at thirty-eight to study engineering, alongside students half my age. "
+               "What it's like to start over late, learn hard maths again, and land a first job at forty-two.",
+         ch=[("The decision", "The job he left, the savings he counted, and his kids' reaction."),
+             ("Back in a lecture hall", "Calculus again, study groups, and asking for help first."),
+             ("The internship", "Being the oldest intern, and what that turned out to be worth."),
+             ("Starting at forty-two", "What a late start gives you that an early one doesn't.")]),
+    dict(key="rain", file="WCBookRain", label="Watercolor · lights through a rainy window at the blue hour",
+         title="Waiting It Out", author="Clara Jensen", ink="#2a2d4a",
+         blurb="Eighteen months between jobs after a layoff, in a city I'd just moved to. How to keep a routine, "
+               "money and your nerve through a long search, and what the wait taught me about the work I wanted.",
+         ch=[("The Friday call", "The layoff, the first week, and the spreadsheet she started."),
+             ("A shape for the days", "Mornings, a library desk, and one coffee out a week."),
+             ("Two hundred applications", "What changed when she stopped applying and started asking."),
+             ("The offer", "Saying yes, and what she'd tell someone at month six.")]),
+    dict(key="flock", file="WCBookFlock", label="Watercolor · a loose flock of starlings lifting off the wires at dusk",
+         title="Changing Course", author="Priya Raman", ink="#2c2a44",
+         blurb="I left a law career after nine years to become a product designer. Switching fields mid-career, "
+               "building a portfolio from nothing, and which old skills turned out to carry over.",
+         ch=[("The case that did it", "The moment she noticed she liked the forms more than the law."),
+             ("Learning in public", "Night classes, first critiques, and a portfolio of three projects."),
+             ("What carried over", "Arguing a case, reading a room, writing for a tired reader."),
+             ("The first design job", "A pay cut, a junior title, and why it was worth it.")]),
+    dict(key="thread", file="WCBookThread", label="Watercolor · hand-dyed skeins drying in a dyer's workshop",
+         title="Pulling the Thread", author="Ana Lucía Ortega", ink="#2a3350",
+         blurb="Ten years as an investigative journalist. How one small detail in a public record turns into a "
+               "story, keeping sources safe, and knowing when to keep pulling and when to stop.",
+         ch=[("A line in a budget", "The number that didn't add up, and the first phone call."),
+             ("Sources", "Earning trust, protecting it, and the source she nearly lost."),
+             ("Checking everything twice", "The fact-check that saved the story."),
+             ("When to stop", "Stories she dropped, and how she knew.")]),
+    # screen 20 taken over from the animations session and smoothed to match its cover (Josef, 2026-12-05);
+    # same book as its "ripplewc" entry, only water, no shore
+    dict(key="ripplewc", file="WCBookRipple", label="Watercolor, story · a still pond, three stones' rings, smooth like its cover",
+         title="Small Stones", author="Grace Okafor", ink="#1f3348",
+         blurb="Four years as a teaching assistant, then running a peer tutoring program. Small, steady habits "
+               "that add up over a semester, and how one good session spreads.",
+         ch=[("The first stone", "One student, one hour a week, and what changed by October."),
+             ("Rings that cross", "When tutors started learning from each other's sessions."),
+             ("Still water", "The weeks nothing seemed to happen, and why they mattered."),
+             ("Throwing the next one", "Handing the program on, and what to keep small.")]),
 ]
 
 W, H = 1440, 1090

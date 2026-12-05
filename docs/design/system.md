@@ -35,6 +35,8 @@ Fixed isn't frozen: when one of these turns out to be a real limit, raise it wit
 - The three faces and their jobs; caps only on short display-face labels.
 - 5px corner radius; the search field and avatar are square; the bubble exception as above (Folio, approved 2026-11-19).
 - Dot tone for shade; no blur, gradient or glow.
+- The scrim lightens, never darkens (Josef, 2026-12-05): behind the reader, a sheet, the menu or a dialog, the page
+  under it takes a paper wash at 76% with ink dots at 34% over it (`.scrim` in `tokens.css`).
 - The book object: white, outlined, a dot shadow, title and full name only.
 - Every product rule in `CLAUDE.md` (names, no counts or ratings, no cold messages, no performance features).
 
@@ -255,6 +257,267 @@ so leave the art layer out (keep a place for one image under each page's content
 ## Additions
 
 Patterns added after v1. Each entry: name, the task it solves, date, owner, snippet or link.
+
+- **Covers on the boards are lettered as in the app**: each watercolour cover in its art's `coverInk` (cream on
+  city, mesa and lighthouse at dusk), its name on the paint with no knockout; strata covers in ink on a white knockout.
+
+### Build handoff: the Trove brand, manga lettering (canvas page "Brand", board `Brand`; approved by Josef 2026-12-05; not built yet)
+
+The new logo and marketing identity. They replace the tilted ink square and the Barlow caps wordmark.
+
+**Files**
+- `docs/design/brand/assets/`: the SVGs to ship, with the colour tokens already resolved.
+- `docs/design/brand/source/`: what generates them. Run `uv run --no-project --with shapely python export.py`
+  there to regenerate the SVGs.
+  - `lettering.py` holds the letters and every rule below.
+  - `extrude.py` holds the extrusion geometry.
+- The board's HTML is in `docs/design/shelf/project/Brand.dc.html`.
+- The reasons behind each choice are in `decisions.md` (2026-12-05, brand).
+
+**The wordmark**
+- **Letters:** TROVE drawn as paths, not typed. These are round 3's letter shapes, set at a 7-unit gap and leaning
+  `skewX(-7)`.
+- **Colour:** paper letters with one ink line of one weight (3.4 units on a 100-unit cap height).
+- **Depth:** an open block extrusion down-right (6, 7 units before the lean).
+  - Painted back to front: the back face, then the side faces that turn toward the viewer, then the front face.
+  - Fold lines show only where a side turns at a sharp corner. Curves stay one surface.
+  - The front face's outline sits outside the face, so sharp creases end in a clean point.
+  - Each letter's depth tucks behind the next letter's face. There are no gaps or cuts.
+- **Tone:** screentone (ink dots) rises from the foot on the front face only. The depth stays open paper.
+- **On black:** a paper keyline wraps the letters and the depth as one silhouette.
+- **Variants:**
+  | Variant | Treatment | File |
+  |---|---|---|
+  | Hero, 60px tall and up | open depth, tone | `wordmark.svg`, `wordmark-on-ink.svg` |
+  | Top bar, 44px tall | solid ink depth, tone on a coarser screen (pitch 9) so the dots stay dots | `wordmark-bar.svg` |
+  | Footers and small uses, under 44px | solid ink depth, no tone | `wordmark-small.svg`, `wordmark-small-on-ink.svg` |
+
+**The mark** (favicon, app icon, anywhere the word won't fit): the lettered T.
+| Size | Treatment | File |
+|---|---|---|
+| 60px and up | open depth and tone | `mark.svg`, `mark-on-ink.svg` |
+| 20–59px | solid ink depth, no tone | `mark-small.svg` |
+| 16px | a plain solid leaning T | `favicon.svg` |
+
+- **App icon:** a paper tile with `mark.svg`, or an ink tile with `mark-on-ink.svg`.
+
+**Where it goes in the app**
+- `web/public/favicon.svg`: replace it with `favicon.svg`.
+- The `.wordmark` links:
+  - in `web/src/ui/AppShell.tsx`, the top bar: `wordmark-bar.svg`;
+  - in `web/src/features/auth/AuthLayout.tsx`: the hero or top-bar wordmark, matching its size;
+  - in `web/src/features/interview/InterviewFrame.tsx` (both bars): `wordmark-bar.svg`.
+  - Keep `aria-label="Trove home"` on each link.
+- `web/src/ui/Loading.css`: the slow-load placeholder used the ink square. It becomes `mark.svg`.
+- Use the SVGs as `<img>` or CSS backgrounds. Their pattern and mask ids aren't unique, so two inline copies on one
+  page would clash.
+
+**Marketing** (posters, square posts, stories)
+- Ink panels with a real cover inside the Librarian's burst.
+- Barlow 800 caps headlines, an italic serif line, and the wordmark on ink in the footer.
+- Shown on the board: a poster at 420×594, a post at 400×400 and a story at 300×534. The copy says only what Trove
+  does.
+- The burst is drawn as tapered vector wedges (`burst()` in `lettering.py`; `burst-poster.svg` is the poster's),
+  never a `repeating-conic-gradient`. A conic gradient breaks into dashes when scaled down, and the wedges stay
+  smooth.
+  - Each wedge starts at its own radius, so the centre opens as a soft tunnel.
+  - There are 50 to 56 wedges at 78% white, fading out before the headline.
+
+**Rules**
+- The brand is ink only. Red stays the one action and never appears in the logo.
+- Don't re-type the wordmark in a font, and don't add a blur or a shadow to it.
+- The shelf hero bursts in the approved mocks still use the conic gradient. They can move to wedges if the same
+  pixelation shows on screen.
+
+### Build handoff: Trove on a phone and desktop (approved by Josef 2026-12-05; not built yet)
+
+Josef approved everything on canvas page "Trove on a phone" on 2026-12-05, and it is ready to build:
+- the boards MobileRedesign, DesktopFromPhone and ShelfBlocks;
+- the lighter scrim.
+
+The specs are the three entries below this one ("Shelf blocks", "Desktop, from the phone redesign" and "Trove on a
+phone"), plus the fixed-tier scrim rule. The boards' HTML is in `docs/design/shelf/project/`, and the decisions,
+newest first, are in `decisions.md` (2026-12-05).
+
+What to build, by area:
+
+1. **The scrim, sitewide** (fixed tier, `tokens.css` `.scrim`).
+   - Behind the reader, sheets, the phone menu and dialogs: a paper wash at 76% with ink dots at 34% over it.
+   - It replaces the darker dot shade and the 94% ink backdrop. Never blur.
+2. **The shelf's first screen** (`web/src/features/discovery/ShelfPage.*`, `FrontDesk.tsx`).
+   - Desktop: the 300px hero with the tunnel burst centred on the book.
+   - Under the hero, the two approved blocks on one line, 92px tall: "Your book" with the cover on screentone and the
+     square arrow, and "Your interview" with the tilted pen and a white "Continue the interview" button.
+   - The shelf arrows stay at the right end of the rule.
+   - Phone: the hero grid (words left, the 104px cover right) with the bold streaks centred on the cover and fading
+     by 126px. Then the reason with no rule above it, the full-width red button, the 76px "Your book" block, and the
+     first shelf on the first screen.
+   - Covers are lettered in their art's `coverInk` everywhere (no knockout on watercolour).
+3. **The reader** (`BookReader.*`).
+   - Desktop: "Ask to check out" under the left page's content, and peeled corners on both pages. The spread keeps
+     today's spine tabs, inner rule and dot shade at the fold.
+   - Phone, under 720px: the full-screen reader, the floating red button over every page with no bar, the pager that
+     follows the finger, and the open motion and its close, as specified (cover reshapes to the page's exact
+     rectangle, then swings). Chapter pages carry their text; see open question 1.
+4. **My book** (`web/src/features/book/`).
+   - The chapter text field grows with its content, on both widths.
+   - Phone: one page at a time, with sticky tabs (Cover, Contents, 1…n, Back cover). The cover chooser is a bottom
+     sheet.
+5. **Messages** (`web/src/features/messaging/`).
+   - Desktop chat: the sunk 380px rail with the book and the meeting, one 760px column opening at the newest message,
+     and the composer pinned to the foot.
+   - The composer field is the search field (44px, `--r`) on both widths.
+   - Phone: a 62px header and the composer on the keyboard.
+6. **The phone shell** (`web/src/ui/` app shell).
+   - The top bar holds the wordmark, search and ☰. There is no tab bar.
+   - The ☰ panel drops from the top over the scrim.
+7. **Interview and join on a phone.**
+   - The notebook peek, and the half sheet while the Librarian writes (`web/src/features/interview/`).
+   - The sticky 132px mini cover while the member types their name (`web/src/features/auth/`).
+
+Open, not decided by this approval:
+1. **Chapter text for readers.** The boards show it. `trove.md` says title and summary only. This needs Josef's
+   explicit yes before building the text.
+2. **When each shelf block shows.** It depends on whether the member has a book and on the interview state
+   (`useRecommendation` already knows `continue_interview`). This was not drawn for every state; ask before deciding.
+3. **An interview block on the phone.** It is not drawn and was not decided; the phone shows "Your book" only.
+4. **Sign in and join, unified** (board AuthUnify, canvas page "Sign in and join") is a separate page and is not part
+   of this approval.
+
+### Shelf blocks: "Your book" and "Your interview" (ShelfBlocks, 2026-12-05, Trove UI; approved by Josef 2026-12-05)
+
+Canvas page "Trove on a phone", board ShelfBlocks. The two blocks under the shelf's hero, drawn from Trove's own parts.
+
+- **Both blocks.**
+  - Size and frame: white, a 2px ink line, `--r` radius, no shadow. 92px tall on desktop, 76px on a phone.
+  - A screentone ground on the left: `--ink` dots (0.8px on a 5px grid), 300px wide (200px on a phone), masked from
+    solid at 30% to clear at its right edge.
+  - The graphic sits on the dots. The words sit on a white chip (4px 10px 4px 8px padding) so they never sit on dots.
+  - The words are an eyebrow in display caps (12px, `.16em`, `--ink-2`) over a serif name (600, 22px; 18px on a
+    phone).
+- **Your book.**
+  - The member's own cover at 42px wide (34px on a phone), with no lettering at that size and no spine line.
+  - Eyebrow "Your book", the book's title.
+  - The square 40px arrow button (2px ink, `--r`) at the right opens My book.
+- **Your interview.**
+  - A fountain-pen nib tilted 32°, drawn in the cover's own edge weight: about a 3px ink line, rounded joins.
+  - The nib is a white body and a solid ink barrel with 3px rounded corners. Its one breather hole is a solid ink
+    dot. No slit and no shoulder line (Josef: less detail).
+  - Eyebrow "Waiting for you", name "Your interview".
+  - A white secondary "Continue the interview" button at the right (no dot shadow, so red stays the hero's).
+
+### Desktop, from the phone redesign (DesktopFromPhone, 2026-12-05, Trove UI; approved by Josef 2026-12-05)
+
+Canvas page "Trove on a phone", board beside the phone one. These phone patterns also apply on desktop:
+
+- **Chat layout on desktop** (at Josef's ask; refined at his second ask, 2026-12-05).
+  - Under the nav, a 2px rule. A 380px rail in `--paper-sunk` on the left, right-ruled: back to Checkouts (display
+    caps link), the cover (96px) beside "Checking out", the title and "by" the author; under a 2px rule, "Meeting",
+    the time in serif, and "Change time".
+  - The conversation sits in one 760px column, centred in the rest: an 84px header (the other member's initial in
+    an ink square, their name in serif 23px, the book title in caps) over a 2px rule; the day as a thin `--rule`
+    line with its date in the middle; bubbles at most 520px wide, opening at the newest.
+  - The composer bar is pinned to the foot (88px, 2px rule above), on the same column: **the field is the search
+    field** (44px, `--r` radius, white, 2px ink line, 15px sans) with Send (44px) beside it. The phone composer uses
+    the same `--r` radius, not a pill.
+- **Compact shelf hero.** The hero is 300px tall: the caption, title (Barlow 800, 46px), author, reason and the red
+  button on the left; the 150px cover centred in the right 440px.
+  - **The burst is a tunnel** (Josef, 2026-12-05: no sharp circle; closer to today's tunnel fade). Today's rays, a
+    long one (.8°) and a short one (.5°) every 10°, converge on the book's centre (`calc(100% - 220px) 50%`). A
+    radial mask fades them softly into a dark hole: transparent at 70px, full at 260px, held to 320px, gone by
+    420px. So there is no hard ring round the book, and the rays fade out again before the words.
+  - **Under it, the two approved shelf blocks on one line** (see "Shelf blocks" below), each half the width, 92px
+    tall: "Your book" on the left and "Your interview" on the right. Red stays the hero's.
+  - The shelf's arrows stay at the right end of its rule, as today.
+  - The first shelf's covers sit fully above the fold at 1440×900.
+- **Reader's button and corners as today.** "Ask to check out" sits under the content of the left page (the blurb,
+  or the contents list). A peeled corner sits at the foot of the right page, and of the left page whenever there is
+  a page to go back to.
+  The spread keeps today's book: the 2px inner rule inside the board's edge, the spine's two tabs at the top and
+  foot of the fold, and dot shade either side of the fold line.
+- **Chapter page with its text.** Number (60px), title (30px), the summary as standfirst over a 2px rule, then the
+  text at 16.5px/1.58. This is the same product question as on the phone.
+- **Growing text field in My book.** The chapter text field grows to its content; the page scrolls.
+
+Phone-only, not carried over:
+- the ☰ menu (desktop keeps the nav row);
+- the full-screen reader and the bottom sheet;
+- the notebook peek;
+- the sticky join cover.
+
+### Trove on a phone (MobileRedesign, 2026-12-05, Trove UI; approved by Josef 2026-12-05)
+
+From Quality's mobile audit (`docs/qa/mobile-audit.md`, C1, C2, M1–M3, M7, m2, m3). Canvas page "Trove on a phone".
+On a phone, these patterns win over matching desktop ones.
+
+- **Full-screen reader.** Under 720px an open book takes the whole screen. The app's top bar is hidden, and there is
+  no inset card.
+  - The top row (52px) has close (×, 44px), page marks and Contents. Page marks are 16×3px dashes in `--rule`; the
+    current one is 26px wide in `--ink`.
+  - The title page carries the cover's page art at its foot. The art clears to paper at the top, where the title sits.
+- **Floating check-out button.** "Ask to check out" floats over the foot of every reader page (Josef, 2026-12-05).
+  It is a full-width red button with its dot shadow, sitting on the art or the text, with no bar or rule under it.
+  Text pages end 120px above the foot, so the last line clears it. It stays the screen's one red thing.
+- **A menu at the top, no tab bar** (Josef, 2026-12-05). On a phone the top bar holds the wordmark, search and ☰
+  (44px each); there is no tab bar.
+  - ☰ drops a panel from under the status bar, with a 3px bottom rule, over a dot-tone shade. ☰ turns to ×.
+  - The four places in Barlow 800, 27px caps, 58px rows. The current one has a 6px ink bar on its left and
+    `--paper-sunk` behind it.
+  - Under a 2px rule: the member (avatar and name), then Settings and Sign out in 17px sans.
+- **The phone open.** About 0.7s in all, one unbroken motion (Josef, 2026-12-05: the turning lid must never be a
+  different size from the page under it):
+  - lift, 90ms;
+  - fly and reshape, 240ms, `cubic-bezier(.25,.75,.25,1)`: the cover grows from the tapped cover's rectangle to the
+    page's exact rectangle (edge to edge, under the status bar), while the shelf fades to paper. Left, top, width
+    and height animate together; the art is re-cropped (object-fit cover, held at its foot), never stretched; the
+    lettering is sized to the leaf's width;
+  - the leaf swings 0 → −100° on the page's left edge (perspective 1400px, centred), 420ms,
+    `cubic-bezier(.45,0,.2,1)`, starting 50ms before the reshape ends so nothing stops. A dot-tone layer on its face
+    goes 0 → 70% as it turns from the light. The top row and the button come in over its last 200ms. The title
+    page's scene sits where the cover's was.
+
+  Closing runs this backwards: tap × or pull the page down past 120px, and it flies home to its slot in 360ms. With
+  reduced motion, open, turn and close are each a 150ms cross-fade.
+- **Pager.** A page follows the finger 1:1, and the pages slide with no curl.
+  - Release past 33% of the width, or flick faster than 0.3px/ms, and the turn completes in 220ms. Otherwise the page
+    springs back in 180ms.
+  - A dot band (`--dots`, opacity .6, 12px) shades the seam.
+  - A vertical scroll inside a page never turns it.
+- **Chapter page.** Number (Barlow 800, 76px), title (serif 30px), the summary as an italic standfirst over a 2px
+  rule, then the text in 18px/1.62 serif. The next chapter's title ends the page. Whether readers see the chapter
+  text is a product question waiting for Josef.
+- **My book, one page at a time.** Tabs: Cover, Contents, 1…n, Back cover, 46px.
+  - When the page scrolls, the tabs stick under the status bar.
+  - Text fields grow with their content and never scroll inside themselves.
+  - The pen (a 44px round button) sits on the cover's lower-right corner.
+- **Bottom sheet.** It rises from below with a 3px top rule, a 14px top radius and a 44×5 grab handle.
+  - The page behind it gets the scrim: a paper wash with soft ink dots, lighter, never darker, never blur.
+  - It closes on a tap on the shade, a drag down or ×.
+  - The cover chooser is one: three columns of designs with the member's title lettered on each, the current one
+    ringed (3px outline, 4px offset), the rest dimmed as in D2.
+- **Compact shelf hero** (redrawn 2026-12-05). The hero is a grid: words on the left (`1fr`), the 104px cover on the
+  right (a 140px column, at least 192px tall). The words are the caption, title (26px) and author.
+  - Under both: the reason across the full width (no rule above it), then the full-width red button.
+  - **Streaks** (Josef, 2026-12-05). Bold rays (2.4° every 10°) are centred on the cover's centre and drawn on the
+    hero's whole black block, not boxed into a panel.
+  - A radial mask keeps them full to 62px from the centre, at 35% by 96px, and gone by 126px. They show just past
+    the cover's edges and never reach the words.
+  - "Your book" is the approved shelf block (see "Shelf blocks" below) at 76px tall.
+  - The phone has no interview block.
+  - The first shelf (124px covers) shows on the first screen.
+- **Chat layout.** A conversation opens at its newest message.
+  - Header (62px): back, the other member's name, the book's title in caps on one line.
+  - Bubbles have a 16px radius and a 2px ink border, with a 4px corner on the sender's side. Yours sit right on
+    `--paper-sunk`, theirs left on white.
+  - The composer (a field with the search field's `--r` radius, and a red Send) rides on the keyboard.
+- **Sticky mini cover (join).** While the member types their name, the join band shrinks to the book alone (132px)
+  on its ledge, held under the top bar, so the name letters onto the cover in view.
+- **Notebook peek (interview).**
+  - While the question is read, a peek docks to the screen's foot: the newest note in full, the one before it at
+    .55.
+  - While the keyboard is up, the peek steps aside.
+  - After each Send, the notebook rises to half the screen (a bottom sheet) while the Librarian writes, about 2s,
+    then settles.
 
 ### Build handoff: My book D2, the shelf's book opened to you (MyBookD2, approved by Josef 2026-11-23; built 2026-11-24, `web/src/features/book/`)
 
@@ -570,7 +833,7 @@ moving to another page clears it. The tab icon is the wordmark's tilted ink squa
 
 ### Opening a reader's book (D1, 2026-11-18, Alvisa)
 
-- A modal book spread covers the whole app, with an ink backdrop at 94% opacity. This stronger
+- A modal book spread covers the whole app, with an ink backdrop at 94% opacity (superseded: the scrim, 2026-12-05). This stronger
   dimming and the slower opening are Alvisa's explicit choices for focusing on the selected book.
 - The closed cover starts at the selected book's position. Growth and its leftward hinge rotation
   overlap, settling into a two-page spread. This action-triggered opening is an exception to the
@@ -602,8 +865,8 @@ workshopped with Josef frame by frame. Rules it keeps, for any later change:
   compositor.
 - **Closing (560ms).** Its own curve, not the opening reversed: prompt from the first frame, no swell, slowing onto
   the shelf, back to the copy it came from (a book on two shelves leaves only the clicked copy's place empty).
-- **Around it.** One full-window layer of paper at 55% and dots at 62% ink over the shelf (the shelf itself is never
-  faded, which flashed it); the clicked copy's dot shadow dissolves out as it lifts and back as it returns.
+- **Around it.** The scrim: one full-window layer, a paper wash at 76% with ink dots at 34% over the shelf (changed
+  2026-12-05 from paper 55% and dots 62%, at Josef's ask; the shelf itself is never faded separately, which flashed it); the clicked copy's dot shadow dissolves out as it lifts and back as it returns.
 - **Turning.** Each leaf is six hinged strips that curl as it turns (edge leading, then trailing); a jump turns a
   leaf per spread passed (up to four, 110ms apart), each stacking above the last. Both pages carry a corner:
   forward at the right page's foot, back at the left's from the first chapter on.

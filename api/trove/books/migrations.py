@@ -2,6 +2,8 @@
 
 from pymongo.asynchronous.database import AsyncDatabase
 
+from trove.books.models import STRATA_TO_WATERCOLOR
+
 
 def chapter_with_text(chapter: dict) -> dict:
     """A chapter from before 2026-12-05 (a `summary`, maybe a longer `body`) as one `text`. The body, where
@@ -46,5 +48,20 @@ async def chapter_text(database: AsyncDatabase, *, dry_run: bool = False) -> int
             # Only if the chapters are still as read, so a member's edit saved meanwhile isn't lost.
             await database.books.update_one(
                 {"_id": book["_id"], "chapters": book["chapters"]}, {"$set": updates}
+            )
+    return changed
+
+
+async def strata_designs(database: AsyncDatabase, *, dry_run: bool = False) -> int:
+    """Rewrite each chosen strata design as its watercolour repainting (2026-12-05), so the member keeps the same
+    picture. Returns how many books changed."""
+    changed = 0
+    async for book in database.books.find({"design": {"$in": list(STRATA_TO_WATERCOLOR)}}, {"design": 1}):
+        changed += 1
+        if not dry_run:
+            # Only if the design is still as read, so a choice the member made meanwhile stands.
+            await database.books.update_one(
+                {"_id": book["_id"], "design": book["design"]},
+                {"$set": {"design": STRATA_TO_WATERCOLOR[book["design"]]}},
             )
     return changed

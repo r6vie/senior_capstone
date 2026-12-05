@@ -1,4 +1,12 @@
-import { type CSSProperties, type ReactNode, useEffect, useId, useRef, useState } from "react";
+import {
+  type CSSProperties,
+  type ReactNode,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { Button } from "../../ui/Button";
 import type { BookEdit, ChapterEdit, DraftBook, TitleOption } from "./interviewClient";
 import { reducedMotion } from "./librarian/pen";
@@ -256,6 +264,8 @@ export function AutoField({
   track,
   className,
   long,
+  grow,
+  shown,
 }: {
   label: string;
   value: string;
@@ -264,8 +274,13 @@ export function AutoField({
   track: (save: Promise<void>) => void;
   className?: string;
   long?: boolean;
+  /** Grows with what's written, so the page scrolls rather than a box inside it (My book, both widths). */
+  grow?: boolean;
+  /** The label shown above the field rather than only read out. */
+  shown?: boolean;
 }) {
   const id = useId();
+  const field = useRef<HTMLTextAreaElement>(null);
   const problemId = useId();
   const [text, setText] = useState(value);
   const [problem, setProblem] = useState<string | null>(null);
@@ -314,12 +329,35 @@ export function AutoField({
       if (timer.current) clearTimeout(timer.current);
     };
   }, []);
+  // Its height is its text's, measured again as the text or the field's width changes (Safari has no field-sizing).
+  // biome-ignore lint/correctness/useExhaustiveDependencies: measures again for each change of text
+  useLayoutEffect(() => {
+    const box = field.current;
+    if (grow && box) fitText(box);
+  }, [grow, text]);
+  useEffect(() => {
+    const box = field.current;
+    if (!grow || !box || typeof ResizeObserver === "undefined") return;
+    let width = box.clientWidth;
+    const watch = new ResizeObserver(() => {
+      if (box.clientWidth === width) return;
+      width = box.clientWidth;
+      fitText(box);
+    });
+    watch.observe(box);
+    return () => watch.disconnect();
+  }, [grow]);
   return (
-    <div className={`rv-field${className ? ` ${className}` : ""}`} data-long={long || undefined}>
-      <label htmlFor={id} className="iv-visually-hidden">
+    <div
+      className={`rv-field${className ? ` ${className}` : ""}`}
+      data-long={(long && !grow) || undefined}
+      data-grow={grow || undefined}
+    >
+      <label htmlFor={id} className={shown ? "rv-label" : "iv-visually-hidden"}>
         {label}
       </label>
       <textarea
+        ref={field}
         id={id}
         className="rv-fld"
         value={text}
@@ -353,6 +391,15 @@ export function AutoField({
       )}
     </div>
   );
+}
+
+/** Sets a growing field's height to its text's, keeping the page where it is while it does. */
+function fitText(box: HTMLTextAreaElement) {
+  const scroller = document.scrollingElement;
+  const top = scroller?.scrollTop ?? 0;
+  box.style.height = "auto";
+  box.style.height = `${box.scrollHeight + box.offsetHeight - box.clientHeight}px`;
+  if (scroller && scroller.scrollTop !== top) scroller.scrollTop = top;
 }
 
 type Page = { kind: "contents" } | { kind: "chapter"; id: string } | { kind: "back" };

@@ -1,14 +1,16 @@
-import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from "react";
+import { type CSSProperties, Fragment, type ReactNode, useEffect, useRef, useState } from "react";
 import { ArtImage } from "../../ui/art/ArtImage";
-import { type BookArt, pageInk } from "../../ui/art/bookArt";
+import { type BookArt, coverInk, pageInk } from "../../ui/art/bookArt";
+import { useNarrow } from "../../ui/useNarrow";
 import type { BookEdit, ChapterEdit, DraftBook } from "../interview/interviewClient";
 import { AutoField, OpenBook } from "../interview/RevealParts";
 
 // My book D2 (approved by Josef 2026-11-23): the shelf's own open book, opened to its author and written in where it
 // is. The title page carries the book's design and the pen that changes it; the contents end with the back cover;
 // a chapter or the back cover opens on the right with the contents beside it. Everything saves as it's typed.
+// On a phone (docs/design/system.md, "Trove on a phone"): one page at a time under tabs that stick, the cover first.
 
-type Page = { kind: "contents" } | { kind: "chapter"; id: string } | { kind: "back" };
+type Page = { kind: "cover" } | { kind: "contents" } | { kind: "chapter"; id: string } | { kind: "back" };
 
 function PenIcon() {
   return (
@@ -38,7 +40,11 @@ export function OwnBook({
   /** The pen on the art: the book closes and the designs open. */
   onDesign: () => void;
 }) {
-  const [page, setPage] = useState<Page>({ kind: "contents" });
+  const narrow = useNarrow();
+  const [chosenPage, setPage] = useState<Page>(() => ({ kind: narrow ? "cover" : "contents" }));
+  // The spread has no cover page: its title page is the contents' left-hand page.
+  const page: Page = !narrow && chosenPage.kind === "cover" ? { kind: "contents" } : chosenPage;
+  const tabRow = useRef<HTMLElement>(null);
   const [confirming, setConfirming] = useState(false);
   const pending = useRef(new Set<Promise<void>>());
   const [lost, setLost] = useState<string | null>(null);
@@ -56,7 +62,16 @@ export function OwnBook({
   useEffect(() => {
     if (!moved.current) return;
     heading.current?.focus({ preventScroll: true });
-  }, [page]);
+    const row = tabRow.current;
+    if (!row) return;
+    // A new page starts at its top, under the tabs, and its tab is in view in the row.
+    const holder = row.parentElement;
+    if (holder && holder.getBoundingClientRect().top < 0)
+      window.scrollTo({ top: window.scrollY + holder.getBoundingClientRect().top });
+    row
+      .querySelector<HTMLElement>("[aria-current]")
+      ?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+  }, [chosenPage]);
   const chapter = page.kind === "chapter" ? book.chapters.find((item) => item.id === page.id) : undefined;
   const at = chapter ? book.chapters.indexOf(chapter) : -1;
   useEffect(() => {
@@ -148,6 +163,174 @@ export function OwnBook({
     </ol>
   );
 
+  const removal = chapter && canRemove && (
+    <div className="rv-confirm">
+      {confirming ? (
+        <>
+          <b>Remove this chapter?</b>
+          <button
+            type="button"
+            className="button button-quiet"
+            aria-label={`Remove ${chapter.title}`}
+            onClick={async () => {
+              setConfirming(false);
+              await settled();
+              moved.current = true;
+              await onRemove(chapter.id);
+            }}
+          >
+            Remove
+          </button>
+          <button type="button" className="button button-quiet" onClick={() => setConfirming(false)}>
+            Keep it
+          </button>
+        </>
+      ) : (
+        <button type="button" className="button button-quiet" onClick={() => setConfirming(true)}>
+          Remove this chapter
+        </button>
+      )}
+    </div>
+  );
+
+  if (narrow) {
+    const tab = (target: Page, name: ReactNode, label?: string) => (
+      <button
+        type="button"
+        aria-label={label}
+        aria-current={current(target) && "page"}
+        onClick={() => go(target)}
+      >
+        {name}
+      </button>
+    );
+    let leaf: ReactNode;
+    if (page.kind === "cover") {
+      leaf = (
+        <>
+          <h2 className="visually-hidden" ref={heading} tabIndex={-1}>
+            Cover
+          </h2>
+          <div className="mb-stage">
+            <div className="mb-stage-book">
+              <span className="book mb-cover-book" aria-hidden="true">
+                <span className="book-cover" style={art ? coverInk(art) : undefined}>
+                  {art && <ArtImage className="book-art" src={art.cover} />}
+                  <span className="book-title">{book.title}</span>
+                  <span className="book-author">{book.authorName}</span>
+                </span>
+              </span>
+              <button
+                type="button"
+                className="mb-pen mb-pen-round"
+                aria-label="Change the cover"
+                onClick={onDesign}
+              >
+                <PenIcon />
+              </button>
+            </div>
+            <div className="ledge" />
+          </div>
+          <div className="mb-fields">
+            <AutoField
+              label="Title"
+              shown
+              grow
+              track={track}
+              className="mb-f-title"
+              value={book.title}
+              onSave={(title) => onEditBook({ title })}
+            />
+            {/* The blurb is written on the Back cover page, where readers find it (Josef, 2026-12-05). */}
+          </div>
+        </>
+      );
+    } else if (page.kind === "contents") {
+      leaf = (
+        <>
+          <h2 className="visually-hidden" ref={heading} tabIndex={-1}>
+            Contents
+          </h2>
+          {contents(false)}
+        </>
+      );
+    } else if (chapter) {
+      leaf = (
+        <>
+          <span className="mb-num" aria-hidden="true">
+            {at + 1}
+          </span>
+          <h2 className="visually-hidden" ref={heading} tabIndex={-1}>
+            Chapter {at + 1}
+          </h2>
+          <div className="mb-fields">
+            <AutoField
+              key={`t-${chapter.id}`}
+              label="Chapter title"
+              shown
+              grow
+              track={track}
+              className="mb-f-title"
+              value={chapter.title}
+              onSave={(title) => onEditChapter(chapter.id, { title })}
+            />
+            <AutoField
+              key={`s-${chapter.id}`}
+              label="Text"
+              shown
+              grow
+              track={track}
+              className="mb-f-text"
+              value={chapter.text}
+              onSave={(text) => onEditChapter(chapter.id, { text })}
+            />
+          </div>
+          {removal}
+        </>
+      );
+    } else {
+      leaf = (
+        <>
+          <h2 className="visually-hidden" ref={heading} tabIndex={-1}>
+            Back cover
+          </h2>
+          <div className="mb-fields">
+            <AutoField
+              label="Back cover"
+              shown
+              grow
+              track={track}
+              className="mb-f-text"
+              value={book.blurb ?? ""}
+              onSave={(blurb) => onEditBook({ blurb })}
+            />
+          </div>
+        </>
+      );
+    }
+    return (
+      <div className="mb-own mb-phone" data-page={page.kind}>
+        <nav className="mb-tabs" aria-label="Pages of this book" ref={tabRow}>
+          {tab({ kind: "cover" }, "Cover")}
+          {tab({ kind: "contents" }, "Contents")}
+          {book.chapters.map((item, index) => (
+            <Fragment key={item.id}>
+              {tab({ kind: "chapter", id: item.id }, index + 1, `Chapter ${index + 1}`)}
+            </Fragment>
+          ))}
+          {hasBack && tab({ kind: "back" }, "Back cover")}
+        </nav>
+        <div className="mb-leaf">{leaf}</div>
+        {lost && (
+          <p className="message message-error rv-problem" role="alert">
+            <span>!</span>
+            <span>{lost}</span>
+          </p>
+        )}
+      </div>
+    );
+  }
+
   let left: ReactNode;
   let right: ReactNode;
   if (page.kind === "contents") {
@@ -183,7 +366,7 @@ export function OwnBook({
         <span className="rv-num" aria-hidden="true">
           {at + 1}
         </span>
-        <h2 className="iv-visually-hidden" ref={heading} tabIndex={-1}>
+        <h2 className="visually-hidden" ref={heading} tabIndex={-1}>
           Chapter {at + 1}
         </h2>
         <AutoField
@@ -200,38 +383,11 @@ export function OwnBook({
           track={track}
           className="rv-text"
           long
+          grow
           value={chapter.text}
           onSave={(text) => onEditChapter(chapter.id, { text })}
         />
-        {canRemove && (
-          <div className="rv-confirm">
-            {confirming ? (
-              <>
-                <b>Remove this chapter?</b>
-                <button
-                  type="button"
-                  className="button button-quiet"
-                  aria-label={`Remove ${chapter.title}`}
-                  onClick={async () => {
-                    setConfirming(false);
-                    await settled();
-                    moved.current = true;
-                    await onRemove(chapter.id);
-                  }}
-                >
-                  Remove
-                </button>
-                <button type="button" className="button button-quiet" onClick={() => setConfirming(false)}>
-                  Keep it
-                </button>
-              </>
-            ) : (
-              <button type="button" className="button button-quiet" onClick={() => setConfirming(true)}>
-                Remove this chapter
-              </button>
-            )}
-          </div>
-        )}
+        {removal}
       </div>
     ) : (
       <div className="rv-back">
@@ -243,6 +399,7 @@ export function OwnBook({
           track={track}
           className="rv-text"
           long
+          grow
           value={book.blurb ?? ""}
           onSave={(blurb) => onEditBook({ blurb })}
         />

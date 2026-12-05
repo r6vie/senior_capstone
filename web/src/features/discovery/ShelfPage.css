@@ -15,188 +15,275 @@
   isolation: isolate;
   padding: var(--s-5) var(--gutter) 0;
 }
-.feature.surf {
-  /* The words measure themselves against the cover's width, so they stop short of the burst (.feature-text). */
-  container-type: inline-size;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 300px;
-  gap: 56px;
-  align-items: center;
-  min-height: 372px;
-  padding: 48px 100px 48px 64px;
-  border-radius: var(--r-cover);
-  color: var(--white);
-  --face: var(--ink);
-}
-.feature.surf::before {
-  border-width: var(--line-heavy);
-  border-radius: var(--r-cover);
-}
-.feature.surf::after {
-  inset: 14px -14px -14px 14px;
-  border-radius: var(--r-cover);
-  background: radial-gradient(circle, var(--ink) 1.5px, transparent 1.9px) 0 0 / 6px 6px;
-}
-/* The burst converges on a point right of the book, with a dark faded hole round it. */
-.feature .burst {
-  position: absolute;
-  inset: 0 0 0 52%;
-  border-radius: 0 var(--r-cover) var(--r-cover) 0;
-  opacity: 1;
-  background: repeating-conic-gradient(
-    from 0deg at 80% 50%,
-    var(--white) 0 0.8deg,
-    var(--ink) 0.8deg 3deg,
-    var(--white) 3deg 3.5deg,
-    var(--ink) 3.5deg 10deg
-  );
-  -webkit-mask-image: radial-gradient(circle at 80% 50%, transparent 14%, #000 46%);
-  mask-image: radial-gradient(circle at 80% 50%, transparent 14%, #000 46%);
-}
-.feature-text,
-.feature-book {
+/* The compact hero (DesktopFromPhone, approved by Josef 2026-12-05): 300px of black, the words on the left, the pick's
+   150px cover centred in the right 440px, on a tunnel of rays that fades softly into a dark hole round the book and
+   out again before the words. Its dot shadow sits below and right, as on every panel. */
+.feature {
   position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 440px;
+  grid-template-areas:
+    "text book"
+    "reason book"
+    "action book";
+  grid-template-rows: auto auto 1fr;
+  min-height: 300px;
+  padding: 36px 0 32px 56px;
+  border-radius: var(--r);
+  background: var(--ink);
+  color: var(--white);
 }
-/* The words end 24px before the burst, which starts at 52% of the cover: 52% of the cover is 52cqw of its content
-   box plus 52% of its side padding (164px); the words start at its 64px left padding. */
+.feature::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 8px -8px -8px 8px;
+  border-radius: var(--r);
+  background: var(--dots);
+}
+.feature-head {
+  display: contents;
+}
 .feature-text {
-  max-width: calc(52cqw + 0.52 * 164px - 64px - 24px);
+  grid-area: text;
+  position: relative;
+  z-index: 1;
 }
 .feature-text .caption {
   background: var(--white);
   color: var(--ink);
+  font-size: 13px;
 }
+/* Barlow Condensed, like the book beside it and the shelf names: the cover is the Librarian's poster
+   (Daniel, 2026-11-23). */
 .feature-text .page-title {
-  max-width: 520px;
-  margin: 18px 0 0;
-  /* Barlow Condensed, like the book beside it and the shelf names, not the page-title serif: the cover
-     is the Librarian's poster, and the serif read as generic. (Daniel, 2026-11-23) */
-  font-family: var(--font-display);
-  font-weight: 800;
-  font-size: 60px;
-  line-height: 0.98;
-  letter-spacing: 0.02em;
+  max-width: 640px;
+  margin: 14px 0 0;
+  font: 800 46px / 0.96 var(--font-display);
+  letter-spacing: 0.01em;
   text-transform: uppercase;
   text-wrap: balance;
 }
 .feature-author {
-  margin: var(--s-4) 0 0;
+  margin: 10px 0 0;
   color: var(--rule);
-  font: 600 14px / 1.3 var(--font-sans);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  font: 500 16px / 1.3 var(--font-sans);
 }
-.feature-text .feature-reason {
-  max-width: 480px;
+.feature .feature-reason {
+  grid-area: reason;
+  position: relative;
+  z-index: 1;
+  max-width: 560px;
   margin: 14px 0 0;
-  font-family: var(--font-sans);
-  font-style: normal;
-  font-size: 19px;
-  line-height: 1.45;
+  font: italic 400 19px / 1.4 var(--font-serif);
 }
 .feature-action {
+  grid-area: action;
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-start;
   gap: 22px;
-  margin-top: 26px;
+  margin-top: var(--s-5);
+}
+.feature-action .button {
+  border-color: var(--white);
+}
+/* While the Librarian is still looking there is nothing to do yet: no empty row of black under the reason. */
+.feature-action:empty {
+  display: none;
 }
 .feature-book {
+  grid-area: book;
+  position: relative;
   display: grid;
-  justify-items: center;
+  place-items: center;
+  margin: -36px 0 -32px;
 }
-/* On the black the book has no dot shadow: white dots beside the rays only add noise. */
+.feature-book .book {
+  --bs: 0.852;
+  position: relative;
+  z-index: 1;
+}
+/* On the black the book has no dot shadow: dots beside the rays only add noise. */
 .feature-book .book::before {
   display: none;
 }
-/* The Librarian's pick (Josef, 2026-11-21): a little larger than the large book, with type a little larger than
-   the shelf book's but well under the large book's, so a longer title and name fit. */
-@media (min-width: 720px) {
-  .feature-book .book-lg {
-    width: 260px;
-    height: 379px;
-  }
-  .feature-book .book.book-lg .book-title {
-    font-size: 33px;
-  }
-  .feature-book .book.book-lg .book-author {
-    margin-top: 11px;
-    font-size: 15px;
-  }
+/* The rays' own layer, clipped to the hero's right end so none spill past its edge. */
+.feature-rays {
+  position: absolute;
+  inset: 0 0 0 -420px;
+  overflow: hidden;
+  border-radius: 0 var(--r) var(--r) 0;
+  pointer-events: none;
+}
+.feature .burst {
+  --c: calc(100% - 220px) 50%;
+  inset: 0;
+  background: repeating-conic-gradient(
+    from 0deg at var(--c),
+    var(--white) 0 0.8deg,
+    transparent 0.8deg 3deg,
+    var(--white) 3deg 3.5deg,
+    transparent 3.5deg 10deg
+  );
+  -webkit-mask-image: radial-gradient(
+    circle at var(--c),
+    transparent 70px,
+    #000 260px,
+    #000 320px,
+    transparent 420px
+  );
+  mask-image: radial-gradient(
+    circle at var(--c),
+    transparent 70px,
+    #000 260px,
+    #000 320px,
+    transparent 420px
+  );
 }
 
-/* ---------- Under the cover: the one request waiting, and your book ---------- */
+/* ---------- The shelf blocks (ShelfBlocks, approved by Josef 2026-12-05) ---------- */
+/* White, a 2px ink line, no shadow; a screentone ground on the left that dissolves toward the words, which sit on a
+   white chip so they never sit on dots. 92px tall, so two sit on one line. */
 .front-desk {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: var(--s-7);
-  align-items: stretch;
-  margin-top: var(--s-7);
+  gap: 22px 28px;
+  margin-top: 22px;
 }
-.desk-block {
+.blk {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 20px;
-  padding: 16px 24px;
+  height: 92px;
+  padding: 0 24px 0 34px;
+  overflow: hidden;
+  border: var(--line) solid var(--ink);
+  border-radius: var(--r);
+  background: var(--white);
+  color: var(--ink);
 }
-.desk-waiting {
-  padding-left: 70px;
+.blk-waiting {
+  grid-column: 1 / -1;
 }
-.desk-block p {
-  flex: 1;
-  margin: 0;
-  font: 400 16px / 1.4 var(--font-sans);
+.blk-tone {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 300px;
+  background: radial-gradient(circle, var(--ink) 0.8px, transparent 1.2px) 0 0 / 5px 5px;
+  -webkit-mask-image: linear-gradient(90deg, #000 30%, transparent);
+  mask-image: linear-gradient(90deg, #000 30%, transparent);
 }
-.desk-block p b {
+.blk > :not(.blk-tone) {
+  position: relative;
+}
+.blk-words {
+  flex: 0 1 auto;
+  min-width: 0;
+  margin: 0 auto 0 -8px;
+  padding: 4px 10px 4px 8px;
+  background: var(--white);
+}
+.blk-eyebrow {
   display: block;
-  margin-bottom: 2px;
-  font: 600 20px / 1.3 var(--font-serif);
-}
-.desk-eyebrow {
-  display: block;
-  margin-bottom: var(--s-1);
   color: var(--ink-2);
-  font: 600 13px / 1.2 var(--font-sans);
-  letter-spacing: 0.14em;
+  font: 700 12px / 1 var(--font-display);
+  letter-spacing: 0.16em;
   text-transform: uppercase;
 }
-/* The bookmark: an ink ribbon with a notched bottom, on the one thing waiting for you. No number. */
-.desk-ribbon {
-  position: absolute;
-  z-index: 3;
-  left: 26px;
-  top: -12px;
+.blk-words b {
+  display: block;
+  margin-top: 6px;
+  overflow: hidden;
+  font: 600 22px / 1.15 var(--font-serif);
+  letter-spacing: -0.01em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* The member's own cover, small: its art only, no lettering and no spine line. */
+.blk .blk-cover {
+  flex: none;
+  width: 42px;
+  height: 61px;
+}
+.blk .blk-cover::before {
+  display: none;
+}
+.blk .blk-cover .book-cover {
+  padding: 0;
+  border-width: var(--line);
+  background: var(--white);
+}
+.blk .blk-cover .book-cover::before {
+  display: none;
+}
+.blk-arrow {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: var(--line) solid var(--ink);
+  border-radius: var(--r);
+  background: var(--white);
+  color: var(--ink);
+}
+.blk-arrow svg {
+  stroke: currentColor;
+  stroke-width: 2.6;
+}
+@media (hover: hover) {
+  .blk-arrow:hover {
+    background: var(--ink);
+    color: var(--white);
+  }
+}
+/* Red stays the hero's: the block's button is white, with no dot shadow. */
+.blk .button {
+  flex: none;
+  min-height: var(--tap);
+  padding: 0 22px;
+  font-size: 15px;
+}
+.blk .button::before {
+  display: none;
+}
+.blk-pen {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 52px;
+  height: 92px;
+  margin-right: 6px;
+}
+.blk-pen svg {
+  width: 38px;
+  height: 68px;
+  overflow: visible;
+  rotate: 32deg;
+}
+.blk-pen-barrel {
+  fill: var(--ink);
+}
+.blk-pen-nib {
+  fill: var(--white);
+  stroke: var(--ink);
+  stroke-width: 3.2;
+  stroke-linejoin: round;
+}
+/* The bookmark: an ink ribbon with a notched foot, on the one thing waiting for you. No number. */
+.blk-ribbon {
+  flex: none;
+  align-self: flex-start;
   width: 22px;
-  height: 64px;
+  height: 58px;
+  margin: -2px 10px 0 4px;
   background: var(--ink);
   clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%);
-}
-.desk-book .book-xs {
-  width: 66px;
-  height: 96px;
-}
-.desk-book .book-xs::before {
-  left: 5px;
-  top: 5px;
-  right: -5px;
-  bottom: -5px;
-  background-size: 4px 4px;
-}
-.desk-book .book-xs .book-cover {
-  padding: 8px 4px 4px 11px;
-  border-width: 1.5px;
-}
-.desk-book .book-xs .book-cover::before {
-  left: 6px;
-  width: 1px;
-}
-.desk-book .book-xs .book-title {
-  font-size: 8px;
-  line-height: 1.15;
-}
-.desk-book .book-xs .book-author {
-  font-size: 5.5px;
-  letter-spacing: 0.1em;
 }
 
 /* ---------- Books are buttons; drop the browser's button look ---------- */
@@ -214,10 +301,10 @@ button.book {
   /* A row can be far wider than the page; it scrolls, so it mustn't widen the column. */
   grid-template-columns: minmax(0, 1fr);
   gap: 56px;
-  margin-top: var(--s-8);
+  margin-top: 30px;
 }
 .shelf-row .shelf-head {
-  margin-bottom: 22px;
+  margin-bottom: 16px;
 }
 /* Square arrows on the right of the rule; they move the row in place. */
 .shelf-nav {
@@ -243,9 +330,11 @@ button.book {
     background var(--ease),
     color var(--ease);
 }
-.shelf-nav button:hover:not(:disabled) {
-  background: var(--ink);
-  color: var(--white);
+@media (hover: hover) {
+  .shelf-nav button:hover:not(:disabled) {
+    background: var(--ink);
+    color: var(--white);
+  }
 }
 .shelf-nav button:disabled {
   border-color: var(--ink-3);
@@ -277,172 +366,179 @@ button.book {
   .shelf-page {
     --gutter: var(--s-5);
   }
-  .top-bar {
-    padding-inline: var(--s-5);
-    gap: var(--s-5);
+  .feature {
+    grid-template-columns: minmax(0, 1fr) 300px;
+    padding-left: var(--s-7);
   }
-  .top-bar .search {
-    width: 180px;
-  }
-  .feature.surf {
-    grid-template-columns: minmax(0, 1fr) 260px;
-    gap: var(--s-6);
-    padding: 40px 44px;
-  }
-  .feature-text {
-    max-width: calc(52cqw + 0.52 * 88px - 44px - 24px);
-  }
-  .feature-text .page-title {
-    font-size: 46px;
-  }
-  .feature-text .feature-reason {
-    font-size: 18px;
-  }
-  .front-desk {
-    gap: var(--s-5);
-  }
-}
-
-/* ---------- Phone ---------- */
-@media (max-width: 719px) {
-  .shelf-page {
-    --gutter: var(--s-4);
-    padding-bottom: calc(var(--s-8) + var(--s-6));
-  }
-  /* The top bar sits outside .shelf-page, where --gutter isn't set: its own token, the page's phone gutter. */
-  .top-bar {
-    height: 56px;
-    padding: 0 var(--s-4);
-  }
-  .top-bar .wordmark {
-    font-size: 22px;
-  }
-  .top-bar .search {
-    justify-content: center;
-    width: var(--tap);
-    height: var(--tap);
-    padding: 0;
-  }
-  /* The field collapses to its icon; the input stays in the accessibility tree. */
-  .top-bar .search input {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-
-  /* The nav becomes a bottom tab bar. */
-  .top-bar .nav {
-    position: fixed;
-    z-index: 10;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    gap: 0;
-    height: var(--s-8);
-    border-top: var(--line-heavy) solid var(--ink);
-    background: var(--paper);
-    font-size: 14px;
-  }
-  .top-bar .nav a {
-    flex: 1;
-    justify-content: center;
-    padding: 0 var(--s-1);
-    border-top: var(--line-heavy) solid transparent;
-    border-bottom: 0;
-    text-align: center;
-  }
-  .top-bar .nav a[aria-current="page"] {
-    border-top-color: var(--ink);
-  }
-
-  .shelf-row .shelf-name {
-    font-size: 24px;
-  }
-  .shelf-row .shelf-books {
-    gap: 20px;
-  }
-  .shelf-row .book {
-    width: 104px;
-    height: 152px;
-  }
-  .shelf-row .book-cover {
-    padding: 13px 7px 7px 18px;
-  }
-  .shelf-row .book-cover::before {
-    left: 10px;
-  }
-  .shelf-row .book-title {
-    font-size: 12px;
-  }
-  .shelf-row .book-author {
-    font-size: 9px;
-  }
-  .shelf-nav button {
-    width: var(--tap);
-    height: var(--tap);
-  }
-  /* Stacked: the words, the button, then the book. */
-  .feature.surf {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--s-6);
-    min-height: 0;
-    padding: var(--s-6) var(--s-5) var(--s-6);
-  }
-  /* The burst is under the book here, not beside the words. */
-  .feature-text {
-    max-width: none;
-  }
-  /* Behind the book only: the words above it stay on plain black. */
   .feature .burst {
-    inset: auto 0 0;
-    height: 300px;
-    border-radius: 0 0 var(--r-cover) var(--r-cover);
+    --c: calc(100% - 150px) 50%;
+    -webkit-mask-image: radial-gradient(
+      circle at var(--c),
+      transparent 70px,
+      #000 200px,
+      #000 240px,
+      transparent 300px
+    );
+    mask-image: radial-gradient(
+      circle at var(--c),
+      transparent 70px,
+      #000 200px,
+      #000 240px,
+      transparent 300px
+    );
   }
   .feature-text .page-title {
     font-size: 40px;
   }
-  .feature-text .feature-reason {
-    font-size: 18px;
+  .blk {
+    gap: var(--s-4);
+    padding: 0 var(--s-4) 0 var(--s-5);
+  }
+}
+/* Two blocks side by side need room for a title and a button each; under that they stack. */
+@media (max-width: 959px) {
+  .front-desk {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---------- Phone ("Trove on a phone", compact shelf hero, approved by Josef 2026-12-05) ---------- */
+/* The words and the 104px cover side by side; the reason and the red button across the full width under both; then
+   "Your book" at 76px and the first shelf, all on the first screen. Bold streaks centred on the cover fade out by
+   126px, so they show just past its edges and never reach the words. */
+@media (max-width: 719px) {
+  .shelf-page {
+    --gutter: var(--s-4);
+    padding-bottom: var(--s-7);
+  }
+  .shelf-page main {
+    padding-top: var(--s-2);
+  }
+  .feature {
+    display: block;
+    min-height: 0;
+    padding: 0;
+  }
+  .feature::before {
+    inset: 6px -6px -6px 6px;
+  }
+  .feature-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 140px;
+    min-height: 192px;
+  }
+  .feature-text,
+  .feature-book {
+    grid-area: auto;
+  }
+  .feature-text {
+    padding: 20px var(--s-2) 0 18px;
+  }
+  .feature-text .caption {
+    padding: 4px 7px;
+    font-size: 11px;
+  }
+  .feature-text .page-title {
+    margin-top: var(--s-3);
+    font-size: 26px;
+  }
+  .feature-author {
+    margin-top: var(--s-2);
+    font-size: 14px;
+  }
+  .feature-book {
+    margin: 0;
+  }
+  .feature-book .book {
+    --bs: 0.591;
+  }
+  /* The streaks' layer: the cover's cell, reaching left and down so the rays can fade out past the cover; its top
+     and right edges are the hero's, so none spill outside it. */
+  .feature-rays {
+    inset: 0 0 -200px -200px;
+    border-radius: 0 var(--r) 0 0;
+  }
+  .feature .burst {
+    --c: calc(100% - 70px) calc((100% - 200px) / 2);
+    background: repeating-conic-gradient(
+      from 0deg at var(--c),
+      var(--white) 0 2.4deg,
+      transparent 2.4deg 10deg
+    );
+    -webkit-mask-image: radial-gradient(
+      circle at var(--c),
+      #000 62px,
+      rgb(0 0 0 / 0.35) 96px,
+      transparent 126px
+    );
+    mask-image: radial-gradient(circle at var(--c), #000 62px, rgb(0 0 0 / 0.35) 96px, transparent 126px);
+  }
+  .feature .feature-reason {
+    max-width: none;
+    margin: 0;
+    padding: 14px 18px 0;
+    font-size: 17px;
+    line-height: 1.38;
   }
   .feature-action {
-    flex-direction: column;
-    align-items: stretch;
-    gap: var(--s-3);
+    margin: 0;
+    padding: var(--s-4) 22px 20px 18px;
   }
   .feature-action .button {
     width: 100%;
   }
-  .feature-book .book-lg {
-    width: 168px;
-    height: 244px;
-  }
-  .feature-book .book-lg .book-cover {
-    padding: 22px 12px 12px 30px;
-  }
-  .feature-book .book-lg .book-cover::before {
-    left: 18px;
-  }
-  .feature-book .book-lg .book-title {
-    font-size: 19px;
-  }
   .front-desk {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--s-6);
+    gap: var(--s-4);
+    margin-top: 18px;
   }
-  .desk-block {
+  .blk {
+    gap: 14px;
+    height: 76px;
+    padding: 0 var(--s-3) 0 var(--s-5);
+  }
+  .blk-tone {
+    width: 200px;
+  }
+  .blk-words b {
+    margin-top: var(--s-1);
+    font-size: 18px;
+  }
+  .blk .blk-cover {
+    width: 34px;
+    height: 50px;
+  }
+  /* The phone shows no interview block (Josef, 2026-12-05). */
+  .blk-interview {
+    display: none;
+  }
+  .blk-waiting {
+    height: auto;
+    min-height: 76px;
     flex-wrap: wrap;
+    padding-block: var(--s-3);
   }
-  .desk-block p {
-    flex: 1 1 160px;
-  }
-  .desk-block .button {
+  .blk-waiting .button {
     flex: 1 1 100%;
   }
+  .blk-waiting .blk-words b {
+    white-space: normal;
+  }
   .shelves {
-    gap: var(--s-7);
-    margin-top: var(--s-7);
+    gap: var(--s-6);
+    margin-top: 22px;
+  }
+  .shelf-row .shelf-name {
+    font-size: 24px;
+  }
+  .shelf-row .shelf-books {
+    gap: var(--s-4);
+  }
+  .shelf-row .book {
+    --bs: 0.7045;
+  }
+  /* A finger swipes the row; the arrows are for a mouse (audit m9). */
+  .shelf-nav {
+    display: none;
   }
 }
 

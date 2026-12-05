@@ -32,6 +32,19 @@ const TURN_MS = 640;
 const TURN_EASE = "cubic-bezier(0.38, 0, 0.12, 1)";
 // If the clip can't start in this long (slow connection, autoplay refused), the still cover comes instead.
 const CLIP_WAIT_MS = 2500;
+// On the seven covers whose paint behind the title is too dark for ink, the second of the quick clip where the
+// cover's own cream ink starts to read better than ink (measured on set 2's quick clips, 24 frames a second, like
+// PaintingCover's DARK_PAINT_S on the loops). Their ink turns as the dark arrives, quickly, rather than near the end.
+const DARK_TITLE_S: Record<string, number> = {
+  mesa: 0.42,
+  city: 0.58,
+  prairie: 0.42,
+  "lighthouse-dusk": 0.38,
+  rain: 0.46,
+  stars: 0.38,
+  aurora: 0.29,
+};
+const DARK_TURN_S = 0.5;
 
 function reducedMotion(): boolean {
   return Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
@@ -210,7 +223,9 @@ export function ShelfLanding({
             onLoadedMetadata={(event) => {
               // The title and name take the cover's own ink as the paint arrives under them.
               const length = event.currentTarget.duration;
-              setInkDelay(Number.isFinite(length) ? Math.max(0, length - 1.6) : 2.4);
+              const dark = DARK_TITLE_S[art.key];
+              if (dark !== undefined) setInkDelay(Math.max(0, dark - DARK_TURN_S / 2));
+              else setInkDelay(Number.isFinite(length) ? Math.max(0, length - 1.6) : 2.4);
             }}
             onEnded={() => setPhase("done")}
             onError={() => {
@@ -232,7 +247,14 @@ export function ShelfLanding({
       data-phase={phase}
       data-reduced={reduced || undefined}
       data-fallback={fallback || undefined}
-      style={inkDelay === null ? undefined : ({ "--sl-ink-delay": `${inkDelay}s` } as CSSProperties)}
+      style={
+        inkDelay === null
+          ? undefined
+          : ({
+              "--sl-ink-delay": `${inkDelay}s`,
+              ...(art.key in DARK_TITLE_S ? { "--sl-ink-turn": `${DARK_TURN_S}s` } : {}),
+            } as CSSProperties)
+      }
     >
       <div className="sl-row">
         <div ref={left} className="sl-group sl-left">

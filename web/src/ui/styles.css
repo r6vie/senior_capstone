@@ -92,6 +92,12 @@
   box-sizing: border-box;
 }
 
+/* No double-tap zoom: Safari otherwise holds a tap to see whether a second follows, and two quick taps (closing a
+   book, then opening the next) are swallowed as one zoom gesture. Pinch zoom stays. */
+html {
+  touch-action: manipulation;
+}
+
 body {
   margin: 0;
 }
@@ -99,6 +105,17 @@ body {
 :focus-visible {
   outline: var(--line-heavy) solid var(--fg);
   outline-offset: 3px;
+}
+/* On a touch screen, until a key moves focus, nothing draws a focus ring: the caret and the keyboard show where
+   typing goes, and a tap needs no ring (ui/focusRings.ts; audit m5). */
+html[data-touch] :is(:focus, :focus-visible, :focus-within) {
+  /* biome-ignore lint/complexity/noImportantStyles: it must win over every component's own focus ring */
+  outline: none !important;
+}
+/* A heading the page moves focus to (tabindex -1) is a reading place for a screen reader, not a control, so it never
+   draws a ring: Safari draws one after a tap, as if it were typed to (audit m5). */
+[tabindex="-1"]:focus-visible {
+  outline: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -218,12 +235,16 @@ body {
 .dark :is(.button-primary, .button-secondary)::before {
   background: radial-gradient(circle, var(--white) 1.3px, transparent 1.7px) 0 0 / 5px 5px;
 }
-:is(.button-primary, .button-secondary):is(:hover, .is-hover) {
-  top: -2px;
-  left: -2px;
+@media (hover: hover) {
+  :is(.button-primary, .button-secondary):is(:hover, .is-hover) {
+    top: -2px;
+    left: -2px;
+  }
 }
-:is(.button-primary, .button-secondary):is(:hover, .is-hover)::before {
-  inset: 7px -9px -9px 7px;
+@media (hover: hover) {
+  :is(.button-primary, .button-secondary):is(:hover, .is-hover)::before {
+    inset: 7px -9px -9px 7px;
+  }
 }
 :is(.button-primary, .button-secondary):is(:active, .is-press) {
   top: 5px;
@@ -236,8 +257,10 @@ body {
   background: var(--red);
   color: var(--white);
 }
-.button-primary:is(:hover, .is-hover) {
-  background: var(--red-hover);
+@media (hover: hover) {
+  .button-primary:is(:hover, .is-hover) {
+    background: var(--red-hover);
+  }
 }
 .button-primary:is(:active, .is-press) {
   background: var(--red-press);
@@ -251,9 +274,15 @@ body {
   background: transparent;
   color: var(--fg);
 }
-.button-secondary:is(:hover, .is-hover, :active, .is-press) {
+.button-secondary:is(.is-hover, :active, .is-press) {
   background: var(--fg);
   color: var(--bg);
+}
+@media (hover: hover) {
+  .button-secondary:hover {
+    background: var(--fg);
+    color: var(--bg);
+  }
 }
 .button-quiet {
   min-height: var(--tap);
@@ -265,8 +294,10 @@ body {
   text-decoration-thickness: 2px;
   text-underline-offset: 5px;
 }
-.button-quiet:is(:hover, .is-hover) {
-  background: color-mix(in srgb, var(--fg) 10%, transparent);
+@media (hover: hover) {
+  .button-quiet:is(:hover, .is-hover) {
+    background: color-mix(in srgb, var(--fg) 10%, transparent);
+  }
 }
 .button:is(:disabled, [aria-disabled="true"]) {
   top: 0;
@@ -398,37 +429,28 @@ body {
   color: var(--fg);
   text-decoration: none;
 }
-.nav a:hover {
-  background: color-mix(in srgb, var(--fg) 10%, transparent);
+@media (hover: hover) {
+  .nav a:hover {
+    background: color-mix(in srgb, var(--fg) 10%, transparent);
+  }
 }
 .nav a[aria-current="page"] {
   border-bottom-color: var(--fg);
 }
+/* The lettered wordmark (ui/Wordmark.tsx): drawn, never typed, so it carries no text styles and no hover underline. */
 .wordmark {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
   min-height: var(--tap);
-  color: inherit;
-  font: 800 28px / 1 var(--font-display);
-  letter-spacing: 0.14em;
-  text-decoration: none;
-  text-transform: uppercase;
+  flex: none;
 }
-.wordmark:hover {
-  text-decoration: underline;
-  text-decoration-thickness: var(--line);
-  text-underline-offset: var(--s-1);
+.wordmark img {
+  display: block;
+  width: auto;
+  height: var(--tap);
 }
-.wordmark:active {
-  color: var(--ink-2);
-}
-.wordmark::before {
-  content: "";
-  width: 16px;
-  height: 16px;
-  background: var(--ink);
-  transform: rotate(-6deg);
+.wordmark:active img {
+  opacity: 0.7;
 }
 /* Folio: the search field and avatar are square, on the same 2px line and 44px height as the buttons. */
 .search {
@@ -646,10 +668,24 @@ body {
   border-radius: var(--r);
   background: var(--dots);
 }
+/* Read by screen readers, not drawn. Shared, so a page opened straight from a link never waits on another
+   feature's stylesheet for it. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+/* The scrim behind anything that opens over a page (the reader, a sheet, the menu, a dialog) lightens what is under
+   it, like the shelf fading to paper as a book opens: a paper wash with soft ink dots over it. Never darker, never
+   a blur (fixed tier; Josef, 2026-12-05). */
 .scrim {
   background:
-    radial-gradient(circle, var(--ink) 1.3px, transparent 1.7px) 0 0 / 6px 6px,
-    var(--paper);
+    radial-gradient(circle, color-mix(in srgb, var(--ink) 34%, transparent) 1.1px, transparent 1.5px) 0 0 /
+    5px 5px,
+    color-mix(in srgb, var(--paper) 76%, transparent);
 }
 .skeleton {
   background:
@@ -727,8 +763,10 @@ body {
   text-transform: uppercase;
   color: var(--ink-2);
 }
-.book:is(:hover, .is-hover) {
-  transform: translateY(-4px);
+@media (hover: hover) {
+  .book:is(:hover, .is-hover) {
+    transform: translateY(-4px);
+  }
 }
 .book-lg {
   width: 236px;
@@ -774,11 +812,11 @@ body {
   font-size: 8.5px;
 }
 
-/* The desktop books (Josef, 2026-11-21; docs/design/art/strata/set-1/README.md): the shelf book larger, so the cover
-   and its type read better, with a narrow hinge and strata cover type, the name right under the title; the large
-   book the same scaled by 1.34. A cover with art (.book-art, from ui/art/bookArt.ts) shows it full-bleed under the
-   outline, its type in the art's ink (--art-ink) and, on a strata cover, the name on a white knockout (--art-knockout). The phone and the other sizes keep
-   the book above, with its art. */
+/* The desktop books (Josef, 2026-11-21): the shelf book larger, so the cover and its type read better, with a narrow
+   hinge, the name right under the title; the large book the same scaled by 1.34. A cover with art (.book-art, from
+   ui/art/bookArt.ts) shows it full-bleed under the outline, its type in the art's ink (--art-ink) and the name on the
+   paint (--art-knockout is transparent for watercolours). The phone and the other sizes keep the book above, with its
+   art. */
 /* Art at every size and width (2026-11-24, applying Josef's approved covers everywhere, so no book of yours is
    ever white): the same picture cropped to fill the cover, its type in the art's ink and the name right under the
    title, in the space each art leaves for the type at the top left. The desktop rules below refine it. */
@@ -789,6 +827,12 @@ body {
   width: calc(100% + 2 * var(--line));
   height: calc(100% + 2 * var(--line));
   object-fit: cover;
+}
+/* Safari on iPhone draws a video whose height is a percentage short of its box, leaving paper at the foot; a height
+   from the clip's own shape, held to at least the box, fills it everywhere. */
+video.book-art {
+  height: auto;
+  min-height: calc(100% + 2 * var(--line));
 }
 .book-cover:has(> .book-art)::before {
   z-index: 1;
@@ -808,68 +852,65 @@ body {
 img[data-pending] {
   visibility: hidden;
 }
-@media (min-width: 720px) {
+/* The lettered book at every width (Josef, 2026-12-05: "Covers are lettered in their art's coverInk everywhere"):
+   one drawing, scaled by --bs from the 176 x 257 shelf book, so a cover reads the same in the hero, on a phone shelf
+   and in the reader's flight. The large book is the same book at 1.34. Small and tiny books keep the plain cover. */
+.book:not(.book-sm, .book-xs) {
+  --bs: 1;
+  width: calc(176px * var(--bs));
+  height: calc(257px * var(--bs));
+}
+.book.book-lg {
+  --bs: 1.341;
+}
+.book:not(.book-sm, .book-xs) .book-cover {
+  --crease: calc(8px * var(--bs));
+  padding: calc(20px * var(--bs)) calc(13px * var(--bs)) calc(14px * var(--bs)) calc(18px * var(--bs));
+}
+.book:not(.book-sm, .book-xs) .book-cover::before {
+  z-index: 1;
+  left: calc(8px * var(--bs));
+}
+.book:not(.book-sm, .book-xs) .book-title {
+  position: relative;
+  z-index: 1;
+  font: 800 calc(29px * var(--bs)) / 0.92 var(--font-display);
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  text-wrap: balance;
+  color: var(--art-ink, var(--ink));
+}
+.book:not(.book-sm, .book-xs) .book-author {
+  position: relative;
+  z-index: 1;
+  align-self: flex-start;
+  margin: calc(10px * var(--bs)) 0 0 calc(-3px * var(--bs));
+  padding: 0 calc(3px * var(--bs)) calc(1px * var(--bs));
+  background: var(--art-knockout, var(--white));
+  font: 700 calc(13px * var(--bs)) / 1.15 var(--font-display);
+  letter-spacing: 0.16em;
+  /* A name breaks between words, and only inside a word too long for the line (audit m8). */
+  overflow-wrap: break-word;
+  color: var(--art-ink, var(--ink));
+}
+.book-lg:not(.book-sm, .book-xs) .book-cover {
+  padding: 27px 17px 19px 24px;
+  border-width: var(--line-heavy);
+}
+.book-lg:not(.book-sm, .book-xs) .book-cover::before {
+  left: 11px;
+  width: 2px;
+}
+.book-lg:not(.book-sm, .book-xs) .book-art {
+  left: calc(-1 * var(--line-heavy));
+  top: calc(-1 * var(--line-heavy));
+  width: calc(100% + 2 * var(--line-heavy));
+  height: calc(100% + 2 * var(--line-heavy));
+}
+/* On a phone a plain book is the old 122px book's width. */
+@media (max-width: 719px) {
   .book:not(.book-lg, .book-sm, .book-xs) {
-    width: 176px;
-    height: 257px;
-  }
-  .book:not(.book-sm, .book-xs) .book-cover {
-    --crease: 8px;
-    padding: 20px 13px 14px 18px;
-  }
-  .book:not(.book-sm, .book-xs) .book-cover::before {
-    z-index: 1;
-    left: 8px;
-  }
-  .book:not(.book-sm, .book-xs) .book-art {
-    display: block;
-    position: absolute;
-    left: calc(-1 * var(--line));
-    top: calc(-1 * var(--line));
-    width: calc(100% + 2 * var(--line));
-    height: calc(100% + 2 * var(--line));
-    object-fit: cover;
-  }
-  .book:not(.book-sm, .book-xs) .book-title {
-    position: relative;
-    z-index: 1;
-    font: 800 29px / 0.92 var(--font-display);
-    letter-spacing: 0.01em;
-    text-transform: uppercase;
-    text-wrap: balance;
-    color: var(--art-ink, var(--ink));
-  }
-  .book:not(.book-sm, .book-xs) .book-author {
-    position: relative;
-    z-index: 1;
-    align-self: flex-start;
-    margin: 10px 0 0 -3px;
-    padding: 0 3px 1px;
-    background: var(--art-knockout, var(--white));
-    font: 700 13px / 1.15 var(--font-display);
-    letter-spacing: 0.16em;
-    color: var(--art-ink, var(--ink));
-  }
-  .book-lg:not(.book-sm, .book-xs) .book-cover {
-    --crease: 11px;
-    padding: 27px 17px 19px 24px;
-  }
-  .book-lg:not(.book-sm, .book-xs) .book-cover::before {
-    left: 11px;
-    width: 2px;
-  }
-  .book-lg:not(.book-sm, .book-xs) .book-art {
-    left: calc(-1 * var(--line-heavy));
-    top: calc(-1 * var(--line-heavy));
-    width: calc(100% + 2 * var(--line-heavy));
-    height: calc(100% + 2 * var(--line-heavy));
-  }
-  .book-lg:not(.book-sm, .book-xs) .book-title {
-    font-size: 39px;
-  }
-  .book-lg:not(.book-sm, .book-xs) .book-author {
-    margin-top: 13px;
-    font-size: 17px;
+    --bs: 0.693;
   }
 }
 

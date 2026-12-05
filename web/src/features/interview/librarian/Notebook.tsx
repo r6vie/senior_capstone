@@ -1,4 +1,5 @@
 import { type CSSProperties, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { Sheet } from "../../../ui/Sheet";
 import type { NotebookEntry } from "../interviewClient";
 import { fold } from "./anchors";
 import { Hand, writeTime } from "./Hand";
@@ -217,12 +218,51 @@ function Pages({ entries, welcome }: { entries: ShownEntry[]; welcome?: Welcome 
   );
 }
 
+// After a Send, the notebook rises to half the screen while the Librarian writes, for about this long at least, and
+// settles a moment after the last stroke.
+const RISE_MIN_MS = 2000;
+const SETTLE_AFTER_MS = 500;
+// The notes the risen notebook shows, newest at its foot.
+const RISEN_NOTES = 5;
+
+/** Whether the member is typing on a touch screen, where the keyboard is up and the peek steps aside. */
+function useTyping(): boolean {
+  const [typing, setTyping] = useState(false);
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const check = () => {
+      const active = document.activeElement;
+      const coarse = Boolean(window.matchMedia?.("(pointer: coarse)").matches);
+      // The answer is a contenteditable box, not a textarea.
+      const field =
+        active instanceof HTMLElement &&
+        (active.isContentEditable || active.matches("textarea, input:not([type='button'], [type='submit'])"));
+      setTyping(coarse && field);
+    };
+    // Focus has moved on by the next turn of the loop.
+    const later = () => {
+      clearTimeout(timer);
+      timer = setTimeout(check);
+    };
+    document.addEventListener("focusin", check);
+    document.addEventListener("focusout", later);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("focusin", check);
+      document.removeEventListener("focusout", later);
+    };
+  }, []);
+  return typing;
+}
+
 export function Notebook({ entries, welcome }: { entries: ShownEntry[]; welcome?: Welcome }) {
   const heading = useId();
   const [open, setOpen] = useState(false);
-  const sheet = useRef<HTMLDivElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
-  const newest = [...entries].reverse().find((shown) => shown.life !== "erasing");
+  const live = entries.filter((shown) => shown.life !== "erasing");
+  const newest = live.at(-1);
+  const before = live.at(-2);
+  const typing = useTyping();
 
   // A fixed sheet (Josef, 2026-11-23): its height comes from the screen, never from what's written on it,
   // from where it starts on the page down to just above the window's foot.
@@ -238,15 +278,52 @@ export function Notebook({ entries, welcome }: { entries: ShownEntry[]; welcome?
     return () => window.removeEventListener("resize", measure);
   }, []);
 
+  // The peek is docked to the screen's foot; the page keeps room for it, so nothing ends up under it.
+  const peek = useRef<HTMLDivElement>(null);
+  const [room, setRoom] = useState(0);
+  const peeking = Boolean(newest || welcome) && !open;
+  useLayoutEffect(() => {
+    const box = peek.current;
+    if (!peeking || !box) return;
+    setRoom(box.offsetHeight);
+    if (typeof ResizeObserver === "undefined") return;
+    const watch = new ResizeObserver(() => setRoom(box.offsetHeight));
+    watch.observe(box);
+    return () => watch.disconnect();
+  }, [peeking]);
+
+  // Watching it think: while the Librarian writes (and the keyboard is down), the notebook rises to half the screen.
+  const writing = entries.some((shown) => shown.life === "writing");
+  const [risen, setRisen] = useState(false);
+  const roseAt = useRef(0);
+  useEffect(() => {
+    if (typing || open) {
+      setRisen(false);
+      return;
+    }
+    if (writing) {
+      if (!risen) {
+        roseAt.current = Date.now();
+        setRisen(true);
+      }
+      return;
+    }
+    if (!risen) return;
+    const timer = setTimeout(
+      () => setRisen(false),
+      Math.max(SETTLE_AFTER_MS, RISE_MIN_MS - (Date.now() - roseAt.current)),
+    );
+    return () => clearTimeout(timer);
+  }, [writing, typing, open, risen]);
+
   // The sheet opens at whatever the question was built on, or else at the newest line.
   useEffect(() => {
     if (!open) return;
-    const box = sheet.current;
+    const box = document.querySelector(".lib-nsheet .sheet-body");
     const target =
       box?.querySelector<HTMLElement>('[data-status="circled"], [data-status="ticked"]') ??
       box?.querySelector<HTMLElement>(".lib-en:last-child");
     target?.scrollIntoView?.({ block: "center" });
-    box?.querySelector<HTMLElement>(".lib-close")?.focus();
   }, [open]);
 
   // The peek comes back once the sheet is closed; the keyboard goes back to its button.
@@ -256,10 +333,6 @@ export function Notebook({ entries, welcome }: { entries: ShownEntry[]; welcome?
     returning.current = false;
     opener.current?.focus();
   }, [open]);
-  const close = () => {
-    returning.current = true;
-    setOpen(false);
-  };
 
   return (
     <>
@@ -275,61 +348,59 @@ export function Notebook({ entries, welcome }: { entries: ShownEntry[]; welcome?
         <Pages entries={entries} welcome={welcome} />
       </section>
 
-      {(newest || welcome) && !open && (
-        <div className="lib-peek">
-          <span className="lib-peekl" aria-hidden="true">
-            Notes
-          </span>
-          <span className="lib-peek-line" aria-hidden="true">
-            {newest ? (
-              <Hand text={shownText(newest.entry)} life={newest.life} />
-            ) : (
-              // Before the Librarian has any notes, the peek holds the welcome's hello.
-              <Hand
-                text={welcome?.lines[0] ?? ""}
-                life={welcome?.writing ? "writing" : "resting"}
-                pace={WELCOME_PACE}
-              />
-            )}
-          </span>
-          <button
-            type="button"
-            ref={opener}
-            className="lib-ibtn"
-            aria-label="Open the Librarian’s notebook"
-            onClick={() => setOpen(true)}
-          >
-            <Chevron up />
-          </button>
-        </div>
-      )}
-      {open && (
+      {peeking && (
         <>
-          <div className="lib-shade" aria-hidden="true" onClick={close} />
-          <div
-            className="lib-sheet"
-            role="dialog"
-            aria-modal="true"
-            aria-label="The Librarian’s notebook"
-            ref={sheet}
-            onKeyDown={(event) => {
-              if (event.key === "Escape") close();
-            }}
-          >
-            <div className="lib-nbh">
-              <span>The Librarian’s notebook</span>
-              <button
-                type="button"
-                className="lib-ibtn lib-close"
-                aria-label="Close the notebook"
-                onClick={close}
-              >
-                <Chevron />
-              </button>
-            </div>
-            <Pages entries={entries} welcome={welcome} />
+          <div className="lib-peek-room" style={{ height: room }} />
+          <div ref={peek} className="lib-peek" data-away={typing || risen || undefined}>
+            <span className="lib-peekl" aria-hidden="true">
+              The Librarian’s notebook
+            </span>
+            {before && (
+              <span className="lib-peek-line lib-peek-old" aria-hidden="true">
+                <Hand text={shownText(before.entry)} life="resting" />
+              </span>
+            )}
+            <span className="lib-peek-line" aria-hidden="true">
+              {newest ? (
+                <Hand text={shownText(newest.entry)} life={newest.life} />
+              ) : (
+                // Before the Librarian has any notes, the peek holds the welcome's hello.
+                <Hand
+                  text={welcome?.lines[0] ?? ""}
+                  life={welcome?.writing ? "writing" : "resting"}
+                  pace={WELCOME_PACE}
+                />
+              )}
+            </span>
+            <button
+              type="button"
+              ref={opener}
+              className="lib-ibtn"
+              aria-label="Open the Librarian’s notebook"
+              onClick={() => setOpen(true)}
+            >
+              <Chevron up />
+            </button>
           </div>
         </>
+      )}
+      <div className="lib-rise-shade scrim" data-on={risen || undefined} aria-hidden="true" />
+      <div className="lib-rise" data-on={risen || undefined} aria-hidden="true">
+        <span className="lib-grab" />
+        <span className="lib-rise-head">The Librarian’s notebook</span>
+        <Pages entries={live.slice(-RISEN_NOTES)} />
+      </div>
+      {open && (
+        <Sheet
+          title="The Librarian’s notebook"
+          className="lib-nsheet"
+          onClose={() => {
+            returning.current = true;
+            setOpen(false);
+          }}
+        >
+          <Pages entries={entries} welcome={welcome} />
+        </Sheet>
       )}
     </>
   );

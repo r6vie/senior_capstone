@@ -6,6 +6,7 @@ import type { Phase } from "./interviewClient";
 import { LeftoverWords } from "./LeftoverWords";
 import { reducedMotion } from "./librarian/pen";
 import "./InterviewPage.css";
+import { Wordmark } from "../../ui/Wordmark";
 
 // The Librarian's line and its top bar, shared by every interview screen: the first interview, adding to
 // a book, proposed changes and the reading question.
@@ -77,9 +78,7 @@ export function Frame({
   return (
     <div className="interview">
       <header className="iv-top">
-        <Link className="wordmark" to="/" aria-label="Trove home">
-          Trove
-        </Link>
+        <Wordmark />
         {phase && (
           <ol className="iv-phases" aria-label="Where we are">
             {PHASES.map((item) => (
@@ -131,9 +130,7 @@ export function IvTop() {
   const { user } = useAuth();
   return (
     <header className="iv-top iv-top-plain">
-      <Link className="wordmark" to="/" aria-label="Trove home">
-        Trove
-      </Link>
+      <Wordmark />
       <span className="iv-grow" />
       <Link to="/my-book" className="button button-quiet">
         {/* Whole words in each, so the button's underline runs unbroken. */}

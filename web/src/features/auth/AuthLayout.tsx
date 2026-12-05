@@ -1,12 +1,16 @@
 import { type CSSProperties, type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import "./Auth.css";
+import { Wordmark } from "../../ui/Wordmark";
 import { type CoverInks, PaintingCover } from "./PaintingCover";
 
 // The signed-out pages (StartJoin, approved by Josef 2026-11-23): your unwritten book on one side and the form on the
 // other. The left half is the dot ground with the Librarian's line in a caption box and a white book standing on a
 // shelf; joining letters the member's name onto its cover as they type it. An invite is a library card behind the book.
 // On a phone the book stands on a short dot band above the form.
+
+// The field's label sits above it, under the held book.
+const LABEL_ROOM = 36;
 
 export function AuthLayout({
   caption,
@@ -32,12 +36,50 @@ export function AuthLayout({
 }) {
   // How the title and the name are set over the painting cover: the cover's own ink, or a knockout, over dark paint.
   const [inks, setInks] = useState<CoverInks>({ title: null, knockout: false });
+  const naming = useNaming();
+  const page = useRef<HTMLDivElement>(null);
+  // On a phone the keyboard pans the screen; the held book follows the part of the page still in view.
+  useEffect(() => {
+    const view = window.visualViewport;
+    const box = page.current;
+    if (!naming || !view || !box) return;
+    // Safari scrolls the field to just above the keyboard without knowing the held book covers the top of the screen,
+    // so the field being typed in can end up under it: bring it back to just below the book.
+    const reveal = () => {
+      const field = document.activeElement;
+      const band = box.querySelector(".auth-l");
+      if (!(field instanceof HTMLElement) || !field.closest(".auth-names") || !band) return;
+      const under = band.getBoundingClientRect().bottom;
+      const spot = field.getBoundingClientRect();
+      const foot = view.offsetTop + view.height;
+      if (spot.top < under + LABEL_ROOM || spot.bottom > foot)
+        window.scrollBy(0, spot.top - under - LABEL_ROOM);
+    };
+    const follow = () => {
+      box.style.setProperty("--view-top", `${view.offsetTop}px`);
+      reveal();
+    };
+    // Once the band has shrunk to the book alone, and again as focus moves from one name to the other.
+    let frame = requestAnimationFrame(follow);
+    const moved = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(follow);
+    };
+    view.addEventListener("resize", follow);
+    view.addEventListener("scroll", follow);
+    document.addEventListener("focusin", moved);
+    return () => {
+      cancelAnimationFrame(frame);
+      view.removeEventListener("resize", follow);
+      view.removeEventListener("scroll", follow);
+      document.removeEventListener("focusin", moved);
+      box.style.removeProperty("--view-top");
+    };
+  }, [naming]);
   return (
-    <div className="auth">
+    <div className="auth" ref={page} data-naming={(naming && author !== undefined) || undefined}>
       <header className="auth-top">
-        <Link className="wordmark" to="/" aria-label="Trove home">
-          Trove
-        </Link>
+        <Wordmark />
         <Link className="auth-across" to={across.to}>
           {across.label}
         </Link>
@@ -97,6 +139,29 @@ export function AuthLayout({
       </div>
     </div>
   );
+}
+
+/** Whether a name field has the keyboard: on a phone the band then shrinks to the book alone, held under the top
+ *  bar, so the name letters onto the cover in view (docs/design/system.md, "Sticky mini cover (join)"). */
+function useNaming(): boolean {
+  const [naming, setNaming] = useState(false);
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const check = () => setNaming(Boolean(document.activeElement?.closest(".auth-names")));
+    // Focus has moved on by the next turn of the loop.
+    const later = () => {
+      clearTimeout(timer);
+      timer = setTimeout(check);
+    };
+    document.addEventListener("focusin", check);
+    document.addEventListener("focusout", later);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("focusin", check);
+      document.removeEventListener("focusout", later);
+    };
+  }, []);
+  return naming;
 }
 
 /** A password field with a Show link inside it, so the member can check what they typed. */

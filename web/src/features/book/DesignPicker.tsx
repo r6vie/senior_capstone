@@ -1,18 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { ArtImage } from "../../ui/art/ArtImage";
-import { type ArtCategory, BOOK_ARTS, type BookArt, coverInk } from "../../ui/art/bookArt";
+import { BOOK_ARTS, type BookArt, coverInk } from "../../ui/art/bookArt";
 import { Button } from "../../ui/Button";
 import { reducedMotion } from "../interview/librarian/pen";
 
 // Changing the design (My book D2, approved by Josef 2026-11-23): the book closes and steps aside, and the designs of
-// one kind open beside it, each as the member's own cover with no names. Those not chosen sit back, smaller, fainter
+// open beside it, each as the member's own cover with no names. Those not chosen sit back, smaller, fainter
 // and less saturated. Choosing one fades the closed book back to paper (about 0.4 s), then the new cover paints itself
 // in with its quick clip (about 4 s). With reduced motion it simply swaps.
 
-const KINDS: { category: ArtCategory; label: string }[] = [
-  { category: "strata", label: "Mosaic" },
-  { category: "watercolor", label: "Watercolour" },
-];
 const TO_PAPER_MS = 400;
 // A clip that can't start in this long (slow connection, autoplay refused) gives way to the still cover.
 const CLIP_WAIT_MS = 1500;
@@ -48,7 +44,6 @@ export function DesignPicker({
   onUse: (art: BookArt) => void;
   onBack: () => void;
 }) {
-  const [kind, setKind] = useState<ArtCategory>(current.category);
   const [chosen, setChosen] = useState(current);
   // What the closed book shows: it changes only once it has faded to paper.
   const [shown, setShown] = useState(current);
@@ -103,8 +98,6 @@ export function DesignPicker({
     };
   }, [phase, shown]);
 
-  const designs = BOOK_ARTS.filter((art) => art.category === kind);
-
   return (
     <div className="mb-design">
       <div className="mb-closed" data-phase={phase} data-cut={cut || undefined} aria-hidden="true">
@@ -138,21 +131,8 @@ export function DesignPicker({
         <h2 id="mb-pick-title" ref={heading} tabIndex={-1}>
           Choose a design
         </h2>
-        <div className="mb-kinds" role="tablist" aria-label="Kinds of design">
-          {KINDS.map((item) => (
-            <button
-              key={item.category}
-              type="button"
-              role="tab"
-              aria-selected={kind === item.category}
-              onClick={() => setKind(item.category)}
-            >
-              {item.label}
-            </button>
-          ))}
-        </div>
         <ul className="mb-designs">
-          {designs.map((art) => (
+          {BOOK_ARTS.map((art) => (
             <li key={art.id}>
               <button
                 type="button"
@@ -182,5 +162,55 @@ export function DesignPicker({
         </div>
       </section>
     </div>
+  );
+}
+
+/** The cover chooser on a phone, in the bottom sheet: every design in three columns with the member's title lettered
+ *  on it, the current one ringed and the rest dimmed. A tap picks one and it saves. */
+export function CoverChoices({
+  current,
+  title,
+  author,
+  error,
+  onPick,
+}: {
+  current: BookArt;
+  title: string;
+  author: string;
+  error: string | null;
+  onPick: (art: BookArt) => Promise<void>;
+}) {
+  // The ring moves at once; if the save is refused, it goes back to the cover the book has.
+  const [picked, setPicked] = useState<BookArt | null>(null);
+  const ringed = picked ?? current;
+  return (
+    <>
+      <ul className="mb-covers">
+        {BOOK_ARTS.map((art) => (
+          <li key={art.id}>
+            <button
+              type="button"
+              className="mb-cover-opt"
+              aria-label={art.name}
+              aria-pressed={art.id === ringed.id}
+              onClick={async () => {
+                if (art.id === ringed.id) return;
+                setPicked(art);
+                await onPick(art);
+                setPicked((now) => (now === art ? null : now));
+              }}
+            >
+              <Cover art={art} title={title} author={author} />
+            </button>
+          </li>
+        ))}
+      </ul>
+      {error && (
+        <p className="message message-error mb-covers-problem" role="alert">
+          <span>!</span>
+          <span>{error}</span>
+        </p>
+      )}
+    </>
   );
 }

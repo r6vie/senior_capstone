@@ -3,6 +3,21 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { artFor } from "../../ui/art/bookArt";
 import { ShelfLanding } from "./ShelfLanding";
 
+// Set 2's clips come later (an art without one has `anim: null`), so these tests give every art a quick clip, unless
+// a test turns them off.
+const clips = vi.hoisted(() => ({ on: true }));
+vi.mock("../../ui/art/bookArt", async (real) => {
+  const art = await real<typeof import("../../ui/art/bookArt")>();
+  return {
+    ...art,
+    artFor: (...args: Parameters<typeof art.artFor>) => {
+      const found = art.artFor(...args);
+      const anim = { mp4: `/anim/${found.key}-quick.mp4`, webm: `/anim/${found.key}-quick.webm` };
+      return { ...found, anim: clips.on ? anim : null };
+    },
+  };
+});
+
 const book = { id: "mine", title: "Check the slats first", authorName: "Ingrid Solberg" };
 const neighbours = ["Above the Tree Line", "Room to Grow", "After Hours", "The High Desert"].map(
   (title, index) => ({
@@ -28,6 +43,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  clips.on = true;
   vi.useRealTimers();
   vi.restoreAllMocks();
 });
@@ -48,6 +64,15 @@ describe("ShelfLanding", () => {
       screen.getByRole("img", { name: "Check the slats first, by Ingrid Solberg, on the shelf" }),
     ).toBeTruthy();
     expect(document.querySelectorAll(".ledge")).toHaveLength(1);
+  });
+
+  it("shows the still cover at once when the art has no clip yet", () => {
+    clips.on = false;
+    const landed = vi.fn();
+    render(<ShelfLanding book={book} neighbours={neighbours} from={null} onLanded={landed} />);
+    expect(root().dataset.phase).toBe("done");
+    expect(clip()).toBeNull();
+    expect(document.querySelector(".sl-mine img.book-art")?.getAttribute("src")).toBe(artFor(book.id).cover);
   });
 
   it("paints the cover in with its quick clip, inside the cover under the type, then shows the still cover", async () => {

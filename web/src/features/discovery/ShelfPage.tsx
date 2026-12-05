@@ -235,6 +235,8 @@ export function ShelfPage() {
     interest(book.id, book.design);
     navigate(`/books/${encodeURIComponent(book.id)}`, {
       state: { card: book, origin: bounds(element), fromShelf: true, place },
+      // Tapped while the last book was still flying home: this one takes its place, so closing it comes back here.
+      replace: Boolean(bookId),
     });
   }
 
@@ -248,51 +250,65 @@ export function ShelfPage() {
       <main>
         {/* The first shelf of books is what the page is for; the Librarian's pick fills its own band later. */}
         {shelf.busy && shelf.books.length === 0 && !shelf.error && <PageLoading />}
-        <section className="feature surf dark" aria-labelledby="feature-title" aria-busy={librarian.busy}>
-          <div className="burst" />
-          <div className="feature-text">
-            <span className="caption">The Librarian recommends</span>
-            <h1 id="feature-title" className="page-title">
-              {featured?.title ?? promotion.title}
-            </h1>
-            {featured && <p className="feature-author">by {featured.author_name}</p>}
-            <p className="voice feature-reason">{recommendation?.reason ?? promotion.reason}</p>
-            <div className="feature-action">
-              {featured && (
-                <Button
-                  onClick={(event) => open(featured, event.currentTarget, `recommendation/${featured.id}`)}
-                >
-                  Ask to check out
-                </Button>
-              )}
-              {!featured && promotion.action && (
-                <Button
-                  onClick={() =>
-                    promotion.destination ? navigate(promotion.destination) : void librarian.retry()
-                  }
-                >
-                  {promotion.action}
-                </Button>
+        {/* The compact hero (Josef, 2026-12-05): the words on the left and the pick's cover on the right, on rays
+            that converge on it and fade out before the words. On a phone the cover sits beside the title, and the
+            reason and the button run the full width under both. */}
+        <section className="feature dark" aria-labelledby="feature-title" aria-busy={librarian.busy}>
+          <div className="feature-head">
+            <div className="feature-text">
+              <span className="caption">The Librarian recommends</span>
+              <h1 id="feature-title" className="page-title">
+                {featured?.title ?? promotion.title}
+              </h1>
+              {featured && <p className="feature-author">by {featured.author_name}</p>}
+            </div>
+            <div className="feature-book">
+              <div className="feature-rays" aria-hidden="true">
+                <div className="burst" />
+              </div>
+              {featured ? (
+                <BookObject
+                  id={featured.id}
+                  design={featured.design}
+                  book={{ title: featured.title, authorName: featured.author_name }}
+                  out={outPlace === `recommendation/${featured.id}`}
+                  onOpen={(element) => open(featured, element, `recommendation/${featured.id}`)}
+                  onInterest={() => interest(featured.id, featured.design)}
+                />
+              ) : (
+                <BookObject
+                  id="your-story-belongs-here"
+                  book={{ title: promotion.title, authorName: "A book by you" }}
+                />
               )}
             </div>
           </div>
-          <div className="feature-book">
-            {featured ? (
-              <BookObject
-                id={featured.id}
-                design={featured.design}
-                book={{ title: featured.title, authorName: featured.author_name }}
-                size="lg"
-                out={outPlace === `recommendation/${featured.id}`}
-                onOpen={(element) => open(featured, element, `recommendation/${featured.id}`)}
-                onInterest={() => interest(featured.id, featured.design)}
-              />
-            ) : (
-              <BookObject
-                id="your-story-belongs-here"
-                book={{ title: promotion.title, authorName: "A book by you" }}
-                size="lg"
-              />
+          <p className="voice feature-reason">{recommendation?.reason ?? promotion.reason}</p>
+          <div className="feature-action">
+            {featured && (
+              <Button
+                onClick={(event) =>
+                  // The book flies from its cover, not from the button.
+                  open(
+                    featured,
+                    event.currentTarget
+                      .closest(".feature")
+                      ?.querySelector<HTMLButtonElement>(".feature-book .book") ?? event.currentTarget,
+                    `recommendation/${featured.id}`,
+                  )
+                }
+              >
+                Ask to check out
+              </Button>
+            )}
+            {!featured && promotion.action && (
+              <Button
+                onClick={() =>
+                  promotion.destination ? navigate(promotion.destination) : void librarian.retry()
+                }
+              >
+                {promotion.action}
+              </Button>
             )}
           </div>
         </section>
@@ -376,7 +392,8 @@ export function ShelfPage() {
           card={
             selected?.card?.id === bookId ? selected.card : shelf.books.find((book) => book.id === bookId)
           }
-          origin={navigationType === "PUSH" ? selected?.origin : undefined}
+          // Opened from the shelf, also in place of a book still flying home (a replace); never on back or forward.
+          origin={navigationType !== "POP" ? selected?.origin : undefined}
           onDismiss={dismiss}
         />
       )}

@@ -8,7 +8,7 @@ const auth = vi.hoisted(() => ({
     id: "u1",
     email: "maya@example.com",
     email_notifications: true,
-    affiliations: null as ("current_student" | "alumni")[] | null,
+    affiliations: null as ("current_student" | "alumni" | "not_cwru")[] | null,
     founder: null as boolean | null,
   },
   signOut: vi.fn(),
@@ -106,6 +106,26 @@ describe("SettingsPage", () => {
     });
     expect(await screen.findByText("Community context saved.")).toBeTruthy();
     expect(auth.refreshUser).toHaveBeenCalled();
+  });
+
+  it("lets a member say they are not part of CWRU, which clears student and alumni", async () => {
+    api.PUT.mockResolvedValue({ data: { ...auth.user, affiliations: ["not_cwru"], founder: false } });
+    render(<SettingsPage />);
+    const student = screen.getByLabelText("Current student") as HTMLInputElement;
+    const outside = screen.getByLabelText("Not part of CWRU") as HTMLInputElement;
+
+    fireEvent.click(student);
+    fireEvent.click(outside);
+    expect(student.checked).toBe(false);
+    expect(outside.checked).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Save community context" }));
+    expect(api.PUT).toHaveBeenCalledWith("/auth/me/context", {
+      body: { affiliations: ["not_cwru"], founder: false },
+    });
+
+    // And the other way round.
+    fireEvent.click(student);
+    expect(outside.checked).toBe(false);
   });
 
   it("only offers to delete once the member has typed their email", async () => {

@@ -393,7 +393,7 @@
           "Accounts"
         ],
         "summary": "Update My Context",
-        "description": "Record student, alumni and founder context. It never restricts who the member can meet.",
+        "description": "Record student, alumni or not-part-of-CWRU, and founder context. It never restricts who the member can meet.",
         "operationId": "update_my_context_auth_me_context_put",
         "requestBody": {
           "content": {
@@ -3059,16 +3059,6 @@
               {
                 "type": "string",
                 "enum": [
-                  "strata/lake",
-                  "strata/desert",
-                  "strata/coast",
-                  "strata/valley",
-                  "strata/karst",
-                  "strata/winter",
-                  "strata/fields",
-                  "strata/lagoon",
-                  "strata/city",
-                  "strata/forest",
                   "watercolor/mesa",
                   "watercolor/hills",
                   "watercolor/lake",
@@ -3078,7 +3068,32 @@
                   "watercolor/autumn",
                   "watercolor/beach",
                   "watercolor/lighthouse-day",
-                  "watercolor/lighthouse-dusk"
+                  "watercolor/prairie",
+                  "watercolor/lighthouse-dusk",
+                  "watercolor/umbrellas",
+                  "watercolor/cranes",
+                  "watercolor/bloom",
+                  "watercolor/tulip",
+                  "watercolor/rain",
+                  "watercolor/flock",
+                  "watercolor/thread",
+                  "watercolor/fold",
+                  "watercolor/ripple",
+                  "watercolor/boat",
+                  "watercolor/ink",
+                  "watercolor/stars",
+                  "watercolor/sprouts",
+                  "watercolor/contour",
+                  "watercolor/mountain-lake",
+                  "watercolor/desert-arch",
+                  "watercolor/sea-cliffs",
+                  "watercolor/autumn-hills",
+                  "watercolor/karst",
+                  "watercolor/aurora",
+                  "watercolor/long-fields",
+                  "watercolor/lagoon",
+                  "watercolor/lakefront",
+                  "watercolor/forest"
                 ]
               },
               {
@@ -3143,16 +3158,6 @@
               {
                 "type": "string",
                 "enum": [
-                  "strata/lake",
-                  "strata/desert",
-                  "strata/coast",
-                  "strata/valley",
-                  "strata/karst",
-                  "strata/winter",
-                  "strata/fields",
-                  "strata/lagoon",
-                  "strata/city",
-                  "strata/forest",
                   "watercolor/mesa",
                   "watercolor/hills",
                   "watercolor/lake",
@@ -3162,7 +3167,32 @@
                   "watercolor/autumn",
                   "watercolor/beach",
                   "watercolor/lighthouse-day",
-                  "watercolor/lighthouse-dusk"
+                  "watercolor/prairie",
+                  "watercolor/lighthouse-dusk",
+                  "watercolor/umbrellas",
+                  "watercolor/cranes",
+                  "watercolor/bloom",
+                  "watercolor/tulip",
+                  "watercolor/rain",
+                  "watercolor/flock",
+                  "watercolor/thread",
+                  "watercolor/fold",
+                  "watercolor/ripple",
+                  "watercolor/boat",
+                  "watercolor/ink",
+                  "watercolor/stars",
+                  "watercolor/sprouts",
+                  "watercolor/contour",
+                  "watercolor/mountain-lake",
+                  "watercolor/desert-arch",
+                  "watercolor/sea-cliffs",
+                  "watercolor/autumn-hills",
+                  "watercolor/karst",
+                  "watercolor/aurora",
+                  "watercolor/long-fields",
+                  "watercolor/lagoon",
+                  "watercolor/lakefront",
+                  "watercolor/forest"
                 ]
               },
               {
@@ -4567,7 +4597,8 @@
               "type": "string",
               "enum": [
                 "current_student",
-                "alumni"
+                "alumni",
+                "not_cwru"
               ]
             },
             "type": "array",
@@ -4587,7 +4618,7 @@
           "founder"
         ],
         "title": "MemberContextUpdate",
-        "description": "How the member relates to CWRU, plus founder status. Neither limits who they can meet."
+        "description": "How the member relates to CWRU (student, alumni, both, or not part of CWRU), plus founder status.\nNeither limits who they can meet."
       },
       "Message": {
         "properties": {
@@ -4682,16 +4713,6 @@
               {
                 "type": "string",
                 "enum": [
-                  "strata/lake",
-                  "strata/desert",
-                  "strata/coast",
-                  "strata/valley",
-                  "strata/karst",
-                  "strata/winter",
-                  "strata/fields",
-                  "strata/lagoon",
-                  "strata/city",
-                  "strata/forest",
                   "watercolor/mesa",
                   "watercolor/hills",
                   "watercolor/lake",
@@ -4701,7 +4722,32 @@
                   "watercolor/autumn",
                   "watercolor/beach",
                   "watercolor/lighthouse-day",
-                  "watercolor/lighthouse-dusk"
+                  "watercolor/prairie",
+                  "watercolor/lighthouse-dusk",
+                  "watercolor/umbrellas",
+                  "watercolor/cranes",
+                  "watercolor/bloom",
+                  "watercolor/tulip",
+                  "watercolor/rain",
+                  "watercolor/flock",
+                  "watercolor/thread",
+                  "watercolor/fold",
+                  "watercolor/ripple",
+                  "watercolor/boat",
+                  "watercolor/ink",
+                  "watercolor/stars",
+                  "watercolor/sprouts",
+                  "watercolor/contour",
+                  "watercolor/mountain-lake",
+                  "watercolor/desert-arch",
+                  "watercolor/sea-cliffs",
+                  "watercolor/autumn-hills",
+                  "watercolor/karst",
+                  "watercolor/aurora",
+                  "watercolor/long-fields",
+                  "watercolor/lagoon",
+                  "watercolor/lakefront",
+                  "watercolor/forest"
                 ]
               },
               {
@@ -5121,16 +5167,6 @@
               {
                 "type": "string",
                 "enum": [
-                  "strata/lake",
-                  "strata/desert",
-                  "strata/coast",
-                  "strata/valley",
-                  "strata/karst",
-                  "strata/winter",
-                  "strata/fields",
-                  "strata/lagoon",
-                  "strata/city",
-                  "strata/forest",
                   "watercolor/mesa",
                   "watercolor/hills",
                   "watercolor/lake",
@@ -5140,7 +5176,32 @@
                   "watercolor/autumn",
                   "watercolor/beach",
                   "watercolor/lighthouse-day",
-                  "watercolor/lighthouse-dusk"
+                  "watercolor/prairie",
+                  "watercolor/lighthouse-dusk",
+                  "watercolor/umbrellas",
+                  "watercolor/cranes",
+                  "watercolor/bloom",
+                  "watercolor/tulip",
+                  "watercolor/rain",
+                  "watercolor/flock",
+                  "watercolor/thread",
+                  "watercolor/fold",
+                  "watercolor/ripple",
+                  "watercolor/boat",
+                  "watercolor/ink",
+                  "watercolor/stars",
+                  "watercolor/sprouts",
+                  "watercolor/contour",
+                  "watercolor/mountain-lake",
+                  "watercolor/desert-arch",
+                  "watercolor/sea-cliffs",
+                  "watercolor/autumn-hills",
+                  "watercolor/karst",
+                  "watercolor/aurora",
+                  "watercolor/long-fields",
+                  "watercolor/lagoon",
+                  "watercolor/lakefront",
+                  "watercolor/forest"
                 ]
               },
               {
@@ -5839,7 +5900,8 @@
                   "type": "string",
                   "enum": [
                     "current_student",
-                    "alumni"
+                    "alumni",
+                    "not_cwru"
                   ]
                 },
                 "type": "array"

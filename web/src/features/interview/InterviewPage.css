@@ -28,6 +28,10 @@
 .iv-top-plain .avatar {
   text-decoration: none;
 }
+/* The narrow label is hidden first, so the phone rule below wins (audit m1). */
+.iv-narrow-only {
+  display: none;
+}
 @media (max-width: 719px) {
   .iv-top.iv-top-plain {
     flex-wrap: nowrap;
@@ -38,9 +42,6 @@
   .iv-narrow-only {
     display: inline;
   }
-}
-.iv-narrow-only {
-  display: none;
 }
 /* Arriving on a question from another screen (Start, a resume) is a short crossfade, not a cut. */
 .iv-ask {
@@ -588,9 +589,6 @@
     height: auto;
     padding-block: var(--s-3);
     row-gap: 0;
-  }
-  .iv-top .wordmark {
-    font-size: 22px;
   }
   .iv-phases {
     order: 1;

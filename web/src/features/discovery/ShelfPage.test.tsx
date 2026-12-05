@@ -60,6 +60,14 @@ beforeEach(() => {
     writable: true,
     value() {},
   });
+  // Closing, the phone reader steps out of the top layer and stays open until its flight home ends.
+  Object.defineProperty(HTMLDialogElement.prototype, "show", {
+    configurable: true,
+    writable: true,
+    value(this: HTMLDialogElement) {
+      this.setAttribute("open", "");
+    },
+  });
   Object.defineProperty(HTMLDialogElement.prototype, "close", {
     configurable: true,
     writable: true,
@@ -140,7 +148,14 @@ describe("D1 shelf and reader", () => {
     expect(screen.getByRole("button", { name: "Continue your interview" })).toBeTruthy();
     const card = await screen.findByRole("region", { name: "Your book" });
     expect(within(card).getByText("In progress")).toBeTruthy();
-    expect(within(card).getByRole("link", { name: "Continue" }).getAttribute("href")).toBe("/interview");
+    expect(within(card).getByRole("link", { name: "Continue your book" }).getAttribute("href")).toBe(
+      "/interview",
+    );
+    // Once the interview has started, its own block sits beside the book's (shown on desktop only).
+    const interview = screen.getByRole("region", { name: "Your interview" });
+    expect(within(interview).getByRole("link", { name: "Continue the interview" }).getAttribute("href")).toBe(
+      "/interview",
+    );
     expect(screen.queryByText("Your story belongs here")).toBeNull();
     expect(screen.queryByText("Not written yet")).toBeNull();
   });
@@ -278,7 +293,7 @@ describe("D1 shelf and reader", () => {
     );
     renderShelf("/books/gone");
     const dialog = await screen.findByRole("dialog");
-    expect(await within(dialog).findByText("This book isn't on the shelf anymore.")).toBeTruthy();
+    expect(await within(dialog).findByText(/This book isn't on the shelf anymore./)).toBeTruthy();
     expect(within(dialog).queryByRole("link", { name: "Ask to check out" })).toBeNull();
   });
   it("retries a failed book request", async () => {
@@ -354,20 +369,22 @@ describe("D1 shelf and reader", () => {
     renderShelf();
     const waiting = await screen.findByRole("region", { name: "Waiting on you" });
     // The oldest request, by name, and never a count.
-    expect(waiting.textContent).toContain("Sam Okafor asked to check out your book.");
+    expect(waiting.textContent).toContain("Sam Okafor asked to check out your book");
     expect(within(waiting).getByRole("link", { name: "Review request" }).getAttribute("href")).toBe(
       "/checkouts",
     );
     const mine = await screen.findByRole("region", { name: "Your book" });
     expect(mine.textContent).toContain("The Coil Was Never the Problem");
-    expect(within(mine).getByRole("link", { name: "Open" }).getAttribute("href")).toBe("/my-book");
+    expect(
+      within(mine).getByRole("link", { name: "Open The Coil Was Never the Problem" }).getAttribute("href"),
+    ).toBe("/my-book");
     // The small book is the member's own, in its cover art.
     expect(mine.querySelector("img.book-art")?.getAttribute("src")).toBe(artFor("nora-book").cover);
   });
   it("leaves the request block out when nothing is waiting", async () => {
     api.GET.mockImplementation(async (path: string) => {
       if (path === "/checkouts") return response({ reading: [], lending: [] });
-      if (path === "/books/me") return response(null);
+      if (path === "/books/me") return response({ id: "nora-book", title: "The Coil Was Never the Problem" });
       return response({ books: [book], next: null });
     });
     renderShelf();
