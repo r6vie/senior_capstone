@@ -105,13 +105,22 @@ def lamp():
     on the right, and in it an open notebook, its pages written in faint lines, a pencil laid across it, the rim of a
     mug cut by the page's edge; everything fading into the dark as it leaves the light."""
     p = Paper(seed=461)
-    sky(p, [INDIGO, NIGHTW, PAYNE], [(0, 344, 1.0, 1.0, 1.1), (0, 344, 0.7, 1.0, 0.6), (0, 344, 0.3, 1.0, 0.3)])
-    patches(p, [(50, 70, 120, 90, NIGHTW, 0.35), (200, 120, 80, 90, INDIGO, 0.3)])
     cx, cy, R = 166, 280, 104
-    pool = p.soften(p.ellipse(cx, cy, R, R * 0.84), 22)
-    p.lift(pool, 0.85)
-    p.wash(pool, APRICOT, 0.75, rim=0, flow=0.5)
-    p.wash(p.soften(p.ellipse(cx, cy, R * 0.55, R * 0.45), 18), GOLDEN, 0.35, rim=0)
+    # the light first: a big flat wet patch of apricot with a hard pooled edge, a deeper gold patch inside it
+    pool = p.soften(p.rough(p.ellipse(cx, cy, R, R * 0.84), 6, 40, fine=0.5), 1.5)
+    p.wash(pool, APRICOT, 0.6, rim=1.0, flow=0.5, blotch=0.25)
+    inner = p.soften(p.rough(p.ellipse(cx + 4, cy + 4, R * 0.58, R * 0.48), 5, 30, fine=0.5), 1.2)
+    p.wash(inner, GOLDEN, 0.35, rim=0.9, flow=0.5, blotch=0.2)
+    # the night: three big overlapping glazes of navy laid round the light, each with its own wet edge
+    dark = 1 - p.soften(p.rough(p.ellipse(cx, cy, R * 0.9, R * 0.75), 6, 40, fine=0.5), 0.4)
+    for shape, col, d in ((p.ellipse(60, 90, 220, 200), INDIGO, 1.0),
+                          (p.ellipse(220, 60, 170, 160), NIGHTW, 0.8),
+                          (p.ellipse(20, 300, 150, 140), PAYNE, 0.7)):
+        m = p.soften(p.rough(shape, 8, 50, fine=0.3), 1.5)
+        p.wash(m * dark, col, d, rim=0.9, flow=0.4, blotch=0.15)
+    p.wash(dark, NIGHTW, 0.5, rim=1.0, flow=0.4, blotch=0.12)
+    # the light's warmth bleeding into the dark at its edge
+    p.wash(p.soften(pool, 6) * dark, SIENNA, 0.35, rim=0)
     lightv = np.clip(pool * 1.2, 0, 1)
 
     def rot(pts, ox, oy, a):
@@ -150,9 +159,9 @@ def lamp():
     p.wash(tip, UMBER, 1.0, rim=0.3)
     p.wash(p.soften(p.stroke(rot([(32, 0), (35, 0)], 186, 288, pa), 1.2, taper=True), 0.3), PAYNE, 1.2, rim=0)
     # where the mug stood: a coffee ring left on the desk, in the light
-    ring_ = p.soften(p.rough(p.ellipse(212, 214, 15, 14), 0.4, 4), 0.6) - p.soften(p.ellipse(212, 214, 13.4, 12.4), 1.0)
+    ring_ = p.soften(p.rough(p.ellipse(130, 228, 15, 14), 0.4, 4), 0.6) - p.soften(p.ellipse(130, 228, 13.4, 12.4), 1.0)
     p.wash(np.clip(ring_, 0, 1), UMBER, 0.75, rim=0.6, flow=0.5)
-    p.wash(p.soften(p.ellipse(212, 214, 14, 13), 3), SIENNA, 0.12, rim=0)
+    p.wash(p.soften(p.ellipse(130, 228, 14, 13), 3), SIENNA, 0.12, rim=0)
     p.finish()
     return p
 
@@ -301,8 +310,15 @@ def contour():
     f = (h + 0.63) * 8
     d = np.abs(f - np.round(f))
     q = quiet(0.12)
-    lines = np.clip(1 - d / 0.09, 0, 1)
+    lines = p.rough(np.clip(1 - d / 0.11, 0, 1), 0.6, 6, fine=0.3)
     index = np.clip(1 - d / 0.16, 0, 1) * (np.abs(np.round(f) % 5) < 0.5)
+    # the land tinted in wet bands between the lines, like a hand-coloured map: each step up a flat glaze with its
+    # own pooled edge, sage low, ochre higher; paler in the title's corner
+    lvl = np.floor(f)
+    for i, col in enumerate([SAGE, SAGE, RAW, RAW, APRICOT, SIENNA]):
+        band = (lvl >= np.percentile(lvl, 30) + i).astype(np.float32)
+        band = p.soften(p.rough(band, 1.5, 14, fine=0.4), 0.6)
+        p.wash(band * (0.35 + 0.65 * q) ** (1 + 0.5 * i), col, 0.16 + 0.03 * i, rim=1.0, flow=0.6, blotch=0.4)
     near = np.clip(1 - np.hypot(Xw - 188, Yw - 294) / 220, 0, 1)   # darkest round the compass
     p.wash(p.soften(lines, 0.5) * q * (0.4 + 0.6 * near), SIENNA, 0.7, rim=0.3, flow=0.5)
     p.wash(p.soften(index, 0.4) * q * (0.3 + 0.7 * near), UMBER, 0.75, rim=0.3)

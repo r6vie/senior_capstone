@@ -1062,3 +1062,11 @@ drop shadows, slabs not pebbles, fewer and wetter leaves, softer star lines, no 
 pool. Titles all clear 4.5:1 (lowest: What Grows, 6.4:1); Midnight Oil and Connecting the Dots are lettered cream.
 The live canvas had lost the first story row's entries (another write over it), so they were put back at y 15600;
 the new five sit at y 16800.
+
+**2026-12-05 · Watercolor: thread, lamp and map brought back to wet paint.** Josef: the thread read as pencil, and
+he didn't like the gold strand; the lamp was pretty but didn't look like the rest; the contour map needed some
+watercolour too. The thread is now broad wavy ribbons of blue and teal glaze, a darker strand settling inside each,
+deeper where they overlap; the gold strand is gone. The lamp's night is three big overlapping navy glazes with wet
+edges laid round a flat apricot pool, the coffee ring moved into the light. The map is tinted in wet bands between
+its contour lines, sage low to ochre high, faded in the title's corner. He liked the seedlings and the map; he
+doesn't like the door, the stair or the stone wall (left on the canvas pending his call).

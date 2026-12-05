@@ -120,48 +120,38 @@ def door():
 
 
 def thread():
-    """Pulling the Thread: the whole cover a soft pile of thread, long wavy strands lying in loose bundles of blues and
-    teal on pale linen, one mustard strand running through them; the strands sparse and pale in the title's corner,
-    thick and deep toward the lower right, darker wherever they cross."""
+    """Pulling the Thread: the whole cover a soft pile of thread painted wet: each loose bundle one broad wavy ribbon
+    of blue or teal glaze with a darker strand or two settling inside it, the ribbons deepening where they overlap;
+    pale and sparse in the title's corner, deep toward the lower right."""
     p = Paper(seed=411)
     sky(p, [RAW, APRICOT, SAGE], [(0, 344, 0.6, 0.9, 0.3), (0, 344, 0.2, 1.0, 0.22), (150, 344, 0.0, 1.0, 0.2)])
     rng = np.random.default_rng(412)
     calm = np.clip(ramp_y(90, 250, 0.0, 1.0) + ramp_x(150, 236, 0.0, 0.7), 0, 1) ** 1.4
     xs = np.linspace(-40, 276, 140)
-    cols = [ULTRA, INDIGO, TEAL, CERUL, ULTRA, INDIGO]
-    free = p.soften(p.ellipse(204, 300, 34, 26), 10)
+    cols = [ULTRA, TEAL, INDIGO, CERUL, ULTRA, TEAL, INDIGO]
+
+    def ribbon(pts, w, col, d):
+        body = p.soften(p.rough(p.stroke(pts, w, taper=False), 1.0, 10, fine=0.4), w * 0.12)
+        p.wash(body * (0.08 + 0.92 * calm), col, d, rim=0.9, flow=0.7, blotch=0.5)
+        for j in range(rng.integers(1, 3)):              # a strand or two settling darker inside the ribbon
+            off = rng.uniform(-w * 0.3, w * 0.3)
+            sp = [(x, y + off + 1.2 * math.sin(x / 23 + j)) for x, y in pts]
+            st = p.soften(p.rough(p.stroke(sp, rng.uniform(1.6, 2.6), taper=False), 0.5, 5), 0.7)
+            p.wash(st * body * (0.08 + 0.92 * calm), col, d * 0.7, rim=0.3, flow=0.6)
     base = -30.0
     k = 0
     while base < 380:
         slope, amp, lam = rng.uniform(0.1, 0.3), rng.uniform(10, 20), rng.uniform(150, 240)
-        ph, amp2, ph2 = rng.uniform(0, 2 * math.pi), rng.uniform(1, 3), rng.uniform(0, 2 * math.pi)
-        n = rng.integers(3, 10)
-        col = cols[k % len(cols)]
-        for j in range(n):
-            off = j * rng.uniform(2.6, 3.6)
-            ys = (base + off + slope * (xs + 40) + amp * np.sin(2 * math.pi * xs / lam + ph + j * 0.06)
-                  + amp2 * np.sin(2 * math.pi * xs / (lam * 0.5) + ph2 + j * 0.2))
-            m = p.rough(p.stroke(list(zip(xs, ys)), rng.uniform(1.5, 2.2), taper=False), 0.1, 4, fine=0.2)
-            m = m * (1 - free)
-            p.wash(p.soften(slide(m, 1.6, 2.0), 1.2) * (1 - m) * calm, VIOLET, 0.3, rim=0)
-            p.wash(m * (0.06 + 0.94 * calm), col, 0.75, rim=0.8, flow=0.5, blotch=0.3)
-        base += rng.uniform(16, 44) + (26 if k == 5 else 0)
+        ph = rng.uniform(0, 2 * math.pi)
+        ys = base + slope * (xs + 40) + amp * np.sin(2 * math.pi * xs / lam + ph)
+        ribbon(list(zip(xs, ys)), rng.uniform(8, 18), cols[k % len(cols)], rng.uniform(0.45, 0.7))
+        base += rng.uniform(13, 30)
         k += 1
-    # two bundles crossing steeply
+    # two ribbons crossing steeply
     for x0, x1, col in ((40, 236, INDIGO), (236, 120, TEAL)):
-        for j in range(5):
-            ys = np.linspace(120, 380, 140)
-            xx = x0 + (x1 - x0) * (ys - 120) / 260 + 9 * np.sin(ys / 40 + j * 0.15) + j * 3.0
-            m = p.rough(p.stroke(list(zip(xx, ys)), 1.8, taper=False), 0.1, 4, fine=0.2)
-            p.wash(m * (0.06 + 0.94 * calm) * (1 - free), col, 0.7, rim=0.7, flow=0.5, blotch=0.3)
-    # the gold thread: through the weave, then pulled out free into open paper at the lower right, a loose curl
-    gold = spline([(-20, 170), (40, 196), (90, 222), (130, 246), (160, 268), (184, 290), (204, 304), (218, 298),
-                   (214, 286), (202, 290), (206, 300)], 16)
-    m = p.rough(p.stroke(gold, 3.2, taper=False), 0.1, 4, fine=0.2)
-    p.wash(p.soften(slide(m, 2, 2.5), 1.2) * (1 - m) * calm, UMBER, 0.45, rim=0)
-    p.lift(m * (0.1 + 0.9 * calm), 0.8)
-    p.wash(m * (0.1 + 0.9 * calm), MUSTARD, 1.15, rim=0.6, flow=0.5)
-    p.wash(m * (0.1 + 0.9 * calm), SIENNA, 0.3, rim=0)
+        ys = np.linspace(110, 380, 140)
+        xx = x0 + (x1 - x0) * (ys - 110) / 270 + 9 * np.sin(ys / 40)
+        ribbon(list(zip(xx, ys)), 12, col, 0.5)
     p.finish()
     return p
 

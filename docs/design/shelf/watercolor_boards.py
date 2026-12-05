@@ -76,7 +76,7 @@ BOOKS = [
     # is about and what covers people really want"; art/watercolor/metaphor.py)
     dict(key="door", file="WCCoverDoor", label="Watercolor, story · a door left open on a dim room",
          title="The Door Left Open", author="Jonah Whitfield", ink="#2c2a44"),
-    dict(key="thread", file="WCCoverThread", label="Watercolor, story · a wavy pile of thread, one gold strand pulled free",
+    dict(key="thread", file="WCCoverThread", label="Watercolor, story · a wavy pile of thread in wet ribbons",
          title="Pulling the Thread", author="Ana Lucía Ortega", ink="#2a3350"),
     dict(key="stair", file="WCCoverStair", label="Watercolor, story · soft flights of steps climbing to the light",
          title="The Long Climb", author="Kwame Mensah", ink="#1c2633"),
