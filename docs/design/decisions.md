@@ -2,7 +2,13 @@
 
 Decisions Josef has made about Trove's look and feel. Newest first.
 
-## 2026-12-05: brand, back to round 3's letters, tight spacing and a shallow depth (board Brand; not yet approved)
+## 2026-12-05: the rebrand is approved (Josef), ready to build
+
+- Josef approved the whole board Brand: the manga-lettering wordmark, the T mark and the burst marketing.
+- The spec, sizes and files are in system.md: "Build handoff: the Trove brand".
+- The SVGs and their source are in `docs/design/brand/`.
+
+## 2026-12-05: brand approved (Josef): back to round 3's letters, tight spacing and a shallow depth (board Brand)
 
 - **Josef:** the deep extrusion was too much. Go back to the original's shallow depth and tight spacing. The
   original letter shapes were nicer too: the redrawn R's bowl had gone thin.
