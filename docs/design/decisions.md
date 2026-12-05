@@ -2,6 +2,23 @@
 
 Decisions Josef has made about Trove's look and feel. Newest first.
 
+## 2026-12-05: Trove on a phone (canvas page "Trove on a phone", board MobileRedesign; waiting for Josef)
+
+- From Quality's mobile audit: today's 390-wide screens beside a phone-first redesign for each redesign item.
+  - The reader (C1, C2): full screen; the cover opens into a title page carrying its scene; a pager that follows the
+    finger; a matching close; "Ask to check out" pinned on every page. Drawn as key frames with timings.
+  - My book (M1, M2): one page at a time, with a Cover tab, growing fields, sticky tabs and the cover chooser as a
+    bottom sheet.
+  - The shelf's first screen (M3): a compact hero, with the first shelf above the fold.
+  - Messages (M7): a chat that opens at the newest message, with the composer on the keyboard.
+  - Join (m3): a sticky mini cover while the member types their name.
+  - The interview notebook (m2): a two-note peek, a half sheet while the Librarian writes.
+- Kept as they are: the interview intro, titles, review, shelf landing, checkouts, meeting times, settings, empty
+  states and the painting book.
+- **Product question for Josef:** should readers see the chapter text, or only the summary as today? trove.md says
+  title and summary; the 11-24 chapter-text decision implies the text.
+- Patterns recorded in system.md, Additions, "Trove on a phone".
+
 ## 2026-12-05: sign in and join, unified (canvas page "Sign in and join", board AuthUnify; waiting for Josef)
 
 - **Josef:** a polished, unified sign up and log in, today beside updated, desktop and phone, with shadows that don't

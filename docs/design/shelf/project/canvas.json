@@ -1322,28 +1322,12 @@
    "x": 1520,
    "y": 1220
   },
-  "WCCoverTeapot.dc.html": {
-   "h": 1090,
-   "page": "watercolor",
-   "title": "Cover · Blue teapot and cups (still life)",
-   "w": 600,
-   "x": 0,
-   "y": 14400
-  },
   "WCCoverBooks.dc.html": {
    "h": 1090,
    "page": "watercolor",
    "title": "Cover · Stack of books with a trailing plant (still life)",
    "w": 600,
    "x": 680,
-   "y": 14400
-  },
-  "WCCoverFruit.dc.html": {
-   "h": 1090,
-   "page": "watercolor",
-   "title": "Cover · Bowl of lemons and pears (still life)",
-   "w": 600,
-   "x": 1360,
    "y": 14400
   },
   "WCCoverCello.dc.html": {
@@ -1366,6 +1350,30 @@
    "h": 8100,
    "page": "auth",
    "title": "Sign in and join · today and unified",
+   "w": 1760,
+   "x": 0,
+   "y": 0
+  },
+  "WCCoverUmbrellas.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "Cover · Umbrellas from above in the rain (still life)",
+   "w": 600,
+   "x": 0,
+   "y": 14400
+  },
+  "WCCoverKite.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "Cover · A kite on a long line (still life)",
+   "w": 600,
+   "x": 1360,
+   "y": 14400
+  },
+  "MobileRedesign.dc.html": {
+   "h": 11120,
+   "page": "mobile",
+   "title": "Trove on a phone · today and redesigned",
    "w": 1760,
    "x": 0,
    "y": 0
@@ -1717,9 +1725,9 @@
   "WCBookBeach.dc.html",
   "WCBookLighthouse.dc.html",
   "WCBookLighthouse2.dc.html",
-  "WCCoverTeapot.dc.html",
+  "WCCoverUmbrellas.dc.html",
   "WCCoverBooks.dc.html",
-  "WCCoverFruit.dc.html",
+  "WCCoverKite.dc.html",
   "WCCoverCello.dc.html",
   "WCCoverCranes.dc.html",
   "Brand2CT1.dc.html",
@@ -1733,7 +1741,8 @@
   "StartPaint.dc.html",
   "StartOpen.dc.html",
   "StudioPaint.dc.html",
-  "AuthUnify.dc.html"
+  "AuthUnify.dc.html",
+  "MobileRedesign.dc.html"
  ],
  "pages": [
   {
@@ -1819,6 +1828,10 @@
   {
    "id": "auth",
    "name": "Sign in and join"
+  },
+  {
+   "id": "mobile",
+   "name": "Trove on a phone"
   }
  ],
  "title": "Trove Shelf"

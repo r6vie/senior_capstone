@@ -256,6 +256,62 @@ so leave the art layer out (keep a place for one image under each page's content
 
 Patterns added after v1. Each entry: name, the task it solves, date, owner, snippet or link.
 
+### Trove on a phone (MobileRedesign, 2026-12-05, Trove UI; waiting for Josef)
+
+From Quality's mobile audit (`docs/qa/mobile-audit.md`, C1, C2, M1–M3, M7, m2, m3). Canvas page "Trove on a phone".
+On a phone, these patterns win over matching desktop ones.
+
+- **Full-screen reader.** Under 720px an open book takes the whole screen. The app's top bar and tab bar are hidden,
+  and there is no inset card.
+  - The top row (52px) has close (×, 44px), page marks and Contents. Page marks are 16×3px dashes in `--rule`; the
+    current one is 26px wide in `--ink`.
+  - The title page carries the cover's page art at its foot. The art clears to paper at the top, where the title sits.
+- **Pinned check-out bar.** "Ask to check out" is pinned at the foot of every reader page: paper, a 2px top rule,
+  and a full-width red button. It stays the screen's one red thing.
+- **The phone open.** About 0.6s in all:
+  - lift, 90ms;
+  - fly and grow from the tapped cover's rectangle to the screen's width, 240ms, `cubic-bezier(.2,.7,.2,1)`, while
+    the shelf fades to paper;
+  - the cover swings 0 → −100° on its left edge (perspective 1100px) over the title page, 270ms. The title page's
+    scene sits where the cover's was.
+
+  Closing runs this backwards: tap × or pull the page down past 120px, and it flies home to its slot in 360ms. With
+  reduced motion, open, turn and close are each a 150ms cross-fade.
+- **Pager.** A page follows the finger 1:1, and the pages slide with no curl.
+  - Release past 33% of the width, or flick faster than 0.3px/ms, and the turn completes in 220ms. Otherwise the page
+    springs back in 180ms.
+  - A dot band (`--dots`, opacity .6, 12px) shades the seam.
+  - A vertical scroll inside a page never turns it.
+- **Chapter page.** Number (Barlow 800, 76px), title (serif 30px), the summary as an italic standfirst over a 2px
+  rule, then the text in 18px/1.62 serif. The next chapter's title ends the page. Whether readers see the chapter
+  text is a product question waiting for Josef.
+- **My book, one page at a time.** Tabs: Cover, Contents, 1…n, Back cover, 46px.
+  - When the page scrolls, the tabs stick under the status bar.
+  - Text fields grow with their content and never scroll inside themselves.
+  - The pen (a 44px round button) sits on the cover's lower-right corner.
+- **Bottom sheet.** It rises from below with a 3px top rule, a 14px top radius and a 44×5 grab handle.
+  - The page behind it gets a dot-tone shade: `--ink` dots, opacity .55, never blur.
+  - It closes on a tap on the shade, a drag down or ×.
+  - The cover chooser is one: three columns of designs with the member's title lettered on each, the current one
+    ringed (3px outline, 4px offset), the rest dimmed as in D2.
+- **Compact shelf hero.** A 104px cover sits beside the caption, title and author. The burst shrinks to a ring
+  behind the cover. The reason and a full-width red button sit under it.
+  - "Your book" becomes one 64px row.
+  - The first shelf (124px covers) shows above the tab bar.
+- **Chat layout.** A conversation opens at its newest message, and the tab bar hides inside it.
+  - Header (62px): back, the other member's name, the book's title in caps on one line.
+  - Bubbles have a 16px radius and a 2px ink border, with a 4px corner on the sender's side. Yours sit right on
+    `--paper-sunk`, theirs left on white.
+  - The composer (a pill field and a red Send) rides on the keyboard.
+- **Sticky mini cover (join).** While the member types their name, the join band shrinks to the book alone (132px)
+  on its ledge, held under the top bar, so the name letters onto the cover in view.
+- **Notebook peek (interview).**
+  - While the question is read, a peek docks to the screen's foot: the newest note in full, the one before it at
+    .55.
+  - While the keyboard is up, the peek steps aside.
+  - After each Send, the notebook rises to half the screen (a bottom sheet) while the Librarian writes, about 2s,
+    then settles.
+
 ### Build handoff: My book D2, the shelf's book opened to you (MyBookD2, approved by Josef 2026-11-23; built 2026-11-24, `web/src/features/book/`)
 
 The task: write and look after your own book where readers see it. Source of truth for pixels:
