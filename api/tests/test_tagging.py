@@ -1,0 +1,227 @@
+"""The catalogue: what the checks keep of the model's tags, the shelves built from them, and storage."""
+
+import json
+from datetime import UTC, datetime
+
+from tests.fakes import FakeClaude, text_message
+from trove.ai.prompts import prompt_name
+from trove.ai.scripted import ScriptedClaude
+from trove.books.samples import sample_documents
+from trove.discovery import tagging
+from trove.discovery.service import remove_discovery_data_of
+from trove.discovery.tagging import FIXED, sentences
+
+BOOK = {
+    "_id": "book-1",
+    "author_id": "author-1",
+    "title": "Nights on the Unit",
+    "blurb": "What a hospital looks like at 3 a.m.",
+    "chapters": [
+        {
+            "id": "book-1-1",
+            "title": "Who really assigns the beds",
+            "text": "On paper, a bed board decides. In practice, at 2 a.m. it is one charge nurse with two "
+            "phones. I learned this when a patient waited four hours. Now I know who to ask, and Dr. Lee "
+            "agrees.",
+        },
+        {
+            "id": "book-1-2",
+            "title": "Sleeping in daylight",
+            "text": "For two years I slept badly. I tried foil on the windows. By the second winter I slept six "
+            "hours.",
+        },
+    ],
+}
+
+
+def tag(name, fit="exact", sentence=1):
+    return {"tag": name, "fit": fit, "sentence": sentence}
+
+
+def chapter(chapter_id, **facets):
+    base = {
+        "chapter_id": chapter_id,
+        "moment": [tag("learning-the-unwritten-rules", sentence=2)],
+        "world": [tag("healthcare")],
+        "takeaway": [tag("insider-view", sentence=2)],
+        "stage": [],
+        "needs": [
+            {"text": "a new nurse on nights", "sentences": [1, 2]},
+            {"text": "someone new", "sentences": [3]},
+        ],
+        "specifics": [{"text": "charge nurse", "kind": "role", "sentence": 2}],
+        "proposed": [],
+    }
+    return base | facets
+
+
+async def tagged(*chapters):
+    claude = FakeClaude([text_message(json.dumps({"chapters": list(chapters)}))], model=tagging.TAGGING_MODEL)
+    return await tagging.tag_book(claude, BOOK), claude
+
+
+def test_sentences_keep_abbreviations_whole():
+    text = BOOK["chapters"][0]["text"]
+    assert sentences(text) == [
+        "On paper, a bed board decides.",
+        "In practice, at 2 a.m. it is one charge nurse with two phones.",
+        "I learned this when a patient waited four hours.",
+        "Now I know who to ask, and Dr. Lee agrees.",
+    ]
+
+
+def test_closing_quotes_stay_with_their_sentence():
+    assert sentences("He said \u201cStop.\u201d Then I left. (It was late.) Done.") == [
+        "He said \u201cStop.\u201d",
+        "Then I left.",
+        "(It was late.)",
+        "Done.",
+    ]
+
+
+def test_sample_chapters_split_where_a_reader_would():
+    night_shift = sample_documents(datetime.now(UTC))[0]
+    second = sentences(night_shift["chapters"][1]["text"])
+    assert second[1].startswith("In practice, at 2 a.m. it is one charge nurse")
+
+
+async def test_one_call_tags_the_book_with_the_vocabulary_cached():
+    result, claude = await tagged(chapter("book-1-1"), chapter("book-1-2"))
+    assert not result.failed
+    [request] = claude.requests
+    assert request["model"] == tagging.TAGGING_MODEL
+    assert prompt_name(request["system"]) == "discovery/tagging"
+    vocabulary, book = request["messages"][0]["content"]
+    assert vocabulary["cache_control"] == {"type": "ephemeral"}
+    assert "learning-the-unwritten-rules" in vocabulary["text"]
+    assert "2. In practice, at 2 a.m. it is one charge nurse with two phones." in book["text"]
+    first = result.chapters[0]
+    assert first["moment"][0]["evidence"] == "In practice, at 2 a.m. it is one charge nurse with two phones."
+    assert first["specifics"] == [{"text": "charge nurse", "kind": "role"}]
+
+
+async def test_checks_drop_what_does_not_hold():
+    result, _ = await tagged(
+        chapter(
+            "book-1-1",
+            moment=[
+                tag("learning-the-unwritten-rules", sentence=2),
+                tag("made-up-tag"),
+                tag("burnout", fit="stretch"),
+                tag("rejection", sentence=9),
+            ],
+            specifics=[
+                {"text": "charge nurse", "kind": "role", "sentence": 2},
+                {"text": "night manager", "kind": "role", "sentence": 2},
+                {"text": "Cleveland Clinic", "kind": "employer", "sentence": 1},
+            ],
+        ),
+        chapter("book-1-2", specifics=[]),
+    )
+    first = result.chapters[0]
+    assert [t["tag"] for t in first["moment"]] == ["learning-the-unwritten-rules"]
+    assert [s["text"] for s in first["specifics"]] == ["charge nurse"]
+    reasons = result.dropped.reasons
+    assert reasons["moment: not in the vocabulary"] == 1
+    assert reasons["moment: stretch"] == 1
+    assert reasons["moment: no such sentence"] == 1
+    assert reasons["specifics: employer"] == 1
+    assert reasons["specifics: not word for word in the chapter"] == 1
+
+
+async def test_close_tags_beside_a_sure_one_are_kept_aside_and_caps_hold():
+    result, _ = await tagged(
+        chapter(
+            "book-1-1",
+            moment=[tag("burnout", fit="close", sentence=3), tag("learning-the-unwritten-rules", sentence=2)],
+            world=[tag("healthcare"), tag("medicine"), tag("science")],
+            takeaway=[tag("how-to", fit="close", sentence=4)],
+        ),
+        chapter("book-1-2"),
+    )
+    first = result.chapters[0]
+    assert [t["tag"] for t in first["moment"]] == ["learning-the-unwritten-rules"]
+    assert first["also"] == [
+        {
+            "facet": "moment",
+            "tag": "burnout",
+            "sentence": 3,
+            "evidence": "I learned this when a patient waited four hours.",
+        }
+    ]
+    # With nothing surer, a close tag stands.
+    assert [t["tag"] for t in first["takeaway"]] == ["how-to"]
+    assert [t["tag"] for t in first["world"]] == ["healthcare", "medicine"]
+    assert result.dropped.reasons["world: over the cap"] == 1
+
+
+async def test_a_skipped_chapter_has_no_tags_and_a_failed_call_tags_nothing():
+    result, _ = await tagged(chapter("book-1-1"), chapter("someone-elses-chapter"))
+    assert [c["chapter_id"] for c in result.chapters] == ["book-1-1", "book-1-2"]
+    assert all(not result.chapters[1][facet] for facet in FIXED)
+    assert result.dropped.reasons["chapter: not tagged"] == 1
+    assert result.dropped.reasons["chapter: not in this book"] == 1
+
+    broken = FakeClaude([text_message("not json")])
+    failed = await tagging.tag_book(broken, BOOK)
+    assert failed.failed and failed.chapters == []
+
+
+async def test_proposals_count_only_beside_other():
+    result, _ = await tagged(
+        chapter("book-1-1", proposed=[{"facet": "moment", "name": "night-shift", "sentence": 1}]),
+        chapter(
+            "book-1-2",
+            moment=[tag("other")],
+            proposed=[{"facet": "moment", "name": "shift-work", "sentence": 1}],
+        ),
+    )
+    assert result.chapters[0]["proposed"] == []
+    assert result.chapters[1]["proposed"][0]["name"] == "shift-work"
+
+
+def test_shelves_follow_their_rules_and_hide_small_ones():
+    def tagged_with(*moments):
+        return [{"moment": [{"tag": m} for m in moments], "world": [], "takeaway": [], "stage": []}]
+
+    books = {f"b{n}": tagged_with("getting-buy-in") for n in range(4)} | {"b9": tagged_with("burnout")}
+    found = {shelf["name"]: shelf for shelf in tagging.shelves(books)}
+    assert found["Getting a yes"]["book_ids"] == ["b0", "b1", "b2", "b3"]
+    assert found["Getting a yes"]["shown"]
+    assert found["Under pressure"]["book_ids"] == ["b9"]
+    assert not found["Under pressure"]["shown"]
+
+
+def test_every_shelf_and_example_uses_known_tags():
+    data = tagging.vocabulary()
+    for shelf in data["shelves"]:
+        for clause in shelf["rule"]:
+            for facet, wanted in clause.items():
+                assert set(wanted) <= set(tagging.tag_ids(facet)), shelf["name"]
+    for facet in FIXED:
+        ids = tagging.tag_ids(facet)
+        assert len(ids) == len(set(ids))
+
+
+async def test_scripted_ai_tags_the_sample_shelf_for_free():
+    books = sample_documents(datetime.now(UTC))
+    for book in books[:3]:
+        result = await tagging.tag_book(ScriptedClaude(), book)
+        assert not result.failed
+        assert all(c["moment"] and c["world"] and c["takeaway"] for c in result.chapters)
+
+
+async def test_catalogue_is_replaced_per_book_and_leaves_with_the_account(database):
+    result, _ = await tagged(chapter("book-1-1"), chapter("book-1-2"))
+    documents = tagging.catalogue_documents(BOOK, result.chapters, model=tagging.TAGGING_MODEL)
+    await tagging.save_catalogue(database, BOOK, documents)
+    assert await database.catalogue.count_documents({"book_id": "book-1"}) == 2
+
+    shorter = BOOK | {"chapters": BOOK["chapters"][:1]}
+    await tagging.save_catalogue(database, shorter, documents[:1])
+    stored = await database.catalogue.find({"book_id": "book-1"}).to_list()
+    assert [d["_id"] for d in stored] == ["book-1-1"]
+    assert stored[0]["version"] == tagging.tagging_version()
+
+    await remove_discovery_data_of(database, "author-1")
+    assert await database.catalogue.count_documents({}) == 0

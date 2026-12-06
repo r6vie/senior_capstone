@@ -494,7 +494,48 @@ def _notes(text: str) -> dict:
     return reply
 
 
+# Tags for the catalogue. Free local runs get a believable spread of shelf moments, the same each time, and
+# every tag cites a real sentence so the checks keep it.
+_CHAPTER = re.compile(r'<chapter id="([^"]+)">\nChapter title: (.*?)\n(.*?)</chapter>', re.S)
+_SCRIPTED_MOMENTS = [
+    "leaving-a-path",
+    "first-job",
+    "getting-buy-in",
+    "handling-a-crisis",
+    "nerves-and-pressure",
+    "earning-trust",
+    "learning-what-people-need",
+    "fixing-a-broken-system",
+    "money-decisions",
+    "coming-back",
+]
+
+
+def _tagging(text: str) -> dict:
+    chapters = []
+    for chapter_id, title, body in _CHAPTER.findall(text):
+        last = len(re.findall(r"^\d+\. ", body, re.M)) or 1
+        moment = _SCRIPTED_MOMENTS[sum(map(ord, chapter_id)) % len(_SCRIPTED_MOMENTS)]
+        chapters.append(
+            {
+                "chapter_id": chapter_id,
+                "moment": [{"tag": moment, "fit": "exact", "sentence": 1}],
+                "world": [{"tag": "campus-life", "fit": "close", "sentence": 1}],
+                "takeaway": [{"tag": "how-to", "fit": "exact", "sentence": last}],
+                "stage": [],
+                "needs": [
+                    {"text": f"someone curious about {title.lower()}", "sentences": [1]},
+                    {"text": "someone facing the same thing for the first time", "sentences": [last]},
+                ],
+                "specifics": [],
+                "proposed": [],
+            }
+        )
+    return {"chapters": chapters}
+
+
 REPLIES = {
+    "discovery/tagging": _tagging,
     "interview/notes": _notes,
     "interview/sign_off": lambda _text: {"sign_off": "it took some red ink."},
     "interview/adding": _adding,
