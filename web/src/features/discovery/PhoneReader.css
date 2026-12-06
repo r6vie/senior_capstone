@@ -168,8 +168,10 @@
   height: 62%;
   object-fit: cover;
   object-position: 50% 100%;
-  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 38%);
-  mask-image: linear-gradient(to bottom, transparent, #000 38%);
+  /* Its foot fades back to paper too: Safari's floating toolbar (iOS 26) leaves a band of paper under the page,
+     and a scene that ends softly makes that band read as the page's margin, not as the art cut off. */
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 38%, #000 calc(100% - 112px), transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 38%, #000 calc(100% - 112px), transparent);
   pointer-events: none;
 }
 .pr-page-title > :not(.pr-page-art) {

@@ -349,8 +349,8 @@ What to build, by area:
    - Under the hero, the two approved blocks on one line, 92px tall: "Your book" with the cover on screentone and the
      square arrow, and "Your interview" with the tilted pen and a white "Continue the interview" button.
    - The shelf arrows stay at the right end of the rule.
-   - Phone: the hero grid (words left, the 104px cover right) with the bold streaks centred on the cover and fading
-     by 126px. Then the reason with no rule above it, the full-width red button, the 76px "Your book" block, and the
+   - Phone: the hero grid (words left, the 84px-tall cover right, no taller than the caption and title) with the bold
+     streaks centred on the cover and fading by 76px. Then the reason with no rule above it, the full-width red button, the 76px "Your book" block, and the
      first shelf on the first screen.
    - Covers are lettered in their art's `coverInk` everywhere (no knockout on watercolour).
 3. **The reader** (`BookReader.*`).
@@ -454,7 +454,9 @@ On a phone, these patterns win over matching desktop ones.
   no inset card.
   - The top row (52px) has close (×, 44px), page marks and Contents. Page marks are 16×3px dashes in `--rule`; the
     current one is 26px wide in `--ink`.
-  - The title page carries the cover's page art at its foot. The art clears to paper at the top, where the title sits.
+  - The title page carries the cover's page art at its foot. The art clears to paper at the top, where the title sits,
+    and its last 112px fade back to paper at the foot (Josef, 2026-12-06), so the paper Safari leaves under its
+    floating toolbar (iOS 26) reads as a margin, not as the art cut off.
 - **Floating check-out button.** "Ask to check out" floats over the foot of every reader page (Josef, 2026-12-05).
   It is a full-width red button with its dot shadow, sitting on the art or the text, with no bar or rule under it.
   Text pages end 120px above the foot, so the last line clears it. It stays the screen's one red thing.
@@ -495,12 +497,14 @@ On a phone, these patterns win over matching desktop ones.
   - It closes on a tap on the shade, a drag down or ×.
   - The cover chooser is one: three columns of designs with the member's title lettered on each, the current one
     ringed (3px outline, 4px offset), the rest dimmed as in D2.
-- **Compact shelf hero** (redrawn 2026-12-05). The hero is a grid: words on the left (`1fr`), the 104px cover on the
-  right (a 140px column, at least 192px tall). The words are the caption, title (26px) and author.
+- **Compact shelf hero** (redrawn 2026-12-05). The hero is a grid: words on the left (`1fr`), the cover on the right
+  (a 104px column). The words are the caption, title (26px) and author.
+  - The cover is 58 x 84, its top level with the caption's, so it is no taller than the caption and a two-line title
+    (Josef, 2026-12-06). The grid is as tall as the words, with no black gap under them.
   - Under both: the reason across the full width (no rule above it), then the full-width red button.
   - **Streaks** (Josef, 2026-12-05). Bold rays (2.4° every 10°) are centred on the cover's centre and drawn on the
     hero's whole black block, not boxed into a panel.
-  - A radial mask keeps them full to 62px from the centre, at 35% by 96px, and gone by 126px. They show just past
+  - A radial mask keeps them full to 40px from the centre, at 35% by 58px, and gone by 76px. They show just past
     the cover's edges and never reach the words.
   - "Your book" is the approved shelf block (see "Shelf blocks" below) at 76px tall.
   - The phone has no interview block.
@@ -661,8 +665,8 @@ invite keeps today's message.
 **Confirm your email.** The same halves; the book keeps the name. Under the title: "We sent a 6-digit code to
 <email>. It works for 15 minutes." (Plex 16px `--ink-2`, the email in ink 600). The code is six boxes, 58 x 70,
 2px ink, white, Newsreader 600 34px, 10px apart with an extra 12px after the third. One real input underneath
-(`inputmode="numeric"`, `autocomplete="one-time-code"`, maxlength 6); typing moves the focus ring (3px outline) to
-the next box, Backspace goes back, a pasted code fills all six. Then "Confirm" (red) and "Send me a new code"
+(`inputmode="numeric"`, `autocomplete="one-time-code"`, maxlength 6); typing moves the focus to
+the next box, drawn as one heavier 3px border with no ring outside it (Josef, 2026-12-06), Backspace goes back, a pasted code fills all six. Then "Confirm" (red) and "Send me a new code"
 (quiet), and at the foot "Wrong address? Start over" (Plex 14px `--ink-2`, the link in ink).
 
 **Sign in.** The same halves, the book with its title and no name. Email, Password with Show, then "Sign in" and

@@ -381,9 +381,10 @@ video.auth-paint {
 .auth-digits > span[data-gap] {
   margin-left: 6px;
 }
+/* The box being filled: one heavier border, no ring outside it (Josef, 2026-12-06). It shows whether the field was
+   tapped or tabbed to, since the field itself draws no focus. */
 .auth-digits > span[data-on] {
-  outline: var(--line-heavy) solid var(--ink);
-  outline-offset: 2px;
+  border-width: var(--line-heavy);
 }
 
 @media (min-width: 480px) {
