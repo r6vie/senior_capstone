@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { errorMessage } from "../../api/errors";
 import type { components } from "../../api/schema";
 import { artFor, artReady, loadArt } from "../../ui/art/bookArt";
+import { useAuth } from "../auth/AuthProvider";
 import { loadBook, loadedBook, loadedOwnBook, loadOwnBook } from "./bookPreload";
 
 type PublicBook = components["schemas"]["PublicBookResponse"];
@@ -26,6 +27,9 @@ export function useReaderBook(bookId: string, design: string | null | undefined,
   const [error, setError] = useState<string | null>(null);
   const [missing, setMissing] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  // A visitor has no book of their own.
+  const { user, loading: signingIn } = useAuth();
+  const visitor = !signingIn && !user;
   const [ownBook, setOwnBook] = useState<{ id: string | null } | null>(() => loadedOwnBook());
 
   // A retry (attempt > 0) fetches again rather than reusing the failed answer.
@@ -50,7 +54,11 @@ export function useReaderBook(bookId: string, design: string | null | undefined,
   }, [bookId, example, attempt]);
 
   useEffect(() => {
-    if (example) return;
+    if (example || signingIn) return;
+    if (visitor) {
+      setOwnBook({ id: null });
+      return;
+    }
     let stale = false;
     // Only to tell the member's own book apart: its button is My book, not Ask to check out.
     loadOwnBook().then((known) => {
@@ -59,7 +67,7 @@ export function useReaderBook(bookId: string, design: string | null | undefined,
     return () => {
       stale = true;
     };
-  }, [example]);
+  }, [example, signingIn, visitor]);
 
   return {
     book,

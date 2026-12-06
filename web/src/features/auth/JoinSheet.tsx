@@ -1,0 +1,123 @@
+import { type FormEvent, useEffect, useRef, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { Button } from "../../ui/Button";
+import { TextField } from "../../ui/TextField";
+import { keepJoiningName, PasswordField } from "./AuthLayout";
+import { useAuth } from "./AuthProvider";
+import { takeJoinReturn } from "./joinReturn";
+import { AskRow, type RequestedBook } from "./RequestedBook";
+import "./Auth.css";
+
+/** Join, as a sheet over the open book on a phone, for a visitor who asked to check it out (open browsing, Josef
+ *  2026-12-06). The book's cover and title head it, then the usual fields; the reader stays under the scrim. After the
+ *  code they land on that book's request. */
+export function JoinSheet({ book, onClose }: { book: RequestedBook; onClose: () => void }) {
+  const { signUp } = useAuth();
+  const navigate = useNavigate();
+  const panel = useRef<HTMLDivElement>(null);
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    panel.current?.querySelector<HTMLElement>("h2")?.focus({ preventScroll: true });
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      // The reader closes on Escape too; this closes only the sheet.
+      event.preventDefault();
+      event.stopPropagation();
+      onClose();
+    };
+    document.addEventListener("keydown", onKey, true);
+    return () => document.removeEventListener("keydown", onKey, true);
+  }, [onClose]);
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      const name = `${firstName.trim()} ${lastName.trim()}`.trim();
+      const next = await signUp(firstName, lastName, email, password);
+      if (next === "verify") {
+        keepJoiningName(name);
+        navigate(`/verify?email=${encodeURIComponent(email)}`, { state: { name } });
+      } else {
+        const back = takeJoinReturn();
+        navigate(back?.to ?? `/checkouts/new/${encodeURIComponent(book.id)}`);
+      }
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Something went wrong.");
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="join-sheet">
+      <button
+        type="button"
+        className="join-sheet-shade scrim"
+        tabIndex={-1}
+        aria-hidden="true"
+        onClick={onClose}
+      />
+      <div
+        className="join-sheet-panel"
+        ref={panel}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="join-sheet-title"
+      >
+        <span className="join-sheet-grip" aria-hidden="true" />
+        <AskRow book={book} />
+        <h2 id="join-sheet-title" className="join-sheet-title" tabIndex={-1}>
+          Join Trove to ask.
+        </h2>
+        <form onSubmit={submit} className="auth-form join-sheet-form">
+          <div className="auth-names">
+            <TextField
+              label="First name"
+              value={firstName}
+              onChange={setFirstName}
+              autoComplete="given-name"
+              autoCorrect="off"
+              spellCheck={false}
+            />
+            <TextField
+              label="Last name"
+              value={lastName}
+              onChange={setLastName}
+              autoComplete="family-name"
+              autoCorrect="off"
+              spellCheck={false}
+            />
+          </div>
+          <TextField label="Email" type="email" value={email} onChange={setEmail} autoComplete="email" />
+          <PasswordField
+            value={password}
+            onChange={setPassword}
+            autoComplete="new-password"
+            hint="At least 12 characters."
+          />
+          {error && (
+            <p role="alert" className="message message-error">
+              <span>!</span>
+              <span>{error}</span>
+            </p>
+          )}
+          <div className="auth-go">
+            <Button type="submit" disabled={busy} aria-busy={busy || undefined}>
+              Create account
+            </Button>
+            <Link to="/sign-in" className="button button-quiet">
+              I have an account · Sign in
+            </Link>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}

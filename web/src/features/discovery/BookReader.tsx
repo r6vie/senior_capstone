@@ -15,6 +15,7 @@ import { coverInk, pageInk } from "../../ui/art/bookArt";
 import { Button } from "../../ui/Button";
 import { useNarrow } from "../../ui/useNarrow";
 import "./BookReader.css";
+import { AskButton } from "./AskButton";
 import { PhoneReader } from "./PhoneReader";
 import { useReaderBook } from "./useReaderBook";
 
@@ -377,13 +378,7 @@ function SpreadReader({ bookId, card, origin, example, onDismiss, onNavigate }: 
         My book
       </Link>
     ) : (
-      <Link
-        to={`/checkouts/new/${encodeURIComponent(book.id)}`}
-        className="button button-primary"
-        onClick={onNavigate}
-      >
-        Ask to check out
-      </Link>
+      <AskButton bookId={book.id} onNavigate={onNavigate} />
     );
 
   const close = (

@@ -3,10 +3,13 @@ import { Link, type Location, useLocation, useNavigate, useSearchParams } from "
 import { api } from "../../api/client";
 import { errorMessage } from "../../api/errors";
 import { Button } from "../../ui/Button";
+import { PageLoading } from "../../ui/Loading";
 import { TextField } from "../../ui/TextField";
 import { usePageTitle } from "../../ui/usePageTitle";
 import { AuthLayout, keepJoiningName, PasswordField } from "./AuthLayout";
 import { NeedsVerification, useAuth } from "./AuthProvider";
+import { joinReturn, markFinishLater, takeJoinReturn } from "./joinReturn";
+import { useRequestedBook } from "./RequestedBook";
 
 type Invite = { inviter: string } | { problem: string } | null;
 
@@ -27,6 +30,22 @@ export function AuthPage({ mode }: { mode: "sign-in" | "sign-up" }) {
   const [busy, setBusy] = useState(false);
   const [inviteCheck, setInviteCheck] = useState<Invite>(null);
   const signingUp = mode === "sign-up";
+  // A visitor who asked to check out a book: it heads the page, and they land on its request.
+  const [requestedId] = useState(() => {
+    const next = joinReturn();
+    return next?.kind === "checkout" ? next.bookId : null;
+  });
+  const requested = useRequestedBook(requestedId);
+
+  /** Signed in: back to the page that sent them here, else where joining was for, else (joining) the interview. */
+  function land() {
+    if (arrival?.from) return navigate(back);
+    const next = takeJoinReturn();
+    if (next) return navigate(next.to, { state: next.state });
+    if (!signingUp) return navigate("/");
+    markFinishLater(true);
+    navigate("/interview");
+  }
 
   // Say who the link came from, or why it won't work, before the person fills anything in.
   useEffect(() => {
@@ -56,7 +75,7 @@ export function AuthPage({ mode }: { mode: "sign-in" | "sign-up" }) {
         navigate(`/verify?email=${encodeURIComponent(email)}`, {
           state: { name: `${firstName.trim()} ${lastName.trim()}`.trim() },
         });
-      } else navigate(signingUp ? "/" : back);
+      } else land();
     } catch (caught) {
       // Signed up earlier but never confirmed: that code may be long gone, so the confirm page sends a fresh one.
       if (caught instanceof NeedsVerification)
@@ -67,10 +86,12 @@ export function AuthPage({ mode }: { mode: "sign-in" | "sign-up" }) {
     }
   }
 
+  if (requested === undefined) return <PageLoading />;
   return (
     <AuthLayout
       caption={signingUp ? "Join" : "Sign in"}
-      title={signingUp ? "Join Trove." : "Welcome back."}
+      title={signingUp ? (requested ? "Join Trove to ask." : "Join Trove.") : "Welcome back."}
+      requested={requested}
       // Signing in has no line over the book (Josef, 2026-12-02), unless there's news: the session ended.
       voice={
         signingUp
@@ -79,8 +100,13 @@ export function AuthPage({ mode }: { mode: "sign-in" | "sign-up" }) {
             ? "Your session ended. Sign in to pick up where you left off."
             : undefined
       }
+      // Joining to ask for a book, Sign in sits beside Create account, as on the phone's join sheet (open browsing).
       across={
-        signingUp ? { to: "/sign-in", label: "Sign in" } : { to: "/sign-up", label: "Create an account" }
+        signingUp
+          ? requested
+            ? null
+            : { to: "/sign-in", label: "Sign in" }
+          : { to: "/sign-up", label: "Create an account" }
       }
       author={signingUp ? `${firstName.trim()} ${lastName.trim()}`.trim() : undefined}
       invitedBy={inviteCheck && "inviter" in inviteCheck ? inviteCheck.inviter : null}
@@ -129,6 +155,11 @@ export function AuthPage({ mode }: { mode: "sign-in" | "sign-up" }) {
           <Button type="submit" disabled={busy} aria-busy={busy || undefined}>
             {signingUp ? "Create account" : "Sign in"}
           </Button>
+          {signingUp && requested && (
+            <Link to="/sign-in" className="button button-quiet">
+              I have an account · Sign in
+            </Link>
+          )}
           {!signingUp && (
             <Link to="/reset-password" state={{ email: email.trim() }} className="button button-quiet">
               Forgot your password?

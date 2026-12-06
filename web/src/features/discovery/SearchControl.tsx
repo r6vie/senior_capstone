@@ -8,14 +8,17 @@ import {
   useState,
 } from "react";
 import { createPortal } from "react-dom";
+import { useNavigate } from "react-router-dom";
 import { api } from "../../api/client";
 import { errorMessage } from "../../api/errors";
 import type { components } from "../../api/schema";
 import { artFor, loadArt } from "../../ui/art/bookArt";
 import { Button } from "../../ui/Button";
+import { setJoinReturn } from "../auth/joinReturn";
 import { BookObject } from "./BookObject";
 import { type BookOrigin, BookReader } from "./BookReader";
 import { loadBook } from "./bookPreload";
+import { rememberSearchSeed } from "./searchSeed";
 import "./SearchControl.css";
 
 type SearchResult = components["schemas"]["SearchResult"];
@@ -31,7 +34,16 @@ function Magnifier() {
   );
 }
 
-export function SearchControl({ triggerRef }: { triggerRef: RefObject<HTMLInputElement | null> }) {
+/** `visitor`: signed out. Search needs an account, so the layer holds a Join panel where results would be
+ *  (open browsing, Josef 2026-12-06), and joining from it lands back here with the field focused. */
+export function SearchControl({
+  triggerRef,
+  visitor = false,
+}: {
+  triggerRef: RefObject<HTMLInputElement | null>;
+  visitor?: boolean;
+}) {
+  const navigate = useNavigate();
   const dialog = useRef<HTMLDialogElement>(null);
   const field = useRef<HTMLInputElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -78,7 +90,7 @@ export function SearchControl({ triggerRef }: { triggerRef: RefObject<HTMLInputE
   }, []);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open || visitor) return;
     clearTimeout(timer.current);
     if (query.trim().length < 2) {
       void load(query);
@@ -86,7 +98,7 @@ export function SearchControl({ triggerRef }: { triggerRef: RefObject<HTMLInputE
     }
     timer.current = setTimeout(() => void load(query), SEARCH_DELAY_MS);
     return () => clearTimeout(timer.current);
-  }, [load, open, query]);
+  }, [load, open, query, visitor]);
 
   // In the layout pass, still inside the tap that opened it, so a phone raises its keyboard for the field; and the
   // field, not the dialog or its close button, is what the dialog focuses (audit M6).
@@ -122,7 +134,13 @@ export function SearchControl({ triggerRef }: { triggerRef: RefObject<HTMLInputE
   function submit(event: FormEvent) {
     event.preventDefault();
     clearTimeout(timer.current);
-    void load(query);
+    if (!visitor) void load(query);
+  }
+
+  function join() {
+    setJoinReturn({ kind: "search" });
+    close(false);
+    navigate("/sign-up");
   }
 
   function openBook(result: SearchResult, element: HTMLButtonElement) {
@@ -130,6 +148,8 @@ export function SearchControl({ triggerRef }: { triggerRef: RefObject<HTMLInputE
     const origin = { x, y, width, height };
     loadBook(result.book.id);
     loadArt(artFor(result.book.id, result.book.design));
+    // A checkout started from here hands the Librarian the member's own search words for "Help me write it".
+    rememberSearchSeed(result.book.id, query.trim());
     setOpened({ result, origin });
   }
 
@@ -183,57 +203,67 @@ export function SearchControl({ triggerRef }: { triggerRef: RefObject<HTMLInputE
               autoCorrect="off"
             />
           </div>
-          <Button type="submit" disabled={query.trim().length < 2 || busy}>
-            Search
-          </Button>
+          {!visitor && (
+            <Button type="submit" disabled={query.trim().length < 2 || busy}>
+              Search
+            </Button>
+          )}
         </form>
 
-        <section className="search-results" aria-live="polite" aria-busy={busy}>
-          {query.trim().length < 2 && (
-            <div className="search-intro">
-              <h1>Find a story worth opening</h1>
-              <p>Search experiences, questions, skills, chapters, or people.</p>
-            </div>
-          )}
-          {query.trim().length >= 2 && busy && <p role="status">Searching the shelves…</p>}
-          {error && (
-            <div className="message message-error" role="alert">
-              <p>{error}</p>
-              <Button variant="secondary" onClick={() => void load(query)}>
-                Try again
-              </Button>
-            </div>
-          )}
-          {!busy && !error && searched && results.length === 0 && (
-            <div className="empty">
-              <h2>No books found.</h2>
-              <p>Try a broader topic, a different question, or an author's name.</p>
-            </div>
-          )}
-          {!error && results.length > 0 && (
-            <>
-              <h1>Books</h1>
-              <div className="search-results-grid">
-                {results.map((result) => (
-                  <article className="search-result" key={result.book.id}>
-                    <BookObject
-                      id={result.book.id}
-                      book={{ title: result.book.title, authorName: result.book.author_name }}
-                      design={result.book.design}
-                      out={opened?.result.book.id === result.book.id}
-                      onOpen={(element) => openBook(result, element)}
-                      onInterest={() => {
-                        loadBook(result.book.id);
-                        loadArt(artFor(result.book.id, result.book.design));
-                      }}
-                    />
-                    <p>{result.excerpt}</p>
-                  </article>
-                ))}
+        {visitor ? (
+          <section className="search-join" aria-labelledby="search-join-line">
+            <span className="caption">Search</span>
+            <p id="search-join-line">Join Trove to search the library.</p>
+            <Button onClick={join}>Join</Button>
+          </section>
+        ) : (
+          <section className="search-results" aria-live="polite" aria-busy={busy}>
+            {query.trim().length < 2 && (
+              <div className="search-intro">
+                <h1>Find a story worth opening</h1>
+                <p>Search experiences, questions, skills, chapters, or people.</p>
               </div>
-            </>
-          )}
-        </section>
+            )}
+            {query.trim().length >= 2 && busy && <p role="status">Searching the shelves…</p>}
+            {error && (
+              <div className="message message-error" role="alert">
+                <p>{error}</p>
+                <Button variant="secondary" onClick={() => void load(query)}>
+                  Try again
+                </Button>
+              </div>
+            )}
+            {!busy && !error && searched && results.length === 0 && (
+              <div className="empty">
+                <h2>No books found.</h2>
+                <p>Try a broader topic, a different question, or an author's name.</p>
+              </div>
+            )}
+            {!error && results.length > 0 && (
+              <>
+                <h1>Books</h1>
+                <div className="search-results-grid">
+                  {results.map((result) => (
+                    <article className="search-result" key={result.book.id}>
+                      <BookObject
+                        id={result.book.id}
+                        book={{ title: result.book.title, authorName: result.book.author_name }}
+                        design={result.book.design}
+                        out={opened?.result.book.id === result.book.id}
+                        onOpen={(element) => openBook(result, element)}
+                        onInterest={() => {
+                          loadBook(result.book.id);
+                          loadArt(artFor(result.book.id, result.book.design));
+                        }}
+                      />
+                      <p>{result.excerpt}</p>
+                    </article>
+                  ))}
+                </div>
+              </>
+            )}
+          </section>
+        )}
       </div>
     </dialog>
   ) : null;

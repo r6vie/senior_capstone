@@ -3,11 +3,14 @@ import { useLocation, useNavigate, useNavigationType, useParams } from "react-ro
 import { artFor, loadArt } from "../../ui/art/bookArt";
 import { Button } from "../../ui/Button";
 import { PageLoading } from "../../ui/Loading";
+import { useAuth } from "../auth/AuthProvider";
 import { BookObject } from "./BookObject";
 import { type BookCard, type BookOrigin, BookReader } from "./BookReader";
 import { loadBook, loadOwnBook } from "./bookPreload";
 import { FrontDesk } from "./FrontDesk";
 import { fadeLeavingBook } from "./PhoneReader";
+import { forgetSearchSeed } from "./searchSeed";
+import { useBookState, usePick } from "./usePick";
 import { useShelf } from "./useShelf";
 import "./ShelfPage.css";
 import { usePageTitle } from "../../ui/usePageTitle";
@@ -89,6 +92,23 @@ function promotionFor(recommendation: Recommendation | null, failed: boolean, bu
     action: "Create your book",
     destination: "/interview",
   };
+}
+
+/** The pick's hero when there is no book to show: the shelf is empty, or the pick couldn't be read. */
+function pickPromotion(failed: boolean) {
+  return failed
+    ? {
+        title: "The Librarian is still looking",
+        reason: "Your shelves are ready while the Librarian tries again.",
+        action: "Try again",
+        destination: null,
+      }
+    : {
+        title: "The next story is coming",
+        reason: "The Librarian will leave a pick here when the first book is on the shelf.",
+        action: null,
+        destination: null,
+      };
 }
 
 function Arrow({ back }: { back?: boolean }) {
@@ -190,7 +210,15 @@ function ShelfRow({ name, children, busy }: { name: string; children: ReactNode;
 
 export function ShelfPage() {
   const shelf = useShelf();
-  const librarian = useRecommendation();
+  const { user, loading: signingIn } = useAuth();
+  const member = Boolean(user);
+  const bookState = useBookState(member);
+  // Once the member's book is on the shelf the hero is the Librarian's recommendation, picked against it; before
+  // that, and for visitors, it is the Librarian's pick (open browsing, Josef 2026-12-06).
+  const shelved = member && bookState.state === "shelved";
+  const picking = !signingIn && (!member || (bookState.state !== undefined && !shelved));
+  const librarian = useRecommendation(shelved);
+  const picked = usePick(picking);
   const { bookId } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
@@ -211,9 +239,22 @@ export function ShelfPage() {
     books: shelf.books.filter((book) => category.titles.has(book.title)),
   })).filter((category) => category.books.length > 0);
   const recommendation =
-    librarian.recommendation?.state === "recommendation" ? librarian.recommendation : null;
-  const featured = recommendation?.book;
-  const promotion = promotionFor(librarian.recommendation, Boolean(librarian.error), librarian.busy);
+    !picking && librarian.recommendation?.state === "recommendation" ? librarian.recommendation : null;
+  const featured = picking ? picked.pick?.book : recommendation?.book;
+  const promotion = picking
+    ? pickPromotion(Boolean(picked.error))
+    : promotionFor(librarian.recommendation, Boolean(librarian.error), librarian.busy);
+  // The pick's line is a quote from the book's own chapters; a recommendation's is the Librarian's reason.
+  const line = picking
+    ? picked.pick?.quote
+      ? `“${picked.pick.quote}”`
+      : (featured?.blurb ?? promotion.reason)
+    : (recommendation?.reason ?? promotion.reason);
+  // The hero is drawn once it is known: who is looking, their book's state and the pick.
+  const heroKnown =
+    !signingIn &&
+    (!member || bookState.state !== undefined) &&
+    (!picking || Boolean(picked.pick || picked.error));
 
   function bounds(element: HTMLButtonElement): BookOrigin {
     const { x, y, width, height } = element.getBoundingClientRect();
@@ -222,8 +263,8 @@ export function ShelfPage() {
 
   // Whether a book is the member's own decides its button, so it is known before any book opens.
   useEffect(() => {
-    loadOwnBook();
-  }, []);
+    if (member) loadOwnBook();
+  }, [member]);
 
   /** Pointed at or focused: fetch its contents and decode its art ahead of a likely opening. */
   function interest(id: string, design?: string | null) {
@@ -234,6 +275,7 @@ export function ShelfPage() {
   function open(book: BookCard, element: HTMLButtonElement, place: string) {
     // On touch there was no pointing first: fetch now, while the book waits closed in its place.
     interest(book.id, book.design);
+    forgetSearchSeed(book.id);
     if (bookId) fadeLeavingBook();
     navigate(`/books/${encodeURIComponent(book.id)}`, {
       state: { card: book, origin: bounds(element), fromShelf: true, place },
@@ -251,14 +293,18 @@ export function ShelfPage() {
     <div className="shelf-page">
       <main>
         {/* The first shelf of books is what the page is for; the Librarian's pick fills its own band later. */}
-        {shelf.busy && shelf.books.length === 0 && !shelf.error && <PageLoading />}
+        {((shelf.busy && shelf.books.length === 0 && !shelf.error) || !heroKnown) && <PageLoading />}
         {/* The compact hero (Josef, 2026-12-05): the words on the left and the pick's cover on the right, on rays
             that converge on it and fade out before the words. On a phone the cover sits beside the title, and the
             reason and the button run the full width under both. */}
-        <section className="feature dark" aria-labelledby="feature-title" aria-busy={librarian.busy}>
+        <section
+          className="feature dark"
+          aria-labelledby="feature-title"
+          aria-busy={(picking ? !heroKnown : librarian.busy) || undefined}
+        >
           <div className="feature-head">
             <div className="feature-text">
-              <span className="caption">The Librarian recommends</span>
+              <span className="caption">{picking ? "The Librarian’s pick" : "The Librarian recommends"}</span>
               <h1 id="feature-title" className="page-title">
                 {featured?.title ?? promotion.title}
               </h1>
@@ -285,7 +331,7 @@ export function ShelfPage() {
               )}
             </div>
           </div>
-          <p className="voice feature-reason">{recommendation?.reason ?? promotion.reason}</p>
+          <p className="voice feature-reason">{line}</p>
           <div className="feature-action">
             {featured && (
               <Button
@@ -306,7 +352,11 @@ export function ShelfPage() {
             {!featured && promotion.action && (
               <Button
                 onClick={() =>
-                  promotion.destination ? navigate(promotion.destination) : void librarian.retry()
+                  promotion.destination
+                    ? navigate(promotion.destination)
+                    : picking
+                      ? picked.retry()
+                      : void librarian.retry()
                 }
               >
                 {promotion.action}
@@ -315,15 +365,7 @@ export function ShelfPage() {
           </div>
         </section>
 
-        <FrontDesk
-          underway={
-            librarian.recommendation
-              ? librarian.recommendation.state === "continue_interview"
-              : librarian.error || !librarian.busy
-                ? false
-                : undefined
-          }
-        />
+        {member && bookState.state && <FrontDesk state={bookState.state} onChanged={bookState.reload} />}
 
         <div className="shelves">
           {categoryShelves.map((category) => (

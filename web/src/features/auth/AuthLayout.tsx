@@ -11,6 +11,7 @@ import { Link, useLocation, useNavigationType } from "react-router-dom";
 import "./Auth.css";
 import { Wordmark } from "../../ui/Wordmark";
 import { type CoverInks, PaintingCover } from "./PaintingCover";
+import { AskHalf, type RequestedBook } from "./RequestedBook";
 
 // The signed-out pages (StartJoin, approved by Josef 2026-11-23): your unwritten book on one side and the form on the
 // other. The left half is the dot ground with the Librarian's line in a caption box and a white book standing on a
@@ -27,6 +28,7 @@ export function AuthLayout({
   across,
   author,
   invitedBy,
+  requested,
   children,
 }: {
   /** The short label above the title, e.g. "Sign in". */
@@ -35,11 +37,14 @@ export function AuthLayout({
   /** The Librarian's line, in the caption box over the book. */
   voice?: string;
   /** The one link to the other signed-out page, top right. */
-  across: { to: string; label: string };
+  /** The way to the other auth page, in the top bar; left out when the form carries it (joining to ask for a book). */
+  across?: { to: string; label: string } | null;
   /** The name on the white cover. Empty shows where it will go; leave it out for a book with no name yet. */
   author?: string;
   /** Who sent the invite link this member came from. */
   invitedBy?: string | null;
+  /** The book a visitor asked to check out: it takes the place of the unwritten book. */
+  requested?: RequestedBook | null;
   children: ReactNode;
 }) {
   // How the title and the name are set over the painting cover: the cover's own ink, or a knockout, over dark paint.
@@ -96,57 +101,63 @@ export function AuthLayout({
     <div className="auth" ref={page} data-naming={(naming && author !== undefined) || undefined}>
       <header className="auth-top">
         <Wordmark />
-        <Link className="auth-across" to={across.to}>
-          {across.label}
-        </Link>
+        {across && (
+          <Link className="auth-across" to={across.to}>
+            {across.label}
+          </Link>
+        )}
       </header>
       <div className="auth-split">
-        <section className="auth-l">
-          {voice && (
-            <div className="auth-cap">
-              <p>{voice}</p>
-            </div>
-          )}
-          <div className="auth-stage">
-            {invitedBy && (
-              <p className="auth-card">
-                <span className="auth-card-k">Invited by</span>
-                <span className="auth-card-v">{invitedBy}</span>
-                <span className="auth-card-r" aria-hidden="true" />
-                <span className="auth-card-r" aria-hidden="true" />
-              </p>
+        {requested ? (
+          <AskHalf book={requested} />
+        ) : (
+          <section className="auth-l">
+            {voice && (
+              <div className="auth-cap">
+                <p>{voice}</p>
+              </div>
             )}
-            <span className="auth-book" aria-hidden="true">
-              {/* The blank book paints itself in watercolour, one cover after another (board StartPaint). */}
-              <span className="auth-cover">
-                <PaintingCover
-                  onInk={(next) =>
-                    setInks((now) =>
-                      now.title === next.title && now.knockout === next.knockout ? now : next,
-                    )
-                  }
-                />
-                {/* Every member's book has the same working title until the Librarian finds theirs. */}
-                <span
-                  className="auth-booktitle"
-                  style={inks.title ? ({ color: inks.title } as CSSProperties) : undefined}
-                >
-                  What Only You Know
-                </span>
-                {author !== undefined && (
+            <div className="auth-stage">
+              {invitedBy && (
+                <p className="auth-card">
+                  <span className="auth-card-k">Invited by</span>
+                  <span className="auth-card-v">{invitedBy}</span>
+                  <span className="auth-card-r" aria-hidden="true" />
+                  <span className="auth-card-r" aria-hidden="true" />
+                </p>
+              )}
+              <span className="auth-book" aria-hidden="true">
+                {/* The blank book paints itself in watercolour, one cover after another (board StartPaint). */}
+                <span className="auth-cover">
+                  <PaintingCover
+                    onInk={(next) =>
+                      setInks((now) =>
+                        now.title === next.title && now.knockout === next.knockout ? now : next,
+                      )
+                    }
+                  />
+                  {/* Every member's book has the same working title until the Librarian finds theirs. */}
                   <span
-                    className="auth-author"
-                    data-ghost={author ? undefined : true}
-                    data-knockout={inks.knockout || undefined}
+                    className="auth-booktitle"
+                    style={inks.title ? ({ color: inks.title } as CSSProperties) : undefined}
                   >
-                    {author || "Your name"}
+                    What Only You Know
                   </span>
-                )}
+                  {author !== undefined && (
+                    <span
+                      className="auth-author"
+                      data-ghost={author ? undefined : true}
+                      data-knockout={inks.knockout || undefined}
+                    >
+                      {author || "Your name"}
+                    </span>
+                  )}
+                </span>
               </span>
-            </span>
-          </div>
-          <span className="auth-shelf" aria-hidden="true" />
-        </section>
+            </div>
+            <span className="auth-shelf" aria-hidden="true" />
+          </section>
+        )}
         <main className="auth-r">
           <span className="caption">{caption}</span>
           <h1 className="auth-title">{title}</h1>

@@ -1,5 +1,5 @@
 import { type ComponentType, lazy, Suspense, useEffect } from "react";
-import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Navigate, Outlet, Route, Routes } from "react-router-dom";
 import { AuthPage } from "../features/auth/AuthPage";
 import { AuthProvider } from "../features/auth/AuthProvider";
 import { RequireAuth } from "../features/auth/RequireAuth";
@@ -9,7 +9,7 @@ import { SparkPreviewPage } from "../features/book/SparkPreviewPage";
 import { AppShell } from "../ui/AppShell";
 import { LoadingGate, PageLoading } from "../ui/Loading";
 
-// Signed-in pages load their code when first opened, so the first screen downloads only what it needs; the rest
+// Pages load their code when first opened, so the first screen downloads only what it needs; the rest
 // are fetched quietly once it's up, so moving between pages doesn't wait on a download.
 const loaders: (() => Promise<unknown>)[] = [];
 function page<K extends string>(load: () => Promise<{ [key in K]: ComponentType }>, name: K) {
@@ -52,22 +52,26 @@ export function App() {
               <Route path="/sign-up" element={<AuthPage mode="sign-up" />} />
               <Route path="/verify" element={<VerifyPage />} />
               <Route path="/reset-password" element={<ResetPasswordPage />} />
-              <Route
-                element={
-                  <RequireAuth>
-                    <AppShell />
-                  </RequireAuth>
-                }
-              >
+              {/* The shelf and its books are open to visitors (open browsing, Josef 2026-12-06); everything else
+                  still needs an account. */}
+              <Route element={<AppShell />}>
                 <Route path="/" element={<ShelfPage />} />
                 <Route path="/books/:bookId" element={<ShelfPage />} />
-                <Route path="/my-book" element={<MyBookPage />} />
-                <Route path="/checkouts" element={<CheckoutsPage />} />
-                <Route path="/checkouts/new/:bookId" element={<CheckOutPage />} />
-                <Route path="/checkouts/:checkoutId/meeting" element={<MeetingPage />} />
-                <Route path="/checkouts/:checkoutId/messages" element={<MessagesPage />} />
-                <Route path="/past-meets" element={<PastMeetsPage />} />
-                <Route path="/settings" element={<SettingsPage />} />
+                <Route
+                  element={
+                    <RequireAuth>
+                      <Outlet />
+                    </RequireAuth>
+                  }
+                >
+                  <Route path="/my-book" element={<MyBookPage />} />
+                  <Route path="/checkouts" element={<CheckoutsPage />} />
+                  <Route path="/checkouts/new/:bookId" element={<CheckOutPage />} />
+                  <Route path="/checkouts/:checkoutId/meeting" element={<MeetingPage />} />
+                  <Route path="/checkouts/:checkoutId/messages" element={<MessagesPage />} />
+                  <Route path="/past-meets" element={<PastMeetsPage />} />
+                  <Route path="/settings" element={<SettingsPage />} />
+                </Route>
               </Route>
               <Route
                 path="/interview"

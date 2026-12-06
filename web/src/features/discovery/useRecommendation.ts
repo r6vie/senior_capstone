@@ -5,7 +5,8 @@ import type { components } from "../../api/schema";
 
 export type Recommendation = components["schemas"]["LibrarianRecommendation"];
 
-export function useRecommendation() {
+/** The Librarian's recommendation, read only when `wanted`: once the member's book is on the shelf. */
+export function useRecommendation(wanted = true) {
   const [recommendation, setRecommendation] = useState<Recommendation | null>(null);
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -30,11 +31,12 @@ export function useRecommendation() {
   }, []);
 
   useEffect(() => {
+    if (!wanted) return;
     void load();
     return () => {
       generation.current += 1;
     };
-  }, [load]);
+  }, [load, wanted]);
 
   return { recommendation, busy, error, retry: load };
 }
