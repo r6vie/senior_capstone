@@ -1313,6 +1313,14 @@
    "w": 1760,
    "x": 0,
    "y": 0
+  },
+  "OpenLibrary.dc.html": {
+   "h": 13700,
+   "page": "open",
+   "title": "Open browsing · states",
+   "w": 1760,
+   "x": 0,
+   "y": 0
   }
  },
  "createdOnFiles": {
@@ -1498,6 +1506,15 @@
    "w": 240,
    "x": 0,
    "y": -300
+  },
+  "open": {
+   "kind": "title1",
+   "maxW": 1760,
+   "page": "open",
+   "w": 240,
+   "x": 0,
+   "y": -300,
+   "text": "Open browsing · the shelf by state, the visitor checkout, the reader card, the phone interview entry"
   }
  },
  "order": [
@@ -1661,7 +1678,8 @@
   "MobileRedesign.dc.html",
   "DesktopFromPhone.dc.html",
   "ShelfBlocks.dc.html",
-  "Brand.dc.html"
+  "Brand.dc.html",
+  "OpenLibrary.dc.html"
  ],
  "pages": [
   {
@@ -1751,6 +1769,10 @@
   {
    "id": "mobile",
    "name": "Trove on a phone"
+  },
+  {
+   "id": "open",
+   "name": "Open library"
   }
  ],
  "title": "Trove Shelf"

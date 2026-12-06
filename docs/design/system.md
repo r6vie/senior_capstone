@@ -261,6 +261,34 @@ Patterns added after v1. Each entry: name, the task it solves, date, owner, snip
 - **Covers on the boards are lettered as in the app**: each watercolour cover in its art's `coverInk` (cream on
   city, mesa and lighthouse at dusk), its name on the paint with no knockout; strata covers in ink on a white knockout.
 
+### Open browsing (canvas page "Open library", board `OpenLibrary`, 2026-12-06, Trove UI; waiting for Josef's yes)
+
+The library opens to visitors: they can browse the shelf and open books. An account is needed to search and to
+check a book out. Every state is drawn at 1440 and at 402. Search itself is left for a separate Librarian design.
+
+- **The shelf block: one per member, by state.** It sits under the hero at full width. Its states:
+  - Create your own book: an empty book drawn in a dashed line.
+  - Continue the interview: the approved pen block.
+  - Finish and shelve: your cover.
+  - Your book: as approved.
+  - Put it back: your cover under a paper wash in dot tone.
+
+  The desktop block ends in a white button. On the phone, every state ends in the square arrow and the whole
+  block is the tap. Signed out, there is no block.
+- **The top bar, signed out:** the search field, a quiet "Sign in" and a white "Join". The field opens the
+  search layer with a Join panel: caption "Search", one serif line, a red "Join" and a quiet "Sign in". The hero
+  is "The Librarian's pick" until your book is on the shelf.
+- **Joining from a checkout:**
+  - Phone: a sheet over the open book.
+  - Desktop: the join page, with the requested book standing on the stage's ledge.
+  - The book also heads the code step, and you land on that checkout afterwards.
+- **The reader card:** a white card with a 2px ink line.
+  - Head: the caption in display caps and your name in serif.
+  - Body: ruled serif lines on `--rule`.
+  - Sunk foot: "Help me write it".
+  - The Librarian's help is one question inside the card. It drafts the card only from your answer.
+  - The author sees the card above your note, with "Their book" beside it when you have one.
+
 ### Build handoff: the Trove brand, manga lettering (canvas page "Brand", board `Brand`; approved by Josef 2026-12-05; not built yet)
 
 The new logo and marketing identity. They replace the tilted ink square and the Barlow caps wordmark.
