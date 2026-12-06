@@ -1330,37 +1330,29 @@
    "h": 3700,
    "title": "Ask the shelf · round 2 · overview and recommendation"
   },
-  "SearchSpines.dc.html": {
+  "SearchCarousel.dc.html": {
    "page": "search",
    "x": 1880,
    "y": 0,
    "w": 1760,
    "h": 5100,
-   "title": "A · The shelf"
+   "title": "D1 · The ring"
   },
-  "SearchDepth.dc.html": {
+  "SearchWheel.dc.html": {
    "page": "search",
    "x": 3760,
    "y": 0,
    "w": 1760,
    "h": 5100,
-   "title": "B · The room"
+   "title": "D2 · The wheel"
   },
-  "SearchGather.dc.html": {
+  "SearchSpiral.dc.html": {
    "page": "search",
    "x": 5640,
    "y": 0,
    "w": 1760,
    "h": 5100,
-   "title": "C · The gathering"
-  },
-  "SearchCarousel.dc.html": {
-   "page": "search",
-   "x": 7520,
-   "y": 0,
-   "w": 1760,
-   "h": 5100,
-   "title": "D · The carousel"
+   "title": "D3 · The spiral"
   }
  },
  "createdOnFiles": {
@@ -1563,7 +1555,7 @@
    "w": 240,
    "x": 0,
    "y": -300,
-   "text": "Ask the shelf · round 2: search as its own view, four directions, a small calm arrangement"
+   "text": "Ask the shelf · round 2: search as its own view, the carousel, three variations"
   }
  },
  "order": [
@@ -1730,10 +1722,9 @@
   "Brand.dc.html",
   "OpenLibrary.dc.html",
   "SearchMain.dc.html",
-  "SearchSpines.dc.html",
-  "SearchDepth.dc.html",
-  "SearchGather.dc.html",
-  "SearchCarousel.dc.html"
+  "SearchCarousel.dc.html",
+  "SearchWheel.dc.html",
+  "SearchSpiral.dc.html"
  ],
  "pages": [
   {

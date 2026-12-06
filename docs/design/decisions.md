@@ -9,7 +9,9 @@ Decisions Josef has made about Trove's look and feel. Newest first.
 - **Never the whole library on screen.** A small, pretty arrangement (about a dozen books) holds the search;
   the rest of the collection is a swipe or a few letters away, and the full set is browsable as a list at any
   moment, mid-query included. It must work for libraries of 100 to 300 books.
-- Four directions drawn for his pick (SearchSpines, SearchDepth, SearchGather, SearchCarousel). Not decided yet.
+- **The carousel it is.** Josef dropped the shelf, the room and the gathering, and asked for more ways to build
+  the carousel. Three variations drawn for his pick: the ring (SearchCarousel), the wheel (SearchWheel) and the
+  spiral (SearchSpiral).
 
 ## 2026-12-06: a search seeds "Help me write it" (Josef)
 
