@@ -1321,6 +1321,41 @@
    "w": 1760,
    "x": 0,
    "y": 0
+  },
+  "SearchMain.dc.html": {
+   "page": "search",
+   "x": 0,
+   "y": 0,
+   "w": 1760,
+   "h": 3600,
+   "title": "Ask the shelf · overview and recommendation"
+  },
+  "SearchLean.dc.html": {
+   "page": "search",
+   "x": 1880,
+   "y": 0,
+   "w": 1760,
+   "h": 3600,
+   "title": "A · The shelf leans (playable)",
+   "is_interactive": true
+  },
+  "SearchDesk.dc.html": {
+   "page": "search",
+   "x": 3760,
+   "y": 0,
+   "w": 1760,
+   "h": 3600,
+   "title": "B · To the reading desk (playable)",
+   "is_interactive": true
+  },
+  "SearchShelf.dc.html": {
+   "page": "search",
+   "x": 5640,
+   "y": 0,
+   "w": 1760,
+   "h": 3600,
+   "title": "C · A new shelf (playable)",
+   "is_interactive": true
   }
  },
  "createdOnFiles": {
@@ -1515,6 +1550,15 @@
    "x": 0,
    "y": -300,
    "text": "Open browsing · the shelf by state, the visitor checkout, the reader card, the phone interview entry"
+  },
+  "search": {
+   "kind": "title1",
+   "maxW": 7400,
+   "page": "search",
+   "w": 240,
+   "x": 0,
+   "y": -300,
+   "text": "Ask the shelf · three directions for Librarian search, playable"
   }
  },
  "order": [
@@ -1679,7 +1723,11 @@
   "DesktopFromPhone.dc.html",
   "ShelfBlocks.dc.html",
   "Brand.dc.html",
-  "OpenLibrary.dc.html"
+  "OpenLibrary.dc.html",
+  "SearchMain.dc.html",
+  "SearchLean.dc.html",
+  "SearchDesk.dc.html",
+  "SearchShelf.dc.html"
  ],
  "pages": [
   {
@@ -1773,6 +1821,10 @@
   {
    "id": "open",
    "name": "Open library"
+  },
+  {
+   "id": "search",
+   "name": "Librarian search"
   }
  ],
  "title": "Trove Shelf"

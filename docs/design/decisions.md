@@ -2,6 +2,13 @@
 
 Decisions Josef has made about Trove's look and feel. Newest first.
 
+## 2026-12-06: a search seeds "Help me write it" (Josef)
+
+- **A checkout reached from a search starts from that search.** The reader card still opens empty. "Help me
+  write it" shows what the member asked the shelf and asks its one question from there, then drafts the card
+  only from the member's answer. Reached any other way, it starts as before. Drawn on the Librarian search
+  board (SearchMain, "From a search to a checkout"); the search direction itself is still Josef's to pick.
+
 ## 2026-12-06: open browsing, the board's last questions answered (Josef)
 
 - **The Librarian's pick for signed-out visitors is a sample.** It shows a different shelved book on each visit,
