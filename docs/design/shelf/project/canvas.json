@@ -1327,35 +1327,40 @@
    "x": 0,
    "y": 0,
    "w": 1760,
-   "h": 3600,
-   "title": "Ask the shelf · overview and recommendation"
+   "h": 3700,
+   "title": "Ask the shelf · round 2 · overview and recommendation"
   },
-  "SearchLean.dc.html": {
+  "SearchSpines.dc.html": {
    "page": "search",
    "x": 1880,
    "y": 0,
    "w": 1760,
-   "h": 3600,
-   "title": "A · The shelf leans (playable)",
-   "is_interactive": true
+   "h": 5100,
+   "title": "A · The shelf"
   },
-  "SearchDesk.dc.html": {
+  "SearchDepth.dc.html": {
    "page": "search",
    "x": 3760,
    "y": 0,
    "w": 1760,
-   "h": 3600,
-   "title": "B · To the reading desk (playable)",
-   "is_interactive": true
+   "h": 5100,
+   "title": "B · The room"
   },
-  "SearchShelf.dc.html": {
+  "SearchGather.dc.html": {
    "page": "search",
    "x": 5640,
    "y": 0,
    "w": 1760,
-   "h": 3600,
-   "title": "C · A new shelf (playable)",
-   "is_interactive": true
+   "h": 5100,
+   "title": "C · The gathering"
+  },
+  "SearchCarousel.dc.html": {
+   "page": "search",
+   "x": 7520,
+   "y": 0,
+   "w": 1760,
+   "h": 5100,
+   "title": "D · The carousel"
   }
  },
  "createdOnFiles": {
@@ -1558,7 +1563,7 @@
    "w": 240,
    "x": 0,
    "y": -300,
-   "text": "Ask the shelf · three directions for Librarian search, playable"
+   "text": "Ask the shelf · round 2: search as its own view, four directions, a small calm arrangement"
   }
  },
  "order": [
@@ -1725,9 +1730,10 @@
   "Brand.dc.html",
   "OpenLibrary.dc.html",
   "SearchMain.dc.html",
-  "SearchLean.dc.html",
-  "SearchDesk.dc.html",
-  "SearchShelf.dc.html"
+  "SearchSpines.dc.html",
+  "SearchDepth.dc.html",
+  "SearchGather.dc.html",
+  "SearchCarousel.dc.html"
  ],
  "pages": [
   {

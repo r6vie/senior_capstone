@@ -2,6 +2,15 @@
 
 Decisions Josef has made about Trove's look and feel. Newest first.
 
+## 2026-12-06: Librarian search is its own view, small and calm (Josef)
+
+- **Round 1 is scrapped.** The lean, desk and new-shelf boards are gone. Search opens its own view with the
+  library hidden, and the books arrange and move on screen.
+- **Never the whole library on screen.** A small, pretty arrangement (about a dozen books) holds the search;
+  the rest of the collection is a swipe or a few letters away, and the full set is browsable as a list at any
+  moment, mid-query included. It must work for libraries of 100 to 300 books.
+- Four directions drawn for his pick (SearchSpines, SearchDepth, SearchGather, SearchCarousel). Not decided yet.
+
 ## 2026-12-06: a search seeds "Help me write it" (Josef)
 
 - **A checkout reached from a search starts from that search.** The reader card still opens empty. "Help me
