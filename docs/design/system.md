@@ -277,13 +277,17 @@ check a book out. Every state is drawn at 1440 and at 402. Search itself is left
   block is the tap. Signed out, there is no block.
 - **The top bar, signed out (Josef, 2026-12-06):** the search field and a white "Join" only; "Sign in" lives on
   the Join page. The field opens the search layer with a Join panel: caption "Search", one serif line, a red
-  "Join". The hero is "The Librarian's pick" until your book is on the shelf.
+  "Join". After joining from that panel you land back in search, with the field focused (Josef, 2026-12-06).
+- **The hero is "The Librarian's pick" until your book is on the shelf.** For signed-out visitors it is a sample
+  (Josef, 2026-12-06): a different shelved book on each visit, chosen without an AI call. Its line is a quote from
+  that book's own chapters, not a blurb.
 - **Joining from a checkout:**
   - Phone: a sheet over the open book.
   - Desktop: the join page, with the requested book standing on the stage's ledge.
   - The book also heads the code step, and you land on that checkout afterwards.
 - **The reader card is the note (Josef, 2026-12-06):** one card per checkout, written to the author. There is
-  no separate note field. A checkout of another book starts with an empty card.
+  no separate note field. A checkout of another book starts with an empty card, and the card is edited nowhere
+  else.
   - Card: white, with a 2px ink line.
   - Head: the caption in display caps and your name in serif.
   - Body: ruled serif lines you write on directly. The placeholder reads "Your note to Maya. Who you are, and

@@ -2,6 +2,16 @@
 
 Decisions Josef has made about Trove's look and feel. Newest first.
 
+## 2026-12-06: open browsing, the board's last questions answered (Josef)
+
+- **The Librarian's pick for signed-out visitors is a sample.** It shows a different shelved book on each visit,
+  chosen without an AI call. Its line is a quote from that book's own chapters, so it stays grounded in what the
+  author said.
+- **Joining from the search panel lands you back in search,** with the field focused, because search is what you
+  came for.
+- **The reader card belongs to its checkout.** It is edited nowhere else, and a new checkout starts with an empty
+  card.
+
 ## 2026-12-06: open browsing approved (Josef), ready to build (board OpenLibrary)
 
 - **Visitors browse without an account.** They can see the shelf and open books. Search and checking a book
