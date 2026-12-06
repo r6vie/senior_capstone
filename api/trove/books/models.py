@@ -120,6 +120,16 @@ class PublicBookResponse(BookCard):
     chapters: list[Chapter]
 
 
+# Where a member is with their own book, for the shelf's block (docs/design/system.md, "Open browsing"):
+# none (no interview yet), in_progress (interviewing), drafted (written, not on the shelf yet), shelved, or
+# taken_down (off the shelf by its author).
+BookState = Literal["none", "in_progress", "drafted", "shelved", "taken_down"]
+
+
+class MyBookState(BaseModel):
+    state: BookState
+
+
 class ShelfPage(BaseModel):
     books: list[BookCard]
     # Pass as `after` to get the next page; null on the last page.

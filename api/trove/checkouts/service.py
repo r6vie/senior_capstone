@@ -1,15 +1,25 @@
 """The checkout rules (docs/trove.md §6) and the contract functions other features call."""
 
 import asyncio
+import json
+import logging
 from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
+from anthropic import APIError
+from pydantic import BaseModel, ValidationError
 from pymongo import DESCENDING, ReturnDocument
 from pymongo.asynchronous.database import AsyncDatabase
 from pymongo.errors import DuplicateKeyError
 
-from trove.auth.service import full_names_of, on_account_deleted
-from trove.books.service import get_book_of, get_public_book
+from trove.ai.client import Claude, ClaudeRefused, text_of
+from trove.ai.prompts import load_prompt
+from trove.ai.scripted import ScriptedClaude
+from trove.auth.service import first_name_of, full_names_of, on_account_deleted
+from trove.books.service import get_public_book
+from trove.checkouts.models import MAX_CARD
+
+logger = logging.getLogger(__name__)
 
 OPEN_LIMIT = 3  # open checkouts per reader
 ANSWER_DAYS = 7  # an unanswered checkout closes quietly after this
@@ -178,12 +188,12 @@ async def _open_count(database: AsyncDatabase, field: str, value: str) -> int:
     return await database.checkouts.count_documents({field: value, "open": True})
 
 
-async def check_out(database: AsyncDatabase, *, reader_id: str, book_id: str, message: str) -> dict:
-    """Check out a book with a message. Raises CheckoutRefused if a rule stops it."""
+async def check_out(database: AsyncDatabase, *, reader_id: str, book_id: str, card: str) -> dict:
+    """Check out a book with a reader card. Raises CheckoutRefused if a rule stops it.
+
+    A reader needn't have a book of their own (Josef, 2026-12-06), so OPEN_LIMIT is the main brake on spam.
+    """
     await _refresh(database, {"$or": [{"reader_id": reader_id}, {"book_id": book_id}]})
-    # A draft doesn't count: readers share their own book before borrowing someone else's.
-    if await reader_book_of(database, reader_id) is None:
-        raise CheckoutRefused(403, "Put your own book on the shelf before you check one out.")
     book = await get_public_book(database, book_id)
     if book is None:
         raise CheckoutRefused(404, UNAVAILABLE)
@@ -219,7 +229,8 @@ async def check_out(database: AsyncDatabase, *, reader_id: str, book_id: str, me
         # Kept so the checkout still reads well if the book changes or leaves the shelf.
         "book_title": book["title"],
         "author_name": book["author_name"],
-        "message": message,
+        # The reader card. Stored as `message`, its name from before the card, so every checkout reads alike.
+        "message": card,
         "status": REQUESTED,
         "open": True,
         "created_at": now,
@@ -478,7 +489,77 @@ async def remove_checkouts_of(database: AsyncDatabase, user_id: str) -> None:
     await database.checkouts.delete_many({"$or": [{"reader_id": user_id}, {"author_id": user_id}]})
 
 
-async def reader_book_of(database: AsyncDatabase, reader_id: str) -> dict | None:
-    """The reader's own book, if it's on the shelf, for the author to look at."""
-    book = await get_book_of(database, reader_id)
-    return await get_public_book(database, book["_id"]) if book else None
+# "Help me write it" (docs/design/system.md, "Open browsing"): one question, then a draft of the card from the
+# reader's answer alone.
+CARD_QUESTION = "What are you studying, and what made you pick {first_name}'s book?"
+CARD_DRAFT_TIMEOUT_SECONDS = 30
+
+
+def card_of(checkout: dict) -> str:
+    """The reader card sent with a checkout (stored as `message`, its name from before the card)."""
+    return checkout["message"]
+
+
+async def card_book(database: AsyncDatabase, book_id: str, reader_id: str) -> tuple[dict, str]:
+    """The book a card is being written for, and its author's first name. Raises CheckoutRefused if the
+    reader couldn't check it out anyway."""
+    book = await get_public_book(database, book_id)
+    if book is None:
+        raise CheckoutRefused(404, UNAVAILABLE)
+    if book["author_id"] == reader_id:
+        raise CheckoutRefused(409, "This is your own book.")
+    # Sample books have no account behind them; their stored name still gives a first name.
+    first_name = await first_name_of(database, book["author_id"]) or book["author_name"].split(" ")[0]
+    return book, first_name
+
+
+class CardNotWritten(Exception):
+    """The Librarian couldn't draft a card from this answer. `empty` means the answer gave nothing to use."""
+
+    def __init__(self, empty: bool = False):
+        super().__init__("empty" if empty else "failed")
+        self.empty = empty
+
+
+async def draft_card(
+    claude: Claude | ScriptedClaude, *, book: dict, first_name: str, answer: str, seed: str | None = None
+) -> str:
+    """Draft a reader card only from the reader's own words: their answer, and the search that led them here
+    if there was one. Raises CardNotWritten."""
+    payload = {
+        "author_first_name": first_name,
+        "book_title": book["title"],
+        "question": CARD_QUESTION.format(first_name=first_name),
+        "answer": answer,
+    }
+    if seed:
+        payload["search"] = seed
+    try:
+        async with asyncio.timeout(CARD_DRAFT_TIMEOUT_SECONDS):
+            response = await claude.create(
+                system=load_prompt("checkouts/card"),
+                max_tokens=600,
+                messages=[{"role": "user", "content": json.dumps(payload, ensure_ascii=False)}],
+            )
+        card = _CardReply.model_validate_json(_json_object(text_of(response))).card.strip()
+    except (APIError, ClaudeRefused, TimeoutError, ValidationError, ValueError) as error:
+        logger.warning("Card draft failed: %s", type(error).__name__)
+        raise CardNotWritten() from None
+    if not card:
+        raise CardNotWritten(empty=True)
+    if len(card) > MAX_CARD:
+        logger.warning("Card draft failed: too long")
+        raise CardNotWritten()
+    return card
+
+
+class _CardReply(BaseModel):
+    card: str
+
+
+def _json_object(text: str) -> str:
+    # The reply is one JSON object, sometimes inside a code fence.
+    start, end = text.find("{"), text.rfind("}")
+    if start < 0 or end < start:
+        raise ValueError("No JSON object in the reply.")
+    return text[start : end + 1]

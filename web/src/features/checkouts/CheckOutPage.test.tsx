@@ -41,7 +41,7 @@ describe("CheckOutPage", () => {
     fireEvent.change(screen.getByLabelText("Your note to Ana Diaz"), { target: { value: "  Hi Ana!  " } });
     fireEvent.click(screen.getByRole("button", { name: "Ask to check out" }));
 
-    expect(api.POST).toHaveBeenCalledWith("/checkouts", { body: { book_id: "b1", message: "Hi Ana!" } });
+    expect(api.POST).toHaveBeenCalledWith("/checkouts", { body: { book_id: "b1", card: "Hi Ana!" } });
     expect(await screen.findByText("Checkouts list")).toBeTruthy();
   });
 

@@ -1,0 +1,324 @@
+"""Open browsing (docs/design/system.md, "Open browsing", approved 2026-12-06): visitors read the shelf and
+books without an account; checking out needs no book of your own; the reader card and "Help me write it"."""
+
+import json
+
+import pytest
+
+from tests.fakes import text_message
+from tests.test_checkouts import book, check_out, member
+from trove.ai.client import get_claude
+from trove.ai.scripted import ScriptedClaude
+from trove.auth import service as auth_service
+from trove.main import app
+
+CONTACT = {"linkedin_url": "https://www.linkedin.com/in/maya-lee", "phone": "216 555 0134"}
+
+
+async def shelf_with_maya(client, database) -> tuple[str, dict]:
+    """Maya with a book on the shelf and contact details saved, then signed out."""
+    maya_id, maya = await member(client, database, "Maya")
+    await client.put("/auth/me/contact", json=CONTACT, headers=maya)
+    client.cookies.clear()
+    return maya_id, maya
+
+
+# Public reading
+
+
+async def test_a_visitor_reads_the_shelf_and_a_book(client, database):
+    await shelf_with_maya(client, database)
+    shelf = await client.get("/books")
+    assert shelf.status_code == 200
+    assert [card["title"] for card in shelf.json()["books"]] == ["Maya's book"]
+
+    opened = await client.get("/books/book-of-maya")
+    assert opened.status_code == 200
+    body = opened.json()
+    assert body["author_name"] == "Maya Lee"
+    assert body["chapters"][0]["text"] == "About it."
+
+
+async def test_a_visitor_sees_the_name_and_nothing_else_about_the_author(client, database):
+    maya_id, _ = await shelf_with_maya(client, database)
+    text = (await client.get("/books/book-of-maya")).text + (await client.get("/books")).text
+    for private in ("maya@example.com", "linkedin", "555 0134", maya_id, "quotes", "My words.", "copies"):
+        assert private not in text, private
+
+
+async def test_visitors_are_rate_limited_by_address(client, database, monkeypatch):
+    await shelf_with_maya(client, database)
+    monkeypatch.setattr(auth_service, "VISITOR_LIMIT", 3)
+    for _ in range(3):
+        assert (await client.get("/books")).status_code == 200
+    # The book page shares the limit with the shelf.
+    limited = await client.get("/books/book-of-maya")
+    assert limited.status_code == 429
+    assert "Retry-After" in limited.headers
+
+
+async def test_members_are_not_rate_limited_as_visitors(client, database, monkeypatch):
+    _, maya = await member(client, database, "Maya")
+    monkeypatch.setattr(auth_service, "VISITOR_LIMIT", 1)
+    for _ in range(3):
+        assert (await client.get("/books", headers=maya)).status_code == 200
+
+
+async def test_a_stale_session_reads_as_a_visitor(client, database):
+    await shelf_with_maya(client, database)
+    stale = {"Authorization": "Bearer not-a-session"}
+    assert (await client.get("/books", headers=stale)).status_code == 200
+    assert (await client.get("/books/book-of-maya", headers=stale)).status_code == 200
+
+
+async def test_search_writes_and_your_own_book_still_need_sign_in(client, database):
+    await shelf_with_maya(client, database)
+    assert (await client.get("/discovery/search", params={"q": "book"})).status_code == 401
+    assert (await client.get("/discovery/recommendation")).status_code == 401
+    assert (await client.get("/books/me")).status_code == 401
+    assert (await client.get("/books/me/state")).status_code == 401
+    assert (
+        await client.post("/checkouts", json={"book_id": "book-of-maya", "card": "Hi"})
+    ).status_code == 401
+    assert (
+        await client.post("/checkouts/card/question", json={"book_id": "book-of-maya"})
+    ).status_code == 401
+    draft = {"book_id": "book-of-maya", "answer": "I study physics."}
+    assert (await client.post("/checkouts/card/draft", json=draft)).status_code == 401
+
+
+async def test_the_pick_is_a_shelf_book_with_a_quote_from_its_own_chapters(client, database):
+    await database.books.insert_one(
+        book(
+            "quoted",
+            "author-q",
+            author_name="Rosa Diaz",
+            chapters=[
+                {
+                    "id": "c1",
+                    "title": "Labs",
+                    "text": "Short. Pick the lab for the people, not the project.",
+                    "quotes": [],
+                }
+            ],
+        )
+    )
+    response = await client.get("/discovery/pick")
+    assert response.status_code == 200
+    pick = response.json()
+    assert pick["book"]["id"] == "quoted"
+    assert pick["book"]["author_name"] == "Rosa Diaz"
+    assert pick["quote"] == "Pick the lab for the people, not the project."
+    assert pick["chapter_title"] == "Labs"
+
+
+async def test_the_pick_changes_between_visits(client, database):
+    for number in range(6):
+        await database.books.insert_one(book(f"b{number}", f"author-{number}"))
+    picked = {(await client.get("/discovery/pick")).json()["book"]["id"] for _ in range(20)}
+    assert len(picked) > 1
+
+
+async def test_the_pick_never_shows_a_book_off_the_shelf_or_with_no_copies_left(client, database):
+    await database.books.insert_one(book("gone", "author-g", status="off_shelf"))
+    await database.books.insert_one(book("lent", "author-l", copies=1))
+    _, sam = await member(client, database, "Sam", with_book=False)
+    assert (await check_out(client, sam, "lent")).status_code == 201
+    client.cookies.clear()
+    assert (await client.get("/discovery/pick")).json() == {
+        "book": None,
+        "quote": None,
+        "chapter_title": None,
+    }
+
+
+async def test_the_pick_is_rate_limited_with_the_other_public_reads(client, database, monkeypatch):
+    monkeypatch.setattr(auth_service, "VISITOR_LIMIT", 2)
+    assert (await client.get("/books")).status_code == 200
+    assert (await client.get("/discovery/pick")).status_code == 200
+    assert (await client.get("/discovery/pick")).status_code == 429
+
+
+# The member's book state
+
+
+async def test_the_book_state_follows_the_member(client, database):
+    sam_id, sam = await member(client, database, "Sam", with_book=False)
+
+    async def state() -> str:
+        return (await client.get("/books/me/state", headers=sam)).json()["state"]
+
+    assert await state() == "none"
+    await database.interviews.insert_one({"_id": "i1", "user_id": sam_id, "stage": "interviewing"})
+    assert await state() == "in_progress"
+    await database.interviews.update_one({"_id": "i1"}, {"$set": {"stage": "reviewing"}})
+    await database.books.insert_one(book("sams", sam_id, status="draft", published_at=None))
+    assert await state() == "drafted"
+    await database.books.update_one({"_id": "sams"}, {"$set": {"status": "on_shelf"}})
+    assert await state() == "shelved"
+    await database.books.update_one({"_id": "sams"}, {"$set": {"status": "off_shelf"}})
+    assert await state() == "taken_down"
+
+
+# Checking out without a book
+
+
+async def test_three_open_checkouts_without_a_book(client, database):
+    for name in ("Maya", "Ana", "Bo", "Cy"):
+        await member(client, database, name)
+    _, sam = await member(client, database, "Sam", with_book=False)
+    for name in ("maya", "ana", "bo"):
+        assert (await check_out(client, sam, f"book-of-{name}")).status_code == 201
+    refused = await check_out(client, sam, "book-of-cy")
+    assert refused.status_code == 409
+    assert "3 open checkouts" in refused.json()["detail"]
+
+
+# "Help me write it"
+
+
+async def test_the_question_names_the_author(client, database):
+    await member(client, database, "Maya")
+    _, sam = await member(client, database, "Sam", with_book=False)
+    response = await client.post("/checkouts/card/question", json={"book_id": "book-of-maya"}, headers=sam)
+    assert response.status_code == 200
+    assert response.json() == {
+        "question": "What are you studying, and what made you pick Maya's book?",
+        "author_first_name": "Maya",
+    }
+
+
+async def test_a_sample_book_s_author_still_gets_a_first_name(client, database):
+    await database.books.insert_one(book("sample", "no-account", author_name="Rosa Diaz"))
+    _, sam = await member(client, database, "Sam", with_book=False)
+    response = await client.post("/checkouts/card/question", json={"book_id": "sample"}, headers=sam)
+    assert response.json()["author_first_name"] == "Rosa"
+
+
+async def test_no_card_for_your_own_book_or_one_off_the_shelf(client, database):
+    _, maya = await member(client, database, "Maya")
+    await database.books.insert_one(book("gone", "someone", status="off_shelf"))
+    mine = await client.post("/checkouts/card/question", json={"book_id": "book-of-maya"}, headers=maya)
+    assert mine.status_code == 409
+    gone = await client.post("/checkouts/card/question", json={"book_id": "gone"}, headers=maya)
+    assert gone.status_code == 404
+
+
+async def test_the_draft_comes_only_from_the_answer(client, database, fake_claude):
+    await member(client, database, "Maya")
+    _, sam = await member(client, database, "Sam", with_book=False)
+    fake_claude.responses.append(
+        text_message('{"card": "I study chemistry and want to know how you chose a lab."}')
+    )
+    answer = "chemistry, second year. I want to know how she chose a lab"
+    response = await client.post(
+        "/checkouts/card/draft", json={"book_id": "book-of-maya", "answer": answer}, headers=sam
+    )
+    assert response.status_code == 200
+    assert response.json() == {"card": "I study chemistry and want to know how you chose a lab."}
+
+    [request] = fake_claude.requests
+    assert "Grounding" in request["system"] and "résumé" in request["system"]
+    sent = json.loads(request["messages"][-1]["content"])
+    assert sent == {
+        "author_first_name": "Maya",
+        "book_title": "Maya's book",
+        "question": "What are you studying, and what made you pick Maya's book?",
+        "answer": answer,
+    }
+    # Nothing about the reader beyond their answer goes to Claude: no name, email or book of theirs.
+    assert "Sam" not in request["messages"][-1]["content"]
+    # Nothing is saved: the reader sends the card themselves.
+    assert await database.checkouts.count_documents({}) == 0
+
+
+async def test_an_empty_draft_asks_for_more(client, database, fake_claude):
+    await member(client, database, "Maya")
+    _, sam = await member(client, database, "Sam", with_book=False)
+    fake_claude.responses.append(text_message('{"card": ""}'))
+    response = await client.post(
+        "/checkouts/card/draft", json={"book_id": "book-of-maya", "answer": "idk"}, headers=sam
+    )
+    assert response.status_code == 422
+    assert "a little more" in response.json()["detail"]
+
+
+@pytest.mark.parametrize(
+    "reply",
+    [
+        text_message("not json"),
+        text_message('{"card": "' + "x" * 1001 + '"}'),
+        text_message("", stop_reason="refusal"),
+    ],
+)
+async def test_a_failed_draft_leaves_the_card_to_the_reader(client, database, fake_claude, reply):
+    await member(client, database, "Maya")
+    _, sam = await member(client, database, "Sam", with_book=False)
+    fake_claude.responses.append(reply)
+    response = await client.post(
+        "/checkouts/card/draft", json={"book_id": "book-of-maya", "answer": "I study art."}, headers=sam
+    )
+    assert response.status_code == 503
+    assert "write it yourself" in response.json()["detail"]
+
+
+async def test_drafts_are_rate_limited(client, database, fake_claude):
+    await member(client, database, "Maya")
+    _, sam = await member(client, database, "Sam", with_book=False)
+    fake_claude.responses.extend(text_message('{"card": "I study art."}') for _ in range(20))
+    body = {"book_id": "book-of-maya", "answer": "I study art."}
+    for _ in range(20):
+        assert (await client.post("/checkouts/card/draft", json=body, headers=sam)).status_code == 200
+    assert (await client.post("/checkouts/card/draft", json=body, headers=sam)).status_code == 429
+
+
+async def test_the_scripted_ai_drafts_a_card(client, database):
+    await member(client, database, "Maya")
+    _, sam = await member(client, database, "Sam", with_book=False)
+    app.dependency_overrides[get_claude] = lambda: ScriptedClaude()
+    try:
+        response = await client.post(
+            "/checkouts/card/draft",
+            json={"book_id": "book-of-maya", "answer": "  I study   design.  "},
+            headers=sam,
+        )
+    finally:
+        app.dependency_overrides.pop(get_claude, None)
+    assert response.status_code == 200
+    assert response.json() == {"card": "I study design."}
+
+
+async def test_a_search_seeds_the_draft(client, database, fake_claude):
+    await member(client, database, "Maya")
+    _, sam = await member(client, database, "Sam", with_book=False)
+    fake_claude.responses.append(text_message('{"card": "I study biology and am choosing a research lab."}'))
+    body = {
+        "book_id": "book-of-maya",
+        "answer": "Biology, junior year.",
+        "seed": "how to choose a research lab",
+    }
+    response = await client.post("/checkouts/card/draft", json=body, headers=sam)
+    assert response.status_code == 200
+    [request] = fake_claude.requests
+    sent_to_claude = json.loads(request["messages"][-1]["content"])
+    assert sent_to_claude["answer"] == "Biology, junior year."
+    assert sent_to_claude["search"] == "how to choose a research lab"
+    assert "search" in request["system"]
+
+
+async def test_without_a_search_the_draft_has_only_the_answer(client, database, fake_claude):
+    await member(client, database, "Maya")
+    _, sam = await member(client, database, "Sam", with_book=False)
+    fake_claude.responses.append(text_message('{"card": "I study biology."}'))
+    body = {"book_id": "book-of-maya", "answer": "Biology."}
+    assert (await client.post("/checkouts/card/draft", json=body, headers=sam)).status_code == 200
+    sent_to_claude = json.loads(fake_claude.requests[0]["messages"][-1]["content"])
+    assert "search" not in sent_to_claude
+
+
+async def test_a_seed_is_short(client, database, fake_claude):
+    await member(client, database, "Maya")
+    _, sam = await member(client, database, "Sam", with_book=False)
+    body = {"book_id": "book-of-maya", "answer": "Biology.", "seed": "x" * 301}
+    assert (await client.post("/checkouts/card/draft", json=body, headers=sam)).status_code == 422
+    assert fake_claude.requests == []

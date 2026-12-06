@@ -159,7 +159,7 @@ function LendingCard({ item, act, answered }: { item: Lending; act: Act; answere
         </>
       ) : (
         <>
-          <Note text={item.message} />
+          <Note text={item.card} />
           {item.expires_at && (
             <div className="co-slip-row">
               <DateSlip label="Answer by" when={slipDay(item.expires_at)} />
@@ -218,7 +218,7 @@ function ReadingCard({ item, act, answered }: { item: Reading; act: Act; answere
     <li className="co-card surf">
       {stamp.stampedOn && <MetStamp on={slipDay(stamp.stampedOn)} fresh />}
       <CardHead title={item.book_title} meta={`by ${item.author_name}`} chip={chip} />
-      {item.status === "waiting" && <Note text={item.message} />}
+      {item.status === "waiting" && <Note text={item.card} />}
       {item.did_you_meet && (
         <DidYouMeet
           checkoutId={item.id}

@@ -39,10 +39,10 @@ def book(number: int, **fields) -> dict:
     }
 
 
-async def test_books_require_sign_in(client):
-    assert (await client.get("/books")).status_code == 401
+async def test_your_own_book_requires_sign_in(client):
     assert (await client.get("/books/me")).status_code == 401
-    assert (await client.get("/books/book-1")).status_code == 401
+    assert (await client.get("/books/me/state")).status_code == 401
+    assert (await client.patch("/books/me", json={"title": "New"})).status_code == 401
 
 
 async def test_open_a_book(client, database):

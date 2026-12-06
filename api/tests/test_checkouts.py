@@ -45,8 +45,8 @@ async def member(client, database, name: str, *, with_book: bool = True) -> tupl
     return account["id"], {"Authorization": f"Bearer {login.json()['access_token']}"}
 
 
-async def check_out(client, headers, book_id: str, message: str = "I'd love to hear about this."):
-    return await client.post("/checkouts", json={"book_id": book_id, "message": message}, headers=headers)
+async def check_out(client, headers, book_id: str, card: str = "I'd love to hear about this."):
+    return await client.post("/checkouts", json={"book_id": book_id, "card": card}, headers=headers)
 
 
 class Sent(list):
@@ -74,7 +74,7 @@ def sent(monkeypatch):
 
 async def test_checkouts_require_sign_in(client):
     assert (await client.get("/checkouts")).status_code == 401
-    assert (await client.post("/checkouts", json={"book_id": "b", "message": "Hi"})).status_code == 401
+    assert (await client.post("/checkouts", json={"book_id": "b", "card": "Hi"})).status_code == 401
     assert (await client.post("/checkouts/x/accept")).status_code == 401
 
 
@@ -102,7 +102,9 @@ async def test_check_out_then_author_accepts(client, database, sent):
 
     lending = (await client.get("/checkouts", headers=author)).json()["lending"]
     assert [item["reader_name"] for item in lending] == ["Sam Lee"]
-    assert lending[0]["reader_book"] == {"id": "book-of-sam", "title": "Sam's book"}
+    assert lending[0]["reader_book"] == {"id": "book-of-sam", "title": "Sam's book", "design": None}
+    assert lending[0]["card"] == "I'd love to hear about this."
+    assert "message" not in lending[0] and "message" not in checkout
     assert lending[0]["status"] == "waiting"
 
     accepted = await client.post(f"/checkouts/{checkout['id']}/accept", headers=author)
@@ -117,21 +119,44 @@ async def test_check_out_then_author_accepts(client, database, sent):
     assert (await client.post(f"/checkouts/{checkout['id']}/decline", headers=reader)).status_code == 404
 
 
-async def test_you_need_a_book_of_your_own(client, database, sent):
-    await member(client, database, "Maya")
+async def test_you_needn_t_have_a_book_of_your_own(client, database, sent):
+    _, author = await member(client, database, "Maya")
     _, reader = await member(client, database, "Sam", with_book=False)
     response = await check_out(client, reader, "book-of-maya")
-    assert response.status_code == 403
-    assert sent == []
+    assert response.status_code == 201
+    assert len(sent) == 1
+    lending = (await client.get("/checkouts", headers=author)).json()["lending"]
+    assert lending[0]["reader_book"] is None
 
 
-async def test_a_draft_isnt_enough(client, database, sent):
-    await member(client, database, "Maya")
+async def test_a_draft_isn_t_shown_to_the_author(client, database, sent):
+    _, author = await member(client, database, "Maya")
     reader_id, reader = await member(client, database, "Sam", with_book=False)
     await database.books.insert_one(book("sams-draft", reader_id, status="draft"))
-    response = await check_out(client, reader, "book-of-maya")
-    assert response.status_code == 403
-    assert "on the shelf" in response.json()["detail"]
+    assert (await check_out(client, reader, "book-of-maya")).status_code == 201
+    lending = (await client.get("/checkouts", headers=author)).json()["lending"]
+    assert lending[0]["reader_book"] is None
+
+
+async def test_the_author_sees_the_reader_s_cover_design(client, database, sent):
+    _, author = await member(client, database, "Maya")
+    reader_id, reader = await member(client, database, "Sam", with_book=False)
+    await database.books.insert_one(book("sams", reader_id, title="Sam's", design="watercolor/lake"))
+    await check_out(client, reader, "book-of-maya")
+    lending = (await client.get("/checkouts", headers=author)).json()["lending"]
+    assert lending[0]["reader_book"] == {"id": "sams", "title": "Sam's", "design": "watercolor/lake"}
+
+
+async def test_the_card_is_stored_where_the_note_was(client, database, sent):
+    # So checkouts from before the card read the same way, with no migration.
+    await member(client, database, "Maya")
+    _, reader = await member(client, database, "Sam")
+    await check_out(client, reader, "book-of-maya", "Stored as message.")
+    stored = await database.checkouts.find_one({})
+    assert stored["message"] == "Stored as message." and "card" not in stored
+    assert (await client.get("/checkouts", headers=reader)).json()["reading"][0][
+        "card"
+    ] == "Stored as message."
 
 
 async def test_you_cant_check_out_your_own_book(client, database, sent):
@@ -245,11 +270,11 @@ async def test_get_checkout_for_only_its_reader_and_author(client, database, sen
     assert await get_checkout_for(database, checkout_id, "someone-else") is None
 
 
-async def test_the_message_is_required_and_short(client, database, sent):
+async def test_the_card_is_required_and_short(client, database, sent):
     await member(client, database, "Maya")
     _, reader = await member(client, database, "Sam")
-    assert (await check_out(client, reader, "book-of-maya", message="   ")).status_code == 422
-    assert (await check_out(client, reader, "book-of-maya", message="x" * 1001)).status_code == 422
+    assert (await check_out(client, reader, "book-of-maya", card="   ")).status_code == 422
+    assert (await check_out(client, reader, "book-of-maya", card="x" * 1001)).status_code == 422
     assert sent == []
 
 

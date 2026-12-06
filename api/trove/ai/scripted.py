@@ -494,6 +494,12 @@ def _notes(text: str) -> dict:
     return reply
 
 
+def _card(text: str) -> dict:
+    """The reader card, from the reader's answer alone: their own words, tidied into one paragraph."""
+    answer = " ".join(str(json.loads(text).get("answer", "")).split())
+    return {"card": answer[:600]}
+
+
 REPLIES = {
     "interview/notes": _notes,
     "interview/sign_off": lambda _text: {"sign_off": "it took some red ink."},
@@ -503,6 +509,7 @@ REPLIES = {
     "interview/draft": _draft,
     "interview/finish": _finish,
     "interview/blurb": _blurb,
+    "checkouts/card": _card,
 }
 
 

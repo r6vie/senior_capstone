@@ -759,7 +759,7 @@
           "Books"
         ],
         "summary": "Shelf",
-        "description": "Books on the shelf, newest first.",
+        "description": "Books on the shelf, newest first. Open to visitors without an account (rate-limited by address).",
         "operationId": "shelf_books_get",
         "security": [
           {
@@ -903,6 +903,33 @@
         ]
       }
     },
+    "/books/me/state": {
+      "get": {
+        "tags": [
+          "Books"
+        ],
+        "summary": "My Book State",
+        "description": "Where the member is with their own book, for the shelf's block: none, in_progress, drafted, shelved\nor taken_down.",
+        "operationId": "my_book_state_books_me_state_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyBookState"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/books/me/chapters/{chapter_id}": {
       "patch": {
         "tags": [
@@ -1021,6 +1048,7 @@
           "Books"
         ],
         "summary": "Open Book",
+        "description": "A book on the shelf: the author's full name, the back cover and the chapters. Open to visitors.",
         "operationId": "open_book_books__book_id__get",
         "security": [
           {
@@ -2147,7 +2175,7 @@
           "Checkouts"
         ],
         "summary": "Check Out",
-        "description": "Check out a book with a short message to its author.",
+        "description": "Check out a book with a reader card: who you are and what you're trying to figure out. You needn't\nhave a book of your own; you can have 3 open checkouts at a time.",
         "operationId": "check_out_checkouts_post",
         "requestBody": {
           "content": {
@@ -2166,6 +2194,100 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ReadingCheckout"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/checkouts/card/question": {
+      "post": {
+        "tags": [
+          "Checkouts"
+        ],
+        "summary": "Card Question",
+        "description": "\"Help me write it\", step one: the one question to answer, with the author's first name in it.",
+        "operationId": "card_question_checkouts_card_question_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CardQuestionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CardQuestion"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/checkouts/card/draft": {
+      "post": {
+        "tags": [
+          "Checkouts"
+        ],
+        "summary": "Card Draft",
+        "description": "\"Help me write it\", step two: a draft of the card written only from your answer, for you to edit.\nNothing is saved or sent. 422 when the answer gave nothing to write from; 503 when the Librarian\ncouldn't write just now (the reader can write the card themselves).",
+        "operationId": "card_draft_checkouts_card_draft_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CardDraftRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CardDraft"
                 }
               }
             }
@@ -2912,6 +3034,33 @@
         ]
       }
     },
+    "/discovery/pick": {
+      "get": {
+        "tags": [
+          "Discovery"
+        ],
+        "summary": "Pick",
+        "description": "The shelf hero for visitors: a random book from the shelf, different on each visit, with a quote from\nits own chapters. Chosen without AI. Open to visitors (rate-limited by address).",
+        "operationId": "pick_discovery_pick_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibrariansPick"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/health": {
       "get": {
         "tags": [
@@ -3207,6 +3356,91 @@
         "title": "BookEdit",
         "description": "The member's own words for their book's title or back cover (plain text), or its cover design."
       },
+      "CardDraft": {
+        "properties": {
+          "card": {
+            "type": "string",
+            "title": "Card"
+          }
+        },
+        "type": "object",
+        "required": [
+          "card"
+        ],
+        "title": "CardDraft",
+        "description": "A draft of the card for the reader to edit before sending. Nothing is saved."
+      },
+      "CardDraftRequest": {
+        "properties": {
+          "book_id": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Book Id"
+          },
+          "answer": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Answer"
+          },
+          "seed": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seed"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "book_id",
+          "answer"
+        ],
+        "title": "CardDraftRequest"
+      },
+      "CardQuestion": {
+        "properties": {
+          "question": {
+            "type": "string",
+            "title": "Question"
+          },
+          "author_first_name": {
+            "type": "string",
+            "title": "Author First Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "question",
+          "author_first_name"
+        ],
+        "title": "CardQuestion",
+        "description": "The one question \"Help me write it\" asks, with the author's first name in it."
+      },
+      "CardQuestionRequest": {
+        "properties": {
+          "book_id": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Book Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "book_id"
+        ],
+        "title": "CardQuestionRequest"
+      },
       "Change": {
         "properties": {
           "id": {
@@ -3353,18 +3587,18 @@
             "minLength": 1,
             "title": "Book Id"
           },
-          "message": {
+          "card": {
             "type": "string",
             "maxLength": 1000,
             "minLength": 1,
-            "title": "Message"
+            "title": "Card"
           }
         },
         "additionalProperties": false,
         "type": "object",
         "required": [
           "book_id",
-          "message"
+          "card"
         ],
         "title": "CheckoutRequest"
       },
@@ -4158,9 +4392,9 @@
               }
             ]
           },
-          "message": {
+          "card": {
             "type": "string",
-            "title": "Message"
+            "title": "Card"
           },
           "status": {
             "type": "string",
@@ -4232,7 +4466,7 @@
           "book_title",
           "reader_name",
           "reader_book",
-          "message",
+          "card",
           "status",
           "created_at",
           "expires_at"
@@ -4320,6 +4554,45 @@
         ],
         "title": "LibrarianState",
         "description": "Everything the Librarian left so far, so going back and resuming show exactly what was there.\nOnly while interviewing or adding: it's hidden after the reveal, never deleted."
+      },
+      "LibrariansPick": {
+        "properties": {
+          "book": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BookCard"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "quote": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quote"
+          },
+          "chapter_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chapter Title"
+          }
+        },
+        "type": "object",
+        "title": "LibrariansPick",
+        "description": "The shelf hero for visitors, \"The Librarian's pick\": a different book from the shelf on each visit, with a\nquote from its own chapter text. All null when the shelf is empty."
       },
       "LoginRequest": {
         "properties": {
@@ -4844,6 +5117,26 @@
         "title": "MyBookResponse",
         "description": "The signed-in member's own book, as its author sees it."
       },
+      "MyBookState": {
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "none",
+              "in_progress",
+              "drafted",
+              "shelved",
+              "taken_down"
+            ],
+            "title": "State"
+          }
+        },
+        "type": "object",
+        "required": [
+          "state"
+        ],
+        "title": "MyBookState"
+      },
       "MyCheckouts": {
         "properties": {
           "reading": {
@@ -5306,6 +5599,54 @@
           "title": {
             "type": "string",
             "title": "Title"
+          },
+          "design": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "watercolor/mesa",
+                  "watercolor/hills",
+                  "watercolor/lake",
+                  "watercolor/winter",
+                  "watercolor/city",
+                  "watercolor/blossom",
+                  "watercolor/autumn",
+                  "watercolor/beach",
+                  "watercolor/lighthouse-day",
+                  "watercolor/prairie",
+                  "watercolor/lighthouse-dusk",
+                  "watercolor/umbrellas",
+                  "watercolor/cranes",
+                  "watercolor/bloom",
+                  "watercolor/tulip",
+                  "watercolor/rain",
+                  "watercolor/flock",
+                  "watercolor/thread",
+                  "watercolor/fold",
+                  "watercolor/ripple",
+                  "watercolor/boat",
+                  "watercolor/ink",
+                  "watercolor/stars",
+                  "watercolor/sprouts",
+                  "watercolor/contour",
+                  "watercolor/mountain-lake",
+                  "watercolor/desert-arch",
+                  "watercolor/sea-cliffs",
+                  "watercolor/autumn-hills",
+                  "watercolor/karst",
+                  "watercolor/aurora",
+                  "watercolor/long-fields",
+                  "watercolor/lagoon",
+                  "watercolor/lakefront",
+                  "watercolor/forest"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Design"
           }
         },
         "type": "object",
@@ -5349,9 +5690,9 @@
             "type": "string",
             "title": "Author Name"
           },
-          "message": {
+          "card": {
             "type": "string",
-            "title": "Message"
+            "title": "Card"
           },
           "status": {
             "type": "string",
@@ -5425,7 +5766,7 @@
           "book_id",
           "book_title",
           "author_name",
-          "message",
+          "card",
           "status",
           "created_at",
           "expires_at"

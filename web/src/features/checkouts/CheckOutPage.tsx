@@ -61,7 +61,7 @@ export function CheckOutPage() {
       error: failure,
       response,
     } = await api
-      .POST("/checkouts", { body: { book_id: bookId, message: note.trim() } })
+      .POST("/checkouts", { body: { book_id: bookId, card: note.trim() } })
       .catch(() => ({ data: undefined, error: NO_CONNECTION, response: undefined }));
     setBusy(false);
     if (!data) {

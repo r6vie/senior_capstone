@@ -1,9 +1,17 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pymongo.asynchronous.database import AsyncDatabase
 
-from trove.auth.service import get_current_user
+from trove.auth.service import get_current_user, get_reader
 from trove.books import service as books
-from trove.books.models import BookCard, BookEdit, ChapterEdit, MyBookResponse, PublicBookResponse, ShelfPage
+from trove.books.models import (
+    BookCard,
+    BookEdit,
+    ChapterEdit,
+    MyBookResponse,
+    MyBookState,
+    PublicBookResponse,
+    ShelfPage,
+)
 from trove.books.service import get_book_of, get_public_book, list_shelf, my_book_view, shelf_cursor
 from trove.core.database import get_database
 from trove.interview.service import changes_waiting, nothing_open
@@ -19,10 +27,10 @@ def _card(book: dict) -> dict:
 async def shelf(
     limit: int = Query(20, ge=1, le=50),
     after: str | None = Query(None, max_length=200, description="The `next` value from the previous page."),
-    user: dict = Depends(get_current_user),
+    user: dict | None = Depends(get_reader),
     database: AsyncDatabase = Depends(get_database),
 ) -> ShelfPage:
-    """Books on the shelf, newest first."""
+    """Books on the shelf, newest first. Open to visitors without an account (rate-limited by address)."""
     # Ask for one extra book to know whether there is another page.
     try:
         books = await list_shelf(database, limit=limit + 1, after=after)
@@ -46,6 +54,16 @@ async def my_book(
     if book is None:
         return None
     return my_book_view(book, undoable=await nothing_open(database, user["_id"]))
+
+
+@router.get("/me/state", response_model=MyBookState)
+async def my_book_state(
+    user: dict = Depends(get_current_user),
+    database: AsyncDatabase = Depends(get_database),
+) -> MyBookState:
+    """Where the member is with their own book, for the shelf's block: none, in_progress, drafted, shelved
+    or taken_down."""
+    return MyBookState(state=await books.book_state_of(database, user["_id"]))
 
 
 async def _own_view(database: AsyncDatabase, book: dict | None, user_id: str) -> MyBookResponse:
@@ -124,9 +142,10 @@ async def put_back(
 @router.get("/{book_id}", response_model=PublicBookResponse)
 async def open_book(
     book_id: str,
-    user: dict = Depends(get_current_user),
+    user: dict | None = Depends(get_reader),
     database: AsyncDatabase = Depends(get_database),
 ) -> PublicBookResponse:
+    """A book on the shelf: the author's full name, the back cover and the chapters. Open to visitors."""
     book = await get_public_book(database, book_id)
     if book is None:
         raise HTTPException(status_code=404, detail="This book isn't on the shelf.")
