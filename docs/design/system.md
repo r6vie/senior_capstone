@@ -261,7 +261,7 @@ Patterns added after v1. Each entry: name, the task it solves, date, owner, snip
 - **Covers on the boards are lettered as in the app**: each watercolour cover in its art's `coverInk` (cream on
   city, mesa and lighthouse at dusk), its name on the paint with no knockout; strata covers in ink on a white knockout.
 
-### Open browsing (canvas page "Open library", board `OpenLibrary`, 2026-12-06, Trove UI; waiting for Josef's yes)
+### Open browsing (canvas page "Open library", board `OpenLibrary`, 2026-12-06, Trove UI; approved by Josef 2026-12-06; not built yet)
 
 The library opens to visitors: they can browse the shelf and open books. An account is needed to search and to
 check a book out. Every state is drawn at 1440 and at 402. Search itself is left for a separate Librarian design.
@@ -283,7 +283,7 @@ check a book out. Every state is drawn at 1440 and at 402. Search itself is left
   - Desktop: the join page, with the requested book standing on the stage's ledge.
   - The book also heads the code step, and you land on that checkout afterwards.
 - **The reader card is the note (Josef, 2026-12-06):** one card per checkout, written to the author. There is
-  no separate note field.
+  no separate note field. A checkout of another book starts with an empty card.
   - Card: white, with a 2px ink line.
   - Head: the caption in display caps and your name in serif.
   - Body: ruled serif lines you write on directly. The placeholder reads "Your note to Maya. Who you are, and

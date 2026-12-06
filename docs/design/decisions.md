@@ -2,6 +2,23 @@
 
 Decisions Josef has made about Trove's look and feel. Newest first.
 
+## 2026-12-06: open browsing approved (Josef), ready to build (board OpenLibrary)
+
+- **Visitors browse without an account.** They can see the shelf and open books. Search and checking a book
+  out need an account. Signed out, the search field opens a Join panel.
+- **The signed-out top bar has Join only.** Sign in lives on the Join page; two buttons were one too many.
+- **One shelf block per member, by state:** Create your own book, Continue the interview, Finish and shelve,
+  Your book, and Put it back.
+- **Checking out as a visitor:** Join opens over the book, then the code, then you land back on that checkout.
+- **The reader card is the note to the author.** You write on the card directly. Its placeholder reads "Your
+  note to Maya. Who you are, and what you're trying to figure out." The separate note box was redundant.
+  "Help me write it" asks one question and drafts the card only from your answer.
+- **A checkout of another book starts with an empty card.**
+- **On the author's request, Accept is the one red button.**
+- **The phone interview opens on the stacked introduction,** with "Finish later" for anyone who came from Join.
+- **Search is left out of this board.** It will be designed as one Librarian experience, once Josef picks a
+  direction from the separate study.
+
 ## 2026-12-05: the rebrand is approved (Josef), ready to build
 
 - Josef approved the whole board Brand: the manga-lettering wordmark, the T mark and the burst marketing.
