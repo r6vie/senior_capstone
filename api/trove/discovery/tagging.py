@@ -33,6 +33,7 @@ from trove.ai.client import Claude, ClaudeRefused, text_of
 from trove.ai.prompts import load_prompt
 from trove.ai.usage import BudgetExceeded
 from trove.books.service import chapter_text
+from trove.discovery.sentences import sentences
 
 TAXONOMY_PATH = Path(__file__).with_name("taxonomy.yaml")
 TAGGING_MODEL = "claude-sonnet-5-5"
@@ -58,42 +59,6 @@ def tag_ids(facet: str) -> list[str]:
 
 def tagging_version() -> str:
     return f"vocabulary {vocabulary()['version']}, prompt {PROMPT_VERSION}"
-
-
-# Sentences. A period ends one only when a new sentence plainly starts after it, so "at 2 a.m. it is" and
-# "Dr. Patel" stay whole and the numbers the model cites are the ones a reader would count.
-_ABBREVIATIONS = {
-    "a.m",
-    "p.m",
-    "e.g",
-    "i.e",
-    "dr",
-    "mr",
-    "mrs",
-    "ms",
-    "st",
-    "vs",
-    "etc",
-    "no",
-    "jr",
-    "sr",
-    "u.s",
-}
-# A sentence may end inside closing quotes or a bracket, and the next may open with them (straight or curly).
-_END = re.compile(r"(?<=[.!?])[\"\u201d\u2019)]?(?=\s+[\"\u201c\u2018(]?[A-Z0-9])")
-
-
-def sentences(text: str) -> list[str]:
-    text = " ".join(text.split())
-    found, start = [], 0
-    for end in _END.finditer(text):
-        sentence = text[start : end.end()]
-        if sentence.rsplit(" ", 1)[-1].rstrip('.!?"\u201d\u2019)').casefold() in _ABBREVIATIONS:
-            continue
-        found.append(sentence.strip())
-        start = end.end()
-    found.append(text[start:].strip())
-    return [s for s in found if s]
 
 
 def _fold(text: str) -> str:

@@ -60,25 +60,6 @@ async def tagged(*chapters):
     return await tagging.tag_book(claude, BOOK), claude
 
 
-def test_sentences_keep_abbreviations_whole():
-    text = BOOK["chapters"][0]["text"]
-    assert sentences(text) == [
-        "On paper, a bed board decides.",
-        "In practice, at 2 a.m. it is one charge nurse with two phones.",
-        "I learned this when a patient waited four hours.",
-        "Now I know who to ask, and Dr. Lee agrees.",
-    ]
-
-
-def test_closing_quotes_stay_with_their_sentence():
-    assert sentences("He said \u201cStop.\u201d Then I left. (It was late.) Done.") == [
-        "He said \u201cStop.\u201d",
-        "Then I left.",
-        "(It was late.)",
-        "Done.",
-    ]
-
-
 def test_sample_chapters_split_where_a_reader_would():
     night_shift = sample_documents(datetime.now(UTC))[0]
     second = sentences(night_shift["chapters"][1]["text"])
@@ -225,3 +206,16 @@ async def test_catalogue_is_replaced_per_book_and_leaves_with_the_account(databa
 
     await remove_discovery_data_of(database, "author-1")
     assert await database.catalogue.count_documents({}) == 0
+
+
+async def test_the_backfill_covers_lent_books_but_not_books_off_the_shelf(database):
+    from trove.books.service import all_shelved_books, list_shelf
+
+    lent, open_book, off = sample_documents(datetime.now(UTC))[:3]
+    lent["copies"] = 1
+    off["status"] = "off_shelf"
+    await database.books.insert_many([lent, open_book, off])
+    # One open checkout takes the lent book's only copy, so readers don't see it on the shelf.
+    await database.checkouts.insert_one({"_id": "c1", "book_id": lent["_id"], "open": True})
+    assert {b["_id"] for b in await list_shelf(database, limit=10)} == {open_book["_id"]}
+    assert {b["_id"] for b in await all_shelved_books(database)} == {lent["_id"], open_book["_id"]}

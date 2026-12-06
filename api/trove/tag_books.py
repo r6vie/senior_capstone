@@ -6,7 +6,7 @@
     python3 scripts/tag_books.py --live --write    # trove_prod, at release only
 
 It makes one real Claude call per book (about 1.5 cents; the budget guard applies) unless AI_MODE=scripted.
-A book whose copies are all out is skipped, as the shelf hides it; it is tagged on its next run.
+Every book on the shelf is tagged, including one whose copies are all out.
 """
 
 import asyncio
@@ -17,12 +17,11 @@ from fastapi import HTTPException
 
 from trove.ai.client import get_claude
 from trove.books.samples import sample_documents
-from trove.books.service import list_shelf, shelf_cursor
+from trove.books.service import all_shelved_books
 from trove.core.config import get_settings
 from trove.core.database import connect
 from trove.discovery import tagging
 
-PAGE = 50
 # The first book writes the cached vocabulary; the rest read it, a few at a time.
 CONCURRENT_BOOKS = 4
 
@@ -87,10 +86,7 @@ async def main(argv: list[str]) -> int:
     client = connect(settings.mongodb_uri)
     try:
         database = client[settings.mongodb_database]
-        books, after = [], None
-        while page := await list_shelf(database, limit=PAGE, after=after):
-            books += page
-            after = shelf_cursor(page[-1])
+        books = await all_shelved_books(database)
         results = await _tag(claude, books)
         _report(books, results)
         model = getattr(claude, "model", tagging.TAGGING_MODEL)

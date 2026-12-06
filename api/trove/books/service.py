@@ -105,6 +105,13 @@ async def list_shelf(database: AsyncDatabase, *, limit: int, after: str | None =
     return shelf[:limit]
 
 
+async def all_shelved_books(database: AsyncDatabase) -> list[dict]:
+    """Every book on the shelf, in shelf order and the shape of `get_public_book`, including books whose
+    copies are all out. For jobs that must cover the whole shelf, such as the Librarian's catalogue;
+    readers browse with `list_shelf`, which hides those."""
+    return await database.books.find({"status": ON_SHELF}, PUBLIC_FIELDS).sort(SHELF_SORT).to_list()
+
+
 async def with_author_names(database: AsyncDatabase, books: list[dict]) -> list[dict]:
     """Set each book's `author_name` to its author's current full name from their account.
 

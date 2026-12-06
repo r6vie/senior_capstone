@@ -208,8 +208,11 @@ What changed from the plan above while building it, so step 3 starts from what e
   fixed facets as `{tag, fit, sentence, evidence}`, `also`, `needs` as `{text, sentences}`, `specifics` as
   `{text, kind}`, `proposed` (only beside an `other` tag), `version`, `model`, `tagged_at`. Indexed on
   `book_id` and `author_id`, deleted with the account.
-- **Sentences** are split so "2 a.m." and "Dr." stay whole and closing quotes stay with their sentence; the
-  numbers the model cites are the ones a reader would count.
+- **Sentences** are split by `trove/discovery/sentences.py`, shared with the Librarian's search, so "2 a.m." and
+  "Dr." stay whole, closing quotes stay with their sentence, and search quotes and tag evidence number a
+  chapter the same way.
+- **The backfill tags every book on the shelf**, including one whose copies are all out
+  (`books.service.all_shelved_books`; readers' `list_shelf` hides those).
 - **Vocabulary examples are invented**, never taken from the sample books, so the eval measures tagging and
   not recall of its own examples.
 - **"Starting over"** no longer includes failure-and-recovery, which is "When it goes wrong"; with it, half the
