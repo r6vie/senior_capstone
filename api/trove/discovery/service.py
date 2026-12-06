@@ -129,6 +129,9 @@ async def ensure_indexes(database: AsyncDatabase) -> None:
     await database.recommendations.create_index(
         "expires_at", expireAfterSeconds=0, name="recommendations_expiry"
     )
+    await database.librarian_answers.create_index(
+        "expires_at", expireAfterSeconds=0, name="librarian_answers_expiry"
+    )
 
 
 @on_account_deleted
