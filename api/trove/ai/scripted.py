@@ -567,7 +567,7 @@ def _librarian(text: str) -> dict:
     }
     found.sort(key=lambda r: r["book"]["_id"] not in chosen)
     if not found and chosen:
-        found = [{"book": b, "chapter": b["chapters"][0]} for b in books if b["_id"] in chosen]
+        found = [{"book": b, "chapter": b["chapters"][0], "score": 1} for b in books if b["_id"] in chosen]
     if not found:
         heading = "Nobody on the shelf has written about this yet."
         return _shelf_reply("nothing", heading=heading)
@@ -578,7 +578,8 @@ def _librarian(text: str) -> dict:
         lines = list(chapter["sentences"].items())
         number, _ = max(lines, key=lambda line: len(wanted & set(instant.terms(line[1]))))
         why = f"Wrote “{chapter['chapter']}” from having been there."
-        picks.append({"chapter_id": chapter["chapter_id"], "sentence": int(number), "why": why})
+        fit = "exact" if not picks else "close" if result["score"] < found[0]["score"] / 2 else "exact"
+        picks.append({"chapter_id": chapter["chapter_id"], "fit": fit, "sentence": int(number), "why": why})
     heading = "These authors have been somewhere close to this."
     return _shelf_reply("answer", picks=picks, heading=heading)
 

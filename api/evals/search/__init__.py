@@ -145,6 +145,7 @@ async def run_ask(books: list[dict], only: list[str]) -> tuple[list[str], list[s
     lines = ["## The Librarian, case by case", ""]
     tally = {"decision": [0, 0], "found": [0, 0], "after_reply": [0, 0], "precise": [0, 0], "nothing": [0, 0]}
     first_pick, decided, asked_at, totals, unverified, rejected, calls = [], [], [], [], 0, 0, 0
+    failed = emptied = 0
     # The first call writes the shelf to the cache; it's timed apart from the rest.
     warm = await _search(claude, books, "a warm-up need about anything")
     calls += 1
@@ -158,6 +159,8 @@ async def run_ask(books: list[dict], only: list[str]) -> tuple[list[str], list[s
         events = result["events"]
         decision = events[-1]["decision"]
         rejected += events[-1]["rejected"]
+        failed += events[-1]["failed"]
+        emptied += next(e["decision"] for e in events if e["type"] in ("decision", "done")) != decision
         decided.append(result["seconds"].get("decision", result["seconds"]["done"]))
         totals.append(result["seconds"]["done"])
         if "pick" in result["seconds"]:
@@ -169,11 +172,14 @@ async def run_ask(books: list[dict], only: list[str]) -> tuple[list[str], list[s
         lines.append(f"**{case['query']}** ({case['kind']}): {decision}, {result['seconds']['done']:.1f}s")
         picks = _picks(result, by_id)
         question = next((e for e in events if e["type"] == "question"), None)
+        promised: set[str] = set()
         if question:
             asked_at.append(result["seconds"]["question"])
             labels = " / ".join(o["label"] for o in question["options"])
             lines.append(f"- asks: {question['question']} [{labels}]")
             choice = question["options"][0]["label"]
+            # The choice promised these books, so after it they are a fair answer too.
+            promised = {by_id[i]["title"] for i in question["options"][0]["book_ids"]}
             follow = await _search(claude, books, case["query"], question=question["question"], reply=choice)
             calls += 1
             rejected += follow["events"][-1]["rejected"]
@@ -194,13 +200,15 @@ async def run_ask(books: list[dict], only: list[str]) -> tuple[list[str], list[s
             tally["nothing"][0] += not picks
         elif case["kind"] == "vague" and question:
             tally["after_reply"][1] += 1
-            tally["after_reply"][0] += _found(case, picks, 3)
+            tally["after_reply"][0] += _found(case, picks, 3) or any(p[0] in promised for p in picks)
         elif case["kind"] != "vague" or case.get("ask") == "may":
             tally["found"][1] += 1
             tally["found"][0] += _found(case, picks, 3)
         if case["kind"] != "none":
             fair = {*case["expect"], *case.get("also", [])}
-            tally["precise"][0] += sum(p in fair for p in picks)
+            # A fair (book, None) means any chapter of that book.
+            fair |= {(title, None) for title in promised}
+            tally["precise"][0] += sum(p in fair or (p[0], None) in fair for p in picks)
             tally["precise"][1] += len(picks)
         lines.append("")
     spent = _spent(since)
@@ -221,7 +229,8 @@ async def run_ask(books: list[dict], only: list[str]) -> tuple[list[str], list[s
         f"{max(first_pick, default=0):.2f}s. Whole answer: median {_median(totals)}.",
         f"Cold first call (writes the shelf to the cache): {warm['seconds']['done']:.2f}s.",
         f"Calls: {calls}, ${spent:.4f} by the ledger (${spent / max(calls, 1):.5f} a call). Picks and choices "
-        f"dropped by the checks: {rejected}.",
+        f"dropped by the checks: {rejected}. Failed calls: {failed}. Decisions the checks turned into nothing: "
+        f"{emptied}.",
         "",
     ]
     return summary, lines

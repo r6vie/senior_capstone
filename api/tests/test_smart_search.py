@@ -86,12 +86,16 @@ def say(decision="answer", *, picks=(), question="", options=(), heading="These 
     return text_message(json.dumps({**reply, "heading": heading}))
 
 
-def pick(books, book_title, chapter_title, sentence=1, why="Told their parents they were not applying."):
-    return {
-        "chapter_id": chapter(books, book_title, chapter_title)[1]["id"],
-        "sentence": sentence,
-        "why": why,
-    }
+def pick(
+    books,
+    book_title,
+    chapter_title,
+    sentence=1,
+    why="Told their parents they were not applying.",
+    fit="exact",
+):
+    found = chapter(books, book_title, chapter_title)[1]
+    return {"chapter_id": found["id"], "fit": fit, "sentence": sentence, "why": why}
 
 
 def book_id(books, title):
@@ -171,6 +175,37 @@ async def test_a_pick_that_fails_a_check_is_dropped_and_none_left_is_nothing(boo
     assert found[-1]["decision"] == "nothing" and found[-1]["rejected"] == 1
 
 
+async def test_an_exact_fit_leans_out_at_once_and_a_close_one_only_if_nothing_exact_came(books):
+    claude = FakeClaude(
+        [
+            say(
+                picks=[
+                    pick(books, "From Pre-Med to Product", "Telling my parents", fit="close"),
+                    pick(
+                        books,
+                        "Translating for My Parents",
+                        "Getting into public health from the side door",
+                        fit="close",
+                    ),
+                    pick(books, "The Quiet Founder", "Starting again", fit="stretch"),
+                    pick(books, "From Pre-Med to Product", "Clinical knowledge is a skill"),
+                ]
+            )
+        ]
+    )
+    found = await events(claude, books, "getting into health tech")
+    # The exact chapter of a book wins over a close chapter of the same book listed before it.
+    assert [e["chapter_title"] for e in of(found, "pick")] == ["Clinical knowledge is a skill"]
+    assert found[-1]["rejected"] == 3
+    close = FakeClaude(
+        [say(picks=[pick(books, "From Pre-Med to Product", "Telling my parents", fit="close")])]
+    )
+    found = await events(close, books, "my parents want me to be a doctor")
+    assert [e["type"] for e in found] == ["words", "decision", "pick", "heading", "done"]
+    alone = FakeClaude([say(picks=[pick(books, "The Quiet Founder", "Starting again", fit="stretch")])])
+    assert (await events(alone, books, "start a company"))[-1]["decision"] == "nothing"
+
+
 async def test_a_pronoun_the_chapter_uses_for_someone_else_may_stay(books):
     _, found = chapter(books, "Small Town, Big Contracts", "Working for your father")
     assert " him" in found["text"] and " his " in found["text"]
@@ -188,7 +223,7 @@ async def test_unknown_chapters_a_book_twice_and_a_fourth_pick_are_dropped(books
         [
             say(
                 picks=[
-                    {"chapter_id": "made-up", "sentence": 1, "why": "Invented."},
+                    {"chapter_id": "made-up", "fit": "exact", "sentence": 1, "why": "Invented."},
                     pick(books, "The Quiet Founder", "Starting again"),
                     pick(books, "The Quiet Founder", "Shutting down well"),
                     pick(books, "From Pre-Med to Product", "Telling my parents"),

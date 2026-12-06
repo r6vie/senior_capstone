@@ -28,6 +28,8 @@ exists yet. Code:
   - The decision goes out first.
   - Each pick goes out as soon as it is complete and checked, while the model is still writing the next one.
   - The heading comes last, so the first pick doesn't wait for it.
+- **Only strong picks.** Each pick rates its own fit, and code shows an exact fit at once, a close one only
+  when nothing exact came, and a stretch never (see "How precision went from 70% to about 100%").
 - **Grounded, checked in code.** A pick names a chapter and a sentence by number, and the quote shown is
   that sentence of the chapter, word for word. It can't be invented or paraphrased.
   - **Picks are dropped silently** when the chapter isn't on the shelf, the book is the member's own or
@@ -52,60 +54,75 @@ exists yet. Code:
 - 3 keywords, 2 names and 4 misspellings or other word forms
 - 2 that nothing on the shelf answers
 
-A few searches where either asking or answering is fair are marked "may" and not scored on the decision:
+A few searches where asking or answering are both fair are marked "may" and not scored on the decision:
 "I want to start a company", "everyone in my lab seems smarter than me", and the bare words "premed" and
-"entrepeneur". When the Librarian asks, the eval replies with its first choice and scores that answer.
+"entrepeneur". When the Librarian asks, the eval replies with its first choice. It then scores the answer
+against the case's chapters and against the books that choice promised to bring forward.
 
     cd api && uv run python -m evals.search          # free: today's literal search and the word match
-    cd api && uv run python -m evals.search --ask    # adds the Librarian: about 45 calls, under 2¢
+    cd api && uv run python -m evals.search --ask    # adds the Librarian: about 46 calls, under 2¢
 
-Last run, Haiku 5.5:
+Haiku 5.5. The middle column is the last run; the right column is the spread over the last three runs.
 
-| measure | score |
-|---|---|
-| right decision: asks on vague needs, answers clear ones, nothing when nothing fits | 32/33 |
-| clear needs: an expected chapter among the picks | 29/29 |
-| vague needs, after one reply: an expected chapter | 4/5 |
-| pick precision: picks that are an expected or a fair chapter | 38/54 (70%) |
-| nothing fits: nothing shown | 2/2 |
-| **quotes shown that aren't in their chapter** | **0** |
+| measure | last run | last three runs |
+|---|---|---|
+| right decision: asks on vague needs, answers clear ones, nothing when nothing fits | 33/33 | 32–33 |
+| clear needs: an expected chapter among the picks | 29/29 | 27–29 |
+| vague needs, after one reply: an expected or promised book | 6/6 | 6/6 |
+| **pick precision: picks that are an expected or a fair chapter** | **35/35** | 33/34 to 35/35 |
+| nothing fits: nothing shown | 2/2 | 2/2 |
+| **quotes shown that aren't in their chapter** | **0** | 0 |
+
+The misses in the spread were one-offs: a clear need answered with nothing once, and a need given a
+different chapter of the right book once. Repeating each case three times gave the expected chapter every
+time.
 
 | time (warm cache, from sending the request) | median | slowest |
 |---|---|---|
-| decision | 1.23 s | |
-| **first verified pick** | **1.56 s** | 2.61 s |
-| the question with its choices | 2.37 s | |
-| whole answer | 2.28 s | |
-| first call on a new shelf (writes the cache) | 2.3–3.9 s | |
+| decision | 1.21 s | |
+| **first verified pick** | **1.61 s** (1.58–1.73 over three runs) | 2.96 s |
+| the question with its choices | 2.24 s | |
+| whole answer | 1.97 s | |
+| first call on a new shelf (writes the cache) | 1.7–4.0 s | |
 
 For comparison, today's literal search finds an expected chapter for 2 of the 37 searches, and the word
 match alone for 30 of 37 (3 of 7 vague needs).
 
-- **Time to first pick is at the 1.5 s target, just over it.** Most of it is the model's time to first
-  token. To go lower:
-  - shorten the prompt
-  - fire the request on a typing pause rather than on Enter
-  - let the shelf react to the word match and the decision while the first pick is coming
-- **Decisions.** The one miss: "how do I get people to take me seriously when I'm the youngest in the room"
-  was answered, not asked; its picks were reasonable. Questions are short ("Behind on what, mostly?",
-  "Tired from what, mostly?") and their choices name what the shelf holds. Across different worries the
-  choices repeat a little ("My research isn't working" turns up often). That's worth watching with a real
-  shelf, since the sample shelf has one research book.
-- **Precision is the weak spot.** Clear needs always get the right chapter first, but a second or third
-  pick is sometimes a stretch (a fire-drill chapter for failing experiments). The prompt now says to give 1
-  or 2 strong picks rather than fill 3. That helped (from 41/65 to 38/54). The eval's lists of fair chapters
-  are also strict.
-- **Picks dropped by the checks:** about 37 a run. In a sample I checked, every one was a second chapter of
-  a book already picked, which is the check doing its job. The better chapter of that book is kept.
+### How precision went from 70% to about 100%
+
+An earlier version scored 70%, because a stretched second or third pick leaned out. Three changes fixed it:
+
+- **One strong pick is the norm.** The prompt says to stop at the first book that doesn't really fit, and
+  that a leaning book that doesn't fit costs more trust than a short answer.
+- **Each pick rates its own fit** in the same call: `exact` (lived this very situation), `close` (a near
+  one) or `stretch`. Code then decides:
+  - An exact pick leans out at once.
+  - A stretch is never shown.
+  - A close pick is held. It leans out only if no exact pick came, as soon as the list of picks has closed.
+    The model sometimes lists a close chapter of a book before that book's exact chapter, and holding the
+    close one lets the exact one win.
+- **The pronoun check is narrower.** It now drops only "his/her own" and "his/her" + a family word, such as
+  "his father". A line like "a professor's lab… her work" had wrongly dropped the only pick.
+
+Clear needs kept their score. Most answers are now one book, and clear needs with two strong matches still
+get two. The first pick costs about 0.05–0.1 s more than before: the fit field adds a few tokens, and a held
+close pick waits for its list to close.
+
+**Getting under 1.5 s.** About 1.2 s of the time to the first pick is the model's time to first token,
+from a cached prompt. The rest is the decision and the first pick's own tokens. What's left to try:
+- shorten the system prompt
+- fire the request on a typing pause, before Enter
+- let the shelf react to the word match and the decision (at about 1.2 s) so the wait reads as the
+  Librarian looking
 
 ## Cost
 
 - **A search costs about $0.0003:** the 16k-token shelf read from the cache, about 50 fresh tokens and about
-  200 output tokens.
+  150 output tokens.
 - **Asking adds a second call** of the same size. A cache write, the first search after any book is saved,
   costs about $0.002. A cached answer is free.
-- **Spend:** all of this work used 286 Librarian calls, $0.09 by the usage ledger. The final eval run was
-  45 calls, $0.014.
+- **Spend:** all of this work used 479 Librarian calls, $0.15 by the usage ledger. The final eval run was
+  46 calls, $0.013.
 
 ## Recommended API and events
 
@@ -132,7 +149,7 @@ event: words      data: {"book_ids": ["…"]}                                   
 event: decision   data: {"decision": "answer" | "ask" | "nothing"}            ~1.2 s
 event: question   data: {"question": "Start what, and how far along are you?",
                          "options": [{"label": "Still an idea…", "book_ids": ["…"]}, …]}   ask only
-event: pick       data: {"book_id", "chapter_id", "chapter_title", "sentence", "why"}      answer only, 1–3, each as checked
+event: pick       data: {"book_id", "chapter_id", "chapter_title", "sentence", "why"}      answer only, usually 1, at most 3, each as checked
 event: heading    data: {"heading": "These authors left the track you're on, or nearly did."}  answer or nothing
 event: done       data: {"decision": "answer" | "ask" | "nothing"}            the decision as it turned out
 ```

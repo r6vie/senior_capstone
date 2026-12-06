@@ -63,6 +63,9 @@ class _Option(BaseModel):
 
 class _Pick(BaseModel):
     chapter_id: str
+    fit: Literal["exact", "close", "stretch"] = Field(
+        description="exact: the author lived this very situation. close: a near one. stretch: shares a word or mood."
+    )
     sentence: int = Field(description="The number of the chapter's sentence that best shows the fit.")
     why: str = Field(description="One short line to the member on why this author fits their need.")
 
@@ -130,11 +133,10 @@ def _words(text: str) -> set[str]:
     return set(re.findall(r"[a-z]+", text.casefold()))
 
 
-# "his father" or "her team" is about the author, whatever else the chapter calls he or she.
+# "his father" or "her own" is about the author, whatever else the chapter calls he or she. Other nouns
+# ("her lab", "his work") are as often about someone in the chapter, so only the pronoun check above applies.
 _THEIR_OWN = re.compile(
-    r"\b(his|her)\s+(own|father|mother|dad|mom|parents?|family|brother|sister|partner|wife|husband|team|"
-    r"company|startup|book|students?|advisor|career|job|work|first|second|life)\b",
-    re.I,
+    r"\b(his|her)\s+(own|father|mother|dad|mom|parents?|family|brother|sister|partner|wife|husband)\b", re.I
 )
 
 
@@ -192,10 +194,12 @@ class _Shelf:
         self.chapters = {c["id"]: (b, c) for b in books for c in b.get("chapters", [])}
 
     def pick(self, raw: dict, taken: set[str]) -> dict | None:
-        """The pick as the member sees it, or None when it fails a check."""
+        """The pick as the member sees it, with its fit, or None when it fails a check."""
         try:
             pick = _Pick.model_validate(raw)
         except ValidationError:
+            return None
+        if pick.fit == "stretch":
             return None
         found = self.chapters.get(pick.chapter_id)
         if found is None or found[0]["_id"] in taken:
@@ -207,6 +211,7 @@ class _Shelf:
         if not 1 <= pick.sentence <= len(numbered) or not why or len(why) > MAX_WHY or _guesses(why, text):
             return None
         return {
+            "fit": pick.fit,
             "book_id": book["_id"],
             "chapter_id": chapter["id"],
             "chapter_title": chapter["title"],
@@ -322,6 +327,8 @@ async def librarian(
     shelf = _Shelf(shown)
     text, decision, decided, closed, failed = "", None, False, False, False
     picks: list[dict] = []
+    held: dict | None = None
+    finished = False
     taken: set[str] = set()
     seen = rejected = 0
     try:
@@ -343,10 +350,18 @@ async def librarian(
                         yield {"type": "question", "question": asked, "options": options}
                     else:
                         decision = "nothing"
-            if decision == "answer":
-                raw, _ = _objects(text, "picks")
+            if decision == "answer" and not finished:
+                raw, finished = _objects(text, "picks")
                 for item in raw[seen:]:
                     pick = shelf.pick(item, taken) if len(picks) < MAX_PICKS else None
+                    # A leaning book that doesn't fit breaks the shelf's promise. An exact fit leans out at
+                    # once. A close one is held, and leans out at the end only if nothing exact came.
+                    if pick is not None and pick.pop("fit") != "exact":
+                        if held is None:
+                            held = pick
+                        else:
+                            rejected += 1
+                        continue
                     if pick is None:
                         rejected += 1
                         continue
@@ -354,6 +369,15 @@ async def librarian(
                     picks.append(pick)
                     yield {"type": "pick", **pick}
                 seen = len(raw)
+                # Once the list has closed, nothing exact is coming: the held pick leans out now, before
+                # the heading is written.
+                if finished and held is not None:
+                    if picks:
+                        rejected += 1
+                    else:
+                        picks.append(held)
+                        yield {"type": "pick", **held}
+                    held = None
         if not decided:
             raise ValueError("The reply ended before its decision.")
         heading = _clean_line(_string(text, "heading"), MAX_HEADING)
