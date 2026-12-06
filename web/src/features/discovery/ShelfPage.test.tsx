@@ -3,6 +3,7 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeAuth, signedIn, signedOut } from "../../test/fakeAuth";
 import { artFor } from "../../ui/art/bookArt";
+import { finishingLater, markFinishLater } from "../auth/joinReturn";
 import { forgetLoadedBooks } from "./bookPreload";
 import { ShelfPage } from "./ShelfPage";
 import { forgetPick } from "./usePick";
@@ -192,6 +193,9 @@ describe("D1 shelf and reader", () => {
     const block = await screen.findByRole("region", { name: "Your book" });
     fireEvent.click(within(block).getByRole("link", { name: "Create your own book" }));
     expect(await screen.findByText("Book interview")).toBeTruthy();
+    // Started from the shelf, as on joining, the interview offers Finish later.
+    expect(finishingLater()).toBe(true);
+    markFinishLater(false);
   });
 
   it("shows the pick and no book block to a visitor", async () => {

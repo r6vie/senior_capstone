@@ -95,7 +95,14 @@ function promotionFor(recommendation: Recommendation | null, failed: boolean, bu
 }
 
 /** The pick's hero when there is no book to show: the shelf is empty, or the pick couldn't be read. */
-function pickPromotion(failed: boolean) {
+function pickPromotion(failed: boolean, busy: boolean) {
+  if (busy)
+    return {
+      title: "The library is busy",
+      reason: "Try again in a minute.",
+      action: "Try again",
+      destination: null,
+    };
   return failed
     ? {
         title: "The Librarian is still looking",
@@ -242,7 +249,7 @@ export function ShelfPage() {
     !picking && librarian.recommendation?.state === "recommendation" ? librarian.recommendation : null;
   const featured = picking ? picked.pick?.book : recommendation?.book;
   const promotion = picking
-    ? pickPromotion(Boolean(picked.error))
+    ? pickPromotion(Boolean(picked.error), picked.busy)
     : promotionFor(librarian.recommendation, Boolean(librarian.error), librarian.busy);
   // The pick's line is a quote from the book's own chapters; a recommendation's is the Librarian's reason.
   const line = picking

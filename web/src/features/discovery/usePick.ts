@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../../api/client";
-import { errorMessage } from "../../api/errors";
+import { BUSY_LINE, errorMessage, retryAfterMs } from "../../api/errors";
 import type { components } from "../../api/schema";
 import type { BookState } from "./FrontDesk";
 
@@ -11,8 +11,16 @@ export type Pick = components["schemas"]["LibrariansPick"];
 // is one page load: coming back to the shelf from another page keeps the same pick.
 let kept: Promise<Pick> | null = null;
 
+/** Too many requests: the hero says so, and the pick is asked for again after `wait`. */
+class Busy extends Error {
+  constructor(readonly wait: number | null) {
+    super(BUSY_LINE);
+  }
+}
+
 function fetchPick(): Promise<Pick> {
-  return api.GET("/discovery/pick").then(({ data, error }) => {
+  return api.GET("/discovery/pick").then(({ data, error, response }) => {
+    if (!data && response?.status === 429) throw new Busy(retryAfterMs(response));
     if (!data) throw new Error(errorMessage(error));
     return data;
   });
@@ -21,6 +29,7 @@ function fetchPick(): Promise<Pick> {
 export function usePick(wanted: boolean) {
   const [pick, setPick] = useState<Pick | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
@@ -28,20 +37,27 @@ export function usePick(wanted: boolean) {
     let live = true;
     if (!kept || attempt > 0) kept = fetchPick();
     const asked = kept;
+    let again: ReturnType<typeof setTimeout> | undefined;
     setError(null);
+    setBusy(false);
     asked
       .then((answer) => live && setPick(answer))
       .catch((failure: unknown) => {
         if (kept === asked) kept = null;
-        if (live)
-          setError(failure instanceof Error ? failure.message : "The Librarian couldn't choose a book.");
+        if (!live) return;
+        setError(failure instanceof Error ? failure.message : "The Librarian couldn't choose a book.");
+        if (failure instanceof Busy) {
+          setBusy(true);
+          if (failure.wait !== null) again = setTimeout(() => setAttempt((value) => value + 1), failure.wait);
+        }
       });
     return () => {
       live = false;
+      clearTimeout(again);
     };
   }, [wanted, attempt]);
 
-  return { pick, error, retry: useCallback(() => setAttempt((value) => value + 1), []) };
+  return { pick, error, busy, retry: useCallback(() => setAttempt((value) => value + 1), []) };
 }
 
 /** The member's book state, which decides the shelf block and whether the hero is the pick or a recommendation.

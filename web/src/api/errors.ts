@@ -20,3 +20,14 @@ export function errorMessage(error: unknown): string {
   }
   return "Something went wrong. Please try again.";
 }
+
+/** Too many requests (429): said as what it is, never as a sign-in problem (QC 2026-12-06). */
+export const BUSY_LINE = "The library is busy. Try again in a minute.";
+
+/** How long a 429 asks us to wait, from its Retry-After, in milliseconds (at most two minutes); null if it says
+ *  nothing usable. */
+export function retryAfterMs(response: Response | undefined): number | null {
+  const seconds = Number(response?.headers.get("Retry-After"));
+  if (!Number.isFinite(seconds) || seconds <= 0) return null;
+  return Math.min(seconds, 120) * 1000;
+}

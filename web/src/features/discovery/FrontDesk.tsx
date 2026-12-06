@@ -5,6 +5,7 @@ import { errorMessage, NO_CONNECTION } from "../../api/errors";
 import type { components } from "../../api/schema";
 import { ArtImage } from "../../ui/art/ArtImage";
 import { artFor, coverInk } from "../../ui/art/bookArt";
+import { markFinishLater } from "../auth/joinReturn";
 import { forgetOwnBook } from "./bookPreload";
 
 // Under the hero: one shelf block per member, following them through their book (open browsing, docs/design/system.md
@@ -124,6 +125,7 @@ function blockFor(state: BookState, book: OwnBook | null | undefined) {
         name: title,
         action: "Finish and shelve",
         to: "/interview",
+        state: { shelve: true },
       };
     case "taken_down":
       return { eyebrow: "Your book · off the shelf", name: title, action: "Put it back", to: null };
@@ -156,7 +158,15 @@ export function FrontDesk({ state, onChanged }: { state: BookState; onChanged: (
   // The block's one way on: a link to where it happens, or putting the book back here.
   const label = block.action ?? `Open ${block.name}`;
   const go = block.to ? (
-    <Link to={block.to} className="blk-go" data-arrow={block.action ? undefined : true} aria-label={label}>
+    <Link
+      to={block.to}
+      state={"state" in block ? block.state : undefined}
+      // Starting a book from the shelf, like starting one on joining, can be finished later (QC 2026-12-06).
+      onClick={() => state === "none" && markFinishLater(true)}
+      className="blk-go"
+      data-arrow={block.action ? undefined : true}
+      aria-label={label}
+    >
       {block.action && <span className="button button-secondary blk-go-words">{block.action}</span>}
       <span className="blk-arrow">
         <Chevron />
