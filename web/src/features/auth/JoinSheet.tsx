@@ -1,10 +1,10 @@
-import { type FormEvent, useEffect, useRef, useState } from "react";
+import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Button } from "../../ui/Button";
 import { TextField } from "../../ui/TextField";
 import { keepJoiningName, PasswordField } from "./AuthLayout";
 import { useAuth } from "./AuthProvider";
-import { takeJoinReturn } from "./joinReturn";
+import { forgetJoin, takeJoinReturn } from "./joinReturn";
 import { AskRow, type RequestedBook } from "./RequestedBook";
 import "./Auth.css";
 
@@ -22,6 +22,12 @@ export function JoinSheet({ book, onClose }: { book: RequestedBook; onClose: () 
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  // Closed without joining: the kept return goes, so it can't steer a later sign-in.
+  const dismiss = useCallback(() => {
+    forgetJoin();
+    onClose();
+  }, [onClose]);
+
   useEffect(() => {
     panel.current?.querySelector<HTMLElement>("h2")?.focus({ preventScroll: true });
     const onKey = (event: KeyboardEvent) => {
@@ -29,11 +35,11 @@ export function JoinSheet({ book, onClose }: { book: RequestedBook; onClose: () 
       // The reader closes on Escape too; this closes only the sheet.
       event.preventDefault();
       event.stopPropagation();
-      onClose();
+      dismiss();
     };
     document.addEventListener("keydown", onKey, true);
     return () => document.removeEventListener("keydown", onKey, true);
-  }, [onClose]);
+  }, [dismiss]);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -47,6 +53,7 @@ export function JoinSheet({ book, onClose }: { book: RequestedBook; onClose: () 
         navigate(`/verify?email=${encodeURIComponent(email)}`, { state: { name } });
       } else {
         const back = takeJoinReturn();
+        forgetJoin();
         navigate(back?.to ?? `/checkouts/new/${encodeURIComponent(book.id)}`);
       }
     } catch (caught) {
@@ -62,7 +69,7 @@ export function JoinSheet({ book, onClose }: { book: RequestedBook; onClose: () 
         className="join-sheet-shade scrim"
         tabIndex={-1}
         aria-hidden="true"
-        onClick={onClose}
+        onClick={dismiss}
       />
       <div
         className="join-sheet-panel"
@@ -112,7 +119,7 @@ export function JoinSheet({ book, onClose }: { book: RequestedBook; onClose: () 
             <Button type="submit" disabled={busy} aria-busy={busy || undefined}>
               Create account
             </Button>
-            <Link to="/sign-in" className="button button-quiet">
+            <Link to="/sign-in" state={{ joining: true }} className="button button-quiet">
               I have an account · Sign in
             </Link>
           </div>

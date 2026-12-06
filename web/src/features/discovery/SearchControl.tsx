@@ -39,9 +39,12 @@ function Magnifier() {
 export function SearchControl({
   triggerRef,
   visitor = false,
+  startQuery,
 }: {
   triggerRef: RefObject<HTMLInputElement | null>;
   visitor?: boolean;
+  /** Back from joining through the Join panel: the words they had typed before joining. */
+  startQuery?: string;
 }) {
   const navigate = useNavigate();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -51,7 +54,10 @@ export function SearchControl({
   const restoreFocus = useRef(true);
   const suppressOpen = useRef(false);
   const [open, setOpen] = useState(false);
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(startQuery ?? "");
+  useEffect(() => {
+    if (startQuery) setQuery(startQuery);
+  }, [startQuery]);
   const [results, setResults] = useState<SearchResult[]>([]);
   const [busy, setBusy] = useState(false);
   const [searched, setSearched] = useState(false);
@@ -138,7 +144,7 @@ export function SearchControl({
   }
 
   function join() {
-    setJoinReturn({ kind: "search" });
+    setJoinReturn({ kind: "search", query: query.trim() || undefined });
     close(false);
     navigate("/sign-up");
   }

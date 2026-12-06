@@ -8,7 +8,7 @@ import { TextField } from "../../ui/TextField";
 import { usePageTitle } from "../../ui/usePageTitle";
 import { AuthLayout, keepJoiningName, PasswordField } from "./AuthLayout";
 import { NeedsVerification, useAuth } from "./AuthProvider";
-import { joinReturn, markFinishLater, takeJoinReturn } from "./joinReturn";
+import { forgetJoin, joinReturn, markFinishLater, takeJoinReturn } from "./joinReturn";
 import { useRequestedBook } from "./RequestedBook";
 
 type Invite = { inviter: string } | { problem: string } | null;
@@ -18,7 +18,12 @@ export function AuthPage({ mode }: { mode: "sign-in" | "sign-up" }) {
   const { signIn, signUp } = useAuth();
   const navigate = useNavigate();
   // Sent here from a page (RequireAuth): go back to it after signing in.
-  const arrival = useLocation().state as { from?: Location; sessionEnded?: boolean } | null;
+  // `joining`: sent to sign in from the join page or sheet, so the book or search they joined for still counts.
+  const arrival = useLocation().state as {
+    from?: Location;
+    sessionEnded?: boolean;
+    joining?: boolean;
+  } | null;
   const back = arrival?.from ? `${arrival.from.pathname}${arrival.from.search}${arrival.from.hash}` : "/";
   const [params] = useSearchParams();
   const invite = params.get("invite");
@@ -30,9 +35,11 @@ export function AuthPage({ mode }: { mode: "sign-in" | "sign-up" }) {
   const [busy, setBusy] = useState(false);
   const [inviteCheck, setInviteCheck] = useState<Invite>(null);
   const signingUp = mode === "sign-up";
+  // Only joining uses the kept return; a plain sign-in never lands on an abandoned join's book (QC 2026-12-06).
+  const joining = signingUp || Boolean(arrival?.joining);
   // A visitor who asked to check out a book: it heads the page, and they land on its request.
   const [requestedId] = useState(() => {
-    const next = joinReturn();
+    const next = joining ? joinReturn() : null;
     return next?.kind === "checkout" ? next.bookId : null;
   });
   const requested = useRequestedBook(requestedId);
@@ -40,7 +47,8 @@ export function AuthPage({ mode }: { mode: "sign-in" | "sign-up" }) {
   /** Signed in: back to the page that sent them here, else where joining was for, else (joining) the interview. */
   function land() {
     if (arrival?.from) return navigate(back);
-    const next = takeJoinReturn();
+    const next = joining ? takeJoinReturn() : null;
+    forgetJoin();
     if (next) return navigate(next.to, { state: next.state });
     if (!signingUp) return navigate("/");
     markFinishLater(true);
@@ -79,7 +87,7 @@ export function AuthPage({ mode }: { mode: "sign-in" | "sign-up" }) {
     } catch (caught) {
       // Signed up earlier but never confirmed: that code may be long gone, so the confirm page sends a fresh one.
       if (caught instanceof NeedsVerification)
-        navigate(`/verify?email=${encodeURIComponent(email)}`, { state: { sendCode: true } });
+        navigate(`/verify?email=${encodeURIComponent(email)}`, { state: { sendCode: true, joining } });
       else setError(caught instanceof Error ? caught.message : "Something went wrong.");
     } finally {
       setBusy(false);
@@ -156,7 +164,7 @@ export function AuthPage({ mode }: { mode: "sign-in" | "sign-up" }) {
             {signingUp ? "Create account" : "Sign in"}
           </Button>
           {signingUp && requested && (
-            <Link to="/sign-in" className="button button-quiet">
+            <Link to="/sign-in" state={{ joining: true }} className="button button-quiet">
               I have an account · Sign in
             </Link>
           )}

@@ -10,6 +10,7 @@ import {
 import { Link, useLocation, useNavigationType } from "react-router-dom";
 import "./Auth.css";
 import { Wordmark } from "../../ui/Wordmark";
+import { JOINING_NAME_KEY } from "./joinReturn";
 import { type CoverInks, PaintingCover } from "./PaintingCover";
 import { AskHalf, type RequestedBook } from "./RequestedBook";
 
@@ -240,7 +241,7 @@ export function PasswordField({
 }
 
 // The name joining lettered onto the book, kept for the confirm page so a reload there doesn't lose it. This tab only.
-const NAME_KEY = "trove_joining_name";
+const NAME_KEY = JOINING_NAME_KEY;
 
 export function keepJoiningName(name: string): void {
   try {

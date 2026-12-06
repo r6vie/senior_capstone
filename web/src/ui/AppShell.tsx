@@ -58,7 +58,7 @@ export function AppShell() {
   useEffect(() => forgetOwnBook(), [user?.id]);
 
   // Back from joining through the search panel: straight into search, with the field focused (Josef, 2026-12-06).
-  const arrival = useLocation().state as { openSearch?: boolean } | null;
+  const arrival = useLocation().state as { openSearch?: boolean; query?: string } | null;
   // biome-ignore lint/correctness/useExhaustiveDependencies: once, as the member arrives
   useEffect(() => {
     if (arrival?.openSearch && user) requestAnimationFrame(() => search.current?.focus());
@@ -93,7 +93,11 @@ export function AppShell() {
           </nav>
         )}
         <div className="top-bar-end">
-          <SearchControl triggerRef={search} visitor={!user} />
+          <SearchControl
+            triggerRef={search}
+            visitor={!user}
+            startQuery={arrival?.openSearch && user ? arrival.query : undefined}
+          />
           {user ? (
             <>
               <NavLink to="/settings" className="avatar" aria-label="Settings">

@@ -1,8 +1,9 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AuthPage } from "./AuthPage";
 import { NeedsVerification } from "./AuthProvider";
+import { joinReturn, setJoinReturn } from "./joinReturn";
 
 const api = vi.hoisted(() => ({ POST: vi.fn() }));
 const auth = vi.hoisted(() => ({ signIn: vi.fn(), signUp: vi.fn() }));
@@ -31,6 +32,7 @@ function renderPage(mode: "sign-in" | "sign-up", url: string | { pathname: strin
         <Route path="/verify" element={<Where />} />
         <Route path="/done" element={<Where />} />
         <Route path="/interview" element={<Where />} />
+        <Route path="/checkouts/new/:bookId" element={<Where />} />
       </Routes>
     </MemoryRouter>,
   );
@@ -44,13 +46,38 @@ function fillIn(email: string) {
   fireEvent.click(screen.getByRole("button", { name: "Create account" }));
 }
 
-beforeEach(() => vi.resetAllMocks());
+beforeEach(() => {
+  vi.resetAllMocks();
+  localStorage.clear();
+  sessionStorage.clear();
+});
 
 function linkHref(name: string) {
   return screen.getByRole("link", { name }).getAttribute("href");
 }
 
 describe("AuthPage", () => {
+  it("never sends a plain sign-in to an abandoned join's book, and forgets it", async () => {
+    setJoinReturn({ kind: "checkout", bookId: "b1" });
+    auth.signIn.mockResolvedValue(undefined);
+    renderPage("sign-in", "/sign-in");
+    fireEvent.change(screen.getByLabelText(/^Email/), { target: { value: "sam@case.edu" } });
+    fireEvent.change(screen.getByLabelText(/^Password/), { target: { value: "a long test passphrase" } });
+    fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+    await waitFor(() => expect(auth.signIn).toHaveBeenCalled());
+    expect(screen.queryByText(/at \/checkouts/)).toBeNull();
+    expect(joinReturn()).toBeNull();
+  });
+
+  it("forgets a kept return after half an hour", () => {
+    vi.useFakeTimers();
+    setJoinReturn({ kind: "search", query: "night shifts" });
+    expect(joinReturn()).toEqual({ kind: "search", query: "night shifts" });
+    vi.advanceTimersByTime(31 * 60 * 1000);
+    expect(joinReturn()).toBeNull();
+    vi.useRealTimers();
+  });
+
   it("asks for a first and last name when signing up", () => {
     renderPage("sign-up");
     expect(screen.getByLabelText("First name")).toBeTruthy();
