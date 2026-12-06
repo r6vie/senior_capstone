@@ -174,8 +174,9 @@ async def get_current_user(
 
 
 # Signed-out visitors can read the shelf and open books (docs/design/system.md, "Open browsing"). All of
-# their reads share one limit per address: generous for a person, a brake on scraping.
-VISITOR_LIMIT = 300
+# their reads share one limit per address: generous for a person, a brake on scraping. High enough for a
+# classroom or a demo behind one campus address.
+VISITOR_LIMIT = 1200
 VISITOR_SECONDS = 300
 
 

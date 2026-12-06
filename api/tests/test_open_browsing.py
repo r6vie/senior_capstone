@@ -322,3 +322,43 @@ async def test_a_seed_is_short(client, database, fake_claude):
     body = {"book_id": "book-of-maya", "answer": "Biology.", "seed": "x" * 301}
     assert (await client.post("/checkouts/card/draft", json=body, headers=sam)).status_code == 422
     assert fake_claude.requests == []
+
+
+@pytest.mark.parametrize(
+    "fragment",
+    [
+        "Both matter, in that order, and I learned it the hard way.",
+        "That was the moment I knew the lab was the wrong one for me.",
+        "It took me two years to see why the advisor mattered most.",
+        "The next thing I did was ask every grad student over coffee.",
+        "They told me to pick the people and not the project at all.",
+        "Short and plain.",
+    ],
+)
+def test_the_pick_never_quotes_a_fragment(fragment):
+    from trove.discovery.service import book_quote
+
+    standalone = "Choosing a lab is really choosing the people you will learn from every day."
+    chapters = [{"id": "c1", "title": "Labs", "text": f"{fragment} {standalone}"}]
+    for _ in range(20):
+        assert book_quote({"chapters": chapters}) == (standalone, "Labs")
+
+
+def test_with_no_sentence_standing_alone_the_pick_quotes_the_opening_words():
+    from trove.discovery.service import book_quote
+
+    text = "Both matter, in that order. It was hard."
+    assert book_quote({"chapters": [{"id": "c1", "title": "Labs", "text": text}]}) == (text, "Labs")
+
+
+def test_the_pick_prefers_a_full_thought():
+    from trove.discovery.service import book_quote
+
+    full = "Choosing a lab is really choosing the people you will learn from every day."
+    text = f"Ask the students in the lab, not just the advisor. {full}"
+    for _ in range(20):
+        assert book_quote({"chapters": [{"id": "c1", "title": "Labs", "text": text}]}) == (full, "Labs")
+
+
+def test_a_classroom_behind_one_address_stays_under_the_visitor_limit():
+    assert auth_service.VISITOR_LIMIT == 1200 and auth_service.VISITOR_SECONDS == 300

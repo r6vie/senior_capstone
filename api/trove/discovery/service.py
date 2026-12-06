@@ -307,22 +307,38 @@ async def librarian_recommendation(
 
 # The visitor's hero: a different book on each visit, chosen without AI (Josef, 2026-12-06).
 PICK_SAMPLE = 5
-QUOTE_MIN = 20
+# The quote must read on its own on the hero: long enough to say something, ideally a full thought.
+QUOTE_MIN = 40
+QUOTE_IDEAL = (60, 200)
 QUOTE_MAX = 220
 _SENTENCE = re.compile(r"[^.!?]+[.!?]+[\"')\u201d\u2019]*")
+# Openings that point back to an earlier sentence, so the quote would read as a fragment out of context.
+_POINTS_BACK = re.compile(
+    r"^[\"'\u201c\u2018(]*(?:that|that's|it|it's|its|this|these|those|both|they|they're|them|then|he|she|his|her|"
+    r"so|and|but|or|also|which|such|another|instead|still|yet|plus|otherwise|there|here|"
+    r"the (?:next|same|other|first|second|last|latter|former|rest)|after that|even so)\b",
+    re.IGNORECASE,
+)
+
+
+def stands_alone(sentence: str) -> bool:
+    """Whether a sentence reads on its own as a quote: long enough, and not opening on a word that refers back."""
+    return QUOTE_MIN <= len(sentence) <= QUOTE_MAX and not _POINTS_BACK.match(sentence)
 
 
 def book_quote(book: dict) -> tuple[str, str] | None:
-    """A short quote from the book's own chapter text, and its chapter's title: a whole sentence when one is
-    the right length, else the opening words of a chapter. None when the chapters have no text."""
+    """A short quote from the book's own chapter text, and its chapter's title: a whole sentence that stands on
+    its own (preferring 60 to 200 characters), else the opening words of a chapter. None when the chapters have
+    no text."""
     sentences = [
         (" ".join(match.group().split()), chapter["title"])
         for chapter in book.get("chapters") or []
         for match in _SENTENCE.finditer(chapter_text(chapter))
     ]
-    fitting = [found for found in sentences if QUOTE_MIN <= len(found[0]) <= QUOTE_MAX]
-    if fitting:
-        return random.choice(fitting)
+    standalone = [found for found in sentences if stands_alone(found[0])]
+    ideal = [found for found in standalone if QUOTE_IDEAL[0] <= len(found[0]) <= QUOTE_IDEAL[1]]
+    if ideal or standalone:
+        return random.choice(ideal or standalone)
     for chapter in book.get("chapters") or []:
         text = " ".join(chapter_text(chapter).split())
         if text:
