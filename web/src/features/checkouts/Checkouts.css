@@ -707,3 +707,12 @@
   padding: 0;
   border-width: var(--line);
 }
+.rc-swap {
+  display: inline-grid;
+}
+.rc-swap > span {
+  grid-area: 1 / 1;
+}
+.rc-swap > [aria-hidden] {
+  visibility: hidden;
+}

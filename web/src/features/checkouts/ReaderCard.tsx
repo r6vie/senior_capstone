@@ -175,7 +175,11 @@ export function ReaderCardEditor({
             aria-busy={drafting || undefined}
             onClick={() => !busy && draft()}
           >
-            {drafting ? "Writing…" : "Write my card"}
+            {/* Both labels hold the width, so the button doesn't jump as it starts writing. */}
+            <span className="rc-swap">
+              <span aria-hidden={drafting || undefined}>Write my card</span>
+              <span aria-hidden={!drafting || undefined}>Writing…</span>
+            </span>
           </Button>
         </div>
       </div>
