@@ -1,5 +1,6 @@
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useNavigationType, useParams } from "react-router-dom";
+import { BUSY_LINE } from "../../api/errors";
 import { artFor, loadArt } from "../../ui/art/bookArt";
 import { Button } from "../../ui/Button";
 import { PageLoading } from "../../ui/Loading";
@@ -236,6 +237,8 @@ export function ShelfPage() {
     fromShelf?: boolean;
     /** Which copy was opened: a book can stand on more than one shelf, and only that copy leaves its place. */
     place?: string;
+    /** Opened from another page (a request's "Their book"): closing goes back there, not to the shelf. */
+    back?: string;
   } | null;
   // The copy that is out: the one opened, while its book is open (none for a book opened from a link).
   const outPlace = bookId && selected?.card?.id === bookId ? selected.place : undefined;
@@ -248,9 +251,14 @@ export function ShelfPage() {
   const recommendation =
     !picking && librarian.recommendation?.state === "recommendation" ? librarian.recommendation : null;
   const featured = picking ? picked.pick?.book : recommendation?.book;
-  const promotion = picking
-    ? pickPromotion(Boolean(picked.error), picked.busy)
-    : promotionFor(librarian.recommendation, Boolean(librarian.error), librarian.busy);
+  // Too many requests, with no book to feature: the hero alone says so, with one Try again for the whole page, and
+  // the shelves hold no second message (QC 2026-12-06).
+  const tooBusy = !featured && (picked.busy || shelf.error === BUSY_LINE);
+  const promotion = tooBusy
+    ? pickPromotion(true, true)
+    : picking
+      ? pickPromotion(Boolean(picked.error), picked.busy)
+      : promotionFor(librarian.recommendation, Boolean(librarian.error), librarian.busy);
   // The pick's line is a quote from the book's own chapters; a recommendation's is the Librarian's reason.
   const line = picking
     ? picked.pick?.quote
@@ -293,6 +301,8 @@ export function ShelfPage() {
 
   function dismiss() {
     if (selected?.fromShelf) navigate(-1);
+    else if (selected?.back && location.key !== "default") navigate(-1);
+    else if (selected?.back) navigate(selected.back, { replace: true });
     else navigate("/", { replace: true });
   }
 
@@ -311,7 +321,11 @@ export function ShelfPage() {
         >
           <div className="feature-head">
             <div className="feature-text">
-              <span className="caption">{picking ? "The Librarian’s pick" : "The Librarian recommends"}</span>
+              {!tooBusy && (
+                <span className="caption">
+                  {picking ? "The Librarian’s pick" : "The Librarian recommends"}
+                </span>
+              )}
               <h1 id="feature-title" className="page-title">
                 {featured?.title ?? promotion.title}
               </h1>
@@ -358,13 +372,12 @@ export function ShelfPage() {
             )}
             {!featured && promotion.action && (
               <Button
-                onClick={() =>
-                  promotion.destination
-                    ? navigate(promotion.destination)
-                    : picking
-                      ? picked.retry()
-                      : void librarian.retry()
-                }
+                onClick={() => {
+                  if (promotion.destination) return navigate(promotion.destination);
+                  if (tooBusy && shelf.error) shelf.loadMore();
+                  if (picking) picked.retry();
+                  else if (!tooBusy) void librarian.retry();
+                }}
               >
                 {promotion.action}
               </Button>
@@ -391,22 +404,25 @@ export function ShelfPage() {
             </ShelfRow>
           ))}
 
-          <ShelfRow name="Recently added" busy={shelf.busy}>
-            {shelf.books.map((book) => (
-              <BookObject
-                key={book.id}
-                id={book.id}
-                design={book.design}
-                book={{ title: book.title, authorName: book.author_name }}
-                out={outPlace === `recent/${book.id}`}
-                onOpen={(element) => open(book, element, `recent/${book.id}`)}
-                onInterest={() => interest(book.id, book.design)}
-              />
-            ))}
-          </ShelfRow>
+          {/* No empty row (and its arrows) for a shelf that couldn't load. */}
+          {(shelf.books.length > 0 || !shelf.error) && (
+            <ShelfRow name="Recently added" busy={shelf.busy}>
+              {shelf.books.map((book) => (
+                <BookObject
+                  key={book.id}
+                  id={book.id}
+                  design={book.design}
+                  book={{ title: book.title, authorName: book.author_name }}
+                  out={outPlace === `recent/${book.id}`}
+                  onOpen={(element) => open(book, element, `recent/${book.id}`)}
+                  onInterest={() => interest(book.id, book.design)}
+                />
+              ))}
+            </ShelfRow>
+          )}
           <div className="shelf-feedback">
             {shelf.busy && <p role="status">Loading books…</p>}
-            {shelf.error && (
+            {shelf.error && !tooBusy && (
               <div className="message message-error" role="alert">
                 <p>{shelf.error}</p>
                 <Button variant="secondary" onClick={shelf.loadMore} disabled={shelf.busy}>

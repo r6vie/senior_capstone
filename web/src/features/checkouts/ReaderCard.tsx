@@ -223,6 +223,7 @@ export function ReaderCardEditor({
           )}
           {counting && (
             <span id={countId} className="rc-count" data-over={over || undefined}>
+              {over && "Too long · "}
               {value.length} / {MAX_CARD}
             </span>
           )}

@@ -67,7 +67,7 @@ describe("CheckOutPage", () => {
     expect(screen.queryByText(/\/ 1000/)).toBeNull();
     fireEvent.change(card, { target: { value: "x".repeat(1003) } });
     expect((card as HTMLTextAreaElement).value).toHaveLength(1003);
-    expect(screen.getByText("1003 / 1000")).toBeTruthy();
+    expect(screen.getByText("Too long · 1003 / 1000")).toBeTruthy();
     expect(ask.disabled).toBe(true);
     expect(api.POST).not.toHaveBeenCalled();
   });

@@ -39,7 +39,7 @@ export function AuthLayout({
   voice?: string;
   /** The one link to the other signed-out page, top right. */
   /** The way to the other auth page, in the top bar; left out when the form carries it (joining to ask for a book). */
-  across?: { to: string; label: string } | null;
+  across?: { to: string; label: string; state?: unknown } | null;
   /** The name on the white cover. Empty shows where it will go; leave it out for a book with no name yet. */
   author?: string;
   /** Who sent the invite link this member came from. */
@@ -103,7 +103,7 @@ export function AuthLayout({
       <header className="auth-top">
         <Wordmark />
         {across && (
-          <Link className="auth-across" to={across.to}>
+          <Link className="auth-across" to={across.to} state={across.state}>
             {across.label}
           </Link>
         )}

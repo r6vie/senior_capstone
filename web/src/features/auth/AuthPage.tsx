@@ -113,7 +113,8 @@ export function AuthPage({ mode }: { mode: "sign-in" | "sign-up" }) {
         signingUp
           ? requested
             ? null
-            : { to: "/sign-in", label: "Sign in" }
+            : // Still joining: the search words (or book) they joined for survive signing in instead.
+              { to: "/sign-in", label: "Sign in", state: { joining: true } }
           : { to: "/sign-up", label: "Create an account" }
       }
       author={signingUp ? `${firstName.trim()} ${lastName.trim()}`.trim() : undefined}

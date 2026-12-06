@@ -625,7 +625,8 @@ video.auth-paint {
 .join-sheet::after {
   content: "";
   position: absolute;
-  top: 100%;
+  /* One pixel up, under the panel's foot, so no hairline of the page shows between them on iOS. */
+  top: calc(100% - 1px);
   right: 0;
   left: 0;
   height: calc(100lvh + env(safe-area-inset-bottom));

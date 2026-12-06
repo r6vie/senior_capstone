@@ -122,7 +122,11 @@ function TheirBook({ book }: { book: NonNullable<Lending["reader_book"]> }) {
   const art = artFor(book.id, book.design);
   // It's on the public shelf already, so the author can read it before answering (Josef's call, 2026-12-06).
   return (
-    <Link to={`/books/${encodeURIComponent(book.id)}`} className="co-their-book">
+    <Link
+      to={`/books/${encodeURIComponent(book.id)}`}
+      state={{ back: "/checkouts" }}
+      className="co-their-book"
+    >
       <span className="book book-xs co-their-cover" aria-hidden="true">
         <span className="book-cover" style={coverInk(art)}>
           <ArtImage className="book-art" src={art.cover} />
