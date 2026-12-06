@@ -55,10 +55,14 @@ describe("CheckoutsPage", () => {
     api.GET.mockResolvedValue({ data: { reading: [], lending: [waitingRequest] } });
     renderPage();
     expect(await screen.findByText("Sam Lee")).toBeTruthy();
-    expect(screen.getByText('Author of "Learning to sell"')).toBeTruthy();
     expect(screen.getByText("I'd love to hear about your first year.")).toBeTruthy();
+    // Their book sits under their card; the request has no status chip, and Accept is its one red button.
+    expect(screen.getByText("Their book").nextElementSibling?.textContent).toBe("Learning to sell");
+    expect(screen.queryByText("Asks for your book")).toBeNull();
+    const accept = screen.getByRole("button", { name: "Accept" });
+    expect(accept.className).toContain("button-primary");
 
-    fireEvent.click(screen.getByRole("button", { name: "Accept" }));
+    fireEvent.click(accept);
     await waitFor(() =>
       expect(api.POST).toHaveBeenCalledWith("/checkouts/{checkout_id}/accept", {
         params: { path: { checkout_id: "c1" } },
@@ -324,7 +328,6 @@ describe("CheckoutsPage", () => {
     expect((await section("Waiting on you")).textContent).toContain("Sam Lee");
     expect((await section("Under way")).textContent).toContain("The Night Shift Founder");
     expect((await section("Earlier")).textContent).toContain("Kara Singh · You cancelled it");
-    expect(screen.getByText("Asks for your book")).toBeTruthy();
     expect(screen.getByText("Waiting")).toBeTruthy();
   });
 
