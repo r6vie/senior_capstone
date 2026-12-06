@@ -18,6 +18,7 @@ from dataclasses import dataclass, field
 from itertools import pairwise
 
 from trove.books.service import chapter_text
+from trove.discovery.sentences import sentences
 
 # Words that say how someone is asking, not what about.
 _STOP_TEXT = """
@@ -249,8 +250,7 @@ class Index:
 
 def _excerpt(text: str, matched: set[str]) -> str:
     """The sentence of the chapter that matched most, cut to length at a word."""
-    sentences = re.split(r"(?<=[.!?])\s+", " ".join(text.split()))
-    best = max(sentences, key=lambda s: len(set(terms(s)) & matched), default="")
+    best = max(sentences(text), key=lambda s: len(set(terms(s)) & matched), default="")
     if len(best) <= EXCERPT_LENGTH:
         return best
     return best[: best.rfind(" ", 0, EXCERPT_LENGTH)] + "…"

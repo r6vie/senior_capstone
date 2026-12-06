@@ -366,3 +366,9 @@ async def test_the_scripted_librarian_walks_question_answer_and_nothing(books):
     assert (await events(claude, books, "deep sea diving certification"))[-1]["decision"] == "nothing"
     clear = await events(claude, books, "I can't sleep since I started working night shifts")
     assert of(clear, "pick")[0]["chapter_title"] == "Learning to sleep in daylight"
+
+
+def test_search_numbers_sentences_as_the_catalogue_does():
+    # "at 2 a.m. it is" is one sentence, so a quoted pick and a tag's evidence name the same number.
+    shelf = ask.catalog_text(sample_documents(datetime.now(UTC))[:1])
+    assert '"2": "In practice, at 2 a.m. it is one charge nurse' in shelf

@@ -32,6 +32,7 @@ from trove.ai.prompts import load_prompt
 from trove.ai.usage import BudgetExceeded
 from trove.books.service import chapter_text
 from trove.discovery import instant
+from trove.discovery.sentences import sentences
 from trove.discovery.service import _normalize
 
 ASK_MODEL = "claude-haiku-5-5"
@@ -95,10 +96,6 @@ def on_ask_model(claude: Claude) -> Claude:
     moved = copy.copy(claude)
     moved.model = ASK_MODEL
     return moved
-
-
-def sentences(text: str) -> list[str]:
-    return [s for s in re.split(r"(?<=[.!?])\s+", " ".join(text.split())) if s]
 
 
 def catalog_text(books: list[dict]) -> str:
