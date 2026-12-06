@@ -405,9 +405,10 @@ button.book {
 }
 
 /* ---------- Phone ("Trove on a phone", compact shelf hero, approved by Josef 2026-12-05) ---------- */
-/* The words and the 104px cover side by side; the reason and the red button across the full width under both; then
-   "Your book" at 76px and the first shelf, all on the first screen. Bold streaks centred on the cover fade out by
-   126px, so they show just past its edges and never reach the words. */
+/* The words and the cover side by side, the cover no taller than the caption and title (Josef, 2026-12-06), so the
+   reason sits right under both with no black between; the reason and the red button across the full width; then
+   "Your book" at 76px and the first shelf, all on the first screen. Bold streaks centred on the cover fade out just
+   past its edges and never reach the words. */
 @media (max-width: 719px) {
   .shelf-page {
     --gutter: var(--s-4);
@@ -426,8 +427,7 @@ button.book {
   }
   .feature-head {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 140px;
-    min-height: 192px;
+    grid-template-columns: minmax(0, 1fr) 104px;
   }
   .feature-text,
   .feature-book {
@@ -448,11 +448,14 @@ button.book {
     margin-top: var(--s-2);
     font-size: 14px;
   }
+  /* Its top is the caption's, and at 84px tall it ends with a two-line title. */
   .feature-book {
+    place-items: start center;
     margin: 0;
+    padding-top: 21px;
   }
   .feature-book .book {
-    --bs: 0.591;
+    --bs: 0.327;
   }
   /* The streaks' layer: the cover's cell, reaching left and down so the rays can fade out past the cover; its top
      and right edges are the hero's, so none spill outside it. */
@@ -461,7 +464,7 @@ button.book {
     border-radius: 0 var(--r) 0 0;
   }
   .feature .burst {
-    --c: calc(100% - 70px) calc((100% - 200px) / 2);
+    --c: calc(100% - 52px) 63px;
     background: repeating-conic-gradient(
       from 0deg at var(--c),
       var(--white) 0 2.4deg,
@@ -469,11 +472,11 @@ button.book {
     );
     -webkit-mask-image: radial-gradient(
       circle at var(--c),
-      #000 62px,
-      rgb(0 0 0 / 0.35) 96px,
-      transparent 126px
+      #000 40px,
+      rgb(0 0 0 / 0.35) 58px,
+      transparent 76px
     );
-    mask-image: radial-gradient(circle at var(--c), #000 62px, rgb(0 0 0 / 0.35) 96px, transparent 126px);
+    mask-image: radial-gradient(circle at var(--c), #000 40px, rgb(0 0 0 / 0.35) 58px, transparent 76px);
   }
   .feature .feature-reason {
     max-width: none;
