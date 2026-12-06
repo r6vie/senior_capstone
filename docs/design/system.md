@@ -275,19 +275,22 @@ check a book out. Every state is drawn at 1440 and at 402. Search itself is left
 
   The desktop block ends in a white button. On the phone, every state ends in the square arrow and the whole
   block is the tap. Signed out, there is no block.
-- **The top bar, signed out:** the search field, a quiet "Sign in" and a white "Join". The field opens the
-  search layer with a Join panel: caption "Search", one serif line, a red "Join" and a quiet "Sign in". The hero
-  is "The Librarian's pick" until your book is on the shelf.
+- **The top bar, signed out (Josef, 2026-12-06):** the search field and a white "Join" only; "Sign in" lives on
+  the Join page. The field opens the search layer with a Join panel: caption "Search", one serif line, a red
+  "Join". The hero is "The Librarian's pick" until your book is on the shelf.
 - **Joining from a checkout:**
   - Phone: a sheet over the open book.
   - Desktop: the join page, with the requested book standing on the stage's ledge.
   - The book also heads the code step, and you land on that checkout afterwards.
-- **The reader card:** a white card with a 2px ink line.
+- **The reader card is the note (Josef, 2026-12-06):** one card per checkout, written to the author. There is
+  no separate note field.
+  - Card: white, with a 2px ink line.
   - Head: the caption in display caps and your name in serif.
-  - Body: ruled serif lines on `--rule`.
+  - Body: ruled serif lines you write on directly. The placeholder reads "Your note to Maya. Who you are, and
+    what you're trying to figure out.", with the author's first name set upright in ink.
   - Sunk foot: "Help me write it".
   - The Librarian's help is one question inside the card. It drafts the card only from your answer.
-  - The author sees the card above your note, with "Their book" beside it when you have one.
+  - The author sees the card, with "Their book" under it when you have one.
 
 ### Build handoff: the Trove brand, manga lettering (canvas page "Brand", board `Brand`; approved by Josef 2026-12-05; not built yet)
 
