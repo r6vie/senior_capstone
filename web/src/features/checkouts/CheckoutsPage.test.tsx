@@ -71,6 +71,22 @@ describe("CheckoutsPage", () => {
     expect(api.GET).toHaveBeenCalledTimes(2);
   });
 
+  it("makes only the first waiting request's Accept red, and opens the reader's book from it", async () => {
+    api.GET.mockResolvedValue({
+      data: {
+        reading: [],
+        lending: [waitingRequest, { ...waitingRequest, id: "c2", reader_name: "Ria Moss" }],
+      },
+    });
+    renderPage();
+    await screen.findByText("Ria Moss");
+    const accepts = screen.getAllByRole("button", { name: "Accept" });
+    expect(accepts.map((button) => button.className.includes("button-primary"))).toEqual([true, false]);
+    expect(screen.getAllByRole("link", { name: /Their book/ })[0]?.getAttribute("href")).toBe(
+      "/books/sam-book",
+    );
+  });
+
   it("asks once before declining", async () => {
     api.GET.mockResolvedValue({ data: { reading: [], lending: [waitingRequest] } });
     renderPage();

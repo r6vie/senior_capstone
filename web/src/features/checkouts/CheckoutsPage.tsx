@@ -120,22 +120,34 @@ function CardHead({ title, meta, chip }: { title: string; meta: string; chip: Re
 /** The reader's own book, under their card: its small cover and its title. */
 function TheirBook({ book }: { book: NonNullable<Lending["reader_book"]> }) {
   const art = artFor(book.id, book.design);
+  // It's on the public shelf already, so the author can read it before answering (Josef's call, 2026-12-06).
   return (
-    <div className="co-their-book">
+    <Link to={`/books/${encodeURIComponent(book.id)}`} className="co-their-book">
       <span className="book book-xs co-their-cover" aria-hidden="true">
         <span className="book-cover" style={coverInk(art)}>
           <ArtImage className="book-art" src={art.cover} />
         </span>
       </span>
-      <p>
+      <span>
         <span className="co-their-caption">Their book</span>
         <b>{book.title}</b>
-      </p>
-    </div>
+      </span>
+    </Link>
   );
 }
 
-function LendingCard({ item, act, answered }: { item: Lending; act: Act; answered: Answered }) {
+function LendingCard({
+  item,
+  act,
+  answered,
+  first = true,
+}: {
+  item: Lending;
+  act: Act;
+  answered: Answered;
+  /** The first request waiting: its Accept is the screen's red button. */
+  first?: boolean;
+}) {
   const [busy, setBusy] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -172,7 +184,12 @@ function LendingCard({ item, act, answered }: { item: Lending; act: Act; answere
           </div>
         ) : (
           <div className="checkout-actions co-request-actions">
-            <Button disabled={busy} aria-busy={busy} onClick={() => run("accept")}>
+            <Button
+              variant={first ? "primary" : "secondary"}
+              disabled={busy}
+              aria-busy={busy}
+              onClick={() => run("accept")}
+            >
               Accept
             </Button>
             <Button variant="quiet" disabled={busy} onClick={() => setConfirming(true)}>
@@ -324,8 +341,12 @@ function arrange(mine: Mine, act: Act, answered: Answered) {
   const yours: ReactNode[] = [];
   const underway: ReactNode[] = [];
   const earlier: Reading[] = [];
+  // One focal point: only the first waiting request's Accept is red; the rest are white (QC 2026-12-06).
+  let red = true;
   for (const item of mine.lending) {
-    const card = <LendingCard key={item.id} item={item} act={act} answered={answered} />;
+    const first = red && item.status === "waiting";
+    if (first) red = false;
+    const card = <LendingCard key={item.id} item={item} act={act} answered={answered} first={first} />;
     if (item.status === "waiting" || item.did_you_meet?.can_answer) yours.push(card);
     else underway.push(card);
   }

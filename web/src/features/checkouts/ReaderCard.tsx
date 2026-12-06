@@ -1,4 +1,4 @@
-import { type ReactNode, useId, useState } from "react";
+import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { api } from "../../api/client";
 import { errorMessage, NO_CONNECTION } from "../../api/errors";
 import { Button } from "../../ui/Button";
@@ -9,6 +9,8 @@ import { Button } from "../../ui/Button";
 // card, and it drafts the card only from the answer. A new checkout starts with an empty card, edited nowhere else.
 
 export const MAX_CARD = 1000;
+// The count shows from here, quietly, so the limit is never a surprise.
+const COUNT_FROM = 900;
 
 function Head({ caption, name }: { caption: string; name?: string }) {
   return (
@@ -56,6 +58,7 @@ export function ReaderCardEditor({
   seed,
   invalid,
   describedBy,
+  onHelping,
   children,
 }: {
   bookId: string;
@@ -66,15 +69,31 @@ export function ReaderCardEditor({
   seed?: string;
   invalid?: boolean;
   describedBy?: string;
+  /** The Librarian's question is open or drafting: the card can't be sent meanwhile. */
+  onHelping?: (helping: boolean) => void;
   /** Under the lines, inside the card: the field's own error. */
   children?: ReactNode;
 }) {
   const cardId = useId();
   const answerId = useId();
+  const countId = useId();
   const [question, setQuestion] = useState<string | null>(null);
   const [answer, setAnswer] = useState("");
   const [busy, setBusy] = useState(false);
+  const [drafting, setDrafting] = useState(false);
+  // Once the Librarian has drafted it, the reader can ask again rather than only edit.
+  const [drafted, setDrafted] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  const answerField = useRef<HTMLTextAreaElement>(null);
+  const cardField = useRef<HTMLTextAreaElement>(null);
+
+  useEffect(() => {
+    onHelping?.(question !== null);
+  }, [question, onHelping]);
+  // The question opens with the keyboard in its answer.
+  useEffect(() => {
+    if (question !== null) answerField.current?.focus();
+  }, [question]);
 
   async function ask() {
     setBusy(true);
@@ -89,6 +108,7 @@ export function ReaderCardEditor({
 
   async function draft() {
     setBusy(true);
+    setDrafting(true);
     setProblem(null);
     const { data, error } = await api
       .POST("/checkouts/card/draft", {
@@ -96,11 +116,17 @@ export function ReaderCardEditor({
       })
       .catch(() => ({ data: undefined, error: NO_CONNECTION }));
     setBusy(false);
+    setDrafting(false);
     if (!data) return setProblem(errorMessage(error));
     onChange(data.card.slice(0, MAX_CARD));
+    setDrafted(true);
     setQuestion(null);
-    setAnswer("");
+    requestAnimationFrame(() => cardField.current?.focus());
   }
+
+  const over = value.length > MAX_CARD;
+  const counting = value.length >= COUNT_FROM;
+  const helpFoot = !value.trim() || drafted;
 
   if (question !== null) {
     return (
@@ -112,8 +138,10 @@ export function ReaderCardEditor({
           </label>
           <textarea
             id={answerId}
+            ref={answerField}
             className="rc-answer"
             value={answer}
+            readOnly={drafting}
             maxLength={MAX_CARD}
             onChange={(event) => {
               setAnswer(event.target.value);
@@ -128,23 +156,26 @@ export function ReaderCardEditor({
           )}
         </div>
         <div className="rc-foot">
-          <Button
-            variant="quiet"
+          <button
+            type="button"
+            className="rc-help"
             disabled={busy}
             onClick={() => {
               setQuestion(null);
               setProblem(null);
+              requestAnimationFrame(() => cardField.current?.focus());
             }}
           >
             Write it myself
-          </Button>
+          </button>
+          {/* While it writes it stays white and says so, rather than greying out as if it were dead. */}
           <Button
             variant="secondary"
-            disabled={busy || !answer.trim()}
-            aria-busy={busy || undefined}
-            onClick={draft}
+            disabled={!drafting && (busy || !answer.trim())}
+            aria-busy={drafting || undefined}
+            onClick={() => !busy && draft()}
           >
-            Write my card
+            {drafting ? "Writing…" : "Write my card"}
           </Button>
         </div>
       </div>
@@ -157,12 +188,12 @@ export function ReaderCardEditor({
       <div className="rc-write">
         <textarea
           id={cardId}
+          ref={cardField}
           className="rc-lines"
           value={value}
-          maxLength={MAX_CARD}
           aria-label={`Your note to ${authorFirst}`}
-          aria-invalid={invalid || undefined}
-          aria-describedby={describedBy}
+          aria-invalid={invalid || over || undefined}
+          aria-describedby={[describedBy, counting ? countId : null].filter(Boolean).join(" ") || undefined}
           onChange={(event) => onChange(event.target.value)}
         />
         {!value && (
@@ -172,18 +203,25 @@ export function ReaderCardEditor({
         )}
       </div>
       {children}
-      {!value.trim() && (
+      {(helpFoot || counting) && (
         <div className="rc-foot">
-          <button
-            type="button"
-            className="rc-help"
-            disabled={busy}
-            aria-busy={busy || undefined}
-            onClick={ask}
-          >
-            <PenMark />
-            Help me write it
-          </button>
+          {helpFoot && (
+            <button
+              type="button"
+              className="rc-help"
+              disabled={busy}
+              aria-busy={busy || undefined}
+              onClick={ask}
+            >
+              <PenMark />
+              {drafted ? "Ask me again" : "Help me write it"}
+            </button>
+          )}
+          {counting && (
+            <span id={countId} className="rc-count" data-over={over || undefined}>
+              {value.length} / {MAX_CARD}
+            </span>
+          )}
           {problem && (
             <p role="alert" className="message message-error">
               <span>!</span>

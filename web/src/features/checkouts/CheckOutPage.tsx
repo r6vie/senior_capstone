@@ -10,7 +10,7 @@ import { PageLoading } from "../../ui/Loading";
 import { useAuth } from "../auth/AuthProvider";
 import { BookObject } from "../discovery/BookObject";
 import { searchSeed } from "../discovery/searchSeed";
-import { ReaderCardEditor, ReaderCardView } from "./ReaderCard";
+import { MAX_CARD, ReaderCardEditor, ReaderCardView } from "./ReaderCard";
 import "./Checkouts.css";
 import { usePageTitle } from "../../ui/usePageTitle";
 
@@ -32,6 +32,13 @@ export function CheckOutPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
+  // The Librarian's question is open or drafting: Ask waits for the card (QC 2026-12-06).
+  const [helping, setHelping] = useState(false);
+  const onHelping = useCallback((open: boolean) => {
+    setHelping(open);
+    // A stale "write your card" line has no place under the Librarian's question.
+    if (open) setError(null);
+  }, []);
 
   const load = useCallback(() => {
     let stale = false;
@@ -57,7 +64,7 @@ export function CheckOutPage() {
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (!note.trim()) return setError("Write your card to the author first.");
+    if (!note.trim() || note.length > MAX_CARD || helping) return;
     setBusy(true);
     setError(null);
     const { data, error: failure } = await api
@@ -159,6 +166,7 @@ export function CheckOutPage() {
               setNote(value);
               setError(null);
             }}
+            onHelping={onHelping}
           />
           {error && (
             <p id={hintId} role="alert" className="message message-error">
@@ -167,7 +175,11 @@ export function CheckOutPage() {
             </p>
           )}
           <div className="checkout-submit">
-            <Button type="submit" disabled={busy} aria-busy={busy}>
+            <Button
+              type="submit"
+              disabled={busy || helping || !note.trim() || note.length > MAX_CARD}
+              aria-busy={busy}
+            >
               Ask to check out
             </Button>
           </div>

@@ -547,9 +547,27 @@
 .rc-foot .button-quiet {
   padding-inline: 0;
 }
-/* Write it myself on the left, Write my card on the right; on the narrowest phones the button drops under. */
-.rc-foot .button-quiet + .button-secondary {
+/* Write it myself on the left, Write my card on the right: one row, on the narrowest phone too. */
+.rc-foot:has(.button-secondary) {
+  flex-wrap: nowrap;
+}
+.rc-foot .rc-help + .button-secondary,
+.rc-count {
   margin-left: auto;
+}
+.rc-foot .button-secondary {
+  flex: none;
+  padding-inline: var(--s-4);
+}
+/* The count near the limit: quiet, and ink once the card runs over. */
+.rc-count {
+  color: var(--ink-2);
+  font: 400 14px / 1 var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.rc-count[data-over] {
+  color: var(--ink);
+  font-weight: 700;
 }
 .rc-foot .button-secondary::before {
   display: none;
@@ -570,6 +588,11 @@
   text-decoration-thickness: 2px;
   text-underline-offset: 4px;
   cursor: pointer;
+}
+/* A quiet action stays quiet while it waits: dimmed, never a grey box. */
+.rc-help:disabled {
+  opacity: 0.45;
+  cursor: default;
 }
 .rc-help svg {
   stroke: currentColor;
@@ -621,7 +644,11 @@
 .co-request .rc-text {
   min-height: 0;
 }
+.co-page a.co-their-book,
 .co-their-book {
+  justify-self: start;
+  color: var(--ink);
+  text-decoration: none;
   display: grid;
   grid-template-columns: 44px minmax(0, 1fr);
   gap: var(--s-3);
@@ -642,6 +669,9 @@
   display: block;
   margin-top: var(--s-1);
   font: 600 17px / 1.2 var(--font-serif);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
 }
 .co-request-actions {
   padding-top: var(--s-4);

@@ -57,14 +57,19 @@ describe("CheckOutPage", () => {
     expect(screen.getByText("Hi Ana!")).toBeTruthy();
   });
 
-  it("needs a card before sending", async () => {
+  it("holds Ask until the card has words, and counts near the limit without cutting a paste", async () => {
     renderPage();
-    fireEvent.click(await screen.findByRole("button", { name: "Ask to check out" }));
-    expect((await screen.findByRole("alert")).textContent).toContain("Write your card to the author first.");
+    const ask = (await screen.findByRole("button", { name: "Ask to check out" })) as HTMLButtonElement;
+    expect(ask.disabled).toBe(true);
+    const card = screen.getByLabelText("Your note to Ana");
+    fireEvent.change(card, { target: { value: "Hi" } });
+    expect(ask.disabled).toBe(false);
+    expect(screen.queryByText(/\/ 1000/)).toBeNull();
+    fireEvent.change(card, { target: { value: "x".repeat(1003) } });
+    expect((card as HTMLTextAreaElement).value).toHaveLength(1003);
+    expect(screen.getByText("1003 / 1000")).toBeTruthy();
+    expect(ask.disabled).toBe(true);
     expect(api.POST).not.toHaveBeenCalled();
-    // Typing clears it.
-    fireEvent.change(screen.getByLabelText("Your note to Ana"), { target: { value: "Hi" } });
-    expect(screen.queryByRole("alert")).toBeNull();
   });
 
   it("helps write the card from one answer, with the search that found the book", async () => {
@@ -78,15 +83,21 @@ describe("CheckOutPage", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Help me write it" }));
     expect(api.POST).toHaveBeenCalledWith("/checkouts/card/question", { body: { book_id: "b1" } });
     const answer = await screen.findByLabelText("What are you studying?");
+    expect(document.activeElement).toBe(answer);
+    expect((screen.getByRole("button", { name: "Ask to check out" }) as HTMLButtonElement).disabled).toBe(
+      true,
+    );
     fireEvent.change(answer, { target: { value: "  bio, maybe research  " } });
     fireEvent.click(screen.getByRole("button", { name: "Write my card" }));
+    expect(screen.getByRole("button", { name: "Writing…" })).toBeTruthy();
     expect(api.POST).toHaveBeenCalledWith("/checkouts/card/draft", {
       body: { book_id: "b1", answer: "bio, maybe research", seed: "leaving medicine for research" },
     });
     expect(((await screen.findByLabelText("Your note to Ana")) as HTMLTextAreaElement).value).toBe(
       "I'm in biology and leaning toward research.",
     );
-    expect(screen.queryByRole("button", { name: "Help me write it" })).toBeNull();
+    // A draft they don't like can be asked for again.
+    expect(screen.getByRole("button", { name: "Ask me again" })).toBeTruthy();
     forgetSearchSeed("b1");
   });
 
