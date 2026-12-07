@@ -248,7 +248,6 @@ function view(stored: Stored, authorName: string): InterviewState {
         id,
         stage: "reviewing",
         book: stored.book ?? emptyBook(authorName),
-        signOff: "took some editing.",
       };
     default:
       return { id, stage: stored.stage, book: stored.book ?? emptyBook(authorName) };

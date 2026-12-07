@@ -502,17 +502,6 @@
   animation: lib-draw 0.6s cubic-bezier(0.33, 1, 0.68, 1) both;
 }
 
-/* ---------- The sign-off, under the title at the reveal ---------- */
-.lib-signoff {
-  margin: var(--s-2) 0 var(--s-3);
-  transform: rotate(-2deg);
-  transform-origin: 0 100%;
-}
-.lib-signoff .lib-hand {
-  font-size: 28px;
-  line-height: 1;
-}
-
 /* ---------- Phone and narrow screens: a peek docked to the screen's foot, and a sheet ---------- */
 /* (docs/design/system.md, "Trove on a phone": the two-note peek; it steps aside for the keyboard; after a Send the
    notebook rises to half the screen while the Librarian writes, then settles.) */

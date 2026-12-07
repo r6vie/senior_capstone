@@ -238,13 +238,9 @@
   min-width: 220px;
   overflow: visible;
 }
+/* Pressed and waiting: no shadow under any button (Josef, 2026-12-07), so it just stops taking presses. */
 .br1-open[data-waiting] {
-  top: 5px;
-  left: 5px;
   cursor: default;
-}
-.br1-open[data-waiting]::before {
-  inset: -2px;
 }
 .br1-open[data-waiting]::after {
   content: "";
@@ -334,10 +330,6 @@
 .br1[data-leaving] :is(.br1-side, .b3-halo) {
   animation: br1-out 300ms ease both;
 }
-/* The review's line waits until the book has opened, rather than showing under the cover as it swings across. */
-.iv-line:has(~ .iv-act .br1-review) {
-  animation: br1-in 400ms ease-out 850ms both;
-}
 @keyframes br1-out {
   to {
     opacity: 0;
@@ -350,9 +342,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .iv-line:has(~ .iv-act .br1-review) {
-    animation-delay: 0ms;
-  }
   .br1-side,
   .br1-studio {
     animation-duration: 200ms;

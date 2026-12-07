@@ -39,7 +39,6 @@ import {
   STARTED_FOR_EARLIER,
   useSavedLine,
 } from "./LeftoverWords";
-import { Hand } from "./librarian/Hand";
 import { Notebook } from "./librarian/Notebook";
 import { reducedMotion } from "./librarian/pen";
 import { useAnnouncer } from "./librarian/useAnnouncer";
@@ -775,7 +774,6 @@ export function InterviewPage({
                   openFrom={from}
                   book={state.book}
                   opening={opening}
-                  signOff={state.signOff ?? null}
                   onEditBook={async (edit) => {
                     const book = await client.editBook(edit);
                     setState({ id: state.id, stage: "reviewing", book });
@@ -811,7 +809,6 @@ export function InterviewPage({
             art={state.book.bookId ? artFor(state.book.bookId, state.book.design) : undefined}
             book={state.book}
             opening={bookOpens}
-            signOff={state.signOff ?? null}
             onEditBook={async (edit) => {
               const book = await client.editBook(edit);
               setState({ id: state.id, stage: "reviewing", book });
@@ -1109,7 +1106,6 @@ function storedTitle(interviewId: string): string | null {
 
 // ---------- Your book ----------
 
-const REVIEW_SAY = "Here is your book. Edit or remove anything that doesn't sound like you.";
 const MIN_CHAPTERS = 3;
 
 function ReviewScreen({
@@ -1118,7 +1114,6 @@ function ReviewScreen({
   openFrom,
   book,
   opening,
-  signOff,
   onEditBook,
   onEditChapter,
   busy,
@@ -1137,8 +1132,6 @@ function ReviewScreen({
   book: DraftBook;
   /** Arriving straight from the pick: the book comes forward closed and opens. */
   opening?: boolean;
-  /** The Librarian's one line under the title, in its hand. */
-  signOff: string | null;
   onEditBook: (edit: BookEdit) => Promise<void>;
   onEditChapter: (chapterId: string, edit: ChapterEdit) => Promise<void>;
   busy: string | null;
@@ -1175,7 +1168,6 @@ function ReviewScreen({
       opening={opening}
       art={art}
       openFrom={openFrom}
-      signOff={signOff ? <SignOff line={signOff} /> : null}
       canRemove={canRemove}
       onEditBook={onEditBook}
       onEditChapter={onEditChapter}
@@ -1238,41 +1230,14 @@ function ReviewScreen({
   );
   if (bare) return body;
   return (
-    <Frame
-      quiet
-      canLeave={false}
-      busy={Boolean(busy)}
-      say={busy ? <Waiting holding={REVIEW_SAY}>{busy}</Waiting> : REVIEW_SAY}
-    >
+    // No line above the book (StartRevealOne frame 5, Josef 2026-12-07): the open book is the screen.
+    <Frame line={false} canLeave={false} busy={Boolean(busy)} say="Your book">
       {body}
     </Frame>
   );
 }
 
 // ---------- Done ----------
-
-// Written once, at pen pace, the first time the book is shown; at rest after that.
-function SignOff({ line }: { line: string }) {
-  const [life, setLife] = useState<"writing" | "resting">(() =>
-    sessionStorage.getItem(`trove_signoff:${line}`) ? "resting" : "writing",
-  );
-  useEffect(() => {
-    if (life !== "writing") return;
-    try {
-      sessionStorage.setItem(`trove_signoff:${line}`, "1");
-    } catch {
-      // It just writes again next time.
-    }
-    const timer = setTimeout(() => setLife("resting"), 4000);
-    return () => clearTimeout(timer);
-  }, [life, line]);
-  return (
-    <p className="lib-signoff">
-      <span className="iv-visually-hidden">Librarian: {line}</span>
-      <Hand text={line} life={life} delay={0.4} />
-    </p>
-  );
-}
 
 function DoneScreen({ book, from }: { book: DraftBook; from: DOMRect | null }) {
   // The book lands on the real shelf (StartReveal, step 7): its own id gives its cover art, and a few of the

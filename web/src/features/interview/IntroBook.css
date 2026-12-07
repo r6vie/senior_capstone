@@ -340,8 +340,9 @@
   .ib-start > .button {
     flex: 1 1 100%;
   }
-  /* One card: the contents' places fold into the title page, and the separate contents page goes. */
-  .ib-right {
+  /* One card: the contents' places fold into the title page, and the separate contents page goes. Only the intro's
+     book: the review's open book keeps its contents page. */
+  .ib-book:not(.rv-open) .ib-right {
     display: none;
   }
   .ib-places-in {

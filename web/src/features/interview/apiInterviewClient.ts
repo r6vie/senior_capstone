@@ -197,11 +197,8 @@ async function toState(response: InterviewResponse, retried = false): Promise<In
         stage: "choosing",
         titles: (response.titles ?? []).map((option, index) => ({ id: String(index), ...option })),
       };
-    case "reviewing": {
-      // The Librarian's sign-off comes only on the interview, under the title at the reveal.
-      const state = await myBook();
-      return state.stage === "reviewing" ? { ...state, signOff: response.sign_off ?? null } : state;
-    }
+    case "reviewing":
+      return myBook();
     case "done":
       return response.nothing_new
         ? {

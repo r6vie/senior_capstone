@@ -2,6 +2,16 @@
 
 Decisions Josef has made about Trove's look and feel. Newest first.
 
+## 2026-12-07: no red ink on the book; the review is StartRevealOne frame 5
+
+- Josef: "I want the red ink on the book removed from the app". The Librarian's handwritten sign-off under the title
+  (approved 2026-11-19 with the notebook, built at the reveal 2026-11-24) is gone from the review, the API and the
+  docs. The red-ink exception now covers only the Librarian's pencil in the interview: its marks on the answer and
+  its notebook.
+- The review after the reveal is StartRevealOne frame 5, "The book opens": no Librarian line above the book (Josef had
+  "Here is your book. Edit or remove anything that doesn't sound like you." taken off the frame), the open book, and
+  red "Put it on the shelf" under it on the left with no shadow. It replaces StartReveal frame 6 (2026-11-24).
+
 ## 2026-12-05: the rebrand is approved (Josef), ready to build
 
 - Josef approved the whole board Brand: the manga-lettering wordmark, the T mark and the burst marketing.
@@ -984,7 +994,7 @@ shelf in place instead of "See the whole shelf"; the black cover's book has no d
 
 Scope answers came from Josef through the orchestrator: red ink (approved as an exception to "red is the primary action and nothing else"), a commentary notebook (chapter, connection, saving,
 clip, note), the next question circling or ticking its source, the notebook hidden after the reveal and returning trimmed when the author reopens the interview, and the extras: pasted and
-résumé-speak highlight, idle lines, the handwritten sign-off. Out: doodles, swear strikes, the self-correcting question, the short-answer hold.
+résumé-speak highlight, idle lines, the handwritten sign-off (removed 2026-12-07). Out: doodles, swear strikes, the self-correcting question, the short-answer hold.
 Josef then asked, directly: red marker, no bullets in the notebook, text starting just after the spine, a messier and more human notebook (things underlined and rewritten above), and no footer line,
 "Only you see this" or "Command and Return sends".
 - Canvas page "Librarian notebook": `LibDesktop` (five moments), `LibPhone`, `LibParts`, `LibMore` (idle, paste, sign-off), `LibReopened`. The red exception is recorded in `docs/design/system.md`.

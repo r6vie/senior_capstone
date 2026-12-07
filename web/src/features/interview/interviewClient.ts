@@ -139,8 +139,6 @@ export type InterviewState =
       id: string;
       stage: "reviewing";
       book: DraftBook;
-      /** The Librarian's handwritten line under the title, at the reveal of the finished book. */
-      signOff?: string | null;
     }
   | { id: string; stage: "done"; book: DraftBook }
   /** The changes are being written in the background. */

@@ -228,9 +228,6 @@
   letter-spacing: 0.12em;
   text-transform: uppercase;
 }
-.rv-titlepage .lib-signoff {
-  margin: 14px 0 0;
-}
 
 /* The page tabs, as the shelf's reader has them. */
 .rv-tabs {
@@ -419,7 +416,8 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 18px;
-  margin: 30px 6px 0;
+  /* Flush with the book's edge, as Open my book is with the reveal's page (StartRevealOne frame 5). */
+  margin: 30px 0 0;
 }
 .rv-review > .iv-note,
 .rv-review > .iv-others,

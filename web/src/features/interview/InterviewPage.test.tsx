@@ -993,7 +993,9 @@ describe("InterviewPage", () => {
       expect(await screen.findByDisplayValue(bookWith(null).title)).toBeTruthy();
       // Josef removed Rewrite chapter and Rewrite back cover (2026-11-23).
       expect(screen.queryByRole("button", { name: /^Rewrite/ })).toBeNull();
-      expect(screen.getByText(/Edit or remove anything that doesn't sound like you/)).toBeTruthy();
+      // No line above the book (StartRevealOne frame 5): only a heading for screen readers.
+      expect(screen.queryByText(/doesn't sound like you/)).toBeNull();
+      expect(screen.getByRole("heading", { level: 1, name: "Your book" })).toBeTruthy();
       for (const title of CHAPTER_TITLES)
         expect(screen.getByRole("button", { name: new RegExp(title) })).toBeTruthy();
       // The back cover is the last entry in the contents.

@@ -215,11 +215,8 @@ export function BookReveal({
 
   if (stage === "review" && openFrom !== undefined) {
     return (
-      <Frame
-        quiet
-        say="Here is your book. Edit or remove anything that doesn't sound like you."
-        canLeave={false}
-      >
+      // The review has no line above it (StartRevealOne frame 5): the book opens and is the screen.
+      <Frame line={false} say="Your book" canLeave={false}>
         <div className="br1-review">{review(art, openFrom, !opened)}</div>
       </Frame>
     );

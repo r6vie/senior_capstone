@@ -462,7 +462,6 @@ type Page = { kind: "contents" } | { kind: "chapter"; id: string } | { kind: "ba
 
 export function ReviewBook({
   book,
-  signOff,
   canRemove,
   onEditBook,
   onEditChapter,
@@ -482,8 +481,6 @@ export function ReviewBook({
   art?: BookArt;
   /** Opening from the reveal's book: the closed cover starts over this box. */
   openFrom?: OpeningFrom | null;
-  /** The Librarian's line under the name, in its hand. */
-  signOff: ReactNode;
   canRemove: boolean;
   onEditBook: (edit: BookEdit) => Promise<void>;
   onEditChapter: (chapterId: string, edit: ChapterEdit) => Promise<void>;
@@ -683,6 +680,11 @@ export function ReviewBook({
 
   return (
     <div className="rv-review">
+      {/* Nothing is written above the book, but a screen reader still needs the page's heading, and arriving starts the
+          keyboard there. */}
+      <h1 className="iv-say iv-visually-hidden" tabIndex={-1}>
+        Your book
+      </h1>
       <OpenBook
         label="Your book"
         opening={opening ? { title: book.title, author: book.authorName, art, from: openFrom } : null}
@@ -697,7 +699,6 @@ export function ReviewBook({
               onSave={(title) => onEditBook({ title })}
             />
             <p className="rv-by">by {book.authorName}</p>
-            {signOff}
           </div>
         }
         right={
