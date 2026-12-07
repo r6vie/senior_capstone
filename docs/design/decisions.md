@@ -35,6 +35,8 @@ Decisions Josef has made about Trove's look and feel. Newest first.
   three small hands, answered, dealing on through the collection. On a phone the hand rises from behind the field. The
   other arrangements and the ring and spiral boards are removed; `SearchMain` is now the overview of the hand.
   Open for Josef: on a phone, does a first touch open the row (drawn) or the book?
+  Then (Josef): the row is the browse view, so the list and its toggle are gone (seven steps now); the row's books stand
+  straight, with no camera tilt; on a phone the hand is held whole in the middle of the screen, not cut off at the field.
 
 ## 2026-12-06: a search seeds "Help me write it" (Josef)
 
