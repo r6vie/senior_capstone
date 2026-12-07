@@ -123,6 +123,16 @@ Decisions Josef has made about Trove's look and feel. Newest first.
   as a sans line beneath. New timeline `enter`: drop in from above, squash and blink on landing, eyes wide, sway, Hello
   and wink, then float; first visit only, Hello in place on a return, still under reduced motion. Options 2 and 3 left
   the board. The rig now caps the right lens's lag at 3 units so a fast fall doesn't shear it.
+  Josef then dropped the welcome's sans line ("I'll ask you one question at a time. About 10 minutes. Nobody sees
+  it until you put it on the shelf."): the welcome is the spectacles, the one headline and the setup card.
+
+## 2026-12-07: buttons have no dot shadow (Josef)
+
+- Josef: "I actually don't like the buttons with the shadows, let's drop those everywhere … too much." The `.btn`
+  dot shadow (`::before`, ink dots offset down and right; white dots on dark heroes) is gone from the board
+  generators and from all 17 current-system boards on the canvas. The app change is on `josef/no-button-shadow` with
+  system.md's Buttons line. Old pre-system explorations (Ident, Manga, Marble, Scandi, Shadow*, SysShelf) keep their
+  own button styles as history. Cards and the answer box are not buttons; their tone shadows are a separate call.
 
 ## 2026-12-06: a search seeds "Help me write it" (Josef)
 
