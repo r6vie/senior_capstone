@@ -181,6 +181,12 @@ Decisions Josef has made about Trove's look and feel. Newest first.
 - The Librarian travels only on a turn, along the top of the wheel. On a swap it only glances (the middle three places
   only), it nods once after 600ms still, and it leans back on a delete. It moves at most once every 600ms and at most
   160px at a time. The `glance` expression (the lenses shift toward a place) is new and not yet in the rig.
+- **The turn, corrected (Josef).** The two arches don't swap. The books step along the arc together, like the
+  circle under the fan turning. Each book takes the next place's size, height and angle. The book to the right of
+  the front one slides up over it and becomes the front, and the old front tucks under on the left. There is always a
+  front book. On a big change the wheel keeps stepping, feeding the new matches in at the right edge in rank order,
+  and the best one stops at the front: the first step takes 160ms, the middle ones 90ms, then it eases out (under
+  700ms in all). A single book still never slides past the others. Flow frame 3 is redrawn the same way.
 - Under the author's sentence, the line is only the name and the chapter's number: "Jonah Weiss · Chapter 2" (Josef),
   on SearchAI, SearchHand, SearchHeader and SearchMain.
 - The page's button is just "Open" (was "Open Jonah's book"). This is changed on SearchHand, SearchHeader and the
