@@ -151,7 +151,8 @@ Decisions Josef has made about Trove's look and feel. Newest first.
   6. The rest straighten into one long row on the ledge below. Like the desk redesign, but larger and wider.
   7. Chevrons either side of the big book step through the row, and clicking a row book brings it up. Its place stays
      empty in dot tone. Only the best book carries the Librarian's note.
-  8. Open grows the book in place into the book itself.
+  8. Open opens the book exactly as it opens from the library, with no change there (Josef). An earlier frame that
+     grew the book in place was dropped.
 - The page's button is just "Open" (was "Open Jonah's book"). This is changed on SearchHand, SearchHeader and the
   generators.
 
