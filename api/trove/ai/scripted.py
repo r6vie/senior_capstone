@@ -502,7 +502,6 @@ def _card(text: str) -> dict:
 
 REPLIES = {
     "interview/notes": _notes,
-    "interview/sign_off": lambda _text: {"sign_off": "it took some red ink."},
     "interview/adding": _adding,
     "interview/revise": _revise,
     "interview/interviewer": _interviewer,

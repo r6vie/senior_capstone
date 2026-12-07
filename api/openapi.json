@@ -4354,17 +4354,6 @@
               }
             ]
           },
-          "sign_off": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Sign Off"
-          },
           "book_id": {
             "anyOf": [
               {
