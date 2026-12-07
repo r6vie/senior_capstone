@@ -25,6 +25,8 @@ Decisions Josef has made about Trove's look and feel. Newest first.
 - **Round 5: books rising from the bottom edge (Josef's idea).** The results peek up from under the screen. The best fit is
   in the middle, almost whole, and the others sit lower toward the sides. Two versions are drawn: the rise (upright) and the
   hand (fanned like cards, each over the one to its left so every title's corner shows).
+  Then nine books instead of five, with gentler height steps. The best fit lies on top of all, and the others are layered
+  outward like cards, so its title stays whole.
 
 ## 2026-12-06: a search seeds "Help me write it" (Josef)
 

@@ -1663,7 +1663,7 @@
    "x": 0,
    "y": 0,
    "w": 1760,
-   "h": 6365,
+   "h": 6419,
    "title": "Ask the shelf · round 5 · arrangements"
   },
   "WCCoverDrift.dc.html": {
@@ -1721,6 +1721,14 @@
    "w": 1760,
    "h": 5100,
    "title": "2 · The spiral, step by step (round 2)"
+  },
+  "WCBookCappadocia.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "36 · Book screen · Cappadocia at first light, balloons rising (story)",
+   "w": 1440,
+   "x": 9640,
+   "y": 0
   }
  },
  "createdOnFiles": {
@@ -2138,7 +2146,8 @@
   "WCCoverSunflowers.dc.html",
   "WCCoverKoi.dc.html",
   "SearchCarousel.dc.html",
-  "SearchSpiral.dc.html"
+  "SearchSpiral.dc.html",
+  "WCBookCappadocia.dc.html"
  ],
  "pages": [
   {
