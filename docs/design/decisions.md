@@ -37,6 +37,11 @@ Decisions Josef has made about Trove's look and feel. Newest first.
   Open for Josef: on a phone, does a first touch open the row (drawn) or the book?
   Then (Josef): the row is the browse view, so the list and its toggle are gone (seven steps now); the row's books stand
   straight, with no camera tilt; on a phone the hand is held whole in the middle of the screen, not cut off at the field.
+  Then (Josef): the pick stays in the hand. It rises a little, and a minimal callout stands above it (the Librarian's
+  line, the author's sentence, the way in); a second pick gets a shorter callout with a white button. The three small
+  hands for the One Question are dropped: the question now happens in the search bar, which opens into choices, a
+  scale or a choose-any set and folds back into a token. The bar has its own board, `SearchBar`, to be polished on its
+  own. The scale and choose-any copy is placeholder.
 
 ## 2026-12-06: a search seeds "Help me write it" (Josef)
 

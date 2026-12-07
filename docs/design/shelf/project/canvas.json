@@ -1663,7 +1663,7 @@
    "x": 0,
    "y": 0,
    "w": 1760,
-   "h": 3830,
+   "h": 3810,
    "title": "Ask the shelf · the hand"
   },
   "WCCoverDrift.dc.html": {
@@ -1751,8 +1751,16 @@
    "x": 1880,
    "y": 0,
    "w": 1760,
-   "h": 5100,
+   "h": 4420,
    "title": "The hand, step by step"
+  },
+  "SearchBar.dc.html": {
+   "page": "search",
+   "x": 3760,
+   "y": 0,
+   "w": 1760,
+   "h": 3110,
+   "title": "The search bar, its states"
   }
  },
  "createdOnFiles": {
@@ -1955,7 +1963,7 @@
    "w": 240,
    "x": 0,
    "y": -300,
-   "text": "Ask the shelf · the hand: results fanned up from the bottom edge, worked out step by step"
+   "text": "Ask the shelf · the hand, step by step, and the search bar on its own"
   }
  },
  "order": [
@@ -2174,7 +2182,8 @@
   "WCBookBeneath.dc.html",
   "WCBookSunflowers.dc.html",
   "WCBookKoi.dc.html",
-  "SearchHand.dc.html"
+  "SearchHand.dc.html",
+  "SearchBar.dc.html"
  ],
  "pages": [
   {
