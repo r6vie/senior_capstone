@@ -71,9 +71,9 @@
   margin-top: 18px;
   overflow-y: auto;
   overscroll-behavior: contain;
-  /* The next row fades at the foot, so it is plain there is more. */
-  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 56px), transparent);
-  mask-image: linear-gradient(to bottom, #000 calc(100% - 56px), transparent);
+  /* The rows fade at the foot and the head, so it is plain there is more either way. */
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 24px, #000 calc(100% - 56px), transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 24px, #000 calc(100% - 56px), transparent);
   scrollbar-width: thin;
 }
 .ds-grid {
@@ -81,7 +81,7 @@
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: var(--s-2) 10px;
   margin: 0;
-  padding: var(--s-2) var(--s-1) 48px;
+  padding: var(--s-6) var(--s-1) 48px;
   list-style: none;
 }
 .ds-grid li {
@@ -156,6 +156,10 @@
   .ds-studio {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--s-5);
+  }
+  /* The halo is wider than a phone: clipped, so the page never pans sideways. */
+  .ds-studio {
+    overflow-x: clip;
   }
   .ds-stage {
     min-height: 360px;

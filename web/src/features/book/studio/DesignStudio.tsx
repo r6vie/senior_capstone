@@ -61,15 +61,22 @@ export function StudioPanel({
   useEffect(() => {
     heading.current?.focus({ preventScroll: true });
   }, []);
-  // A design tried from Shuffle is brought into view in the grid.
+  // The design being tried sits in the middle of the grid: at once on opening, and eased there after Shuffle. Only the
+  // grid scrolls, never the page around it (QC 2026-12-07: scrollIntoView panned the whole page on a phone).
+  const opened = useRef(false);
   // biome-ignore lint/correctness/useExhaustiveDependencies: follows the design being tried
   useEffect(() => {
+    const scroller = grid.current?.parentElement;
     const option = grid.current?.querySelector<HTMLElement>('[aria-pressed="true"]');
-    option?.scrollIntoView?.({
-      block: "nearest",
-      inline: "nearest",
-      behavior: reducedMotion() ? "auto" : "smooth",
+    if (!scroller || !option) return;
+    const box = scroller.getBoundingClientRect();
+    const at = option.getBoundingClientRect();
+    scroller.scrollBy?.({
+      top: at.top + at.height / 2 - (box.top + box.height / 2),
+      left: at.left + at.width / 2 - (box.left + box.width / 2),
+      behavior: opened.current && !reducedMotion() ? "smooth" : "auto",
     });
+    opened.current = true;
   }, [trying.id]);
   return (
     <section className="ds-panel" aria-labelledby="ds-title">

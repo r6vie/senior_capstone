@@ -145,6 +145,9 @@
 }
 .b3-titles > .book-title {
   grid-area: 1 / 1;
+}
+/* Only a changed title fades in; the first is simply there, like the name. */
+.b3-titles > .book-title:not(:only-child):not([data-out]) {
   animation: b3-fade-in 400ms ease both;
 }
 .b3-titles > .book-title[data-out] {
@@ -186,7 +189,9 @@
     color 600ms ease,
     opacity 600ms ease;
 }
-.b3:is([data-phase="paper"], [data-phase="paint"]) .book-cover :is(.book-title, .book-author) {
+/* On the white of paper the lettering is ink; as the clip paints, it eases to the design's own ink, so a dark cover
+   never carries black lettering. */
+.b3[data-phase="paper"] .book-cover :is(.book-title, .book-author) {
   color: var(--ink);
 }
 /* The arrival: nothing is lettered until the cover has painted in. */
@@ -217,10 +222,11 @@
 }
 @keyframes b3-fly {
   from {
-    transform: translateZ(-1100px) translateY(40px) rotateY(-75deg) rotateX(10deg);
+    transform: translateZ(-1100px) translateY(40px) rotateY(-60deg) rotateX(10deg);
     opacity: 0;
   }
-  4% {
+  /* Fully there only once it has turned enough to read as a book, never as an edge-on sliver. */
+  12% {
     opacity: 1;
   }
 }

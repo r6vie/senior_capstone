@@ -45,6 +45,7 @@
 }
 .br1-side {
   display: grid;
+  align-content: start;
   gap: 26px;
   max-width: 500px;
 }
@@ -156,7 +157,6 @@
   grid-template-rows: 1fr;
   transition:
     grid-template-rows 400ms ease,
-    margin 400ms ease,
     opacity 250ms ease,
     visibility 400ms;
 }
@@ -166,7 +166,7 @@
 }
 .br1-cover[data-away] {
   grid-template-rows: 0fr;
-  margin-top: -26px;
+  height: 0;
   opacity: 0;
   visibility: hidden;
 }
@@ -227,6 +227,12 @@
 /* ---------- Open my book: held pressed while the inside is written, a white line filling along its foot ---------- */
 .br1-go {
   margin-top: var(--s-1);
+  transition: margin 400ms ease;
+}
+/* The folded Cover row's own gap is taken back, so Open my book rises right under the titles. A grid track can't
+   shrink below nothing, so the pull is on the button's row. */
+.br1-side:has(.br1-cover[data-away]) .br1-go {
+  margin-top: calc(var(--s-1) - 26px);
 }
 .br1-open {
   min-width: 220px;
@@ -278,15 +284,30 @@
   }
 }
 @media (max-width: 719px) {
+  /* The halo is wider than a phone: clipped here, so the page never pans sideways. */
+  .br1 {
+    gap: var(--s-2);
+    overflow-x: clip;
+  }
   .br1-stage {
-    height: 380px;
+    height: 330px;
   }
   .br1 .b3,
   .br1[data-place="studio"] .b3 {
-    --k: 0.62;
+    --k: 0.56;
   }
   .br1-side {
-    gap: 20px;
+    gap: var(--s-4);
+  }
+  .br1-eye {
+    margin-bottom: var(--s-1);
+  }
+  .br1-edit {
+    min-height: 72px;
+  }
+  /* Too small to letter at this size: the art carries the fan. */
+  .br1-fb :is(.book-title, .book-author) {
+    visibility: hidden;
   }
   .br1-say {
     font-size: 26px;
@@ -295,7 +316,7 @@
     font-size: 22px;
   }
   .br1-title {
-    min-height: 52px;
+    min-height: var(--tap);
     font-size: 18px;
   }
   .br1-open {
@@ -306,7 +327,30 @@
   }
 }
 
+/* Handing over to the review: the page beside and the halo fade as the book comes to rest; on a stacked page, where
+   the review fades in rather than opening from the book, the book fades with them. */
+.br1[data-leaving] :is(.br1-side, .b3-halo) {
+  animation: br1-out 300ms ease both;
+}
+/* The review's line waits until the book has opened, rather than showing under the cover as it swings across. */
+.iv-line:has(~ .iv-act .br1-review) {
+  animation: br1-in 400ms ease-out 850ms both;
+}
+@keyframes br1-out {
+  to {
+    opacity: 0;
+  }
+}
+@media (max-width: 1099px) {
+  .br1[data-leaving] .br1-stage {
+    animation: br1-out 300ms ease both;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .iv-line:has(~ .iv-act .br1-review) {
+    animation-delay: 0ms;
+  }
   .br1-side,
   .br1-studio {
     animation-duration: 200ms;

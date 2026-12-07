@@ -161,6 +161,14 @@ export function BookReveal({
   const [arrived, setArrived] = useState(!arrive);
   // The page beside the book, or the studio.
   const [studio, setStudio] = useState<BookArt | null>(null);
+  // Out of the studio, the keyboard goes back to Edit design.
+  const edit = useRef<HTMLButtonElement>(null);
+  const backToEdit = useRef(false);
+  useEffect(() => {
+    if (studio || !backToEdit.current) return;
+    backToEdit.current = false;
+    edit.current?.focus({ preventScroll: true });
+  }, [studio]);
   const [pressed, setPressed] = useState(stage === "waiting");
   const waiting = pressed || stage === "waiting";
   // Open my book refused (the write failed to start): the button is free again, with the reason beside it.
@@ -173,6 +181,7 @@ export function BookReveal({
   const [openFrom, setOpenFrom] = useState<OpeningFrom | null | undefined>(undefined);
   const fill = useWaitingFill(waiting, stage === "review");
   const opening = useRef(false);
+  const [leaving, setLeaving] = useState(false);
   useEffect(() => {
     if (stage !== "review" || opening.current) return;
     opening.current = true;
@@ -180,6 +189,9 @@ export function BookReveal({
     // A book that waited fills its line first; one that was ready opens at once.
     const pause = waiting && !reducedMotion() ? FILL_BEFORE_OPEN_MS : 0;
     setTimeout(async () => {
+      setLeaving(true);
+      // Reduced motion: no settling, but the page still fades rather than vanishing.
+      if (reducedMotion()) await new Promise((resolve) => setTimeout(resolve, 200));
       const box = (await book.current?.settle()) ?? null;
       if (live) setOpenFrom(box ? { x: box.x, y: box.y, width: box.width, height: box.height } : null);
     }, pause);
@@ -214,9 +226,13 @@ export function BookReveal({
   }
 
   const place = !arrived ? "centre" : studio ? "studio" : "page";
+  function closeStudio() {
+    backToEdit.current = true;
+    setStudio(null);
+  }
   return (
     <Frame line={false} say="Here is your book." canLeave={false}>
-      <div className="br1" data-place={place}>
+      <div className="br1" data-place={place} data-leaving={leaving || undefined}>
         <div className="br1-stage">
           <Book3D
             ref={book}
@@ -224,6 +240,8 @@ export function BookReveal({
             title={title}
             author={author}
             place={place}
+            // Only a new design paints itself in; going back to the one the book wore just shows it.
+            paint={Boolean(studio)}
             arrive={arrive}
             onArrived={() => {
               keep(interviewId, { revealed: true });
@@ -267,7 +285,13 @@ export function BookReveal({
             <div className="br1-cover" data-away={waiting || undefined}>
               <div>
                 <span className="br1-label">Cover</span>
-                <button type="button" className="br1-edit" disabled={waiting} onClick={() => setStudio(art)}>
+                <button
+                  ref={edit}
+                  type="button"
+                  className="br1-edit"
+                  disabled={waiting}
+                  onClick={() => setStudio(art)}
+                >
                   <Fan wearing={art.id} title={title} author={author} />
                   <b>
                     Edit design
@@ -306,9 +330,9 @@ export function BookReveal({
               onTry={setStudio}
               onUse={() => {
                 setArt(studio);
-                setStudio(null);
+                closeStudio();
               }}
-              onBack={() => setStudio(null)}
+              onBack={closeStudio}
             />
           </div>
         )}
