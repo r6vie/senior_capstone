@@ -68,8 +68,9 @@ Decisions Josef has made about Trove's look and feel. Newest first.
   face, heavy ink line, dot shadow, two grip lines) that snaps to the nearest answer. The channel runs edge to edge;
   the end labels sit flush with the ends and the ones between are centred on their notches.
 - **The search prompt (Josef, 2026-12-07):** “Ask the shelf” is gone. The empty field shows a grey prompt,
-  “Ask anything, like “how do I leave pre-med?””, which clears on the first keystroke. The quoted example changes
-  every 5 seconds through ten examples (questions, topics, a place, a worry), each one matching a book on the shelf and
+  “Ask anything, like “…””, which clears on the first keystroke. The quoted example changes every 5 seconds through
+  eight examples, the founder ones first, then a question, a plain keyword, a kind of alum to meet, a place and a worry,
+  each one matching a book on the shelf and
   kept to 24 characters so it fits a phone. The list is on the search bar board.
 - **Exploring: search under the header (Josef asked, 2026-12-07; not decided):** the Trove header stays on screen while
   you search. Its own field grows into the search bar, the wordmark and avatar stay, the four links step aside, and the
