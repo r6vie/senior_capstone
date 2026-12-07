@@ -49,7 +49,8 @@ const PAGE_FADE_MS = 120;
 const RESTING_LINE = "I’ll be back in a few minutes. The books still move as you type.";
 
 type Size = { width: number; height: number };
-type Opened = { card: BookCard; origin: BookOrigin };
+/** `chapter`: the quoted chapter, where the reader opens. */
+type Opened = { card: BookCard; origin: BookOrigin; chapter?: string };
 /** The page on screen: during a swap the old one stays until the new front book lands, then fades. */
 type ShownPage = { card: BookCard; key: string; leaving?: boolean; swapped?: boolean };
 
@@ -230,7 +231,8 @@ export function LibrarianSearch({
     loadArt(artFor(card.id, card.design));
     // A checkout started from here hands the Librarian the member's own search words for "Help me write it".
     rememberSearchSeed(card.id, search.text.trim());
-    setOpened({ card, origin: originOf(element) });
+    // The reader opens at the chapter the page quoted, closing the loop from quote to book (QC 2026-12-07).
+    setOpened({ card, origin: originOf(element), chapter: pickFor(card)?.chapter_id ?? undefined });
   }
 
   const pickFor = (card: BookCard | undefined): Pick | null =>
@@ -575,7 +577,9 @@ export function LibrarianSearch({
           question={search.question}
           onAnswer={(given) => {
             search.answer(given);
-            triggerRef.current?.focus({ preventScroll: true });
+            // On a phone or a touch screen the field's focus would bring the keyboard back over the pick and its
+            // "Open … book" (QC 2026-12-07).
+            if (!narrow && !touchScreen()) triggerRef.current?.focus({ preventScroll: true });
           }}
           onDismiss={() => {
             search.dismissQuestion();
@@ -595,6 +599,7 @@ export function LibrarianSearch({
           bookId={opened.card.id}
           card={opened.card}
           origin={opened.origin}
+          chapter={opened.chapter}
           onDismiss={() => setOpened(null)}
           onNavigate={() => {
             setOpened(null);
@@ -604,6 +609,11 @@ export function LibrarianSearch({
       )}
     </>
   );
+}
+
+/** A touch screen without a hover pointer, where focusing a field raises the on-screen keyboard. */
+function touchScreen(): boolean {
+  return Boolean(window.matchMedia?.("(hover: none) and (pointer: coarse)").matches);
 }
 
 type Layout = {

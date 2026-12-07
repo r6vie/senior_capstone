@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeAuth, signedIn } from "../../test/fakeAuth";
+import { BookReader } from "./BookReader";
 import { forgetLoadedBooks } from "./bookPreload";
 import { ShelfPage } from "./ShelfPage";
 
@@ -142,5 +143,41 @@ describe("The book on a phone", () => {
       "/my-book",
     );
     expect(within(dialog).queryByRole("link", { name: "Ask to check out" })).toBeNull();
+  });
+});
+
+describe("A book opened at a quoted chapter", () => {
+  function openAtSecondChapter() {
+    render(
+      <MemoryRouter>
+        <BookReader bookId={book.id} chapter="c2" onDismiss={() => undefined} />
+      </MemoryRouter>,
+    );
+  }
+
+  it("opens on that chapter's page on a phone", async () => {
+    openAtSecondChapter();
+    const dialog = await screen.findByRole("dialog", { name: book.title });
+    await waitFor(() =>
+      expect(within(dialog).getByRole("region", { name: "Chapter 2" }).hasAttribute("inert")).toBe(false),
+    );
+  });
+
+  it("opens on that chapter's spread on a wide screen", async () => {
+    vi.stubGlobal(
+      "matchMedia",
+      (query: string) =>
+        ({
+          matches: false,
+          media: query,
+          addEventListener() {},
+          removeEventListener() {},
+        }) as unknown as MediaQueryList,
+    );
+    openAtSecondChapter();
+    const dialog = await screen.findByRole("dialog", { name: book.title });
+    expect(
+      await within(dialog).findByRole("article", { name: "Charge nurses run the hospital" }),
+    ).toBeTruthy();
   });
 });

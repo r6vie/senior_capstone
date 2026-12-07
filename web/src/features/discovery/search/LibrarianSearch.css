@@ -705,6 +705,11 @@
   .search:not([data-open]) .sh-clip {
     display: none;
   }
+  /* The line lies over the whole button, out of the row, so the magnifier sits in the middle (QC nit). */
+  .search:not([data-open]) .search-line {
+    position: absolute;
+    inset: 0;
+  }
   /* With a token the field stays one line: the typed words take what's left and clip from the start. */
   .search .search-line[data-one-line] {
     overflow: hidden;

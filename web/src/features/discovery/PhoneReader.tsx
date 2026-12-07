@@ -12,7 +12,7 @@ import { Link } from "react-router-dom";
 import { ArtImage } from "../../ui/art/ArtImage";
 import { coverInk, pageInk } from "../../ui/art/bookArt";
 import { Button } from "../../ui/Button";
-import type { ReaderProps } from "./BookReader";
+import { type ReaderProps, useStartChapter } from "./BookReader";
 import "./PhoneReader.css";
 import { JoinSheet } from "../auth/JoinSheet";
 import { AskButton } from "./AskButton";
@@ -105,7 +105,15 @@ export function fadeLeavingBook(): void {
   );
 }
 
-export function PhoneReader({ bookId, card, origin, example, onDismiss: dismiss, onNavigate }: ReaderProps) {
+export function PhoneReader({
+  bookId,
+  card,
+  origin,
+  example,
+  onDismiss: dismiss,
+  onNavigate,
+  chapter,
+}: ReaderProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   // A book closing lets the shelf take taps, so another book can open before this one is home: once it has been
   // replaced it must not close the page the member is on now.
@@ -160,6 +168,12 @@ export function PhoneReader({ bookId, card, origin, example, onDismiss: dismiss,
   const count = pages.length;
   const countRef = useRef(count);
   countRef.current = count;
+  // Opened at a quoted chapter: its page (after the title page and the contents), under the cover as it opens.
+  useStartChapter(
+    chapter,
+    book?.chapters,
+    useCallback((at: number) => setIndex(at + 2), []),
+  );
 
   // Whole: the pages and the right button are known (or nothing more is coming).
   const whole =
