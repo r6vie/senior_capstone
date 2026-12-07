@@ -139,6 +139,21 @@ Decisions Josef has made about Trove's look and feel. Newest first.
     the end of the shelf.
   - In both, an open book is never swapped.
 - The rest of search (phone, question, hover) gets reworked once Josef picks.
+- **Both rejected (Josef).** Search keeps the wheel (the hand) and becomes one flow, now on `SearchAI` in eight
+  frames:
+  1. The books slide up from under the screen into the wheel.
+  2. The spectacles pop up from behind the middle book to the centre and say one sentence (placeholder: "What are you
+     trying to figure out?").
+  3. Typing runs the quick word match. The spectacles step sideways along the top and the wheel turns with them.
+  4. The wheel closes smoothly on just the quick matches.
+  5. Enter, or a second's pause, calls the Librarian's long search: the spectacles write. Then they pull the best book
+     up out of the wheel (or from under it, if the words missed it).
+  6. The rest straighten into one long row on the ledge below. Like the desk redesign, but larger and wider.
+  7. Chevrons either side of the big book step through the row, and clicking a row book brings it up. Its place stays
+     empty in dot tone. Only the best book carries the Librarian's note.
+  8. Open grows the book in place into the book itself.
+- The page's button is just "Open" (was "Open Jonah's book"). This is changed on SearchHand, SearchHeader and the
+  generators.
 
 ## 2026-12-07: the interview's end runs into the reveal (Josef)
 
