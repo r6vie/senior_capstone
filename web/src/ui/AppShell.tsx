@@ -34,6 +34,9 @@ export function AppShell() {
   const page = useRef<HTMLDivElement>(null);
   const menuButton = useRef<HTMLButtonElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  // A member's search is open: the header stays, its field is the search bar, and the page under it steps away.
+  const [searching, setSearching] = useState(false);
+  const scrolled = useRef(0);
   const { pathname } = useLocation();
   const navigationType = useNavigationType();
   usePageFocus(page, topBar);
@@ -48,6 +51,22 @@ export function AppShell() {
     if (before !== null && (navigationType === "POP" || (onShelf(before) && onShelf(pathname)))) return;
     window.scrollTo(0, 0);
   }, [pathname, navigationType]);
+
+  // Search holds the page where it was, and puts it back there on closing (system.md, "Opening search").
+  useLayoutEffect(() => {
+    if (!searching) return;
+    const root = document.documentElement;
+    scrolled.current = window.scrollY;
+    const before = root.style.overflow;
+    root.style.overflow = "hidden";
+    return () => {
+      root.style.overflow = before;
+      window.scrollTo(0, scrolled.current);
+    };
+  }, [searching]);
+  // Leaving for another place (a link from an open book) ends the search.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the path changing is what ends it
+  useEffect(() => setSearching(false), [pathname]);
 
   // Moving to another place closes the menu.
   // biome-ignore lint/correctness/useExhaustiveDependencies: the path changing is what closes it
@@ -71,18 +90,25 @@ export function AppShell() {
       const target = event.target as HTMLElement | null;
       if (target?.closest("input, textarea, select, [contenteditable]")) return;
       event.preventDefault();
-      search.current?.focus();
+      search.current?.focus({ preventScroll: true });
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, []);
 
   return (
-    <div className="app-shell">
+    <div className="app-shell" data-searching={searching || undefined}>
       {/* Until the server says whether this is a member, the screen waits whole (ui/Loading.tsx). */}
       {loading && <PageLoading />}
-      <header className="top-bar" ref={topBar}>
-        <Wordmark />
+      <header className="top-bar" ref={topBar} data-searching={searching || undefined}>
+        <Wordmark
+          onClick={(event) => {
+            // While searching, the wordmark closes search and puts you back where you were.
+            if (!searching) return;
+            event.preventDefault();
+            setSearching(false);
+          }}
+        />
         {user && (
           <nav className="nav" aria-label="Main">
             {NAV_ITEMS.map((item) => (
@@ -97,6 +123,8 @@ export function AppShell() {
             triggerRef={search}
             visitor={!user}
             startQuery={arrival?.openSearch && user ? arrival.query : undefined}
+            open={searching}
+            onOpenChange={setSearching}
           />
           {user ? (
             <>
@@ -135,7 +163,7 @@ export function AppShell() {
           onClose={() => setMenuOpen(false)}
         />
       )}
-      <div ref={page} inert={menuOpen || undefined}>
+      <div ref={page} className="shell-room" inert={menuOpen || searching || undefined}>
         <ErrorBoundary
           resetKey={pathname}
           fallback={(retry) => (

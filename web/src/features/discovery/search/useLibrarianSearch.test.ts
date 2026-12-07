@@ -1,0 +1,260 @@
+import { act, renderHook } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { StreamEvent } from "../../../api/stream";
+import { StreamError } from "../../../api/stream";
+import { ASK_AFTER_MS, LOOKING_AFTER_MS, useLibrarianSearch } from "./useLibrarianSearch";
+
+type Ask = (
+  path: string,
+  body: unknown,
+  onEvent: (event: StreamEvent) => void,
+  signal?: AbortSignal,
+) => Promise<void>;
+
+/** A Librarian that answers each request with `script`, unless it is aborted first. */
+function librarian(script: StreamEvent[]) {
+  const calls: { body: unknown; signal?: AbortSignal }[] = [];
+  const ask = vi.fn<Ask>(async (_path, body, onEvent, signal) => {
+    calls.push({ body, signal });
+    for (const event of script) {
+      await Promise.resolve();
+      if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
+      onEvent(event);
+    }
+  });
+  return { ask, calls };
+}
+
+const pick = (book_id: string) => ({
+  event: "pick",
+  data: {
+    book_id,
+    chapter_id: "c1",
+    chapter_title: "Night shifts",
+    sentence: "It was 2 a.m.",
+    why: "She did it.",
+  },
+});
+
+const none = async () => ({ book_ids: [], threads: [] });
+
+beforeEach(() => vi.useFakeTimers());
+afterEach(() => vi.useRealTimers());
+
+async function settle() {
+  await act(async () => {
+    await vi.runOnlyPendingTimersAsync();
+  });
+}
+
+describe("useLibrarianSearch", () => {
+  it("re-ranks on every key and asks only once typing pauses", async () => {
+    const words = vi.fn(async (need: string) => ({
+      book_ids: [need],
+      threads: [{ id: "moment:night-shifts", label: "Night shifts" }],
+    }));
+    const { ask } = librarian([
+      { event: "decision", data: { decision: "pick" } },
+      pick("b1"),
+      { event: "done", data: { decision: "answer" } },
+    ]);
+    const { result } = renderHook(() => useLibrarianSearch({ ask, words }));
+
+    act(() => result.current.setText("nig"));
+    act(() => result.current.setText("night"));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(100);
+    });
+    expect(words).toHaveBeenLastCalledWith("night", [], expect.anything());
+    expect(result.current.matched).toEqual(["night"]);
+    expect(result.current.threads).toEqual([{ id: "moment:night-shifts", label: "Night shifts" }]);
+    expect(ask).not.toHaveBeenCalled();
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(ASK_AFTER_MS);
+    });
+    expect(ask).toHaveBeenCalledTimes(1);
+    expect(ask.mock.calls[0]?.[1]).toEqual({ need: "night", threads: [] });
+    await settle();
+    expect(result.current.phase).toBe("answer");
+    expect(result.current.picks.map((p) => p.book_id)).toEqual(["b1"]);
+  });
+
+  it("stops the Librarian when typing starts again", async () => {
+    const { ask, calls } = librarian([pick("b1")]);
+    const { result } = renderHook(() => useLibrarianSearch({ ask, words: none }));
+    act(() => result.current.setText("night shifts"));
+    act(() => result.current.submit());
+    expect(result.current.phase).toBe("reading");
+    act(() => result.current.setText("night shift"));
+    expect(calls[0]?.signal?.aborted).toBe(true);
+    expect(result.current.phase).toBe("typing");
+    expect(result.current.picks).toEqual([]);
+  });
+
+  it("keeps at most three picks and no duplicates", async () => {
+    const { ask } = librarian([
+      pick("a"),
+      pick("a"),
+      pick("b"),
+      pick("c"),
+      pick("d"),
+      { event: "done", data: { decision: "answer" } },
+    ]);
+    const { result } = renderHook(() => useLibrarianSearch({ ask, words: none }));
+    act(() => result.current.setText("anything at all"));
+    act(() => result.current.submit());
+    await settle();
+    expect(result.current.picks.map((p) => p.book_id)).toEqual(["a", "b", "c"]);
+  });
+
+  it("turns an answer into a token and asks again with it; removing the token asks without it", async () => {
+    const question = {
+      question: "Which part?",
+      kind: "choose",
+      need_token: "changing careers",
+      options: [{ label: "The very start", token: "The start", book_ids: ["b2"] }],
+    };
+    const { ask } = librarian([
+      { event: "question", data: question },
+      { event: "done", data: { decision: "ask" } },
+    ]);
+    const { result } = renderHook(() => useLibrarianSearch({ ask, words: none }));
+    act(() => result.current.setText("changing careers"));
+    act(() => result.current.submit());
+    await settle();
+    expect(result.current.phase).toBe("question");
+
+    const given = { reply: "The very start", label: "The very start", short: "The start", bookIds: ["b2"] };
+    act(() => result.current.answer(given));
+    expect(result.current.tokens).toEqual([
+      { kind: "answer", question: "Which part?", needShort: "changing careers", ...given },
+    ]);
+    expect(result.current.favoured).toEqual(["b2"]);
+    expect(ask.mock.calls[1]?.[1]).toEqual({
+      need: "changing careers",
+      threads: [],
+      question: "Which part?",
+      reply: "The very start",
+    });
+
+    act(() => result.current.removeToken(0));
+    expect(result.current.tokens).toEqual([]);
+    expect(result.current.favoured).toEqual([]);
+    expect(ask.mock.calls[2]?.[1]).toEqual({ need: "changing careers", threads: [] });
+  });
+
+  it("narrows by a chosen thread, in the word match and for the Librarian", async () => {
+    const words = vi.fn(none);
+    const { ask } = librarian([]);
+    const { result } = renderHook(() => useLibrarianSearch({ ask, words }));
+    act(() => result.current.setText("how do I leave "));
+    act(() => result.current.addThread({ id: "shelf:medicine", label: "Medicine" }));
+    act(() => result.current.addThread({ id: "shelf:medicine", label: "Medicine" }));
+    expect(result.current.tokens).toEqual([{ kind: "thread", id: "shelf:medicine", label: "Medicine" }]);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(ASK_AFTER_MS);
+    });
+    expect(words).toHaveBeenLastCalledWith("how do I leave ", ["shelf:medicine"], expect.anything());
+    expect(ask.mock.calls.at(-1)?.[1]).toEqual({ need: "how do I leave", threads: ["shelf:medicine"] });
+  });
+
+  it("shows the Librarian looking only if nothing has come by 1.2s after the last key", async () => {
+    let finish: () => void = () => undefined;
+    const ask = vi.fn<Ask>(
+      (_path, _body, _onEvent, signal) =>
+        new Promise<void>((resolve, reject) => {
+          finish = resolve;
+          signal?.addEventListener("abort", () => reject(new DOMException("Aborted", "AbortError")));
+        }),
+    );
+    const { result } = renderHook(() => useLibrarianSearch({ ask, words: none }));
+    act(() => result.current.setText("night shifts"));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(ASK_AFTER_MS);
+    });
+    expect(result.current.phase).toBe("reading");
+    expect(result.current.looking).toBe(false);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(LOOKING_AFTER_MS);
+    });
+    expect(result.current.looking).toBe(true);
+    act(() => result.current.setText("night shift"));
+    expect(result.current.looking).toBe(false);
+    finish();
+  });
+
+  it("says nothing fits when the Librarian fails or finds nothing", async () => {
+    const failing = vi.fn<Ask>(async () => {
+      throw new Error("down");
+    });
+    const { result } = renderHook(() => useLibrarianSearch({ ask: failing, words: none }));
+    act(() => result.current.setText("quantum knitting"));
+    act(() => result.current.submit());
+    await settle();
+    expect(result.current.phase).toBe("nothing");
+
+    const { ask } = librarian([{ event: "done", data: { decision: "nothing" } }]);
+    const second = renderHook(() => useLibrarianSearch({ ask, words: none }));
+    act(() => second.result.current.setText("quantum knitting"));
+    act(() => second.result.current.submit());
+    await settle();
+    expect(second.result.current.phase).toBe("nothing");
+  });
+
+  it("offers the nearby searches the Librarian sends when nothing fits", async () => {
+    const { ask } = librarian([
+      { event: "decision", data: { decision: "nothing" } },
+      { event: "heading", data: { heading: "Nothing on the shelf fits that yet." } },
+      { event: "try", data: { words: ["Flying", "Engineering"] } },
+      { event: "done", data: { decision: "nothing" } },
+    ]);
+    const { result } = renderHook(() => useLibrarianSearch({ ask, words: none }));
+    act(() => result.current.setText("become an astronaut"));
+    act(() => result.current.submit());
+    await settle();
+    expect(result.current.phase).toBe("nothing");
+    expect(result.current.heading).toBe("Nothing on the shelf fits that yet.");
+    expect(result.current.tries).toEqual(["Flying", "Engineering"]);
+  });
+
+  it("rests past the hour's limit until it clears, while the hand still follows the words", async () => {
+    const limited = vi.fn<Ask>(async () => {
+      throw new StreamError(429, 120);
+    });
+    const words = vi.fn(none);
+    const { result } = renderHook(() => useLibrarianSearch({ ask: limited, words }));
+    act(() => result.current.setText("night shifts"));
+    act(() => result.current.submit());
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(10);
+    });
+    expect(result.current.phase).toBe("typing");
+    expect(result.current.resting).toBe(true);
+
+    // While resting the words still re-deal the hand, but the Librarian isn't asked.
+    act(() => result.current.setText("night shifts in the ER"));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(ASK_AFTER_MS * 2);
+    });
+    expect(limited).toHaveBeenCalledTimes(1);
+    expect(words).toHaveBeenLastCalledWith("night shifts in the ER", [], expect.anything());
+    expect(result.current.resting).toBe(true);
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(120_000);
+    });
+    expect(result.current.resting).toBe(false);
+  });
+
+  it("doesn't ask about a need shorter than three letters", async () => {
+    const { ask } = librarian([]);
+    const { result } = renderHook(() => useLibrarianSearch({ ask, words: none }));
+    act(() => result.current.setText("ab"));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(ASK_AFTER_MS * 2);
+    });
+    act(() => result.current.submit());
+    expect(ask).not.toHaveBeenCalled();
+  });
+});

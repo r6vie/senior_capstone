@@ -113,6 +113,24 @@ export interface ReaderProps {
   onDismiss: () => void;
   /** The reader is about to follow one of its links; an owning overlay can leave with it. */
   onNavigate?: () => void;
+  /** Opens at this chapter (its id) instead of the title page: the one a Librarian's pick quoted. */
+  chapter?: string;
+}
+
+/** Where a reader opened at `chapter` starts: that chapter's place among the book's chapters, set once, when the
+ *  book is first known. */
+export function useStartChapter(
+  chapter: string | undefined,
+  chapters: { id: string }[] | undefined,
+  start: (at: number) => void,
+): void {
+  const pending = useRef(chapter);
+  useLayoutEffect(() => {
+    if (!pending.current || !chapters) return;
+    const at = chapters.findIndex((each) => each.id === pending.current);
+    pending.current = undefined;
+    if (at >= 0) start(at);
+  }, [chapters, start]);
 }
 
 /** An open book: the spread on desktop, a page at a time on a phone (a width change mid-read swaps one for the other). */
@@ -120,7 +138,7 @@ export function BookReader(props: ReaderProps) {
   return useNarrow() ? <PhoneReader {...props} /> : <SpreadReader {...props} />;
 }
 
-function SpreadReader({ bookId, card, origin, example, onDismiss, onNavigate }: ReaderProps) {
+function SpreadReader({ bookId, card, origin, example, onDismiss, onNavigate, chapter }: ReaderProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const fit = useRef<HTMLDivElement>(null);
   const object = useRef<HTMLDivElement>(null);
@@ -143,6 +161,12 @@ function SpreadReader({ bookId, card, origin, example, onDismiss, onNavigate }: 
   const author = book?.author_name ?? card?.author_name;
   const chapters = book?.chapters ?? [];
   const last = chapters.length;
+  // Opened at a quoted chapter: its spread, before the cover swings open onto it.
+  useStartChapter(
+    chapter,
+    book?.chapters,
+    useCallback((at: number) => setSpread(at + 1), []),
+  );
 
   // ---------- Size: the drawn book, scaled to the room under the top bar ----------
   // Fitted once the dialog is open (closed it has no size); the opening below does the first fit itself, so

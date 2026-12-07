@@ -15,6 +15,7 @@ and a round whose answers are all under six words earns no changes, so that case
 import asyncio
 import json
 import re
+from collections.abc import AsyncIterator
 from typing import NamedTuple
 from urllib.parse import urlparse
 from uuid import uuid4
@@ -30,6 +31,11 @@ SWEEP_QUESTIONS = 3
 SHAPE_AFTER_ANSWERS = 7
 # The book steps take longer than a question, as the real ones do.
 BOOK_STEP_SLOWER = 2
+# The Librarian's search answers faster than a question: a short wait, then its reply in pieces, so picks
+# arrive one by one about a quarter of a second apart (at the default 1.5 s delay).
+LIBRARIAN_WAIT = 0.4
+STREAM_PIECE = 40
+STREAM_PIECE_DELAY = 0.02
 # A quote needs this many words, or the engine drops it.
 QUOTE_WORDS = 5
 
@@ -494,13 +500,189 @@ def _notes(text: str) -> dict:
     return reply
 
 
+# Ask the Librarian: a plain word match over the shelf in the request, so --scripted-ai walks every state of
+# Librarian search for free. Four needs ask the one question, one of each kind (and two of choose), with
+# answers that name books on the sample shelf; a need that matches nothing gets the honest "nothing fits",
+# with nearby searches. Answers: (label, token, books by title).
+LIBRARIAN_QUESTIONS = [
+    (
+        ("start", "company", "startup", "business"),
+        ("choose", "Start what, and how far along are you?", "start a company"),
+        [
+            ("Still an idea, and I hate pitching", "An idea", ["The Quiet Founder"]),
+            (
+                "For a cause, with grants to win",
+                "For a cause",
+                ["Money for Nonprofits", "Growing Food in the City"],
+            ),
+            ("Working for my father's company", "Family company", ["Small Town, Big Contracts"]),
+        ],
+    ),
+    (
+        ("behind", "lost", "stuck"),
+        ("choose", "Behind on what, mostly?", "feeling behind"),
+        [
+            ("My research isn't going to plan", "Research", ["Lab Notebooks and Late Buses"]),
+            ("I'm leaving the track I planned on", "Leaving a track", ["From Pre-Med to Product"]),
+            ("Everyone else seems to know the words", "Out of my depth", ["The Accidental Data Scientist"]),
+        ],
+    ),
+    (
+        ("idea", "founder", "launch"),
+        ("scale", "How far along are you?", "my idea"),
+        [
+            ("Just an idea, not started", "Just an idea", ["The Quiet Founder"]),
+            ("Started on it, with a first hire", "Started", ["The Quiet Founder"]),
+            ("Starting again after one failed", "Starting again", ["The Quiet Founder"]),
+        ],
+    ),
+    (
+        ("nonprofit", "cause", "community"),
+        ("any", "What would help most right now?", "a nonprofit"),
+        [
+            ("Writing grants", "Grants", ["Money for Nonprofits"]),
+            ("Finding volunteers", "Volunteers", ["The Second Language Classroom"]),
+            ("Getting neighbors involved", "Neighbors", ["Growing Food in the City"]),
+        ],
+    ),
+]
+LIBRARIAN_NEARBY = ["grant writing", "pitching", "night shifts", "leaving pre-med"]
+
+
+def _shelf_reply(
+    decision: str, *, kind="choose", question="", need_token="", options=(), picks=(), heading="", nearby=()
+) -> dict:
+    # In the schema's order, so the reply streams the way the real one does.
+    return {
+        "decision": decision,
+        "kind": kind,
+        "question": question,
+        "need_token": need_token,
+        "options": list(options),
+        "picks": list(picks),
+        "heading": heading,
+        "nearby": list(nearby),
+    }
+
+
+def _librarian(text: str) -> dict:
+    # Imported here: the discovery feature imports the AI client, which imports this module.
+    from trove.discovery import instant
+
+    shelf = json.loads(_between(text, "shelf") or "[]")
+    need, reply = _between(text, "need"), _between(text, "reply")
+    titles = {book["book"]: book["book_id"] for book in shelf}
+    if not reply:
+        said = set(re.findall(r"[a-z]+", need.casefold()))
+        for words, (kind, question, need_token), choices in LIBRARIAN_QUESTIONS:
+            options = [
+                {"label": label, "token": token, "book_ids": [titles[t] for t in named if t in titles]}
+                for label, token, named in choices
+            ]
+            options = [option for option in options if option["book_ids"]]
+            if (
+                len(options) >= 2
+                and len(need.split()) <= 8
+                and said & set(words)
+                and "<no_question/>" not in text
+            ):
+                return _shelf_reply(
+                    "ask", kind=kind, question=question, need_token=need_token, options=options
+                )
+    books = [
+        {
+            "_id": book["book_id"],
+            "title": book["book"],
+            "chapters": [
+                {"id": c["chapter_id"], "title": c["chapter"], "text": " ".join(c["sentences"].values())}
+                for c in book["chapters"]
+            ],
+        }
+        for book in shelf
+    ]
+    found = instant.Index(books).search(f"{need} {reply}", limit=3)
+    # A chosen answer brings its book forward first, as the real Librarian's would.
+    replied = {part.strip() for part in reply.split(";")}
+    chosen = {
+        titles.get(t)
+        for _, _, choices in LIBRARIAN_QUESTIONS
+        for label, _, named in choices
+        if label in replied
+        for t in named
+    }
+    # A chosen answer's books come first, each with its chapter nearest the words, even when the word match
+    # alone wouldn't have found them.
+    first = []
+    for book in (b for b in books if b["_id"] in chosen):
+        matched = instant.Index([book]).search(f"{need} {reply}", limit=1)
+        first += matched or [{"book": book, "chapter": book["chapters"][0], "score": 1}]
+    top = max((r["score"] for r in first + found), default=1)
+    first = [{**r, "score": top} for r in first]
+    found = (first + [r for r in found if r["book"]["_id"] not in chosen])[:3]
+    if not found:
+        return _shelf_reply("nothing", heading="Nothing on the shelf fits that yet.", nearby=LIBRARIAN_NEARBY)
+    picks = []
+    wanted = set(instant.terms(f"{need} {reply}"))
+    for result in found:
+        chapter = next(c for b in shelf for c in b["chapters"] if c["chapter_id"] == result["chapter"]["id"])
+        lines = list(chapter["sentences"].items())
+        number, _ = max(lines, key=lambda line: len(wanted & set(instant.terms(line[1]))))
+        why = f"Wrote “{chapter['chapter']}” from having been there."
+        fit = "exact" if not picks else "close" if result["score"] < found[0]["score"] / 2 else "exact"
+        picks.append({"chapter_id": chapter["chapter_id"], "fit": fit, "sentence": int(number), "why": why})
+    heading = "These authors have been somewhere close to this."
+    return _shelf_reply("answer", picks=picks, heading=heading)
+
+
 def _card(text: str) -> dict:
     """The reader card, from the reader's answer alone: their own words, tidied into one paragraph."""
     answer = " ".join(str(json.loads(text).get("answer", "")).split())
     return {"card": answer[:600]}
 
 
+# Tags for the catalogue. Free local runs get a believable spread of shelf moments, the same each time, and
+# every tag cites a real sentence so the checks keep it.
+_CHAPTER = re.compile(r'<chapter id="([^"]+)">\nChapter title: (.*?)\n(.*?)</chapter>', re.S)
+_SCRIPTED_MOMENTS = [
+    "leaving-a-path",
+    "first-job",
+    "getting-buy-in",
+    "handling-a-crisis",
+    "nerves-and-pressure",
+    "earning-trust",
+    "learning-what-people-need",
+    "fixing-a-broken-system",
+    "money-decisions",
+    "coming-back",
+]
+
+
+def _tagging(text: str) -> dict:
+    chapters = []
+    for chapter_id, title, body in _CHAPTER.findall(text):
+        last = len(re.findall(r"^\d+\. ", body, re.M)) or 1
+        moment = _SCRIPTED_MOMENTS[sum(map(ord, chapter_id)) % len(_SCRIPTED_MOMENTS)]
+        chapters.append(
+            {
+                "chapter_id": chapter_id,
+                "moment": [{"tag": moment, "fit": "exact", "sentence": 1}],
+                "world": [{"tag": "campus-life", "fit": "close", "sentence": 1}],
+                "takeaway": [{"tag": "how-to", "fit": "exact", "sentence": last}],
+                "stage": [],
+                "needs": [
+                    {"text": f"someone curious about {title.lower()}", "sentences": [1]},
+                    {"text": "someone facing the same thing for the first time", "sentences": [last]},
+                ],
+                "specifics": [],
+                "proposed": [],
+            }
+        )
+    return {"chapters": chapters}
+
+
 REPLIES = {
+    "discovery/ask": _librarian,
+    "discovery/tagging": _tagging,
     "interview/notes": _notes,
     "interview/adding": _adding,
     "interview/revise": _revise,
@@ -536,23 +718,33 @@ class ScriptedClaude:
         self.model = model
         self.delay_seconds = delay_seconds
 
-    async def create(self, **params) -> BetaMessage:
+    async def _reply(self, params: dict) -> str:
         name = prompt_name(params.get("system"))
         if name not in REPLIES:
             raise ValueError(f"The scripted AI has no reply for the prompt {name!r}.")
         asking = name in ("interview/interviewer", "interview/adding", "interview/notes")
-        await asyncio.sleep(self.delay_seconds * (1 if asking else BOOK_STEP_SLOWER))
+        wait = LIBRARIAN_WAIT if name == "discovery/ask" else 1 if asking else BOOK_STEP_SLOWER
+        await asyncio.sleep(self.delay_seconds * wait)
         text = _text_of(params["messages"][-1]["content"])
         if _triggered_failure(name, text, asking):
             raise ValueError("A scripted failure, as asked for.")
-        reply = REPLIES[name](text)
+        return json.dumps(REPLIES[name](text))
+
+    async def create(self, **params) -> BetaMessage:
         return BetaMessage(
             id=f"msg_scripted_{uuid4().hex}",
             type="message",
             role="assistant",
             model=self.model,
-            content=[BetaTextBlock(type="text", text=json.dumps(reply))],
+            content=[BetaTextBlock(type="text", text=await self._reply(params))],
             stop_reason="end_turn",
             stop_sequence=None,
             usage=BetaUsage(input_tokens=0, output_tokens=0),
         )
+
+    async def stream(self, **params) -> AsyncIterator[str]:
+        """`create`, sent in small pieces the way a real stream arrives, so streamed answers are walkable."""
+        reply = await self._reply(params)
+        for start in range(0, len(reply), STREAM_PIECE):
+            await asyncio.sleep(self.delay_seconds * STREAM_PIECE_DELAY)
+            yield reply[start : start + STREAM_PIECE]

@@ -1,0 +1,271 @@
+"""Instant search: ranked, forgiving matching over the public text of books on the shelf, with no AI call.
+
+A lower-priority prototype (not wired to a route; docs/design/smart-search.md says where it may fit). It finds chapters the way a member types: word forms
+("forecasting" finds "forecast"), joined and split words ("premed" finds "Pre-Med"), one or two typos, and a
+short list of synonyms ("company" finds "founder"). Chapters are ranked with BM25, so rare words count for
+more, and a search must cover most of what it asked for to show anything. Results are books, each with its
+best chapter and the sentence that matched.
+
+Everything runs in the app over at most a few hundred books (docs/design/smart-search.md says when that
+stops being enough), so it behaves the same on a local MongoDB in tests as on Atlas.
+"""
+
+import math
+import re
+import unicodedata
+from collections import Counter
+from dataclasses import dataclass, field
+from itertools import pairwise
+
+from trove.books.service import chapter_text
+from trove.discovery.sentences import sentences
+
+# Words that say how someone is asking, not what about.
+_STOP_TEXT = """
+    a about actually after again all also am an and any are as at be because been before being but by can cant
+    could did do does doing dont for from get gets getting go going got had has have having he her him his how
+    i id if im in into is it its ive just keep let like lot make me more most my myself need needs no not now
+    of on one or other our out over own really should so some someone something still such than that the
+    their them then there these they this those to too try trying up us very want wants was way we well were
+    what when where which while who why will with would you your
+    advice help anyone tips talk advise know learn
+    alumni alumnus alumna alum alums grad grads people person members member
+    """
+STOP_WORDS = frozenset(_STOP_TEXT.split())
+
+# Groups of words a member might use for the same thing. Kept short and checked against the eval: a loose
+# group makes every search match everything.
+SYNONYMS = [
+    "company startup founder entrepreneur business",
+    "doctor medical medicine premed",
+    "nervous nerves anxiety anxious fright scared",
+    "present presenting presentation poster",
+    "investor investors pitch pitching",
+    "introvert introverted quiet shy",
+    "dad father parent parents",
+    "law lawyer attorney court courtroom legal",
+    "code coding codebase software programming",
+    "burnout burning exhausted",
+    "shut shutdown close closing",
+    "farm farming grow growing garden",
+    "math algebra mathematics",
+    "musician music gig gigs concert",
+    "weather forecast meteorology rain",
+    "supplier suppliers supply logistics",
+    "shortage shortages allocation",
+    "grant grants funding funded",
+    "fundraising donor donors",
+    "night nights overnight",
+    "professor advisor",
+    "degree major",
+    "job career",
+]
+# A synonym or a corrected typo counts for less than the word itself.
+SYNONYM_WEIGHT = 0.6
+TYPO_WEIGHT = 0.8
+# Field weights: a word in a chapter's title says more about the chapter than one in its text.
+FIELD_WEIGHTS = {"author": 3.0, "book_title": 2.0, "chapter_title": 3.0, "blurb": 1.0, "text": 1.0}
+BM25_K1 = 1.2
+BM25_B = 0.75
+# A search shows a chapter only when the words it matched carry at least this share of the query's weight.
+# A question in a sentence has more words than any one chapter shares, so it needs a lower share.
+MIN_COVERAGE = 0.5
+MIN_COVERAGE_LONG = 0.3
+LONG_QUERY = 4
+RESULT_LIMIT = 20
+EXCERPT_LENGTH = 200
+
+
+def fold(text: str) -> str:
+    decomposed = unicodedata.normalize("NFKD", text.casefold())
+    return "".join(c for c in decomposed if not unicodedata.combining(c))
+
+
+def words(text: str) -> list[str]:
+    """Words, with apostrophes dropped ("don't" is "dont") and hyphens splitting ("pre-med" is "pre med")."""
+    return re.findall(r"[a-z0-9]+", fold(text).replace("'", "").replace("\u2019", ""))
+
+
+def stem(word: str) -> str:
+    """A light English stemmer: enough that "forecasting", "forecasts" and "forecast" meet, and "used" and
+    "uses" too. Both sides of a search go through it, so stems need only agree, not be words."""
+    if len(word) <= 3 or word.isdigit():
+        return word
+    base = word
+    if word.endswith("ies") and len(word) > 4:
+        base = word[:-3] + "y"
+    elif word.endswith(("ches", "shes", "sses", "xes", "zes")):
+        base = word[:-2]
+    elif word.endswith("s") and not word.endswith(("ss", "us", "is")):
+        base = word[:-1]
+    elif word.endswith("ing") and len(word) >= 6:
+        base = word[:-3]
+    elif word.endswith("ed") and not word.endswith("eed") and len(word) >= 4:
+        base = word[:-2]
+    if (
+        base != word
+        and len(base) >= 3
+        and base[-1] == base[-2]
+        and base[-1] not in "lsz"
+        and word.endswith(("ing", "ed"))
+    ):
+        # "running" -> "runn" -> "run"; "stopped" -> "stopp" -> "stop".
+        base = base[:-1]
+    # "used" and "uses" both end as "us".
+    if len(base) >= 3 and base.endswith("e"):
+        base = base[:-1]
+    return base
+
+
+def terms(text: str) -> list[str]:
+    """The stems of a text's words, plus each pair of neighbours joined ("pre med" also gives "premed")."""
+    split = words(text)
+    stems = [stem(w) for w in split]
+    joined = [stem(a + b) for a, b in pairwise(split) if len(a) <= 4 or len(b) <= 4]
+    return stems + joined
+
+
+def _edits(a: str, b: str, limit: int) -> int:
+    """Levenshtein distance, giving up past `limit`."""
+    if abs(len(a) - len(b)) > limit:
+        return limit + 1
+    previous = list(range(len(b) + 1))
+    for i, ca in enumerate(a, start=1):
+        current = [i]
+        for j, cb in enumerate(b, start=1):
+            current.append(min(previous[j] + 1, current[j - 1] + 1, previous[j - 1] + (ca != cb)))
+        if min(current) > limit:
+            return limit + 1
+        previous = current
+    return previous[-1]
+
+
+_SYNONYM_GROUPS = [frozenset(stem(w) for w in group.split()) for group in SYNONYMS]
+
+
+@dataclass
+class Chapter:
+    book: dict
+    chapter: dict
+    text: str
+    weights: Counter = field(default_factory=Counter)
+    length: float = 0.0
+
+
+class Index:
+    """Every chapter of the books given, ready to search. Build one per catalog and reuse it."""
+
+    def __init__(self, books: list[dict]):
+        self.chapters: list[Chapter] = []
+        for book in books:
+            for chapter in book.get("chapters", []):
+                entry = Chapter(book=book, chapter=chapter, text=chapter_text(chapter))
+                fields = {
+                    "author": book.get("author_name", ""),
+                    "book_title": book["title"],
+                    "chapter_title": chapter["title"],
+                    "blurb": book.get("blurb") or "",
+                    "text": entry.text,
+                }
+                for name, value in fields.items():
+                    for term in terms(value):
+                        entry.weights[term] += FIELD_WEIGHTS[name]
+                entry.length = sum(entry.weights.values())
+                self.chapters.append(entry)
+        count = len(self.chapters) or 1
+        self.average = sum(c.length for c in self.chapters) / count or 1.0
+        frequency = Counter(term for c in self.chapters for term in c.weights)
+        self.idf = {term: math.log(1 + (count - n + 0.5) / (n + 0.5)) for term, n in frequency.items()}
+        self.vocabulary = set(self.idf) | set().union(*_SYNONYM_GROUPS)
+
+    def _alternatives(self, term: str) -> dict[str, float]:
+        """What one query term may match, with how much each counts."""
+        found = {term: 1.0}
+        if term not in self.vocabulary and len(term) >= 5 and not term.isdigit():
+            limit = 1 if len(term) < 8 else 2
+            for known in self.vocabulary:
+                if known[0] == term[0] and _edits(term, known, limit) <= limit:
+                    found.setdefault(known, TYPO_WEIGHT)
+        for word, weight in list(found.items()):
+            for group in _SYNONYM_GROUPS:
+                if word in group:
+                    for other in group:
+                        found.setdefault(other, weight * SYNONYM_WEIGHT)
+        return found
+
+    def _score(self, chapter: Chapter, term: str) -> float:
+        tf = chapter.weights.get(term, 0.0)
+        if not tf:
+            return 0.0
+        norm = BM25_K1 * (1 - BM25_B + BM25_B * chapter.length / self.average)
+        return self.idf.get(term, 0.0) * tf * (BM25_K1 + 1) / (tf + norm)
+
+    def search(self, query: str, limit: int = RESULT_LIMIT) -> list[dict]:
+        """Books, best first, each once with its best chapter and the sentence that matched."""
+        split = [w for w in words(query) if w not in STOP_WORDS]
+        asked = [t for t in dict.fromkeys(stem(w) for w in split) if t not in STOP_WORDS]
+        if not asked:
+            return []
+        # A word joined from two neighbours, like "pre med", is one more way to match. It repeats its two
+        # words, so it can add to a score but never to the coverage asked for.
+        joined = [stem(a + b) for a, b in pairwise(split) if len(a) <= 4 or len(b) <= 4]
+        options = {term: self._alternatives(term) for term in dict.fromkeys(asked + joined)}
+        # How much each query word matters: a word nobody wrote counts as much as the rarest word there is.
+        rarest = max(self.idf.values(), default=1.0)
+        importance = {
+            term: max((self.idf.get(alt, 0.0) for alt in alts), default=0.0) or rarest
+            for term, alts in options.items()
+        }
+        needed = sum(importance[t] for t in asked) or 1.0
+        floor = MIN_COVERAGE_LONG if len(asked) >= LONG_QUERY else MIN_COVERAGE
+        scored = []
+        for chapter in self.chapters:
+            total, covered = 0.0, 0.0
+            for term, alts in options.items():
+                best = max(weight * self._score(chapter, alt) for alt, weight in alts.items())
+                if best:
+                    total += best
+                    if term in asked:
+                        covered += importance[term]
+            if total and covered / needed >= floor:
+                scored.append((total * covered / needed, chapter))
+        scored.sort(key=lambda item: -item[0])
+        results, seen = [], set()
+        for score, chapter in scored:
+            if chapter.book["_id"] in seen:
+                continue
+            seen.add(chapter.book["_id"])
+            matched = {alt for alts in options.values() for alt in alts}
+            results.append(
+                {
+                    "book": chapter.book,
+                    "chapter": chapter.chapter,
+                    "excerpt": _excerpt(chapter.text, matched),
+                    "score": round(score, 3),
+                }
+            )
+            if len(results) >= limit:
+                break
+        return results
+
+
+def _excerpt(text: str, matched: set[str]) -> str:
+    """The sentence of the chapter that matched most, cut to length at a word."""
+    best = max(sentences(text), key=lambda s: len(set(terms(s)) & matched), default="")
+    if len(best) <= EXCERPT_LENGTH:
+        return best
+    return best[: best.rfind(" ", 0, EXCERPT_LENGTH)] + "…"
+
+
+def _content_terms(text: str) -> set[str]:
+    return {stem(w) for w in words(text) if w not in STOP_WORDS} - STOP_WORDS
+
+
+def shares_a_word(phrase: str, text: str) -> bool:
+    """Whether a short phrase uses at least one of the text's own words, counting word forms and the synonym
+    list: how a choice's words are held to the chapters behind it."""
+    said, written = _content_terms(phrase), set(terms(text))
+    for term in said:
+        if term in written or any(term in group and group & written for group in _SYNONYM_GROUPS):
+            return True
+    return False

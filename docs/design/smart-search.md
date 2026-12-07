@@ -1,0 +1,241 @@
+# Smart search: the Librarian's core
+
+Josef chose the **Leaning Shelf with One Question** (ideas 1 and 2 of the search study, 2026-12-06). A member
+types a need. The shelf reacts at once to a word match. Then the Librarian either answers, and 1 to 3 books
+lean out, each with a sentence from its chapter and one line on why, or asks one question whose choices
+come from the shelf. It can also say plainly that nothing fits. All search needs sign-in, including for
+members without a book.
+
+This note covers the core, the eval, and the API the routes serve (Librarian search, approved 2026-12-07;
+the screens are in docs/design/system.md, "Build handoff: Librarian search"). Code:
+- `api/trove/discovery/ask.py`: the core, `librarian` and `cached_librarian`
+- `api/trove/discovery/search.py` and `search.yaml`: the hand, threads, the prompt's examples, the hourly
+  limit
+- `api/trove/discovery/router.py`: `/discovery/words`, `/discovery/examples`, `/discovery/librarian`
+- `api/trove/ai/prompts/discovery/ask.md`: the prompt
+- `api/trove/discovery/instant.py`: the word match
+- `api/trove/ai/scripted.py`: `_librarian`, the free demo path
+- `api/evals/search/`: the eval
+- `api/tests/test_smart_search.py`: the tests
+
+## How the core works
+
+- **The word match first.** Before any call, `instant.py` finds the books a word match would (word forms,
+  "premed" = "pre-med", typos, a short synonym list) in about 1 ms. The shelf can brighten those books
+  while the Librarian reads. It is also what answers a name, since the Librarian never sees names.
+- **One call decides.** Haiku 5.5 gets the whole public shelf as one cached block (book ids, titles, chapter
+  titles, each chapter's sentences numbered) and the need after it. Its structured reply is streamed in this
+  field order: `decision` (answer, ask or nothing), then the `question` and `options` or the `picks`, then a
+  one-line `heading`. Thinking is off and effort is low.
+- **Read as it streams.** The server reads each field the moment its closing quote or bracket arrives:
+  - The decision goes out first.
+  - Each pick goes out as soon as it is complete and checked, while the model is still writing the next one.
+  - The heading comes last, so the first pick doesn't wait for it.
+- **Only strong picks.** Each pick rates its own fit, and code shows an exact fit at once, a close one only
+  when nothing exact came, and a stretch never (see "How precision went from 70% to about 100%").
+- **Grounded, checked in code.** A pick names a chapter and a sentence by number, and the quote shown is
+  that sentence of the chapter, word for word. It can't be invented or paraphrased.
+  - **Picks are dropped silently** when the chapter isn't on the shelf, the book is the member's own or
+    already picked, there are more than 3 picks, the why line is empty or over 160 characters, or the line
+    guesses the author's pronouns ("his father", or a he or she the chapter doesn't use for someone else).
+  - **Choices keep only books on the shelf.** A choice with no books left is dropped. A question with fewer
+    than 2 choices left becomes "nothing".
+- **Never a second question.** The follow-up call (need + question + reply) uses a schema whose decision
+  can only be answer or nothing.
+- **Failures are quiet.** A refusal, an API error, the budget guard or bad JSON ends the stream with
+  "nothing" and `failed: true`, never an error page.
+- **Cached** for a week per need (and reply), ignoring case and spacing, and per shelf, in
+  `librarian_answers` (TTL index). A cache hit replays the stored events at once, after a fresh word match.
+  An edited book changes the shelf, so its answers are asked again. A member's own book is never sent, so
+  members without a book share one cache. Failures aren't cached.
+
+## Results
+
+39 fixed searches against the 20 sample books (62 chapters):
+- 21 clear needs
+- 7 vague ones ("I'm a junior and I feel behind")
+- 3 keywords, 2 names and 4 misspellings or other word forms
+- 2 that nothing on the shelf answers
+
+A few searches where asking or answering are both fair are marked "may" and not scored on the decision:
+"I want to start a company", "everyone in my lab seems smarter than me", and the bare words "premed" and
+"entrepeneur". When the Librarian asks, the eval replies with its first choice. It then scores the answer
+against the case's chapters and against the books that choice promised to bring forward.
+
+    cd api && uv run python -m evals.search          # free: today's literal search and the word match
+    cd api && uv run python -m evals.search --ask    # adds the Librarian: about 46 calls, under 2¢
+
+Haiku 5.5. The middle column is the last run; the right column is the spread over the last three runs.
+
+| measure | last run | last three runs |
+|---|---|---|
+| right decision: asks on vague needs, answers clear ones, nothing when nothing fits | 33/33 | 32–33 |
+| clear needs: an expected chapter among the picks | 29/29 | 27–29 |
+| vague needs, after one reply: an expected or promised book | 6/6 | 6/6 |
+| **pick precision: picks that are an expected or a fair chapter** | **35/35** | 33/34 to 35/35 |
+| nothing fits: nothing shown | 2/2 | 2/2 |
+| **quotes shown that aren't in their chapter** | **0** | 0 |
+
+The misses in the spread were one-offs: a clear need answered with nothing once, and a need given a
+different chapter of the right book once. Repeating each case three times gave the expected chapter every
+time.
+
+| time (warm cache, from sending the request) | median | slowest |
+|---|---|---|
+| decision | 1.21 s | |
+| **first verified pick** | **1.61 s** (1.58–1.73 over three runs) | 2.96 s |
+| the question with its choices | 2.24 s | |
+| whole answer | 1.97 s | |
+| first call on a new shelf (writes the cache) | 1.7–4.0 s | |
+
+For comparison, today's literal search finds an expected chapter for 2 of the 37 searches, and the word
+match alone for 30 of 37 (3 of 7 vague needs).
+
+### How precision went from 70% to about 100%
+
+An earlier version scored 70%, because a stretched second or third pick leaned out. Three changes fixed it:
+
+- **One strong pick is the norm.** The prompt says to stop at the first book that doesn't really fit, and
+  that a leaning book that doesn't fit costs more trust than a short answer.
+- **Each pick rates its own fit** in the same call: `exact` (lived this very situation), `close` (a near
+  one) or `stretch`. Code then decides:
+  - An exact pick leans out at once.
+  - A stretch is never shown.
+  - A close pick is held. It leans out only if no exact pick came, as soon as the list of picks has closed.
+    The model sometimes lists a close chapter of a book before that book's exact chapter, and holding the
+    close one lets the exact one win.
+- **The pronoun check is narrower.** It now drops only "his/her own" and "his/her" + a family word, such as
+  "his father". A line like "a professor's lab… her work" had wrongly dropped the only pick.
+
+Clear needs kept their score. Most answers are now one book, and clear needs with two strong matches still
+get two. The first pick costs about 0.05–0.1 s more than before: the fit field adds a few tokens, and a held
+close pick waits for its list to close.
+
+**Getting under 1.5 s.** About 1.2 s of the time to the first pick is the model's time to first token,
+from a cached prompt. The rest is the decision and the first pick's own tokens. What's left to try:
+- shorten the system prompt
+- fire the request on a typing pause, before Enter
+- let the shelf react to the word match and the decision (at about 1.2 s) so the wait reads as the
+  Librarian looking
+
+## Cost
+
+- **A search costs about $0.0003:** the 16k-token shelf read from the cache, about 50 fresh tokens and about
+  150 output tokens.
+- **Asking adds a second call** of the same size. A cache write, the first search after any book is saved,
+  costs about $0.002. A cached answer is free.
+- **Spend:** all of this work used 479 Librarian calls, $0.15 by the usage ledger. The final eval run was
+  46 calls, $0.013.
+
+## The API
+
+All three routes need sign-in.
+
+**As the member types** (no AI, after a short debounce):
+
+```
+GET /discovery/words?q=pre%20med&thread=moment:starting-something
+200 {"book_ids": ["…"], "threads": [{"id": "shelf:building-something", "label": "Building something"}]}
+```
+
+- `book_ids`: the hand, at most 9, best first, never the member's own book. Nothing typed and no thread
+  deals the shelf's first 9 books, with no threads.
+- `threads`: at most 4 of the catalogue's shelves, moments and worlds found in the books in the hand,
+  weighted toward the front of the hand and toward threads whose words were typed. Two threads that hold the
+  same books are offered once.
+- `thread` (repeatable, at most 4): each chosen thread filters the hand, counting tags kept aside as `also`.
+  Unknown ids are ignored. Threads need the catalogue filled (`scripts/tag_books.py --write`).
+
+**The prompt's examples**, from `api/trove/discovery/search.yaml`:
+
+```
+GET /discovery/examples
+200 {"examples": ["starting a nonprofit", "I hate pitching", …]}
+```
+
+In order, founders first, each at most 24 characters and kept only while the word match finds a book the
+member could open. One shows every 5 seconds.
+
+**When they pause or press Enter**, and again after the question:
+
+```
+POST /discovery/librarian
+{"need": "I want to start a company", "threads": ["shelf:building-something"]}
+{"need": "…", "question": "Start what, and how far along are you?", "reply": "Still an idea…"}
+{"need": "…", "question": "What would help most right now?", "reply": ["Writing grants", "Finding volunteers"]}
+200 text/event-stream
+```
+
+`need` is 1 to 300 characters, `threads` at most 4, `question` at most 200. `reply` is one answer, or a list
+for a choose-any question. Server-sent events, in this order. Every `data` is JSON and carries its `type`:
+
+```
+event: words      {"type": "words", "book_ids": […]}                       at once: the same hand /words deals
+event: decision   {"type": "decision", "decision": "answer"|"ask"|"nothing"}    ~1.2 s
+event: question   {"type": "question", "question", "kind": "choose"|"scale"|"any", "need_token",
+                   "options": [{"label", "token", "book_ids"}]}           ask only
+event: pick       {"type": "pick", "book_id", "chapter_id", "chapter_title", "sentence", "why"}
+                                                                           answer only, usually 1, at most 3
+event: heading    {"type": "heading", "heading"}                           answer or nothing
+event: try        {"type": "try", "words": ["grant writing", …]}           nothing only, when there are any
+event: done       {"type": "done", "decision"}                             the decision as it turned out
+```
+
+- **Questions come from the shelf.** Each option is one group of the books that match, and its label must
+  use a word from those books' chapters (word forms and the synonym list count), so no choice offers a topic
+  the library has no book for. `choose` has 2 to 3 options, each bringing different books (the client adds
+  "Something else"); `scale` 2 to 5 in order; `any` 2 to 5, which may share books.
+- **Tokens fit the field.** `token` and `need_token` are at most 24 characters. A missing or long one is
+  replaced by the label's first words that fit.
+- **A question that doesn't hold** (fewer than 2 options left after the checks) is never shown. The server
+  asks again, answer only, and sends a second `decision`. So trust `done`, not the first `decision`.
+- **`try`**: up to 3 nearby searches, each at most 24 characters, kept only when the word match finds a
+  book for it.
+- **Trust `done`.** An answer whose picks all fail the checks ends as "nothing". Picks that already leaned
+  out stay, since each is verified before it is sent.
+- **Failures** end in `done` "nothing", never an error. Without AI set up, the stream is `words` then `done`
+  "nothing".
+- **Rate limit:** 30 fresh Librarian calls an hour per member (`search.yaml`). Past it the POST answers 429
+  with `Retry-After`, before any stream. A cached answer doesn't count.
+- **Abort on new typing.** The client cancels the request (AbortController); the route stops reading the
+  model's stream when the client disconnects.
+- **Timing for the UI:** start the POST about 300 ms after the last key. The decision lands at about 1.2 s
+  and the first pick at about 1.6 s from the request, 3 s at worst. Show the Librarian looking at 1.2 s after
+  the last key if nothing has come.
+- **Typed client.** `EventSource` can't POST, so the client reads the body as a stream. The route declares
+  the union of the event models as its 200 response, so `schema.ts` has `LibrarianEvent`.
+
+## The free demo path (`--scripted-ai`)
+
+`ScriptedClaude` answers the `discovery/ask` prompt from the sample shelf and streams its reply in small
+pieces, so picks lean out one by one, about 0.6 s and then a quarter-second apart at the default delay.
+- **"I want to start a company"** asks "Start what, and how far along are you?" with three choices: The
+  Quiet Founder, Money for Nonprofits (with Growing Food in the City), Small Town, Big Contracts. Each choice
+  brings its books forward first.
+- **"I feel behind" (or lost, stuck)** asks "Behind on what, mostly?".
+- **"I have an idea"** asks a scale, "How far along are you?"; **"starting a nonprofit"** asks a choose-any,
+  "What would help most right now?".
+- **Any other need** is answered from the word match, with real sentences from the chapters.
+- **A need that matches nothing**, such as "deep sea diving certification", gets the honest "Nothing on the
+  shelf fits that yet." with nearby searches to try.
+
+For the Veale demo, the live model is better than the script and costs a fraction of a cent.
+
+## When the shelf outgrows one call
+
+The shelf costs about 800 tokens a book: 16k at 20 books. One cached call works up to about **150 books**
+(about 120k tokens). At that size a search costs about $0.0012, and the time to the first pick grows with
+the shelf, so measure it again at 100 books.
+
+Past that, shortlist first: send the Librarian only the 40–60 most likely books. Get them from embeddings
+and vector search, because the word match finds only 3 of 7 vague needs, so it is too weak a pre-filter on
+its own. The prompt, the checks and the events stay the same. Embeddings aren't needed before then.
+
+## The word match: a short recommendation
+
+Keep `instant.py` in the app; don't use Atlas Search. Tests run on a local MongoDB, which has no Atlas
+Search. At this size the in-app index builds in 10 ms and answers in 1 ms. Revisit at a few thousand books:
+Atlas Search with `lucene.english`, `fuzzy` and a synonyms collection.
+
+Its synonym list was written with the eval in view, so its scores are optimistic. Grow the list from real
+searches that found nothing.

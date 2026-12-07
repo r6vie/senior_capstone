@@ -1,0 +1,576 @@
+"""Ask the Librarian: the retrieval core of the Leaning Shelf with One Question (docs/design/smart-search.md).
+
+A member writes a need. One call to a fast model, with the whole public shelf as a cached block, decides
+whether to answer, to ask one question, or to say nothing fits. It then gives up to 3 picks, or the question
+with 2 to 4 choices taken from the shelf. The reply is streamed and read as it arrives, so each pick is
+checked and sent on the moment its last field closes.
+
+Every pick is checked in code, the way the recommendation's evidence is: the chapter is on the shelf and
+isn't the member's own, the sentence it names by number is there (so the quote is the chapter's own, word
+for word), no book appears twice, and the line on why guesses no pronouns. A pick that fails is dropped
+silently. A choice keeps only books on the shelf. Answers are cached per need, reply and shelf in
+`librarian_answers`.
+
+`librarian` yields the events that `POST /discovery/librarian` streams (router.py).
+"""
+
+import copy
+import hashlib
+import json
+import logging
+import re
+from collections.abc import AsyncIterator
+from datetime import UTC, datetime, timedelta
+from typing import Literal
+
+from anthropic import APIError, transform_schema
+from pydantic import BaseModel, Field, ValidationError
+from pymongo.asynchronous.database import AsyncDatabase
+
+from trove.ai.client import Claude, ClaudeRefused, text_of
+from trove.ai.prompts import load_prompt
+from trove.ai.usage import BudgetExceeded
+from trove.books.service import chapter_text
+from trove.discovery import instant
+from trove.discovery.sentences import sentences
+from trove.discovery.service import _normalize
+
+ASK_MODEL = "claude-haiku-5-5"
+MAX_PICKS = 3
+# The member adds "Something else" as a last row to a choice, so the Librarian gives at most three. A scale
+# and a choose-any set may run to five.
+MAX_OPTIONS = {"choose": 3, "scale": 5, "any": 5}
+MIN_OPTIONS = 2
+# A token is what an answer, or the need, folds into in the field: short enough for a phone.
+MAX_TOKEN = 24
+MAX_NEARBY = 3
+MAX_WHY = 160
+MAX_HEADING = 110
+MAX_QUESTION = 120
+MAX_LABEL = 80
+MAX_NEED = 300
+# The word match shown while the Librarian reads: the hand holds nine books.
+INSTANT_BOOKS = 9
+ANSWER_DAYS = 7
+
+logger = logging.getLogger(__name__)
+
+# A line must not guess an author's pronouns, and a pick the model itself calls weak isn't one. Chapters are
+# in the first person, so a he or she the chapter itself uses is someone else in it (a professor, a father)
+# and may stay.
+_GENDERED = frozenset(["he", "she", "his", "her", "hers", "him", "himself", "herself"])
+_FILLER = re.compile(r"\b(omitted|less relevant|not relevant)\b", re.I)
+
+
+class _Option(BaseModel):
+    label: str = Field(description="One answer to the question, in the member's voice.")
+    token: str = Field(description="The answer in 1 to 3 words, at most 24 characters, for the search field.")
+    book_ids: list[str] = Field(description="The 1 to 3 books this answer would bring forward.")
+
+
+class _Pick(BaseModel):
+    chapter_id: str
+    fit: Literal["exact", "close", "stretch"] = Field(
+        description="exact: the author lived this very situation. close: a near one. stretch: shares a word or mood."
+    )
+    sentence: int = Field(description="The number of the chapter's sentence that best shows the fit.")
+    why: str = Field(description="One short line to the member on why this author fits their need.")
+
+
+# The fields are in the order they're streamed: the decision first, so the shelf can react to it, then the
+# question or the picks. The heading comes last, so the first pick doesn't wait for it.
+_NEARBY = "When nothing fits: up to 3 short searches, at most 24 characters, that the shelf does answer."
+
+
+class _Reply(BaseModel):
+    decision: Literal["answer", "ask", "nothing"]
+    kind: Literal["choose", "scale", "any"] = Field(
+        description="When asking: choose one, a scale whose answers run in order, or choose any that are true."
+    )
+    question: str = Field(description="The one question when asking; otherwise empty.")
+    need_token: str = Field(
+        description="When asking: the need in 2 to 4 of its own words, at most 24 characters."
+    )
+    options: list[_Option] = Field(description="The answers when asking, from the shelf; otherwise empty.")
+    picks: list[_Pick] = Field(description="1 to 3 chapters, each from a different book, best first.")
+    heading: str = Field(description="One line for an answer or for nothing; empty when asking.")
+    nearby: list[str] = Field(description=_NEARBY)
+
+
+class _FollowUp(BaseModel):
+    """After the one question, or when a question didn't hold: answer or say nothing fits, never ask."""
+
+    decision: Literal["answer", "nothing"]
+    picks: list[_Pick] = Field(description="1 to 3 chapters, each from a different book, best first.")
+    heading: str = Field(description="One line for an answer or for nothing.")
+    nearby: list[str] = Field(description=_NEARBY)
+
+
+def on_ask_model(claude: Claude) -> Claude:
+    """The same client, with whatever guards it, on the fast model. The scripted stand-in is kept."""
+    if not hasattr(claude, "request"):
+        return claude
+    moved = copy.copy(claude)
+    moved.model = ASK_MODEL
+    return moved
+
+
+def catalog_text(books: list[dict]) -> str:
+    """The shelf, in a fixed order so the same shelf is the same cached prefix. Sentences are numbered, so a
+    pick names its sentence and the quote shown is the chapter's own. Authors' names are left out: picking
+    doesn't need them, and a line without them can't guess anyone's pronouns."""
+    shelf = [
+        {
+            "book_id": book["_id"],
+            "book": book["title"],
+            "chapters": [
+                {
+                    "chapter_id": chapter["id"],
+                    "chapter": chapter["title"],
+                    "sentences": {
+                        n: sentence for n, sentence in enumerate(sentences(chapter_text(chapter)), start=1)
+                    },
+                }
+                for chapter in book.get("chapters", [])
+            ],
+        }
+        for book in sorted(books, key=lambda b: b["_id"])
+    ]
+    return "<shelf>\n" + json.dumps(shelf, ensure_ascii=False, indent=0) + "\n</shelf>"
+
+
+def catalog_fingerprint(books: list[dict]) -> str:
+    return hashlib.sha256(catalog_text(books).encode()).hexdigest()
+
+
+def _words(text: str) -> set[str]:
+    return set(re.findall(r"[a-z]+", text.casefold()))
+
+
+# "his father" or "her own" is about the author, whatever else the chapter calls he or she. Other nouns
+# ("her lab", "his work") are as often about someone in the chapter, so only the pronoun check above applies.
+_THEIR_OWN = re.compile(
+    r"\b(his|her)\s+(own|father|mother|dad|mom|parents?|family|brother|sister|partner|wife|husband)\b", re.I
+)
+
+
+def _guesses(line: str, text: str = "") -> bool:
+    return bool(_FILLER.search(line) or _THEIR_OWN.search(line)) or not (_words(line) & _GENDERED) <= _words(
+        text
+    )
+
+
+# Reading a reply as it streams. Structured output arrives as JSON in the schema's field order, so a field
+# is ready once its closing quote or bracket has arrived. Only complete values are read; nothing is guessed.
+
+
+def _string(text: str, name: str) -> str | None:
+    found = re.search(rf'"{name}"\s*:\s*"((?:[^"\\]|\\.)*)"', text)
+    return json.loads(f'"{found.group(1)}"') if found else None
+
+
+def _objects(text: str, name: str) -> tuple[list[dict], bool]:
+    """The complete objects of the array `name` so far, and whether the array has closed."""
+    found = re.search(rf'"{name}"\s*:\s*\[', text)
+    if not found:
+        return [], False
+    objects, depth, start, quoted, escaped = [], 0, 0, False, False
+    for i in range(found.end(), len(text)):
+        c = text[i]
+        if quoted:
+            if escaped:
+                escaped = False
+            elif c == "\\":
+                escaped = True
+            elif c == '"':
+                quoted = False
+            continue
+        if c == '"':
+            quoted = True
+        elif c == "{":
+            depth += 1
+            if depth == 1:
+                start = i
+        elif c == "}":
+            depth -= 1
+            if depth == 0:
+                objects.append(json.loads(text[start : i + 1]))
+        elif c == "]" and depth == 0:
+            return objects, True
+    return objects, False
+
+
+class _Shelf:
+    """The shelf as the member sees it, for checking picks and choices."""
+
+    def __init__(self, books: list[dict]):
+        self.books = {b["_id"]: b for b in books}
+        self.chapters = {c["id"]: (b, c) for b in books for c in b.get("chapters", [])}
+
+    def pick(self, raw: dict, taken: set[str]) -> dict | None:
+        """The pick as the member sees it, with its fit, or None when it fails a check."""
+        try:
+            pick = _Pick.model_validate(raw)
+        except ValidationError:
+            return None
+        if pick.fit == "stretch":
+            return None
+        found = self.chapters.get(pick.chapter_id)
+        if found is None or found[0]["_id"] in taken:
+            return None
+        book, chapter = found
+        text = chapter_text(chapter)
+        numbered = sentences(text)
+        why = " ".join(pick.why.split())
+        if not 1 <= pick.sentence <= len(numbered) or not why or len(why) > MAX_WHY or _guesses(why, text):
+            return None
+        return {
+            "fit": pick.fit,
+            "book_id": book["_id"],
+            "chapter_id": chapter["id"],
+            "chapter_title": chapter["title"],
+            "sentence": numbered[pick.sentence - 1],
+            "why": why,
+        }
+
+    def _words_of(self, book_ids: list[str]) -> str:
+        return " ".join(
+            f"{b['title']} {c['title']} {chapter_text(c)}"
+            for b in (self.books[i] for i in book_ids)
+            for c in b.get("chapters", [])
+        )
+
+    def options(self, raw: list[dict], kind: str) -> list[dict]:
+        """The answers that hold. Each is one group of books on the shelf, and its words come from those
+        books' chapters, so no answer offers a topic the library has no book for. A choice brings books no
+        earlier choice brought; a scale's or a choose-any set's answers may share books."""
+        kept, seen = [], set()
+        for item in raw:
+            try:
+                # A missing token costs only the short form: the label's first words stand in.
+                option = _Option.model_validate({"token": "", **item} if isinstance(item, dict) else item)
+            except ValidationError:
+                continue
+            label = " ".join(option.label.split())
+            books = [i for i in dict.fromkeys(option.book_ids) if i in self.books]
+            if kind == "choose":
+                books = [i for i in books if i not in seen]
+            books = books[:MAX_PICKS]
+            if (
+                label
+                and len(label) <= MAX_LABEL
+                and books
+                and not _guesses(label)
+                and instant.shares_a_word(label, self._words_of(books))
+                and len(kept) < MAX_OPTIONS[kind]
+            ):
+                seen.update(books)
+                kept.append({"label": label, "token": _token(option.token, label), "book_ids": books})
+        return kept
+
+
+def _token(token: str | None, fallback: str) -> str:
+    """A short form for the field: the one given if it fits, or the fallback's first words that do."""
+    token = " ".join((token or "").split()).strip(" .,;:")
+    if token and len(token) <= MAX_TOKEN and not _guesses(token):
+        return token
+    kept = ""
+    for word in fallback.split():
+        if len(f"{kept} {word}".strip()) > MAX_TOKEN:
+            break
+        kept = f"{kept} {word}".strip()
+    return kept.strip(" .,;:") or fallback[:MAX_TOKEN]
+
+
+def _clean_line(line: str | None, limit: int) -> str:
+    line = " ".join((line or "").split())
+    return "" if len(line) > limit or _guesses(line) else line
+
+
+async def _text(claude, params: dict) -> AsyncIterator[str]:
+    """The reply as it streams, or in one piece from a client that doesn't stream (FakeClaude)."""
+    if hasattr(claude, "stream"):
+        async for chunk in claude.stream(**params):
+            yield chunk
+    else:
+        yield text_of(await claude.create(**params))
+
+
+def _request(
+    shelf_text: str, need: str, question: str | None, reply: str | None, *, answer_only: bool = False
+) -> dict:
+    said = f"<need>\n{need[:MAX_NEED]}\n</need>"
+    if question is not None:
+        said += f"\n<question>\n{question[:MAX_QUESTION]}\n</question>\n<reply>\n{(reply or '')[:MAX_NEED]}\n</reply>"
+    elif answer_only:
+        # The question the model wanted didn't hold up against the shelf, so this time it may not ask.
+        said += "\n<no_question/>"
+    schema = _FollowUp if question is not None or answer_only else _Reply
+    return {
+        "max_tokens": 1000,
+        "system": [
+            {"type": "text", "text": load_prompt("discovery/ask"), "cache_control": {"type": "ephemeral"}}
+        ],
+        "thinking": {"type": "disabled"},
+        "output_config": {
+            "effort": "low",
+            "format": {"type": "json_schema", "schema": transform_schema(schema)},
+        },
+        "messages": [
+            {
+                "role": "user",
+                "content": [
+                    {"type": "text", "text": shelf_text, "cache_control": {"type": "ephemeral"}},
+                    {"type": "text", "text": said},
+                ],
+            }
+        ],
+    }
+
+
+_indexes: dict[str, instant.Index] = {}
+
+
+def word_match(books: list[dict], need: str, limit: int = INSTANT_BOOKS) -> list[str]:
+    """The books a word match finds, best first: what the shelf shows while the Librarian reads."""
+    key = catalog_fingerprint(books)
+    if key not in _indexes:
+        _indexes.clear()
+        _indexes[key] = instant.Index(books)
+    return [r["book"]["_id"] for r in _indexes[key].search(need, limit)]
+
+
+class _Reading:
+    """One call's reply, read as it streams: what has been sent so far, and what's left to settle."""
+
+    def __init__(self):
+        self.text = ""
+        self.decision: str | None = None
+        self.picks: list[dict] = []
+        self.taken: set[str] = set()
+        self.held: dict | None = None
+        self.seen = self.rejected = 0
+        self.closed = self.finished = False
+        self.unsplit = False
+
+
+async def _read(claude, params: dict, shelf: "_Shelf", reading: _Reading) -> AsyncIterator[dict]:
+    """The events of one call. A question that doesn't hold up sets `unsplit` and sends nothing."""
+    async for chunk in _text(claude, params):
+        reading.text += chunk
+        text = reading.text
+        if reading.decision is None:
+            reading.decision = _string(text, "decision")
+            if reading.decision is None:
+                continue
+            yield {"type": "decision", "decision": reading.decision}
+        if reading.decision == "ask" and not reading.closed:
+            raw, reading.closed = _objects(text, "options")
+            if reading.closed:
+                kind = _string(text, "kind") or "choose"
+                kind = kind if kind in MAX_OPTIONS else "choose"
+                asked = _clean_line(_string(text, "question"), MAX_QUESTION)
+                options = shelf.options(raw, kind)
+                reading.rejected += len(raw) - len(options)
+                if asked and len(options) >= MIN_OPTIONS:
+                    need_token = _string(text, "need_token")
+                    yield {
+                        "type": "question",
+                        "question": asked,
+                        "kind": kind,
+                        "need_token": need_token,
+                        "options": options,
+                    }
+                else:
+                    reading.unsplit = True
+                    return
+        if reading.decision == "answer" and not reading.finished:
+            raw, reading.finished = _objects(text, "picks")
+            for item in raw[reading.seen :]:
+                pick = shelf.pick(item, reading.taken) if len(reading.picks) < MAX_PICKS else None
+                # A book that doesn't fit breaks the search's promise. An exact fit goes out at once. A close
+                # one is held, and goes out at the end only if nothing exact came.
+                if pick is not None and pick.pop("fit") != "exact":
+                    if reading.held is None:
+                        reading.held = pick
+                    else:
+                        reading.rejected += 1
+                    continue
+                if pick is None:
+                    reading.rejected += 1
+                    continue
+                reading.taken.add(pick["book_id"])
+                reading.picks.append(pick)
+                yield {"type": "pick", **pick}
+            reading.seen = len(raw)
+            # Once the list has closed, nothing exact is coming: the held pick goes out now, before the
+            # heading is written.
+            if reading.finished and reading.held is not None:
+                if reading.picks:
+                    reading.rejected += 1
+                else:
+                    reading.picks.append(reading.held)
+                    yield {"type": "pick", **reading.held}
+                reading.held = None
+    if reading.decision is None:
+        raise ValueError("The reply ended before its decision.")
+
+
+def _nearby(text: str, books: list[dict], need: str) -> list[str]:
+    """The model's nearby searches that the word match agrees find a book, and aren't the need again."""
+    found = re.search(r'"nearby"\s*:\s*(\[[^\]]*\])', text)
+    try:
+        offered = json.loads(found.group(1)) if found else []
+    except ValueError:
+        offered = []
+    kept: list[str] = []
+    for item in offered:
+        words = " ".join(str(item).split()).strip(" .,;:")
+        if (
+            words
+            and len(words) <= MAX_TOKEN
+            and _normalize(words) != _normalize(need)
+            and words.casefold() not in {k.casefold() for k in kept}
+            and not _guesses(words)
+            and word_match(books, words, limit=1)
+        ):
+            kept.append(words)
+        if len(kept) >= MAX_NEARBY:
+            break
+    return kept
+
+
+async def librarian(
+    claude,
+    books: list[dict],
+    need: str,
+    *,
+    asker_id: str | None = None,
+    question: str | None = None,
+    reply: str | None = None,
+    threads: list[str] | None = None,
+) -> AsyncIterator[dict]:
+    """The events of one search, in order:
+
+    - `{"type": "words", "book_ids": [...]}`: the word match, at once, before any call.
+    - `{"type": "decision", "decision": "answer" | "ask" | "nothing"}`, as soon as the model has decided. It
+      comes again if it changes: a question whose answers don't hold up against the shelf becomes a second,
+      answer-only call, since books that don't split into groups shouldn't be asked about.
+    - for "ask": `{"type": "question", "question", "kind": "choose" | "scale" | "any", "need_token",
+      "options": [{"label", "token", "book_ids"}]}`
+    - for "answer": `{"type": "pick", "book_id", "chapter_id", "chapter_title", "sentence", "why"}`, each as
+      soon as it's checked
+    - for "answer" or "nothing": `{"type": "heading", "heading": "..."}`, one line, when it's clean
+    - for "nothing": `{"type": "try", "words": [...]}`: nearby searches that do find a book, when there are any
+    - `{"type": "done", "decision": ..., "rejected": n, "failed": bool}`: the decision as it turned out. An
+      answer whose picks all failed is "nothing".
+
+    A failed call ends with a "nothing" done and `failed` true, never an error. `question` and `reply` are
+    the member's answer to the one question; the reply then never asks again. `threads` are the labels of the
+    threads the member chose, read as part of the need.
+    """
+    shown = [book for book in books if book["author_id"] != asker_id]
+    asked = need
+    if threads:
+        need = f"{need.strip()} (about: {'; '.join(threads)})"
+    yield {"type": "words", "book_ids": word_match(shown, " ".join(filter(None, [need, reply])))}
+    if not shown or not need.strip():
+        yield {"type": "done", "decision": "nothing", "rejected": 0, "failed": False}
+        return
+    shelf = _Shelf(shown)
+    shelf_text = catalog_text(shown)
+    reading, failed, rejected = _Reading(), False, 0
+    try:
+        async for event in _read(claude, _request(shelf_text, need, question, reply), shelf, reading):
+            if event["type"] == "question":
+                event["need_token"] = _token(event["need_token"], asked)
+            yield event
+        if reading.unsplit:
+            rejected = reading.rejected
+            reading = _Reading()
+            async for event in _read(
+                claude, _request(shelf_text, need, None, None, answer_only=True), shelf, reading
+            ):
+                yield event
+        heading = _clean_line(_string(reading.text, "heading"), MAX_HEADING)
+        if heading and reading.decision in ("answer", "nothing"):
+            yield {"type": "heading", "heading": heading}
+    except (APIError, ClaudeRefused, BudgetExceeded, ValueError) as error:
+        logger.warning("Ask the Librarian failed: %s", type(error).__name__)
+        failed = True
+    decision = reading.decision
+    if failed or (decision == "answer" and not reading.picks) or (decision == "ask" and not reading.closed):
+        decision = "nothing"
+    if decision == "nothing" and not failed and (nearby := _nearby(reading.text, shown, need)):
+        yield {"type": "try", "words": nearby}
+    yield {
+        "type": "done",
+        "decision": decision or "nothing",
+        "rejected": rejected + reading.rejected,
+        "failed": failed,
+    }
+
+
+# Bumped when the events change shape, so an answer stored in the old shape is asked again.
+EVENTS_VERSION = 2
+
+
+def answer_key(
+    books: list[dict], need: str, *, asker_id=None, question=None, reply=None, threads=None
+) -> str:
+    """The cache key: the need (and reply, and threads) asked of the shelf as this member sees it, never with
+    their own book, so members without a book share answers."""
+    shown = [book for book in books if book["author_id"] != asker_id]
+    asked = "\n".join(
+        _normalize(part) for part in (need, question or "", reply or "", "; ".join(sorted(threads or [])))
+    )
+    return hashlib.sha256(f"{EVENTS_VERSION}\n{asked}\n{catalog_fingerprint(shown)}".encode()).hexdigest()
+
+
+async def has_answer(database: AsyncDatabase, key: str) -> bool:
+    return (
+        await database.librarian_answers.count_documents(
+            {"_id": key, "expires_at": {"$gt": datetime.now(UTC)}}
+        )
+        > 0
+    )
+
+
+async def cached_librarian(
+    database: AsyncDatabase,
+    claude,
+    books: list[dict],
+    need: str,
+    *,
+    asker_id: str | None = None,
+    question: str | None = None,
+    reply: str | None = None,
+    threads: list[str] | None = None,
+) -> AsyncIterator[dict]:
+    """`librarian`, replayed from the cache when the same need (and reply) was asked of the same shelf in
+    the last week. A changed book changes the shelf, so its answers are asked again. A failed call isn't
+    kept."""
+    key = answer_key(books, need, asker_id=asker_id, question=question, reply=reply, threads=threads)
+    now = datetime.now(UTC)
+    hit = await database.librarian_answers.find_one({"_id": key, "expires_at": {"$gt": now}})
+    events = librarian(
+        claude, books, need, asker_id=asker_id, question=question, reply=reply, threads=threads
+    )
+    if hit is not None:
+        # The word match is free and always fresh; the rest is the stored answer.
+        yield await anext(events)
+        await events.aclose()
+        for event in hit["events"]:
+            yield event
+        return
+    kept = []
+    async for event in events:
+        if event["type"] != "words":
+            kept.append(event)
+        yield event
+    if not kept[-1]["failed"]:
+        await database.librarian_answers.replace_one(
+            {"_id": key},
+            {"_id": key, "events": kept, "created_at": now, "expires_at": now + timedelta(days=ANSWER_DAYS)},
+            upsert=True,
+        )

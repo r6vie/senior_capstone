@@ -1,11 +1,17 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { createRef } from "react";
+import { createRef, useState } from "react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { joinReturn } from "../auth/joinReturn";
 import { SearchControl } from "./SearchControl";
+import { clearCatalog } from "./search/useCatalog";
 
 const api = vi.hoisted(() => ({ GET: vi.fn() }));
-vi.mock("../../api/client", () => ({ api }));
+vi.mock("../../api/client", () => ({
+  api,
+  SESSION_ENDED: "trove:session-ended",
+  session: { get: () => true, clear: () => undefined },
+}));
 vi.mock("./BookReader", () => ({
   BookReader: ({ card, onDismiss }: { card: { title: string }; onDismiss: () => void }) => (
     <section role="dialog" aria-label={`Open book: ${card.title}`}>
@@ -16,24 +22,54 @@ vi.mock("./BookReader", () => ({
   ),
 }));
 
-const result = {
-  book: {
-    id: "career-change",
-    title: "Engineering a Career Change",
-    author_name: "Maya Chen",
-    cover_style: "cover-1",
-    blurb: "A story about turning technical skills toward a new purpose.",
+const books = [
+  { id: "night", title: "Night Shifts", author_name: "Maya Chen", blurb: "Nurse at 2 a.m.", design: null },
+  {
+    id: "garden",
+    title: "Rooftop Gardens",
+    author_name: "Sam Ortiz",
+    blurb: "Soil on a roof.",
+    design: null,
   },
-  excerpt: "What engineering taught me about beginning a new career.",
-};
+];
 
-function renderSearch() {
+function stream(events: [string, unknown][]): Response {
+  const text = events.map(([event, data]) => `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`).join("");
+  return new Response(text, { headers: { "Content-Type": "text/event-stream" } });
+}
+
+const fetchMock = vi.fn(async (url: string, _init?: RequestInit) => {
+  if (url === "/api/discovery/librarian")
+    return stream([
+      ["decision", { decision: "answer" }],
+      [
+        "pick",
+        {
+          book_id: "night",
+          chapter_id: "c1",
+          chapter_title: "The ward at night",
+          sentence: "At 2 a.m. the ward is yours.",
+          why: "She worked nights for six years.",
+        },
+      ],
+      ["done", { decision: "answer" }],
+    ]);
+  return new Response("{}", { status: 404 });
+});
+
+function Member() {
+  const triggerRef = createRef<HTMLInputElement>();
+  const [open, setOpen] = useState(false);
+  return <SearchControl triggerRef={triggerRef} open={open} onOpenChange={setOpen} />;
+}
+
+function renderSearch(visitor: boolean) {
   const triggerRef = createRef<HTMLInputElement>();
   render(
     <MemoryRouter>
       <Routes>
-        <Route path="/" element={<SearchControl triggerRef={triggerRef} />} />
-        <Route path="/books/:bookId" element={<p>Opened search result</p>} />
+        <Route path="/" element={visitor ? <SearchControl triggerRef={triggerRef} visitor /> : <Member />} />
+        <Route path="/sign-up" element={<p>Join page</p>} />
       </Routes>
     </MemoryRouter>,
   );
@@ -42,6 +78,8 @@ function renderSearch() {
 
 beforeEach(() => {
   vi.resetAllMocks();
+  clearCatalog();
+  sessionStorage.clear();
   Object.defineProperty(HTMLDialogElement.prototype, "showModal", {
     configurable: true,
     writable: true,
@@ -57,82 +95,95 @@ beforeEach(() => {
       this.dispatchEvent(new Event("close"));
     },
   });
-  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
-    x: 10,
-    y: 20,
-    left: 10,
-    top: 20,
-    right: 130,
-    bottom: 200,
-    width: 120,
-    height: 180,
-    toJSON: () => ({}),
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      observe() {}
+      disconnect() {}
+    },
+  );
+  vi.stubGlobal("fetch", fetchMock);
+  fetchMock.mockClear();
+  api.GET.mockImplementation(async (path: string) => {
+    if (path === "/books") return { data: { books, next: null }, response: { status: 200, ok: true } };
+    if (path === "/books/me") return { data: null, response: { status: 200, ok: true } };
+    if (path === "/discovery/words")
+      return { data: { book_ids: ["night"], threads: [] }, response: { status: 200, ok: true } };
+    if (path === "/discovery/examples")
+      return { data: { examples: ["night shifts"] }, response: { status: 200 } };
+    return { data: { id: "night", chapters: [{ id: "c1" }] }, response: { status: 200, ok: true } };
   });
-  api.GET.mockResolvedValue({ data: { results: [result] }, response: { status: 200, ok: true } });
 });
 
 afterEach(() => {
   cleanup();
+  vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
 
-describe("D2 search overlay", () => {
-  it("opens from the existing header field and restores focus when closed", async () => {
-    const triggerRef = renderSearch();
-    fireEvent.focus(screen.getByRole("searchbox", { name: "Search stories, topics, and people" }));
-
+describe("a visitor's search", () => {
+  it("holds a Join panel and keeps the words for after joining", async () => {
+    const triggerRef = renderSearch(true);
+    fireEvent.focus(screen.getByRole("searchbox", { name: "Search books and people" }));
     expect(screen.getByRole("dialog", { name: "Search books" })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Find a story worth opening" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Close search" }));
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search Trove" }), {
+      target: { value: "night shifts" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Join" }));
+    expect(await screen.findByText("Join page")).toBeTruthy();
+    expect(joinReturn()).toEqual({ kind: "search", query: "night shifts" });
+    expect(triggerRef.current).toBeNull();
+    expect(api.GET).not.toHaveBeenCalled();
+  });
 
+  it("closes back to the field", async () => {
+    const triggerRef = renderSearch(true);
+    fireEvent.focus(screen.getByRole("searchbox", { name: "Search books and people" }));
+    fireEvent.click(screen.getByRole("button", { name: "Close search" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(document.activeElement).toBe(triggerRef.current);
+  });
+});
+
+describe("a member's search", () => {
+  it("opens the field into the Librarian's search and deals the hand", async () => {
+    renderSearch(false);
+    fireEvent.focus(screen.getByRole("searchbox", { name: "Search books and people" }));
+    expect(screen.getByRole("searchbox", { name: "Ask anything" })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Night Shifts, by Maya Chen" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Rooftop Gardens, by Sam Ortiz" })).toBeTruthy();
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("opens a result above the search and returns to the same results", async () => {
-    renderSearch();
-    fireEvent.click(screen.getByRole("searchbox", { name: "Search stories, topics, and people" }));
-    const field = screen.getByRole("searchbox", { name: "Search Trove" });
-
-    fireEvent.change(field, { target: { value: "e" } });
-    await new Promise((resolve) => setTimeout(resolve, 250));
-    expect(api.GET).not.toHaveBeenCalled();
-
-    fireEvent.change(field, { target: { value: "engineering" } });
-    const cover = await screen.findByRole("button", {
-      name: "Engineering a Career Change, by Maya Chen",
+  it("asks the Librarian once typing pauses and shows the pick's page", async () => {
+    renderSearch(false);
+    fireEvent.focus(screen.getByRole("searchbox", { name: "Search books and people" }));
+    await screen.findByRole("button", { name: "Night Shifts, by Maya Chen" });
+    fireEvent.change(screen.getByRole("searchbox", { name: "Ask anything" }), {
+      target: { value: "working nights" },
     });
-    expect(screen.getByText(result.excerpt)).toBeTruthy();
-    expect(api.GET).toHaveBeenCalledWith("/discovery/search", {
-      params: { query: { q: "engineering" } },
-    });
-
-    fireEvent.click(cover);
-    expect(screen.getByRole("dialog", { name: "Open book: Engineering a Career Change" })).toBeTruthy();
-    expect(screen.getByRole("dialog", { name: "Search books" })).toBeTruthy();
-    expect(cover.hasAttribute("data-out")).toBe(true);
-
-    fireEvent.click(screen.getByRole("button", { name: "Close the book" }));
-    expect(screen.queryByRole("dialog", { name: /Open book/ })).toBeNull();
-    expect(screen.getByRole("dialog", { name: "Search books" })).toBeTruthy();
-    expect((screen.getByRole("searchbox", { name: "Search Trove" }) as HTMLInputElement).value).toBe(
-      "engineering",
+    await waitFor(() =>
+      expect(api.GET).toHaveBeenCalledWith("/discovery/words", {
+        params: { query: { q: "working nights", thread: [] } },
+        signal: expect.anything(),
+      }),
     );
-    expect(cover.hasAttribute("data-out")).toBe(false);
+    expect(await screen.findByText("She worked nights for six years.", {}, { timeout: 3000 })).toBeTruthy();
+    const librarian = fetchMock.mock.calls.find(([url]) => url === "/api/discovery/librarian");
+    expect(JSON.parse(String(librarian?.[1]?.body))).toEqual({ need: "working nights", threads: [] });
+    expect(screen.getByText("“At 2 a.m. the ward is yours.”")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Open Maya’s book" }));
+    expect(screen.getByRole("dialog", { name: "Open book: Night Shifts" })).toBeTruthy();
   });
 
-  it("runs immediately when Search is pressed", async () => {
-    renderSearch();
-    fireEvent.click(screen.getByRole("searchbox", { name: "Search stories, topics, and people" }));
-    fireEvent.change(screen.getByRole("searchbox", { name: "Search Trove" }), {
-      target: { value: "Maya Chen" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Search" }));
-
-    await waitFor(() => expect(api.GET).toHaveBeenCalledTimes(1));
-    expect(api.GET).toHaveBeenCalledWith("/discovery/search", {
-      params: { query: { q: "Maya Chen" } },
-    });
+  it("closes on Esc, back to the resting field", async () => {
+    renderSearch(false);
+    fireEvent.focus(screen.getByRole("searchbox", { name: "Search books and people" }));
+    await screen.findByRole("button", { name: "Night Shifts, by Maya Chen" });
+    fireEvent.keyDown(document, { key: "Escape" });
+    await waitFor(() =>
+      expect(screen.getByRole("searchbox", { name: "Search books and people" })).toBeTruthy(),
+    );
+    expect(screen.queryByRole("button", { name: "Night Shifts, by Maya Chen" })).toBeNull();
   });
 });

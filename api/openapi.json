@@ -3096,6 +3096,180 @@
         ]
       }
     },
+    "/discovery/examples": {
+      "get": {
+        "tags": [
+          "Discovery"
+        ],
+        "summary": "Search Examples",
+        "description": "The search prompt's examples, in order: each at most 24 characters and finding a book this member can\nopen. One shows every 5 seconds.",
+        "operationId": "search_examples_discovery_examples_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExamplesResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/discovery/words": {
+      "get": {
+        "tags": [
+          "Discovery"
+        ],
+        "summary": "Words",
+        "description": "The hand as the member types: the instant word match over every book's chapters (no AI), at most nine\nbooks, best first, and up to four threads from the catalogue to narrow it. Each chosen `thread` filters\nthe books. Nothing typed and no thread deals the library's first books.",
+        "operationId": "words_discovery_words_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 300,
+              "default": "",
+              "title": "Q"
+            }
+          },
+          {
+            "name": "thread",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 4,
+              "default": [],
+              "title": "Thread"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WordsResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/discovery/librarian": {
+      "post": {
+        "tags": [
+          "Discovery"
+        ],
+        "summary": "Librarian",
+        "description": "Ask the Librarian, streamed as server-sent events: words at once, then decision, then a question or\nthe picks (each verified as it arrives), a heading, nearby searches when nothing fits, and done. A failure\nends in done \"nothing\", never an error. 429 before the stream past the hour's fresh calls; a cached\nanswer doesn't count. Cancel the request when the member types again.",
+        "operationId": "librarian_discovery_librarian_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LibrarianRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Server-sent events, in order.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/WordsEvent"
+                    },
+                    {
+                      "$ref": "#/components/schemas/DecisionEvent"
+                    },
+                    {
+                      "$ref": "#/components/schemas/QuestionEvent"
+                    },
+                    {
+                      "$ref": "#/components/schemas/PickEvent"
+                    },
+                    {
+                      "$ref": "#/components/schemas/HeadingEvent"
+                    },
+                    {
+                      "$ref": "#/components/schemas/TryEvent"
+                    },
+                    {
+                      "$ref": "#/components/schemas/DoneEvent"
+                    }
+                  ],
+                  "title": "Response Librarian Discovery Librarian Post",
+                  "discriminator": {
+                    "propertyName": "type",
+                    "mapping": {
+                      "words": "#/components/schemas/WordsEvent",
+                      "decision": "#/components/schemas/DecisionEvent",
+                      "question": "#/components/schemas/QuestionEvent",
+                      "pick": "#/components/schemas/PickEvent",
+                      "heading": "#/components/schemas/HeadingEvent",
+                      "try": "#/components/schemas/TryEvent",
+                      "done": "#/components/schemas/DoneEvent"
+                    }
+                  }
+                }
+              },
+              "text/event-stream": {}
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/health": {
       "get": {
         "tags": [
@@ -3859,6 +4033,30 @@
         ],
         "title": "CurrentChapter"
       },
+      "DecisionEvent": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "decision",
+            "title": "Type",
+            "default": "decision"
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "answer",
+              "ask",
+              "nothing"
+            ],
+            "title": "Decision"
+          }
+        },
+        "type": "object",
+        "required": [
+          "decision"
+        ],
+        "title": "DecisionEvent"
+      },
       "DeleteAccountRequest": {
         "properties": {
           "email": {
@@ -3936,6 +4134,31 @@
         ],
         "title": "DidYouMeet",
         "description": "This member's own side of \"Did you meet?\". Never includes the other person's answer."
+      },
+      "DoneEvent": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "done",
+            "title": "Type",
+            "default": "done"
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "answer",
+              "ask",
+              "nothing"
+            ],
+            "title": "Decision"
+          }
+        },
+        "type": "object",
+        "required": [
+          "decision"
+        ],
+        "title": "DoneEvent",
+        "description": "The last event: the decision as it turned out. Settle on this, not on `decision`."
       },
       "Entry": {
         "properties": {
@@ -4016,6 +4239,23 @@
         "title": "Entry",
         "description": "One line in the notebook. `anchors` are the member's words it was built on; when those words\nleave the answer, the entry is rubbed out. `source_turns` are interview turn numbers, 1 first."
       },
+      "ExamplesResponse": {
+        "properties": {
+          "examples": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Examples"
+          }
+        },
+        "type": "object",
+        "required": [
+          "examples"
+        ],
+        "title": "ExamplesResponse",
+        "description": "The search prompt's examples, in order, each one that finds a book."
+      },
       "FinalNotesResponse": {
         "properties": {
           "silent": {
@@ -4093,6 +4333,25 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "HeadingEvent": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "heading",
+            "title": "Type",
+            "default": "heading"
+          },
+          "heading": {
+            "type": "string",
+            "title": "Heading"
+          }
+        },
+        "type": "object",
+        "required": [
+          "heading"
+        ],
+        "title": "HeadingEvent"
       },
       "InterviewResponse": {
         "properties": {
@@ -4685,6 +4944,60 @@
         ],
         "title": "LibrarianRecommendation",
         "description": "What the shelf's Librarian cover shows for this signed-in member."
+      },
+      "LibrarianRequest": {
+        "properties": {
+          "need": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Need"
+          },
+          "threads": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 4,
+            "title": "Threads",
+            "default": []
+          },
+          "question": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Question"
+          },
+          "reply": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reply"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "need"
+        ],
+        "title": "LibrarianRequest"
       },
       "LibrarianState": {
         "properties": {
@@ -5626,6 +5939,45 @@
         "title": "PastMeet",
         "description": "Someone you met through a checkout (docs/trove.md \u00a78). Both people get one."
       },
+      "PickEvent": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "pick",
+            "title": "Type",
+            "default": "pick"
+          },
+          "book_id": {
+            "type": "string",
+            "title": "Book Id"
+          },
+          "chapter_id": {
+            "type": "string",
+            "title": "Chapter Id"
+          },
+          "chapter_title": {
+            "type": "string",
+            "title": "Chapter Title"
+          },
+          "sentence": {
+            "type": "string",
+            "title": "Sentence"
+          },
+          "why": {
+            "type": "string",
+            "title": "Why"
+          }
+        },
+        "type": "object",
+        "required": [
+          "book_id",
+          "chapter_id",
+          "chapter_title",
+          "sentence",
+          "why"
+        ],
+        "title": "PickEvent"
+      },
       "PublicBookResponse": {
         "properties": {
           "id": {
@@ -5778,6 +6130,74 @@
           "phase"
         ],
         "title": "Question"
+      },
+      "QuestionEvent": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "question",
+            "title": "Type",
+            "default": "question"
+          },
+          "question": {
+            "type": "string",
+            "title": "Question"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "choose",
+              "scale",
+              "any"
+            ],
+            "title": "Kind"
+          },
+          "need_token": {
+            "type": "string",
+            "title": "Need Token"
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/QuestionOption"
+            },
+            "type": "array",
+            "title": "Options"
+          }
+        },
+        "type": "object",
+        "required": [
+          "question",
+          "kind",
+          "need_token",
+          "options"
+        ],
+        "title": "QuestionEvent"
+      },
+      "QuestionOption": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "token": {
+            "type": "string",
+            "title": "Token"
+          },
+          "book_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Book Ids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "token",
+          "book_ids"
+        ],
+        "title": "QuestionOption"
       },
       "ReadRequest": {
         "properties": {
@@ -6128,6 +6548,25 @@
         ],
         "title": "SearchResult"
       },
+      "SearchThread": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "label"
+        ],
+        "title": "SearchThread",
+        "description": "A shelf, moment or world from the catalogue, found in the books in the hand. Chosen, it joins the field\nas a token and narrows the hand. `id` looks like \"moment:leaving-a-path\"."
+      },
       "ShelfPage": {
         "properties": {
           "books": {
@@ -6409,6 +6848,29 @@
         ],
         "title": "TitleRequest"
       },
+      "TryEvent": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "try",
+            "title": "Type",
+            "default": "try"
+          },
+          "words": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Words"
+          }
+        },
+        "type": "object",
+        "required": [
+          "words"
+        ],
+        "title": "TryEvent",
+        "description": "When nothing fits: nearby searches, each of which finds a book."
+      },
       "UserResponse": {
         "properties": {
           "id": {
@@ -6558,6 +7020,53 @@
           "code"
         ],
         "title": "VerifyRequest"
+      },
+      "WordsEvent": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "words",
+            "title": "Type",
+            "default": "words"
+          },
+          "book_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Book Ids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "book_ids"
+        ],
+        "title": "WordsEvent"
+      },
+      "WordsResponse": {
+        "properties": {
+          "book_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Book Ids"
+          },
+          "threads": {
+            "items": {
+              "$ref": "#/components/schemas/SearchThread"
+            },
+            "type": "array",
+            "title": "Threads"
+          }
+        },
+        "type": "object",
+        "required": [
+          "book_ids",
+          "threads"
+        ],
+        "title": "WordsResponse",
+        "description": "The hand for what's typed so far: at most nine books, best first, and at most four threads."
       }
     },
     "securitySchemes": {

@@ -137,11 +137,22 @@ async def ensure_indexes(database: AsyncDatabase) -> None:
     await database.recommendations.create_index(
         "expires_at", expireAfterSeconds=0, name="recommendations_expiry"
     )
+    await database.librarian_answers.create_index(
+        "expires_at", expireAfterSeconds=0, name="librarian_answers_expiry"
+    )
+    await database.librarian_calls.create_index(
+        "expires_at", expireAfterSeconds=0, name="librarian_calls_expiry"
+    )
+    # The catalogue (tagging.py): one document per chapter, read and replaced a book at a time.
+    await database.catalogue.create_index("book_id", name="catalogue_book")
+    await database.catalogue.create_index("author_id", name="catalogue_author")
 
 
 @on_account_deleted
-async def remove_recommendation_of(database: AsyncDatabase, user_id: str) -> None:
+async def remove_discovery_data_of(database: AsyncDatabase, user_id: str) -> None:
     await database.recommendations.delete_one({"user_id": user_id})
+    await database.catalogue.delete_many({"author_id": user_id})
+    await database.librarian_calls.delete_many({"user_id": user_id})
     # Older D3 builds stored extracted profiles. Keep deleting those until the legacy collection is retired.
     await database.match_profiles.delete_many({"author_id": user_id})
 
