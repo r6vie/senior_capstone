@@ -134,7 +134,6 @@ async def test_a_round_keeps_the_old_turns_and_marks_where_it_starts(client, dat
         "question_id": state["question"]["question_id"],
         "text": "What did you do next?",
         "phase": "adding",
-        "builds_on": None,
     }
     assert state["can_finish"] is False
 

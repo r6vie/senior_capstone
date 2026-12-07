@@ -238,6 +238,22 @@ def test_a_long_blurb_is_cut_back_to_whole_sentences():
 # When answers run thin (docs/trove.md §4, §9.9).
 
 
+async def test_the_question_call_carries_its_own_threads_forward():
+    # No notebook beside it (Josef, 2026-12-07): the last ranking comes back, after the cached transcript.
+    claude = FakeClaude([reply(plan())])
+    first = await engine.next_turn(claude, turns=turns(2), resume_text=None)
+    assert first.threads == [
+        engine.Thread(thread="texture without gums", has_moment=True, missing="the exact steps")
+    ]
+    assert "<your_threads>" not in sent(claude)
+    claude = FakeClaude([reply(plan())])
+    await engine.next_turn(claude, turns=turns(3), resume_text=None, threads=first.threads)
+    assert "- texture without gums (has a moment): the exact steps" in sent(claude)
+    blocks = claude.requests[-1]["messages"][0]["content"]
+    assert "cache_control" not in blocks[-1] and "<your_threads>" in blocks[-1]["text"]
+    assert "<notebook>" not in sent(claude) and "builds_on" not in load_prompt("interview/interviewer")
+
+
 def answered(*answers: str, phase: str = "dig") -> list[Turn]:
     return [Turn(question=f"Question {n}?", answer=a, phase=phase) for n, a in enumerate(answers)]
 

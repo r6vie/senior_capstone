@@ -115,10 +115,10 @@ async def notes(
     database: AsyncDatabase = Depends(get_database),
     claude: Claude | None = Depends(optional_claude),
 ) -> NotesResponse:
-    """The Librarian reads the answer as it's typed: marks to keep and add, and notebook entries to
-    keep, add, revise and erase. Call on a pause, a finished sentence or about 7 new words, never per
-    keystroke, and drop a reply once the member has moved to another question. It never fails for
-    want of AI: it just adds nothing. 409 if `question_id` isn't the question waiting."""
+    """The Librarian reads the answer as it's typed: red-pencil marks to keep, add, credit and erase.
+    Call on a pause, a finished sentence or about 7 new words, never per keystroke, and drop a reply
+    once the member has moved to another question. It never fails for want of AI: it just adds nothing.
+    409 if `question_id` isn't the question waiting."""
     return await service.notes(database, claude, user, data)
 
 

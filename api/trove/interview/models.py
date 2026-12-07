@@ -6,7 +6,7 @@ from pydantic import BaseModel, Field
 from trove.books.models import MAX_BOOK_TITLE, Design, StoredDesign
 from trove.core.models import NonEmptyText, RequestBody
 from trove.interview.engine import Change, TitleOption, TurnPhase
-from trove.interview.librarian import Entry, Mark
+from trove.interview.librarian import Mark
 
 # interviewing → choosing (three titles shown) → reviewing (draft book) → done (on the shelf).
 # Later, done → adding (a short new round) → revising (proposed changes to approve) → done.
@@ -57,7 +57,7 @@ class NotesRequest(RequestBody):
     previous_text: str = Field("", max_length=5000, description="The answer at the last call.")
     pasted: bool = Field(False, description="Whether some of the text was pasted.")
     shown: list[str] = Field(
-        default_factory=list, max_length=200, description="Ids of the marks and entries on screen now."
+        default_factory=list, max_length=200, description="Ids of the marks on screen now."
     )
 
 
@@ -70,15 +70,6 @@ class MarksDelta(BaseModel):
     erase: list[str]
 
 
-class NotebookDelta(BaseModel):
-    keep: list[str]
-    add: list[Entry]
-    # Same id, new wording: strike the old text and write the new.
-    revise: list[Entry]
-    # Rub these out.
-    erase: list[str]
-
-
 class NotesResponse(BaseModel):
     """What the Librarian does now. Place a mark only while its anchor and occurrence still match the
     text: a late reply is then harmless. On `silent`, rub everything from this answer out and write
@@ -86,7 +77,6 @@ class NotesResponse(BaseModel):
 
     silent: bool
     marks: MarksDelta
-    notebook: NotebookDelta
 
 
 class FinalNotesResponse(NotesResponse):
@@ -114,7 +104,6 @@ class LibrarianState(BaseModel):
     # The marks on the answer being written, and whether it has gone quiet.
     current_marks: list[Mark]
     current_silent: bool
-    notebook: list[Entry]
 
 
 class FinishRequest(RequestBody):
@@ -196,8 +185,6 @@ class Question(BaseModel):
     question_id: str
     text: str
     phase: TurnPhase
-    # The Librarian's notebook entry this question was built on: circled, or ticked if a `saving` one.
-    builds_on: str | None = None
 
 
 class InterviewResponse(BaseModel):
@@ -259,7 +246,7 @@ class InterviewResponse(BaseModel):
     # words that counted as names, in the order they said them. Null otherwise.
     reading_answer: str | None
     dropped_words: list[str] | None
-    # The Librarian's marks and notebook while interviewing or adding (L1). Null otherwise.
+    # The Librarian's marks while interviewing or adding (L1). Null otherwise.
     librarian: LibrarianState | None = None
     # The cover: the book's id and design once the interview has made it, and while finishing the design chosen at
     # the reveal, so the book screens keep the same art through a refresh. Null design: the art comes from the id.

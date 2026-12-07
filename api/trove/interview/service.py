@@ -33,7 +33,7 @@ from trove.checkouts import service as checkouts
 from trove.core.config import get_settings
 from trove.interview import engine, librarian, resume_terms, silence
 from trove.interview.engine import Change, Draft, DraftChapter, Turn
-from trove.interview.librarian import Entry, Mark
+from trove.interview.librarian import Mark
 from trove.interview.models import (
     AnsweredTurn,
     FinalNotesResponse,
@@ -41,7 +41,6 @@ from trove.interview.models import (
     LibrarianState,
     MarksDelta,
     NextQuestionResponse,
-    NotebookDelta,
     NotesRequest,
     NotesResponse,
     Question,
@@ -167,7 +166,6 @@ def interview_view(interview: dict, book: dict | None = None) -> InterviewRespon
             question_id=current.get("question_id", ""),
             text=_question_text(current),
             phase=current["phase"],
-            builds_on=current.get("builds_on"),
         )
         if current
         else None,
@@ -407,11 +405,10 @@ def closing_line_of(turn: engine.NextTurn) -> str | None:
 
 async def write_question(
     database: AsyncDatabase, claude: Claude, interview: dict
-) -> tuple[dict | None, str, bool, str | None, str | None]:
-    """The next question to save, what the member was last talking about, whether that's enough, and
-    the spark the question works from."""
+) -> tuple[dict | None, str, bool, str | None, str | None, list[dict] | None]:
+    """The next question to save, what the member was last talking about, whether that's enough, the
+    spark the question works from, the closing line, and the interviewer's private thread ranking."""
     sparks = await spark_cues(database, interview)
-    notebook = buildable_entries(interview)
     if interview["stage"] == "adding":
         book = await books.get_book_of(database, interview["user_id"])
         turn = await ask_engine(
@@ -422,13 +419,10 @@ async def write_question(
                 chapters=[DraftChapter.model_validate(chapter) for chapter in book["chapters"]],
                 sparks=sparks,
                 off_limits=off_limits_of(interview),
-                notebook=notebook,
             )
         )
         question = {"question": turn.question, "phase": "adding"}
-        if question and not turn.done:
-            question["builds_on"] = _checked_builds_on(turn.builds_on, notebook)
-        return None if turn.done else question, turn.topic, turn.done, turn.spark_id, None
+        return None if turn.done else question, turn.topic, turn.done, turn.spark_id, None, None
     turn = await ask_engine(
         engine.next_turn(
             claude,
@@ -436,14 +430,13 @@ async def write_question(
             resume_text=await resume_text_of(database, interview),
             sparks=sparks,
             more_material=needs_more_material(interview),
-            notebook=notebook,
+            threads=[engine.Thread.model_validate(t) for t in interview.get("threads") or []],
         )
     )
     ready = turn.ready_for_reveal
     question = None if ready else turn.model_dump(include={"question", "phase"})
-    if question:
-        question["builds_on"] = _checked_builds_on(turn.builds_on, notebook)
-    return question, turn.topic, ready, turn.spark_id, closing_line_of(turn) if ready else None
+    threads = [t.model_dump() for t in turn.threads]
+    return question, turn.topic, ready, turn.spark_id, closing_line_of(turn) if ready else None, threads
 
 
 def _round_answered(interview: dict) -> bool:
@@ -470,7 +463,9 @@ async def ask_next_question(database: AsyncDatabase, claude: Claude, interview: 
             },
             return_document=ReturnDocument.AFTER,
         )
-    question, topic, ready, spark_id, closing_line = await write_question(database, claude, interview)
+    question, topic, ready, spark_id, closing_line, threads = await write_question(
+        database, claude, interview
+    )
     if interview["stage"] == "adding" and ready and not _round_answered(interview):
         # A round skipped to its limit has nothing to work from: say so plainly and close it.
         return await database.interviews.find_one_and_update(
@@ -497,14 +492,14 @@ async def ask_next_question(database: AsyncDatabase, claude: Claude, interview: 
                 "topic": topic,
                 "ready_for_reveal": ready,
                 "updated_at": datetime.now(UTC),
+                # The interviewer's own state, read back by the next question (no notebook beside it).
+                **({"threads": threads} if threads is not None else {}),
             }
         },
         return_document=ReturnDocument.AFTER,
     )
     if updated and spark_id and question:
         updated = await use_spark(database, updated, spark_id)
-    if updated and question and question.get("builds_on"):
-        updated = await mark_built_on(database, updated, question["builds_on"])
     return updated or await get_interview(database, interview["user_id"])
 
 
@@ -566,7 +561,7 @@ async def answer(
     current = interview["current"]
     if interview["stage"] not in ASKING_STAGES or current is None:
         raise conflict("There's no question waiting for an answer.")
-    turn, notebook = final_notes(interview, text)
+    turn = final_notes(interview, text)
     looking = final_look_needed(interview, claude, text, turn)
     # Saved before the next question is written, so a failure there never loses the answer.
     saved = await database.interviews.find_one_and_update(
@@ -575,7 +570,6 @@ async def answer(
             "$push": {"turns": turn},
             "$set": {
                 "current": None,
-                "notebook": notebook,
                 "last_question_id": current.get("question_id"),
                 "final_look": {
                     "question_id": current.get("question_id"),
@@ -629,7 +623,7 @@ async def save_last_answer(database: AsyncDatabase, interview: dict, text: str) 
     current = interview["current"]
     if interview["stage"] not in ASKING_STAGES or current is None:
         raise conflict("There's no question waiting for an answer.")
-    turn, notebook = final_notes(interview, text)
+    turn = final_notes(interview, text)
     if not interview_view({**interview, "turns": [*interview["turns"], turn]}).can_finish:
         raise conflict("Keep going a little longer first.")
     saved = await database.interviews.find_one_and_update(
@@ -638,7 +632,6 @@ async def save_last_answer(database: AsyncDatabase, interview: dict, text: str) 
             "$push": {"turns": turn},
             "$set": {
                 "current": None,
-                "notebook": notebook,
                 "last_question_id": current.get("question_id"),
                 "updated_at": datetime.now(UTC),
             },
@@ -714,7 +707,6 @@ async def write_draft(database: AsyncDatabase, claude: Claude, interview_id: str
             turns=book_turns(interview),
             leaks=leak_check(interview),
             spark_titles=spark_titles_of(interview),
-            clips=librarian.clips_of(interview.get("notebook", [])),
         )
     except engine.NotEnoughMaterial:
         with contextlib.suppress(HTTPException):  # A failed question can be asked again.
@@ -1039,13 +1031,9 @@ async def reopen(database: AsyncDatabase, claude: Claude, user: dict) -> dict:
 async def open_round(database: AsyncDatabase, interview: dict, drawn: dict | None = None) -> dict | None:
     """Move a finished interview into a new adding round, with `drawn` (from My book) as its waiting
     question if there is one. None if the interview wasn't finished any more."""
-    notebook = librarian.trim_for_adding(interview.get("notebook", []))
     current = None
     if drawn:
         current = {"question": drawn["question"], "phase": "adding", "question_id": drawn["question_id"]}
-        current["builds_on"] = _checked_builds_on(
-            drawn.get("builds_on"), buildable_entries({"notebook": notebook})
-        )
     opened = await database.interviews.find_one_and_update(
         {"_id": interview["_id"], "stage": "done"},
         {
@@ -1058,8 +1046,6 @@ async def open_round(database: AsyncDatabase, interview: dict, drawn: dict | Non
                 "nothing_new": False,
                 "dropped_for_names": False,
                 "sparks_asked": 0,
-                # The notebook comes back, trimmed to make room for new notes.
-                "notebook": notebook,
                 "next_round": None,
                 "updated_at": datetime.now(UTC),
             }
@@ -1068,8 +1054,6 @@ async def open_round(database: AsyncDatabase, interview: dict, drawn: dict | Non
     )
     if opened and current and drawn.get("spark_id"):
         opened = await use_spark(database, opened, drawn["spark_id"])
-    if opened and current and current["builds_on"]:
-        opened = await mark_built_on(database, opened, current["builds_on"])
     return opened
 
 
@@ -1102,7 +1086,6 @@ async def draw_next_round(
 ) -> dict | None:
     """The first question of the next adding round, written now with the same call and material the round
     itself would use, and kept. None if the Librarian couldn't write one; nothing is kept then."""
-    notebook = buildable_entries({"notebook": librarian.trim_for_adding(interview.get("notebook", []))})
     try:
         turn = await ask_engine(
             engine.next_adding_turn(
@@ -1112,7 +1095,6 @@ async def draw_next_round(
                 chapters=[DraftChapter.model_validate(chapter) for chapter in book["chapters"]],
                 sparks=await spark_cues(database, {**interview, "sparks_asked": 0}),
                 off_limits=off_limits_of(interview),
-                notebook=notebook,
             )
         )
     except HTTPException:
@@ -1124,7 +1106,6 @@ async def draw_next_round(
         "question": turn.question,
         "topic": turn.topic,
         "spark_id": turn.spark_id,
-        "builds_on": _checked_builds_on(turn.builds_on, notebook),
         "mark": _book_mark(book, interview),
         "drawn_at": datetime.now(UTC),
     }
@@ -1258,7 +1239,6 @@ async def write_proposal(database: AsyncDatabase, claude: Claude, interview_id: 
             member_names=list(names.values()),
             spark_titles=spark_titles_of(interview),
             leaks=leak_check(interview),
-            clips=librarian.clips_of(interview.get("notebook", [])),
         )
     except Exception:
         logger.exception("Couldn't write the proposed changes for interview %s", interview_id)
@@ -1841,8 +1821,8 @@ async def delete_interview_of(database: AsyncDatabase, user_id: str) -> None:
     await database.sparks.delete_many({"used_at": None, "$or": pointing_here})
 
 
-# The Librarian's live notes (L1, docs/librarian-plan.md). Marks and notebook entries are kept on the
-# interview: a working set on the waiting question, final marks on each turn, and one notebook.
+# The Librarian's red pencil (L1, docs/librarian-plan.md). Marks are kept on the interview: a working set on
+# the waiting question, and the final marks on each turn. There is no notebook (Josef, 2026-12-07).
 
 
 def _turn_number(interview: dict) -> int:
@@ -1878,44 +1858,13 @@ def librarian_view(interview: dict) -> LibrarianState:
         ],
         current_marks=[Mark.model_validate(mark) for mark in working["marks"]],
         current_silent=working["silent"],
-        notebook=[Entry.model_validate(entry) for entry in interview.get("notebook", [])],
     )
 
 
-def buildable_entries(interview: dict) -> list[dict]:
-    """What the next question may build on: open `saving` entries, and `chapter` entries."""
-    return [
-        {"id": entry["id"], "kind": entry["kind"], "text": entry["text"]}
-        for entry in interview.get("notebook", [])
-        if (entry["kind"] == "saving" and entry.get("status", "open") == "open") or entry["kind"] == "chapter"
-    ]
-
-
-def _checked_builds_on(entry_id: str | None, notebook: list[dict]) -> str | None:
-    """Only an entry the question writer was actually shown counts."""
-    return entry_id if entry_id and any(entry["id"] == entry_id for entry in notebook) else None
-
-
-async def mark_built_on(database: AsyncDatabase, interview: dict, entry_id: str) -> dict:
-    """The question is out: circle its source entry, and tick it off if it was a `saving` entry."""
-    entry = next((e for e in interview.get("notebook", []) if e["id"] == entry_id), None)
-    if entry is None:
-        return interview
-    # Only that entry is touched, so the final look adding to the notebook at the same time is kept.
-    updated = await database.interviews.find_one_and_update(
-        {"_id": interview["_id"], "notebook.id": entry_id},
-        {"$set": {"notebook.$.status": "ticked" if entry["kind"] == "saving" else "circled"}},
-        return_document=ReturnDocument.AFTER,
-    )
-    return updated or interview
-
-
-def final_notes(interview: dict, text: str) -> tuple[dict, list[dict]]:
-    """The turn as saved on Send or Skip, with the marks that still hold on the final words, and the
-    notebook with this answer's entries that no longer hold rubbed out. A silent or skipped answer
-    keeps none of either."""
+def final_notes(interview: dict, text: str) -> dict:
+    """The turn as saved on Send or Skip, with the marks that still hold on the final words. A silent
+    or skipped answer keeps none."""
     current = interview["current"]
-    number = _turn_number(interview)
     working = _working(current)
     silent = bool(text.strip()) and (working["silent"] or silence.is_silent(text))
     marks = (
@@ -1926,18 +1875,13 @@ def final_notes(interview: dict, text: str) -> tuple[dict, list[dict]]:
             for mark in librarian.marks_that_hold([Mark.model_validate(m) for m in working["marks"]], text)
         ]
     )
-    # A bet this answer settled stays settled only if the words that settled it were sent.
-    notebook = _reopen_bets(interview.get("notebook", []), number, "" if silent else text)
-    mine = [Entry.model_validate(entry) for entry in notebook if entry.get("turn") == number]
-    held = set() if silent or not text.strip() else {e.id for e in librarian.entries_that_hold(mine, text)}
-    notebook = [entry for entry in notebook if entry.get("turn") != number or entry["id"] in held]
     turn = {"question": _question_text(current), "answer": text, "phase": current["phase"]}
     # Only what's there is stored, so a turn with no Librarian on it looks as it always did.
     if marks:
         turn["marks"] = marks
     if silent:
         turn["silent"] = True
-    return turn, notebook
+    return turn
 
 
 def _used(interview: dict, current_marks: list[Mark], move: str) -> bool:
@@ -1955,30 +1899,12 @@ def _within_rate(interview: dict, now: datetime) -> tuple[bool, dict]:
     return rate["count"] < librarian.MAX_CALLS_PER_HOUR, rate
 
 
-def _reopen_bets(notebook: list[dict], number: int, text: str) -> list[dict]:
-    """A bet this answer settled goes back to open if the words that settled it are gone."""
-    reopened = []
-    for entry in notebook:
-        if entry.get("settled_turn") == number and not librarian.occurrences(
-            text, entry.get("settled_by", "")
-        ):
-            entry = {
-                **entry,
-                "status": "open",
-                "outcome_note": None,
-                "settled_turn": None,
-                "settled_by": None,
-            }
-        reopened.append(entry)
-    return reopened
-
-
 async def notes(
     database: AsyncDatabase, claude: Claude | None, user: dict, data: NotesRequest
 ) -> NotesResponse:
     """One look at the answer as it's typed. Model calls are skipped unless a sentence has ended since
     the last look, when the answer has gone silent, past the per-answer and hourly caps, and when AI isn't
-    set up; then the marks and entries that still hold are kept and nothing is added. A failed call
+    set up; then the marks that still hold are kept and nothing is added. A failed call
     degrades the same way: the Librarian failing to be sharp is never an error for the member."""
     interview = await get_interview(database, user["_id"])
     current = interview.get("current")
@@ -1991,19 +1917,11 @@ async def notes(
     number = _turn_number(interview)
     working = _working(current)
     text = data.text
-    before = _reopen_bets(interview.get("notebook", []), number, text)
-    mine = [Entry.model_validate(entry) for entry in before if entry.get("turn") == number]
-    others = [entry for entry in before if entry.get("turn") != number]
     held = [Mark.model_validate(m) for m in working["marks"]]
     marks = librarian.marks_that_hold(held, text)
     lost = [mark for mark in held if mark not in marks]
-    entries = librarian.entries_that_hold(mine, text)
-    erased = [entry.id for entry in mine if entry not in entries]
     added_marks: list[Mark] = []
     revised_marks: list[Mark] = []
-    added_entries: list[Entry] = []
-    revised: list[Entry] = []
-    conceded = interview.get("conceded", False)
     silent = working["silent"] or silence.is_silent(text)
     calls, now = working["calls"], datetime.now(UTC)
     within, rate = _within_rate(interview, now)
@@ -2020,12 +1938,9 @@ async def notes(
             answer=text,
             pasted=data.pasted,
             marks=marks,
-            entries=entries,
-            notebook=[Entry.model_validate(entry) for entry in others],
             lost_marks=lost,
             back_cover_used=_used(interview, marks, "back_cover"),
             running_bit_used=_used(interview, marks, "circle"),
-            conceded=conceded,
         )
         calls += 1
         looked_at = text
@@ -2038,29 +1953,9 @@ async def notes(
             silent = looked.silent
             if not silent:
                 marks, added_marks, revised_marks = looked.marks, looked.added_marks, looked.revised_marks
-                entries, added_entries = looked.entries, looked.added_entries
-                revised = looked.revised_entries
-                erased += [entry_id for entry_id in looked.erased_entries if entry_id not in erased]
-                conceded = conceded or looked.conceded
-                settled = {bet.id: (bet, anchor) for bet, anchor in looked.settled}
-                others = [
-                    {
-                        **entry,
-                        **settled[entry["id"]][0].model_dump(),
-                        "settled_turn": number,
-                        "settled_by": settled[entry["id"]][1],
-                    }
-                    if entry["id"] in settled
-                    else entry
-                    for entry in others
-                ]
-                revised += [bet for bet, _ in looked.settled]
     if silent:
         # Everything this answer put on the page is rubbed out, and it gets nothing more.
-        erased = [entry.id for entry in mine]
-        marks, entries, added_marks, revised_marks, added_entries, revised = [], [], [], [], [], []
-        others = _reopen_bets(others, number, "")
-    stamped = [{**entry.model_dump(), "turn": number} for entry in entries]
+        marks, added_marks, revised_marks = [], [], []
     saved_working = {
         "marks": [m.model_dump() for m in marks],
         "calls": calls,
@@ -2072,16 +1967,12 @@ async def notes(
         {
             "$set": {
                 "current.librarian": saved_working,
-                "notebook": [*others, *stamped],
                 "notes_rate": rate,
-                "conceded": conceded,
             }
         },
     )
-    live_entries = {entry["id"] for entry in [*others, *stamped]}
     live_marks = {mark.id for mark in marks}
     changed_marks = {mark.id for mark in [*added_marks, *revised_marks]}
-    changed_entries = {entry.id for entry in [*added_entries, *revised]}
     shown = set(data.shown)
     return NotesResponse(
         silent=silent,
@@ -2092,12 +1983,6 @@ async def notes(
             erase=sorted(
                 {m.id for m in lost} - live_marks | {i for i in shown if i.startswith("m_")} - live_marks
             ),
-        ),
-        notebook=NotebookDelta(
-            keep=sorted(live_entries - changed_entries),
-            add=added_entries,
-            revise=revised,
-            erase=sorted({*erased, *(i for i in shown if i.startswith("n_") and i not in live_entries)}),
         ),
     )
 
@@ -2123,7 +2008,7 @@ def final_look_needed(interview: dict, claude: Claude | None, text: str, turn: d
 
 
 def _ends_by_limit(interview: dict) -> bool:
-    """Whether this answer ends the interview or round at its limit, so no notebook comes after it."""
+    """Whether this answer ends the interview or round at its limit, so its marks are never seen."""
     turns = turns_of(interview)
     if interview["stage"] == "adding":
         new = turns[interview["round_start"] :]
@@ -2134,7 +2019,7 @@ def _ends_by_limit(interview: dict) -> bool:
 
 
 async def final_look(database: AsyncDatabase, claude: Claude, before: dict, saved: dict, text: str) -> None:
-    """Look once more at the answer as sent, and save what it adds onto that turn and the notebook.
+    """Look once more at the answer as sent, and save its marks onto that turn.
     `before` is the interview as it was with the answer still waiting. Never raises: the next question
     must not fail because the Librarian did."""
     question_id = before["current"].get("question_id")
@@ -2163,9 +2048,6 @@ async def _final_look(
     index = number - 1
     working = _working(current)
     turn = saved["turns"][index]
-    notebook = saved.get("notebook", [])
-    mine = [Entry.model_validate(entry) for entry in notebook if entry.get("turn") == number]
-    others = [Entry.model_validate(entry) for entry in notebook if entry.get("turn") != number]
     marks = [Mark.model_validate(mark) for mark in turn.get("marks", [])]
     held = [Mark.model_validate(mark) for mark in working["marks"]]
     lost = [mark for mark in held if mark.id not in {m.id for m in marks}]
@@ -2178,12 +2060,9 @@ async def _final_look(
         answer=text,
         pasted=False,
         marks=marks,
-        entries=mine,
-        notebook=others,
         lost_marks=lost,
         back_cover_used=_used(before, marks, "back_cover"),
         running_bit_used=_used(before, marks, "circle"),
-        conceded=before.get("conceded", False),
     )
     _, rate = _within_rate(before, datetime.now(UTC))
     await database.interviews.update_one(
@@ -2192,50 +2071,22 @@ async def _final_look(
     looked = await librarian.look(librarian.on_notes_model(claude), context, quick=True)
     turn_path = f"turns.{index}"
     if looked.silent:
-        # As while typing: a silent answer keeps nothing, and the notebook loses what it wrote for it.
+        # As while typing: a silent answer keeps nothing.
         await database.interviews.update_one(
             {"_id": before["_id"]},
-            {
-                "$set": {f"{turn_path}.silent": True},
-                "$unset": {f"{turn_path}.marks": ""},
-                "$pull": {"notebook": {"turn": number}},
-            },
+            {"$set": {f"{turn_path}.silent": True}, "$unset": {f"{turn_path}.marks": ""}},
         )
         return NotesResponse(
-            silent=True,
-            marks=MarksDelta(keep=[], add=[], revise=[], erase=sorted(m.id for m in marks)),
-            notebook=NotebookDelta(keep=[], add=[], revise=[], erase=sorted(e.id for e in mine)),
+            silent=True, marks=MarksDelta(keep=[], add=[], revise=[], erase=sorted(m.id for m in marks))
         )
-    erased = [entry_id for entry_id in looked.erased_entries]
-    erased += [entry.id for entry in mine if entry.id not in {e.id for e in looked.entries}]
-    settled = {bet.id: (bet, anchor) for bet, anchor in looked.settled}
-    # Each write touches only its own entries, so the next question circling one can't be undone.
-    if erased:
-        await database.interviews.update_one(
-            {"_id": before["_id"]}, {"$pull": {"notebook": {"id": {"$in": erased}}}}
-        )
-    for entry in looked.revised_entries:
-        extra = {"turn": _entry_turn(notebook, entry.id) or number}
-        if entry.id in settled:
-            extra |= {"settled_turn": number, "settled_by": settled[entry.id][1]}
-        await database.interviews.update_one(
-            {"_id": before["_id"], "notebook.id": entry.id},
-            {"$set": {"notebook.$": {**entry.model_dump(), **extra}}},
-        )
-    updates: dict = {"$set": {"conceded": before.get("conceded", False) or looked.conceded}}
+    updates: dict = {}
     if looked.marks:
-        updates["$set"][f"{turn_path}.marks"] = [mark.model_dump() for mark in looked.marks]
+        updates["$set"] = {f"{turn_path}.marks": [mark.model_dump() for mark in looked.marks]}
     else:
         updates["$unset"] = {f"{turn_path}.marks": ""}
-    if looked.added_entries:
-        updates["$push"] = {
-            "notebook": {"$each": [{**entry.model_dump(), "turn": number} for entry in looked.added_entries]}
-        }
     await database.interviews.update_one({"_id": before["_id"]}, updates)
     changed_marks = {mark.id for mark in [*looked.added_marks, *looked.revised_marks]}
     live_marks = {mark.id for mark in looked.marks}
-    changed_entries = {entry.id for entry in [*looked.added_entries, *looked.revised_entries]}
-    live_entries = {entry.id for entry in [*others, *looked.entries]} - set(erased)
     return NotesResponse(
         silent=False,
         marks=MarksDelta(
@@ -2244,17 +2095,7 @@ async def _final_look(
             revise=looked.revised_marks,
             erase=sorted({m.id for m in [*marks, *lost]} - live_marks),
         ),
-        notebook=NotebookDelta(
-            keep=sorted(live_entries - changed_entries),
-            add=looked.added_entries,
-            revise=looked.revised_entries,
-            erase=sorted(set(erased)),
-        ),
     )
-
-
-def _entry_turn(notebook: list[dict], entry_id: str) -> int | None:
-    return next((entry.get("turn") for entry in notebook if entry["id"] == entry_id), None)
 
 
 async def final_notes_of(database: AsyncDatabase, user: dict, question_id: str) -> FinalNotesResponse:
@@ -2264,7 +2105,6 @@ async def final_notes_of(database: AsyncDatabase, user: dict, question_id: str) 
         status="none",
         silent=False,
         marks=MarksDelta(keep=[], add=[], revise=[], erase=[]),
-        notebook=NotebookDelta(keep=[], add=[], revise=[], erase=[]),
     )
     loop = asyncio.get_running_loop()
     deadline = loop.time() + FINAL_NOTES_WAIT_SECONDS
