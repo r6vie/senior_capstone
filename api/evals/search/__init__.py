@@ -145,7 +145,7 @@ async def run_ask(books: list[dict], only: list[str]) -> tuple[list[str], list[s
     lines = ["## The Librarian, case by case", ""]
     tally = {"decision": [0, 0], "found": [0, 0], "after_reply": [0, 0], "precise": [0, 0], "nothing": [0, 0]}
     first_pick, decided, asked_at, totals, unverified, rejected, calls = [], [], [], [], 0, 0, 0
-    failed = emptied = 0
+    failed = emptied = unheld = 0
     # The first call writes the shelf to the cache; it's timed apart from the rest.
     warm = await _search(claude, books, "a warm-up need about anything")
     calls += 1
@@ -161,6 +161,10 @@ async def run_ask(books: list[dict], only: list[str]) -> tuple[list[str], list[s
         rejected += events[-1]["rejected"]
         failed += events[-1]["failed"]
         emptied += next(e["decision"] for e in events if e["type"] in ("decision", "done")) != decision
+        # A question that didn't hold up against the shelf is asked again for an answer: a second call.
+        retried = sum(e["type"] == "decision" for e in events) > 1
+        unheld += retried
+        calls += retried
         decided.append(result["seconds"].get("decision", result["seconds"]["done"]))
         totals.append(result["seconds"]["done"])
         if "pick" in result["seconds"]:
@@ -175,8 +179,10 @@ async def run_ask(books: list[dict], only: list[str]) -> tuple[list[str], list[s
         promised: set[str] = set()
         if question:
             asked_at.append(result["seconds"]["question"])
-            labels = " / ".join(o["label"] for o in question["options"])
-            lines.append(f"- asks: {question['question']} [{labels}]")
+            labels = " / ".join(f"{o['label']} ({o['token']})" for o in question["options"])
+            lines.append(
+                f"- asks ({question['kind']}, “{question['need_token']}”): {question['question']} [{labels}]"
+            )
             choice = question["options"][0]["label"]
             # The choice promised these books, so after it they are a fair answer too.
             promised = {by_id[i]["title"] for i in question["options"][0]["book_ids"]}
@@ -230,7 +236,7 @@ async def run_ask(books: list[dict], only: list[str]) -> tuple[list[str], list[s
         f"Cold first call (writes the shelf to the cache): {warm['seconds']['done']:.2f}s.",
         f"Calls: {calls}, ${spent:.4f} by the ledger (${spent / max(calls, 1):.5f} a call). Picks and choices "
         f"dropped by the checks: {rejected}. Failed calls: {failed}. Decisions the checks turned into nothing: "
-        f"{emptied}.",
+        f"{emptied}. Questions that didn't hold and were answered instead: {unheld}.",
         "",
     ]
     return summary, lines

@@ -1,0 +1,178 @@
+"""Librarian search's routes: the hand as you type, the prompt's examples, and the streamed Librarian."""
+
+import json
+from datetime import UTC, datetime
+
+import pytest
+
+from tests.fakes import text_message
+from tests.test_discovery import sign_in
+from trove.books.samples import sample_documents
+from trove.discovery import search
+
+
+@pytest.fixture(autouse=True)
+def fresh_shelf():
+    # The shelf snapshot outlives a request by a few seconds; each test starts with its own shelf.
+    search.forget_shelf()
+    yield
+    search.forget_shelf()
+
+
+@pytest.fixture
+async def shelf(database) -> list[dict]:
+    books = sample_documents(datetime.now(UTC))
+    await database.books.insert_many(books)
+    return books
+
+
+def book_id(books, title):
+    return next(b["_id"] for b in books if b["title"] == title)
+
+
+def chapter_id(books, title, chapter_title):
+    book = next(b for b in books if b["title"] == title)
+    return next(c["id"] for c in book["chapters"] if c["title"] == chapter_title)
+
+
+def events(response) -> list[dict]:
+    found = []
+    for block in response.text.strip().split("\n\n"):
+        name, data = block.split("\n")
+        assert name.startswith("event: ") and data.startswith("data: ")
+        event = json.loads(data.removeprefix("data: "))
+        assert event["type"] == name.removeprefix("event: ")
+        found.append(event)
+    return found
+
+
+def answer(books, title, chapter_title) -> str:
+    pick = {
+        "chapter_id": chapter_id(books, title, chapter_title),
+        "fit": "exact",
+        "sentence": 1,
+        "why": "Did it.",
+    }
+    reply = {"decision": "answer", "kind": "choose", "question": "", "need_token": "", "options": []}
+    return json.dumps({**reply, "picks": [pick], "heading": "These authors have been there.", "nearby": []})
+
+
+async def test_search_needs_sign_in(client):
+    assert (await client.get("/discovery/words", params={"q": "premed"})).status_code == 401
+    assert (await client.get("/discovery/examples")).status_code == 401
+    assert (await client.post("/discovery/librarian", json={"need": "premed"})).status_code == 401
+
+
+async def test_the_hand_follows_the_words_typed(client, shelf):
+    _, headers = await sign_in(client)
+    hand = (await client.get("/discovery/words", params={"q": "premed"}, headers=headers)).json()
+    assert hand["book_ids"][0] == book_id(shelf, "From Pre-Med to Product")
+    assert len(hand["book_ids"]) <= 9
+    nothing = (await client.get("/discovery/words", params={"q": "deep sea diving"}, headers=headers)).json()
+    assert nothing == {"book_ids": [], "threads": []}
+
+
+async def test_nothing_typed_deals_the_shelf_without_threads(client, shelf):
+    _, headers = await sign_in(client)
+    hand = (await client.get("/discovery/words", headers=headers)).json()
+    assert hand == {"book_ids": [b["_id"] for b in shelf[:9]], "threads": []}
+
+
+async def test_threads_come_from_the_catalogue_and_narrow_the_hand(client, database, shelf):
+    _, headers = await sign_in(client)
+    founder, nonprofit = book_id(shelf, "The Quiet Founder"), book_id(shelf, "Money for Nonprofits")
+    await database.catalogue.insert_many(
+        [
+            {
+                "_id": "c1",
+                "book_id": founder,
+                "moment": [{"tag": "starting-something"}],
+                "world": [],
+                "also": [],
+            },
+            {"_id": "c2", "book_id": nonprofit, "moment": [], "world": [{"tag": "nonprofit"}], "also": []},
+        ]
+    )
+    names = search._thread_names()
+    moment, world = "moment:starting-something", "world:nonprofit"
+    if moment not in names or world not in names:
+        pytest.skip("the vocabulary has changed its ids")
+    hand = (await client.get("/discovery/words", params={"q": "start a company"}, headers=headers)).json()
+    offered = [t["id"] for t in hand["threads"]]
+    # Two threads holding the same books are one: the starting moment may come as its shelf instead.
+    assert world in offered and len(offered) <= 4 and len(offered) == len(set(offered))
+    assert all(t["label"] == names[t["id"]]["label"] for t in hand["threads"])
+    narrowed = await client.get(
+        "/discovery/words", params={"q": "start a company", "thread": moment}, headers=headers
+    )
+    assert narrowed.json()["book_ids"] == [founder]
+
+
+async def test_examples_are_short_and_each_finds_a_book(client, shelf):
+    _, headers = await sign_in(client)
+    examples = (await client.get("/discovery/examples", headers=headers)).json()["examples"]
+    assert examples and all(len(e) <= 24 for e in examples)
+    assert examples[0] == "starting a nonprofit"
+    assert "robotics in Cleveland" not in examples
+
+
+async def test_the_librarian_streams_its_answer(client, shelf, fake_claude):
+    _, headers = await sign_in(client)
+    fake_claude.responses.append(text_message(answer(shelf, "From Pre-Med to Product", "Telling my parents")))
+    response = await client.post(
+        "/discovery/librarian", json={"need": "my parents want me to be a doctor"}, headers=headers
+    )
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("text/event-stream")
+    found = events(response)
+    assert [e["type"] for e in found] == ["words", "decision", "pick", "heading", "done"]
+    assert set(found[0]) == {"type", "book_ids"}
+    assert found[2]["book_id"] == book_id(shelf, "From Pre-Med to Product")
+    assert found[-1] == {"type": "done", "decision": "answer"}
+
+
+async def test_a_reply_may_list_several_answers(client, shelf, fake_claude):
+    _, headers = await sign_in(client)
+    fake_claude.responses.append(
+        text_message(answer(shelf, "Money for Nonprofits", "Writing for the reviewer"))
+    )
+    body = {"need": "a nonprofit", "question": "What would help most?", "reply": ["Writing grants", "Donors"]}
+    response = await client.post("/discovery/librarian", json=body, headers=headers)
+    assert events(response)[-1]["decision"] == "answer"
+    assert "Writing grants; Donors" in json.dumps(fake_claude.requests[0])
+
+
+async def test_without_ai_the_hand_still_deals_and_nothing_is_said(client, shelf):
+    _, headers = await sign_in(client)
+    response = await client.post("/discovery/librarian", json={"need": "premed"}, headers=headers)
+    found = events(response)
+    assert [e["type"] for e in found] == ["words", "done"]
+    assert found[0]["book_ids"][0] == book_id(shelf, "From Pre-Med to Product")
+    assert found[-1] == {"type": "done", "decision": "nothing"}
+
+
+async def test_fresh_calls_are_limited_but_cached_answers_are_not(client, database, shelf, fake_claude):
+    _, headers = await sign_in(client)
+    allowance = search.settings()["librarian_calls_per_hour"]
+    fake_claude.responses.append(text_message(answer(shelf, "From Pre-Med to Product", "Telling my parents")))
+    need = {"need": "my parents want me to be a doctor"}
+    assert (await client.post("/discovery/librarian", json=need, headers=headers)).status_code == 200
+    # The rest of the hour's allowance, used up.
+    await database.librarian_calls.update_many({}, {"$set": {"count": allowance}})
+    over = await client.post("/discovery/librarian", json={"need": "something new"}, headers=headers)
+    assert over.status_code == 429 and int(over.headers["Retry-After"]) > 0
+    # The same need again is answered from the cache, so it isn't counted.
+    again = await client.post("/discovery/librarian", json=need, headers=headers)
+    assert again.status_code == 200 and events(again)[-1]["decision"] == "answer"
+    assert len(fake_claude.requests) == 1
+
+
+async def test_a_request_is_held_to_its_limits(client, shelf):
+    _, headers = await sign_in(client)
+    for body in (
+        {"need": ""},
+        {"need": "x" * 301},
+        {"need": "premed", "threads": ["a", "b", "c", "d", "e"]},
+        {"need": "premed", "extra": 1},
+    ):
+        assert (await client.post("/discovery/librarian", json=body, headers=headers)).status_code == 422

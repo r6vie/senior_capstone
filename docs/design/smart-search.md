@@ -6,9 +6,12 @@ lean out, each with a sentence from its chapter and one line on why, or asks one
 come from the shelf. It can also say plainly that nothing fits. All search needs sign-in, including for
 members without a book.
 
-This note covers the core, the eval, and the API and event shape I recommend for the build. No route or UI
-exists yet. Code:
+This note covers the core, the eval, and the API the routes serve (Librarian search, approved 2026-12-07;
+the screens are in docs/design/system.md, "Build handoff: Librarian search"). Code:
 - `api/trove/discovery/ask.py`: the core, `librarian` and `cached_librarian`
+- `api/trove/discovery/search.py` and `search.yaml`: the hand, threads, the prompt's examples, the hourly
+  limit
+- `api/trove/discovery/router.py`: `/discovery/words`, `/discovery/examples`, `/discovery/librarian`
 - `api/trove/ai/prompts/discovery/ask.md`: the prompt
 - `api/trove/discovery/instant.py`: the word match
 - `api/trove/ai/scripted.py`: `_librarian`, the free demo path
@@ -124,66 +127,97 @@ from a cached prompt. The rest is the decision and the first pick's own tokens. 
 - **Spend:** all of this work used 479 Librarian calls, $0.15 by the usage ledger. The final eval run was
   46 calls, $0.013.
 
-## Recommended API and events
+## The API
 
-**As the member types** (no AI, every keystroke after a short debounce):
+All three routes need sign-in.
 
-```
-GET /discovery/words?q=pre%20med            signed in
-200 {"book_ids": ["…", "…"]}                at most 6, best first
-```
-
-**When they pause or press Enter**, and again after a choice:
+**As the member types** (no AI, after a short debounce):
 
 ```
-POST /discovery/librarian                   signed in
-{"need": "I want to start a company"}                                   first call
-{"need": "…", "question": "Start what?", "reply": "Still an idea…"}     after the one question
+GET /discovery/words?q=pre%20med&thread=moment:starting-something
+200 {"book_ids": ["…"], "threads": [{"id": "shelf:building-something", "label": "Building something"}]}
+```
+
+- `book_ids`: the hand, at most 9, best first, never the member's own book. Nothing typed and no thread
+  deals the shelf's first 9 books, with no threads.
+- `threads`: at most 4 of the catalogue's shelves, moments and worlds found in the books in the hand,
+  weighted toward the front of the hand and toward threads whose words were typed. Two threads that hold the
+  same books are offered once.
+- `thread` (repeatable, at most 4): each chosen thread filters the hand, counting tags kept aside as `also`.
+  Unknown ids are ignored. Threads need the catalogue filled (`scripts/tag_books.py --write`).
+
+**The prompt's examples**, from `api/trove/discovery/search.yaml`:
+
+```
+GET /discovery/examples
+200 {"examples": ["starting a nonprofit", "I hate pitching", …]}
+```
+
+In order, founders first, each at most 24 characters and kept only while the word match finds a book the
+member could open. One shows every 5 seconds.
+
+**When they pause or press Enter**, and again after the question:
+
+```
+POST /discovery/librarian
+{"need": "I want to start a company", "threads": ["shelf:building-something"]}
+{"need": "…", "question": "Start what, and how far along are you?", "reply": "Still an idea…"}
+{"need": "…", "question": "What would help most right now?", "reply": ["Writing grants", "Finding volunteers"]}
 200 text/event-stream
 ```
 
-Server-sent events, in this order. Every `data` is JSON:
+`need` is 1 to 300 characters, `threads` at most 4, `question` at most 200. `reply` is one answer, or a list
+for a choose-any question. Server-sent events, in this order. Every `data` is JSON and carries its `type`:
 
 ```
-event: words      data: {"book_ids": ["…"]}                                   at once
-event: decision   data: {"decision": "answer" | "ask" | "nothing"}            ~1.2 s
-event: question   data: {"question": "Start what, and how far along are you?",
-                         "options": [{"label": "Still an idea…", "book_ids": ["…"]}, …]}   ask only
-event: pick       data: {"book_id", "chapter_id", "chapter_title", "sentence", "why"}      answer only, usually 1, at most 3, each as checked
-event: heading    data: {"heading": "These authors left the track you're on, or nearly did."}  answer or nothing
-event: done       data: {"decision": "answer" | "ask" | "nothing"}            the decision as it turned out
+event: words      {"type": "words", "book_ids": […]}                       at once: the same hand /words deals
+event: decision   {"type": "decision", "decision": "answer"|"ask"|"nothing"}    ~1.2 s
+event: question   {"type": "question", "question", "kind": "choose"|"scale"|"any", "need_token",
+                   "options": [{"label", "token", "book_ids"}]}           ask only
+event: pick       {"type": "pick", "book_id", "chapter_id", "chapter_title", "sentence", "why"}
+                                                                           answer only, usually 1, at most 3
+event: heading    {"type": "heading", "heading"}                           answer or nothing
+event: try        {"type": "try", "words": ["grant writing", …]}           nothing only, when there are any
+event: done       {"type": "done", "decision"}                             the decision as it turned out
 ```
 
-- **Trust `done`, not `decision`.** An answer whose picks all fail the checks ends as "nothing", and so does
-  a question with too few choices left. The UI should settle on `done`. If picks have already leaned out
-  they stay, since every pick that arrives is already verified.
-- **Picks carry ids, not cards.** The shelf is already on screen, so the client has every book's title,
-  author and cover. A pick adds only the chapter, the quote and the why line.
-- **Failures:** `done` carries "nothing", and the server logs the failure. The member sees the honest
-  nothing, never an error.
-- **Abort on new typing.** The client cancels the request when the member types again (AbortController),
-  and the route stops reading the model's stream when the client disconnects, so an abandoned search stops
-  costing.
-- **Rate limit**, for example 30 Librarian calls an hour per member. A cached answer doesn't count.
-- **Typed client.** `EventSource` can't POST, so the client reads the response body as a stream (a small
-  reader in `web/src/api/`). For `schema.ts` to type the events, the route can declare a union of the event
-  models as its 200 response, which FastAPI puts in the OpenAPI schema. Then no event type is written by
-  hand.
-- The route wraps `ask.cached_librarian(database, claude, shelf, need, asker_id=user["_id"], question=…,
-  reply=…)` and writes each event as SSE, dropping `rejected` and `failed` from `done`. It reads the shelf
-  through `books.service.list_shelf`, which the discovery feature already uses.
+- **Questions come from the shelf.** Each option is one group of the books that match, and its label must
+  use a word from those books' chapters (word forms and the synonym list count), so no choice offers a topic
+  the library has no book for. `choose` has 2 to 3 options, each bringing different books (the client adds
+  "Something else"); `scale` 2 to 5 in order; `any` 2 to 5, which may share books.
+- **Tokens fit the field.** `token` and `need_token` are at most 24 characters. A missing or long one is
+  replaced by the label's first words that fit.
+- **A question that doesn't hold** (fewer than 2 options left after the checks) is never shown. The server
+  asks again, answer only, and sends a second `decision`. So trust `done`, not the first `decision`.
+- **`try`**: up to 3 nearby searches, each at most 24 characters, kept only when the word match finds a
+  book for it.
+- **Trust `done`.** An answer whose picks all fail the checks ends as "nothing". Picks that already leaned
+  out stay, since each is verified before it is sent.
+- **Failures** end in `done` "nothing", never an error. Without AI set up, the stream is `words` then `done`
+  "nothing".
+- **Rate limit:** 30 fresh Librarian calls an hour per member (`search.yaml`). Past it the POST answers 429
+  with `Retry-After`, before any stream. A cached answer doesn't count.
+- **Abort on new typing.** The client cancels the request (AbortController); the route stops reading the
+  model's stream when the client disconnects.
+- **Timing for the UI:** start the POST about 300 ms after the last key. The decision lands at about 1.2 s
+  and the first pick at about 1.6 s from the request, 3 s at worst. Show the Librarian looking at 1.2 s after
+  the last key if nothing has come.
+- **Typed client.** `EventSource` can't POST, so the client reads the body as a stream. The route declares
+  the union of the event models as its 200 response, so `schema.ts` has `LibrarianEvent`.
 
 ## The free demo path (`--scripted-ai`)
 
 `ScriptedClaude` answers the `discovery/ask` prompt from the sample shelf and streams its reply in small
 pieces, so picks lean out one by one, about 0.6 s and then a quarter-second apart at the default delay.
-- **"I want to start a company"** asks "Start what, and how far along are you?" with the study's three
-  choices: The Quiet Founder, Money for Nonprofits, Small Town, Big Contracts. Each choice brings its book
-  forward first.
+- **"I want to start a company"** asks "Start what, and how far along are you?" with three choices: The
+  Quiet Founder, Money for Nonprofits (with Growing Food in the City), Small Town, Big Contracts. Each choice
+  brings its books forward first.
 - **"I feel behind" (or lost, stuck)** asks "Behind on what, mostly?".
+- **"I have an idea"** asks a scale, "How far along are you?"; **"starting a nonprofit"** asks a choose-any,
+  "What would help most right now?".
 - **Any other need** is answered from the word match, with real sentences from the chapters.
-- **A need that matches nothing**, such as "deep sea diving certification", gets the honest "Nobody on the
-  shelf has written about this yet."
+- **A need that matches nothing**, such as "deep sea diving certification", gets the honest "Nothing on the
+  shelf fits that yet." with nearby searches to try.
 
 For the Veale demo, the live model is better than the script and costs a fraction of a cent.
 

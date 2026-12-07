@@ -1,0 +1,210 @@
+"""Librarian search, as the routes serve it (docs/design/system.md, "Build handoff: Librarian search").
+
+- The hand: as the member types, the instant word match ranks every book on the shelf (no AI). Threads, up
+  to four of the catalogue's shelves, moments and worlds found in the books in the hand, narrow it further.
+- The prompt's examples, from `search.yaml`, each kept only while it finds a book.
+- The Librarian (ask.py) is streamed by the route; this module gives it the shelf and the thread labels and
+  holds the hourly limit on fresh calls.
+
+Every keystroke reads the shelf, so one snapshot of it (books, word index and tags) is shared for a few
+seconds. An edited or new book shows within that time.
+"""
+
+import time
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
+from functools import cache
+from pathlib import Path
+
+import yaml
+from fastapi import HTTPException
+from pymongo import ReturnDocument
+from pymongo.asynchronous.database import AsyncDatabase
+from pymongo.errors import DuplicateKeyError
+
+from trove.books.service import list_shelf, shelf_cursor
+from trove.discovery import instant, tagging
+
+SETTINGS_PATH = Path(__file__).with_name("search.yaml")
+HAND = 9
+MAX_THREADS = 4
+SHELF_SECONDS = 5.0
+SHELF_PAGE = 100
+# The hand is built from at most this many matches, before threads filter them.
+MATCHES = 60
+THREAD_FACETS = ("moment", "world")
+
+
+@cache
+def settings() -> dict:
+    return yaml.safe_load(SETTINGS_PATH.read_text(encoding="utf-8"))
+
+
+@dataclass
+class Shelf:
+    """The shelf as readers see it, in shelf order, with its word index and its chapters' tags."""
+
+    books: list[dict]
+    tags: dict[str, list[dict]]
+    read_at: float
+    database: str
+    index: instant.Index = field(init=False)
+
+    def __post_init__(self):
+        self.index = instant.Index(self.books)
+
+
+_shelf: Shelf | None = None
+
+
+async def _read_shelf(database: AsyncDatabase) -> list[dict]:
+    books, after = [], None
+    while page := await list_shelf(database, limit=SHELF_PAGE, after=after):
+        books += page
+        if len(page) < SHELF_PAGE:
+            break
+        after = shelf_cursor(page[-1])
+    return books
+
+
+async def shelf(database: AsyncDatabase) -> Shelf:
+    global _shelf
+    now = time.monotonic()
+    if _shelf is None or now - _shelf.read_at > SHELF_SECONDS or _shelf.database != database.name:
+        books = await _read_shelf(database)
+        tags: dict[str, list[dict]] = {}
+        async for chapter in database.catalogue.find({"book_id": {"$in": [b["_id"] for b in books]}}):
+            tags.setdefault(chapter["book_id"], []).append(chapter)
+        _shelf = Shelf(books=books, tags=tags, read_at=now, database=database.name)
+    return _shelf
+
+
+def forget_shelf() -> None:
+    """For tests: the next search reads the shelf again."""
+    global _shelf
+    _shelf = None
+
+
+# Threads.
+
+
+@cache
+def _thread_names() -> dict[str, dict]:
+    """Every thread a member may choose: id -> label, the words it's known by, and its shelf rule if any."""
+    vocabulary = tagging.vocabulary()
+    found = {}
+    for shelf_rule in vocabulary["shelves"]:
+        slug = "-".join(instant.words(shelf_rule["name"]))
+        found[f"shelf:{slug}"] = {
+            "label": shelf_rule["name"],
+            "words": shelf_rule["about"],
+            "rule": shelf_rule["rule"],
+        }
+    for facet in THREAD_FACETS:
+        for tag in vocabulary["facets"][facet]:
+            if tag["id"] != "other":
+                words = " ".join([tag["label"], *tag.get("aliases", [])])
+                found[f"{facet}:{tag['id']}"] = {"label": tag["label"], "words": words, "rule": None}
+    return found
+
+
+def thread_label(thread_id: str) -> str | None:
+    found = _thread_names().get(thread_id)
+    return found["label"] if found else None
+
+
+def _has(chapters: list[dict], thread_id: str, *, loose: bool) -> bool:
+    """Whether a book's chapters carry a thread. `loose` also counts the tags kept aside as `also`."""
+    thread = _thread_names().get(thread_id)
+    if thread is None:
+        return False
+    if thread["rule"] is not None:
+        return any(tagging._matches(chapter, clause) for chapter in chapters for clause in thread["rule"])
+    facet, tag = thread_id.split(":", 1)
+    for chapter in chapters:
+        if any(t["tag"] == tag for t in chapter.get(facet, [])):
+            return True
+        if loose and any(a["facet"] == facet and a["tag"] == tag for a in chapter.get("also", [])):
+            return True
+    return False
+
+
+def _threads(snapshot: Shelf, hand: list[str], query: str, chosen: list[str]) -> list[dict]:
+    """Up to four threads found in the books in the hand, the ones nearer its front and nearer the words
+    typed first. Two threads that hold exactly the same books are one."""
+    scored = []
+    for thread_id, thread in _thread_names().items():
+        if thread_id in chosen:
+            continue
+        books = frozenset(b for b in hand if _has(snapshot.tags.get(b, []), thread_id, loose=False))
+        if not books:
+            continue
+        weight = sum(1 / (1 + hand.index(b)) for b in books)
+        if query and instant.shares_a_word(query, thread["words"]):
+            weight *= 3
+        scored.append((weight, thread_id, books))
+    scored.sort(key=lambda item: -item[0])
+    kept, sets = [], set()
+    for _, thread_id, books in scored:
+        if books in sets:
+            continue
+        sets.add(books)
+        kept.append({"id": thread_id, "label": _thread_names()[thread_id]["label"]})
+        if len(kept) >= MAX_THREADS:
+            break
+    return kept
+
+
+def words(snapshot: Shelf, query: str, chosen: list[str], *, asker_id: str) -> dict:
+    """The hand for what's typed so far: up to nine books, best first, and up to four threads to narrow it.
+    Nothing typed and no thread chosen deals the library's first books."""
+    chosen = [t for t in dict.fromkeys(chosen) if t in _thread_names()]
+    books = [b for b in snapshot.books if b["author_id"] != asker_id]
+    if query.strip():
+        allowed = {b["_id"] for b in books}
+        ids = [r["book"]["_id"] for r in snapshot.index.search(query, MATCHES) if r["book"]["_id"] in allowed]
+    else:
+        ids = [b["_id"] for b in books]
+    ids = [i for i in ids if all(_has(snapshot.tags.get(i, []), t, loose=True) for t in chosen)]
+    hand = ids[:HAND]
+    offered = _threads(snapshot, hand, query, chosen) if hand and (query.strip() or chosen) else []
+    return {"book_ids": hand, "threads": offered}
+
+
+def examples(snapshot: Shelf, *, asker_id: str) -> list[str]:
+    """The prompt's examples, in order, each kept only while it finds a book this member could open."""
+    others = [b for b in snapshot.books if b["author_id"] != asker_id]
+    own = {b["_id"] for b in snapshot.books} - {b["_id"] for b in others}
+    return [
+        example
+        for example in settings()["examples"]
+        if len(example) <= 24 and any(r["book"]["_id"] not in own for r in snapshot.index.search(example, 3))
+    ]
+
+
+# The hourly limit on fresh Librarian calls, per member.
+
+
+async def count_librarian_call(database: AsyncDatabase, user_id: str) -> None:
+    """Count one fresh call, or raise 429 past the hour's allowance. A cached answer isn't counted."""
+    now = datetime.now(UTC)
+    hour = int(now.timestamp()) // 3600
+    expires_at = datetime.fromtimestamp((hour + 1) * 3600, UTC)
+    key = f"{user_id}:{hour}"
+    try:
+        counted = await database.librarian_calls.find_one_and_update(
+            {"_id": key},
+            {"$inc": {"count": 1}, "$setOnInsert": {"user_id": user_id, "expires_at": expires_at}},
+            upsert=True,
+            return_document=ReturnDocument.AFTER,
+        )
+    except DuplicateKeyError:
+        counted = await database.librarian_calls.find_one_and_update(
+            {"_id": key}, {"$inc": {"count": 1}}, return_document=ReturnDocument.AFTER
+        )
+    if counted["count"] > settings()["librarian_calls_per_hour"]:
+        raise HTTPException(
+            status_code=429,
+            detail="Too many searches for now. Try again in a little while.",
+            headers={"Retry-After": str(max(1, int((expires_at - now).total_seconds())))},
+        )

@@ -501,38 +501,67 @@ def _notes(text: str) -> dict:
 
 
 # Ask the Librarian: a plain word match over the shelf in the request, so --scripted-ai walks every state of
-# the Leaning Shelf for free. Two needs ask the one question, with choices that name books on the sample
-# shelf; a need that matches nothing gets the honest "nothing fits".
+# Librarian search for free. Four needs ask the one question, one of each kind (and two of choose), with
+# answers that name books on the sample shelf; a need that matches nothing gets the honest "nothing fits",
+# with nearby searches. Answers: (label, token, books by title).
 LIBRARIAN_QUESTIONS = [
     (
         ("start", "company", "startup", "business"),
-        "Start what, and how far along are you?",
+        ("choose", "Start what, and how far along are you?", "start a company"),
         [
-            ("Still an idea, and I'm not a natural pitcher", "The Quiet Founder"),
-            ("A nonprofit or something for my neighborhood", "Money for Nonprofits"),
-            ("The family business, which I'd be taking over", "Small Town, Big Contracts"),
+            ("Still an idea, and I hate pitching", "An idea", ["The Quiet Founder"]),
+            (
+                "For a cause, with grants to win",
+                "For a cause",
+                ["Money for Nonprofits", "Growing Food in the City"],
+            ),
+            ("Working for my father's company", "Family company", ["Small Town, Big Contracts"]),
         ],
     ),
     (
         ("behind", "lost", "stuck"),
-        "Behind on what, mostly?",
+        ("choose", "Behind on what, mostly?", "feeling behind"),
         [
-            ("My research isn't going to plan", "Lab Notebooks and Late Buses"),
-            ("I don't know what I want to do next", "From Pre-Med to Product"),
-            ("Everyone around me seems further along", "The Accidental Data Scientist"),
+            ("My research isn't going to plan", "Research", ["Lab Notebooks and Late Buses"]),
+            ("I'm leaving the track I planned on", "Leaving a track", ["From Pre-Med to Product"]),
+            ("Everyone else seems to know the words", "Out of my depth", ["The Accidental Data Scientist"]),
+        ],
+    ),
+    (
+        ("idea", "founder", "launch"),
+        ("scale", "How far along are you?", "my idea"),
+        [
+            ("Just an idea, not started", "Just an idea", ["The Quiet Founder"]),
+            ("Started on it, with a first hire", "Started", ["The Quiet Founder"]),
+            ("Starting again after one failed", "Starting again", ["The Quiet Founder"]),
+        ],
+    ),
+    (
+        ("nonprofit", "cause", "community"),
+        ("any", "What would help most right now?", "a nonprofit"),
+        [
+            ("Writing grants", "Grants", ["Money for Nonprofits"]),
+            ("Finding volunteers", "Volunteers", ["The Second Language Classroom"]),
+            ("Getting neighbors involved", "Neighbors", ["Growing Food in the City"]),
         ],
     ),
 ]
+LIBRARIAN_NEARBY = ["grant writing", "pitching", "night shifts", "leaving pre-med"]
 
 
-def _shelf_reply(decision: str, *, question="", options=(), picks=(), heading="") -> dict:
+def _shelf_reply(
+    decision: str, *, kind="choose", question="", need_token="", options=(), picks=(), heading="", nearby=()
+) -> dict:
     # In the schema's order, so the reply streams the way the real one does.
     return {
         "decision": decision,
+        "kind": kind,
         "question": question,
+        "need_token": need_token,
         "options": list(options),
         "picks": list(picks),
         "heading": heading,
+        "nearby": list(nearby),
     }
 
 
@@ -544,11 +573,22 @@ def _librarian(text: str) -> dict:
     need, reply = _between(text, "need"), _between(text, "reply")
     titles = {book["book"]: book["book_id"] for book in shelf}
     if not reply:
-        for words, question, choices in LIBRARIAN_QUESTIONS:
-            options = [{"label": label, "book_ids": [titles[t]]} for label, t in choices if t in titles]
-            said = set(re.findall(r"[a-z]+", need.casefold()))
-            if len(options) >= 2 and len(need.split()) <= 8 and said & set(words):
-                return _shelf_reply("ask", question=question, options=options)
+        said = set(re.findall(r"[a-z]+", need.casefold()))
+        for words, (kind, question, need_token), choices in LIBRARIAN_QUESTIONS:
+            options = [
+                {"label": label, "token": token, "book_ids": [titles[t] for t in named if t in titles]}
+                for label, token, named in choices
+            ]
+            options = [option for option in options if option["book_ids"]]
+            if (
+                len(options) >= 2
+                and len(need.split()) <= 8
+                and said & set(words)
+                and "<no_question/>" not in text
+            ):
+                return _shelf_reply(
+                    "ask", kind=kind, question=question, need_token=need_token, options=options
+                )
     books = [
         {
             "_id": book["book_id"],
@@ -562,15 +602,25 @@ def _librarian(text: str) -> dict:
     ]
     found = instant.Index(books).search(f"{need} {reply}", limit=3)
     # A chosen answer brings its book forward first, as the real Librarian's would.
+    replied = {part.strip() for part in reply.split(";")}
     chosen = {
-        titles.get(t) for _, _, choices in LIBRARIAN_QUESTIONS for label, t in choices if label == reply
+        titles.get(t)
+        for _, _, choices in LIBRARIAN_QUESTIONS
+        for label, _, named in choices
+        if label in replied
+        for t in named
     }
-    found.sort(key=lambda r: r["book"]["_id"] not in chosen)
-    if not found and chosen:
-        found = [{"book": b, "chapter": b["chapters"][0], "score": 1} for b in books if b["_id"] in chosen]
+    # A chosen answer's books come first, each with its chapter nearest the words, even when the word match
+    # alone wouldn't have found them.
+    first = []
+    for book in (b for b in books if b["_id"] in chosen):
+        matched = instant.Index([book]).search(f"{need} {reply}", limit=1)
+        first += matched or [{"book": book, "chapter": book["chapters"][0], "score": 1}]
+    top = max((r["score"] for r in first + found), default=1)
+    first = [{**r, "score": top} for r in first]
+    found = (first + [r for r in found if r["book"]["_id"] not in chosen])[:3]
     if not found:
-        heading = "Nobody on the shelf has written about this yet."
-        return _shelf_reply("nothing", heading=heading)
+        return _shelf_reply("nothing", heading="Nothing on the shelf fits that yet.", nearby=LIBRARIAN_NEARBY)
     picks = []
     wanted = set(instant.terms(f"{need} {reply}"))
     for result in found:

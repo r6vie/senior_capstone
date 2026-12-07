@@ -1,8 +1,9 @@
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from trove.books.models import BookCard
+from trove.core.models import RequestBody
 
 RecommendationState = Literal[
     "create_book",
@@ -39,3 +40,98 @@ class SearchResult(BaseModel):
 
 class SearchResponse(BaseModel):
     results: list[SearchResult]
+
+
+# Librarian search (docs/design/system.md, "Build handoff: Librarian search").
+
+
+class SearchThread(BaseModel):
+    """A shelf, moment or world from the catalogue, found in the books in the hand. Chosen, it joins the field
+    as a token and narrows the hand. `id` looks like "moment:leaving-a-path"."""
+
+    id: str
+    label: str
+
+
+class WordsResponse(BaseModel):
+    """The hand for what's typed so far: at most nine books, best first, and at most four threads."""
+
+    book_ids: list[str]
+    threads: list[SearchThread]
+
+
+class ExamplesResponse(BaseModel):
+    """The search prompt's examples, in order, each one that finds a book."""
+
+    examples: list[str]
+
+
+class LibrarianRequest(RequestBody):
+    need: str = Field(min_length=1, max_length=300)
+    # Thread ids the member chose, read as part of the need.
+    threads: list[str] = Field(default=[], max_length=4)
+    # After the one question: the question as asked, and the answer. A choose-any answer is a list of labels.
+    question: str | None = Field(default=None, max_length=200)
+    reply: str | list[str] | None = None
+
+
+class WordsEvent(BaseModel):
+    type: Literal["words"] = "words"
+    book_ids: list[str]
+
+
+class DecisionEvent(BaseModel):
+    type: Literal["decision"] = "decision"
+    decision: Literal["answer", "ask", "nothing"]
+
+
+class QuestionOption(BaseModel):
+    label: str
+    # The short form the answer folds into in the field: at most 24 characters.
+    token: str
+    book_ids: list[str]
+
+
+class QuestionEvent(BaseModel):
+    type: Literal["question"] = "question"
+    question: str
+    # choose: one of 2 or 3 (the member adds "Something else"); scale: 2 to 5 in order; any: 2 to 5, any true.
+    kind: Literal["choose", "scale", "any"]
+    # The need's short form for its token in the field: at most 24 characters.
+    need_token: str
+    options: list[QuestionOption]
+
+
+class PickEvent(BaseModel):
+    type: Literal["pick"] = "pick"
+    book_id: str
+    chapter_id: str
+    chapter_title: str
+    # The author's own sentence, word for word from the chapter.
+    sentence: str
+    why: str
+
+
+class HeadingEvent(BaseModel):
+    type: Literal["heading"] = "heading"
+    heading: str
+
+
+class TryEvent(BaseModel):
+    """When nothing fits: nearby searches, each of which finds a book."""
+
+    type: Literal["try"] = "try"
+    words: list[str]
+
+
+class DoneEvent(BaseModel):
+    """The last event: the decision as it turned out. Settle on this, not on `decision`."""
+
+    type: Literal["done"] = "done"
+    decision: Literal["answer", "ask", "nothing"]
+
+
+LibrarianEvent = Annotated[
+    WordsEvent | DecisionEvent | QuestionEvent | PickEvent | HeadingEvent | TryEvent | DoneEvent,
+    Field(discriminator="type"),
+]

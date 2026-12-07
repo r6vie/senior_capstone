@@ -1317,6 +1317,72 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/discovery/examples": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search Examples
+         * @description The search prompt's examples, in order: each at most 24 characters and finding a book this member can
+         *     open. One shows every 5 seconds.
+         */
+        get: operations["search_examples_discovery_examples_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/discovery/words": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Words
+         * @description The hand as the member types: the instant word match over every book's chapters (no AI), at most nine
+         *     books, best first, and up to four threads from the catalogue to narrow it. Each chosen `thread` filters
+         *     the books. Nothing typed and no thread deals the library's first books.
+         */
+        get: operations["words_discovery_words_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/discovery/librarian": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Librarian
+         * @description Ask the Librarian, streamed as server-sent events: words at once, then decision, then a question or
+         *     the picks (each verified as it arrives), a heading, nearby searches when nothing fits, and done. A failure
+         *     ends in done "nothing", never an error. 429 before the stream past the hour's fresh calls; a cached
+         *     answer doesn't count. Cancel the request when the member types again.
+         */
+        post: operations["librarian_discovery_librarian_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -1545,6 +1611,19 @@ export interface components {
             /** Text */
             text: string;
         };
+        /** DecisionEvent */
+        DecisionEvent: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "decision";
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "answer" | "ask" | "nothing";
+        };
         /**
          * DeleteAccountRequest
          * @description Deleting an account cannot be undone, so the member types their email to confirm.
@@ -1572,6 +1651,22 @@ export interface components {
             can_answer: boolean;
             /** My Answer */
             my_answer: ("met" | "not_yet" | "no") | null;
+        };
+        /**
+         * DoneEvent
+         * @description The last event: the decision as it turned out. Settle on this, not on `decision`.
+         */
+        DoneEvent: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "done";
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "answer" | "ask" | "nothing";
         };
         /**
          * Entry
@@ -1607,6 +1702,14 @@ export interface components {
             outcome_note?: string | null;
         };
         /**
+         * ExamplesResponse
+         * @description The search prompt's examples, in order, each one that finds a book.
+         */
+        ExamplesResponse: {
+            /** Examples */
+            examples: string[];
+        };
+        /**
          * FinalNotesResponse
          * @description The Librarian's last look at an answer as sent. `done`: apply it like a `/interview/notes` reply.
          *     `none`: there was nothing new to read (or no look). `pending`: still being written; the answer's
@@ -1640,6 +1743,16 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** HeadingEvent */
+        HeadingEvent: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "heading";
+            /** Heading */
+            heading: string;
         };
         /** InterviewResponse */
         InterviewResponse: {
@@ -1792,6 +1905,20 @@ export interface components {
             book?: components["schemas"]["BookCard"] | null;
             /** Reason */
             reason?: string | null;
+        };
+        /** LibrarianRequest */
+        LibrarianRequest: {
+            /** Need */
+            need: string;
+            /**
+             * Threads
+             * @default []
+             */
+            threads: string[];
+            /** Question */
+            question?: string | null;
+            /** Reply */
+            reply?: string | string[] | null;
         };
         /**
          * LibrarianState
@@ -2138,6 +2265,24 @@ export interface components {
             met_on: string;
             did_you_meet: components["schemas"]["DidYouMeet"];
         };
+        /** PickEvent */
+        PickEvent: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "pick";
+            /** Book Id */
+            book_id: string;
+            /** Chapter Id */
+            chapter_id: string;
+            /** Chapter Title */
+            chapter_title: string;
+            /** Sentence */
+            sentence: string;
+            /** Why */
+            why: string;
+        };
         /**
          * PublicBookResponse
          * @description A book as readers see it: the author's full name, but no contacts, copy counts or grounding quotes.
@@ -2174,6 +2319,34 @@ export interface components {
             phase: "sweep" | "dig" | "shape" | "adding" | "reading";
             /** Builds On */
             builds_on?: string | null;
+        };
+        /** QuestionEvent */
+        QuestionEvent: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "question";
+            /** Question */
+            question: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "choose" | "scale" | "any";
+            /** Need Token */
+            need_token: string;
+            /** Options */
+            options: components["schemas"]["QuestionOption"][];
+        };
+        /** QuestionOption */
+        QuestionOption: {
+            /** Label */
+            label: string;
+            /** Token */
+            token: string;
+            /** Book Ids */
+            book_ids: string[];
         };
         /** ReadRequest */
         ReadRequest: {
@@ -2298,6 +2471,17 @@ export interface components {
             /** Excerpt */
             excerpt: string;
         };
+        /**
+         * SearchThread
+         * @description A shelf, moment or world from the catalogue, found in the books in the hand. Chosen, it joins the field
+         *     as a token and narrows the hand. `id` looks like "moment:leaving-a-path".
+         */
+        SearchThread: {
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+        };
         /** ShelfPage */
         ShelfPage: {
             /** Books */
@@ -2410,6 +2594,19 @@ export interface components {
              */
             title: number;
         };
+        /**
+         * TryEvent
+         * @description When nothing fits: nearby searches, each of which finds a book.
+         */
+        TryEvent: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "try";
+            /** Words */
+            words: string[];
+        };
         /** UserResponse */
         UserResponse: {
             /** Id */
@@ -2461,6 +2658,26 @@ export interface components {
             email: string;
             /** Code */
             code: string;
+        };
+        /** WordsEvent */
+        WordsEvent: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "words";
+            /** Book Ids */
+            book_ids: string[];
+        };
+        /**
+         * WordsResponse
+         * @description The hand for what's typed so far: at most nine books, best first, and at most four threads.
+         */
+        WordsResponse: {
+            /** Book Ids */
+            book_ids: string[];
+            /** Threads */
+            threads: components["schemas"]["SearchThread"][];
         };
     };
     responses: never;
@@ -4590,6 +4807,92 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LibrariansPick"];
+                };
+            };
+        };
+    };
+    search_examples_discovery_examples_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExamplesResponse"];
+                };
+            };
+        };
+    };
+    words_discovery_words_get: {
+        parameters: {
+            query?: {
+                q?: string;
+                thread?: string[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WordsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    librarian_discovery_librarian_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LibrarianRequest"];
+            };
+        };
+        responses: {
+            /** @description Server-sent events, in order. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WordsEvent"] | components["schemas"]["DecisionEvent"] | components["schemas"]["QuestionEvent"] | components["schemas"]["PickEvent"] | components["schemas"]["HeadingEvent"] | components["schemas"]["TryEvent"] | components["schemas"]["DoneEvent"];
+                    "text/event-stream": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
