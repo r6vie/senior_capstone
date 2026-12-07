@@ -12,7 +12,7 @@ const waitingRequest = {
   book_title: "Maya's book",
   reader_name: "Sam Lee",
   reader_book: { id: "sam-book", title: "Learning to sell" },
-  message: "I'd love to hear about your first year.",
+  card: "I'd love to hear about your first year.",
   status: "waiting",
   created_at: "2026-11-15T10:00:00",
   expires_at: "2026-11-22T10:00:00",
@@ -23,7 +23,7 @@ const reading = (status: string, extra = {}) => ({
   book_id: "b1",
   book_title: "Small Town, Big Contracts",
   author_name: "Ana Diaz",
-  message: "Hello",
+  card: "Hello",
   status,
   created_at: "2026-11-15T10:00:00",
   expires_at: null,
@@ -55,16 +55,36 @@ describe("CheckoutsPage", () => {
     api.GET.mockResolvedValue({ data: { reading: [], lending: [waitingRequest] } });
     renderPage();
     expect(await screen.findByText("Sam Lee")).toBeTruthy();
-    expect(screen.getByText('Author of "Learning to sell"')).toBeTruthy();
     expect(screen.getByText("I'd love to hear about your first year.")).toBeTruthy();
+    // Their book sits under their card; the request has no status chip, and Accept is its one red button.
+    expect(screen.getByText("Their book").nextElementSibling?.textContent).toBe("Learning to sell");
+    expect(screen.queryByText("Asks for your book")).toBeNull();
+    const accept = screen.getByRole("button", { name: "Accept" });
+    expect(accept.className).toContain("button-primary");
 
-    fireEvent.click(screen.getByRole("button", { name: "Accept" }));
+    fireEvent.click(accept);
     await waitFor(() =>
       expect(api.POST).toHaveBeenCalledWith("/checkouts/{checkout_id}/accept", {
         params: { path: { checkout_id: "c1" } },
       }),
     );
     expect(api.GET).toHaveBeenCalledTimes(2);
+  });
+
+  it("makes only the first waiting request's Accept red, and opens the reader's book from it", async () => {
+    api.GET.mockResolvedValue({
+      data: {
+        reading: [],
+        lending: [waitingRequest, { ...waitingRequest, id: "c2", reader_name: "Ria Moss" }],
+      },
+    });
+    renderPage();
+    await screen.findByText("Ria Moss");
+    const accepts = screen.getAllByRole("button", { name: "Accept" });
+    expect(accepts.map((button) => button.className.includes("button-primary"))).toEqual([true, false]);
+    expect(screen.getAllByRole("link", { name: /Their book/ })[0]?.getAttribute("href")).toBe(
+      "/books/sam-book",
+    );
   });
 
   it("asks once before declining", async () => {
@@ -324,7 +344,6 @@ describe("CheckoutsPage", () => {
     expect((await section("Waiting on you")).textContent).toContain("Sam Lee");
     expect((await section("Under way")).textContent).toContain("The Night Shift Founder");
     expect((await section("Earlier")).textContent).toContain("Kara Singh · You cancelled it");
-    expect(screen.getByText("Asks for your book")).toBeTruthy();
     expect(screen.getByText("Waiting")).toBeTruthy();
   });
 

@@ -86,6 +86,25 @@
   outline: var(--line-heavy) solid var(--ink);
   outline-offset: var(--s-1);
 }
+/* Signed out: a Join panel where the results would be (open browsing, Josef 2026-12-06). */
+.search-join {
+  display: grid;
+  justify-items: start;
+  gap: var(--s-3);
+  width: min(760px, calc(100% - 2 * var(--s-8)));
+  margin: var(--s-6) auto 0;
+  padding: var(--s-5);
+  border: var(--line) solid var(--ink);
+  border-radius: var(--r);
+  background: var(--white);
+}
+.search-join p {
+  margin: 0;
+  font: 400 24px / 1.25 var(--font-serif);
+}
+.search-join .button {
+  margin-top: var(--s-2);
+}
 .search-results {
   width: min(1120px, 100%);
   margin: var(--s-8) auto 0;
@@ -169,8 +188,17 @@
   .search-overlay-field input {
     font-size: 17px;
   }
-  .search-overlay-form .button {
+  .search-overlay-form .button,
+  .search-join .button {
     width: 100%;
+  }
+  .search-join {
+    width: 100%;
+    margin-top: var(--s-5);
+    padding: var(--s-4);
+  }
+  .search-join p {
+    font-size: 20px;
   }
   .search-results {
     margin-top: var(--s-7);

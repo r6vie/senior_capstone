@@ -1,9 +1,10 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { finishingLater, setJoinReturn } from "./joinReturn";
 import { VerifyPage } from "./VerifyPage";
 
-const api = vi.hoisted(() => ({ POST: vi.fn() }));
+const api = vi.hoisted(() => ({ GET: vi.fn(), POST: vi.fn() }));
 const auth = vi.hoisted(() => ({ verifyEmail: vi.fn() }));
 
 vi.mock("../../api/client", () => ({ api }));
@@ -15,12 +16,17 @@ function renderPage(url = "/verify?email=sam%40case.edu") {
       <Routes>
         <Route path="/verify" element={<VerifyPage />} />
         <Route path="/" element={<p>Home</p>} />
+        <Route path="/interview" element={<p>Interview</p>} />
+        <Route path="/checkouts/new/:bookId" element={<p>Checkout form</p>} />
       </Routes>
     </MemoryRouter>,
   );
 }
 
-beforeEach(() => vi.resetAllMocks());
+beforeEach(() => {
+  vi.resetAllMocks();
+  sessionStorage.clear();
+});
 
 describe("VerifyPage", () => {
   it("names the address the code went to and doesn't ask for it again", () => {
@@ -80,13 +86,27 @@ describe("VerifyPage", () => {
     expect(confirm.disabled).toBe(false);
   });
 
-  it("confirms the code and goes home", async () => {
+  it("confirms the code and goes into the interview, which can be finished later", async () => {
     auth.verifyEmail.mockResolvedValue(undefined);
     renderPage();
     fireEvent.change(screen.getByLabelText("Code"), { target: { value: "123456" } });
     fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
-    expect(await screen.findByText("Home")).toBeTruthy();
+    expect(await screen.findByText("Interview")).toBeTruthy();
     expect(auth.verifyEmail).toHaveBeenCalledWith("sam@case.edu", "123456");
+    expect(finishingLater()).toBe(true);
+  });
+
+  it("lands a visitor who asked for a book on that book's checkout", async () => {
+    setJoinReturn({ kind: "checkout", bookId: "b1" });
+    api.GET.mockResolvedValue({
+      data: { id: "b1", title: "Small Town, Big Contracts", author_name: "Ana Diaz" },
+    });
+    auth.verifyEmail.mockResolvedValue(undefined);
+    renderPage();
+    fireEvent.change(await screen.findByLabelText("Code"), { target: { value: "123456" } });
+    fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+    expect(await screen.findByText("Checkout form")).toBeTruthy();
+    expect(finishingLater()).toBe(false);
   });
 
   it("shows the reason when the code is wrong", async () => {

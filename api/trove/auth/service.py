@@ -138,11 +138,7 @@ def get_session_token(
     return token
 
 
-async def get_current_user(
-    token: str = Depends(get_session_token),
-    database: AsyncDatabase = Depends(get_database),
-) -> dict:
-    """FastAPI dependency: the signed-in user's account document, or 401."""
+async def _user_of(database: AsyncDatabase, token: str) -> dict | None:
     # The session and its account in one database trip: this runs before every signed-in request.
     # The account is checked every time, even if the session has not expired yet.
     found = await (
@@ -163,9 +159,42 @@ async def get_current_user(
             ]
         )
     ).to_list()
-    if not found or not found[0]["user"]:
+    return found[0]["user"][0] if found and found[0]["user"] else None
+
+
+async def get_current_user(
+    token: str = Depends(get_session_token),
+    database: AsyncDatabase = Depends(get_database),
+) -> dict:
+    """FastAPI dependency: the signed-in user's account document, or 401."""
+    user = await _user_of(database, token)
+    if user is None:
         raise unauthorized()
-    return found[0]["user"][0]
+    return user
+
+
+# Signed-out visitors can read the shelf and open books (docs/design/system.md, "Open browsing"). All of
+# their reads share one limit per address: generous for a person, a brake on scraping. High enough for a
+# classroom or a demo behind one campus address.
+VISITOR_LIMIT = 1200
+VISITOR_SECONDS = 300
+
+
+async def get_reader(
+    request: Request,
+    credentials: HTTPAuthorizationCredentials | None = Security(bearer),
+    database: AsyncDatabase = Depends(get_database),
+) -> dict | None:
+    """FastAPI dependency for pages anyone may read: the signed-in user, or None for a visitor.
+
+    A missing, expired or revoked session reads as a visitor rather than a 401, so a stale cookie never
+    breaks a public page. Visitors are rate-limited by address; members are not.
+    """
+    token = find_session_token(request, credentials)
+    user = await _user_of(database, token) if token else None
+    if user is None:
+        await limit_attempts(request, database, "visitor-read", limit=VISITOR_LIMIT, seconds=VISITOR_SECONDS)
+    return user
 
 
 async def create_session(database: AsyncDatabase, user_id: str) -> str:

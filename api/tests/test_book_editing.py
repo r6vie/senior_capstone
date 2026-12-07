@@ -307,7 +307,7 @@ async def test_no_new_checkouts_of_a_book_off_the_shelf(client, database, author
     await client.post("/books/me/take-down", headers=author["headers"])
     with pytest.raises(checkouts.CheckoutRefused) as refused:
         await checkouts.check_out(
-            database, reader_id=reader["id"], book_id=author["book"]["_id"], message="Can we talk?"
+            database, reader_id=reader["id"], book_id=author["book"]["_id"], card="Can we talk?"
         )
     assert refused.value.detail == "This book isn't available right now."
 
@@ -317,7 +317,7 @@ async def test_what_was_already_arranged_still_goes_ahead(client, database, auth
     reader = await member(client, "reader@case.edu", "Rae", "Jones")
     await shelve_book(database, reader["id"])
     checkout = await checkouts.check_out(
-        database, reader_id=reader["id"], book_id=author["book"]["_id"], message="Can we talk?"
+        database, reader_id=reader["id"], book_id=author["book"]["_id"], card="Can we talk?"
     )
     await client.post("/books/me/take-down", headers=author["headers"])
     answered = await getattr(checkouts, answer)(database, checkout["_id"], author["id"])

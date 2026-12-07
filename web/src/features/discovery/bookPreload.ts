@@ -44,9 +44,12 @@ export function loadOwnBook(): Promise<Own | null> {
   if (own && Date.now() - own.at < FRESH_MS) return own.answer;
   const answer = api
     .GET("/books/me")
-    .then(({ data }) => {
-      // null is the API saying "no book yet"; only a failed call (no data at all) is unknown.
-      const known = data !== undefined ? { id: data?.id ?? null, design: data?.design ?? null } : null;
+    .then(({ data, response }) => {
+      // null is the API saying "no book yet", and a visitor (401) has none either; only a failed call is unknown.
+      const known =
+        data !== undefined || response.status === 401
+          ? { id: data?.id ?? null, design: data?.design ?? null }
+          : null;
       if (known) ownReady = known;
       else own = null;
       return known;

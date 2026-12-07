@@ -17,6 +17,14 @@
 .top-bar .avatar {
   text-decoration: none;
 }
+/* Signed out: the white Join at the bar's height, beside the search field. */
+.top-bar .top-join {
+  min-height: var(--tap);
+  padding: 0 var(--s-4);
+}
+.top-bar .top-join::before {
+  display: none;
+}
 /* On Settings, the avatar shows where you are with an outline, as a focused control does. */
 .top-bar .avatar[aria-current="page"] {
   outline: var(--line) solid var(--ink);

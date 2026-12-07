@@ -2,10 +2,10 @@ from fastapi import APIRouter, Depends, Query, Request
 from pymongo.asynchronous.database import AsyncDatabase
 
 from trove.ai.client import optional_claude
-from trove.auth.service import get_current_user
+from trove.auth.service import get_current_user, get_reader
 from trove.core.database import get_database
-from trove.discovery.models import LibrarianRecommendation, SearchResponse
-from trove.discovery.service import librarian_recommendation, search_books
+from trove.discovery.models import LibrarianRecommendation, LibrariansPick, SearchResponse
+from trove.discovery.service import librarian_recommendation, librarians_pick, search_books
 
 router = APIRouter(prefix="/discovery", tags=["Discovery"])
 
@@ -28,3 +28,13 @@ async def recommendation(
 ) -> LibrarianRecommendation:
     """The Librarian's one current pick, based only on this member's own book."""
     return await librarian_recommendation(database, user["_id"], optional_claude(request))
+
+
+@router.get("/pick", response_model=LibrariansPick)
+async def pick(
+    user: dict | None = Depends(get_reader),
+    database: AsyncDatabase = Depends(get_database),
+) -> LibrariansPick:
+    """The shelf hero for visitors: a random book from the shelf, different on each visit, with a quote from
+    its own chapters. Chosen without AI. Open to visitors (rate-limited by address)."""
+    return await librarians_pick(database)

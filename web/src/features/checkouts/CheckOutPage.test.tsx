@@ -1,7 +1,14 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { fakeAuth, signedIn } from "../../test/fakeAuth";
+import { forgetSearchSeed, rememberSearchSeed } from "../discovery/searchSeed";
 import { CheckOutPage } from "./CheckOutPage";
+
+vi.mock("../auth/AuthProvider", async (original) => ({
+  ...(await original<typeof import("../auth/AuthProvider")>()),
+  useAuth: () => fakeAuth.value,
+}));
 
 const api = vi.hoisted(() => ({ GET: vi.fn(), POST: vi.fn() }));
 vi.mock("../../api/client", () => ({ api }));
@@ -27,43 +34,71 @@ function renderPage() {
 }
 
 beforeEach(() => {
+  signedIn();
   vi.resetAllMocks();
   api.GET.mockResolvedValue({ data: book });
 });
 
 describe("CheckOutPage", () => {
-  it("sends the note and goes to the checkouts list", async () => {
-    api.POST.mockResolvedValue({ data: { book_title: book.title }, response: { status: 201 } });
+  it("sends the reader card and shows it as sent", async () => {
+    api.POST.mockResolvedValue({
+      data: { book_title: book.title, card: "Hi Ana!" },
+      response: { status: 201 },
+    });
     renderPage();
     expect(await screen.findByRole("heading", { name: book.title })).toBeTruthy();
     expect(api.GET).toHaveBeenCalledWith("/books/{book_id}", { params: { path: { book_id: "b1" } } });
 
-    fireEvent.change(screen.getByLabelText("Your note to Ana Diaz"), { target: { value: "  Hi Ana!  " } });
+    fireEvent.change(screen.getByLabelText("Your note to Ana"), { target: { value: "  Hi Ana!  " } });
     fireEvent.click(screen.getByRole("button", { name: "Ask to check out" }));
 
-    expect(api.POST).toHaveBeenCalledWith("/checkouts", { body: { book_id: "b1", message: "Hi Ana!" } });
-    expect(await screen.findByText("Checkouts list")).toBeTruthy();
+    expect(api.POST).toHaveBeenCalledWith("/checkouts", { body: { book_id: "b1", card: "Hi Ana!" } });
+    expect((await screen.findByRole("status")).textContent).toContain("Sent. Ana has a week to answer.");
+    expect(screen.getByText("Hi Ana!")).toBeTruthy();
   });
 
-  it("needs a note before sending", async () => {
+  it("holds Ask until the card has words, and counts near the limit without cutting a paste", async () => {
     renderPage();
-    fireEvent.click(await screen.findByRole("button", { name: "Ask to check out" }));
-    expect((await screen.findByRole("alert")).textContent).toContain("Write a short note");
+    const ask = (await screen.findByRole("button", { name: "Ask to check out" })) as HTMLButtonElement;
+    expect(ask.disabled).toBe(true);
+    const card = screen.getByLabelText("Your note to Ana");
+    fireEvent.change(card, { target: { value: "Hi" } });
+    expect(ask.disabled).toBe(false);
+    expect(screen.queryByText(/\/ 1000/)).toBeNull();
+    fireEvent.change(card, { target: { value: "x".repeat(1003) } });
+    expect((card as HTMLTextAreaElement).value).toHaveLength(1003);
+    expect(screen.getByText("Too long · 1003 / 1000")).toBeTruthy();
+    expect(ask.disabled).toBe(true);
     expect(api.POST).not.toHaveBeenCalled();
-    // Typing clears it.
-    fireEvent.change(screen.getByLabelText("Your note to Ana Diaz"), { target: { value: "Hi" } });
-    expect(screen.queryByRole("alert")).toBeNull();
   });
 
-  it("points a member without a book on the shelf to their book", async () => {
-    api.POST.mockResolvedValue({
-      error: { detail: "Put your own book on the shelf before you check one out." },
-      response: { status: 403 },
-    });
+  it("helps write the card from one answer, with the search that found the book", async () => {
+    rememberSearchSeed("b1", "leaving medicine for research");
+    api.POST.mockImplementation(async (path: string) =>
+      path === "/checkouts/card/question"
+        ? { data: { question: "What are you studying?" }, response: { status: 200 } }
+        : { data: { card: "I'm in biology and leaning toward research." }, response: { status: 200 } },
+    );
     renderPage();
-    fireEvent.change(await screen.findByLabelText("Your note to Ana Diaz"), { target: { value: "Hi" } });
-    fireEvent.click(screen.getByRole("button", { name: "Ask to check out" }));
-    await waitFor(() => expect(screen.getByRole("link", { name: "Go to my book" })).toBeTruthy());
+    fireEvent.click(await screen.findByRole("button", { name: "Help me write it" }));
+    expect(api.POST).toHaveBeenCalledWith("/checkouts/card/question", { body: { book_id: "b1" } });
+    const answer = await screen.findByLabelText("What are you studying?");
+    expect(document.activeElement).toBe(answer);
+    expect((screen.getByRole("button", { name: "Ask to check out" }) as HTMLButtonElement).disabled).toBe(
+      true,
+    );
+    fireEvent.change(answer, { target: { value: "  bio, maybe research  " } });
+    fireEvent.click(screen.getByRole("button", { name: "Write my card" }));
+    expect(screen.getByRole("button", { name: "Writing…" })).toBeTruthy();
+    expect(api.POST).toHaveBeenCalledWith("/checkouts/card/draft", {
+      body: { book_id: "b1", answer: "bio, maybe research", seed: "leaving medicine for research" },
+    });
+    expect(((await screen.findByLabelText("Your note to Ana")) as HTMLTextAreaElement).value).toBe(
+      "I'm in biology and leaning toward research.",
+    );
+    // A draft they don't like can be asked for again.
+    expect(screen.getByRole("button", { name: "Ask me again" })).toBeTruthy();
+    forgetSearchSeed("b1");
   });
 
   it("says a book off the shelf isn't available", async () => {

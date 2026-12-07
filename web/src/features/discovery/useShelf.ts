@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../../api/client";
-import { errorMessage } from "../../api/errors";
+import { BUSY_LINE, errorMessage, retryAfterMs } from "../../api/errors";
 import type { BookCard } from "./BookReader";
 
 export function useShelf() {
@@ -10,6 +10,7 @@ export function useShelf() {
   const [error, setError] = useState<string | null>(null);
   const generation = useRef(0);
   const pending = useRef(false);
+  const retry = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   const load = useCallback(async (after?: string) => {
     if (pending.current) return;
@@ -18,10 +19,21 @@ export function useShelf() {
     setBusy(true);
     setError(null);
     try {
-      const { data, error: failure } = await api.GET("/books", {
+      const {
+        data,
+        error: failure,
+        response,
+      } = await api.GET("/books", {
         params: { query: { limit: 20, ...(after ? { after } : {}) } },
       });
       if (request !== generation.current) return;
+      if (!data && response?.status === 429) {
+        // Busy: say so, and try again on our own once the wait it asked for is over.
+        const wait = retryAfterMs(response);
+        clearTimeout(retry.current);
+        if (wait !== null) retry.current = setTimeout(() => void load(after), wait);
+        throw new Error(BUSY_LINE);
+      }
       if (!data) throw new Error(errorMessage(failure));
       setBooks((current) => {
         const combined = after ? [...current, ...data.books] : data.books;
@@ -45,6 +57,7 @@ export function useShelf() {
     void load();
     return () => {
       generation.current += 1;
+      clearTimeout(retry.current);
     };
   }, [load]);
 

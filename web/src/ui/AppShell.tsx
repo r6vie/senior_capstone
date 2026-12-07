@@ -1,13 +1,18 @@
 import { type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigationType } from "react-router-dom";
 import { useAuth } from "../features/auth/AuthProvider";
+import { setJoinReturn } from "../features/auth/joinReturn";
+import { forgetOwnBook } from "../features/discovery/bookPreload";
 import { SearchControl } from "../features/discovery/SearchControl";
 import "./AppShell.css";
 import { ErrorBoundary, PageBroke } from "./ErrorBoundary";
+import { PageLoading } from "./Loading";
 import { usePageFocus } from "./usePageFocus";
 import { Wordmark } from "./Wordmark";
 
-// The signed-in frame: top bar, navigation and the page's room. Settings is reached from the avatar,
+// The frame: top bar, navigation and the page's room. Signed out (open browsing, Josef 2026-12-06) the bar holds
+// the search field and a white Join only; Sign in lives on the Join page, and the four places appear once you're a
+// member. Settings is reached from the avatar,
 // so the nav keeps the design's four items (docs/design/system.md, "Navigation"). On a phone the four places
 // fold into the ☰ menu, with no tab bar ("Trove on a phone", "A menu at the top, no tab bar").
 export const NAV_ITEMS = [
@@ -23,7 +28,7 @@ function onShelf(path: string) {
 }
 
 export function AppShell() {
-  const { user } = useAuth();
+  const { user, loading } = useAuth();
   const search = useRef<HTMLInputElement>(null);
   const topBar = useRef<HTMLElement>(null);
   const page = useRef<HTMLDivElement>(null);
@@ -48,6 +53,17 @@ export function AppShell() {
   // biome-ignore lint/correctness/useExhaustiveDependencies: the path changing is what closes it
   useEffect(() => setMenuOpen(false), [pathname]);
 
+  // Whose book is "my book" changes with who is signed in.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the member changing is what calls for a fresh look
+  useEffect(() => forgetOwnBook(), [user?.id]);
+
+  // Back from joining through the search panel: straight into search, with the field focused (Josef, 2026-12-06).
+  const arrival = useLocation().state as { openSearch?: boolean; query?: string } | null;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: once, as the member arrives
+  useEffect(() => {
+    if (arrival?.openSearch && user) requestAnimationFrame(() => search.current?.focus());
+  }, [Boolean(user)]);
+
   // "/" goes to the search, as the key hint in the field says, unless the member is already typing.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -63,34 +79,54 @@ export function AppShell() {
 
   return (
     <div className="app-shell">
+      {/* Until the server says whether this is a member, the screen waits whole (ui/Loading.tsx). */}
+      {loading && <PageLoading />}
       <header className="top-bar" ref={topBar}>
         <Wordmark />
-        <nav className="nav" aria-label="Main">
-          {NAV_ITEMS.map((item) => (
-            <NavLink key={item.to} to={item.to} end={item.to === "/"}>
-              {item.label}
-            </NavLink>
-          ))}
-        </nav>
+        {user && (
+          <nav className="nav" aria-label="Main">
+            {NAV_ITEMS.map((item) => (
+              <NavLink key={item.to} to={item.to} end={item.to === "/"}>
+                {item.label}
+              </NavLink>
+            ))}
+          </nav>
+        )}
         <div className="top-bar-end">
-          <SearchControl triggerRef={search} />
-          <NavLink to="/settings" className="avatar" aria-label="Settings">
-            {user?.first_name.charAt(0)}
-          </NavLink>
-          <button
-            ref={menuButton}
-            type="button"
-            className="menu-button"
-            aria-label="Menu"
-            aria-expanded={menuOpen}
-            aria-controls="phone-menu"
-            onClick={() => setMenuOpen(true)}
-          >
-            <MenuGlyph />
-          </button>
+          <SearchControl
+            triggerRef={search}
+            visitor={!user}
+            startQuery={arrival?.openSearch && user ? arrival.query : undefined}
+          />
+          {user ? (
+            <>
+              <NavLink to="/settings" className="avatar" aria-label="Settings">
+                {user.first_name.charAt(0)}
+              </NavLink>
+              <button
+                ref={menuButton}
+                type="button"
+                className="menu-button"
+                aria-label="Menu"
+                aria-expanded={menuOpen}
+                aria-controls="phone-menu"
+                onClick={() => setMenuOpen(true)}
+              >
+                <MenuGlyph />
+              </button>
+            </>
+          ) : (
+            <Link
+              to="/sign-up"
+              className="button button-secondary top-join"
+              onClick={() => setJoinReturn(null)}
+            >
+              Join
+            </Link>
+          )}
         </div>
       </header>
-      {menuOpen && (
+      {menuOpen && user && (
         <PhoneMenu
           name={user ? `${user.first_name} ${user.last_name}` : ""}
           initial={user?.first_name.charAt(0) ?? ""}

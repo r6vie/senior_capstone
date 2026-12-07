@@ -68,9 +68,9 @@ async def get_book_of(database: AsyncDatabase, user_id: str) -> dict | None:
 
 
 async def shelf_books_of(database: AsyncDatabase, author_ids: list[str]) -> dict[str, dict]:
-    """Each author's book if it's on the shelf, by author id: `_id` and `title` only, in one database trip."""
+    """Each author's book if it's on the shelf, by author id: `_id`, `title` and `design` only, in one trip."""
     books = database.books.find(
-        {"author_id": {"$in": author_ids}, "status": ON_SHELF}, {"title": 1, "author_id": 1}
+        {"author_id": {"$in": author_ids}, "status": ON_SHELF}, {"title": 1, "author_id": 1, "design": 1}
     )
     return {book["author_id"]: book async for book in books}
 
@@ -116,6 +116,22 @@ async def with_author_names(database: AsyncDatabase, books: list[dict]) -> list[
     return books
 
 
+async def random_shelf_books(database: AsyncDatabase, size: int) -> list[dict]:
+    """Up to `size` books picked at random from the shelf, in the same shape as `get_public_book`. Books whose
+    copies are all out are left out, as on the shelf."""
+    from trove.checkouts.service import fully_checked_out
+
+    sample = await (
+        await database.books.aggregate(
+            [{"$match": {"status": ON_SHELF}}, {"$sample": {"size": size}}, {"$project": PUBLIC_FIELDS}]
+        )
+    ).to_list()
+    if not sample:
+        return []
+    lent, _ = await asyncio.gather(fully_checked_out(database, sample), with_author_names(database, sample))
+    return [book for book in sample if book["_id"] not in lent]
+
+
 def shelf_cursor(book: dict) -> str:
     """An opaque position on the shelf, for `list_shelf(after=...)`."""
     raw = f"{book['published_at'].isoformat()}|{book['_id']}"
@@ -128,6 +144,20 @@ def _decode_cursor(cursor: str) -> tuple[datetime, str]:
         return datetime.fromisoformat(published_at), book_id
     except (binascii.Error, UnicodeDecodeError, ValueError):
         raise ValueError("Invalid shelf cursor.") from None
+
+
+STATE_OF_STATUS = {DRAFT: "drafted", ON_SHELF: "shelved", OFF_SHELF: "taken_down"}
+
+
+async def book_state_of(database: AsyncDatabase, user_id: str) -> str:
+    """Where this member is with their own book: one of `models.BookState`."""
+    # Imported here because the interview feature imports this module.
+    from trove.interview.service import has_open_interview
+
+    book = await database.books.find_one({"author_id": user_id}, {"status": 1})
+    if book is not None:
+        return STATE_OF_STATUS[book["status"]]
+    return "in_progress" if await has_open_interview(database, user_id) else "none"
 
 
 class BookExists(Exception):

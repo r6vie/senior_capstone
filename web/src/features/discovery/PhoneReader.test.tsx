@@ -1,8 +1,14 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { fakeAuth, signedIn } from "../../test/fakeAuth";
 import { forgetLoadedBooks } from "./bookPreload";
 import { ShelfPage } from "./ShelfPage";
+
+vi.mock("../auth/AuthProvider", async (original) => ({
+  ...(await original<typeof import("../auth/AuthProvider")>()),
+  useAuth: () => fakeAuth.value,
+}));
 
 const api = vi.hoisted(() => ({ GET: vi.fn() }));
 vi.mock("../../api/client", () => ({ api }));
@@ -37,6 +43,7 @@ function renderAt(path: string) {
 }
 
 beforeEach(() => {
+  signedIn();
   vi.resetAllMocks();
   // A phone: the reader is a page at a time over the whole screen.
   vi.stubGlobal(

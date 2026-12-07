@@ -149,11 +149,10 @@
 
 /* ---------- The shelf blocks (ShelfBlocks, approved by Josef 2026-12-05) ---------- */
 /* White, a 2px ink line, no shadow; a screentone ground on the left that dissolves toward the words, which sit on a
-   white chip so they never sit on dots. 92px tall, so two sit on one line. */
+   white chip so they never sit on dots. One block per member, full width and 92px tall (open browsing, 2026-12-06). */
 .front-desk {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 22px 28px;
+  gap: 22px;
   margin-top: 22px;
 }
 .blk {
@@ -277,6 +276,48 @@
   stroke-width: 3.2;
   stroke-linejoin: round;
 }
+/* Not written yet: an empty book drawn in a dashed line. */
+.blk-blank {
+  flex: none;
+  width: 42px;
+  height: 61px;
+  border: var(--line) dashed var(--ink);
+  border-radius: var(--r-book);
+  background: var(--white);
+}
+/* Taken down: the cover under a paper wash in dot tone (shade, never blur). */
+.blk .blk-cover[data-off] .book-cover::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle, var(--paper) 0.9px, transparent 1.3px) 0 0 / 3px 3px,
+    color-mix(in srgb, var(--paper) 55%, transparent);
+}
+/* The block's one way on: the white button on desktop (the shelved book's square arrow), the square arrow on a phone,
+   where the whole block is the tap. */
+.blk .blk-go {
+  display: flex;
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+.blk-go .blk-arrow,
+.blk-go[data-arrow] .blk-go-words {
+  display: none;
+}
+.blk-go[data-arrow] .blk-arrow {
+  display: grid;
+}
+.blk-name-phone {
+  display: none;
+}
+
 /* The bookmark: an ink ribbon with a notched foot, on the one thing waiting for you. No number. */
 .blk-ribbon {
   flex: none;
@@ -405,9 +446,10 @@ button.book {
 }
 
 /* ---------- Phone ("Trove on a phone", compact shelf hero, approved by Josef 2026-12-05) ---------- */
-/* The words and the 104px cover side by side; the reason and the red button across the full width under both; then
-   "Your book" at 76px and the first shelf, all on the first screen. Bold streaks centred on the cover fade out by
-   126px, so they show just past its edges and never reach the words. */
+/* The words and the cover side by side, the cover no taller than the caption and title (Josef, 2026-12-06), so the
+   reason sits right under both with no black between; the reason and the red button across the full width; then
+   "Your book" at 76px and the first shelf, all on the first screen. Bold streaks centred on the cover fade out just
+   past its edges and never reach the words. */
 @media (max-width: 719px) {
   .shelf-page {
     --gutter: var(--s-4);
@@ -426,8 +468,7 @@ button.book {
   }
   .feature-head {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 140px;
-    min-height: 192px;
+    grid-template-columns: minmax(0, 1fr) 104px;
   }
   .feature-text,
   .feature-book {
@@ -448,11 +489,14 @@ button.book {
     margin-top: var(--s-2);
     font-size: 14px;
   }
+  /* Its top is the caption's, and at 84px tall it ends with a two-line title. */
   .feature-book {
+    place-items: start center;
     margin: 0;
+    padding-top: 21px;
   }
   .feature-book .book {
-    --bs: 0.591;
+    --bs: 0.327;
   }
   /* The streaks' layer: the cover's cell, reaching left and down so the rays can fade out past the cover; its top
      and right edges are the hero's, so none spill outside it. */
@@ -461,7 +505,7 @@ button.book {
     border-radius: 0 var(--r) 0 0;
   }
   .feature .burst {
-    --c: calc(100% - 70px) calc((100% - 200px) / 2);
+    --c: calc(100% - 52px) 63px;
     background: repeating-conic-gradient(
       from 0deg at var(--c),
       var(--white) 0 2.4deg,
@@ -469,11 +513,11 @@ button.book {
     );
     -webkit-mask-image: radial-gradient(
       circle at var(--c),
-      #000 62px,
-      rgb(0 0 0 / 0.35) 96px,
-      transparent 126px
+      #000 40px,
+      rgb(0 0 0 / 0.35) 58px,
+      transparent 76px
     );
-    mask-image: radial-gradient(circle at var(--c), #000 62px, rgb(0 0 0 / 0.35) 96px, transparent 126px);
+    mask-image: radial-gradient(circle at var(--c), #000 40px, rgb(0 0 0 / 0.35) 58px, transparent 76px);
   }
   .feature .feature-reason {
     max-width: none;
@@ -509,21 +553,50 @@ button.book {
     width: 34px;
     height: 50px;
   }
-  /* The phone shows no interview block (Josef, 2026-12-05). */
-  .blk-interview {
+  .blk-blank {
+    width: 34px;
+    height: 50px;
+  }
+  .blk-pen {
+    width: 40px;
+    height: 76px;
+    margin-right: 0;
+  }
+  .blk-pen svg {
+    width: 30px;
+    height: 54px;
+  }
+  .blk-name-wide,
+  .blk-go .blk-go-words {
     display: none;
   }
-  .blk-waiting {
-    height: auto;
-    min-height: 76px;
-    flex-wrap: wrap;
-    padding-block: var(--s-3);
+  .blk-name-phone,
+  .blk-go .blk-arrow {
+    display: grid;
   }
-  .blk-waiting .button {
-    flex: 1 1 100%;
+  .blk-name-phone {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .blk-words {
+    flex: 1 1 auto;
+  }
+  /* The whole block is the tap. */
+  .blk .blk-go {
+    position: static;
+    margin-left: auto;
+  }
+  .blk .blk-go::after {
+    content: "";
+    position: absolute;
+    z-index: 1;
+    inset: 0;
   }
   .blk-waiting .blk-words b {
-    white-space: normal;
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .shelves {
     gap: var(--s-6);

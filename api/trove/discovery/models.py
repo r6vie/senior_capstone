@@ -22,6 +22,16 @@ class LibrarianRecommendation(BaseModel):
     reason: str | None = None
 
 
+class LibrariansPick(BaseModel):
+    """The shelf hero for visitors, "The Librarian's pick": a different book from the shelf on each visit, with a
+    quote from its own chapter text. All null when the shelf is empty."""
+
+    book: BookCard | None = None
+    # One sentence (or the opening words) of the book's own chapter text, and the title of its chapter.
+    quote: str | None = None
+    chapter_title: str | None = None
+
+
 class SearchResult(BaseModel):
     book: BookCard
     excerpt: str

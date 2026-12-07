@@ -1,8 +1,14 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { vi } from "vitest";
+import { beforeEach, vi } from "vitest";
 import { AuthProvider } from "../features/auth/AuthProvider";
+import { fakeAuth, signedIn, signedOut } from "../test/fakeAuth";
 import { AppShell, NAV_ITEMS } from "./AppShell";
+
+vi.mock("../features/auth/AuthProvider", async (original) => ({
+  ...(await original<typeof import("../features/auth/AuthProvider")>()),
+  useAuth: () => fakeAuth.value,
+}));
 
 function Broken(): never {
   throw new Error("This page has a bug.");
@@ -27,9 +33,20 @@ function renderAt(path: string) {
 }
 
 describe("AppShell", () => {
+  beforeEach(() => signedIn());
   it("returns to the shelf from the Trove wordmark", () => {
     renderAt("/my-book");
     fireEvent.click(screen.getByRole("link", { name: "Trove home" }));
+    expect(screen.getByText("shelf page")).toBeTruthy();
+  });
+
+  it("gives a visitor search and Join only, with no places or avatar", () => {
+    signedOut();
+    renderAt("/");
+    expect(screen.getByRole("link", { name: "Join" }).getAttribute("href")).toBe("/sign-up");
+    expect(screen.queryByRole("navigation", { name: "Main" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Settings" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Sign in" })).toBeNull();
     expect(screen.getByText("shelf page")).toBeTruthy();
   });
 

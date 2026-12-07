@@ -2,18 +2,24 @@ import asyncio
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Response
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, Response
 from pymongo.asynchronous.database import AsyncDatabase
 
+from trove.ai.client import get_claude
 from trove.auth.service import (
     ContactDetailsResponse,
     contact_details_of_many,
     full_names_of,
     get_current_user,
+    limit_attempts,
 )
 from trove.books.service import shelf_books_of
 from trove.checkouts import service
 from trove.checkouts.models import (
+    CardDraft,
+    CardDraftRequest,
+    CardQuestion,
+    CardQuestionRequest,
     CheckoutRequest,
     Contact,
     DidYouMeet,
@@ -24,7 +30,7 @@ from trove.checkouts.models import (
     ReaderBook,
     ReadingCheckout,
 )
-from trove.checkouts.service import CheckoutRefused
+from trove.checkouts.service import CardNotWritten, CheckoutRefused
 from trove.core.database import get_database
 from trove.interview.service import ask_after_reading
 from trove.messaging.service import checkouts_with_new_messages
@@ -119,7 +125,7 @@ class Lookups:
 
     def book(self, other_id: str) -> ReaderBook | None:
         book = self.books.get(other_id)
-        return ReaderBook(id=book["_id"], title=book["title"]) if book else None
+        return ReaderBook(id=book["_id"], title=book["title"], design=book.get("design")) if book else None
 
 
 async def reading_views(database: AsyncDatabase, checkouts: list[dict]) -> list[ReadingCheckout]:
@@ -132,7 +138,7 @@ async def reading_views(database: AsyncDatabase, checkouts: list[dict]) -> list[
             book_title=checkout["book_title"],
             # Authors' current names; the name saved on the checkout covers sample books with no account.
             author_name=found.names.get(checkout["author_id"]) or checkout["author_name"],
-            message=checkout["message"],
+            card=service.card_of(checkout),
             status=READER_STATUS[checkout["status"]],
             created_at=checkout["created_at"],
             expires_at=checkout["expires_at"] if checkout["status"] == service.REQUESTED else None,
@@ -154,7 +160,7 @@ async def lending_views(database: AsyncDatabase, checkouts: list[dict]) -> list[
             book_title=checkout["book_title"],
             reader_name=found.names.get(checkout["reader_id"], ""),
             reader_book=found.book(checkout["reader_id"]),
-            message=checkout["message"],
+            card=service.card_of(checkout),
             status="accepted" if checkout["status"] == service.ACCEPTED else "waiting",
             created_at=checkout["created_at"],
             expires_at=checkout["expires_at"] if checkout["status"] == service.REQUESTED else None,
@@ -173,10 +179,11 @@ async def check_out(
     user: dict = Depends(get_current_user),
     database: AsyncDatabase = Depends(get_database),
 ) -> ReadingCheckout:
-    """Check out a book with a short message to its author."""
+    """Check out a book with a reader card: who you are and what you're trying to figure out. You needn't
+    have a book of your own; you can have 3 open checkouts at a time."""
     try:
         checkout = await service.check_out(
-            database, reader_id=user["_id"], book_id=data.book_id, message=data.message
+            database, reader_id=user["_id"], book_id=data.book_id, card=data.card
         )
     except CheckoutRefused as error:
         raise refused(error) from None
@@ -188,11 +195,59 @@ async def check_out(
         author_id=checkout["author_id"],
         reader_name=reader_name,
         book_title=checkout["book_title"],
-        message=checkout["message"],
+        message=service.card_of(checkout),
         # From the checkout rules, so the email can't drift from them.
         answer_days=service.ANSWER_DAYS,
     )
     return (await reading_views(database, [checkout]))[0]
+
+
+@router.post("/card/question", response_model=CardQuestion)
+async def card_question(
+    data: CardQuestionRequest,
+    user: dict = Depends(get_current_user),
+    database: AsyncDatabase = Depends(get_database),
+) -> CardQuestion:
+    """ "Help me write it", step one: the one question to answer, with the author's first name in it."""
+    try:
+        _, first_name = await service.card_book(database, data.book_id, user["_id"])
+    except CheckoutRefused as error:
+        raise refused(error) from None
+    return CardQuestion(
+        question=service.CARD_QUESTION.format(first_name=first_name), author_first_name=first_name
+    )
+
+
+@router.post("/card/draft", response_model=CardDraft)
+async def card_draft(
+    data: CardDraftRequest,
+    request: Request,
+    user: dict = Depends(get_current_user),
+    database: AsyncDatabase = Depends(get_database),
+    claude=Depends(get_claude),
+) -> CardDraft:
+    """ "Help me write it", step two: a draft of the card written only from your answer, for you to edit.
+    Nothing is saved or sent. 422 when the answer gave nothing to write from; 503 when the Librarian
+    couldn't write just now (the reader can write the card themselves)."""
+    await limit_attempts(request, database, f"card-draft:{user['_id']}", limit=20, seconds=3600)
+    try:
+        book, first_name = await service.card_book(database, data.book_id, user["_id"])
+    except CheckoutRefused as error:
+        raise refused(error) from None
+    try:
+        card = await service.draft_card(
+            claude, book=book, first_name=first_name, answer=data.answer, seed=data.seed
+        )
+    except CardNotWritten as error:
+        if error.empty:
+            raise HTTPException(
+                status_code=422, detail="There wasn't enough in that to write from. Add a little more."
+            ) from None
+        raise HTTPException(
+            status_code=503,
+            detail="The Librarian couldn't write a draft just now. Try again, or write it yourself.",
+        ) from None
+    return CardDraft(card=card)
 
 
 @router.get("", response_model=MyCheckouts)

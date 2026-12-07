@@ -584,6 +584,12 @@ def _librarian(text: str) -> dict:
     return _shelf_reply("answer", picks=picks, heading=heading)
 
 
+def _card(text: str) -> dict:
+    """The reader card, from the reader's answer alone: their own words, tidied into one paragraph."""
+    answer = " ".join(str(json.loads(text).get("answer", "")).split())
+    return {"card": answer[:600]}
+
+
 REPLIES = {
     "discovery/ask": _librarian,
     "interview/notes": _notes,
@@ -594,6 +600,7 @@ REPLIES = {
     "interview/draft": _draft,
     "interview/finish": _finish,
     "interview/blurb": _blurb,
+    "checkouts/card": _card,
 }
 
 
