@@ -158,6 +158,14 @@ Decisions Josef has made about Trove's look and feel. Newest first.
 - Josef: there are no more strata covers, only watercolours. The search mock now uses only the nine watercolours
   (hills, city, blossom, lake, beach, autumn, winter, mesa, lighthouse at dusk), with no two neighbours alike. Older
   boards still show strata as history.
+- Josef didn't like the look of the main book (a flat cover beside a white card). There are three hero directions at
+  the bottom of `SearchAI`, waiting for his pick:
+  1. **On its own floor:** the book turned three-quarters as in the reveal. The floor's dots take the cover's colour,
+     and the words sit straight on the paper.
+  2. **The open spread:** the book lies open, with the cover art and title on the left page and the words on the
+     right, joined by a dot-tone gutter.
+  3. **The book in the middle:** the book alone and square on, with the Librarian's note on its left and the
+     author's words and Open on its right. There are no boxes.
 - The page's button is just "Open" (was "Open Jonah's book"). This is changed on SearchHand, SearchHeader and the
   generators.
 
