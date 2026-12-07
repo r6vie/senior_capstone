@@ -403,9 +403,6 @@ button.book {
   background: var(--white);
   color: var(--ink);
   cursor: pointer;
-  box-shadow:
-    3px 3px 0 -1px var(--white),
-    3px 3px 0 var(--ink);
   transition:
     background var(--ease),
     color var(--ease);
@@ -420,7 +417,6 @@ button.book {
   border-color: var(--ink-3);
   background: var(--paper-sunk);
   color: var(--ink-3);
-  box-shadow: none;
   cursor: not-allowed;
 }
 /* Steps a book at a time by touch, trackpad and wheel (useBookStepping.ts): no CSS snap, which would fight

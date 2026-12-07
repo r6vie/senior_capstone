@@ -710,6 +710,11 @@
     position: absolute;
     inset: 0;
   }
+  /* Never under 16px on a phone: iOS Safari zooms the whole page on focusing a smaller field, and the closed
+     line lies over the button, so the first tap focuses this input. */
+  .search .search-input {
+    font-size: 16px;
+  }
   /* With a token the field stays one line: the typed words take what's left and clip from the start. */
   .search .search-line[data-one-line] {
     overflow: hidden;
