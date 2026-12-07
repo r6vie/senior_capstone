@@ -43,9 +43,25 @@ async def test_a_shelved_book_draws_the_next_rounds_first_question_once(
 async def test_a_changed_book_draws_again(client, database, author, fake_claude):
     fake_claude.responses += [next_question("First?"), next_question("Second?")]
     first = await get_next(client, author)
-    await database.books.update_one({"_id": author["book"]["_id"]}, {"$currentDate": {"updated_at": True}})
+    await books.edit_book(database, author["id"], title="A New Title")
     second = await get_next(client, author)
     assert second["question"] == "Second?" and second["question_id"] != first["question_id"]
+
+
+async def test_a_design_or_a_trip_off_the_shelf_keeps_the_question(client, database, author, fake_claude):
+    fake_claude.responses.append(next_question("First?"))
+    first = await get_next(client, author)
+    design = (await database.books.find_one({"_id": author["book"]["_id"]})).get("design")
+    await books.edit_book(
+        database,
+        author["id"],
+        design="watercolor/hills" if design != "watercolor/hills" else "watercolor/lake",
+    )
+    await books.take_off_shelf(database, author["id"])
+    assert await get_next(client, author) == first
+    await books.put_back_on_shelf(database, author["id"])
+    assert await get_next(client, author) == first
+    assert len(fake_claude.requests) == 1
 
 
 async def test_answering_it_on_my_book_opens_the_round_with_that_answer(
@@ -101,16 +117,30 @@ async def test_continuing_without_answering_asks_the_drawn_question(client, auth
     assert len(fake_claude.requests) == 1
 
 
-async def test_an_answer_to_a_question_drawn_for_an_older_book_changes_nothing(
+async def test_an_answer_to_the_question_seen_counts_even_after_an_edit(
     client, database, author, fake_claude
 ):
-    fake_claude.responses.append(next_question("Old?"))
+    # Josef, 2026-12-07: the answer is to the question the member saw; only the next visit draws again.
+    fake_claude.responses.append(next_question("Seen?"))
     shown = await get_next(client, author)
-    await database.books.update_one({"_id": author["book"]["_id"]}, {"$currentDate": {"updated_at": True}})
+    await books.edit_book(database, author["id"], title="A New Title")
+    fake_claude.responses.append(next_question("Following?"))
     response = await client.post(
         "/interview/answers",
         json={"answer": NEW_ANSWER, "question_id": shown["question_id"]},
         headers=author["headers"],
+    )
+    assert response.status_code == 200, response.text
+    assert response.json()["question"]["text"] == "Following?"
+    interview = await database.interviews.find_one({"user_id": author["id"]})
+    assert interview["turns"][1]["question"] == "Seen?" and interview["turns"][1]["answer"] == NEW_ANSWER
+
+
+async def test_an_unknown_question_id_changes_nothing(client, database, author, fake_claude):
+    fake_claude.responses.append(next_question("Seen?"))
+    await get_next(client, author)
+    response = await client.post(
+        "/interview/answers", json={"answer": NEW_ANSWER, "question_id": "made-up"}, headers=author["headers"]
     )
     assert response.status_code == 409 and response.json()["already_saved"] is False
     interview = await database.interviews.find_one({"user_id": author["id"]})
