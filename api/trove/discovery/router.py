@@ -54,7 +54,6 @@ async def pick(
     return await librarians_pick(database, reader_id=user["_id"] if user else None)
 
 
-
 @router.get("/examples", response_model=ExamplesResponse)
 async def search_examples(
     user: dict = Depends(get_current_user),
