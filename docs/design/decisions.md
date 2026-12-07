@@ -138,6 +138,11 @@ Decisions Josef has made about Trove's look and feel. Newest first.
 - Board `InterviewEnd` shows two grounds for Josef to choose from. In 1, the floor gathers into the approved halo. In
   2, the floor stays put and its dots take the cover's colour during the paint-in, replacing the halo. New Librarian
   expressions: `write` and `watch` (in `librarian-motion/motion.py`).
+- Josef picked **variant 2**, the floor taking the colour. He also asked for a title of your own in the picker, and
+  for three options for reaching the cover design, because the Cover slab looked half empty. Board `RevealPick`
+  shows the fourth "My own title" row (dashed until used; the cover follows as you type) and three cover options:
+  a row like the titles, a secondary button beside Open my book, or a tag under the book. Awaiting Josef's pick;
+  not yet sent to the orchestrator, by Josef's ask.
 
 ## 2026-12-07: buttons have no dot shadow (Josef)
 
