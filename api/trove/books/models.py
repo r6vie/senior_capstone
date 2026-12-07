@@ -10,7 +10,7 @@ from trove.interview.engine import MAX_BLURB, old_chapter_shape
 CoverStyle = Literal["cover-1", "cover-2", "cover-3", "cover-4", "cover-5", "cover-6", "cover-7", "cover-8"]
 BookStatus = Literal["draft", "on_shelf", "off_shelf"]
 # The cover designs a member can choose on My book: "watercolor/<key>", one per approved art in
-# web/src/ui/art/watercolor/manifest.json, watercolor set 2 (Josef, 2026-12-05; tests/test_book_editing.py checks the
+# web/src/ui/art/watercolor/manifest.json, watercolor set 3 (Josef, 2026-12-07; tests/test_book_editing.py checks the
 # two lists match). A book without one gets its art from a hash of its id.
 Design = Literal[
     "watercolor/mesa",
@@ -48,6 +48,11 @@ Design = Literal[
     "watercolor/lagoon",
     "watercolor/lakefront",
     "watercolor/forest",
+    "watercolor/cappadocia",
+    "watercolor/drift",
+    "watercolor/beneath",
+    "watercolor/sunflowers",
+    "watercolor/koi",
 ]
 # Set 2 replaced the strata designs, each with its watercolour repainting (`strataToWatercolor` in the manifest), so a
 # member who chose one keeps the same picture. trove/migrate_designs.py rewrites the stored values once.

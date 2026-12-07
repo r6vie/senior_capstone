@@ -52,8 +52,8 @@ describe("PaintingCover, with no loops", () => {
 });
 
 describe("PaintingCover, with loops", () => {
-  it("plays all 35 watercolours in a round, each once", async () => {
-    expect(watercolours).toHaveLength(35);
+  it("plays all 40 watercolours in a round, each once", async () => {
+    expect(watercolours).toHaveLength(40);
     const PaintingCover = await paintingCover(looping);
     render(<PaintingCover />);
     const round: string[] = [];
