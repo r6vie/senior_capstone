@@ -205,12 +205,12 @@ describe("changing the design", () => {
   it("closes the book and shows every design, the current one chosen", async () => {
     show(client("shelf"));
     fireEvent.click(await screen.findByRole("button", { name: "Change the design" }));
-    expect(await screen.findByRole("heading", { name: "Choose a design" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Design studio" })).toBeTruthy();
     const art = artFor("nora-book");
     expect(screen.queryByRole("tab")).toBeNull();
     const options = screen
       .getAllByRole("button", { pressed: false })
-      .filter((b) => b.classList.contains("mb-design-opt"));
+      .filter((b) => b.classList.contains("ds-opt"));
     expect(options).toHaveLength(BOOK_ARTS.length - 1);
     expect(screen.getByRole("button", { name: art.name, pressed: true })).toBeTruthy();
   });
@@ -493,22 +493,22 @@ describe("my book on a phone", () => {
     expect(screen.queryByLabelText("Title")).toBeNull();
   });
 
-  it("changes the cover in a sheet from below: a tap picks it and it saves", async () => {
+  it("changes the cover in the same Design studio: a design is tried, then used, and it saves", async () => {
     const save = vi.fn(async (edit: { design?: string }) => ({ ...book, design: edit.design ?? null }));
     show(client("shelf", { editBook: save }));
     fireEvent.click(await screen.findByRole("button", { name: "Change the cover" }));
-    const sheet = await screen.findByRole("dialog", { name: "Cover" });
+    expect(await screen.findByRole("heading", { name: "Design studio" })).toBeTruthy();
     const current = artFor("nora-book");
-    const options = [...sheet.querySelectorAll<HTMLButtonElement>(".mb-cover-opt")];
+    const options = [...document.querySelectorAll<HTMLButtonElement>(".ds-opt")];
     expect(options).toHaveLength(BOOK_ARTS.length);
     expect(
       options.filter((option) => option.getAttribute("aria-pressed") === "true").map((o) => o.ariaLabel),
     ).toEqual([current.name]);
     const next = BOOK_ARTS.find((art) => art.id !== current.id);
     fireEvent.click(screen.getByRole("button", { name: next?.name }));
+    expect(save).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Use this design" }));
     await waitFor(() => expect(save).toHaveBeenCalledWith({ design: next?.id }));
-    fireEvent.click(screen.getByRole("button", { name: "Close" }));
-    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Cover" })).toBeNull());
-    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Change the cover" }));
+    await waitFor(() => expect(screen.queryByRole("heading", { name: "Design studio" })).toBeNull());
   });
 });

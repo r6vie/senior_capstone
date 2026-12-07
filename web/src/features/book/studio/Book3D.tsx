@@ -1,0 +1,290 @@
+import {
+  type CSSProperties,
+  forwardRef,
+  useEffect,
+  useImperativeHandle,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
+import { ArtImage } from "../../../ui/art/ArtImage";
+import { type BookArt, coverInk } from "../../../ui/art/bookArt";
+import { reducedMotion } from "../../interview/librarian/pen";
+import "./Book3D.css";
+
+// The one book of the reveal and the Design studio (StartRevealOne and StartStudio, approved by Josef 2026-12-07): a
+// watercolour book in 3D on a dot halo in its cover's colour. It is one element the whole way: it arrives, floats,
+// changes title and design in place, moves between places (`place`) by easing there, and comes to rest facing front
+// before the open book takes over from it in the same place and size (`settle`).
+
+/** The arrival (StartRevealOne, frame 1): the flight, then the paint-in clip, then the title. */
+const FLY_MS = 1200;
+const PAINT_FROM_MS = 1400;
+const TITLE_IN_MS = 600;
+/** A new design: back to paper first (DesignPicker's timing, kept), then its clip paints it in. */
+const TO_PAPER_MS = 400;
+/** A clip that can't start in this long (slow connection, autoplay refused) gives way to the still cover. */
+const CLIP_WAIT_MS = 1500;
+/** Moving between places: transform only, ease-out, about 0.6 s. */
+const MOVE_MS = 600;
+/** Easing the float and the turn to rest before the opening. */
+const SETTLE_MS = 450;
+/** A changed title crossfades on the same cover. */
+const TITLE_SWAP_MS = 400;
+
+type Phase = "still" | "paper" | "paint";
+
+export interface Book3DHandle {
+  /** Eases the float and the three-quarter turn to rest, facing front, and gives the front cover's box. */
+  settle(): Promise<DOMRect | null>;
+}
+
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+export const Book3D = forwardRef<
+  Book3DHandle,
+  {
+    art: BookArt;
+    title: string;
+    author: string;
+    /** Where the book stands. A change eases it from its old place and size to the new one. */
+    place: string;
+    /** Plays the arrival once, on mount. */
+    arrive?: boolean;
+    /** Called when the arrival is over (at once without one, or with reduced motion). */
+    onArrived?: () => void;
+  }
+>(function Book3D({ art, title, author, place, arrive = false, onArrived }, ref) {
+  const arriving = arrive && !reducedMotion();
+  const slot = useRef<HTMLDivElement>(null);
+  const mover = useRef<HTMLDivElement>(null);
+  const float = useRef<HTMLDivElement>(null);
+  const book = useRef<HTMLDivElement>(null);
+  const front = useRef<HTMLDivElement>(null);
+  const video = useRef<HTMLVideoElement>(null);
+
+  // ---------- The cover: still, back to paper, or painting itself in ----------
+  const [shown, setShown] = useState(art);
+  const [phase, setPhase] = useState<Phase>(arriving ? "paper" : "still");
+  // A new choice cut into a clip: the half-painted cover goes straight to paper, never back to the last still.
+  const [cut, setCut] = useState(false);
+  // The title and name: hidden until the arrival's paint-in has finished.
+  const [typeShown, setTypeShown] = useState(!arriving);
+  const [arrived, setArrived] = useState(!arriving);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the arrival plays once, on mount
+  useEffect(() => {
+    if (!arriving) {
+      onArrived?.();
+      return;
+    }
+    const paint = setTimeout(() => setPhase(art.anim ? "paint" : "still"), PAINT_FROM_MS);
+    return () => clearTimeout(paint);
+  }, []);
+
+  // The paint-in over (or given up): the title and name fade in, and then the arrival is over.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: once, when the arrival's paint ends
+  useEffect(() => {
+    if (arrived || phase !== "still") return;
+    setTypeShown(true);
+    const done = setTimeout(() => {
+      setArrived(true);
+      onArrived?.();
+    }, TITLE_IN_MS);
+    return () => clearTimeout(done);
+  }, [phase, arrived]);
+
+  // Another design chosen: the cover fades back to paper, then the new one paints itself in. With reduced motion it
+  // simply swaps.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs for each new design
+  useEffect(() => {
+    if (art.id === shown.id) {
+      // Chosen again before the old one had gone to paper: it stays as it is.
+      if (timer.current && phase === "paper") {
+        clearTimeout(timer.current);
+        timer.current = null;
+        setPhase("still");
+      }
+      return;
+    }
+    if (timer.current) clearTimeout(timer.current);
+    if (reducedMotion()) {
+      setShown(art);
+      setPhase("still");
+      return;
+    }
+    setCut(phase === "paint");
+    setPhase("paper");
+    timer.current = setTimeout(() => {
+      setShown(art);
+      setPhase(art.anim ? "paint" : "still");
+    }, TO_PAPER_MS);
+  }, [art.id]);
+  useEffect(
+    () => () => {
+      if (timer.current) clearTimeout(timer.current);
+    },
+    [],
+  );
+
+  // Painting: play the clip from its first (white) frame; if it won't start, show the still cover instead.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: restarts for each newly shown design
+  useEffect(() => {
+    if (phase !== "paint") return;
+    const clip = video.current;
+    if (!clip) {
+      setPhase("still");
+      return;
+    }
+    const giveUp = setTimeout(() => setPhase("still"), CLIP_WAIT_MS);
+    const started = () => clearTimeout(giveUp);
+    clip.addEventListener("playing", started);
+    const playing = clip.play?.();
+    if (playing && typeof playing.catch === "function") playing.catch(() => setPhase("still"));
+    return () => {
+      clearTimeout(giveUp);
+      clip.removeEventListener("playing", started);
+    };
+  }, [phase, shown]);
+
+  // ---------- The title: a new one crossfades on the same cover ----------
+  const [titles, setTitles] = useState([{ text: title, key: 0 }]);
+  useEffect(() => {
+    setTitles((now) => {
+      const last = now[now.length - 1];
+      if (!last || last.text === title) return now;
+      return [...now.slice(-1), { text: title, key: last.key + 1 }];
+    });
+    const settleTitles = setTimeout(() => setTitles((now) => now.slice(-1)), TITLE_SWAP_MS);
+    return () => clearTimeout(settleTitles);
+  }, [title]);
+
+  // ---------- Moving between places: from the old box to the new, transform only ----------
+  const lastBox = useRef<DOMRect | null>(null);
+  const lastPlace = useRef(place);
+  useLayoutEffect(() => {
+    const box = slot.current?.getBoundingClientRect() ?? null;
+    const element = mover.current;
+    const before = lastBox.current;
+    if (element && box && before && lastPlace.current !== place && box.width && !reducedMotion()) {
+      const dx = before.left + before.width / 2 - (box.left + box.width / 2);
+      const dy = before.top + before.height / 2 - (box.top + box.height / 2);
+      const scale = before.width / box.width;
+      element.style.transition = "none";
+      element.style.transform = `translate(${dx}px, ${dy}px) scale(${scale})`;
+      element.getBoundingClientRect();
+      element.style.transition = `transform ${MOVE_MS}ms cubic-bezier(0.2, 0.7, 0.2, 1)`;
+      element.style.transform = "";
+    }
+    lastPlace.current = place;
+    lastBox.current = box;
+  }, [place]);
+  // The slot never moves itself, so its box is always where the book stands at rest.
+  useEffect(() => {
+    const measure = () => {
+      lastBox.current = slot.current?.getBoundingClientRect() ?? lastBox.current;
+    };
+    window.addEventListener("resize", measure);
+    window.addEventListener("scroll", measure, true);
+    return () => {
+      window.removeEventListener("resize", measure);
+      window.removeEventListener("scroll", measure, true);
+    };
+  }, []);
+
+  // ---------- Coming to rest, facing front, for the opening to take over ----------
+  useImperativeHandle(ref, () => ({
+    async settle() {
+      const bob = float.current;
+      const turn = book.current;
+      if (!bob || !turn || !slot.current) return null;
+      if (!reducedMotion()) {
+        // From wherever the float and turn are now, never from a jump to their start.
+        const bobNow = getComputedStyle(bob).transform;
+        const turnNow = getComputedStyle(turn).transform;
+        slot.current.dataset.settle = "true";
+        bob.style.transform = bobNow === "none" ? "" : bobNow;
+        turn.style.transform = turnNow === "none" ? "" : turnNow;
+        bob.getBoundingClientRect();
+        bob.style.transition = `transform ${SETTLE_MS}ms ease-out`;
+        turn.style.transition = `transform ${SETTLE_MS}ms ease-out`;
+        bob.style.transform = "none";
+        turn.style.transform = "none";
+        await wait(SETTLE_MS);
+      } else {
+        slot.current.dataset.settle = "true";
+      }
+      return front.current?.getBoundingClientRect() ?? null;
+    },
+  }));
+
+  const ink = coverInk(shown);
+  return (
+    <div
+      ref={slot}
+      className="b3"
+      data-arrive={arriving || undefined}
+      data-phase={phase}
+      data-cut={cut || undefined}
+      data-type={typeShown ? undefined : "hidden"}
+      style={{ "--halo": art.halo } as CSSProperties}
+      aria-hidden="true"
+    >
+      <div ref={mover} className="b3-move">
+        <span className="b3-halo" />
+        <div ref={float} className="b3-float">
+          <div className="b3-scene">
+            <div ref={book} className="b3-book">
+              <span className="b3-face b3-back" />
+              <span className="b3-face b3-top" />
+              <span className="b3-face b3-edge" />
+              <span className="b3-face b3-spine">
+                <span className="b3-spine-art" style={{ backgroundImage: `url(${shown.cover})` }} />
+              </span>
+              <div ref={front} className="b3-face b3-front">
+                <span className="book">
+                  <span className="book-cover" style={ink}>
+                    <ArtImage className="book-art" src={shown.cover} />
+                    {phase === "paint" && shown.anim && (
+                      <video
+                        key={shown.id}
+                        ref={video}
+                        className="book-art b3-clip"
+                        muted
+                        playsInline
+                        preload="auto"
+                        disablePictureInPicture
+                        tabIndex={-1}
+                        onEnded={() => setPhase("still")}
+                        onError={() => setPhase("still")}
+                      >
+                        {/* H.264 first: Safari on iPhone picks the WebM if listed first but can't decode its 4:4:4 VP9. */}
+                        <source src={shown.anim.mp4} type="video/mp4" />
+                        <source src={shown.anim.webm} type="video/webm" />
+                      </video>
+                    )}
+                    <span className="b3-titles">
+                      {titles.map((item, index) => (
+                        <span
+                          key={item.key}
+                          className="book-title"
+                          data-out={index < titles.length - 1 || undefined}
+                        >
+                          {item.text}
+                        </span>
+                      ))}
+                    </span>
+                    <span className="book-author">{author}</span>
+                  </span>
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+});
+
+export { FLY_MS };

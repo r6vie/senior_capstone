@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { api, session } from "../../api/client";
+import { BOOK_ARTS } from "../../ui/art/bookArt";
 import type { MemberContext } from "../account/MemberContextFields";
 import { AuthProvider } from "../auth/AuthProvider";
 import { clearAllDrafts, draftKeyFor } from "./AnswerPanel";
@@ -581,8 +582,7 @@ describe("InterviewPage", () => {
       );
       stillMotion();
       renderWith(client);
-      fireEvent.click(await screen.findByRole("button", { name: /A title/ }));
-      fireEvent.click(screen.getByRole("button", { name: "Choose this title" }));
+      fireEvent.click(await screen.findByRole("button", { name: "Open my book" }));
       expect(await screen.findByDisplayValue(bookWith(null).title)).toBeTruthy();
       expect(document.body.textContent).not.toMatch(/already have a book/);
     });
@@ -913,18 +913,51 @@ describe("InterviewPage", () => {
       expect(await screen.findAllByText("Alexandra Okonkwo-Brennan")).not.toHaveLength(0);
     });
 
-    it("makes each white book the choice, with its reason", async () => {
+    it("shows one book, the lead title chosen, the way to the studio, and Open my book", async () => {
       stillMotion();
-      renderWith(at({ id: "me", stage: "choosing", titles }));
-      expect(await screen.findByText("Here are three titles for your book.")).toBeTruthy();
-      const book = screen.getByRole("button", { name: /Finding the Step That Went Wrong/ });
-      expect(book.getAttribute("aria-pressed")).toBe("false");
-      fireEvent.click(book);
-      expect(book.getAttribute("aria-pressed")).toBe("true");
-      expect(screen.getAllByText("Your pick")).not.toHaveLength(0);
-      expect((screen.getByRole("button", { name: "Choose this title" }) as HTMLButtonElement).disabled).toBe(
-        false,
-      );
+      const three = [
+        ...titles,
+        { id: "1", title: "Second Title", why: "." },
+        { id: "2", title: "Third Title", why: "." },
+      ];
+      renderWith(at({ id: "me", stage: "choosing", titles: three }));
+      expect(await screen.findByRole("heading", { name: "Here is your book." })).toBeTruthy();
+      const lead = screen.getByRole("radio", { name: titles[0]?.title }) as HTMLInputElement;
+      expect(lead.checked).toBe(true);
+      fireEvent.click(screen.getByRole("radio", { name: "Second Title" }));
+      expect((screen.getByRole("radio", { name: "Second Title" }) as HTMLInputElement).checked).toBe(true);
+      expect(document.querySelector(".b3 .book-title:not([data-out])")?.textContent).toBe("Second Title");
+      expect(screen.queryByRole("link", { name: "Leave for now" })).toBeNull();
+      expect(screen.queryByRole("button", { name: "Leave for now" })).toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: /Edit design/ }));
+      expect(await screen.findByRole("heading", { name: "Design studio" })).toBeTruthy();
+      fireEvent.click(screen.getByRole("button", { name: "Back to your book" }));
+      expect(await screen.findByRole("button", { name: "Open my book" })).toBeTruthy();
+    });
+
+    it("sends the chosen title with the design the book wears", async () => {
+      stillMotion();
+      const client = at({ id: "me", stage: "choosing", titles });
+      const choose = vi.spyOn(client, "chooseTitle").mockResolvedValue(reviewing());
+      renderWith(client);
+      fireEvent.click(await screen.findByRole("button", { name: /Edit design/ }));
+      const next = await screen.findByRole("button", { name: BOOK_ARTS[3]?.name });
+      fireEvent.click(next);
+      fireEvent.click(screen.getByRole("button", { name: "Use this design" }));
+      fireEvent.click(await screen.findByRole("button", { name: "Open my book" }));
+      await waitFor(() => expect(choose).toHaveBeenCalledWith("me", "0", BOOK_ARTS[3]?.id));
+    });
+
+    it("holds on its cover while the inside is written: the titles grey out and the button stays pressed", async () => {
+      stillMotion();
+      const client = at({ id: "me", stage: "choosing", titles });
+      vi.spyOn(client, "chooseTitle").mockReturnValue(new Promise(() => undefined));
+      renderWith(client);
+      const open = await screen.findByRole("button", { name: "Open my book" });
+      fireEvent.click(open);
+      expect(await screen.findByRole("heading", { name: /finishing your book/ })).toBeTruthy();
+      expect(open.getAttribute("aria-busy")).toBe("true");
+      expect(screen.getByRole("radio", { name: titles[0]?.title }).matches(":disabled")).toBe(true);
     });
   });
 
@@ -935,8 +968,7 @@ describe("InterviewPage", () => {
       const client = at({ id: "me", stage: "choosing", titles });
       vi.spyOn(client, "chooseTitle").mockResolvedValue(reviewing());
       renderWith(client);
-      fireEvent.click(await screen.findByRole("button", { name: new RegExp(bookWith(null).title) }));
-      fireEvent.click(screen.getByRole("button", { name: "Choose this title" }));
+      fireEvent.click(await screen.findByRole("button", { name: "Open my book" }));
       expect(await screen.findByDisplayValue(bookWith(null).title)).toBeTruthy();
       expect(document.querySelector(".rv-open[data-opening]")).toBeTruthy();
       await waitFor(() => expect(document.querySelector(".rv-open[data-opening]")).toBeNull(), {

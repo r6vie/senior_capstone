@@ -3,6 +3,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
+from trove.books.models import Design, StoredDesign
 from trove.core.models import NonEmptyText, RequestBody
 from trove.interview.engine import Change, TitleOption, TurnPhase
 from trove.interview.librarian import Entry, Mark
@@ -115,6 +116,14 @@ class FinishRequest(RequestBody):
 
 class TitleRequest(RequestBody):
     title: int = Field(ge=0, le=2, description="Which of the three titles, by position.")
+
+
+class ChooseTitleRequest(TitleRequest):
+    design: Design | None = Field(
+        default=None,
+        description="The cover design chosen at the reveal, set on the new book as it is saved. "
+        "Omitted, the book's art comes from its id.",
+    )
 
 
 class RevisionChoicesRequest(RequestBody):
@@ -233,6 +242,10 @@ class InterviewResponse(BaseModel):
     librarian: LibrarianState | None = None
     # The Librarian's handwritten line under the title, at the reveal of the finished book.
     sign_off: str | None = None
+    # The cover: the book's id and design once the interview has made it, and while finishing the design chosen at
+    # the reveal, so the book screens keep the same art through a refresh. Null design: the art comes from the id.
+    book_id: str | None = None
+    design: StoredDesign = None
 
 
 class StaleQuestionResponse(BaseModel):

@@ -44,7 +44,8 @@
         "quick": "anim/mesa-quick",
         "loop": "anim/mesa-loop",
         "poster": "anim/mesa-poster.webp"
-      }
+      },
+      "halo": "#3c5ec3"
     },
     {
       "key": "hills",
@@ -64,7 +65,8 @@
         "quick": "anim/hills-quick",
         "loop": "anim/hills-loop",
         "poster": "anim/hills-poster.webp"
-      }
+      },
+      "halo": "#a99756"
     },
     {
       "key": "lake",
@@ -84,7 +86,8 @@
         "quick": "anim/lake-quick",
         "loop": "anim/lake-loop",
         "poster": "anim/lake-poster.webp"
-      }
+      },
+      "halo": "#6b97b8"
     },
     {
       "key": "winter",
@@ -104,7 +107,8 @@
         "quick": "anim/winter-quick",
         "loop": "anim/winter-loop",
         "poster": "anim/winter-poster.webp"
-      }
+      },
+      "halo": "#d0856d"
     },
     {
       "key": "city",
@@ -124,7 +128,8 @@
         "quick": "anim/city-quick",
         "loop": "anim/city-loop",
         "poster": "anim/city-poster.webp"
-      }
+      },
+      "halo": "#70609f"
     },
     {
       "key": "blossom",
@@ -144,7 +149,8 @@
         "quick": "anim/blossom-quick",
         "loop": "anim/blossom-loop",
         "poster": "anim/blossom-poster.webp"
-      }
+      },
+      "halo": "#bc8083"
     },
     {
       "key": "autumn",
@@ -164,7 +170,8 @@
         "quick": "anim/autumn-quick",
         "loop": "anim/autumn-loop",
         "poster": "anim/autumn-poster.webp"
-      }
+      },
+      "halo": "#cd995c"
     },
     {
       "key": "beach",
@@ -184,7 +191,8 @@
         "quick": "anim/beach-quick",
         "loop": "anim/beach-loop",
         "poster": "anim/beach-poster.webp"
-      }
+      },
+      "halo": "#cb8371"
     },
     {
       "key": "lighthouse-day",
@@ -204,7 +212,8 @@
         "quick": "anim/lighthouse-day-quick",
         "loop": "anim/lighthouse-day-loop",
         "poster": "anim/lighthouse-day-poster.webp"
-      }
+      },
+      "halo": "#6087b4"
     },
     {
       "key": "prairie",
@@ -224,7 +233,8 @@
         "quick": "anim/prairie-quick",
         "loop": "anim/prairie-loop",
         "poster": "anim/prairie-poster.webp"
-      }
+      },
+      "halo": "#cc8a33"
     },
     {
       "key": "lighthouse-dusk",
@@ -244,7 +254,8 @@
         "quick": "anim/lighthouse-dusk-quick",
         "loop": "anim/lighthouse-dusk-loop",
         "poster": "anim/lighthouse-dusk-poster.webp"
-      }
+      },
+      "halo": "#3b5cc4"
     },
     {
       "key": "umbrellas",
@@ -264,7 +275,8 @@
         "quick": "anim/umbrellas-quick",
         "loop": "anim/umbrellas-loop",
         "poster": "anim/umbrellas-poster.webp"
-      }
+      },
+      "halo": "#7f99b2"
     },
     {
       "key": "cranes",
@@ -284,7 +296,8 @@
         "quick": "anim/cranes-quick",
         "loop": "anim/cranes-loop",
         "poster": "anim/cranes-poster.webp"
-      }
+      },
+      "halo": "#d8a864"
     },
     {
       "key": "bloom",
@@ -304,7 +317,8 @@
         "quick": "anim/bloom-quick",
         "loop": "anim/bloom-loop",
         "poster": "anim/bloom-poster.webp"
-      }
+      },
+      "halo": "#ba4e54"
     },
     {
       "key": "tulip",
@@ -324,7 +338,8 @@
         "quick": "anim/tulip-quick",
         "loop": "anim/tulip-loop",
         "poster": "anim/tulip-poster.webp"
-      }
+      },
+      "halo": "#d88964"
     },
     {
       "key": "rain",
@@ -344,7 +359,8 @@
         "quick": "anim/rain-quick",
         "loop": "anim/rain-loop",
         "poster": "anim/rain-poster.webp"
-      }
+      },
+      "halo": "#5560aa"
     },
     {
       "key": "flock",
@@ -364,7 +380,8 @@
         "quick": "anim/flock-quick",
         "loop": "anim/flock-loop",
         "poster": "anim/flock-poster.webp"
-      }
+      },
+      "halo": "#cb8971"
     },
     {
       "key": "thread",
@@ -384,7 +401,8 @@
         "quick": "anim/thread-quick",
         "loop": "anim/thread-loop",
         "poster": "anim/thread-poster.webp"
-      }
+      },
+      "halo": "#d4af68"
     },
     {
       "key": "fold",
@@ -404,7 +422,8 @@
         "quick": "anim/fold-quick",
         "loop": "anim/fold-loop",
         "poster": "anim/fold-poster.webp"
-      }
+      },
+      "halo": "#bbaf81"
     },
     {
       "key": "ripple",
@@ -424,7 +443,8 @@
         "quick": "anim/ripple-quick",
         "loop": "anim/ripple-loop",
         "poster": "anim/ripple-poster.webp"
-      }
+      },
+      "halo": "#5e84a1"
     },
     {
       "key": "boat",
@@ -444,7 +464,8 @@
         "quick": "anim/boat-quick",
         "loop": "anim/boat-loop",
         "poster": "anim/boat-poster.webp"
-      }
+      },
+      "halo": "#d89a64"
     },
     {
       "key": "ink",
@@ -464,7 +485,8 @@
         "quick": "anim/ink-quick",
         "loop": "anim/ink-loop",
         "poster": "anim/ink-poster.webp"
-      }
+      },
+      "halo": "#6a5fa0"
     },
     {
       "key": "stars",
@@ -484,7 +506,8 @@
         "quick": "anim/stars-quick",
         "loop": "anim/stars-loop",
         "poster": "anim/stars-poster.webp"
-      }
+      },
+      "halo": "#4850b7"
     },
     {
       "key": "sprouts",
@@ -504,7 +527,8 @@
         "quick": "anim/sprouts-quick",
         "loop": "anim/sprouts-loop",
         "poster": "anim/sprouts-poster.webp"
-      }
+      },
+      "halo": "#b17c4e"
     },
     {
       "key": "contour",
@@ -524,7 +548,8 @@
         "quick": "anim/contour-quick",
         "loop": "anim/contour-loop",
         "poster": "anim/contour-poster.webp"
-      }
+      },
+      "halo": "#b28d4d"
     },
     {
       "key": "mountain-lake",
@@ -544,7 +569,8 @@
         "quick": "anim/mountain-lake-quick",
         "loop": "anim/mountain-lake-loop",
         "poster": "anim/mountain-lake-poster.webp"
-      }
+      },
+      "halo": "#608c9f"
     },
     {
       "key": "desert-arch",
@@ -564,7 +590,8 @@
         "quick": "anim/desert-arch-quick",
         "loop": "anim/desert-arch-loop",
         "poster": "anim/desert-arch-poster.webp"
-      }
+      },
+      "halo": "#cc6333"
     },
     {
       "key": "sea-cliffs",
@@ -584,7 +611,8 @@
         "quick": "anim/sea-cliffs-quick",
         "loop": "anim/sea-cliffs-loop",
         "poster": "anim/sea-cliffs-poster.webp"
-      }
+      },
+      "halo": "#8687b6"
     },
     {
       "key": "autumn-hills",
@@ -604,7 +632,8 @@
         "quick": "anim/autumn-hills-quick",
         "loop": "anim/autumn-hills-loop",
         "poster": "anim/autumn-hills-poster.webp"
-      }
+      },
+      "halo": "#cc8633"
     },
     {
       "key": "karst",
@@ -624,7 +653,8 @@
         "quick": "anim/karst-quick",
         "loop": "anim/karst-loop",
         "poster": "anim/karst-poster.webp"
-      }
+      },
+      "halo": "#609f96"
     },
     {
       "key": "aurora",
@@ -644,7 +674,8 @@
         "quick": "anim/aurora-quick",
         "loop": "anim/aurora-loop",
         "poster": "anim/aurora-poster.webp"
-      }
+      },
+      "halo": "#4d5ab2"
     },
     {
       "key": "long-fields",
@@ -664,7 +695,8 @@
         "quick": "anim/long-fields-quick",
         "loop": "anim/long-fields-loop",
         "poster": "anim/long-fields-poster.webp"
-      }
+      },
+      "halo": "#b08a4f"
     },
     {
       "key": "lagoon",
@@ -684,7 +716,8 @@
         "quick": "anim/lagoon-quick",
         "loop": "anim/lagoon-loop",
         "poster": "anim/lagoon-poster.webp"
-      }
+      },
+      "halo": "#b3a76b"
     },
     {
       "key": "lakefront",
@@ -704,7 +737,8 @@
         "quick": "anim/lakefront-quick",
         "loop": "anim/lakefront-loop",
         "poster": "anim/lakefront-poster.webp"
-      }
+      },
+      "halo": "#9f607e"
     },
     {
       "key": "forest",
@@ -724,7 +758,8 @@
         "quick": "anim/forest-quick",
         "loop": "anim/forest-loop",
         "poster": "anim/forest-poster.webp"
-      }
+      },
+      "halo": "#aba654"
     },
     {
       "key": "cappadocia",
@@ -744,7 +779,8 @@
         "quick": "anim/cappadocia-quick",
         "loop": "anim/cappadocia-loop",
         "poster": "anim/cappadocia-poster.webp"
-      }
+      },
+      "halo": "#b57d55"
     },
     {
       "key": "drift",
@@ -764,7 +800,8 @@
         "quick": "anim/drift-quick",
         "loop": "anim/drift-loop",
         "poster": "anim/drift-poster.webp"
-      }
+      },
+      "halo": "#84b4b5"
     },
     {
       "key": "beneath",
@@ -784,7 +821,8 @@
         "quick": "anim/beneath-quick",
         "loop": "anim/beneath-loop",
         "poster": "anim/beneath-poster.webp"
-      }
+      },
+      "halo": "#4186be"
     },
     {
       "key": "sunflowers",
@@ -804,7 +842,8 @@
         "quick": "anim/sunflowers-quick",
         "loop": "anim/sunflowers-loop",
         "poster": "anim/sunflowers-poster.webp"
-      }
+      },
+      "halo": "#cfba6d"
     },
     {
       "key": "koi",
@@ -824,7 +863,8 @@
         "quick": "anim/koi-quick",
         "loop": "anim/koi-loop",
         "poster": "anim/koi-poster.webp"
-      }
+      },
+      "halo": "#609f82"
     }
   ]
 }

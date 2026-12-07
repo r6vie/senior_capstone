@@ -2,12 +2,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { api } from "../../api/client";
 import { errorMessage } from "../../api/errors";
+import { artFor, type BookArt } from "../../ui/art/bookArt";
 import { Button } from "../../ui/Button";
 import { usePageTitle } from "../../ui/usePageTitle";
 import type { Affiliation, MemberContext } from "../account/MemberContextFields";
 import { useAuth } from "../auth/AuthProvider";
 import { AnswerPanel, clearDraft, draftKeyFor, keepDraft, takeOrphanDrafts } from "./AnswerPanel";
 import { apiInterviewClient } from "./apiInterviewClient";
+import { BookReveal } from "./BookReveal";
 import {
   AskFrame,
   ErrorMessage,
@@ -42,7 +44,7 @@ import { reducedMotion } from "./librarian/pen";
 import { useAnnouncer } from "./librarian/useAnnouncer";
 import { useNotebook } from "./librarian/useNotebook";
 import { ChangesScreen, WaitBox } from "./ProposedChanges";
-import { ReviewBook, TitleShelf, WritingBook } from "./RevealParts";
+import { type OpeningFrom, ReviewBook, WritingBook } from "./RevealParts";
 import { type LandingBook, ShelfLanding } from "./ShelfLanding";
 import { UndoChanges } from "./UndoChanges";
 
@@ -150,6 +152,22 @@ export function InterviewPage({
     const timer = setTimeout(() => setBookOpens(false), OPEN_MS + 200);
     return () => clearTimeout(timer);
   }, [bookOpens, state]);
+  // Open my book was pressed on the reveal in this visit: the waiting and the review keep the reveal's book, and its
+  // three titles, so it opens into the review rather than the screen changing under it.
+  const [revealOpened, setRevealOpened] = useState(false);
+  const [revealTitles, setRevealTitles] = useState<TitleOption[]>([]);
+  const openBook = (interviewId: string, titles: TitleOption[]) => (titleId: string, design: string) => {
+    const title = titles.find((option) => option.id === titleId)?.title ?? null;
+    setRevealTitles(titles);
+    setRevealOpened(true);
+    setChosenTitle(title);
+    try {
+      if (title) sessionStorage.setItem(`trove_chosen:${interviewId}`, title);
+    } catch {
+      // Without storage the waiting book shows the lead title after a refresh.
+    }
+    void run("The Librarian is writing your book…", () => client.chooseTitle(interviewId, titleId, design));
+  };
   const [leftAsIs, setLeftAsIs] = useState(false);
   // What the last send tried to save, when the reply never came, so nobody can tell if it arrived.
   const unsure = useRef<string | null>(null);
@@ -692,29 +710,71 @@ export function InterviewPage({
       }
       case "choosing":
         return (
-          <RevealScreen
+          <BookReveal
             key={state.id}
+            interviewId={state.id}
+            stage="choosing"
             titles={state.titles}
             author={authorName}
-            busy={busy}
             error={error}
-            onChoose={(titleId) => {
-              const title = state.titles.find((option) => option.id === titleId)?.title ?? null;
-              setChosenTitle(title);
-              setBookOpens(true);
-              // Kept for a refresh during the writing, so the open book still shows its title.
-              try {
-                if (title) sessionStorage.setItem(`trove_chosen:${state.id}`, title);
-              } catch {
-                // Without storage the book shows its title bar until the book arrives.
-              }
-              return run("The Librarian is writing your book…", () => client.chooseTitle(state.id, titleId));
-            }}
+            onOpen={openBook(state.id, state.titles)}
+            review={() => null}
           />
         );
-      case "reviewing":
+      case "reviewing": {
+        // Arriving from the reveal, the reveal's book opens into the review (one element the whole way).
+        if (revealOpened)
+          return (
+            <BookReveal
+              key={state.id}
+              interviewId={state.id}
+              stage="review"
+              titles={revealTitles}
+              author={authorName}
+              design={state.book.design}
+              error={error}
+              onOpen={() => undefined}
+              review={(art, from, opening) => (
+                <ReviewScreen
+                  bare
+                  art={art}
+                  openFrom={from}
+                  book={state.book}
+                  opening={opening}
+                  signOff={state.signOff ?? null}
+                  onEditBook={async (edit) => {
+                    const book = await client.editBook(edit);
+                    setState({ id: state.id, stage: "reviewing", book });
+                  }}
+                  onEditChapter={async (chapterId, edit) => {
+                    const book = await client.editChapter(chapterId, edit);
+                    setState({ id: state.id, stage: "reviewing", book });
+                  }}
+                  busy={busy}
+                  error={error}
+                  loadOtherTitles={() => client.otherTitles(state.id)}
+                  onChangeTitle={(titleId) =>
+                    run("The Librarian is writing your book…", () => client.changeTitle(state.id, titleId))
+                  }
+                  onRemove={(chapterId) =>
+                    run("Removing that chapter…", () => client.removeChapter(state.id, chapterId))
+                  }
+                  onShelve={() => {
+                    // Where the book is now, so it can fly from there to the shelf.
+                    setLandingFrom(
+                      document.querySelector(".rv-open .ib-left")?.getBoundingClientRect() ?? null,
+                    );
+                    return run("Putting your book on the shelf…", () => client.putOnShelf(state.id), {
+                      onSuccess: () => setJustShelved(true),
+                    });
+                  }}
+                />
+              )}
+            />
+          );
         return (
           <ReviewScreen
+            art={state.book.bookId ? artFor(state.book.bookId, state.book.design) : undefined}
             book={state.book}
             opening={bookOpens}
             signOff={state.signOff ?? null}
@@ -744,6 +804,7 @@ export function InterviewPage({
             }}
           />
         );
+      }
       case "done":
         if (!justShelved) return <Navigate to="/my-book" replace state={{ leftAsIs }} />;
         return <DoneScreen book={state.book} from={landingFrom} />;
@@ -769,6 +830,21 @@ export function InterviewPage({
             </Frame>
           );
         }
+        if (state.about === "book" && (revealOpened || state.titles?.length))
+          return (
+            <BookReveal
+              key={state.id}
+              interviewId={state.id}
+              stage="waiting"
+              titles={revealOpened ? revealTitles : (state.titles ?? [])}
+              author={authorName}
+              chosenTitle={state.retryTitle}
+              design={state.design}
+              error={error}
+              onOpen={() => undefined}
+              review={() => null}
+            />
+          );
         return (
           <Frame
             busy
@@ -978,36 +1054,6 @@ function StartScreen({
 
 // ---------- The reveal ----------
 
-const REVEAL_SAY = "Here are three titles for your book.";
-
-function RevealScreen({
-  titles,
-  author,
-  busy,
-  error,
-  onChoose,
-}: {
-  titles: { id: string; title: string; why: string }[];
-  author: string;
-  busy: string | null;
-  error: string | null;
-  onChoose: (titleId: string) => void;
-}) {
-  return (
-    <Frame busy={Boolean(busy)} say={busy ? <Waiting holding={REVEAL_SAY}>{busy}</Waiting> : REVEAL_SAY}>
-      {/* The three titles as white books on a shelf (StartReveal): the whole book is what you choose. */}
-      <TitleShelf
-        titles={titles}
-        author={author}
-        busy={Boolean(busy)}
-        error={<ErrorMessage message={error} />}
-        failed={Boolean(error)}
-        onChoose={onChoose}
-      />
-    </Frame>
-  );
-}
-
 // The reader's open (BookReader.css --open-time).
 const OPEN_MS = 850;
 
@@ -1029,6 +1075,9 @@ const REVIEW_SAY = "Here is your book. Edit or remove anything that doesn't soun
 const MIN_CHAPTERS = 3;
 
 function ReviewScreen({
+  bare = false,
+  art,
+  openFrom,
   book,
   opening,
   signOff,
@@ -1041,6 +1090,12 @@ function ReviewScreen({
   onRemove,
   onShelve,
 }: {
+  /** Inside the reveal's own frame: the book alone. */
+  bare?: boolean;
+  /** The book's watercolour, for its title page and its cover as it opens. */
+  art?: BookArt;
+  /** Opening from the reveal's book: where the closed cover starts. */
+  openFrom?: OpeningFrom | null;
   book: DraftBook;
   /** Arriving straight from the pick: the book comes forward closed and opens. */
   opening?: boolean;
@@ -1075,74 +1130,81 @@ function ReviewScreen({
     }
   }
 
+  const body = (
+    // Review is the shelf's open book (StartReveal): every word a field that saves itself.
+    <ReviewBook
+      book={book}
+      opening={opening}
+      art={art}
+      openFrom={openFrom}
+      signOff={signOff ? <SignOff line={signOff} /> : null}
+      canRemove={canRemove}
+      onEditBook={onEditBook}
+      onEditChapter={onEditChapter}
+      onRemove={async (chapterId) => {
+        await remove(chapterId);
+        return true;
+      }}
+      notes={
+        <>
+          {blurbAtRemoval !== undefined && blurbAtRemoval !== book.blurb && (
+            <p className="iv-note" role="status">
+              Back cover rewritten to match.
+            </p>
+          )}
+          {others !== null && (
+            <div className="iv-others">
+              <p className="iv-note">This rewrites your chapters to fit the new title.</p>
+              {others.map((option) => (
+                <button
+                  key={option.id}
+                  type="button"
+                  className="iv-other"
+                  onClick={async () => {
+                    if (await onChangeTitle(option.id)) setOthers(null);
+                  }}
+                >
+                  <b>{option.title}</b>
+                  <span className="iv-why">{option.why}</span>
+                </button>
+              ))}
+              <button
+                type="button"
+                className="button button-quiet iv-sm iv-show"
+                onClick={() => setOthers(null)}
+              >
+                Keep this title
+              </button>
+            </div>
+          )}
+          {othersError && (
+            <p className="message" role="status">
+              {othersError}
+            </p>
+          )}
+          <ErrorMessage message={error} />
+        </>
+      }
+      onShelve={onShelve}
+      busy={Boolean(busy)}
+      others={
+        others === null && (
+          <button type="button" className="button button-quiet" onClick={seeOthers}>
+            See the other titles
+          </button>
+        )
+      }
+    />
+  );
+  if (bare) return body;
   return (
     <Frame
       quiet
+      canLeave={false}
       busy={Boolean(busy)}
       say={busy ? <Waiting holding={REVIEW_SAY}>{busy}</Waiting> : REVIEW_SAY}
     >
-      {/* Review is the shelf's open book (StartReveal): every word a field that saves itself. */}
-      <ReviewBook
-        book={book}
-        opening={opening}
-        signOff={signOff ? <SignOff line={signOff} /> : null}
-        canRemove={canRemove}
-        onEditBook={onEditBook}
-        onEditChapter={onEditChapter}
-        onRemove={async (chapterId) => {
-          await remove(chapterId);
-          return true;
-        }}
-        notes={
-          <>
-            {blurbAtRemoval !== undefined && blurbAtRemoval !== book.blurb && (
-              <p className="iv-note" role="status">
-                Back cover rewritten to match.
-              </p>
-            )}
-            {others !== null && (
-              <div className="iv-others">
-                <p className="iv-note">This rewrites your chapters to fit the new title.</p>
-                {others.map((option) => (
-                  <button
-                    key={option.id}
-                    type="button"
-                    className="iv-other"
-                    onClick={async () => {
-                      if (await onChangeTitle(option.id)) setOthers(null);
-                    }}
-                  >
-                    <b>{option.title}</b>
-                    <span className="iv-why">{option.why}</span>
-                  </button>
-                ))}
-                <button
-                  type="button"
-                  className="button button-quiet iv-sm iv-show"
-                  onClick={() => setOthers(null)}
-                >
-                  Keep this title
-                </button>
-              </div>
-            )}
-            {othersError && (
-              <p className="message" role="status">
-                {othersError}
-              </p>
-            )}
-            <ErrorMessage message={error} />
-          </>
-        }
-        onShelve={onShelve}
-        busy={Boolean(busy)}
-        others={
-          others === null && (
-            <button type="button" className="button button-quiet" onClick={seeOthers}>
-              See the other titles
-            </button>
-          )
-        }
-      />
+      {body}
     </Frame>
   );
 }

@@ -703,6 +703,33 @@ the book smaller, on the shelf bar 28px above the band's foot, the band's foot a
 width under it (`padding:26px 18px 40px`, title 38px, names stacked, fields 16px apart, the button full width). The
 code boxes are 46 x 58 at 28px, 7px apart, 6px extra after the third. Top bar 60px with 16px padding.
 
+### The reveal and the Design studio: one watercolour book (StartRevealOne, StartStudio; approved by Josef 2026-12-07; built 2026-12-07)
+
+`web/src/features/interview/BookReveal.{tsx,css}`, `web/src/features/book/studio/` (`Book3D`, `DesignStudio`).
+Replaces the shelf of white titles below for the end of the interview, and `DesignPicker` on My book.
+
+- **The 3D book (`Book3D`):** the app's lettered book as the front face of a 340 x 496 book, 44 deep, at `--k`
+  (1 on desktop, .88 tablet, .62 phone), turned `rotateY(26deg) rotateX(3deg)` at 1700px perspective. Back in ink,
+  page block and top in the paper's ruled tone, and the cover painting wraps round the spine. No drop shadow.
+- **The halo:** the ground under it is a dot pattern in the cover's own colour (`halo` per design in the watercolour
+  `manifest.json`), ringed and fading out. A typed `--halo` property eases to a new design's colour in 1.2s.
+- **Motion, one element the whole way:** it flies in from deep in the screen (1.2s ease-out, no bounce), the clip
+  paints the cover in from white, the title fades in, then it floats (10px over 3.6s). It moves between places
+  (centre, beside the page, the studio's stage) by transform only, about 0.6s ease-out, while what is beside it
+  fades in. A new title crossfades on the same cover (0.4s); a new design goes back to paper, then its clip paints
+  it in. Before opening it eases its float and turn to rest (0.45s), and the reader's one opening takes over in the
+  same place and size. Reduced motion: fades only.
+- **The reveal:** "Here is your book." beside the book; the three titles as compact options, the lead title
+  (`titles[0]`) chosen; a Cover row whose button shows a fan of four other covers, lettered with the member's
+  title, and "Edit design"; red "Open my book". If the inside isn't written yet the book holds on its cover: the
+  titles grey out, the Cover row folds away, the button stays pressed and a white line fills along its foot (by
+  time, as the API reports no progress), then it opens into the review. No "Leave for now".
+- **The Design studio:** the book large on its halo, beside it "Design studio", Shuffle, every watercolour as the
+  member's own cover in a grid that scrolls inside its panel (5 across, 4 on a tablet, one sideways row on a
+  phone), the tried one at full colour and stepped forward, the rest sitting back. Red "Use this design" and a
+  quiet "Back to your book" (from the reveal) or "Back to my book" (from My book's pen, where Use saves to the
+  shelf at once).
+
 ### The reveal: titles on a shelf, the book open while it's written, review in the book (StartReveal, 2026-11-24, Trove UI; approved by Josef)
 
 `RevealParts.tsx`, with the book frame from `IntroBook.css`.

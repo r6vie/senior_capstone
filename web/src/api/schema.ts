@@ -630,7 +630,8 @@ export interface paths {
         put?: never;
         /**
          * Choose Title
-         * @description Choose one of the three titles. When its book was already prepared while the titles were shown,
+         * @description Choose one of the three titles (`titles[0]` is the Librarian's lead), and the cover design shown with it.
+         *     When its book was already prepared while the titles were shown,
          *     the stage goes straight to `reviewing`. Otherwise it goes to `finishing`, and the book is written to
          *     match in the background (`step_status`). After a failure, send this again.
          */
@@ -1493,6 +1494,19 @@ export interface components {
             /** Card */
             card: string;
         };
+        /** ChooseTitleRequest */
+        ChooseTitleRequest: {
+            /**
+             * Title
+             * @description Which of the three titles, by position.
+             */
+            title: number;
+            /**
+             * Design
+             * @description The cover design chosen at the reveal, set on the new book as it is saved. Omitted, the book's art comes from its id.
+             */
+            design?: ("watercolor/mesa" | "watercolor/hills" | "watercolor/lake" | "watercolor/winter" | "watercolor/city" | "watercolor/blossom" | "watercolor/autumn" | "watercolor/beach" | "watercolor/lighthouse-day" | "watercolor/prairie" | "watercolor/lighthouse-dusk" | "watercolor/umbrellas" | "watercolor/cranes" | "watercolor/bloom" | "watercolor/tulip" | "watercolor/rain" | "watercolor/flock" | "watercolor/thread" | "watercolor/fold" | "watercolor/ripple" | "watercolor/boat" | "watercolor/ink" | "watercolor/stars" | "watercolor/sprouts" | "watercolor/contour" | "watercolor/mountain-lake" | "watercolor/desert-arch" | "watercolor/sea-cliffs" | "watercolor/autumn-hills" | "watercolor/karst" | "watercolor/aurora" | "watercolor/long-fields" | "watercolor/lagoon" | "watercolor/lakefront" | "watercolor/forest" | "watercolor/cappadocia" | "watercolor/drift" | "watercolor/beneath" | "watercolor/sunflowers" | "watercolor/koi") | null;
+        };
         /** ConfirmRequest */
         ConfirmRequest: {
             /**
@@ -1698,6 +1712,10 @@ export interface components {
             librarian?: components["schemas"]["LibrarianState"] | null;
             /** Sign Off */
             sign_off?: string | null;
+            /** Book Id */
+            book_id?: string | null;
+            /** Design */
+            design?: ("watercolor/mesa" | "watercolor/hills" | "watercolor/lake" | "watercolor/winter" | "watercolor/city" | "watercolor/blossom" | "watercolor/autumn" | "watercolor/beach" | "watercolor/lighthouse-day" | "watercolor/prairie" | "watercolor/lighthouse-dusk" | "watercolor/umbrellas" | "watercolor/cranes" | "watercolor/bloom" | "watercolor/tulip" | "watercolor/rain" | "watercolor/flock" | "watercolor/thread" | "watercolor/fold" | "watercolor/ripple" | "watercolor/boat" | "watercolor/ink" | "watercolor/stars" | "watercolor/sprouts" | "watercolor/contour" | "watercolor/mountain-lake" | "watercolor/desert-arch" | "watercolor/sea-cliffs" | "watercolor/autumn-hills" | "watercolor/karst" | "watercolor/aurora" | "watercolor/long-fields" | "watercolor/lagoon" | "watercolor/lakefront" | "watercolor/forest" | "watercolor/cappadocia" | "watercolor/drift" | "watercolor/beneath" | "watercolor/sunflowers" | "watercolor/koi") | null;
         };
         /** InviteCheckRequest */
         InviteCheckRequest: {
@@ -2190,7 +2208,7 @@ export interface components {
             /** Title */
             title: string;
             /** Design */
-            design?: ("watercolor/mesa" | "watercolor/hills" | "watercolor/lake" | "watercolor/winter" | "watercolor/city" | "watercolor/blossom" | "watercolor/autumn" | "watercolor/beach" | "watercolor/lighthouse-day" | "watercolor/prairie" | "watercolor/lighthouse-dusk" | "watercolor/umbrellas" | "watercolor/cranes" | "watercolor/bloom" | "watercolor/tulip" | "watercolor/rain" | "watercolor/flock" | "watercolor/thread" | "watercolor/fold" | "watercolor/ripple" | "watercolor/boat" | "watercolor/ink" | "watercolor/stars" | "watercolor/sprouts" | "watercolor/contour" | "watercolor/mountain-lake" | "watercolor/desert-arch" | "watercolor/sea-cliffs" | "watercolor/autumn-hills" | "watercolor/karst" | "watercolor/aurora" | "watercolor/long-fields" | "watercolor/lagoon" | "watercolor/lakefront" | "watercolor/forest") | null;
+            design?: ("watercolor/mesa" | "watercolor/hills" | "watercolor/lake" | "watercolor/winter" | "watercolor/city" | "watercolor/blossom" | "watercolor/autumn" | "watercolor/beach" | "watercolor/lighthouse-day" | "watercolor/prairie" | "watercolor/lighthouse-dusk" | "watercolor/umbrellas" | "watercolor/cranes" | "watercolor/bloom" | "watercolor/tulip" | "watercolor/rain" | "watercolor/flock" | "watercolor/thread" | "watercolor/fold" | "watercolor/ripple" | "watercolor/boat" | "watercolor/ink" | "watercolor/stars" | "watercolor/sprouts" | "watercolor/contour" | "watercolor/mountain-lake" | "watercolor/desert-arch" | "watercolor/sea-cliffs" | "watercolor/autumn-hills" | "watercolor/karst" | "watercolor/aurora" | "watercolor/long-fields" | "watercolor/lagoon" | "watercolor/lakefront" | "watercolor/forest" | "watercolor/cappadocia" | "watercolor/drift" | "watercolor/beneath" | "watercolor/sunflowers" | "watercolor/koi") | null;
         };
         /** ReadingAnswerRequest */
         ReadingAnswerRequest: {
@@ -3532,7 +3550,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["TitleRequest"];
+                "application/json": components["schemas"]["ChooseTitleRequest"];
             };
         };
         responses: {

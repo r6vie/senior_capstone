@@ -3,16 +3,14 @@ import { Link, useLocation } from "react-router-dom";
 import { artFor } from "../../ui/art/bookArt";
 import { Button } from "../../ui/Button";
 import { PageLoading } from "../../ui/Loading";
-import { Sheet } from "../../ui/Sheet";
-import { useNarrow } from "../../ui/useNarrow";
 import { usePageTitle } from "../../ui/usePageTitle";
 import { forgetOwnBook, loadOwnBook } from "../discovery/bookPreload";
 import { apiInterviewClient } from "../interview/apiInterviewClient";
 import { droppedSentence } from "../interview/InterviewPage";
 import type { BookStage, InterviewClient, LastRound, MyBook } from "../interview/interviewClient";
 import { LeftoverWords } from "../interview/LeftoverWords";
-import { CoverChoices, DesignPicker } from "./DesignPicker";
 import { OwnBook } from "./OwnBook";
+import { DesignStudio } from "./studio/DesignStudio";
 import "./MyBookPage.css";
 
 // The member's own page (My book D2, approved by Josef 2026-11-23): the shelf's open book, opened to its author and
@@ -215,9 +213,6 @@ export function MyBookPage({ client = apiInterviewClient }: { client?: Interview
     document.querySelector<HTMLElement>(".mb-pen")?.focus({ preventScroll: true });
   }, [designing]);
   const [savingDesign, setSavingDesign] = useState(false);
-  const narrow = useNarrow();
-  // Covers picked in the sheet save one after another, so the last one tapped is the one that stays.
-  const coverSaves = useRef<Promise<void>>(Promise.resolve());
   const [designProblem, setDesignProblem] = useState<string | null>(null);
   const leftAsIs = Boolean((useLocation().state as { leftAsIs?: boolean } | null)?.leftAsIs);
   const stageNow = useRef<BookStage | null>(null);
@@ -377,8 +372,8 @@ export function MyBookPage({ client = apiInterviewClient }: { client?: Interview
           />
         )}
       </div>
-      {designing && art && !narrow ? (
-        <DesignPicker
+      {designing && art ? (
+        <DesignStudio
           current={art}
           title={book.title}
           author={book.authorName}
@@ -420,39 +415,6 @@ export function MyBookPage({ client = apiInterviewClient }: { client?: Interview
             onRemove={(chapterId) => attempt(() => client.removeFromShelf(chapterId, null), load)}
             onDesign={() => setDesigning(true)}
           />
-          {designing && art && narrow && (
-            <Sheet
-              title="Cover"
-              className="mb-cover-sheet"
-              onClose={() => {
-                setDesignProblem(null);
-                backToPen.current = true;
-                setDesigning(false);
-              }}
-            >
-              <CoverChoices
-                current={art}
-                title={book.title}
-                author={book.authorName}
-                error={designProblem}
-                onPick={(chosen) => {
-                  const save = coverSaves.current.then(async () => {
-                    setDesignProblem(null);
-                    try {
-                      setBook(await client.editBook({ design: chosen.id }));
-                      forgetOwnBook();
-                    } catch (reason) {
-                      setDesignProblem(
-                        reason instanceof Error ? reason.message : "That didn't save. Try again.",
-                      );
-                    }
-                  });
-                  coverSaves.current = save;
-                  return save;
-                }}
-              />
-            </Sheet>
-          )}
           <NextStep
             stage={stage}
             question={question}

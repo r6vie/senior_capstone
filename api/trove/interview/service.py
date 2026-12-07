@@ -197,6 +197,12 @@ def interview_view(interview: dict, book: dict | None = None) -> InterviewRespon
         dropped_words=interview.get("dropped_words", []) if dropped else None,
         librarian=librarian_view(interview) if stage in ASKING_STAGES else None,
         sign_off=interview.get("sign_off") if stage == "reviewing" else None,
+        book_id=book["_id"] if book else None,
+        design=book.get("design")
+        if book
+        else interview.get("chosen_design")
+        if stage == "finishing"
+        else None,
     )
 
 
@@ -729,8 +735,9 @@ PREPARE_POLL_SECONDS = 0.5
 
 
 async def prepare_books(database: AsyncDatabase, claude: Claude, interview: dict) -> None:
-    """Finish the book for each of the three titles, at the same time. A title that fails is simply
-    written when it's picked, as before."""
+    """Finish the book for each of the three titles. The lead title's (`titles[0]`, the Librarian's
+    strongest) comes first, as most members keep it and press Open my book while the rest are written;
+    the other two follow, at the same time. A title that fails is simply written when it's picked."""
     draft = Draft.model_validate(interview["draft"])
 
     async def prepare(index: int, title: str) -> None:
@@ -756,7 +763,11 @@ async def prepare_books(database: AsyncDatabase, claude: Claude, interview: dict
             },
         )
 
-    await asyncio.gather(*(prepare(index, option.title) for index, option in enumerate(draft.titles)))
+    if draft.titles:
+        await prepare(0, draft.titles[0].title)
+    await asyncio.gather(
+        *(prepare(index, option.title) for index, option in enumerate(draft.titles) if index)
+    )
     await database.interviews.update_one({"_id": interview["_id"]}, {"$set": {"prepare_status": "done"}})
 
 
@@ -821,10 +832,17 @@ async def reviewing_interview(database: AsyncDatabase, user: dict) -> dict:
 
 
 async def choose_title(
-    database: AsyncDatabase, claude: Claude, user: dict, index: int, background: BackgroundTasks
+    database: AsyncDatabase,
+    claude: Claude,
+    user: dict,
+    index: int,
+    background: BackgroundTasks,
+    *,
+    design: str | None = None,
 ) -> dict:
     """Choose the title, and write the book to match in the background. After a failed write this
-    tries again, with whichever title is sent."""
+    tries again, with whichever title (and design) is sent. The design goes on the book in the same
+    write that saves it."""
     interview = await get_interview(database, user["_id"])
     failed = interview["stage"] == "finishing" and write_state(interview) == "failed"
     if interview["stage"] == "finishing" and not failed:
@@ -837,6 +855,7 @@ async def choose_title(
             "$set": {
                 "stage": "finishing",
                 "chosen_title": interview["draft"]["titles"][index]["title"],
+                "chosen_design": design,
                 "write_status": "writing",
                 "write_retried": False,
                 "updated_at": datetime.now(UTC),
@@ -885,6 +904,7 @@ async def write_book(database: AsyncDatabase, claude: Claude, interview_id: str)
             title=interview["chosen_title"],
             chapters=[chapter.model_dump() for chapter in finished.chapters],
             blurb=finished.blurb,
+            design=interview.get("chosen_design"),
         )
     await database.interviews.update_one(
         {"_id": interview_id, "stage": "finishing"},

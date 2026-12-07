@@ -10,6 +10,7 @@ from trove.core.database import get_database
 from trove.interview import service
 from trove.interview.models import (
     AnswerRequest,
+    ChooseTitleRequest,
     FinalNotesResponse,
     FinishRequest,
     InterviewResponse,
@@ -160,16 +161,17 @@ async def finish(
 
 @router.post("/title", response_model=InterviewResponse)
 async def choose_title(
-    data: TitleRequest,
+    data: ChooseTitleRequest,
     background: BackgroundTasks,
     user: dict = Depends(get_current_user),
     database: AsyncDatabase = Depends(get_database),
     claude: Claude = Depends(get_claude),
 ) -> InterviewResponse:
-    """Choose one of the three titles. When its book was already prepared while the titles were shown,
+    """Choose one of the three titles (`titles[0]` is the Librarian's lead), and the cover design shown with it.
+    When its book was already prepared while the titles were shown,
     the stage goes straight to `reviewing`. Otherwise it goes to `finishing`, and the book is written to
     match in the background (`step_status`). After a failure, send this again."""
-    chosen = await service.choose_title(database, claude, user, data.title, background)
+    chosen = await service.choose_title(database, claude, user, data.title, background, design=data.design)
     return await service.view_with_book(database, chosen)
 
 

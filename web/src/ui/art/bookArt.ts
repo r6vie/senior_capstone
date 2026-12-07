@@ -45,6 +45,8 @@ export type BookArt = {
   ink: string;
   /** The colour of the opened book's title, which sits on paper. */
   pageInk: string;
+  /** The dot halo's colour behind the book at the reveal and in the Design studio, sampled from the cover. */
+  halo: string;
   cover: string;
   page: string;
   /** The cover painting itself in, as WebM and MP4 (the browser picks one). Null if this art has no clip yet. */
@@ -66,6 +68,7 @@ export const BOOK_ARTS: BookArt[] = watercolor.arts.map((art) => ({
   name: art.name,
   ink: art.coverInk,
   pageInk: art.pageInk,
+  halo: art.halo,
   cover: covers[`./watercolor/${art.cover}`] ?? "",
   page: pages[`./watercolor/${art.page}`] ?? "",
   anim: clip(clips, art.key, "quick"),
@@ -93,6 +96,13 @@ export function coverInk(art: BookArt): CSSProperties {
 /** Put on the opened book's title page. */
 export function pageInk(art: BookArt): CSSProperties {
   return { "--page-ink": art.pageInk } as CSSProperties;
+}
+
+/** Any art but the ones given, at random: the reveal's first cover, and the studio's Shuffle. */
+export function randomArt(not: string[] = []): BookArt {
+  const pool = BOOK_ARTS.filter((art) => !not.includes(art.id));
+  const from = pool.length ? pool : BOOK_ARTS;
+  return from[Math.floor(Math.random() * from.length)] as BookArt;
 }
 
 const decoded = new Set<string>();

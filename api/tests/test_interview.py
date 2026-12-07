@@ -1,3 +1,4 @@
+import asyncio
 import base64
 from datetime import UTC, datetime
 
@@ -919,6 +920,63 @@ async def test_the_book_for_each_title_is_ready_before_the_pick(client, database
     changed = (await client.post("/interview/book/title", json={"title": 2}, headers=headers)).json()
     assert changed["blurb"] == "I know Title 2."
     assert not [name for name, _ in fake_engine.calls[calls:] if name == "finish_book"]
+
+
+async def test_the_lead_titles_book_is_prepared_before_the_other_two(
+    client, headers, monkeypatch, fake_engine
+):
+    original = fake_engine.finish_book
+    started: list[str] = []
+    lead_done = asyncio.Event()
+
+    async def ordered(claude, *, title, **kwargs):
+        started.append(title)
+        if title != "Title 0":
+            # The other two start only once the lead's book is written.
+            assert lead_done.is_set()
+        result = await original(claude, title=title, **kwargs)
+        if title == "Title 0":
+            lead_done.set()
+        return result
+
+    monkeypatch.setattr(engine, "finish_book", ordered)
+    await client.post("/interview", json={}, headers=headers)
+    await answer_questions(client, headers, service.EXIT_AFTER_ANSWERS)
+    await finish_and_wait(client, headers)
+    assert started[0] == "Title 0" and sorted(started[1:]) == ["Title 1", "Title 2"]
+
+
+async def test_the_design_chosen_at_the_reveal_goes_on_the_new_book(client, headers, fake_engine):
+    await client.post("/interview", json={}, headers=headers)
+    await answer_questions(client, headers, service.EXIT_AFTER_ANSWERS)
+    await finish_and_wait(client, headers)
+    picked = await client.post(
+        "/interview/title", json={"title": 0, "design": "watercolor/koi"}, headers=headers
+    )
+    assert picked.status_code == 200, picked.text
+    book = (await client.get("/books/me", headers=headers)).json()
+    assert book["title"] == "Title 0" and book["design"] == "watercolor/koi"
+    # The review keeps the same cover through a refresh.
+    view = (await client.get("/interview", headers=headers)).json()
+    assert view["design"] == "watercolor/koi" and view["book_id"] == book["id"]
+
+
+async def test_a_design_that_isnt_offered_is_refused_at_the_pick(client, headers, fake_engine):
+    await client.post("/interview", json={}, headers=headers)
+    await answer_questions(client, headers, service.EXIT_AFTER_ANSWERS)
+    await finish_and_wait(client, headers)
+    refused = await client.post("/interview/title", json={"title": 0, "design": "mosaic/1"}, headers=headers)
+    assert refused.status_code == 422
+
+
+async def test_the_design_goes_on_a_book_written_on_the_pick(client, database, headers, fake_engine):
+    await client.post("/interview", json={}, headers=headers)
+    await answer_questions(client, headers, service.EXIT_AFTER_ANSWERS)
+    await finish_and_wait(client, headers)
+    await database.interviews.update_one({}, {"$set": {"prepared": {}, "prepare_status": "done"}})
+    await client.post("/interview/title", json={"title": 2, "design": "watercolor/mesa"}, headers=headers)
+    book = (await client.get("/books/me", headers=headers)).json()
+    assert book["title"] == "Title 2" and book["design"] == "watercolor/mesa"
 
 
 async def test_a_title_whose_book_failed_to_prepare_is_written_on_the_pick(

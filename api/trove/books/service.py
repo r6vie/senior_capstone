@@ -185,8 +185,10 @@ async def create_draft_book(
     title: str,
     chapters: list[dict],
     blurb: str | None = None,
+    design: str | None = None,
 ) -> dict:
-    """Save a finished interview's book as a draft only its author sees. Raises BookExists."""
+    """Save a finished interview's book as a draft only its author sees, with the cover design chosen at the
+    reveal (none: its art comes from its id). Raises BookExists."""
     now = datetime.now(UTC)
     book = {
         "_id": str(uuid4()),
@@ -195,6 +197,7 @@ async def create_draft_book(
         "author_name": (await full_names_of(database, [author_id])).get(author_id, ""),
         "title": title,
         "cover_style": WHITE_COVER,
+        "design": design,
         "blurb": blurb,
         "chapters": chapters,
         "copies": DEFAULT_COPIES,

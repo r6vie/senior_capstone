@@ -24,6 +24,7 @@ type MarkResponse = components["schemas"]["Mark"];
 type EntryResponse = components["schemas"]["Entry"];
 type LibrarianResponse = components["schemas"]["LibrarianState"];
 type BookEditBody = components["schemas"]["BookEdit"];
+type Design = NonNullable<components["schemas"]["ChooseTitleRequest"]["design"]>;
 
 function toMark(mark: MarkResponse): LibMark {
   return {
@@ -110,6 +111,8 @@ function toBook(book: MyBookResponse): DraftBook {
     authorName: book.author_name,
     blurb: book.blurb,
     chapters: book.chapters.map(({ id, title, text, quotes }) => ({ id, title, text, quotes })),
+    bookId: book.id,
+    design: book.design ?? null,
   };
 }
 
@@ -185,6 +188,8 @@ async function toState(response: InterviewResponse, retried = false): Promise<In
             (response.titles ?? []).findIndex((option) => option.title === response.chosen_title),
           ),
         ),
+        titles: (response.titles ?? []).map((option, index) => ({ id: String(index), ...option })),
+        design: response.design ?? null,
       };
     case "choosing":
       return {
@@ -384,8 +389,8 @@ export const apiInterviewClient: InterviewClient = {
     const init = answer ? { body: { answer, question_id: waitingQuestionId } } : {};
     return toState(unwrap<InterviewResponse>(await api.POST("/interview/finish", init)));
   },
-  async chooseTitle(_id, titleId) {
-    const body = { title: Number(titleId) };
+  async chooseTitle(_id, titleId, design) {
+    const body = { title: Number(titleId), ...(design ? { design: design as Design } : {}) };
     return toState(unwrap<InterviewResponse>(await api.POST("/interview/title", { body })));
   },
   async otherTitles() {

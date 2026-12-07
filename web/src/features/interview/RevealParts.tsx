@@ -8,6 +8,8 @@ import {
   useState,
 } from "react";
 import { useLocation } from "react-router-dom";
+import { ArtImage } from "../../ui/art/ArtImage";
+import { type BookArt, coverInk, pageInk } from "../../ui/art/bookArt";
 import { Button } from "../../ui/Button";
 import type { BookEdit, ChapterEdit, DraftBook, TitleOption } from "./interviewClient";
 import { reducedMotion } from "./librarian/pen";
@@ -163,6 +165,9 @@ export function TitleShelf({
 
 // ---------- The chosen book, open while it's written ----------
 
+/** Where the opening starts: the closed cover, as big and where the book on screen was (the reveal's book). */
+export type OpeningFrom = { x: number; y: number; width: number; height: number };
+
 /** The open book as the shelf's reader draws it: board, spine, page edge and two pages. */
 export function OpenBook({
   left,
@@ -173,20 +178,66 @@ export function OpenBook({
   left: ReactNode;
   right: ReactNode;
   label: string;
-  /** The chosen book arrives closed and opens (StartReveal, Writing): its cover swings open about the spine. */
-  opening?: { title: string; author: string } | null;
+  /** The chosen book arrives closed and opens (StartReveal, Writing): its cover swings open about the spine. With
+   *  `art`, the cover is the book's watercolour; with `from`, it starts exactly over that box. */
+  opening?: { title: string; author: string; art?: BookArt; from?: OpeningFrom | null } | null;
 }) {
+  const book = useRef<HTMLDivElement>(null);
+  const leaf = useRef<HTMLDivElement>(null);
+  const from = opening?.from ?? null;
+  // The reader's opening, aimed (BookReader's aim): the closed cover is the right half, so it starts as the mirror of
+  // the title page across the spine, moved and scaled about the book's centre onto `from`.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: aimed once, as it opens
+  useLayoutEffect(() => {
+    const element = book.current;
+    const page = leaf.current;
+    if (!element || !page || !from?.width) return;
+    element.style.animation = "none";
+    const whole = element.getBoundingClientRect();
+    const half = page.getBoundingClientRect();
+    element.style.animation = "";
+    if (!whole.width || !half.width) return;
+    const centre = { x: whole.left + whole.width / 2, y: whole.top + whole.height / 2 };
+    const cover = { x: 2 * centre.x - (half.left + half.width / 2), y: half.top + half.height / 2 };
+    const sx = from.width / half.width;
+    const sy = from.height / half.height;
+    const x = from.x + from.width / 2 - centre.x - sx * (cover.x - centre.x);
+    const y = from.y + from.height / 2 - centre.y - sy * (cover.y - centre.y);
+    element.style.setProperty("--from-x", `${x}px`);
+    element.style.setProperty("--from-y", `${y}px`);
+    element.style.setProperty("--from-sx", String(sx));
+    element.style.setProperty("--from-sy", String(sy));
+    // The cover's picture keeps its own shape as the box widens to the page's.
+    element.style.setProperty("--from-unsquash", String(sy / sx));
+  }, []);
   return (
-    <div className="ib-book rv-open" data-opening={opening ? true : undefined}>
+    <div
+      ref={book}
+      className="ib-book rv-open"
+      data-opening={opening ? true : undefined}
+      data-aimed={from?.width ? true : undefined}
+    >
       <span className="ib-edge" aria-hidden="true" />
       {/* The title page is the cover's inside: it swings over from the right as the cover opens. */}
-      <div className="rv-leaf">
+      <div className="rv-leaf" ref={leaf}>
         <section className="ib-page ib-left" aria-label={`${label}: title page`}>
           {left}
         </section>
         {opening && (
           <span className="rv-leaf-cover" aria-hidden="true">
-            <WhiteBook title={opening.title} author={opening.author} />
+            {opening.art ? (
+              <span className="rv-leaf-art">
+                <span className="book">
+                  <span className="book-cover" style={coverInk(opening.art)}>
+                    <ArtImage className="book-art" src={opening.art.cover} />
+                    <span className="book-title">{opening.title}</span>
+                    <span className="book-author">{opening.author}</span>
+                  </span>
+                </span>
+              </span>
+            ) : (
+              <WhiteBook title={opening.title} author={opening.author} />
+            )}
           </span>
         )}
       </div>
@@ -417,10 +468,16 @@ export function ReviewBook({
   others,
   notes,
   opening,
+  art,
+  openFrom,
 }: {
   book: DraftBook;
   /** Arriving straight from the pick: the book comes forward closed and opens. */
   opening?: boolean;
+  /** The book's watercolour: its scene on the title page, and its cover as it opens. */
+  art?: BookArt;
+  /** Opening from the reveal's book: the closed cover starts over this box. */
+  openFrom?: OpeningFrom | null;
   /** The Librarian's line under the name, in its hand. */
   signOff: ReactNode;
   canRemove: boolean;
@@ -624,9 +681,10 @@ export function ReviewBook({
     <div className="rv-review">
       <OpenBook
         label="Your book"
-        opening={opening ? { title: book.title, author: book.authorName } : null}
+        opening={opening ? { title: book.title, author: book.authorName, art, from: openFrom } : null}
         left={
-          <div className="rv-titlepage">
+          <div className="rv-titlepage" style={art ? pageInk(art) : undefined}>
+            {art && <ArtImage className="rv-page-art" src={art.page} />}
             <AutoField
               label="Title"
               track={track}

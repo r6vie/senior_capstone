@@ -1476,13 +1476,13 @@
           "Interview"
         ],
         "summary": "Choose Title",
-        "description": "Choose one of the three titles. When its book was already prepared while the titles were shown,\nthe stage goes straight to `reviewing`. Otherwise it goes to `finishing`, and the book is written to\nmatch in the background (`step_status`). After a failure, send this again.",
+        "description": "Choose one of the three titles (`titles[0]` is the Librarian's lead), and the cover design shown with it.\nWhen its book was already prepared while the titles were shown,\nthe stage goes straight to `reviewing`. Otherwise it goes to `finishing`, and the book is written to\nmatch in the background (`step_status`). After a failure, send this again.",
         "operationId": "choose_title_interview_title_post",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/TitleRequest"
+                "$ref": "#/components/schemas/ChooseTitleRequest"
               }
             }
           },
@@ -3612,6 +3612,77 @@
         ],
         "title": "CheckoutRequest"
       },
+      "ChooseTitleRequest": {
+        "properties": {
+          "title": {
+            "type": "integer",
+            "maximum": 2.0,
+            "minimum": 0.0,
+            "title": "Title",
+            "description": "Which of the three titles, by position."
+          },
+          "design": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "watercolor/mesa",
+                  "watercolor/hills",
+                  "watercolor/lake",
+                  "watercolor/winter",
+                  "watercolor/city",
+                  "watercolor/blossom",
+                  "watercolor/autumn",
+                  "watercolor/beach",
+                  "watercolor/lighthouse-day",
+                  "watercolor/prairie",
+                  "watercolor/lighthouse-dusk",
+                  "watercolor/umbrellas",
+                  "watercolor/cranes",
+                  "watercolor/bloom",
+                  "watercolor/tulip",
+                  "watercolor/rain",
+                  "watercolor/flock",
+                  "watercolor/thread",
+                  "watercolor/fold",
+                  "watercolor/ripple",
+                  "watercolor/boat",
+                  "watercolor/ink",
+                  "watercolor/stars",
+                  "watercolor/sprouts",
+                  "watercolor/contour",
+                  "watercolor/mountain-lake",
+                  "watercolor/desert-arch",
+                  "watercolor/sea-cliffs",
+                  "watercolor/autumn-hills",
+                  "watercolor/karst",
+                  "watercolor/aurora",
+                  "watercolor/long-fields",
+                  "watercolor/lagoon",
+                  "watercolor/lakefront",
+                  "watercolor/forest",
+                  "watercolor/cappadocia",
+                  "watercolor/drift",
+                  "watercolor/beneath",
+                  "watercolor/sunflowers",
+                  "watercolor/koi"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Design",
+            "description": "The cover design chosen at the reveal, set on the new book as it is saved. Omitted, the book's art comes from its id."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "title"
+        ],
+        "title": "ChooseTitleRequest"
+      },
       "ConfirmRequest": {
         "properties": {
           "start": {
@@ -4258,6 +4329,70 @@
               }
             ],
             "title": "Sign Off"
+          },
+          "book_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Book Id"
+          },
+          "design": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "watercolor/mesa",
+                  "watercolor/hills",
+                  "watercolor/lake",
+                  "watercolor/winter",
+                  "watercolor/city",
+                  "watercolor/blossom",
+                  "watercolor/autumn",
+                  "watercolor/beach",
+                  "watercolor/lighthouse-day",
+                  "watercolor/prairie",
+                  "watercolor/lighthouse-dusk",
+                  "watercolor/umbrellas",
+                  "watercolor/cranes",
+                  "watercolor/bloom",
+                  "watercolor/tulip",
+                  "watercolor/rain",
+                  "watercolor/flock",
+                  "watercolor/thread",
+                  "watercolor/fold",
+                  "watercolor/ripple",
+                  "watercolor/boat",
+                  "watercolor/ink",
+                  "watercolor/stars",
+                  "watercolor/sprouts",
+                  "watercolor/contour",
+                  "watercolor/mountain-lake",
+                  "watercolor/desert-arch",
+                  "watercolor/sea-cliffs",
+                  "watercolor/autumn-hills",
+                  "watercolor/karst",
+                  "watercolor/aurora",
+                  "watercolor/long-fields",
+                  "watercolor/lagoon",
+                  "watercolor/lakefront",
+                  "watercolor/forest",
+                  "watercolor/cappadocia",
+                  "watercolor/drift",
+                  "watercolor/beneath",
+                  "watercolor/sunflowers",
+                  "watercolor/koi"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Design"
           }
         },
         "type": "object",
@@ -5659,7 +5794,12 @@
                   "watercolor/long-fields",
                   "watercolor/lagoon",
                   "watercolor/lakefront",
-                  "watercolor/forest"
+                  "watercolor/forest",
+                  "watercolor/cappadocia",
+                  "watercolor/drift",
+                  "watercolor/beneath",
+                  "watercolor/sunflowers",
+                  "watercolor/koi"
                 ]
               },
               {
