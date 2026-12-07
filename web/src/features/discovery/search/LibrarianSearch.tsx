@@ -21,10 +21,10 @@ import type { Pick } from "./contract";
 import { BOOK_RATIO, HAND_SIZE, handPlace, type Place, shelfPlace, shifted, standing } from "./hand";
 import { spring } from "./motion";
 import { PickPage } from "./PickPage";
-import { loadExamples, Prompt } from "./Prompt";
+import { Prompt } from "./Prompt";
 import { QuestionPanel } from "./QuestionPanel";
 import { Stage, type StagedBook, TRAVEL } from "./Stage";
-import { forgetCatalog, useCatalog } from "./useCatalog";
+import { forgetCatalog, loadCatalog, useCatalog } from "./useCatalog";
 import { useLibrarianSearch } from "./useLibrarianSearch";
 import "./LibrarianSearch.css";
 
@@ -37,6 +37,8 @@ const OPEN_MS = 360;
 const DEAL_MS = 80;
 const PAGE_W = 470;
 const PHONE_FRONT_W = 170;
+/** The shelf's float, middle book first and the rest 30ms apart (system.md, "Hover: onto the shelf"). */
+const SHELF_MS = 460;
 
 type Size = { width: number; height: number };
 type Opened = { card: BookCard; origin: BookOrigin };
@@ -94,7 +96,16 @@ export function LibrarianSearch({
   const [active, setActive] = useState(0);
   const [opened, setOpened] = useState<Opened | null>(null);
   const leaveTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const settledAt = useRef(0);
   const { setText } = search;
+
+  // The shelf is read while the browser is idle, so the hand is dealt the moment search opens.
+  useEffect(() => {
+    const idle = window.requestIdleCallback ?? ((run: () => void) => window.setTimeout(run, 1500));
+    const cancel = window.cancelIdleCallback ?? window.clearTimeout;
+    const handle = idle(() => void loadCatalog().catch(() => undefined));
+    return () => cancel(handle);
+  }, []);
 
   // Back from joining through the search's Join panel: the words they typed before joining.
   useEffect(() => {
@@ -210,6 +221,15 @@ export function LibrarianSearch({
     (card && picks.find((pick) => pick.book_id === card.id)) || null;
   const pageCard = layout.page ? line[layout.page.index] : undefined;
 
+  // Threads show once a word is complete (a space, or the pause that asks the Librarian), never mid-word, and
+  // step aside for a pick, the question or "nothing fits".
+  const wordDone = /\s$/.test(search.text) || search.phase !== "typing";
+  const chosen = new Set(search.tokens.flatMap((token) => (token.kind === "thread" ? [token.id] : [])));
+  const threads =
+    open && wordDone && (search.phase === "typing" || search.phase === "reading") && !picks.length
+      ? search.threads.filter((thread) => !chosen.has(thread.id))
+      : [];
+
   const showPrompt = open && !search.text && !search.tokens.length;
   const fieldNode = (
     <label className="search" ref={field} data-open={open || undefined}>
@@ -241,23 +261,29 @@ export function LibrarianSearch({
           }}
         />
         {showPrompt && <Prompt />}
-        {search.tokens.map((token, index) => (
-          <span className="sh-token" key={`${token.question}-${token.reply}`}>
-            <span>{token.reply}</span>
-            <button
-              type="button"
-              aria-label={`Remove “${token.reply}”`}
-              onClick={(event) => {
-                event.preventDefault();
-                search.removeToken(index);
-              }}
+        {search.tokens.map((token, index) => {
+          const words = token.kind === "thread" ? token.label : narrow ? token.short : token.label;
+          return (
+            <span
+              className="sh-token"
+              key={token.kind === "thread" ? token.id : `${token.question}-${token.label}`}
             >
-              ×
-            </button>
-          </span>
-        ))}
+              <span>{words}</span>
+              <button
+                type="button"
+                aria-label={`Remove “${words}”`}
+                onClick={(event) => {
+                  event.preventDefault();
+                  search.removeToken(index);
+                }}
+              >
+                ×
+              </button>
+            </span>
+          );
+        })}
       </span>
-      {open && search.phase === "reading" && (
+      {open && search.phase === "reading" && search.looking && (
         <span className="sh-reading" role="status" aria-label="The Librarian is reading">
           <Spectacles />
           <span className="sh-reading-dots" aria-hidden="true">
@@ -315,8 +341,14 @@ export function LibrarianSearch({
           if (!book) return;
           clearTimeout(leaveTimer.current);
           setHovering(true);
+          // While the shelf is still moving, books slide under a still pointer; only a book the member points at
+          // after they land opens.
+          if (performance.now() < settledAt.current) return;
           const index = line.findIndex((card) => card.id === (book as HTMLElement).dataset.id);
-          if (index >= 0) setActive(index);
+          if (index >= 0 && index !== active) {
+            settledAt.current = performance.now() + SHELF_MS;
+            setActive(index);
+          }
         }}
         onWheel={(event) => {
           if (!layout.shelf) return;
@@ -393,27 +425,60 @@ export function LibrarianSearch({
           </div>
         )}
       </section>
-      {search.phase === "nothing" && (
-        <div className="sh-nothing" role="status">
-          <p className="sh-nothing-line">
-            <Spectacles />
-            <span>{search.heading || "Nobody on the shelf has written about this yet."}</span>
-          </p>
-          <Nearby onTry={(words) => search.setText(words)} />
+      {threads.length > 0 && (
+        <div className="sh-threads">
+          <span className="sh-threads-label">Threads</span>
+          {threads.map((thread) => (
+            <button
+              key={thread.id}
+              type="button"
+              className="sh-thread"
+              onClick={() => search.addThread(thread)}
+            >
+              {thread.label}
+            </button>
+          ))}
         </div>
       )}
     </div>
   ) : null;
 
-  // The question unfolds from the field's bottom edge, over the header's own foot, so it sits above both.
+  // The question, or "nothing fits", unfolds from the field's bottom edge over the header's own foot.
   const questionNode =
-    open && search.phase === "question" && search.question ? (
+    open && search.phase === "nothing" ? (
+      <div className="sh-question-place">
+        <section className="sh-question sh-nothing" aria-labelledby="sh-nothing-line">
+          <p className="sh-question-line" id="sh-nothing-line" role="status">
+            <Spectacles />
+            <span>{search.heading || "Nothing on the shelf fits that yet."}</span>
+          </p>
+          {search.tries.length > 0 && (
+            <p className="sh-nearby">
+              <span className="sh-threads-label">Try</span>
+              {search.tries.map((words) => (
+                <button
+                  key={words}
+                  type="button"
+                  className="sh-thread"
+                  onClick={() => {
+                    search.setText(words);
+                    triggerRef.current?.focus({ preventScroll: true });
+                  }}
+                >
+                  {words}
+                </button>
+              ))}
+            </p>
+          )}
+        </section>
+      </div>
+    ) : open && search.phase === "question" && search.question ? (
       <div className="sh-question-place">
         <QuestionPanel
           key={search.question.question}
           question={search.question}
-          onAnswer={(reply, ids) => {
-            search.answer(reply, ids);
+          onAnswer={(given) => {
+            search.answer(given);
             triggerRef.current?.focus({ preventScroll: true });
           }}
           onDismiss={() => {
@@ -442,31 +507,6 @@ export function LibrarianSearch({
         />
       )}
     </>
-  );
-}
-
-/** Nothing fits: nearby words to try, from the prompt's own examples (each one finds a book). */
-function Nearby({ onTry }: { onTry: (words: string) => void }) {
-  const [examples, setExamples] = useState<string[]>([]);
-  useEffect(() => {
-    let live = true;
-    void loadExamples().then((found) => {
-      if (live) setExamples(found.slice(0, 3));
-    });
-    return () => {
-      live = false;
-    };
-  }, []);
-  if (!examples.length) return null;
-  return (
-    <p className="sh-nearby">
-      <span>Try</span>
-      {examples.map((words) => (
-        <button key={words} type="button" className="sh-thread" onClick={() => onTry(words)}>
-          {words}
-        </button>
-      ))}
-    </p>
   );
 }
 
@@ -530,7 +570,7 @@ export function arrange({
     const books = line.map((card, index) => ({
       card,
       place: shelfPlace(index, { width, scale, gap, start, ledge: ledge + 14, room, after: at }),
-      motion: landing(460),
+      motion: landing(SHELF_MS),
       delay: Math.abs(index - mid) * 30,
     }));
     const bookLeft = stageW / 2 + start + at * (bookW + gap);
@@ -563,9 +603,10 @@ export function arrange({
           offset === 0
             ? standing(0, lift, frontScale, 40)
             : {
+                // Lower than the pick, so they stand behind its page.
                 ...standing(
                   side * (PHONE_FRONT_W * 0.82 + (Math.abs(offset) - 1) * 70),
-                  lift + 12,
+                  lift - height * frontScale * 0.3,
                   frontScale * 0.9,
                 ),
                 tone: 0.3,
@@ -573,7 +614,8 @@ export function arrange({
               };
         return { card, place, motion: offset === 0 ? landing(520) : travel(420) };
       });
-      const pageTop = top + height * frontScale * 0.72;
+      // The pick stays whole; its page slides out under it.
+      const pageTop = top + height * frontScale + 14;
       return {
         mode: "pick",
         books,

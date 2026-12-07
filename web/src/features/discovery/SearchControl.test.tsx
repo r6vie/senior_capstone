@@ -4,7 +4,7 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { joinReturn } from "../auth/joinReturn";
 import { SearchControl } from "./SearchControl";
-import { forgetCatalog } from "./search/useCatalog";
+import { clearCatalog } from "./search/useCatalog";
 
 const api = vi.hoisted(() => ({ GET: vi.fn() }));
 vi.mock("../../api/client", () => ({
@@ -39,10 +39,9 @@ function stream(events: [string, unknown][]): Response {
 }
 
 const fetchMock = vi.fn(async (url: string, _init?: RequestInit) => {
-  if (url.startsWith("/api/discovery/words")) return Response.json({ book_ids: ["night"] });
   if (url === "/api/discovery/librarian")
     return stream([
-      ["decision", { decision: "pick" }],
+      ["decision", { decision: "answer" }],
       [
         "pick",
         {
@@ -53,7 +52,7 @@ const fetchMock = vi.fn(async (url: string, _init?: RequestInit) => {
           why: "She worked nights for six years.",
         },
       ],
-      ["done", { decision: "pick" }],
+      ["done", { decision: "answer" }],
     ]);
   return new Response("{}", { status: 404 });
 });
@@ -79,7 +78,7 @@ function renderSearch(visitor: boolean) {
 
 beforeEach(() => {
   vi.resetAllMocks();
-  forgetCatalog();
+  clearCatalog();
   sessionStorage.clear();
   Object.defineProperty(HTMLDialogElement.prototype, "showModal", {
     configurable: true,
@@ -108,6 +107,10 @@ beforeEach(() => {
   api.GET.mockImplementation(async (path: string) => {
     if (path === "/books") return { data: { books, next: null }, response: { status: 200, ok: true } };
     if (path === "/books/me") return { data: null, response: { status: 200, ok: true } };
+    if (path === "/discovery/words")
+      return { data: { book_ids: ["night"], threads: [] }, response: { status: 200, ok: true } };
+    if (path === "/discovery/examples")
+      return { data: { examples: ["night shifts"] }, response: { status: 200 } };
     return { data: { id: "night", chapters: [{ id: "c1" }] }, response: { status: 200, ok: true } };
   });
 });
@@ -160,11 +163,14 @@ describe("a member's search", () => {
       target: { value: "working nights" },
     });
     await waitFor(() =>
-      expect(fetchMock).toHaveBeenCalledWith("/api/discovery/words?q=working%20nights", expect.anything()),
+      expect(api.GET).toHaveBeenCalledWith("/discovery/words", {
+        params: { query: { q: "working nights", thread: [] } },
+        signal: expect.anything(),
+      }),
     );
     expect(await screen.findByText("She worked nights for six years.", {}, { timeout: 3000 })).toBeTruthy();
     const librarian = fetchMock.mock.calls.find(([url]) => url === "/api/discovery/librarian");
-    expect(JSON.parse(String(librarian?.[1]?.body))).toEqual({ need: "working nights" });
+    expect(JSON.parse(String(librarian?.[1]?.body))).toEqual({ need: "working nights", threads: [] });
     expect(screen.getByText("“At 2 a.m. the ward is yours.”")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Open Maya’s book" }));
     expect(screen.getByRole("dialog", { name: "Open book: Night Shifts" })).toBeTruthy();

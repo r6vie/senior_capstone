@@ -1,13 +1,18 @@
 import { type CSSProperties, type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { Spectacles } from "../../../ui/Spectacles";
 import type { Option, Question } from "./contract";
+import type { Answer } from "./useLibrarianSearch";
 
 // The Librarian's one question (system.md, "The question"): it unfolds from the field's bottom edge, at the field's
 // width. Its choices are groups of the matching books, so every answer has a book behind it. Three kinds: choose one
 // (rows with number keys, the last "Something else" turning into a field), a scale (a slider with a notch per answer)
 // and choose any (toggles, then Done). No counts, ever.
 
-const MAX_CHOICES = 4;
+const MAX_CHOICES = 5;
+
+function single(option: Option): Answer {
+  return { reply: option.label, label: option.label, short: option.token, bookIds: option.book_ids };
+}
 
 export function QuestionPanel({
   question,
@@ -15,13 +20,13 @@ export function QuestionPanel({
   onDismiss,
 }: {
   question: Question;
-  /** The reply and the books it brings forward. */
-  onAnswer: (reply: string, bookIds: string[]) => void;
+  /** The reply, how it reads in the field, and the books it brings forward. */
+  onAnswer: (answer: Answer) => void;
   onDismiss: () => void;
 }) {
   const panel = useRef<HTMLElement>(null);
   const options = question.options.slice(0, MAX_CHOICES);
-  const kind = question.kind ?? "choose";
+  const kind = question.kind;
 
   // The panel takes the focus as it opens, so its number keys and arrows work at once.
   useEffect(() => {
@@ -57,13 +62,7 @@ export function QuestionPanel({
   );
 }
 
-function Choose({
-  options,
-  onAnswer,
-}: {
-  options: Option[];
-  onAnswer: (reply: string, ids: string[]) => void;
-}) {
+function Choose({ options, onAnswer }: { options: Option[]; onAnswer: (answer: Answer) => void }) {
   const [chosen, setChosen] = useState<number | null>(null);
   const [writing, setWriting] = useState(false);
   const [own, setOwn] = useState("");
@@ -76,7 +75,7 @@ function Choose({
     const option = options[index];
     if (!option) return;
     setChosen(index);
-    onAnswer(option.label, option.book_ids);
+    onAnswer(single(option));
   }
 
   useEffect(() => {
@@ -127,7 +126,8 @@ function Choose({
             className="sh-choice sh-choice-own"
             onSubmit={(event) => {
               event.preventDefault();
-              if (own.trim()) onAnswer(own.trim(), []);
+              const words = own.trim();
+              if (words) onAnswer({ reply: words, label: words, short: words, bookIds: [] });
             }}
           >
             <span className="sh-choice-key" aria-hidden="true">
@@ -160,13 +160,7 @@ function Choose({
   );
 }
 
-function Scale({
-  options,
-  onAnswer,
-}: {
-  options: Option[];
-  onAnswer: (reply: string, ids: string[]) => void;
-}) {
+function Scale({ options, onAnswer }: { options: Option[]; onAnswer: (answer: Answer) => void }) {
   const [at, setAt] = useState<number | null>(null);
   const track = useRef<HTMLDivElement>(null);
   const last = Math.max(1, options.length - 1);
@@ -176,7 +170,7 @@ function Scale({
     const clamped = Math.max(0, Math.min(options.length - 1, index));
     setAt(clamped);
     const option = options[clamped];
-    if (option) onAnswer(option.label, option.book_ids);
+    if (option) onAnswer(single(option));
   }
 
   function fromPointer(clientX: number): number {
@@ -246,7 +240,7 @@ function Scale({
   );
 }
 
-function Any({ options, onAnswer }: { options: Option[]; onAnswer: (reply: string, ids: string[]) => void }) {
+function Any({ options, onAnswer }: { options: Option[]; onAnswer: (answer: Answer) => void }) {
   const [chosen, setChosen] = useState<Set<number>>(new Set());
   function toggle(index: number) {
     setChosen((now) => {
@@ -281,9 +275,12 @@ function Any({ options, onAnswer }: { options: Option[]; onAnswer: (reply: strin
         className="button button-secondary sh-any-done"
         disabled={!picked.length}
         onClick={() =>
-          onAnswer(picked.map((option) => option.label).join(", "), [
-            ...new Set(picked.flatMap((option) => option.book_ids)),
-          ])
+          onAnswer({
+            reply: picked.map((option) => option.label),
+            label: picked.map((option) => option.label).join(", "),
+            short: picked.map((option) => option.token).join(", "),
+            bookIds: [...new Set(picked.flatMap((option) => option.book_ids))],
+          })
         }
       >
         Done

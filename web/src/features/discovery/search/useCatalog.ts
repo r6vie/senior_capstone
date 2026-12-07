@@ -10,6 +10,8 @@ import { loadOwnBook } from "../bookPreload";
 const MAX_PAGES = 4;
 
 let kept: Promise<BookCard[]> | null = null;
+/** The last shelf read, shown at once when search opens while a fresh read replaces it. */
+let last: BookCard[] = [];
 
 async function fetchCatalog(): Promise<BookCard[]> {
   const books: BookCard[] = [];
@@ -30,22 +32,34 @@ async function fetchCatalog(): Promise<BookCard[]> {
 export function loadCatalog(): Promise<BookCard[]> {
   if (!kept) {
     kept = fetchCatalog();
-    kept.catch(() => {
-      kept = null;
-    });
+    kept.then(
+      (books) => {
+        last = books;
+      },
+      () => {
+        kept = null;
+      },
+    );
   }
   return kept;
 }
 
-/** Forgets the catalog, so the next search reads the shelf again (and each test starts from nothing). */
+/** Reads the shelf afresh next time (each search sees new books), still showing the last one meanwhile. */
 export function forgetCatalog(): void {
   kept = null;
 }
 
+/** For tests: nothing read yet. */
+export function clearCatalog(): void {
+  kept = null;
+  last = [];
+}
+
 export function useCatalog(active: boolean): BookCard[] {
-  const [books, setBooks] = useState<BookCard[]>([]);
+  const [books, setBooks] = useState<BookCard[]>(last);
   useEffect(() => {
     if (!active) return;
+    if (last.length) setBooks(last);
     let live = true;
     loadCatalog()
       .then((found) => {

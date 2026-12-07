@@ -375,7 +375,7 @@
 :root {
   --search-open-width: min(720px, calc(100vw - 400px));
 }
-.wordmark-mark {
+.wordmark .wordmark-mark {
   display: none;
 }
 .top-bar {

@@ -27,6 +27,15 @@ export function parseEvents(buffer: string): { events: StreamEvent[]; rest: stri
   return { events, rest };
 }
 
+/** The stream couldn't start: `status` is the response's (429 when the member is past the hour's limit). */
+export class StreamError extends Error {
+  readonly status: number;
+  constructor(status: number) {
+    super(`The stream couldn't start (${status}).`);
+    this.status = status;
+  }
+}
+
 /** POSTs `body` and calls `onEvent` for each event as it arrives. Resolves when the stream ends; rejects if it
  *  can't start, or is aborted through `signal`. */
 export async function postEvents(
@@ -46,7 +55,7 @@ export async function postEvents(
     session.clear();
     window.dispatchEvent(new Event(SESSION_ENDED));
   }
-  if (!response.ok || !response.body) throw new Error(`The Librarian couldn't start (${response.status}).`);
+  if (!response.ok || !response.body) throw new StreamError(response.status);
   const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
   let buffer = "";
   for (;;) {

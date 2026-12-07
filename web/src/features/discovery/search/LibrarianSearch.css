@@ -43,6 +43,11 @@
 .sh-prompt-example {
   grid-area: 1 / 1;
 }
+/* Out of the flow, so the closing quote hugs the example coming in. */
+.sh-prompt-example[data-leaving] {
+  position: absolute;
+  left: 0;
+}
 .sh-prompt-example[data-new] {
   animation: sh-prompt-in 240ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
@@ -132,7 +137,7 @@
     opacity: 1;
   }
 }
-.search .search-key-esc {
+.search .search-key.search-key-esc {
   width: auto;
   padding: 0 6px;
   font-size: 11px;
@@ -269,16 +274,14 @@
   margin: 0;
 }
 .sh-page-why,
-.sh-question-line,
-.sh-nothing-line {
+.sh-question-line {
   display: flex;
   align-items: flex-start;
   gap: 0.4em;
   font: italic 400 26px / 1.25 var(--font-serif);
 }
 .sh-page-why .spectacles,
-.sh-question-line .spectacles,
-.sh-nothing-line .spectacles {
+.sh-question-line .spectacles {
   margin-top: calc((1lh - 0.62em) / 2);
 }
 .sh-page-title {
@@ -584,40 +587,56 @@
   transform: none;
 }
 
-/* ---------- Nothing fits ---------- */
-.sh-nothing {
+/* ---------- Threads, and nearby words when nothing fits ---------- */
+.sh-threads {
   position: absolute;
-  z-index: 50;
-  top: 12%;
-  left: 50%;
-  display: grid;
-  justify-items: center;
-  gap: var(--s-4);
-  width: min(620px, calc(100% - 2 * var(--s-5)));
-  transform: translateX(-50%);
-  text-align: center;
-  animation: sh-fade 240ms ease both;
+  z-index: 55;
+  top: var(--s-4);
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  animation: sh-fade 160ms ease both;
 }
-.sh-nothing > * {
-  margin: 0;
+.sh-threads-label {
+  margin-right: 6px;
+  color: var(--ink-2);
+  font: 700 13px / 1 var(--font-display);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+.sh-thread {
+  min-height: 36px;
+  padding: 0 14px;
+  border: var(--line) solid var(--rule);
+  border-radius: var(--r);
+  background: var(--paper);
+  color: var(--ink-2);
+  font: 400 16px / 1 var(--font-sans);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.sh-thread:hover {
+  border-color: var(--ink);
+  color: var(--ink);
 }
 .sh-nearby {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: center;
   gap: var(--s-2);
-  color: var(--ink-2);
+  margin: 0;
 }
-.sh-thread {
-  min-height: 36px;
-  padding: 0 var(--s-3);
-  border: var(--line) solid var(--ink);
-  border-radius: var(--r);
-  background: var(--white);
+.sh-nearby .sh-threads-label {
+  font-size: 12px;
+}
+/* Nearby words are the Librarian's offer, so they stand in ink. */
+.sh-nearby .sh-thread {
+  border-color: var(--ink);
   color: var(--ink);
-  font: 500 15px / 1 var(--font-sans);
-  cursor: pointer;
+  font-size: 15px;
 }
 
 /* ---------- A phone ---------- */
@@ -642,6 +661,27 @@
   }
   .sh-question-line {
     font-size: 19px;
+  }
+  /* One row from the left edge, fading out at the right; it scrolls sideways. */
+  .sh-threads {
+    top: 0;
+    justify-content: flex-start;
+    gap: var(--s-2);
+    padding: 6px 14px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    background: var(--paper);
+    mask: linear-gradient(90deg, var(--ink) 78%, transparent);
+  }
+  .sh-threads-label {
+    flex: none;
+    margin-right: 2px;
+    font-size: 10px;
+  }
+  .sh-thread {
+    flex: none;
+    padding: 0 11px;
+    font-size: 14px;
   }
   .sh-scale-thumb {
     width: 40px;
@@ -679,8 +719,11 @@
   }
 }
 
-/* Reduced motion: fades only. */
+/* Reduced motion: fades only. The app turns every transition off then (styles.css); a book still fades. */
 @media (prefers-reduced-motion: reduce) {
+  .sh-book {
+    transition: opacity 150ms ease !important;
+  }
   .sh-prompt-example[data-new],
   .sh-prompt-example[data-leaving],
   .sh-token,

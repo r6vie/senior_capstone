@@ -1,30 +1,24 @@
-// The Librarian's search events (docs/design/smart-search.md, "Recommended API and events"). The stream's events
-// aren't in schema.ts yet, since the route that sends them is still being written (Trove AI); once it declares
-// them, these come from the generated schema instead.
+import type { components } from "../../../api/schema";
 
-export type Decision = "answer" | "ask" | "nothing";
+// The Librarian's search events (docs/design/smart-search.md, "The API"). The route declares each event's model, so
+// they come from the generated schema; only the pairing of an SSE event name with its data is written here.
 
-/** What kind of answer the question wants: one of the choices, a point on a scale, or any number of them. */
-export type QuestionKind = "choose" | "scale" | "any";
+type Schemas = components["schemas"];
 
-export type Option = { label: string; book_ids: string[] };
-
-export type Question = { question: string; options: Option[]; kind?: QuestionKind };
-
-export type Pick = {
-  book_id: string;
-  chapter_id: string;
-  chapter_title: string;
-  sentence: string;
-  why: string;
-};
+export type Decision = Schemas["DoneEvent"]["decision"];
+export type Option = Schemas["QuestionOption"];
+export type Question = Schemas["QuestionEvent"];
+export type QuestionKind = Question["kind"];
+export type Pick = Schemas["PickEvent"];
+export type Thread = Schemas["SearchThread"];
+export type LibrarianRequest = Schemas["LibrarianRequest"];
+export type WordsResponse = Schemas["WordsResponse"];
 
 export type LibrarianEvent =
-  | { event: "words"; data: { book_ids: string[] } }
-  | { event: "decision"; data: { decision: Decision } }
+  | { event: "words"; data: Schemas["WordsEvent"] }
+  | { event: "decision"; data: Schemas["DecisionEvent"] }
   | { event: "question"; data: Question }
   | { event: "pick"; data: Pick }
-  | { event: "heading"; data: { heading: string } }
-  | { event: "done"; data: { decision: Decision } };
-
-export type LibrarianRequest = { need: string; question?: string; reply?: string };
+  | { event: "heading"; data: Schemas["HeadingEvent"] }
+  | { event: "try"; data: Schemas["TryEvent"] }
+  | { event: "done"; data: Schemas["DoneEvent"] };
