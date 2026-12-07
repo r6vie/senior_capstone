@@ -1,0 +1,293 @@
+import { type CSSProperties, type KeyboardEvent, useEffect, useRef, useState } from "react";
+import { Spectacles } from "../../../ui/Spectacles";
+import type { Option, Question } from "./contract";
+
+// The Librarian's one question (system.md, "The question"): it unfolds from the field's bottom edge, at the field's
+// width. Its choices are groups of the matching books, so every answer has a book behind it. Three kinds: choose one
+// (rows with number keys, the last "Something else" turning into a field), a scale (a slider with a notch per answer)
+// and choose any (toggles, then Done). No counts, ever.
+
+const MAX_CHOICES = 4;
+
+export function QuestionPanel({
+  question,
+  onAnswer,
+  onDismiss,
+}: {
+  question: Question;
+  /** The reply and the books it brings forward. */
+  onAnswer: (reply: string, bookIds: string[]) => void;
+  onDismiss: () => void;
+}) {
+  const panel = useRef<HTMLElement>(null);
+  const options = question.options.slice(0, MAX_CHOICES);
+  const kind = question.kind ?? "choose";
+
+  // The panel takes the focus as it opens, so its number keys and arrows work at once.
+  useEffect(() => {
+    panel.current?.focus({ preventScroll: true });
+  }, []);
+
+  useEffect(() => {
+    const onKey = (event: globalThis.KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        onDismiss();
+      }
+    };
+    document.addEventListener("keydown", onKey, true);
+    return () => document.removeEventListener("keydown", onKey, true);
+  }, [onDismiss]);
+
+  return (
+    <section className="sh-question" ref={panel} tabIndex={-1} aria-labelledby="sh-question-line">
+      <p className="sh-question-line" id="sh-question-line">
+        <Spectacles />
+        <span>{question.question}</span>
+      </p>
+      {kind === "scale" ? (
+        <Scale options={options} onAnswer={onAnswer} />
+      ) : kind === "any" ? (
+        <Any options={options} onAnswer={onAnswer} />
+      ) : (
+        <Choose options={options} onAnswer={onAnswer} />
+      )}
+    </section>
+  );
+}
+
+function Choose({
+  options,
+  onAnswer,
+}: {
+  options: Option[];
+  onAnswer: (reply: string, ids: string[]) => void;
+}) {
+  const [chosen, setChosen] = useState<number | null>(null);
+  const [writing, setWriting] = useState(false);
+  const [own, setOwn] = useState("");
+  const rows = useRef<(HTMLButtonElement | null)[]>([]);
+  const ownField = useRef<HTMLInputElement>(null);
+  // "Something else" takes the last number.
+  const elseKey = options.length + 1;
+
+  function pick(index: number) {
+    const option = options[index];
+    if (!option) return;
+    setChosen(index);
+    onAnswer(option.label, option.book_ids);
+  }
+
+  useEffect(() => {
+    const onKey = (event: globalThis.KeyboardEvent) => {
+      const target = event.target;
+      if (target instanceof Element && target.closest("input, textarea")) return;
+      const number = Number(event.key);
+      if (!Number.isInteger(number) || number < 1) return;
+      if (number <= options.length) {
+        event.preventDefault();
+        pick(number - 1);
+      } else if (number === elseKey) {
+        event.preventDefault();
+        setWriting(true);
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  });
+
+  useEffect(() => {
+    if (writing) ownField.current?.focus();
+  }, [writing]);
+
+  return (
+    <ol className="sh-choices">
+      {options.map((option, index) => (
+        <li key={option.label} style={{ "--at": index } as CSSProperties}>
+          <button
+            ref={(element) => {
+              rows.current[index] = element;
+            }}
+            type="button"
+            className="sh-choice"
+            aria-pressed={chosen === index}
+            onClick={() => pick(index)}
+          >
+            <span className="sh-choice-key" aria-hidden="true">
+              {index + 1}
+            </span>
+            <span>{option.label}</span>
+          </button>
+        </li>
+      ))}
+      <li style={{ "--at": options.length } as CSSProperties}>
+        {writing ? (
+          <form
+            className="sh-choice sh-choice-own"
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (own.trim()) onAnswer(own.trim(), []);
+            }}
+          >
+            <span className="sh-choice-key" aria-hidden="true">
+              {elseKey}
+            </span>
+            <input
+              ref={ownField}
+              value={own}
+              onChange={(event) => setOwn(event.target.value)}
+              aria-label="Something else"
+              maxLength={200}
+              onKeyDown={(event) => {
+                if (event.key === "Escape" && !own) {
+                  event.stopPropagation();
+                  setWriting(false);
+                }
+              }}
+            />
+          </form>
+        ) : (
+          <button type="button" className="sh-choice sh-choice-else" onClick={() => setWriting(true)}>
+            <span className="sh-choice-key" aria-hidden="true">
+              {elseKey}
+            </span>
+            <span>Something else</span>
+          </button>
+        )}
+      </li>
+    </ol>
+  );
+}
+
+function Scale({
+  options,
+  onAnswer,
+}: {
+  options: Option[];
+  onAnswer: (reply: string, ids: string[]) => void;
+}) {
+  const [at, setAt] = useState<number | null>(null);
+  const track = useRef<HTMLDivElement>(null);
+  const last = Math.max(1, options.length - 1);
+  const shown = at ?? Math.floor(last / 2);
+
+  function choose(index: number) {
+    const clamped = Math.max(0, Math.min(options.length - 1, index));
+    setAt(clamped);
+    const option = options[clamped];
+    if (option) onAnswer(option.label, option.book_ids);
+  }
+
+  function fromPointer(clientX: number): number {
+    const box = track.current?.getBoundingClientRect();
+    if (!box || box.width === 0) return shown;
+    return Math.round(((clientX - box.left) / box.width) * last);
+  }
+
+  function onKey(event: KeyboardEvent<HTMLDivElement>) {
+    const moves: Record<string, number> = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 };
+    if (event.key in moves) {
+      event.preventDefault();
+      setAt(Math.max(0, Math.min(last, shown + (moves[event.key] ?? 0))));
+    } else if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      choose(shown);
+    }
+  }
+
+  return (
+    <div className="sh-scale" style={{ "--at": shown / last } as CSSProperties}>
+      <div
+        ref={track}
+        className="sh-scale-track"
+        role="slider"
+        tabIndex={0}
+        aria-label="Your answer"
+        aria-valuemin={0}
+        aria-valuemax={last}
+        aria-valuenow={shown}
+        aria-valuetext={options[shown]?.label}
+        onKeyDown={onKey}
+        onPointerDown={(event) => {
+          event.currentTarget.setPointerCapture(event.pointerId);
+          setAt(fromPointer(event.clientX));
+        }}
+        onPointerMove={(event) => {
+          if (event.currentTarget.hasPointerCapture(event.pointerId)) setAt(fromPointer(event.clientX));
+        }}
+        onPointerUp={(event) => choose(fromPointer(event.clientX))}
+      >
+        <span className="sh-scale-fill" />
+        {options.map((option, index) => (
+          <span
+            key={option.label}
+            className="sh-scale-notch"
+            style={{ "--n": index / last } as CSSProperties}
+          />
+        ))}
+        <span className="sh-scale-thumb" />
+      </div>
+      <div className="sh-scale-labels">
+        {options.map((option, index) => (
+          <button
+            key={option.label}
+            type="button"
+            tabIndex={-1}
+            style={{ "--n": index / last } as CSSProperties}
+            data-end={index === 0 ? "start" : index === last ? "end" : undefined}
+            onClick={() => choose(index)}
+          >
+            {option.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function Any({ options, onAnswer }: { options: Option[]; onAnswer: (reply: string, ids: string[]) => void }) {
+  const [chosen, setChosen] = useState<Set<number>>(new Set());
+  function toggle(index: number) {
+    setChosen((now) => {
+      const next = new Set(now);
+      if (next.has(index)) next.delete(index);
+      else next.add(index);
+      return next;
+    });
+  }
+  const picked = options.filter((_, index) => chosen.has(index));
+  return (
+    <div className="sh-any">
+      <ul className="sh-choices">
+        {options.map((option, index) => (
+          <li key={option.label} style={{ "--at": index } as CSSProperties}>
+            <button
+              type="button"
+              className="sh-choice"
+              aria-pressed={chosen.has(index)}
+              onClick={() => toggle(index)}
+            >
+              <span className="sh-choice-key sh-choice-check" aria-hidden="true">
+                {chosen.has(index) ? "✓" : index + 1}
+              </span>
+              <span>{option.label}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      <button
+        type="button"
+        className="button button-secondary sh-any-done"
+        disabled={!picked.length}
+        onClick={() =>
+          onAnswer(picked.map((option) => option.label).join(", "), [
+            ...new Set(picked.flatMap((option) => option.book_ids)),
+          ])
+        }
+      >
+        Done
+      </button>
+    </div>
+  );
+}

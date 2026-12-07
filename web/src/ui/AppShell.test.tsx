@@ -125,4 +125,33 @@ describe("AppShell", () => {
     expect(await screen.findByText("book page")).toBeTruthy();
     expect(screen.queryByRole("dialog", { name: "Menu" })).toBeNull();
   });
+
+  it("holds the page still and out of reach while a member searches, and the wordmark closes search", async () => {
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        observe() {}
+        disconnect() {}
+      },
+    );
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("{}", { status: 404 })),
+    );
+    try {
+      renderAt("/");
+      const room = screen.getByText("shelf page").closest(".shell-room") as HTMLElement;
+      fireEvent.focus(screen.getByRole("searchbox", { name: "Search books and people" }));
+      expect(screen.getByRole("searchbox", { name: "Ask anything" })).toBeTruthy();
+      expect(room.hasAttribute("inert")).toBe(true);
+      expect(document.documentElement.style.overflow).toBe("hidden");
+
+      fireEvent.click(screen.getByRole("link", { name: "Trove home" }));
+      await waitFor(() => expect(room.hasAttribute("inert")).toBe(false));
+      expect(document.documentElement.style.overflow).toBe("");
+      expect(screen.getByRole("searchbox", { name: "Search books and people" })).toBeTruthy();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
 });

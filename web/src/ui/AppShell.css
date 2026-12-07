@@ -367,3 +367,93 @@
   align-items: center;
   gap: var(--s-4);
 }
+
+/* ---------- Searching (docs/design/system.md, "Build handoff: Librarian search", 1) ----------
+   The header stays: its field grows from its place to 720px, centred, with Esc and a × at its end; the four links
+   fade out; it takes a hairline foot. The page under it steps away while the search layer covers it, and comes back
+   where it was. */
+:root {
+  --search-open-width: min(720px, calc(100vw - 400px));
+}
+.wordmark-mark {
+  display: none;
+}
+.top-bar {
+  position: relative;
+}
+.top-bar .nav {
+  transition: opacity 120ms ease;
+}
+.top-bar[data-searching] {
+  position: fixed;
+  z-index: 90;
+  inset: 0 0 auto;
+  border-bottom: 1px solid var(--rule);
+  background: var(--paper);
+}
+.top-bar[data-searching] .nav {
+  opacity: 0;
+  pointer-events: none;
+}
+.top-bar[data-searching] .search {
+  position: absolute;
+  top: 18px;
+  left: calc(50% - var(--search-open-width) / 2);
+  width: var(--search-open-width);
+}
+.top-bar[data-searching] .search:focus-within {
+  outline: 0;
+}
+.app-shell .shell-room {
+  transition:
+    opacity 200ms ease,
+    transform 200ms ease;
+}
+.app-shell[data-searching] .shell-room {
+  opacity: 0;
+  transform: translateY(32px);
+}
+@media (max-width: 719px) {
+  .top-bar[data-searching] .wordmark-word {
+    display: none;
+  }
+  .top-bar[data-searching] .wordmark-mark {
+    display: block;
+    width: 30px;
+    height: auto;
+  }
+  .top-bar[data-searching] .top-bar-end {
+    flex: 1;
+    min-width: 0;
+    margin-left: 0;
+  }
+  .top-bar[data-searching] .menu-button {
+    display: none;
+  }
+  .top-bar[data-searching] .search {
+    position: relative;
+    top: auto;
+    left: auto;
+    flex: 1;
+    width: auto;
+    height: 42px;
+    padding: 0 var(--s-1) 0 var(--s-3);
+    justify-content: flex-start;
+  }
+  .top-bar[data-searching] .search input {
+    position: static;
+    opacity: 1;
+    font-size: 16px;
+  }
+  .top-bar[data-searching] .search .search-key-esc {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-shell .shell-room {
+    transition: opacity 150ms ease;
+  }
+  .app-shell[data-searching] .shell-room {
+    transform: none;
+  }
+}
