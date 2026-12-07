@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { useLocation } from "react-router-dom";
 import { Button } from "../../ui/Button";
 import type { BookEdit, ChapterEdit, DraftBook, TitleOption } from "./interviewClient";
 import { reducedMotion } from "./librarian/pen";
@@ -436,6 +437,19 @@ export function ReviewBook({
 }) {
   const [page, setPage] = useState<Page>({ kind: "contents" });
   const [confirming, setConfirming] = useState(false);
+  // From the shelf's "Finish and shelve": "Put it on the shelf" comes into view, rather than waiting below the fold.
+  const shelving = Boolean((useLocation().state as { shelve?: boolean } | null)?.shelve);
+  const under = useRef<HTMLDivElement>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: once, on arrival
+  useEffect(() => {
+    if (!shelving) return;
+    const timer = setTimeout(
+      () =>
+        under.current?.scrollIntoView({ block: "nearest", behavior: reducedMotion() ? "auto" : "smooth" }),
+      opening ? 900 : 0,
+    );
+    return () => clearTimeout(timer);
+  }, []);
   // Saves under way, so shelving or removing never runs ahead of the member's last words.
   const pending = useRef(new Set<Promise<void>>());
   const [lost, setLost] = useState<string | null>(null);
@@ -638,7 +652,7 @@ export function ReviewBook({
         </p>
       )}
       {notes}
-      <div className="rv-under">
+      <div className="rv-under" ref={under}>
         <Button
           aria-busy={busy}
           onClick={async () => {

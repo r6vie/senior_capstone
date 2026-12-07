@@ -325,7 +325,7 @@ export interface paths {
         };
         /**
          * Shelf
-         * @description Books on the shelf, newest first.
+         * @description Books on the shelf, newest first. Open to visitors without an account (rate-limited by address).
          */
         get: operations["shelf_books_get"];
         put?: never;
@@ -361,6 +361,27 @@ export interface paths {
          *     changes wait, except for the design, which no proposal touches.
          */
         patch: operations["edit_my_book_books_me_patch"];
+        trace?: never;
+    };
+    "/books/me/state": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Book State
+         * @description Where the member is with their own book, for the shelf's block: none, in_progress, drafted, shelved
+         *     or taken_down.
+         */
+        get: operations["my_book_state_books_me_state_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/books/me/chapters/{chapter_id}": {
@@ -431,7 +452,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Open Book */
+        /**
+         * Open Book
+         * @description A book on the shelf: the author's full name, the back cover and the chapters. Open to visitors.
+         */
         get: operations["open_book_books__book_id__get"];
         put?: never;
         post?: never;
@@ -936,9 +960,52 @@ export interface paths {
         put?: never;
         /**
          * Check Out
-         * @description Check out a book with a short message to its author.
+         * @description Check out a book with a reader card: who you are and what you're trying to figure out. You needn't
+         *     have a book of your own; you can have 3 open checkouts at a time.
          */
         post: operations["check_out_checkouts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/checkouts/card/question": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Card Question
+         * @description "Help me write it", step one: the one question to answer, with the author's first name in it.
+         */
+        post: operations["card_question_checkouts_card_question_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/checkouts/card/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Card Draft
+         * @description "Help me write it", step two: a draft of the card written only from your answer, for you to edit.
+         *     Nothing is saved or sent. 422 when the answer gave nothing to write from; 503 when the Librarian
+         *     couldn't write just now (the reader can write the card themselves).
+         */
+        post: operations["card_draft_checkouts_card_draft_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1229,6 +1296,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/discovery/pick": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Pick
+         * @description The shelf hero for visitors: a random book from the shelf, different on each visit, with a quote from
+         *     its own chapters. Chosen without AI. Open to visitors (rate-limited by address).
+         */
+        get: operations["pick_discovery_pick_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -1322,6 +1410,38 @@ export interface components {
             design?: ("watercolor/mesa" | "watercolor/hills" | "watercolor/lake" | "watercolor/winter" | "watercolor/city" | "watercolor/blossom" | "watercolor/autumn" | "watercolor/beach" | "watercolor/lighthouse-day" | "watercolor/prairie" | "watercolor/lighthouse-dusk" | "watercolor/umbrellas" | "watercolor/cranes" | "watercolor/bloom" | "watercolor/tulip" | "watercolor/rain" | "watercolor/flock" | "watercolor/thread" | "watercolor/fold" | "watercolor/ripple" | "watercolor/boat" | "watercolor/ink" | "watercolor/stars" | "watercolor/sprouts" | "watercolor/contour" | "watercolor/mountain-lake" | "watercolor/desert-arch" | "watercolor/sea-cliffs" | "watercolor/autumn-hills" | "watercolor/karst" | "watercolor/aurora" | "watercolor/long-fields" | "watercolor/lagoon" | "watercolor/lakefront" | "watercolor/forest" | "watercolor/cappadocia" | "watercolor/drift" | "watercolor/beneath" | "watercolor/sunflowers" | "watercolor/koi") | null;
         };
         /**
+         * CardDraft
+         * @description A draft of the card for the reader to edit before sending. Nothing is saved.
+         */
+        CardDraft: {
+            /** Card */
+            card: string;
+        };
+        /** CardDraftRequest */
+        CardDraftRequest: {
+            /** Book Id */
+            book_id: string;
+            /** Answer */
+            answer: string;
+            /** Seed */
+            seed?: string | null;
+        };
+        /**
+         * CardQuestion
+         * @description The one question "Help me write it" asks, with the author's first name in it.
+         */
+        CardQuestion: {
+            /** Question */
+            question: string;
+            /** Author First Name */
+            author_first_name: string;
+        };
+        /** CardQuestionRequest */
+        CardQuestionRequest: {
+            /** Book Id */
+            book_id: string;
+        };
+        /**
          * Change
          * @description One proposed change to a book on the shelf, which the member approves or declines.
          */
@@ -1370,8 +1490,8 @@ export interface components {
         CheckoutRequest: {
             /** Book Id */
             book_id: string;
-            /** Message */
-            message: string;
+            /** Card */
+            card: string;
         };
         /** ConfirmRequest */
         ConfirmRequest: {
@@ -1635,8 +1755,8 @@ export interface components {
             /** Reader Name */
             reader_name: string;
             reader_book: components["schemas"]["ReaderBook"] | null;
-            /** Message */
-            message: string;
+            /** Card */
+            card: string;
             /**
              * Status
              * @enum {string}
@@ -1687,6 +1807,18 @@ export interface components {
             current_silent: boolean;
             /** Notebook */
             notebook: components["schemas"]["Entry"][];
+        };
+        /**
+         * LibrariansPick
+         * @description The shelf hero for visitors, "The Librarian's pick": a different book from the shelf on each visit, with a
+         *     quote from its own chapter text. All null when the shelf is empty.
+         */
+        LibrariansPick: {
+            book?: components["schemas"]["BookCard"] | null;
+            /** Quote */
+            quote?: string | null;
+            /** Chapter Title */
+            chapter_title?: string | null;
         };
         /** LoginRequest */
         LoginRequest: {
@@ -1869,6 +2001,14 @@ export interface components {
             /** Revised At */
             revised_at?: string | null;
         };
+        /** MyBookState */
+        MyBookState: {
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "none" | "in_progress" | "drafted" | "shelved" | "taken_down";
+        };
         /** MyCheckouts */
         MyCheckouts: {
             /** Reading */
@@ -2049,6 +2189,8 @@ export interface components {
             id: string;
             /** Title */
             title: string;
+            /** Design */
+            design?: ("watercolor/mesa" | "watercolor/hills" | "watercolor/lake" | "watercolor/winter" | "watercolor/city" | "watercolor/blossom" | "watercolor/autumn" | "watercolor/beach" | "watercolor/lighthouse-day" | "watercolor/prairie" | "watercolor/lighthouse-dusk" | "watercolor/umbrellas" | "watercolor/cranes" | "watercolor/bloom" | "watercolor/tulip" | "watercolor/rain" | "watercolor/flock" | "watercolor/thread" | "watercolor/fold" | "watercolor/ripple" | "watercolor/boat" | "watercolor/ink" | "watercolor/stars" | "watercolor/sprouts" | "watercolor/contour" | "watercolor/mountain-lake" | "watercolor/desert-arch" | "watercolor/sea-cliffs" | "watercolor/autumn-hills" | "watercolor/karst" | "watercolor/aurora" | "watercolor/long-fields" | "watercolor/lagoon" | "watercolor/lakefront" | "watercolor/forest") | null;
         };
         /** ReadingAnswerRequest */
         ReadingAnswerRequest: {
@@ -2068,8 +2210,8 @@ export interface components {
             book_title: string;
             /** Author Name */
             author_name: string;
-            /** Message */
-            message: string;
+            /** Card */
+            card: string;
             /**
              * Status
              * @enum {string}
@@ -2992,6 +3134,26 @@ export interface operations {
             };
         };
     };
+    my_book_state_books_me_state_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyBookState"];
+                };
+            };
+        };
+    };
     edit_my_chapter_books_me_chapters__chapter_id__patch: {
         parameters: {
             query?: never;
@@ -3885,6 +4047,72 @@ export interface operations {
             };
         };
     };
+    card_question_checkouts_card_question_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CardQuestionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CardQuestion"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    card_draft_checkouts_card_draft_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CardDraftRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CardDraft"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     cancel_checkouts__checkout_id__cancel_post: {
         parameters: {
             query?: never;
@@ -4342,6 +4570,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LibrarianRecommendation"];
+                };
+            };
+        };
+    };
+    pick_discovery_pick_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibrariansPick"];
                 };
             };
         };

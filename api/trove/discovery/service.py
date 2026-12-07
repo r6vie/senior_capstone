@@ -4,6 +4,7 @@ import asyncio
 import hashlib
 import json
 import logging
+import random
 import re
 import unicodedata
 from datetime import UTC, datetime, timedelta
@@ -17,9 +18,16 @@ from trove.ai.prompts import load_prompt
 from trove.ai.scripted import ScriptedClaude
 from trove.auth.service import on_account_deleted
 from trove.books.models import BookCard
-from trove.books.service import PUBLISHED, chapter_text, get_book_of, get_public_book, list_shelf
+from trove.books.service import (
+    PUBLISHED,
+    chapter_text,
+    get_book_of,
+    get_public_book,
+    list_shelf,
+    random_shelf_books,
+)
 from trove.checkouts.service import fully_checked_out
-from trove.discovery.models import LibrarianRecommendation, SearchResponse, SearchResult
+from trove.discovery.models import LibrarianRecommendation, LibrariansPick, SearchResponse, SearchResult
 from trove.interview.service import has_open_interview
 
 RECOMMENDATION_DAYS = 7
@@ -295,3 +303,56 @@ async def librarian_recommendation(
             upsert=True,
         )
         return LibrarianRecommendation(state="recommendation", book=_card(book), reason=reason)
+
+
+# The visitor's hero: a different book on each visit, chosen without AI (Josef, 2026-12-06).
+PICK_SAMPLE = 5
+# The quote must read on its own on the hero: long enough to say something, ideally a full thought.
+QUOTE_MIN = 40
+QUOTE_IDEAL = (60, 200)
+QUOTE_MAX = 220
+_SENTENCE = re.compile(r"[^.!?]+[.!?]+[\"')\u201d\u2019]*")
+# Openings that point back to an earlier sentence, so the quote would read as a fragment out of context.
+_POINTS_BACK = re.compile(
+    r"^[\"'\u201c\u2018(]*(?:that|that's|it|it's|its|this|these|those|both|they|they're|them|then|he|she|his|her|"
+    r"so|and|but|or|also|which|such|another|instead|still|yet|plus|otherwise|there|here|"
+    r"the (?:next|same|other|first|second|last|latter|former|rest)|after that|even so)\b",
+    re.IGNORECASE,
+)
+
+
+def stands_alone(sentence: str) -> bool:
+    """Whether a sentence reads on its own as a quote: long enough, and not opening on a word that refers back."""
+    return QUOTE_MIN <= len(sentence) <= QUOTE_MAX and not _POINTS_BACK.match(sentence)
+
+
+def book_quote(book: dict) -> tuple[str, str] | None:
+    """A short quote from the book's own chapter text, and its chapter's title: a whole sentence that stands on
+    its own (preferring 60 to 200 characters), else the opening words of a chapter. None when the chapters have
+    no text."""
+    sentences = [
+        (" ".join(match.group().split()), chapter["title"])
+        for chapter in book.get("chapters") or []
+        for match in _SENTENCE.finditer(chapter_text(chapter))
+    ]
+    standalone = [found for found in sentences if stands_alone(found[0])]
+    ideal = [found for found in standalone if QUOTE_IDEAL[0] <= len(found[0]) <= QUOTE_IDEAL[1]]
+    if ideal or standalone:
+        return random.choice(ideal or standalone)
+    for chapter in book.get("chapters") or []:
+        text = " ".join(chapter_text(chapter).split())
+        if text:
+            if len(text) <= QUOTE_MAX:
+                return text, chapter["title"]
+            return text[:QUOTE_MAX].rsplit(" ", 1)[0] + "\u2026", chapter["title"]
+    return None
+
+
+async def librarians_pick(database: AsyncDatabase) -> LibrariansPick:
+    """The hero for visitors: one random book from the shelf with a quote from its own chapters. No AI call,
+    and nothing about popularity (docs/trove.md: no performance features)."""
+    for book in await random_shelf_books(database, PICK_SAMPLE):
+        if quoted := book_quote(book):
+            quote, chapter_title = quoted
+            return LibrariansPick(book=_card(book), quote=quote, chapter_title=chapter_title)
+    return LibrariansPick()

@@ -3,10 +3,13 @@ import { Link, useLocation, useNavigate, useSearchParams } from "react-router-do
 import { api } from "../../api/client";
 import { errorMessage } from "../../api/errors";
 import { Button } from "../../ui/Button";
+import { PageLoading } from "../../ui/Loading";
 import { TextField } from "../../ui/TextField";
 import { usePageTitle } from "../../ui/usePageTitle";
 import { AuthLayout, CodeField, joiningName } from "./AuthLayout";
 import { useAuth } from "./AuthProvider";
+import { forgetJoin, joinReturn, markFinishLater, takeJoinReturn } from "./joinReturn";
+import { useRequestedBook } from "./RequestedBook";
 
 // A new member confirms the code we emailed to their address (docs/trove.md §9.2).
 export function VerifyPage() {
@@ -16,13 +19,22 @@ export function VerifyPage() {
   const [params] = useSearchParams();
   const knownEmail = params.get("email");
   // The name joining lettered onto the book, so the book keeps it here.
-  const arrival = useLocation().state as { name?: string; sendCode?: boolean } | null;
+  const arrival = useLocation().state as { name?: string; sendCode?: boolean; joining?: boolean } | null;
+  // Here from a plain sign-in (an account never confirmed), not from joining: no kept return applies. Opened from
+  // the code email in a new tab there is no state, and the return kept in local storage still does.
+  const joining = !arrival?.sendCode || Boolean(arrival.joining);
   const name = arrival?.name || joiningName();
   const [email, setEmail] = useState(knownEmail ?? "");
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [resent, setResent] = useState(false);
   const [busy, setBusy] = useState(false);
+  // The book a visitor asked for heads this step too, so the reason they're here never leaves.
+  const [requestedId] = useState(() => {
+    const next = joining ? joinReturn() : null;
+    return next?.kind === "checkout" ? next.bookId : null;
+  });
+  const requested = useRequestedBook(requestedId);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -30,7 +42,14 @@ export function VerifyPage() {
     setError(null);
     try {
       await verifyEmail(email.trim(), code.trim());
-      navigate("/");
+      // On to the checkout or the search they joined for; joining from the front page goes into the interview.
+      const next = joining ? takeJoinReturn() : null;
+      forgetJoin();
+      if (next) navigate(next.to, { state: next.state });
+      else {
+        markFinishLater(true);
+        navigate("/interview");
+      }
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Something went wrong.");
     } finally {
@@ -56,12 +75,13 @@ export function VerifyPage() {
     if (sendNow) resend(true);
   }, []);
 
+  if (requested === undefined) return <PageLoading />;
   return (
     <AuthLayout
+      requested={requested}
       caption="One more step"
       title="Confirm your email."
       voice="You are the author of the book you haven’t written yet."
-      across={{ to: "/sign-in", label: "Sign in" }}
       author={name || undefined}
     >
       <p className="auth-sub">

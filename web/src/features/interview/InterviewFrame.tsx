@@ -2,6 +2,7 @@ import { createContext, type ReactNode, useContext, useEffect, useRef, useState 
 import { Link } from "react-router-dom";
 import { Button } from "../../ui/Button";
 import { useAuth } from "../auth/AuthProvider";
+import { finishingLater, markFinishLater } from "../auth/joinReturn";
 import type { Phase } from "./interviewClient";
 import { LeftoverWords } from "./LeftoverWords";
 import { reducedMotion } from "./librarian/pen";
@@ -128,15 +129,23 @@ export function Frame({
 /** The plain top bar of the question screens and the intro book: the wordmark, Leave for now, the avatar. */
 export function IvTop() {
   const { user } = useAuth();
+  // Someone who came from Join can finish later, back on the shelf (open browsing, Josef 2026-12-06).
+  const later = finishingLater();
   return (
     <header className="iv-top iv-top-plain">
       <Wordmark />
       <span className="iv-grow" />
-      <Link to="/my-book" className="button button-quiet">
-        {/* Whole words in each, so the button's underline runs unbroken. */}
-        <span className="iv-wide-only">Leave for now</span>
-        <span className="iv-narrow-only">Leave</span>
-      </Link>
+      {later ? (
+        <Link to="/" className="button button-quiet" onClick={() => markFinishLater(false)}>
+          Finish later
+        </Link>
+      ) : (
+        <Link to="/my-book" className="button button-quiet">
+          {/* Whole words in each, so the button's underline runs unbroken. */}
+          <span className="iv-wide-only">Leave for now</span>
+          <span className="iv-narrow-only">Leave</span>
+        </Link>
+      )}
       {user && (
         <Link to="/settings" className="avatar" aria-label="Settings">
           {user.first_name.charAt(0)}

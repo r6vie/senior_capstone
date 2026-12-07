@@ -3,6 +3,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
+from trove.books.models import StoredDesign
 from trove.core.models import NonEmptyText, RequestBody
 
 # What a reader sees. Declined and expired both show as "unavailable", so a reader can't tell a no
@@ -28,9 +29,42 @@ class MeetAnswerRequest(RequestBody):
     answer: MeetAnswer
 
 
+# The reader card is the note to the author (docs/design/system.md, "Open browsing"): who the reader is and
+# what they're trying to figure out. One per checkout, written fresh for each.
+MAX_CARD = 1000
+MAX_SEED = 300
+
+
 class CheckoutRequest(RequestBody):
     book_id: NonEmptyText = Field(max_length=100)
-    message: NonEmptyText = Field(max_length=1000)
+    card: NonEmptyText = Field(max_length=MAX_CARD)
+
+
+class CardQuestionRequest(RequestBody):
+    book_id: NonEmptyText = Field(max_length=100)
+
+
+class CardQuestion(BaseModel):
+    """The one question "Help me write it" asks, with the author's first name in it."""
+
+    question: str
+    # The author's first name, so the card's placeholder can set it upright.
+    author_first_name: str
+
+
+class CardDraftRequest(RequestBody):
+    book_id: NonEmptyText = Field(max_length=100)
+    # The reader's answer to the question. The draft is written only from this.
+    answer: NonEmptyText = Field(max_length=MAX_CARD)
+    # When the checkout started from a search: what the member typed there. Their own words too, so the draft
+    # may use it (Josef, 2026-12-06).
+    seed: NonEmptyText | None = Field(None, max_length=MAX_SEED)
+
+
+class CardDraft(BaseModel):
+    """A draft of the card for the reader to edit before sending. Nothing is saved."""
+
+    card: str
 
 
 class Contact(BaseModel):
@@ -48,7 +82,8 @@ class ReadingCheckout(BaseModel):
     book_id: str
     book_title: str
     author_name: str
-    message: str
+    # The reader card sent with the checkout.
+    card: str
     status: ReaderStatus
     created_at: datetime
     # When an unanswered checkout closes on its own; null once it's answered or closed.
@@ -66,6 +101,8 @@ class ReadingCheckout(BaseModel):
 class ReaderBook(BaseModel):
     id: str
     title: str
+    # The cover design its author chose; null means the art comes from the book's id.
+    design: StoredDesign = None
 
 
 class LendingCheckout(BaseModel):
@@ -77,7 +114,8 @@ class LendingCheckout(BaseModel):
     reader_name: str
     # The reader's own book, if it's on the shelf, so the author can see who's asking.
     reader_book: ReaderBook | None
-    message: str
+    # The reader card: who they are and what they're trying to figure out.
+    card: str
     status: AuthorStatus
     created_at: datetime
     expires_at: datetime | None

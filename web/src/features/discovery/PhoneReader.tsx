@@ -14,6 +14,8 @@ import { coverInk, pageInk } from "../../ui/art/bookArt";
 import { Button } from "../../ui/Button";
 import type { ReaderProps } from "./BookReader";
 import "./PhoneReader.css";
+import { JoinSheet } from "../auth/JoinSheet";
+import { AskButton } from "./AskButton";
 import { useReaderBook } from "./useReaderBook";
 
 // The open book on a phone (docs/design/system.md, "Trove on a phone": full-screen reader, floating check-out
@@ -134,6 +136,8 @@ export function PhoneReader({ bookId, card, origin, example, onDismiss: dismiss,
   // The cover in flight, from its place on the shelf to the page or back. Only with somewhere to come from.
   const [flight, setFlight] = useState<{ from: Rect; to: Rect; lift: number } | null>(null);
   const [index, setIndex] = useState(0);
+  // A visitor asked to check out: Join opens over the book, which stays under the scrim.
+  const [joining, setJoining] = useState(false);
   const indexRef = useRef(0);
   indexRef.current = index;
 
@@ -531,13 +535,7 @@ export function PhoneReader({ bookId, card, origin, example, onDismiss: dismiss,
         My book
       </Link>
     ) : (
-      <Link
-        to={`/checkouts/new/${encodeURIComponent(book.id)}`}
-        className="button button-primary"
-        onClick={onNavigate}
-      >
-        Ask to check out
-      </Link>
+      <AskButton bookId={book.id} onNavigate={onNavigate} onJoin={() => setJoining(true)} />
     );
 
   const state = missing ? (
@@ -733,6 +731,7 @@ export function PhoneReader({ bookId, card, origin, example, onDismiss: dismiss,
         </div>
         {ask && <div className="pr-ask">{ask}</div>}
       </div>
+      {joining && book && <JoinSheet book={book} onClose={() => setJoining(false)} />}
       {lettering}
     </dialog>,
     document.body,

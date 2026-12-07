@@ -3,12 +3,15 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { api } from "../../api/client";
 import { errorMessage, NO_CONNECTION } from "../../api/errors";
 import type { components } from "../../api/schema";
+import { ArtImage } from "../../ui/art/ArtImage";
+import { artFor, coverInk } from "../../ui/art/bookArt";
 import { Button } from "../../ui/Button";
 import { PageLoading } from "../../ui/Loading";
 import { downloadInvite } from "../meetings/invite";
 import { ContactDetails } from "./ContactDetails";
 import { DidYouMeet } from "./DidYouMeet";
 import { formatDay, slipDay, slipWhen } from "./dates";
+import { ReaderCardView } from "./ReaderCard";
 import { DateSlip, MetStamp } from "./Slips";
 import "./Checkouts.css";
 import { usePageTitle } from "../../ui/usePageTitle";
@@ -24,10 +27,6 @@ type Reading = components["schemas"]["ReadingCheckout"];
 type Act = (path: "accept" | "decline" | "cancel", id: string) => Promise<string | null>;
 // After a Yes or No to "Did you meet?": the checkout closes, so the page says so before it reloads.
 type Answered = (name: string, final: boolean) => Promise<void>;
-
-function Note({ text }: { text: string }) {
-  return <blockquote className="checkout-note">{text}</blockquote>;
-}
 
 function Chip({ text, solid = false }: { text: string; solid?: boolean }) {
   return <span className={solid ? "co-chip co-chip-solid" : "co-chip"}>{text}</span>;
@@ -118,7 +117,41 @@ function CardHead({ title, meta, chip }: { title: string; meta: string; chip: Re
   );
 }
 
-function LendingCard({ item, act, answered }: { item: Lending; act: Act; answered: Answered }) {
+/** The reader's own book, under their card: its small cover and its title. */
+function TheirBook({ book }: { book: NonNullable<Lending["reader_book"]> }) {
+  const art = artFor(book.id, book.design);
+  // It's on the public shelf already, so the author can read it before answering (Josef's call, 2026-12-06).
+  return (
+    <Link
+      to={`/books/${encodeURIComponent(book.id)}`}
+      state={{ back: "/checkouts" }}
+      className="co-their-book"
+    >
+      <span className="book book-xs co-their-cover" aria-hidden="true">
+        <span className="book-cover" style={coverInk(art)}>
+          <ArtImage className="book-art" src={art.cover} />
+        </span>
+      </span>
+      <span>
+        <span className="co-their-caption">Their book</span>
+        <b>{book.title}</b>
+      </span>
+    </Link>
+  );
+}
+
+function LendingCard({
+  item,
+  act,
+  answered,
+  first = true,
+}: {
+  item: Lending;
+  act: Act;
+  answered: Answered;
+  /** The first request waiting: its Accept is the screen's red button. */
+  first?: boolean;
+}) {
   const [busy, setBusy] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -129,67 +162,78 @@ function LendingCard({ item, act, answered }: { item: Lending; act: Act; answere
     setBusy(false);
   }
 
-  const theirBook = item.reader_book ? `Author of "${item.reader_book.title}"` : null;
   const accepted = item.status === "accepted";
   const stamp = useStampedAnswer(answered, item.reader_name);
+  if (!accepted) {
+    // A request (open browsing, Josef 2026-12-06): the reader's name, their card, and their book under it when they
+    // have one. Accept is the screen's one red button. No other details until Accept.
+    return (
+      <li className="co-card co-request surf">
+        <h3 className="co-title">{item.reader_name}</h3>
+        <div className="co-request-card">
+          <ReaderCardView text={item.card} />
+          {item.reader_book && <TheirBook book={item.reader_book} />}
+        </div>
+        {confirming ? (
+          <div className="checkout-actions co-request-actions">
+            <span>
+              Decline {item.reader_name}'s checkout? They'll see the book isn't available right now.
+            </span>
+            <Button variant="secondary" disabled={busy} aria-busy={busy} onClick={() => run("decline")}>
+              Decline
+            </Button>
+            <Button variant="quiet" disabled={busy} onClick={() => setConfirming(false)}>
+              Keep it
+            </Button>
+          </div>
+        ) : (
+          <div className="checkout-actions co-request-actions">
+            <Button
+              variant={first ? "primary" : "secondary"}
+              disabled={busy}
+              aria-busy={busy}
+              onClick={() => run("accept")}
+            >
+              Accept
+            </Button>
+            <Button variant="quiet" disabled={busy} onClick={() => setConfirming(true)}>
+              Decline
+            </Button>
+            {item.expires_at && (
+              <p className="co-answer-by">
+                Answer by<b>{slipDay(item.expires_at)}</b>
+              </p>
+            )}
+          </div>
+        )}
+        <ItemError text={error} />
+      </li>
+    );
+  }
+
+  const theirBook = item.reader_book ? `Author of "${item.reader_book.title}"` : null;
   return (
     <li className="co-card surf">
       {stamp.stampedOn && <MetStamp on={slipDay(stamp.stampedOn)} fresh />}
       <CardHead
         title={item.reader_name}
-        meta={accepted ? ["Checked out your book", theirBook].filter(Boolean).join(" · ") : (theirBook ?? "")}
-        chip={accepted ? <Chip text="Accepted" solid /> : <Chip text="Asks for your book" />}
+        meta={["Checked out your book", theirBook].filter(Boolean).join(" · ")}
+        chip={<Chip text="Accepted" solid />}
       />
-      {accepted ? (
-        <>
-          {item.did_you_meet && (
-            <DidYouMeet
-              checkoutId={item.id}
-              name={item.reader_name}
-              view={item.did_you_meet}
-              onAnswered={stamp.onAnswered}
-            />
-          )}
-          {item.reader_contact && <ContactDetails name={item.reader_name} contact={item.reader_contact} />}
-          <AcceptedActions
-            id={item.id}
-            newMessages={item.new_messages ?? false}
-            meetingStart={item.meeting_start}
-          />
-        </>
-      ) : (
-        <>
-          <Note text={item.message} />
-          {item.expires_at && (
-            <div className="co-slip-row">
-              <DateSlip label="Answer by" when={slipDay(item.expires_at)} />
-              <span className="co-due">It closes on its own if you haven't answered by then.</span>
-            </div>
-          )}
-          {confirming ? (
-            <div className="checkout-actions">
-              <span>
-                Decline {item.reader_name}'s checkout? They'll see the book isn't available right now.
-              </span>
-              <Button variant="secondary" disabled={busy} aria-busy={busy} onClick={() => run("decline")}>
-                Decline
-              </Button>
-              <Button variant="quiet" disabled={busy} onClick={() => setConfirming(false)}>
-                Keep it
-              </Button>
-            </div>
-          ) : (
-            <div className="checkout-actions">
-              <Button variant="secondary" disabled={busy} aria-busy={busy} onClick={() => run("accept")}>
-                Accept
-              </Button>
-              <Button variant="quiet" disabled={busy} onClick={() => setConfirming(true)}>
-                Decline
-              </Button>
-            </div>
-          )}
-        </>
+      {item.did_you_meet && (
+        <DidYouMeet
+          checkoutId={item.id}
+          name={item.reader_name}
+          view={item.did_you_meet}
+          onAnswered={stamp.onAnswered}
+        />
       )}
+      {item.reader_contact && <ContactDetails name={item.reader_name} contact={item.reader_contact} />}
+      <AcceptedActions
+        id={item.id}
+        newMessages={item.new_messages ?? false}
+        meetingStart={item.meeting_start}
+      />
       <ItemError text={error} />
     </li>
   );
@@ -218,7 +262,7 @@ function ReadingCard({ item, act, answered }: { item: Reading; act: Act; answere
     <li className="co-card surf">
       {stamp.stampedOn && <MetStamp on={slipDay(stamp.stampedOn)} fresh />}
       <CardHead title={item.book_title} meta={`by ${item.author_name}`} chip={chip} />
-      {item.status === "waiting" && <Note text={item.message} />}
+      {item.status === "waiting" && <ReaderCardView text={item.card} caption="Your reader card" />}
       {item.did_you_meet && (
         <DidYouMeet
           checkoutId={item.id}
@@ -301,8 +345,12 @@ function arrange(mine: Mine, act: Act, answered: Answered) {
   const yours: ReactNode[] = [];
   const underway: ReactNode[] = [];
   const earlier: Reading[] = [];
+  // One focal point: only the first waiting request's Accept is red; the rest are white (QC 2026-12-06).
+  let red = true;
   for (const item of mine.lending) {
-    const card = <LendingCard key={item.id} item={item} act={act} answered={answered} />;
+    const first = red && item.status === "waiting";
+    if (first) red = false;
+    const card = <LendingCard key={item.id} item={item} act={act} answered={answered} first={first} />;
     if (item.status === "waiting" || item.did_you_meet?.can_answer) yours.push(card);
     else underway.push(card);
   }

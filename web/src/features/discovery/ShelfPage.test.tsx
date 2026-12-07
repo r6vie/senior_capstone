@@ -1,9 +1,17 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { fakeAuth, signedIn, signedOut } from "../../test/fakeAuth";
 import { artFor } from "../../ui/art/bookArt";
+import { finishingLater, markFinishLater } from "../auth/joinReturn";
 import { forgetLoadedBooks } from "./bookPreload";
 import { ShelfPage } from "./ShelfPage";
+import { forgetPick } from "./usePick";
+
+vi.mock("../auth/AuthProvider", async (original) => ({
+  ...(await original<typeof import("../auth/AuthProvider")>()),
+  useAuth: () => fakeAuth.value,
+}));
 
 const api = vi.hoisted(() => ({ GET: vi.fn() }));
 vi.mock("../../api/client", () => ({ api }));
@@ -53,6 +61,7 @@ function renderShelf(path = "/") {
   );
 }
 beforeEach(() => {
+  signedIn();
   vi.resetAllMocks();
   // jsdom does not implement the browser's native modal methods.
   Object.defineProperty(HTMLDialogElement.prototype, "showModal", {
@@ -105,14 +114,26 @@ beforeEach(() => {
     if (path === "/discovery/recommendation")
       return response({ state: "create_book", book: null, reason: null });
     if (path === "/interview/sparks") return response([]);
+    if (path === "/books/me/state") return response({ state: "none" });
+    if (path === "/discovery/pick")
+      return response({ book: startingOver, quote: "Soil remembers.", chapter_title: "Conversation 1" });
+    if (path === "/checkouts") return response({ reading: [], lending: [] });
     throw new Error(`Unexpected path ${path}`);
   });
 });
 afterEach(() => {
   cleanup();
   forgetLoadedBooks();
+  forgetPick();
   vi.restoreAllMocks();
 });
+/** The default answers, with `paths` answered differently. */
+function answering(paths: Record<string, unknown>) {
+  const original = api.GET.getMockImplementation();
+  api.GET.mockImplementation(async (path: string) =>
+    path in paths ? response(paths[path]) : original?.(path),
+  );
+}
 async function openBook() {
   const trigger = await screen.findByRole("button", { name: `${book.title}, by ${book.author_name}` });
   trigger.focus();
@@ -123,48 +144,38 @@ async function openBook() {
 }
 
 describe("D1 shelf and reader", () => {
-  it("leaves out the book card when the member's book couldn't be read, rather than say it isn't written", async () => {
+  it("leaves out the book block when the member's book state couldn't be read, rather than say it isn't written", async () => {
     const original = api.GET.getMockImplementation();
     api.GET.mockImplementation(async (path: string) =>
-      path === "/books/me"
+      path === "/books/me/state"
         ? { error: { detail: "Unavailable" }, response: { status: 503, ok: false } }
         : original?.(path),
     );
     renderShelf();
     expect(await screen.findByRole("heading", { name: "Recently added" })).toBeTruthy();
+    expect(await screen.findByText("The Librarian’s pick")).toBeTruthy();
     expect(screen.queryByRole("region", { name: "Your book" })).toBeNull();
     expect(screen.queryByText("Not written yet")).toBeNull();
   });
 
-  it("asks a member mid-interview to continue it, on the cover and on their book card", async () => {
-    const original = api.GET.getMockImplementation();
-    api.GET.mockImplementation(async (path: string) =>
-      path === "/discovery/recommendation"
-        ? response({ state: "continue_interview", book: null, reason: null })
-        : original?.(path),
-    );
+  it("asks a member mid-interview to continue it, under the Librarian's pick", async () => {
+    answering({ "/books/me/state": { state: "in_progress" } });
     renderShelf();
-    expect(await screen.findByRole("heading", { name: "Your book is underway" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Continue your interview" })).toBeTruthy();
-    const card = await screen.findByRole("region", { name: "Your book" });
-    expect(within(card).getByText("In progress")).toBeTruthy();
-    expect(within(card).getByRole("link", { name: "Continue your book" }).getAttribute("href")).toBe(
+    expect(await screen.findByText("The Librarian’s pick")).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: startingOver.title })).toBeTruthy();
+    expect(screen.getByText("“Soil remembers.”")).toBeTruthy();
+    const block = await screen.findByRole("region", { name: "Waiting for you" });
+    expect(block.textContent).toContain("Your interview");
+    expect(within(block).getByRole("link", { name: "Continue the interview" }).getAttribute("href")).toBe(
       "/interview",
     );
-    // Once the interview has started, its own block sits beside the book's (shown on desktop only).
-    const interview = screen.getByRole("region", { name: "Your interview" });
-    expect(within(interview).getByRole("link", { name: "Continue the interview" }).getAttribute("href")).toBe(
-      "/interview",
-    );
-    expect(screen.queryByText("Your story belongs here")).toBeNull();
-    expect(screen.queryByText("Not written yet")).toBeNull();
+    expect(api.GET).not.toHaveBeenCalledWith("/discovery/recommendation");
   });
 
   it("loads real books and invites a member without a book to create one", async () => {
     renderShelf();
     expect(await screen.findByRole("button", { name: `${book.title}, by ${book.author_name}` })).toBeTruthy();
-    expect(screen.getByText("The Librarian recommends")).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Your story belongs here" })).toBeTruthy();
+    expect(await screen.findByText("The Librarian’s pick")).toBeTruthy();
     const changing = screen.getByRole("region", { name: "Changing course" });
     expect(
       within(changing).getByRole("button", {
@@ -179,9 +190,23 @@ describe("D1 shelf and reader", () => {
     ).toBeTruthy();
     expect(screen.getByRole("region", { name: "Recently added" })).toBeTruthy();
     expect(api.GET).toHaveBeenCalledWith("/books", { params: { query: { limit: 20 } } });
-    fireEvent.click(screen.getByRole("button", { name: "Create your book" }));
+    const block = await screen.findByRole("region", { name: "Your book" });
+    fireEvent.click(within(block).getByRole("link", { name: "Create your own book" }));
     expect(await screen.findByText("Book interview")).toBeTruthy();
+    // Started from the shelf, as on joining, the interview offers Finish later.
+    expect(finishingLater()).toBe(true);
+    markFinishLater(false);
   });
+
+  it("shows the pick and no book block to a visitor", async () => {
+    signedOut();
+    renderShelf();
+    expect(await screen.findByText("The Librarian’s pick")).toBeTruthy();
+    expect(screen.queryByRole("region", { name: "Your book" })).toBeNull();
+    for (const path of ["/books/me", "/books/me/state", "/checkouts", "/discovery/recommendation"])
+      expect(api.GET).not.toHaveBeenCalledWith(path);
+  });
+
   it("takes out only the copy that was opened when a book stands on two shelves", async () => {
     renderShelf();
     const name = `${changingCourse.title}, by ${changingCourse.author_name}`;
@@ -257,6 +282,7 @@ describe("D1 shelf and reader", () => {
     api.GET.mockImplementation(async (path: string) => {
       if (path === "/discovery/recommendation")
         return response({ state: "create_book", book: null, reason: null });
+      if (path === "/discovery/pick") return response({ book: startingOver, quote: null });
       if (path !== "/books") return response(null, 404);
       calls += 1;
       if (calls === 1) return response({ books: [book], next: "cursor" });
@@ -312,6 +338,7 @@ describe("D1 shelf and reader", () => {
   it("opens a real Librarian recommendation in the existing reader", async () => {
     const original = api.GET.getMockImplementation();
     api.GET.mockImplementation(async (path: string) => {
+      if (path === "/books/me/state") return response({ state: "shelved" });
       if (path === "/discovery/recommendation")
         return response({
           state: "recommendation",
@@ -335,17 +362,16 @@ describe("D1 shelf and reader", () => {
     expect(await within(dialog).findByRole("button", { name: "Conversation 1" })).toBeTruthy();
     expect(within(dialog).getByRole("link", { name: "Ask to check out" })).toBeTruthy();
   });
-  it("sends a member with a draft back to finish their book", async () => {
-    const original = api.GET.getMockImplementation();
-    api.GET.mockImplementation(async (path: string) =>
-      path === "/discovery/recommendation"
-        ? response({ state: "finish_book", book: null, reason: null })
-        : original?.(path),
-    );
+  it("sends a member with a draft back to finish and shelve it", async () => {
+    answering({
+      "/books/me/state": { state: "drafted" },
+      "/books/me": { id: "draft-book", title: "Half a book" },
+    });
     renderShelf();
-    expect(await screen.findByRole("heading", { name: "Your story is almost ready" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Finish your book" }));
-    expect(await screen.findByText("My book page")).toBeTruthy();
+    const block = await screen.findByRole("region", { name: "Your book · not on the shelf" });
+    expect(block.textContent).toContain("Half a book");
+    fireEvent.click(within(block).getByRole("link", { name: "Finish and shelve" }));
+    expect(await screen.findByText("Book interview")).toBeTruthy();
   });
   it("puts the one request waiting on you, and your own book, under the cover", async () => {
     api.GET.mockImplementation(async (path: string) => {
@@ -358,6 +384,7 @@ describe("D1 shelf and reader", () => {
             { id: "c0", reader_name: "Jonah Reyes", status: "accepted", created_at: "2026-11-10T10:00:00Z" },
           ],
         });
+      if (path === "/books/me/state") return response({ state: "shelved" });
       if (path === "/books/me")
         return response({
           id: "nora-book",
@@ -384,6 +411,7 @@ describe("D1 shelf and reader", () => {
   it("leaves the request block out when nothing is waiting", async () => {
     api.GET.mockImplementation(async (path: string) => {
       if (path === "/checkouts") return response({ reading: [], lending: [] });
+      if (path === "/books/me/state") return response({ state: "shelved" });
       if (path === "/books/me") return response({ id: "nora-book", title: "The Coil Was Never the Problem" });
       return response({ books: [book], next: null });
     });

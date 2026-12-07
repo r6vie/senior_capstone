@@ -276,6 +276,11 @@
   }
 }
 
+/* The places inside the title page are for a phone only. */
+.ib-places-in {
+  display: none;
+}
+
 /* A narrower screen: the title page, then the contents, one above the other, as the shelf's book on a phone. */
 @media (max-width: 1099px) {
   .ib-book {
@@ -334,5 +339,23 @@
   }
   .ib-start > .button {
     flex: 1 1 100%;
+  }
+  /* One card: the contents' places fold into the title page, and the separate contents page goes. */
+  .ib-right {
+    display: none;
+  }
+  .ib-places-in {
+    display: block;
+    margin: var(--s-4) 0 var(--s-2);
+  }
+  .ib-places-in li {
+    padding: 6px 0;
+  }
+  /* Once the lines are written there is no Skip, so no band is kept for it. */
+  .ib-left:has(.ib-says[data-done]) {
+    padding-top: 26px;
+  }
+  .ib-left:has(.ib-says[data-done]) .ib-head {
+    display: none;
   }
 }

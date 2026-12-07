@@ -93,7 +93,7 @@ async def test_met_returns_the_copy_and_makes_a_past_meet_for_both(client, datab
     assert sams[0]["met_on"].endswith(
         ("Z", "+00:00")
     )  # a real moment, so every time zone shows the right day
-    assert sams[0]["other_book"] == {"id": "book-of-maya", "title": "Maya's book"}
+    assert sams[0]["other_book"] == {"id": "book-of-maya", "title": "Maya's book", "design": None}
     mayas = (await client.get("/checkouts/past-meets", headers=maya)).json()
     assert [(m["other_name"], m["you_were"]) for m in mayas] == [("Sam Lee", "author")]
     assert mayas[0]["contact"]["email"] == "sam@example.com"

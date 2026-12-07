@@ -35,7 +35,7 @@ async def accepted_checkout(client, database):
     """Maya's book, checked out by Sam and accepted. Returns (checkout id, maya, sam) with headers."""
     maya_id, maya = await member(client, database, "Maya")
     sam_id, sam = await member(client, database, "Sam")
-    checkout_id = (await check_out(client, sam, "book-of-maya", message="Hi Maya!")).json()["id"]
+    checkout_id = (await check_out(client, sam, "book-of-maya", card="Hi Maya!")).json()["id"]
     await client.post(f"/checkouts/{checkout_id}/accept", headers=maya)
     return checkout_id, (maya_id, maya), (sam_id, sam)
 
@@ -61,7 +61,7 @@ async def test_messages_require_sign_in(client):
 async def test_the_thread_opens_when_the_author_accepts(client, database, emailed):
     _, maya = await member(client, database, "Maya")
     _, sam = await member(client, database, "Sam")
-    checkout_id = (await check_out(client, sam, "book-of-maya", message="Hi Maya!")).json()["id"]
+    checkout_id = (await check_out(client, sam, "book-of-maya", card="Hi Maya!")).json()["id"]
 
     # While it waits, there is no conversation: the note is the whole ask.
     assert (await client.get(f"/messages/{checkout_id}", headers=sam)).status_code == 404

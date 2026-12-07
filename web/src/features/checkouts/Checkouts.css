@@ -70,6 +70,57 @@
   align-items: center;
   gap: var(--s-4);
 }
+/* The small cover beside the head: on a phone only, where the book itself isn't shown. */
+.checkout-mini {
+  display: none;
+}
+@media (max-width: 719px) {
+  .checkouts-page > .page-rail-head:has(.checkout-mini) {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr);
+    column-gap: var(--s-3);
+    align-items: center;
+    justify-items: start;
+  }
+  .checkout-mini {
+    display: block;
+    grid-row: 1 / span 3;
+    width: 44px;
+    height: 64px;
+  }
+  .checkout-mini::before,
+  .checkout-mini .book-cover::before {
+    display: none;
+  }
+  .checkout-mini .book-cover {
+    padding: 0;
+    border-width: var(--line);
+  }
+  .page-rail-head .checkout-book-title {
+    margin: var(--s-2) 0 var(--s-1);
+    font-size: 22px;
+    line-height: 1.15;
+  }
+  .page-rail-head:has(.checkout-mini) .checkout-byline {
+    margin: 0;
+  }
+  .page-rail-head:has(.checkout-mini) .checkout-blurb {
+    display: none;
+  }
+  .checkout-form:has(.rc) {
+    padding-top: var(--s-4);
+    border-top: 0;
+  }
+  .checkout-submit .button-primary {
+    flex: 1 1 100%;
+  }
+}
+/* The byline in display caps, as on the join page's book. */
+.checkout-byline {
+  font: 700 13px / 1.2 var(--font-display);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
 
 /* The reveal (C2): the other member's contact details on one line, after a small "Reach" label. */
 .checkout-contact {
@@ -400,4 +451,268 @@
     justify-self: start;
     margin-top: var(--s-2);
   }
+}
+
+/* ---------- The reader card (open browsing, Josef 2026-12-06) ---------- */
+/* A library card and the note itself: white, a 2px ink line; the caption and the member's name in its head; ruled
+   serif lines written on directly; "Help me write it" in a sunk foot. */
+.rc {
+  --rc-line: 30px;
+  max-width: 560px;
+  overflow: hidden;
+  border: var(--line) solid var(--ink);
+  border-radius: var(--r);
+  background: var(--white);
+}
+.rc[data-invalid] {
+  border-width: var(--line-heavy);
+}
+.rc-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s-3);
+  padding: var(--s-2) var(--s-4);
+  border-bottom: var(--line) solid var(--ink);
+}
+.rc-caption {
+  font: 700 12px / 1 var(--font-display);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+.rc-name {
+  font: 600 17px / 1.2 var(--font-serif);
+}
+.rc-write {
+  position: relative;
+}
+/* Ruled lines that move with the text. */
+.rc-lines {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: calc(5 * var(--rc-line) + var(--s-3));
+  margin: 0;
+  padding: 6px var(--s-4) var(--s-3);
+  border: 0;
+  border-radius: 0;
+  /* The first layer blanks the strip above the first line, where the repeating rule would otherwise show. */
+  background:
+    linear-gradient(var(--white), var(--white)) 0 0 / 100% 6px no-repeat local,
+    linear-gradient(transparent calc(var(--rc-line) - 1px), var(--rule) calc(var(--rc-line) - 1px)) 0 6px /
+    100% var(--rc-line) local,
+    var(--white);
+  color: var(--ink);
+  font: 400 17px / var(--rc-line) var(--font-serif);
+  resize: none;
+  field-sizing: content;
+}
+.rc-lines:focus {
+  outline: none;
+}
+.rc:has(.rc-lines:focus) {
+  outline: var(--line-heavy) solid var(--ink);
+  outline-offset: 2px;
+}
+.rc-text {
+  min-height: 0;
+  white-space: pre-wrap;
+}
+/* The placeholder: the author's first name set upright, in ink. */
+.rc-hint {
+  position: absolute;
+  inset: 6px var(--s-4) auto;
+  color: var(--ink-2);
+  font: italic 400 17px / var(--rc-line) var(--font-serif);
+  pointer-events: none;
+}
+.rc-hint b {
+  color: var(--ink);
+  font-style: normal;
+  font-weight: 400;
+}
+.rc-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  padding: var(--s-2) var(--s-4);
+  border-top: var(--line) solid var(--ink);
+  background: var(--paper-sunk);
+}
+.rc-foot .button-secondary {
+  min-height: var(--tap);
+}
+.rc-foot .button-quiet {
+  padding-inline: 0;
+}
+/* Write it myself on the left, Write my card on the right: one row, on the narrowest phone too. */
+.rc-foot:has(.button-secondary) {
+  flex-wrap: nowrap;
+}
+.rc-foot .rc-help + .button-secondary,
+.rc-count {
+  margin-left: auto;
+}
+.rc-foot .button-secondary {
+  flex: none;
+  padding-inline: var(--s-4);
+}
+/* The count near the limit: quiet, and ink once the card runs over. */
+.rc-count {
+  color: var(--ink-2);
+  font: 400 14px / 1 var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.rc-count[data-over] {
+  color: var(--ink);
+  font-weight: 700;
+}
+.rc-foot .button-secondary::before {
+  display: none;
+}
+.rc-help {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-height: var(--tap);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: 700 13px / 1 var(--font-display);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+/* A quiet action stays quiet while it waits: dimmed, never a grey box. */
+.rc-help:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.rc-help svg {
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+/* The Librarian's one question, inside the card, and the answer in the member's own words. */
+.rc-ask {
+  display: grid;
+  gap: var(--s-3);
+  padding: var(--s-3) var(--s-4) var(--s-4);
+}
+.rc-question {
+  font-size: 18px;
+}
+.rc-answer {
+  min-height: 112px;
+  padding: var(--s-2) var(--s-3);
+  border: var(--line) solid var(--ink);
+  border-radius: var(--r);
+  background: var(--white);
+  font: 400 16px / 1.5 var(--font-sans);
+  resize: none;
+  field-sizing: content;
+}
+/* One heavier line on the field being filled, as on the code boxes; no second ring. */
+.rc-answer:focus {
+  outline: none;
+  border-width: var(--line-heavy);
+  padding: calc(var(--s-2) - 1px) calc(var(--s-3) - 1px);
+}
+.checkout-sent-line {
+  margin: 0;
+}
+/* Beside the rail on a wide screen the card stands on the page, not on a sunk panel. */
+@media (min-width: 1100px) {
+  .page-rail > .checkout-form:has(.rc) {
+    padding: 0;
+    background: none;
+  }
+}
+
+/* ---------- A request for your book (open browsing, Josef 2026-12-06): name, card, their book, Accept. ---------- */
+.co-request-card {
+  display: grid;
+  gap: var(--s-3);
+  max-width: 620px;
+}
+.co-request .rc-text {
+  min-height: 0;
+}
+.co-page a.co-their-book,
+.co-their-book {
+  justify-self: start;
+  color: var(--ink);
+  text-decoration: none;
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  gap: var(--s-3);
+  align-items: center;
+}
+.co-their-book .book {
+  margin: 0;
+}
+.co-their-caption,
+.co-answer-by {
+  display: block;
+  font: 700 12px / 1 var(--font-display);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+.co-their-book b {
+  display: block;
+  margin-top: var(--s-1);
+  font: 600 17px / 1.2 var(--font-serif);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+.co-request-actions {
+  padding-top: var(--s-4);
+  border-top: 1px solid var(--rule);
+}
+.co-answer-by {
+  margin-left: auto;
+  letter-spacing: 0.14em;
+}
+.co-answer-by b {
+  display: block;
+  margin-top: 5px;
+  font: 600 17px / 1 var(--font-serif);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ink);
+}
+@media (max-width: 559px) {
+  .co-answer-by {
+    width: 100%;
+    margin-left: 0;
+  }
+}
+.co-their-book .co-their-cover {
+  width: 44px;
+  height: 64px;
+}
+.co-their-book .co-their-cover::before,
+.co-their-book .co-their-cover .book-cover::before {
+  display: none;
+}
+.co-their-book .co-their-cover .book-cover {
+  padding: 0;
+  border-width: var(--line);
+}
+.rc-swap {
+  display: inline-grid;
+}
+.rc-swap > span {
+  grid-area: 1 / 1;
+}
+.rc-swap > [aria-hidden] {
+  visibility: hidden;
 }

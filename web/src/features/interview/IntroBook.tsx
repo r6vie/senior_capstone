@@ -139,6 +139,26 @@ export function IntroBook({
     requestAnimationFrame(() => remove.current?.focus());
   }
 
+  // The contents' fixed, empty places: on their own page beside the title page, and inside it on a phone.
+  const places = (className: string) => (
+    <ol className={className} aria-hidden="true">
+      {Array.from({ length: PLACES }, (_, index) => (
+        <li
+          // biome-ignore lint/suspicious/noArrayIndexKey: the contents' fixed, empty places
+          key={index}
+          data-drawn={index < progress.drawn || undefined}
+          style={{ "--w": `${[78, 64, 86][index]}%` } as CSSProperties}
+        >
+          <b>{index < progress.drawn ? index + 1 : ""}</b>
+          <span>
+            <span className="ib-bar" />
+            <span className="ib-bar ib-bar-s" />
+          </span>
+        </li>
+      ))}
+    </ol>
+  );
+
   return (
     <div className="interview iv-intro">
       <IvTop />
@@ -186,6 +206,8 @@ export function IntroBook({
                 );
               })}
             </div>
+            {/* A phone has one card: the chapter places sit under the lines (QC 2026-12-06, as on the board). */}
+            {places("ib-places ib-places-in")}
             {progress.done && (
               <div className="ib-after" ref={start}>
                 <MemberContextFields
@@ -287,22 +309,7 @@ export function IntroBook({
               <span className="ib-tab">Contents</span>
             </div>
             <h2 className="ib-pname">Contents</h2>
-            <ol className="ib-places">
-              {Array.from({ length: PLACES }, (_, index) => (
-                <li
-                  // biome-ignore lint/suspicious/noArrayIndexKey: the contents' fixed, empty places
-                  key={index}
-                  data-drawn={index < progress.drawn || undefined}
-                  style={{ "--w": `${[78, 64, 86][index]}%` } as CSSProperties}
-                >
-                  <b>{index < progress.drawn ? index + 1 : ""}</b>
-                  <span>
-                    <span className="ib-bar" />
-                    <span className="ib-bar ib-bar-s" />
-                  </span>
-                </li>
-              ))}
-            </ol>
+            {places("ib-places")}
           </section>
         </div>
       </main>
