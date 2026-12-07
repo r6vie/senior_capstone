@@ -155,6 +155,9 @@ Decisions Josef has made about Trove's look and feel. Newest first.
      grew the book in place was dropped.
 - Josef: the row's books are at least the library's size (176px wide on desktop, as on the shelf). The row runs on
   past the edge as a shelf does. The main book is closer to the row, with no big empty gap.
+- Josef: there are no more strata covers, only watercolours. The search mock now uses only the nine watercolours
+  (hills, city, blossom, lake, beach, autumn, winter, mesa, lighthouse at dusk), with no two neighbours alike. Older
+  boards still show strata as history.
 - The page's button is just "Open" (was "Open Jonah's book"). This is changed on SearchHand, SearchHeader and the
   generators.
 
