@@ -79,6 +79,11 @@ Decisions Josef has made about Trove's look and feel. Newest first.
 - **Librarian search approved for build (Josef, 2026-12-07):** every search board (header, hand, bar, overview, mark).
   The open questions on the boards are settled as drawn. On a phone the hand keeps its size while typing instead of
   shrinking above the keyboard. The build spec is in system.md, "Build handoff: Librarian search".
+- **Interview redesign started (Josef, 2026-12-07; not decided):** the Librarian's notebook goes ("a gimmick"). Board
+  `InterviewLibrarian` (page "Interview, redesigned"): the Librarian introduced by its large lettered spectacles, then only
+  the small spectacles before each question; one column for the question and the answer; no red marks; when a question
+  came from the member's words, those words are quoted above it. Open: keep the notebook's unseen work, the quote, the
+  intro book.
 
 ## 2026-12-06: a search seeds "Help me write it" (Josef)
 
