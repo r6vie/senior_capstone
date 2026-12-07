@@ -126,6 +126,19 @@ Decisions Josef has made about Trove's look and feel. Newest first.
   Josef then dropped the welcome's sans line ("I'll ask you one question at a time. About 10 minutes. Nobody sees
   it until you put it on the shelf."): the welcome is the spectacles, the one headline and the setup card.
 
+## 2026-12-07: the interview's end runs into the reveal (Josef)
+
+- Josef picked transition options 1 and 2 together. The Librarian holds the wait at the centre (Writing, with
+  "That's enough for a book."), steps up to the top and watches the book fly in, then ends as the mark beside
+  "Here is your book.". The interview's floor of dots carries into the reveal, so nothing cuts.
+- Josef: no waiting line ("The Librarian is finding your titles" is dropped). The wait is only for the three title
+  options. The inside of the book is written in parallel and never holds the reveal, since only the cover is
+  revealed. **Only one inside is generated, not one per title.** This overrides StartRevealOne's note that "every
+  title's book is already being written".
+- Board `InterviewEnd` shows two grounds for Josef to choose from. In 1, the floor gathers into the approved halo. In
+  2, the floor stays put and its dots take the cover's colour during the paint-in, replacing the halo. New Librarian
+  expressions: `write` and `watch` (in `librarian-motion/motion.py`).
+
 ## 2026-12-07: buttons have no dot shadow (Josef)
 
 - Josef: "I actually don't like the buttons with the shadows, let's drop those everywhere … too much." The `.btn`

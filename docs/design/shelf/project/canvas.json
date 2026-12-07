@@ -1678,6 +1678,14 @@
    "w": 1760,
    "h": 1865,
    "title": "The interview · the welcome, refined, with the entrance"
+  },
+  "InterviewEnd.dc.html": {
+   "page": "interview2",
+   "x": 11280,
+   "y": 0,
+   "w": 1760,
+   "h": 7820,
+   "title": "The interview · the end, into the reveal (two ground variants)"
   }
  },
  "createdOnFiles": {
@@ -2072,7 +2080,8 @@
   "InterviewBook.dc.html",
   "LibrarianExpressions.dc.html",
   "InterviewDirections.dc.html",
-  "InterviewWelcome.dc.html"
+  "InterviewWelcome.dc.html",
+  "InterviewEnd.dc.html"
  ],
  "pages": [
   {
