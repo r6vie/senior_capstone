@@ -1064,3 +1064,13 @@ one card in the middle of a comic dot ground:
 
 Centred, not left-aligned (a default): a sign-in page has one task and nothing to read beside it, so the card is the
 focal point. The reference's dark panel with a book was left out: it needed a sample book.
+
+### The Librarian's mark: the spectacles (canvas page "search", board `LibrarianMark`, 2026-12-07, Trove UI; chosen by Josef 2026-12-07; not built yet)
+
+Marks everything the Librarian says, so its words never read as the member's or an author's.
+
+- **Inline (18–24px):** square reading glasses as one solid shape in `--ink`, leaning -7deg like the lettering, set
+  before the Librarian's line on a pick, its question in the search bar, and its reading dots. Never red.
+- **Large:** drawn with the brand lettering (`docs/design/brand/source/lettering.py`): paper face, one ink line, block
+  depth down-right, screentone rising from the foot. For where the Librarian is introduced, not inline.
+- Replaces the thin pen nib used on the search boards before.

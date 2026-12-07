@@ -611,6 +611,14 @@
    "x": 7520,
    "y": 0
   },
+  "LibrarianMark.dc.html": {
+   "page": "search",
+   "x": 5640,
+   "y": 0,
+   "w": 1760,
+   "h": 2640,
+   "title": "A mark for the Librarian"
+  },
   "Main.dc.html": {
    "expand": "fill",
    "h": 2320,
@@ -716,6 +724,14 @@
    "x": 0,
    "y": 0
   },
+  "OpenLibrary.dc.html": {
+   "h": 8000,
+   "page": "open",
+   "title": "Open browsing · approved by Josef 2026-12-06",
+   "w": 1760,
+   "x": 0,
+   "y": 0
+  },
   "PaperCells.dc.html": {
    "h": 900,
    "page": "strata",
@@ -737,94 +753,6 @@
    "w": 390,
    "x": 1520,
    "y": 0
-  },
-  "STCoverDawn.dc.html": {
-   "h": 1090,
-   "page": "stipple",
-   "title": "M · Dawn",
-   "w": 600,
-   "x": 2040,
-   "y": 2400
-  },
-  "STCoverDunes.dc.html": {
-   "h": 1090,
-   "page": "stipple",
-   "title": "K · Dunes",
-   "w": 600,
-   "x": 680,
-   "y": 2400
-  },
-  "STCoverErg.dc.html": {
-   "h": 1090,
-   "page": "stipple",
-   "title": "N · Erg",
-   "w": 600,
-   "x": 2720,
-   "y": 2400
-  },
-  "STCoverFan.dc.html": {
-   "h": 1090,
-   "page": "stipple",
-   "title": "F · Fan",
-   "w": 600,
-   "x": 1360,
-   "y": 1200
-  },
-  "STCoverFields.dc.html": {
-   "h": 1090,
-   "page": "stipple",
-   "title": "H · Fields",
-   "w": 600,
-   "x": 0,
-   "y": 2400
-  },
-  "STCoverLayers.dc.html": {
-   "h": 1090,
-   "page": "stipple",
-   "title": "A · Layers",
-   "w": 600,
-   "x": 0,
-   "y": 0
-  },
-  "STCoverNight.dc.html": {
-   "h": 1090,
-   "page": "stipple",
-   "title": "L · Night",
-   "w": 600,
-   "x": 1360,
-   "y": 2400
-  },
-  "STCoverOrbit.dc.html": {
-   "h": 1090,
-   "page": "stipple",
-   "title": "B · Orbit",
-   "w": 600,
-   "x": 680,
-   "y": 0
-  },
-  "STCoverRipples.dc.html": {
-   "h": 1090,
-   "page": "stipple",
-   "title": "C · Ripples",
-   "w": 600,
-   "x": 1360,
-   "y": 0
-  },
-  "STCoverStream.dc.html": {
-   "h": 1090,
-   "page": "stipple",
-   "title": "D · Stream",
-   "w": 600,
-   "x": 0,
-   "y": 1200
-  },
-  "STCoverTongues.dc.html": {
-   "h": 1090,
-   "page": "stipple",
-   "title": "E · Tongues",
-   "w": 600,
-   "x": 680,
-   "y": 1200
   },
   "ScandiNotes.dc.html": {
    "h": 920,
@@ -848,6 +776,30 @@
    "w": 390,
    "x": 1520,
    "y": 10360
+  },
+  "SearchBar.dc.html": {
+   "page": "search",
+   "x": 3760,
+   "y": 0,
+   "w": 1760,
+   "h": 3140,
+   "title": "The search bar, its states"
+  },
+  "SearchHand.dc.html": {
+   "page": "search",
+   "x": 1880,
+   "y": 0,
+   "w": 1760,
+   "h": 4420,
+   "title": "The hand, step by step"
+  },
+  "SearchMain.dc.html": {
+   "page": "search",
+   "x": 0,
+   "y": 0,
+   "w": 1760,
+   "h": 3810,
+   "title": "Ask the shelf · the hand"
   },
   "ShadowPhone.dc.html": {
    "h": 844,
@@ -926,6 +878,22 @@
    "title": "The book reveal",
    "w": 1760,
    "x": 7493,
+   "y": 0
+  },
+  "StartRevealMoment.dc.html": {
+   "h": 5585,
+   "page": "start",
+   "title": "The reveal · the book arrives, six grounds",
+   "w": 1760,
+   "x": 15040,
+   "y": 0
+  },
+  "StartRevealOne.dc.html": {
+   "h": 7531,
+   "page": "start",
+   "title": "The reveal · one book, its cover chosen in place",
+   "w": 1760,
+   "x": 13160,
    "y": 0
   },
   "StrataBook.dc.html": {
@@ -1016,48 +984,6 @@
    "x": 1520,
    "y": 0
   },
-  "ToolCirc.dc.html": {
-   "h": 1300,
-   "page": "tool",
-   "title": "C · Circulation desk: ink, stamp and highlighter",
-   "w": 1440,
-   "x": 1520,
-   "y": 1240
-  },
-  "ToolDark.dc.html": {
-   "h": 1300,
-   "page": "tool",
-   "title": "B · After hours: lamplight on white books",
-   "w": 1440,
-   "x": 0,
-   "y": 1240
-  },
-  "ToolPhone.dc.html": {
-   "h": 844,
-   "page": "tool",
-   "title": "Shelf · phone",
-   "w": 390,
-   "x": 1520,
-   "y": 0
-  },
-  "ToolShelf.dc.html": {
-   "expand": "fill",
-   "h": 1120,
-   "is_interactive": true,
-   "page": "tool",
-   "title": "A · Neutral, shelf desktop",
-   "w": 1440,
-   "x": 0,
-   "y": 0
-  },
-  "VoxelValley.dc.html": {
-   "h": 900,
-   "page": "voxel",
-   "title": "Voxel cover · The valley, round 1",
-   "w": 1440,
-   "x": 0,
-   "y": 0
-  },
   "WCBookArch.dc.html": {
    "h": 1090,
    "page": "watercolor",
@@ -1082,6 +1008,14 @@
    "x": 680,
    "y": 8400
   },
+  "WCBookBeneath.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "38 · Book screen · a rowboat over a whale and her calf (story)",
+   "w": 1440,
+   "x": 9640,
+   "y": 2400
+  },
   "WCBookBloom.dc.html": {
    "h": 1090,
    "page": "watercolor",
@@ -1104,6 +1038,14 @@
    "title": "36 · Book screen · a paper boat setting out from the pier for the lights (story)",
    "w": 1440,
    "x": 5160,
+   "y": 0
+  },
+  "WCBookCappadocia.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "36 · Book screen · Cappadocia at first light, balloons rising (story)",
+   "w": 1440,
+   "x": 9640,
    "y": 0
   },
   "WCBookCity.dc.html": {
@@ -1130,6 +1072,14 @@
    "x": 2920,
    "y": 2400
   },
+  "WCBookDrift.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "37 · Book screen · a great jellyfish drifting in a teal sea (story)",
+   "w": 1440,
+   "x": 9640,
+   "y": 1200
+  },
   "WCBookFlock.dc.html": {
    "h": 1090,
    "page": "watercolor",
@@ -1137,6 +1087,14 @@
    "w": 1440,
    "x": 2920,
    "y": 7200
+  },
+  "WCBookFold.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "19 · Book screen · a sheet of paper opened out, one corner still folded (story)",
+   "w": 1440,
+   "x": 2920,
+   "y": 9600
   },
   "WCBookHarvest.dc.html": {
    "h": 1090,
@@ -1169,6 +1127,14 @@
    "w": 1440,
    "x": 5160,
    "y": 10800
+  },
+  "WCBookKoi.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "40 · Book screen · two koi circling in a garden pond (story)",
+   "w": 1440,
+   "x": 9640,
+   "y": 4800
   },
   "WCBookLake.dc.html": {
    "h": 1090,
@@ -1225,6 +1191,14 @@
    "w": 1440,
    "x": 2920,
    "y": 6000
+  },
+  "WCBookRipple.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "20 · Book screen · a still pond, three stones' rings, smooth like its cover",
+   "w": 1440,
+   "x": 2920,
+   "y": 10800
   },
   "WCBookSprouts.dc.html": {
    "h": 1090,
@@ -1290,6 +1264,14 @@
    "x": 7400,
    "y": 2400
   },
+  "WCBookSunflowers.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "39 · Book screen · a field of sunflowers, one turned away (story)",
+   "w": 1440,
+   "x": 9640,
+   "y": 3600
+  },
   "WCBookThread.dc.html": {
    "h": 1090,
    "page": "watercolor",
@@ -1346,6 +1328,14 @@
    "x": 0,
    "y": 8400
   },
+  "WCCoverBeneath.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "38 · Cover · A small boat over a whale’s shadow (story)",
+   "w": 600,
+   "x": 8960,
+   "y": 2400
+  },
   "WCCoverBloom.dc.html": {
    "h": 1090,
    "page": "watercolor",
@@ -1368,6 +1358,14 @@
    "title": "21 · Cover · A paper boat setting out (story)",
    "w": 600,
    "x": 4480,
+   "y": 0
+  },
+  "WCCoverCappadocia.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "36 · Cover · Cappadocia at first light, one balloon rising (story)",
+   "w": 600,
+   "x": 8960,
    "y": 0
   },
   "WCCoverCity.dc.html": {
@@ -1393,6 +1391,14 @@
    "w": 600,
    "x": 2240,
    "y": 2400
+  },
+  "WCCoverDrift.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "37 · Cover · Jellyfish rising through a teal sea (story)",
+   "w": 600,
+   "x": 8960,
+   "y": 1200
   },
   "WCCoverFlock.dc.html": {
    "h": 1090,
@@ -1441,6 +1447,14 @@
    "w": 600,
    "x": 4480,
    "y": 10800
+  },
+  "WCCoverKoi.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "40 · Cover · Two koi circling each other (story)",
+   "w": 600,
+   "x": 8960,
+   "y": 4800
   },
   "WCCoverLake.dc.html": {
    "h": 1090,
@@ -1570,6 +1584,14 @@
    "x": 6720,
    "y": 2400
   },
+  "WCCoverSunflowers.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "39 · Cover · Sunflowers facing the light, one turned away (story)",
+   "w": 600,
+   "x": 8960,
+   "y": 3600
+  },
   "WCCoverThread.dc.html": {
    "h": 1090,
    "page": "watercolor",
@@ -1601,182 +1623,6 @@
    "w": 600,
    "x": 0,
    "y": 3600
-  },
-  "WireA.dc.html": {
-   "h": 1100,
-   "page": "wireframes",
-   "title": "A · feature, then shelves",
-   "w": 1440,
-   "x": 0,
-   "y": 0
-  },
-  "WireB.dc.html": {
-   "h": 1100,
-   "page": "wireframes",
-   "title": "B · side rail",
-   "w": 1440,
-   "x": 1520,
-   "y": 0
-  },
-  "WireC.dc.html": {
-   "h": 1100,
-   "page": "wireframes",
-   "title": "C · bookcase",
-   "w": 1440,
-   "x": 0,
-   "y": 1220
-  },
-  "WireD.dc.html": {
-   "h": 1100,
-   "page": "wireframes",
-   "title": "D · black split",
-   "w": 1440,
-   "x": 1520,
-   "y": 1220
-  },
-  "WCBookFold.dc.html": {
-   "h": 1090,
-   "page": "watercolor",
-   "title": "19 · Book screen · a sheet of paper opened out, one corner still folded (story)",
-   "w": 1440,
-   "x": 2920,
-   "y": 9600
-  },
-  "WCBookRipple.dc.html": {
-   "h": 1090,
-   "page": "watercolor",
-   "title": "20 · Book screen · a still pond, three stones' rings, smooth like its cover",
-   "w": 1440,
-   "x": 2920,
-   "y": 10800
-  },
-  "OpenLibrary.dc.html": {
-   "h": 13100,
-   "page": "open",
-   "title": "Open browsing · approved by Josef 2026-12-06",
-   "w": 1760,
-   "x": 0,
-   "y": 0
-  },
-  "SearchMain.dc.html": {
-   "page": "search",
-   "x": 0,
-   "y": 0,
-   "w": 1760,
-   "h": 3810,
-   "title": "Ask the shelf · the hand"
-  },
-  "WCCoverDrift.dc.html": {
-   "h": 1090,
-   "page": "watercolor",
-   "title": "37 · Cover · Jellyfish rising through a teal sea (story)",
-   "w": 600,
-   "x": 8960,
-   "y": 1200
-  },
-  "WCCoverBeneath.dc.html": {
-   "h": 1090,
-   "page": "watercolor",
-   "title": "38 · Cover · A small boat over a whale’s shadow (story)",
-   "w": 600,
-   "x": 8960,
-   "y": 2400
-  },
-  "WCCoverKoi.dc.html": {
-   "h": 1090,
-   "page": "watercolor",
-   "title": "40 · Cover · Two koi circling each other (story)",
-   "w": 600,
-   "x": 8960,
-   "y": 4800
-  },
-  "WCCoverCappadocia.dc.html": {
-   "h": 1090,
-   "page": "watercolor",
-   "title": "36 · Cover · Cappadocia at first light, one balloon rising (story)",
-   "w": 600,
-   "x": 8960,
-   "y": 0
-  },
-  "WCCoverSunflowers.dc.html": {
-   "h": 1090,
-   "page": "watercolor",
-   "title": "39 · Cover · Sunflowers facing the light, one turned away (story)",
-   "w": 600,
-   "x": 8960,
-   "y": 3600
-  },
-  "WCBookCappadocia.dc.html": {
-   "h": 1090,
-   "page": "watercolor",
-   "title": "36 · Book screen · Cappadocia at first light, balloons rising (story)",
-   "w": 1440,
-   "x": 9640,
-   "y": 0
-  },
-  "WCBookDrift.dc.html": {
-   "h": 1090,
-   "page": "watercolor",
-   "title": "37 · Book screen · a great jellyfish drifting in a teal sea (story)",
-   "w": 1440,
-   "x": 9640,
-   "y": 1200
-  },
-  "WCBookBeneath.dc.html": {
-   "h": 1090,
-   "page": "watercolor",
-   "title": "38 · Book screen · a rowboat over a whale and her calf (story)",
-   "w": 1440,
-   "x": 9640,
-   "y": 2400
-  },
-  "WCBookSunflowers.dc.html": {
-   "h": 1090,
-   "page": "watercolor",
-   "title": "39 · Book screen · a field of sunflowers, one turned away (story)",
-   "w": 1440,
-   "x": 9640,
-   "y": 3600
-  },
-  "WCBookKoi.dc.html": {
-   "h": 1090,
-   "page": "watercolor",
-   "title": "40 · Book screen · two koi circling in a garden pond (story)",
-   "w": 1440,
-   "x": 9640,
-   "y": 4800
-  },
-  "SearchHand.dc.html": {
-   "page": "search",
-   "x": 1880,
-   "y": 0,
-   "w": 1760,
-   "h": 4420,
-   "title": "The hand, step by step"
-  },
-  "SearchBar.dc.html": {
-   "page": "search",
-   "x": 3760,
-   "y": 0,
-   "w": 1760,
-   "h": 3110,
-   "title": "The search bar, its states"
-  },
-  "StartRevealOne.dc.html": {
-   "h": 7619,
-   "page": "start",
-   "title": "The reveal · one book, its cover chosen in place",
-   "w": 1760,
-   "x": 13160,
-   "y": 0
-  },
-  "LibrarianMark.dc.html": {
-   "page": "search",
-   "x": 5640,
-   "y": 0,
-   "w": 1760,
-   "h": 2640,
-   "title": "A mark for the Librarian"
   }
  },
  "createdOnFiles": {
@@ -1900,6 +1746,24 @@
    "x": 0,
    "y": -300
   },
+  "open": {
+   "kind": "title1",
+   "maxW": 1760,
+   "page": "open",
+   "text": "Open browsing · the shelf by state, the visitor checkout, the reader card, the phone interview entry",
+   "w": 240,
+   "x": 0,
+   "y": -300
+  },
+  "search": {
+   "kind": "title1",
+   "maxW": 7400,
+   "page": "search",
+   "text": "Ask the shelf · the hand, step by step, and the search bar on its own",
+   "w": 240,
+   "x": 0,
+   "y": -300
+  },
   "strata": {
    "kind": "title1",
    "maxW": 4480,
@@ -1935,51 +1799,6 @@
    "w": 240,
    "x": 0,
    "y": -300
-  },
-  "tool": {
-   "kind": "title1",
-   "maxW": 1910,
-   "page": "tool",
-   "text": "Direction 5 · Working tool: neutral, dense, white books",
-   "w": 240,
-   "x": 0,
-   "y": -300
-  },
-  "voxel": {
-   "kind": "title1",
-   "maxW": 1440,
-   "page": "voxel",
-   "text": "Voxel covers · small-cube scenes rendered in 3D",
-   "w": 240,
-   "x": 0,
-   "y": -300
-  },
-  "wire": {
-   "kind": "title1",
-   "maxW": 2960,
-   "page": "wireframes",
-   "text": "Shell homepage · four layouts in black and white",
-   "w": 240,
-   "x": 0,
-   "y": -300
-  },
-  "open": {
-   "kind": "title1",
-   "maxW": 1760,
-   "page": "open",
-   "w": 240,
-   "x": 0,
-   "y": -300,
-   "text": "Open browsing · the shelf by state, the visitor checkout, the reader card, the phone interview entry"
-  },
-  "search": {
-   "kind": "title1",
-   "maxW": 7400,
-   "page": "search",
-   "w": 240,
-   "x": 0,
-   "y": -300,
-   "text": "Ask the shelf · the hand, step by step, and the search bar on its own"
   }
  },
  "order": [
@@ -1997,14 +1816,6 @@
   "ScandiPage.dc.html",
   "ScandiPhone.dc.html",
   "ScandiNotes.dc.html",
-  "WireA.dc.html",
-  "WireB.dc.html",
-  "WireC.dc.html",
-  "WireD.dc.html",
-  "ToolShelf.dc.html",
-  "ToolPhone.dc.html",
-  "ToolDark.dc.html",
-  "ToolCirc.dc.html",
   "Ident1.dc.html",
   "Ident2.dc.html",
   "Ident3.dc.html",
@@ -2046,7 +1857,6 @@
   "StrataBook.dc.html",
   "StrataShelf.dc.html",
   "StrataPlaces.dc.html",
-  "VoxelValley.dc.html",
   "StrataCover2.dc.html",
   "PaperCells.dc.html",
   "LibDesktop.dc.html",
@@ -2152,17 +1962,6 @@
   "WCCoverStrataFirs.dc.html",
   "WCBookStrataFirs.dc.html",
   "MyBookNow.dc.html",
-  "STCoverLayers.dc.html",
-  "STCoverOrbit.dc.html",
-  "STCoverRipples.dc.html",
-  "STCoverStream.dc.html",
-  "STCoverTongues.dc.html",
-  "STCoverFan.dc.html",
-  "STCoverFields.dc.html",
-  "STCoverDunes.dc.html",
-  "STCoverNight.dc.html",
-  "STCoverDawn.dc.html",
-  "STCoverErg.dc.html",
   "MyBookD2.dc.html",
   "StartNow.dc.html",
   "StartJoin.dc.html",
@@ -2201,20 +2000,13 @@
   "SearchHand.dc.html",
   "SearchBar.dc.html",
   "StartRevealOne.dc.html",
-  "LibrarianMark.dc.html"
+  "LibrarianMark.dc.html",
+  "StartRevealMoment.dc.html"
  ],
  "pages": [
   {
    "id": "designs",
    "name": "Designs"
-  },
-  {
-   "id": "wireframes",
-   "name": "Wireframes"
-  },
-  {
-   "id": "tool",
-   "name": "Working tool"
   },
   {
    "id": "identities",
@@ -2249,10 +2041,6 @@
    "name": "Strata covers"
   },
   {
-   "id": "voxel",
-   "name": "Voxel covers"
-  },
-  {
    "id": "fresh",
    "name": "Fresh directions"
   },
@@ -2271,10 +2059,6 @@
   {
    "id": "mybook",
    "name": "My book"
-  },
-  {
-   "id": "stipple",
-   "name": "Covers: Stippled ink"
   },
   {
    "id": "brand",

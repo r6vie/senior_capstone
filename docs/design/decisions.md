@@ -44,7 +44,10 @@ Decisions Josef has made about Trove's look and feel. Newest first.
   own. The scale and choose-any copy is placeholder.
 - **The Librarian's symbol, reopened (Josef, 2026-12-07):** the thin pen nib feels generic and off the brand's new
   direction. New board `LibrarianMark`: twelve candidates drawn with the brand's own lettering code (paper face, one
-  ink line, block depth, -7deg lean, tone from the foot), each large, small, inline and in place. Nothing chosen yet.
+  ink line, block depth, -7deg lean, tone from the foot), each large, small, inline and in place.
+- **Picked: the spectacles (Josef, 2026-12-07):** square reading glasses, lettered like the T of TROVE, replace the
+  pen nib wherever the Librarian speaks in search: the pick's callout, the question in the search bar, the reading dots.
+  Inline they are the plain solid shape in ink, never red; large they take the lettering's depth and tone.
 
 ## 2026-12-06: a search seeds "Help me write it" (Josef)
 
