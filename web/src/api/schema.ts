@@ -633,9 +633,9 @@ export interface paths {
         /**
          * Choose Title
          * @description Choose one of the three titles (`titles[0]` is the Librarian's lead), and the cover design shown with it.
-         *     When its book was already prepared while the titles were shown,
-         *     the stage goes straight to `reviewing`. Otherwise it goes to `finishing`, and the book is written to
-         *     match in the background (`step_status`). After a failure, send this again.
+         *     There is one inside of the book, written while the titles are shown (`inside_ready`). When it's ready,
+         *     the stage goes straight to `reviewing`. Otherwise it goes to `finishing` until it is (`step_status`); the
+         *     title never changes what's inside. After a failure, send this again.
          */
         post: operations["choose_title_interview_title_post"];
         delete?: never;
@@ -675,7 +675,7 @@ export interface paths {
         put?: never;
         /**
          * Change Title
-         * @description Change to another of the three titles (`titles`), finishing the book again to match.
+         * @description Change to another of the three titles (`titles`). Only the title changes; nothing is rewritten.
          */
         post: operations["change_title_interview_book_title_post"];
         delete?: never;
@@ -1826,6 +1826,8 @@ export interface components {
             step_status: ("writing" | "failed") | null;
             /** Chosen Title */
             chosen_title: string | null;
+            /** Inside Ready */
+            inside_ready?: boolean | null;
             /** Revision Status */
             revision_status: ("writing" | "ready" | "failed") | null;
             /** Changes */

@@ -90,7 +90,7 @@ async def run_case(claude: Claude, case: dict) -> str:
 
     draft = await engine.draft_book(counting, turns=turns)
     title = draft.titles[0].title
-    finished = await engine.finish_book(counting, turns=turns, draft=draft, title=title)
+    finished = await engine.finish_book(counting, turns=turns, draft=draft)
     book = finished.chapters
     after_removal = await engine.write_blurb(counting, turns=turns, chapters=finished.chapters[1:])
 
