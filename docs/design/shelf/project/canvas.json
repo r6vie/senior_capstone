@@ -1663,8 +1663,8 @@
    "x": 0,
    "y": 0,
    "w": 1760,
-   "h": 5579,
-   "title": "Ask the shelf · round 4 · arrangements"
+   "h": 6365,
+   "title": "Ask the shelf · round 5 · arrangements"
   },
   "WCCoverDrift.dc.html": {
    "h": 1090,
@@ -1923,7 +1923,7 @@
    "w": 240,
    "x": 0,
    "y": -300,
-   "text": "Ask the shelf · round 4: real 3D books in six arrangements, and the row they open into on hover"
+   "text": "Ask the shelf · round 5: books rising from the bottom edge (the rise, the hand), round-4 arrangements and the hover row"
   }
  },
  "order": [

@@ -22,6 +22,9 @@ Decisions Josef has made about Trove's look and feel. Newest first.
   book stands says how well it fits, and the arrangement moves smoothly as the ranks change. Hovering opens any arrangement
   into one browsable row. Drawn: the pile, the file, the table and the ledges, beside the ring and the spiral. The One
   Question's look is on hold until the arrangement is chosen.
+- **Round 5: books rising from the bottom edge (Josef's idea).** The results peek up from under the screen. The best fit is
+  in the middle, almost whole, and the others sit lower toward the sides. Two versions are drawn: the rise (upright) and the
+  hand (fanned like cards, each over the one to its left so every title's corner shows).
 
 ## 2026-12-06: a search seeds "Help me write it" (Josef)
 
