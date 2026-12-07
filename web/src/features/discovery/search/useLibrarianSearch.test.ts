@@ -218,15 +218,33 @@ describe("useLibrarianSearch", () => {
     expect(result.current.tries).toEqual(["Flying", "Engineering"]);
   });
 
-  it("keeps quiet past the hour's limit: the hand still follows the words", async () => {
+  it("rests past the hour's limit until it clears, while the hand still follows the words", async () => {
     const limited = vi.fn<Ask>(async () => {
-      throw new StreamError(429);
+      throw new StreamError(429, 120);
     });
-    const { result } = renderHook(() => useLibrarianSearch({ ask: limited, words: none }));
+    const words = vi.fn(none);
+    const { result } = renderHook(() => useLibrarianSearch({ ask: limited, words }));
     act(() => result.current.setText("night shifts"));
     act(() => result.current.submit());
-    await settle();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(10);
+    });
     expect(result.current.phase).toBe("typing");
+    expect(result.current.resting).toBe(true);
+
+    // While resting the words still re-deal the hand, but the Librarian isn't asked.
+    act(() => result.current.setText("night shifts in the ER"));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(ASK_AFTER_MS * 2);
+    });
+    expect(limited).toHaveBeenCalledTimes(1);
+    expect(words).toHaveBeenLastCalledWith("night shifts in the ER", [], expect.anything());
+    expect(result.current.resting).toBe(true);
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(120_000);
+    });
+    expect(result.current.resting).toBe(false);
   });
 
   it("doesn't ask about a need shorter than three letters", async () => {

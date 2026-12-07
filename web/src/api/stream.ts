@@ -27,12 +27,15 @@ export function parseEvents(buffer: string): { events: StreamEvent[]; rest: stri
   return { events, rest };
 }
 
-/** The stream couldn't start: `status` is the response's (429 when the member is past the hour's limit). */
+/** The stream couldn't start: `status` is the response's (429 when the member is past the hour's limit, with
+ *  `retryAfter` the seconds until it clears, when the server says). */
 export class StreamError extends Error {
   readonly status: number;
-  constructor(status: number) {
+  readonly retryAfter: number | null;
+  constructor(status: number, retryAfter: number | null = null) {
     super(`The stream couldn't start (${status}).`);
     this.status = status;
+    this.retryAfter = retryAfter;
   }
 }
 
@@ -55,7 +58,10 @@ export async function postEvents(
     session.clear();
     window.dispatchEvent(new Event(SESSION_ENDED));
   }
-  if (!response.ok || !response.body) throw new StreamError(response.status);
+  if (!response.ok || !response.body) {
+    const wait = Number(response.headers.get("Retry-After"));
+    throw new StreamError(response.status, Number.isFinite(wait) && wait > 0 ? wait : null);
+  }
   const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
   let buffer = "";
   for (;;) {

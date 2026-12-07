@@ -16,6 +16,8 @@ export const LOOKING_AFTER_MS = 900;
 const WORDS_AFTER_MS = 40;
 /** The Librarian is asked only about a need at least this long. */
 const MIN_NEED = 3;
+/** Past the hour's Librarian calls with no Retry-After: rest this long before asking again. */
+const REST_MS = 60_000;
 
 export type Phase =
   /** Nothing typed, or the member is typing: the hand follows the word match. */
@@ -31,7 +33,7 @@ export type Answer = {
   reply: string | string[];
   /** The answer in full, for the field on a wide screen. */
   label: string;
-  /** Its short form (at most 24 characters), for the field on a phone. */
+  /** Its words up to the first comma, for the field on a phone. */
   short: string;
   bookIds: string[];
 };
@@ -55,6 +57,8 @@ export type SearchState = {
   heading: string;
   /** When nothing fits: nearby searches, each of which finds a book. */
   tries: string[];
+  /** Past the hour's Librarian calls: the Librarian rests until it clears, and the hand still follows the words. */
+  resting: boolean;
 };
 
 const START: SearchState = {
@@ -67,6 +71,7 @@ const START: SearchState = {
   picks: [],
   heading: "",
   tries: [],
+  resting: false,
 };
 
 /** A fresh ask: the Librarian's last answer goes. */
@@ -109,6 +114,9 @@ export function useLibrarianSearch({
   const askTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const lookTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const wordsTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const restTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  /** When the Librarian may be asked again, after a 429. */
+  const restUntil = useRef(0);
 
   const stop = useCallback(() => {
     clearTimeout(askTimer.current);
@@ -121,6 +129,7 @@ export function useLibrarianSearch({
     () => () => {
       stop();
       clearTimeout(wordsTimer.current);
+      clearTimeout(restTimer.current);
       matching.current?.abort();
     },
     [stop],
@@ -129,7 +138,7 @@ export function useLibrarianSearch({
   const runAsk = useCallback(
     (need: string, kept: Token[]) => {
       stop();
-      if (need.trim().length < MIN_NEED) {
+      if (need.trim().length < MIN_NEED || Date.now() < restUntil.current) {
         setState((now) => ({ ...now, ...CLEARED, phase: "typing" }));
         return;
       }
@@ -181,9 +190,18 @@ export function useLibrarianSearch({
         .catch((failure: unknown) => {
           if (controller.signal.aborted) return;
           clearTimeout(lookTimer.current);
-          // Past the hour's Librarian calls the hand still follows the words; anything else is the honest "nothing".
-          const limited = failure instanceof StreamError && failure.status === 429;
-          setState((now) => ({ ...now, looking: false, phase: limited ? "typing" : "nothing" }));
+          // Past the hour's Librarian calls the hand still follows the words, and the field says the Librarian is
+          // resting until the limit clears; anything else is the honest "nothing".
+          if (failure instanceof StreamError && failure.status === 429) {
+            const wait = failure.retryAfter ? failure.retryAfter * 1000 : REST_MS;
+            restUntil.current = Date.now() + wait;
+            clearTimeout(restTimer.current);
+            restTimer.current = setTimeout(() => {
+              restUntil.current = 0;
+              setState((now) => ({ ...now, resting: false }));
+            }, wait);
+            setState((now) => ({ ...now, looking: false, phase: "typing", resting: true }));
+          } else setState((now) => ({ ...now, looking: false, phase: "nothing" }));
         })
         .finally(() => {
           if (asking.current === controller) asking.current = null;
@@ -299,7 +317,8 @@ export function useLibrarianSearch({
     matching.current?.abort();
     setTextState("");
     setTokens([]);
-    setState(START);
+    // The limit outlasts a fresh start.
+    setState({ ...START, resting: Date.now() < restUntil.current });
   }, [stop]);
 
   return { text, setText, submit, tokens, addThread, answer, dismissQuestion, removeToken, reset, ...state };

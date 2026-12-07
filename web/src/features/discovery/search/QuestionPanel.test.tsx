@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Question } from "./contract";
-import { QuestionPanel } from "./QuestionPanel";
+import { QuestionPanel, shortLabel } from "./QuestionPanel";
 
 const options = [
   { label: "Getting in, and the first year", token: "Getting in", book_ids: ["a"] },
@@ -18,6 +18,13 @@ function show(question: Question) {
 }
 
 afterEach(cleanup);
+
+describe("shortLabel", () => {
+  it("keeps an answer's words up to the first comma", () => {
+    expect(shortLabel("For a cause, not for profit")).toBe("For a cause");
+    expect(shortLabel("Staying")).toBe("Staying");
+  });
+});
 
 describe("QuestionPanel", () => {
   it("answers with a row's books, by click or by its number key", () => {
@@ -81,7 +88,7 @@ describe("QuestionPanel", () => {
     expect(onAnswer).toHaveBeenCalledWith({
       reply: ["Staying", "Leaving"],
       label: "Staying, Leaving",
-      short: "Staying, Leaving",
+      short: "Staying",
       bookIds: ["b", "c"],
     });
   });

@@ -97,6 +97,12 @@
   font: 400 16px / 1 var(--font-sans);
   cursor: pointer;
 }
+/* Typed words clipped from the start, on a phone with a token: the field never wraps. */
+.sh-clip {
+  flex: none;
+  margin-right: calc(-1 * var(--s-2));
+  color: var(--ink-2);
+}
 @keyframes sh-fold {
   from {
     opacity: 0;
@@ -242,6 +248,18 @@
   z-index: 35;
   display: grid;
   animation: sh-page-out 380ms 120ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+/* A swap: the old page fades once the new front book lands, and the new one slides out without waiting again. */
+.sh-page-place[data-leaving] {
+  animation: sh-page-fade 120ms ease both;
+}
+.sh-page-place[data-swapped] {
+  animation-delay: 0ms;
+}
+@keyframes sh-page-fade {
+  to {
+    opacity: 0;
+  }
 }
 @keyframes sh-page-out {
   from {
@@ -600,6 +618,30 @@
   gap: 10px;
   animation: sh-fade 160ms ease both;
 }
+/* Past the hour's Librarian calls: the spectacles and one quiet line where the threads sit; never red, no count. */
+.sh-resting {
+  position: absolute;
+  z-index: 55;
+  top: var(--s-4);
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 0.4em;
+  margin: 0;
+  padding: 0 var(--s-5);
+  color: var(--ink-2);
+  font: italic 400 26px / 1.25 var(--font-serif);
+  animation: sh-fade 200ms ease both;
+}
+.sh-resting .spectacles {
+  flex: none;
+  margin-top: calc((1lh - 0.62em) / 2);
+}
+.sh-resting ~ .sh-threads {
+  top: calc(var(--s-4) + 52px);
+}
 .sh-threads-label {
   margin-right: 6px;
   color: var(--ink-2);
@@ -647,6 +689,35 @@
   .sh-prompt {
     font-size: 16px;
   }
+  /* With a token the field stays one line: the typed words take what's left and clip from the start. */
+  .search .search-line[data-one-line] {
+    overflow: hidden;
+  }
+  .search .search-line[data-one-line] .search-input {
+    flex: 1 1 0;
+    min-width: 4ch;
+    field-sizing: fixed;
+  }
+  .search .search-line[data-one-line] .sh-token {
+    max-width: none;
+  }
+  .sh-resting {
+    top: 0;
+    justify-content: flex-start;
+    padding: var(--s-3) 14px;
+    font-size: 19px;
+  }
+  /* A phone's dot tone: a paper wash at .7 with ink dots at .35 on the 4px grid, full at a faded neighbour (.3). */
+  .sh-layer[data-narrow] .sh-tone {
+    background-color: color-mix(in srgb, var(--paper) 70%, transparent);
+    background-image: radial-gradient(
+      circle,
+      color-mix(in srgb, var(--ink) 35%, transparent) 1.1px,
+      transparent 1.5px
+    );
+    background-size: 4px 4px;
+    opacity: min(1, calc(var(--tone) / 0.3));
+  }
   .sh-question-place {
     top: 56px;
     left: 0;
@@ -682,6 +753,9 @@
     flex: none;
     padding: 0 11px;
     font-size: 14px;
+  }
+  .sh-resting ~ .sh-threads {
+    top: calc(var(--s-3) * 2 + 48px);
   }
   .sh-scale-thumb {
     width: 40px;
@@ -727,6 +801,7 @@
   .sh-prompt-example[data-new],
   .sh-prompt-example[data-leaving],
   .sh-token,
+  .sh-resting,
   .sh-page-place,
   .sh-question,
   .sh-choices > li {

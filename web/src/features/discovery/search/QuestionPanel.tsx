@@ -10,8 +10,18 @@ import type { Answer } from "./useLibrarianSearch";
 
 const MAX_CHOICES = 5;
 
+/** How an answer reads in the field on a phone: its words up to the first comma, always in full. */
+export function shortLabel(label: string): string {
+  return label.split(",")[0]?.trim() || label.trim();
+}
+
 function single(option: Option): Answer {
-  return { reply: option.label, label: option.label, short: option.token, bookIds: option.book_ids };
+  return {
+    reply: option.label,
+    label: option.label,
+    short: shortLabel(option.label),
+    bookIds: option.book_ids,
+  };
 }
 
 export function QuestionPanel({
@@ -127,7 +137,7 @@ function Choose({ options, onAnswer }: { options: Option[]; onAnswer: (answer: A
             onSubmit={(event) => {
               event.preventDefault();
               const words = own.trim();
-              if (words) onAnswer({ reply: words, label: words, short: words, bookIds: [] });
+              if (words) onAnswer({ reply: words, label: words, short: shortLabel(words), bookIds: [] });
             }}
           >
             <span className="sh-choice-key" aria-hidden="true">
@@ -278,7 +288,7 @@ function Any({ options, onAnswer }: { options: Option[]; onAnswer: (answer: Answ
           onAnswer({
             reply: picked.map((option) => option.label),
             label: picked.map((option) => option.label).join(", "),
-            short: picked.map((option) => option.token).join(", "),
+            short: shortLabel(picked[0]?.label ?? ""),
             bookIds: [...new Set(picked.flatMap((option) => option.book_ids))],
           })
         }

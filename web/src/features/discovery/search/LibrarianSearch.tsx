@@ -39,9 +39,17 @@ const PAGE_W = 470;
 const PHONE_FRONT_W = 170;
 /** The shelf's float, middle book first and the rest 30ms apart (system.md, "Hover: onto the shelf"). */
 const SHELF_MS = 460;
+/** A pick lands on its spring; another pick swaps in on the same one. */
+const PICK_MS = 520;
+/** Once the new front book lands, the old page fades this long before the new one slides out. */
+const PAGE_FADE_MS = 120;
+/** Past the hour's Librarian calls (a default until Josef decides the wording). */
+const RESTING_LINE = "I’ll be back in a few minutes. The books still move as you type.";
 
 type Size = { width: number; height: number };
 type Opened = { card: BookCard; origin: BookOrigin };
+/** The page on screen: during a swap the old one stays until the new front book lands, then fades. */
+type ShownPage = { card: BookCard; key: string; leaving?: boolean; swapped?: boolean };
 
 function Magnifier() {
   return (
@@ -97,6 +105,11 @@ export function LibrarianSearch({
   const [opened, setOpened] = useState<Opened | null>(null);
   const leaveTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const settledAt = useRef(0);
+  const [shownPage, setShownPage] = useState<ShownPage | null>(null);
+  const shownPageRef = useRef<ShownPage | null>(null);
+  shownPageRef.current = shownPage;
+  const pageTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const [clipped, setClipped] = useState(false);
   const { setText } = search;
 
   // The shelf is read while the browser is idle, so the hand is dealt the moment search opens.
@@ -220,6 +233,52 @@ export function LibrarianSearch({
   const pickFor = (card: BookCard | undefined): Pick | null =>
     (card && picks.find((pick) => pick.book_id === card.id)) || null;
   const pageCard = layout.page ? line[layout.page.index] : undefined;
+  const pageKey = pageCard ? `${pageCard.id}-${layout.mode}` : null;
+
+  // Another pick swaps in (system.md, "The pick"): the books trade places on one spring, then the old page fades
+  // and the new one slides out from under the new front book. Anywhere else the page simply follows.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the page changes only when its key does
+  useLayoutEffect(() => {
+    for (const timer of pageTimers.current) clearTimeout(timer);
+    pageTimers.current = [];
+    const now = shownPageRef.current;
+    if (!pageKey || !pageCard) {
+      setShownPage(null);
+      return;
+    }
+    if (now?.key === pageKey) {
+      if (now.leaving) setShownPage({ ...now, leaving: false });
+      return;
+    }
+    const swap = now && layout.mode === "pick" && now.key.endsWith("-pick") && !reducedMotion();
+    if (!swap) {
+      setShownPage({ card: pageCard, key: pageKey });
+      return;
+    }
+    pageTimers.current = [
+      setTimeout(() => setShownPage((was) => was && { ...was, leaving: true }), PICK_MS),
+      setTimeout(() => setShownPage({ card: pageCard, key: pageKey, swapped: true }), PICK_MS + PAGE_FADE_MS),
+    ];
+  }, [pageKey]);
+  useEffect(() => () => pageTimers.current.forEach(clearTimeout), []);
+
+  // On a phone the field stays one line once there is a token: the typed words clip from the start.
+  const narrowTokens = narrow && search.tokens.length > 0;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: re-measured as the words, tokens or screen change
+  useLayoutEffect(() => {
+    const input = triggerRef.current;
+    if (!narrowTokens || !input) {
+      setClipped(false);
+      return;
+    }
+    setClipped(input.scrollWidth > input.clientWidth + 1);
+    // Once the ellipsis is in, the field is narrower: the words' end shows, after the token has folded in.
+    input.scrollLeft = input.scrollWidth;
+    const frame = requestAnimationFrame(() => {
+      input.scrollLeft = input.scrollWidth;
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [narrowTokens, search.text, search.tokens, size.width, triggerRef, clipped]);
 
   // Threads show once a word is complete (a space, or the pause that asks the Librarian), never mid-word, and
   // step aside for a pick, the question or "nothing fits".
@@ -234,7 +293,12 @@ export function LibrarianSearch({
   const fieldNode = (
     <label className="search" ref={field} data-open={open || undefined}>
       <Magnifier />
-      <span className="search-line">
+      <span className="search-line" data-one-line={narrowTokens || undefined}>
+        {clipped && (
+          <span className="sh-clip" aria-hidden="true">
+            …
+          </span>
+        )}
         <input
           ref={triggerRef}
           className="search-input"
@@ -262,7 +326,7 @@ export function LibrarianSearch({
         />
         {showPrompt && <Prompt />}
         {search.tokens.map((token, index) => {
-          const words = token.kind === "thread" ? token.label : narrow ? token.short : token.label;
+          const words = token.kind === "answer" && narrow ? token.short : token.label;
           return (
             <span
               className="sh-token"
@@ -381,10 +445,12 @@ export function LibrarianSearch({
             else openBook(card, element);
           }}
         />
-        {layout.page && pageCard && (
+        {layout.page && shownPage && (
           <div
             className="sh-page-place"
-            key={`${pageCard.id}-${layout.mode}`}
+            key={shownPage.key}
+            data-leaving={shownPage.leaving || undefined}
+            data-swapped={shownPage.swapped || undefined}
             style={
               {
                 left: `${layout.page.left}px`,
@@ -395,12 +461,12 @@ export function LibrarianSearch({
             }
           >
             <PickPage
-              card={pageCard}
-              pick={pickFor(pageCard)}
+              card={shownPage.card}
+              pick={pickFor(shownPage.card)}
               picks={pickedBooks.length}
               at={Math.min(active, Math.max(0, pickedBooks.length - 1))}
               onShow={setActive}
-              onOpen={(element) => openBook(pageCard, element)}
+              onOpen={(element) => openBook(shownPage.card, element)}
             />
           </div>
         )}
@@ -425,6 +491,12 @@ export function LibrarianSearch({
           </div>
         )}
       </section>
+      {search.resting && (
+        <p className="sh-resting" role="status">
+          <Spectacles />
+          <span>{RESTING_LINE}</span>
+        </p>
+      )}
       {threads.length > 0 && (
         <div className="sh-threads">
           <span className="sh-threads-label">Threads</span>
@@ -612,7 +684,7 @@ export function arrange({
                 tone: 0.3,
                 z: 30 - Math.abs(offset),
               };
-        return { card, place, motion: offset === 0 ? landing(520) : travel(420) };
+        return { card, place, motion: offset === 0 ? landing(PICK_MS) : travel(420) };
       });
       // The pick stays whole; its page slides out under it.
       const pageTop = top + height * frontScale + 14;
@@ -634,14 +706,14 @@ export function arrange({
     const books: StagedBook[] = rest.map((card, rank) => {
       // The other picks wait in the hand, closed, raised 70px.
       const raised = line.indexOf(card) < picks ? 70 : 0;
+      // A pick going back to wait travels the same arc as the one coming forward, on the same spring, at once.
       return {
         card,
         place: shifted(handPlace(rank, width), { ...glide, y: glide.y - raised }),
-        motion: travel(520),
-        delay: raised ? 160 : 0,
+        motion: raised ? landing(PICK_MS) : travel(PICK_MS),
       };
     });
-    if (front) books.push({ card: front, place: standing(coverX, lift, 1, 40), motion: landing(520) });
+    if (front) books.push({ card: front, place: standing(coverX, lift, 1, 40), motion: landing(PICK_MS) });
     return {
       mode: "pick",
       books,
