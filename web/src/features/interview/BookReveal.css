@@ -1,4 +1,4 @@
-/* The book reveal (StartRevealOne, approved by Josef 2026-12-07): the book on its halo on the left, one compact page
+/* The book reveal (StartRevealOne, RevealPick; approved by Josef 2026-12-07): the book on the floor on the left, one compact page
    of options beside it. During the arrival the book stands alone in the centre; the Design studio takes the page's
    place (DesignStudio.css). */
 
@@ -52,12 +52,25 @@
 
 /* The Librarian's line heads the options. */
 .br1-eye {
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: 18px;
   margin: 0 0 var(--s-2);
   font: 700 13px / 1 var(--font-display);
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--ink-2);
+}
+/* The Librarian's mark beside its name, listening. */
+.br1-mark {
+  display: block;
+  width: 46px;
+  color: var(--ink);
+}
+.br1-mark svg {
+  display: block;
+  width: 100%;
+  height: auto;
 }
 .br1-say {
   margin: 0;
@@ -107,7 +120,7 @@
     color var(--ease),
     border-color var(--ease);
 }
-.br1-title input {
+.br1-title input[type="radio"] {
   position: absolute;
   opacity: 0;
   pointer-events: none;
@@ -150,89 +163,48 @@
   border-color: var(--ink);
 }
 
-/* ---------- Cover: a way into the other designs, a fan of covers with Edit design ---------- */
-/* Waiting: the cover choice steps away, folding up so Open my book rises under the titles. */
-.br1-cover {
-  display: grid;
-  grid-template-rows: 1fr;
-  transition:
-    grid-template-rows 400ms ease,
-    opacity 250ms ease,
-    visibility 400ms;
-}
-.br1-cover > div {
-  min-height: 0;
-  overflow: hidden;
-}
-.br1-cover[data-away] {
-  grid-template-rows: 0fr;
-  height: 0;
-  opacity: 0;
-  visibility: hidden;
-}
-.br1-edit {
+/* Open my book, and beside it Edit design: a white secondary button. Red stays the one primary (RevealPick). */
+.br1-go {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 18px;
-  width: 100%;
-  min-height: 96px;
-  padding: var(--s-3) 18px var(--s-3) var(--s-4);
-  border: var(--line) solid var(--ink);
-  border-radius: var(--r);
-  background: var(--white);
+  gap: 16px;
+  margin-top: var(--s-1);
+}
+.br1-edit svg {
+  margin-left: 8px;
+}
+
+/* ---------- A title of the member's own: the fourth row, a grey line until it is used ---------- */
+.br1-own:not([data-chosen]) {
+  border-color: color-mix(in srgb, var(--ink) 32%, var(--white));
+}
+.br1-own-field {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
   color: var(--ink);
-  cursor: pointer;
-  transition: background var(--ease);
+  font: inherit;
+  outline: none;
 }
-@media (hover: hover) {
-  .br1-edit:hover {
-    background: var(--paper-sunk);
-  }
+.br1-own-field::placeholder {
+  color: var(--ink-2);
+  font-style: italic;
+  font-weight: 400;
 }
-.br1-edit:focus-visible {
+.br1-own:has(.br1-own-field:focus-visible) {
   outline: var(--line-heavy) solid var(--ink);
   outline-offset: 2px;
 }
-.br1-edit b {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-left: auto;
-  font: 600 15px / 1 var(--font-display);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-/* Four covers in four colours, each overlapping the one to its left; no shadows, no lift. */
-.br1-fan {
-  display: flex;
-  flex: none;
-}
-.br1-fb {
-  position: relative;
-}
-.br1-fb + .br1-fb {
-  margin-left: -14px;
-}
-.br1-fan .book {
-  zoom: 0.3;
-}
-.br1-fan .book::before {
-  display: none;
-}
-.br1-edit .book:hover {
-  transform: none;
-}
 
-/* ---------- Open my book: held pressed while the inside is written, a white line filling along its foot ---------- */
-.br1-go {
-  margin-top: var(--s-1);
-  transition: margin 400ms ease;
+/* ---------- From the interview's end: the spectacles the book rises in front of ---------- */
+.br1-looking {
+  animation: br1-out 300ms ease 1200ms both;
 }
-/* The folded Cover row's own gap is taken back, so Open my book rises right under the titles. A grid track can't
-   shrink below nothing, so the pull is on the button's row. */
-.br1-side:has(.br1-cover[data-away]) .br1-go {
-  margin-top: calc(var(--s-1) - 26px);
+.br1-looking .end-centre {
+  z-index: -1;
 }
 .br1-open {
   min-width: 220px;
@@ -300,13 +272,6 @@
   .br1-eye {
     margin-bottom: var(--s-1);
   }
-  .br1-edit {
-    min-height: 72px;
-  }
-  /* Too small to letter at this size: the art carries the fan. */
-  .br1-fb :is(.book-title, .book-author) {
-    visibility: hidden;
-  }
   .br1-say {
     font-size: 26px;
   }
@@ -317,17 +282,16 @@
     min-height: var(--tap);
     font-size: 18px;
   }
-  .br1-open {
-    width: 100%;
-  }
-  .br1-fb + .br1-fb {
-    margin-left: -12px;
+  .br1-go > .button {
+    flex: 1 1 0;
+    min-width: 0;
+    padding-inline: 12px;
   }
 }
 
 /* Handing over to the review: the page beside and the halo fade as the book comes to rest; on a stacked page, where
    the review fades in rather than opening from the book, the book fades with them. */
-.br1[data-leaving] :is(.br1-side, .b3-halo) {
+.br1[data-leaving] .br1-side {
   animation: br1-out 300ms ease both;
 }
 @keyframes br1-out {
@@ -345,6 +309,9 @@
   .br1-side,
   .br1-studio {
     animation-duration: 200ms;
+  }
+  .br1-looking {
+    display: none;
   }
   .br1-open[data-waiting]::after {
     transition: none;

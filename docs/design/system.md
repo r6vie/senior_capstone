@@ -15,9 +15,9 @@ Read this before you build or change any UI. Everything here sits beside the pro
   bubbles, panels.
 - **Red is the primary action, and the Librarian's pencil in the interview.** One red button per screen. Errors,
   success and selection are never red. The one exception (2026-11-19, Josef): the Librarian's handwriting and marks
-  in the interview (on the answer and in its notebook) are red, as thin line-work only, never a filled shape,
-  button, tag or state. Never on a book: the handwritten sign-off under the title is gone (Josef, 2026-12-07). See
-  Additions, "The Librarian's notebook".
+  in the interview, inside the answer box only (the notebook is gone with direction A, 2026-12-07), are red, as thin
+  line-work only, never a filled shape, button, tag or state. Never on a book: the handwritten sign-off under the
+  title is gone (Josef, 2026-12-07). See Additions, "The interview, direction A".
 - Three faces: **Barlow Condensed** (short caps labels), **Newsreader** (book titles, page titles, the
   Librarian's voice), **IBM Plex Sans** (everything you read to do a task).
 - A small 5px corner radius (approved 2026-11-19, Folio); the search field and avatar are square; a rounded bubble only for speech.
@@ -721,6 +721,38 @@ code boxes are 46 x 58 at 28px, 7px apart, 6px extra after the third. Top bar 60
 - **Other states** (draft, writing, changes waiting, removing, write failed, nothing to ask) keep their line and
   buttons, to the right of the words, in the same block.
 
+### The interview, direction A (InterviewA, InterviewWelcome, InterviewEnd, LibrarianExpressions; approved by Josef 2026-12-07; built 2026-12-07)
+
+`web/src/features/interview/` (`InterviewFrame` `AskFrame`, `Welcome`, `EndOfInterview`), `web/src/ui/Floor.tsx`,
+`web/src/ui/rig/`. Replaces the notebook layout ("The question page" and "The Librarian's notebook" below).
+
+- **One screen:** the spectacles (46px; 30px on a phone) and a "Question n" eyebrow at the head of the serif question,
+  the answer box standing on the floor, the red pencil only inside the box. No notebook, no quote of the member's
+  words. The foot holds Speak, Skip and red Send answer; "Saved" appears quietly. From the API's `can_finish`, "I've
+  said enough. Show me my book." sits beside the question's number on a wide screen and under the box on a phone.
+- **The floor (`Floor`):** ink dots (1.1px, 5px apart) rising from the foot of the window, solid for the first 18%,
+  fading out by the top of its height (62%; 44% on the welcome). Fixed, behind everything. A `halo` colour turns it
+  to the cover's colour (used by the reveal and the Design studio).
+- **The spectacles are the Librarian (`LibrarianRig`):** one inline SVG of three paths rebuilt each frame from
+  springs (a port of `docs/design/librarian-motion/rig.py`). Solid ink, never red; at rest exactly the approved
+  glyph. Quiet by default: hello then listening on arrival; a wink on Start; curious while a question types in and
+  until the first key; listening afloat (a 4s bob, a blink every 6 to 10s); resting after 15s with nothing typed,
+  waking on a key or a click; noted then reading on Send; looking away on Skip; a wink then reading on "I've said
+  enough". Below 32px only listen, read, noted and wake play. A hidden tab stops it. Reduced motion: still.
+- **Questions type in** at about 40 characters a second; the box waits empty until the question is whole. Sent, the
+  question and the words go a shade lighter (`--ink-2`) and the foot shows three dots in place of its buttons.
+- **The answer box:** 18px top padding (12px on a phone), line height 1.6; only a marked word's line opens for a red
+  pencil note. On a phone with the keyboard up, the floor goes and the screen packs above the keys.
+- **The welcome:** the spectacles (150px; 86px on a phone), "The Librarian" 2px under them, then 30px (18px) to the
+  one headline, "What you tell me becomes the chapters of your book.", then the setup card on the floor (your place
+  at CWRU, a résumé, red Start in its foot). The entrance plays on the first visit only: the rig's `enter`, the words
+  fading up from 0.6s over 400ms, the card 120ms later; Start is live at once. A return gets a hello.
+- **The end:** after "I've said enough", the question and the box sink 12px and fade (400ms); the floor stays. The
+  spectacles glide to the centre and grow to 230px (0.6s ease-out) and write, with "That's enough for a book." (serif,
+  50px) under them. The wait is only for the titles, held at least 1.2s. Then the line fades (200ms), the spectacles
+  watch, and the book rises in front of them; they fade unseen while it paints in and the floor eases to the cover's
+  colour (about 4s). Reduced motion: still spectacles with the line, then the reveal fades in finished.
+
 ### The reveal and the Design studio: one watercolour book (StartRevealOne, StartStudio; approved by Josef 2026-12-07; built 2026-12-07)
 
 `web/src/features/interview/BookReveal.{tsx,css}`, `web/src/features/book/studio/` (`Book3D`, `DesignStudio`).
@@ -729,25 +761,32 @@ Replaces the shelf of white titles below for the end of the interview, and `Desi
 - **The 3D book (`Book3D`):** the app's lettered book as the front face of a 340 x 496 book, 44 deep, at `--k`
   (1 on desktop, .88 tablet, .62 phone), turned `rotateY(26deg) rotateX(3deg)` at 1700px perspective. Back in ink,
   page block and top in the paper's ruled tone, and the cover painting wraps round the spine. No drop shadow.
-- **The halo:** the ground under it is a dot pattern in the cover's own colour (`halo` per design in the watercolour
-  `manifest.json`), ringed and fading out. A typed `--halo` property eases to a new design's colour in 1.2s.
-- **Motion, one element the whole way:** it flies in from deep in the screen (1.2s ease-out, no bounce), the clip
+- **The floor, not a halo (InterviewEnd, 2026-12-07):** the ground is the interview's floor (`ui/Floor.tsx`), dots
+  rising from the foot of the screen and fading upward, in the cover's own colour (`halo` per design in the
+  watercolour `manifest.json`), 9px apart and a little larger than the ink floor's. It runs under the whole page. A
+  typed `--halo` property eases to a new design's colour in 1.2s. The ring halo is gone.
+- **Motion, one element the whole way:** it rises from below the screen, turning to three-quarters, fully opaque
+  (1.2s ease-out, no bounce; at the interview's end it passes in front of the Librarian's spectacles), the clip
   paints the cover in from white, the title fades in, then it floats (10px over 3.6s). It moves between places
   (centre, beside the page, the studio's stage) by transform only, about 0.6s ease-out, while what is beside it
   fades in. A new title crossfades on the same cover (0.4s); a new design goes back to paper, then its clip paints
   it in. Before opening it eases its float and turn to rest (0.45s), and the reader's one opening takes over in the
   same place and size. Reduced motion: fades only.
-- **The reveal:** "Here is your book." beside the book; the three titles as compact options, the lead title
-  (`titles[0]`) chosen; a Cover row whose button shows a fan of four other covers, lettered with the member's
-  title, and "Edit design"; red "Open my book". If the inside isn't written yet the book holds on its cover: the
-  titles grey out, the Cover row folds away, the button stays pressed and a white line fills along its foot (by
+- **The reveal (RevealPick, 2026-12-07):** the Librarian's spectacles (46px, listening) and "The Librarian" over
+  "Here is your book." beside the book; the three titles as compact options, the lead title (`titles[0]`) chosen,
+  and a fourth row for a title of the member's own: "My own title" in italic serif on a grey line
+  (`color-mix(in srgb, var(--ink) 32%, var(--white))`, not dashed). Choosing it puts the cursor in; the cover
+  follows as they type; left empty, the title chosen before stands. Red "Open my book" and beside it "Edit design ✎",
+  a white secondary button (the Cover slab and its fan are gone). If the inside isn't written yet the book holds on
+  its cover: the titles grey out, the button stays pressed and a white line fills along its foot (by
   time, as the API reports no progress), then it opens into the review. No "Leave for now".
 - **The review (frame 5, "The book opens"; replaces StartReveal's review, below):** no line above the book, only
   the wordmark. The book opens onto its title page with the chosen design's scene, and the full contents, back
   cover last. The title and every chapter are fields that save as you type. Red "Put it on the shelf" under the
-  book on the left, flush with its edge as Open my book is with the page; no shadow (Josef, 2026-12-07). No
+  book on the right, its right edge flush with the book's right edge (on a phone, the page's); no shadow (Josef,
+  2026-12-07). No
   "Leave for now" and no "See the other titles". A visually hidden "Your book" is the page's heading.
-- **The Design studio:** the book large on its halo, beside it "Design studio", Shuffle, every watercolour as the
+- **The Design studio:** the book large on the floor, recoloured by each design tried, beside it "Design studio", Shuffle, every watercolour as the
   member's own cover in a grid that scrolls inside its panel (5 across, 4 on a tablet, one sideways row on a
   phone), the tried one at full colour and stepped forward, the rest sitting back. Red "Use this design" and a
   quiet "Back to your book" (from the reveal) or "Back to my book" (from My book's pen, where Use saves to the
@@ -778,7 +817,7 @@ Replaces the shelf of white titles below for the end of the interview, and `Desi
   titles" sit under the book. The contents fill row by row as review opens.
 - Reduced motion: everything is there at once.
 
-### The interview's first screen: the book introduces it (StartInterview, 2026-11-23, Trove UI; approved by Josef)
+### The interview's first screen: the book introduces it (StartInterview, 2026-11-23, Trove UI; approved by Josef); replaced by direction A's welcome on 2026-12-07
 
 The task: say what the interview is before it starts, without a band or a form. `IntroBook.tsx`.
 
@@ -792,7 +831,7 @@ The task: say what the interview is before it starts, without a band or a form. 
   minutes" beside it, and the wait's line takes that place after Start.
 - Skip, and reduced motion, open on the end. On a narrower screen the two pages stack.
 
-### The interview opens on question one (StartOpen, 2026-11-23, Trove UI; approved by Josef)
+### The interview opens on question one (StartOpen, 2026-11-23, Trove UI; approved by Josef); replaced by direction A on 2026-12-07
 
 The task: a new interview should feel like the Librarian greeting you, not a form. After Start, the question
 screen itself is the welcome.
@@ -1051,7 +1090,7 @@ Task: a more finished, deeper paper look for the shelf front page, replacing the
   The next book peeks in at the right edge. Arrows scroll the row in place; there is no "See the whole shelf" and no extra page.
 - **Not part of it.** Index tabs and filter chips were dropped from the front page. The interview is the Librarian's notebook (below), not this kit.
 
-### The Librarian's notebook (2026-11-19, design session; screens: canvas page "Librarian notebook", `LibDesktop`, `LibPhone`, `LibParts`, `LibMore`, `LibReopened`)
+### The Librarian's notebook (2026-11-19, design session; screens: canvas page "Librarian notebook", `LibDesktop`, `LibPhone`, `LibParts`, `LibMore`, `LibReopened`) (the notebook replaced by direction A on 2026-12-07; the marks in the answer box stay)
 
 Task: while a member types an answer in the interview, the Librarian marks it and keeps a notebook. Approved scope is in `docs/librarian-plan.md`.
 

@@ -28,12 +28,9 @@ function stillMotion() {
   vi.stubGlobal("matchMedia", (query: string) => ({ matches: query === "(prefers-reduced-motion: reduce)" }));
 }
 
-/** The intro book (StartInterview) types its lines first; Skip goes straight to its questions and Start. */
+/** The welcome (InterviewWelcome): one line, and the setup card with Start live at once. */
 async function skipIntro() {
-  await screen.findByText("I’ll ask you one question at a time.");
-  // With reduced motion the book opens on its end, with nothing to skip.
-  const skip = screen.queryByRole("button", { name: "Skip" });
-  if (skip) fireEvent.click(skip);
+  await screen.findByText("What you tell me becomes the chapters of your book.");
 }
 
 async function chooseStudent() {
@@ -134,14 +131,14 @@ describe("InterviewPage", () => {
       }));
     }
 
-    it("writes the hello in the notebook while the first question types in", async () => {
+    it("types the first question in, with no notebook beside it", async () => {
       signIn();
       stubMotion(false);
       renderWith(fake());
       await chooseAndStart();
-      expect(await screen.findAllByText("hello, ingrid.")).not.toHaveLength(0);
-      // Option A (Josef): the hello alone, no other welcome lines.
-      expect(screen.queryByText("nobody sees any of it till you shelve it.")).toBeNull();
+      await waitFor(() => expect(document.querySelector(".iv-q")).toBeTruthy());
+      expect(screen.queryByText("hello, ingrid.")).toBeNull();
+      expect(screen.queryByRole("region", { name: "The Librarian’s notebook" })).toBeNull();
       // The question's place keeps two lines while its letters type in; readers get it whole at once.
       const question = document.querySelector(".iv-q");
       expect(question?.hasAttribute("data-typing")).toBe(true);
@@ -149,12 +146,12 @@ describe("InterviewPage", () => {
       expect(screen.getByText(/spent years getting good at/)).toBeTruthy();
     });
 
-    it("with reduced motion, shows the hello and the whole question at once", async () => {
+    it("with reduced motion, shows the whole question at once", async () => {
       signIn();
       stubMotion(true);
       renderWith(fake());
       await chooseAndStart();
-      expect(await screen.findAllByText("hello, ingrid.")).not.toHaveLength(0);
+      await waitFor(() => expect(document.querySelector(".iv-q")).toBeTruthy());
       const question = document.querySelector(".iv-q");
       expect(question?.hasAttribute("data-typing")).toBe(false);
       expect(question?.querySelector(".iv-caret")).toBeNull();
@@ -186,19 +183,16 @@ describe("InterviewPage", () => {
   });
 
   describe("start", () => {
-    it("opens as the empty book, then asks the member's place at CWRU before Start", async () => {
+    it("welcomes with the Librarian's one line, then asks the member's place at CWRU before Start", async () => {
       const saveContext = vi.fn(async () => undefined);
       renderWith(fake(), saveContext);
-      // The three lines are in the book from the start, for screen readers; the questions wait for them.
-      expect(await screen.findByText("I’ll ask you one question at a time.")).toBeTruthy();
-      expect(screen.getByText(/Nobody sees it until you put it on the shelf/)).toBeTruthy();
-      expect(screen.queryByRole("button", { name: "Start the interview" })).toBeNull();
-      await skipIntro();
-      const start = await screen.findByRole("button", { name: "Start the interview" });
+      expect(
+        await screen.findByRole("heading", { name: "What you tell me becomes the chapters of your book." }),
+      ).toBeTruthy();
+      expect(screen.getByText("The Librarian")).toBeTruthy();
+      // Start is there at once, waiting for the member's place.
+      const start = screen.getByRole("button", { name: "Start the interview" });
       expect((start as HTMLButtonElement).disabled).toBe(true);
-      // The minutes are said once, in the third line, not again beside Start.
-      expect(screen.getByText(/About 10 minutes\. Nobody sees it/)).toBeTruthy();
-      expect(screen.queryByText("About 10 minutes")).toBeNull();
       // Josef dropped both helper lines.
       expect(screen.queryByText(/Choose both when both apply/)).toBeNull();
       expect(screen.queryByText(/not shown on your book/)).toBeNull();
@@ -689,50 +683,6 @@ describe("InterviewPage", () => {
       expect(await screen.findByText("The next question?")).toBeTruthy();
     });
 
-    it("writes the Librarian's last look at the answer into the notebook while the next question comes", async () => {
-      const client = at(asking);
-      vi.spyOn(client, "skip").mockReturnValue(new Promise(() => {}));
-      vi.spyOn(client, "finalNotes").mockResolvedValue({
-        status: "done",
-        silent: false,
-        marks: { keep: [], add: [], revise: [], erase: [] },
-        notebook: {
-          keep: [],
-          add: [
-            {
-              id: "n1",
-              kind: "note",
-              text: "reads the room before the chart",
-              anchors: [],
-              sourceTurns: [1],
-              status: "open",
-              struck: [],
-            },
-          ],
-          revise: [],
-          erase: [],
-        },
-      });
-      renderWith(client);
-      fireEvent.click(await screen.findByRole("button", { name: "Skip" }));
-      expect(await screen.findAllByText("reads the room before the chart")).not.toHaveLength(0);
-    });
-
-    it("shows a returning member's notebook at rest, not written out again", async () => {
-      const entry = {
-        id: "n1",
-        kind: "note" as const,
-        text: "fixes what others won't touch",
-        anchors: [],
-        sourceTurns: [1],
-        status: "open" as const,
-        struck: [],
-      };
-      renderWith(at({ ...asking, librarian: { answered: 1, marks: [], silent: false, notebook: [entry] } }));
-      expect(await screen.findAllByText(entry.text)).not.toHaveLength(0);
-      expect(document.querySelector('.lib-en[data-life="writing"]')).toBeNull();
-    });
-
     it("drops a late look at an answer once the next question is here", async () => {
       const client = at(asking);
       vi.spyOn(client, "skip").mockResolvedValue({ ...asking, question: "The next question?" });
@@ -765,47 +715,6 @@ describe("InterviewPage", () => {
         }),
       );
       expect(screen.queryByText("too late")).toBeNull();
-    });
-
-    it("keeps the note an answer brought when the next question arrives without it", async () => {
-      const client = at({ ...asking, librarian: { answered: 0, marks: [], silent: false, notebook: [] } });
-      let next: (state: InterviewState) => void = () => undefined;
-      vi.spyOn(client, "skip").mockReturnValue(new Promise((done) => (next = done)));
-      vi.spyOn(client, "finalNotes").mockResolvedValue({
-        status: "done",
-        silent: false,
-        marks: { keep: [], add: [], revise: [], erase: [] },
-        notebook: {
-          keep: [],
-          add: [
-            {
-              id: "ask1",
-              kind: "saving",
-              text: "ask: what came after the reseat?",
-              anchors: [],
-              sourceTurns: [1],
-              status: "open",
-              struck: [],
-            },
-          ],
-          revise: [],
-          erase: [],
-        },
-      });
-      renderWith(client);
-      fireEvent.click(await screen.findByRole("button", { name: "Skip" }));
-      expect(await screen.findAllByText("ask: what came after the reseat?")).not.toHaveLength(0);
-      await act(async () =>
-        next({
-          ...asking,
-          question: "What came after the reseat?",
-          librarian: { answered: 1, marks: [], silent: false, notebook: [] },
-        }),
-      );
-      expect(await screen.findByText("What came after the reseat?")).toBeTruthy();
-      await act(() => new Promise((done) => setTimeout(done, 700)));
-      // Still there, now ticked: the question took it up.
-      expect(screen.getAllByText(/ask: what came after the reseat\? \(ticked off/)).not.toHaveLength(0);
     });
 
     it("sends once on a double press", async () => {
@@ -853,7 +762,8 @@ describe("InterviewPage", () => {
       vi.spyOn(client, "skip").mockResolvedValue(next);
       renderWith(client);
       fireEvent.click(await screen.findByRole("button", { name: "Skip" }));
-      const question = await screen.findByText("The next question?");
+      // The new question types in; the keyboard waits at its heading.
+      const question = await screen.findByRole("heading", { name: "The next question?" });
       await waitFor(() => expect(document.activeElement).toBe(question));
     });
 
@@ -933,6 +843,29 @@ describe("InterviewPage", () => {
       expect(await screen.findByRole("heading", { name: "Design studio" })).toBeTruthy();
       fireEvent.click(screen.getByRole("button", { name: "Back to your book" }));
       expect(await screen.findByRole("button", { name: "Open my book" })).toBeTruthy();
+    });
+
+    it("takes a title of the member's own: the cover follows, and an empty one falls back", async () => {
+      stillMotion();
+      sessionStorage.clear();
+      const client = at({ id: "own", stage: "choosing", titles });
+      const choose = vi.spyOn(client, "chooseTitle").mockResolvedValue(reviewing());
+      renderWith(client);
+      const field = await screen.findByLabelText("My own title");
+      fireEvent.focus(field);
+      expect((screen.getByRole("radio", { name: "Use my own title" }) as HTMLInputElement).checked).toBe(
+        true,
+      );
+      // Nothing typed yet: the cover keeps the title chosen before.
+      expect(document.querySelector(".b3 .book-title:not([data-out])")?.textContent).toBe(titles[0]?.title);
+      fireEvent.change(field, { target: { value: "Notes From the Fry Stand" } });
+      expect(document.querySelector(".b3 .book-title:not([data-out])")?.textContent).toBe(
+        "Notes From the Fry Stand",
+      );
+      fireEvent.click(screen.getByRole("button", { name: "Open my book" }));
+      await waitFor(() =>
+        expect(choose).toHaveBeenCalledWith("own", "0", expect.any(String), "Notes From the Fry Stand"),
+      );
     });
 
     it("sends the chosen title with the design the book wears", async () => {

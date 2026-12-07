@@ -850,10 +850,17 @@ async def choose_title(
     background: BackgroundTasks,
     *,
     design: str | None = None,
+    custom_title: str | None = None,
 ) -> dict:
     """Choose the title. The book is saved with it as soon as its inside is written: at once if it already
     is, or in the background when it is. After a failed write this tries again, with whichever title (and
-    design) is sent. The design goes on the book in the same write that saves it."""
+    design) is sent. The design goes on the book in the same write that saves it. The member's own title,
+    when sent, takes the place of the chosen one; it is refused for what a title edit on the book would be."""
+    if custom_title is not None:
+        try:
+            books.check_text(custom_title)
+        except books.EditRefused as refused:
+            raise HTTPException(status_code=refused.status_code, detail=refused.detail) from None
     interview = await get_interview(database, user["_id"])
     failed = interview["stage"] == "finishing" and write_state(interview) == "failed"
     if interview["stage"] == "finishing" and not failed:
@@ -865,7 +872,7 @@ async def choose_title(
         {
             "$set": {
                 "stage": "finishing",
-                "chosen_title": interview["draft"]["titles"][index]["title"],
+                "chosen_title": custom_title or interview["draft"]["titles"][index]["title"],
                 "chosen_design": design,
                 "write_status": "writing",
                 "write_retried": False,

@@ -1,19 +1,11 @@
-import {
-  type CSSProperties,
-  forwardRef,
-  useEffect,
-  useImperativeHandle,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from "react";
+import { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
 import { ArtImage } from "../../../ui/art/ArtImage";
 import { type BookArt, coverInk } from "../../../ui/art/bookArt";
 import { reducedMotion } from "../../interview/librarian/pen";
 import "./Book3D.css";
 
 // The one book of the reveal and the Design studio (StartRevealOne and StartStudio, approved by Josef 2026-12-07): a
-// watercolour book in 3D on a dot halo in its cover's colour. It is one element the whole way: it arrives, floats,
+// watercolour book in 3D, standing on the page's floor of dots (ui/Floor.tsx). It is one element the whole way: it arrives, floats,
 // changes title and design in place, moves between places (`place`) by easing there, and comes to rest facing front
 // before the open book takes over from it in the same place and size (`settle`).
 
@@ -230,11 +222,9 @@ export const Book3D = forwardRef<
       data-phase={phase}
       data-cut={cut || undefined}
       data-type={typeShown ? undefined : "hidden"}
-      style={{ "--halo": art.halo } as CSSProperties}
       aria-hidden="true"
     >
       <div ref={mover} className="b3-move">
-        <span className="b3-halo" />
         <div ref={float} className="b3-float">
           <div className="b3-scene">
             <div ref={book} className="b3-book">

@@ -635,7 +635,8 @@ export interface paths {
          * @description Choose one of the three titles (`titles[0]` is the Librarian's lead), and the cover design shown with it.
          *     There is one inside of the book, written while the titles are shown (`inside_ready`). When it's ready,
          *     the stage goes straight to `reviewing`. Otherwise it goes to `finishing` until it is (`step_status`); the
-         *     title never changes what's inside. After a failure, send this again.
+         *     title never changes what's inside. `custom_title`, the member's own, is used in place of `title` when sent.
+         *     After a failure, send this again.
          */
         post: operations["choose_title_interview_title_post"];
         delete?: never;
@@ -1598,6 +1599,11 @@ export interface components {
              * @description The cover design chosen at the reveal, set on the new book as it is saved. Omitted, the book's art comes from its id.
              */
             design?: ("watercolor/mesa" | "watercolor/hills" | "watercolor/lake" | "watercolor/winter" | "watercolor/city" | "watercolor/blossom" | "watercolor/autumn" | "watercolor/beach" | "watercolor/lighthouse-day" | "watercolor/prairie" | "watercolor/lighthouse-dusk" | "watercolor/umbrellas" | "watercolor/cranes" | "watercolor/bloom" | "watercolor/tulip" | "watercolor/rain" | "watercolor/flock" | "watercolor/thread" | "watercolor/fold" | "watercolor/ripple" | "watercolor/boat" | "watercolor/ink" | "watercolor/stars" | "watercolor/sprouts" | "watercolor/contour" | "watercolor/mountain-lake" | "watercolor/desert-arch" | "watercolor/sea-cliffs" | "watercolor/autumn-hills" | "watercolor/karst" | "watercolor/aurora" | "watercolor/long-fields" | "watercolor/lagoon" | "watercolor/lakefront" | "watercolor/forest" | "watercolor/cappadocia" | "watercolor/drift" | "watercolor/beneath" | "watercolor/sunflowers" | "watercolor/koi") | null;
+            /**
+             * Custom Title
+             * @description The member's own title, written at the reveal. Used in place of `title` when sent; checked like a title edit on the book.
+             */
+            custom_title?: string | null;
         };
         /** ConfirmRequest */
         ConfirmRequest: {

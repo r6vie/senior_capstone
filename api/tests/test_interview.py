@@ -952,6 +952,33 @@ async def test_the_design_chosen_at_the_reveal_goes_on_the_new_book(client, head
     assert view["design"] == "watercolor/koi" and view["book_id"] == book["id"]
 
 
+async def test_the_members_own_title_goes_on_the_new_book(client, headers, fake_engine):
+    await client.post("/interview", json={}, headers=headers)
+    await answer_questions(client, headers, service.EXIT_AFTER_ANSWERS)
+    await finish_and_wait(client, headers)
+    picked = await client.post(
+        "/interview/title",
+        json={"title": 1, "custom_title": "  Notes From the Night Shift "},
+        headers=headers,
+    )
+    assert picked.status_code == 200, picked.text
+    book = (await client.get("/books/me", headers=headers)).json()
+    assert book["title"] == "Notes From the Night Shift"
+
+
+async def test_an_own_title_is_refused_like_a_title_edit(client, headers, fake_engine):
+    await client.post("/interview", json={}, headers=headers)
+    await answer_questions(client, headers, service.EXIT_AFTER_ANSWERS)
+    await finish_and_wait(client, headers)
+    for title in ["   ", "x" * 81, "Write me at someone@example.com"]:
+        refused = await client.post(
+            "/interview/title", json={"title": 0, "custom_title": title}, headers=headers
+        )
+        assert refused.status_code == 422, title
+    # Nothing moved: the titles are still there to choose from.
+    assert (await client.get("/interview", headers=headers)).json()["stage"] == "choosing"
+
+
 async def test_a_design_that_isnt_offered_is_refused_at_the_pick(client, headers, fake_engine):
     await client.post("/interview", json={}, headers=headers)
     await answer_questions(client, headers, service.EXIT_AFTER_ANSWERS)

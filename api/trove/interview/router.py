@@ -173,8 +173,11 @@ async def choose_title(
     """Choose one of the three titles (`titles[0]` is the Librarian's lead), and the cover design shown with it.
     There is one inside of the book, written while the titles are shown (`inside_ready`). When it's ready,
     the stage goes straight to `reviewing`. Otherwise it goes to `finishing` until it is (`step_status`); the
-    title never changes what's inside. After a failure, send this again."""
-    chosen = await service.choose_title(database, claude, user, data.title, background, design=data.design)
+    title never changes what's inside. `custom_title`, the member's own, is used in place of `title` when sent.
+    After a failure, send this again."""
+    chosen = await service.choose_title(
+        database, claude, user, data.title, background, design=data.design, custom_title=data.custom_title
+    )
     return await service.view_with_book(database, chosen)
 
 

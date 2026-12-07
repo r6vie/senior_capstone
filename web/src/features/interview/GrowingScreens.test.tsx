@@ -384,16 +384,9 @@ describe("words that can't go where they were meant", () => {
     expect(await screen.findByText("Unsent words")).toBeTruthy();
   });
 
-  it("holds the Librarian's last line on the band during the wait", async () => {
-    show(
-      client({
-        id: "me",
-        stage: "drafting",
-        about: "titles",
-        closingLine: "That's enough for your book. I'll keep it as plain as you told it.",
-      }),
-    );
-    expect(await screen.findByText(/I'll keep it as plain as you told it/)).toBeTruthy();
+  it("waits for the titles with the Librarian's one line under its spectacles (InterviewEnd)", async () => {
+    show(client({ id: "me", stage: "drafting", about: "titles" }));
+    expect(await screen.findByText("That's enough for a book.")).toBeTruthy();
   });
 });
 

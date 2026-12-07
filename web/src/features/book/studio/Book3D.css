@@ -2,13 +2,6 @@
    cover, 44 deep, drawn at --k (the place sets it: smaller on a phone). The cover is the app's lettered book at that
    size; the faces around it are the board's back, the page block and the spine. */
 
-/* The halo's colour eases to a new design's, so it is a typed property. */
-@property --halo {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: #8a8a8a;
-}
-
 .b3 {
   --k: 1;
   --b3-w: calc(340px * var(--k));
@@ -18,7 +11,6 @@
   flex: none;
   width: var(--b3-w);
   height: var(--b3-h);
-  transition: --halo 1200ms ease;
 }
 .b3-move {
   position: absolute;
@@ -26,28 +18,7 @@
   transform-origin: 50% 50%;
 }
 
-/* ---------- The ground: dots in the cover's own colour ringing the book, fading out. No drop shadow. ---------- */
-.b3-halo {
-  position: absolute;
-  z-index: -1;
-  inset: calc(-80px * var(--k)) calc(-220px * var(--k));
-  pointer-events: none;
-  background: radial-gradient(circle, var(--halo) 1.7px, transparent 2.2px) 0 0 / 9px 9px;
-  -webkit-mask-image: radial-gradient(
-    ellipse 50% 50% at 50% 50%,
-    transparent 30%,
-    #000 48%,
-    rgba(0, 0, 0, 0.35) 74%,
-    transparent 98%
-  );
-  mask-image: radial-gradient(
-    ellipse 50% 50% at 50% 50%,
-    transparent 30%,
-    #000 48%,
-    rgba(0, 0, 0, 0.35) 74%,
-    transparent 98%
-  );
-}
+/* The ground is the page's floor (ui/Floor.tsx), in the cover's colour: no halo here, and no drop shadow. */
 
 /* ---------- The book in 3D, turned to three-quarters ---------- */
 .b3-float,
@@ -212,22 +183,14 @@
     transform: translateY(-10px);
   }
 }
-/* The arrival: in from deep in the screen, small and turned away, swinging round on its spine to three-quarters;
-   one ease-out, no bounce. The halo fades in as it lands. */
+/* The arrival (InterviewEnd): it rises from below the screen, turning to three-quarters as it comes; one ease-out, no
+   bounce. Fully opaque the whole way, so it passes in front of the Librarian's spectacles and covers them. */
 .b3[data-arrive] .b3-book {
-  animation: b3-fly 1200ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation: b3-rise 1200ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
-.b3[data-arrive] .b3-halo {
-  animation: b3-fade-in 900ms ease-out 700ms both;
-}
-@keyframes b3-fly {
+@keyframes b3-rise {
   from {
-    transform: translateZ(-1100px) translateY(40px) rotateY(-60deg) rotateX(10deg);
-    opacity: 0;
-  }
-  /* Fully there only once it has turned enough to read as a book, never as an edge-on sliver. */
-  12% {
-    opacity: 1;
+    transform: translateY(100vh) rotateY(0deg);
   }
 }
 /* Coming to rest before the opening: the inline transition (Book3D.tsx, settle) eases from where it was. */
@@ -237,12 +200,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .b3-float,
-  .b3[data-arrive] .b3-book,
-  .b3[data-arrive] .b3-halo {
+  .b3[data-arrive] .b3-book {
     animation: none;
-  }
-  .b3 {
-    transition: none;
   }
   .b3-titles > .book-title,
   .b3-titles > .book-title[data-out] {

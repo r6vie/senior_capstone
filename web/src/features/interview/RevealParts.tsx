@@ -715,7 +715,9 @@ export function ReviewBook({
         </p>
       )}
       {notes}
+      {/* The red button ends the row, under the book's right edge (Josef, 2026-12-07); a quiet link sits before it. */}
       <div className="rv-under" ref={under}>
+        {others}
         <Button
           aria-busy={busy}
           onClick={async () => {
@@ -725,7 +727,6 @@ export function ReviewBook({
         >
           Put it on the shelf
         </Button>
-        {others}
       </div>
     </div>
   );

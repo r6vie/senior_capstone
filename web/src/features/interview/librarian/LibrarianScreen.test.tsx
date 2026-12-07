@@ -75,7 +75,7 @@ describe("the Librarian", () => {
     session.clear();
   });
 
-  it("marks the answer and writes in its notebook once a sentence is finished", async () => {
+  it("marks the answer once a sentence is finished, with no notebook beside it", async () => {
     const notes = vi.fn(
       async (_look: NotesLook): Promise<NotesReply> => ({
         silent: false,
@@ -107,18 +107,17 @@ describe("the Librarian", () => {
     });
     await waitFor(() => expect(document.querySelector('.lib-mark[data-move="strike"]')).toBeTruthy());
     expect(spoken()).toContain("Librarian crossed out leveraged, wrote used.");
-    expect(spoken()).toContain("ch. ? the night the build broke");
+    // The notebook is gone (InterviewA): its lines are neither drawn nor read out.
+    expect(spoken()).not.toContain("ch. ? the night the build broke");
     // The handwriting is ink only; the words reach screen readers once, through the live region.
     expect(document.querySelector(".lib-ink")?.getAttribute("aria-hidden")).toBe("true");
-    expect(screen.getByRole("region", { name: "The Librarian’s notebook" }).textContent).toContain(
-      "ch. ? the night the build broke",
-    );
+    expect(screen.queryByRole("region", { name: "The Librarian’s notebook" })).toBeNull();
     // Its line opens for the note; the member's words are untouched.
     expect(document.querySelector('span[data-mk="m1"]')?.textContent).toBe("leveraged");
     expect(answerOf(await field())).toBe("I leveraged my skills to fix the build.");
   });
 
-  it("rubs a mark out, and the entry built on those words, when the words go", async () => {
+  it("rubs a mark out when the words go", async () => {
     const notes = vi.fn(
       async (_look: NotesLook): Promise<NotesReply> => ({
         ...QUIET,
@@ -145,7 +144,6 @@ describe("the Librarian", () => {
         "erasing",
       ),
     );
-    expect(document.querySelector('.lib-en[data-kind="saving"]')?.getAttribute("data-life")).toBe("erasing");
     await waitFor(() => expect(document.querySelector(".lib-mark")).toBeNull());
   });
 
@@ -212,32 +210,6 @@ describe("the Librarian", () => {
     expect(document.querySelector(".lib-margin")).toBeNull();
   });
 
-  it("circles the entry the next question was built on, and ticks a saving", async () => {
-    const before = [
-      entry("c1", "chapter", "ch. ? the night the build broke"),
-      entry("s1", "saving", "ask: what did the PI say?"),
-    ];
-    let state = asking({ ...SECOND, notebook: before });
-    const answer = vi.fn(async () => {
-      state = asking(
-        {
-          answered: 2,
-          marks: [],
-          silent: false,
-          notebook: [before[0] as NotebookEntry, { ...(before[1] as NotebookEntry), status: "ticked" }],
-        },
-        "q3",
-      );
-      return state;
-    });
-    renderWith(client({ answer, notes: async () => QUIET, current: async () => state }));
-    setAnswer(await field(), "It took eleven weeks");
-    fireEvent.click(screen.getByRole("button", { name: "Send answer" }));
-    await waitFor(() => expect(document.querySelector('.lib-en[data-status="ticked"]')).toBeTruthy());
-    expect(document.querySelector('.lib-en[data-status="ticked"]')?.hasAttribute("data-marking")).toBe(true);
-    expect(spoken()).toContain("Librarian ticked off: ask: what did the PI say?");
-  });
-
   it("credits an edit: its old note struck in place, the credit written above", async () => {
     let look = 0;
     const notes = vi.fn(async (_look: NotesLook): Promise<NotesReply> => {
@@ -296,27 +268,5 @@ describe("the Librarian", () => {
     setAnswer(await field(), "The whiteboard again. Nobody reads the README.");
     await waitFor(() => expect(spoken()).toContain("Librarian: ×3. the whiteboard has tenure."));
     expect(document.querySelector('.lib-mark[data-move="back_cover"]')).toBeTruthy();
-  });
-
-  it("settles a bet from an earlier answer: called and ticked, or lost and struck", async () => {
-    const bet = entry("b1", "bet", "betting this ends in a spreadsheet.", { anchors: ["tests"] });
-    const notes = vi.fn(
-      async (_look: NotesLook): Promise<NotesReply> => ({
-        ...QUIET,
-        notebook: {
-          ...QUIET.notebook,
-          keep: ["b1"],
-          revise: [{ ...bet, status: "called", outcomeNote: "called it." }],
-        },
-      }),
-    );
-    renderWith(client({ notes }, asking({ ...SECOND, notebook: [bet] })));
-    setAnswer(await field(), "So I built a spreadsheet of every failure.");
-    await waitFor(() => expect(document.querySelector('.lib-en[data-status="called"]')).toBeTruthy());
-    expect(document.querySelector('.lib-en[data-status="called"] .lib-tick')).toBeTruthy();
-    expect(spoken()).toContain("Librarian's bet, betting this ends in a spreadsheet.: called it.");
-    expect(screen.getByRole("region", { name: "The Librarian’s notebook" }).textContent).toContain(
-      "called it.",
-    );
   });
 });

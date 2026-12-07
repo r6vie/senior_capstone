@@ -1,0 +1,171 @@
+/* The welcome (Welcome.tsx). */
+.iv-welcome .wl-floor {
+  --floor-height: 44%;
+}
+.wl-act {
+  display: grid;
+  justify-items: center;
+  width: min(620px, 100% - 2 * var(--gutter));
+  margin: 0 auto;
+  padding-top: 56px;
+  text-align: center;
+}
+/* "The Librarian" sits just under the spectacles, closer to them than to the headline. */
+.wl-who {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  margin-bottom: 30px;
+}
+.wl-mark {
+  display: block;
+  width: 150px;
+  color: var(--ink);
+}
+.wl-mark svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.wl-name {
+  margin: 0;
+  font: 700 12px / 1 var(--font-display);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+.iv-say.wl-say {
+  max-width: 560px;
+  margin: 0 0 40px;
+  font-size: 46px;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+}
+/* The setup: a white card with an ink line on the floor, its foot holding Start. */
+.wl-card {
+  width: 100%;
+  border: var(--line-heavy) solid var(--ink);
+  border-radius: var(--r);
+  background: var(--white);
+  text-align: left;
+}
+.wl-fields {
+  display: grid;
+  justify-items: start;
+  gap: 22px;
+  padding: 22px 24px 24px;
+}
+.wl-fields .member-context,
+.wl-resume {
+  min-width: 0;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.wl-fields .member-context legend,
+.wl-resume legend {
+  margin: 0 0 10px;
+  padding: 0;
+  font: 700 11px / 1.3 var(--font-display);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+.wl-fields .member-context-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.wl-drop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2) var(--s-4);
+  min-height: var(--tap);
+  padding: 6px 6px 6px 18px;
+  border: var(--line) dashed color-mix(in srgb, var(--ink) 50%, var(--white));
+  border-radius: var(--r);
+}
+.wl-drop[data-dragging] {
+  border-color: var(--ink);
+}
+.wl-drop-text {
+  font-size: 15px;
+  color: var(--ink-2);
+}
+.wl-file {
+  font: 600 15px / 1.3 var(--font-sans);
+}
+.wl-choose {
+  min-height: 40px;
+}
+.wl-drop:has(input:focus-visible) .wl-choose {
+  outline: var(--line-heavy) solid var(--ink);
+  outline-offset: 3px;
+}
+.wl-resume .message {
+  margin: var(--s-2) 0 0;
+}
+.wl-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--s-2) 18px;
+  padding: 14px 24px;
+  border-top: var(--line-heavy) solid var(--ink);
+  border-radius: 0 0 var(--r) var(--r);
+  background: var(--paper-sunk);
+}
+/* After Start, while the Librarian gets ready: italic and grey, as every wait in the interview. */
+.wl-wait {
+  font: italic 500 17px / 1.3 var(--font-serif);
+  color: var(--ink-2);
+}
+
+/* The entrance, on the first visit only: the spectacles drop in (the rig's `enter`), the words fade up from 0.6 s over
+   400 ms, and the card follows 120 ms later. Start is live at once. */
+.iv-welcome[data-entrance] :is(.wl-name, .wl-say) {
+  animation: wl-up 400ms ease-out 600ms both;
+}
+.iv-welcome[data-entrance] .wl-card {
+  animation: wl-up 400ms ease-out 720ms both;
+}
+@keyframes wl-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@media (max-width: 719px) {
+  .iv-welcome .wl-floor {
+    --floor-height: 40%;
+  }
+  .wl-act {
+    padding-top: 28px;
+  }
+  .wl-who {
+    margin-bottom: 18px;
+  }
+  .wl-mark {
+    width: 86px;
+  }
+  .iv-say.wl-say {
+    margin-bottom: 24px;
+    font-size: 27px;
+  }
+  .wl-fields {
+    padding: 16px 14px 18px;
+  }
+  .wl-foot {
+    padding: 12px 14px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .iv-welcome[data-entrance] :is(.wl-name, .wl-say, .wl-card) {
+    animation: none;
+  }
+}

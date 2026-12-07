@@ -387,8 +387,12 @@ export const apiInterviewClient: InterviewClient = {
     const init = answer ? { body: { answer, question_id: waitingQuestionId } } : {};
     return toState(unwrap<InterviewResponse>(await api.POST("/interview/finish", init)));
   },
-  async chooseTitle(_id, titleId, design) {
-    const body = { title: Number(titleId), ...(design ? { design: design as Design } : {}) };
+  async chooseTitle(_id, titleId, design, ownTitle) {
+    const body = {
+      title: Number(titleId),
+      ...(design ? { design: design as Design } : {}),
+      ...(ownTitle?.trim() ? { custom_title: ownTitle.trim() } : {}),
+    };
     return toState(unwrap<InterviewResponse>(await api.POST("/interview/title", { body })));
   },
   async otherTitles() {

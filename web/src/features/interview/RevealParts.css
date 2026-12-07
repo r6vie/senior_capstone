@@ -415,9 +415,10 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-end;
   gap: 8px 18px;
-  /* In line with the page's edge, as Open my book is with the reveal's page (StartRevealOne frame 5). */
-  margin: 30px 0 0 6px;
+  /* Right edge in line with the book's right page edge (Josef, 2026-12-07; StartRevealOne frame 5). */
+  margin: 30px 6px 0 0;
 }
 .rv-review > .iv-note,
 .rv-review > .iv-others,
@@ -468,6 +469,10 @@
   }
 }
 @media (max-width: 719px) {
+  /* The stacked pages carry no offset shadow: the button's right edge meets the page's. */
+  .rv-under {
+    margin-right: 0;
+  }
   /* A phone: one book to a row, its reason beside it. */
   .rv-shelf {
     justify-items: stretch;

@@ -3,7 +3,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from trove.books.models import Design, StoredDesign
+from trove.books.models import MAX_BOOK_TITLE, Design, StoredDesign
 from trove.core.models import NonEmptyText, RequestBody
 from trove.interview.engine import Change, TitleOption, TurnPhase
 from trove.interview.librarian import Entry, Mark
@@ -135,6 +135,12 @@ class ChooseTitleRequest(TitleRequest):
         default=None,
         description="The cover design chosen at the reveal, set on the new book as it is saved. "
         "Omitted, the book's art comes from its id.",
+    )
+    custom_title: NonEmptyText | None = Field(
+        default=None,
+        max_length=MAX_BOOK_TITLE,
+        description="The member's own title, written at the reveal. Used in place of `title` when sent; "
+        "checked like a title edit on the book.",
     )
 
 

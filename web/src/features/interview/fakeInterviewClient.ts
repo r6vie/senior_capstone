@@ -450,12 +450,12 @@ export function createFakeInterviewClient(authorName: string, delay = 1200): Int
         if (answered(stored) < CAN_FINISH_AFTER) throw new Error("Answer a few more questions first.");
         stored.stage = "choosing";
       }),
-    chooseTitle: (id, titleId, design) =>
+    chooseTitle: (id, titleId, design, ownTitle) =>
       mutate(id, (stored) => {
         const title = TITLES.find((option) => option.id === titleId);
         if (!title) throw new Error("That title isn't one of the three.");
         stored.book = {
-          title: title.title,
+          title: ownTitle?.trim() || title.title,
           authorName: authorName,
           design: design ?? null,
           blurb: BLURB,

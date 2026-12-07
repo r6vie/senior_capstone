@@ -42,7 +42,7 @@ export function leaveWords(userId: string, message: string, text: string) {
   if (!items.some((item) => item.text === text)) write(userId, [...items, { message, text }]);
 }
 
-function useLeftovers() {
+export function useLeftovers() {
   const { user } = useAuth();
   const userId = user?.id ?? "anon";
   const [items, setItems] = useState(() => read(userId));

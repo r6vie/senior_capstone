@@ -276,8 +276,14 @@ export interface InterviewClient {
   askAgain(id: string): Promise<InterviewState>;
   /** "I've said enough. Show me my book." Words still in the field are saved first. */
   finish(id: string, answer?: string): Promise<InterviewState>;
-  /** The title, and the cover design chosen with it at the reveal (set on the new book as it is saved). */
-  chooseTitle(id: string, titleId: string, design?: string | null): Promise<InterviewState>;
+  /** The title, and the cover design chosen with it at the reveal (set on the new book as it is saved). `ownTitle`, the
+   * member's own words, takes the place of the chosen title when given. */
+  chooseTitle(
+    id: string,
+    titleId: string,
+    design?: string | null,
+    ownTitle?: string,
+  ): Promise<InterviewState>;
   /** The titles the member can still go back to, while reviewing. */
   otherTitles(id: string): Promise<TitleOption[]>;
   /** Pick another title. This writes the book again, so chapter edits may be replaced. */
