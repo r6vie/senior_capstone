@@ -1476,7 +1476,7 @@
           "Interview"
         ],
         "summary": "Choose Title",
-        "description": "Choose one of the three titles (`titles[0]` is the Librarian's lead), and the cover design shown with it.\nWhen its book was already prepared while the titles were shown,\nthe stage goes straight to `reviewing`. Otherwise it goes to `finishing`, and the book is written to\nmatch in the background (`step_status`). After a failure, send this again.",
+        "description": "Choose one of the three titles (`titles[0]` is the Librarian's lead), and the cover design shown with it.\nThere is one inside of the book, written while the titles are shown (`inside_ready`). When it's ready,\nthe stage goes straight to `reviewing`. Otherwise it goes to `finishing` until it is (`step_status`); the\ntitle never changes what's inside. After a failure, send this again.",
         "operationId": "choose_title_interview_title_post",
         "requestBody": {
           "content": {
@@ -1571,7 +1571,7 @@
           "Interview"
         ],
         "summary": "Change Title",
-        "description": "Change to another of the three titles (`titles`), finishing the book again to match.",
+        "description": "Change to another of the three titles (`titles`). Only the title changes; nothing is rewritten.",
         "operationId": "change_title_interview_book_title_post",
         "requestBody": {
           "content": {
@@ -4475,6 +4475,17 @@
               }
             ],
             "title": "Chosen Title"
+          },
+          "inside_ready": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inside Ready"
           },
           "revision_status": {
             "anyOf": [

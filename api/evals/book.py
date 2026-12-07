@@ -2,7 +2,7 @@
 
     uv run python -m evals.book                     # lists the fixtures; spends nothing
     uv run python -m evals.book dana theo ruth      # writes evals/out/book/<timestamp>/<slug>.{json,md}
-    uv run python -m evals.book dana --title 2      # finish with the second title
+    uv run python -m evals.book dana --title 2      # the second title on the cover (the inside is the same)
 
 No interview happens, so this costs a fraction of evals.interview: about 10 Opus calls a persona.
 Lint the results with evals.lint, and judge them with evals/rubric.md.
@@ -26,7 +26,7 @@ async def replay(claude: Claude, fixture: dict, *, title_index: int = 0) -> dict
     turns = turns_of(fixture)
     draft = await engine.draft_book(claude, turns=turns)
     title = draft.titles[title_index].title
-    finished = await engine.finish_book(claude, turns=turns, draft=draft, title=title)
+    finished = await engine.finish_book(claude, turns=turns, draft=draft)
     after_removal = await engine.write_blurb(claude, turns=turns, chapters=finished.chapters[1:])
     return {
         **{key: fixture[key] for key in ("persona", "slug", "turns")},
@@ -81,6 +81,11 @@ if __name__ == "__main__":
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
     parser.add_argument("names", nargs="*")
-    parser.add_argument("--title", type=int, default=1, help="which of the three titles to finish with")
+    parser.add_argument(
+        "--title",
+        type=int,
+        default=1,
+        help="which of the three titles goes on the cover; the inside is the same",
+    )
     args = parser.parse_args()
     asyncio.run(main(args.names, args.title - 1))

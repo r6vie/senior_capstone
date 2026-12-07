@@ -505,24 +505,32 @@ async def finish_book(
     *,
     turns: list[Turn],
     draft: Draft,
-    title: str,
     leaks: Callable[[str], bool] = _never,
     spark_titles: list[str] | None = None,
 ) -> FinishedBook:
-    """3 to 5 chapters from the pool, in reading order, angled to the chosen title, and the blurb
-    rewritten for them. Anything that fails a check falls back to the pool's own text."""
+    """The one inside of the book (Josef, 2026-12-07): 3 to 5 chapters from the pool, in reading order, and
+    the blurb rewritten for them. Written once, while the member chooses among the three titles, so it reads
+    right under any of them; a title only ever swaps the cover's words. Anything that fails a check falls
+    back to the pool's own text."""
     pool = {chapter.id: chapter for chapter in draft.pool}
+    titles = [option.title for option in draft.titles]
     listing = json.dumps([{"pool_id": c.id, "title": c.title, "text": c.text} for c in draft.pool], indent=1)
+    offered = "\n".join(f"- {title}" for title in titles)
     content = (
         f"{_transcript(turns)}\n\n<pool>\n{listing}\n</pool>\n\n"
-        f"<chosen_title>{title}</chosen_title>\n\nFinish the book for this title."
+        f"<titles>\n{offered}\n</titles>\n\nFinish the inside of the book."
     )
+
+    def echoes(chapter_title: str) -> bool:
+        return any(_echoes_title(chapter_title, title) for title in titles)
+
     raw = await _ask(claude, "interview/finish", content, _Finished, BOOK_EFFORT)
     if any(_chapter_problems(c.title, c.text, turns, leaks) for c in raw.chapters) or leaks(raw.blurb):
         raw = await _ask(claude, "interview/finish", content, _Finished, BOOK_EFFORT)
-    elif any(_echoes_title(c.title, title) for c in raw.chapters):
+    elif any(echoes(c.title) for c in raw.chapters):
         again = (
-            f"{content}\n\nNo chapter may be titled the same as the book, or nearly: retitle that chapter."
+            f"{content}\n\nNo chapter may be titled the same as any of the three titles, or nearly: retitle "
+            "that chapter."
         )
         raw = await _ask(claude, "interview/finish", again, _Finished, BOOK_EFFORT)
 
@@ -533,8 +541,8 @@ async def finish_book(
             unusable = (
                 bool(_chapter_problems(chosen.title, chosen.text, turns, leaks))
                 or _too_close_to_a_spark(chosen.title, spark_titles)
-                # The pool's own title, unless that one is the book's title too.
-                or (_echoes_title(chosen.title, title) and not _echoes_title(source.title, title))
+                # The pool's own title, unless that one echoes a title too.
+                or (echoes(chosen.title) and not echoes(source.title))
             )
             chapters.append(
                 source

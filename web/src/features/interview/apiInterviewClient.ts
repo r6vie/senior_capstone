@@ -196,6 +196,7 @@ async function toState(response: InterviewResponse, retried = false): Promise<In
         id: ID,
         stage: "choosing",
         titles: (response.titles ?? []).map((option, index) => ({ id: String(index), ...option })),
+        insideReady: response.inside_ready ?? undefined,
       };
     case "reviewing":
       return myBook();

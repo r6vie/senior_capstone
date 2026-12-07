@@ -322,6 +322,27 @@ export function InterviewPage({
     };
   }, [client, stage, place]);
 
+  // The book's one inside is written while the member looks at the titles: look now and then, so Open my book
+  // opens at once as soon as it's there, with no hold. Only the flag is taken, so nothing on screen moves.
+  const insideWaits = state?.stage === "choosing" && !state.insideReady;
+  useEffect(() => {
+    if (!insideWaits) return;
+    let live = true;
+    const timer = setInterval(() => {
+      client
+        .current()
+        .then((now) => {
+          if (!live || now?.stage !== "choosing" || !now.insideReady) return;
+          setState((was) => (was?.stage === "choosing" ? { ...was, insideReady: true } : was));
+        })
+        .catch(() => undefined);
+    }, LOOK_AGAIN_MS);
+    return () => {
+      live = false;
+      clearInterval(timer);
+    };
+  }, [client, insideWaits]);
+
   // While the Librarian works the member's side is inert, which drops keyboard focus to the page.
   // If they stayed on the same screen, put it back at the start of their side.
   const wasBusy = useRef(false);
@@ -749,6 +770,7 @@ export function InterviewPage({
             interviewId={state.id}
             stage="choosing"
             titles={state.titles}
+            insideReady={state.insideReady}
             author={authorName}
             error={error}
             onOpen={openBook(state.id, state.titles)}
@@ -787,7 +809,7 @@ export function InterviewPage({
                   error={error}
                   loadOtherTitles={() => client.otherTitles(state.id)}
                   onChangeTitle={(titleId) =>
-                    run("The Librarian is writing your book…", () => client.changeTitle(state.id, titleId))
+                    run("Changing the title…", () => client.changeTitle(state.id, titleId))
                   }
                   onRemove={(chapterId) =>
                     run("Removing that chapter…", () => client.removeChapter(state.id, chapterId))
@@ -822,7 +844,7 @@ export function InterviewPage({
             error={error}
             loadOtherTitles={() => client.otherTitles(state.id)}
             onChangeTitle={(titleId) =>
-              run("The Librarian is writing your book…", () => client.changeTitle(state.id, titleId))
+              run("Changing the title…", () => client.changeTitle(state.id, titleId))
             }
             onRemove={(chapterId) =>
               run("Removing that chapter…", () => client.removeChapter(state.id, chapterId))
@@ -880,19 +902,12 @@ export function InterviewPage({
         return (
           <Frame
             busy
-            // The titles take a while with the real Librarian; "still working" waits until it's news, and
-            // the page already says the answers are saved, once.
-            slowAfter={state.about === "titles" ? 45_000 : undefined}
+            // The end of the interview waits only for the three titles, and with no waiting line (Josef, 2026-12-07):
+            // the Librarian's closing line if there is one, otherwise no words; the motion carries the wait.
+            line={state.about === "book" || Boolean(state.closingLine)}
+            slowAfter={state.about === "titles" ? Number.POSITIVE_INFINITY : undefined}
             stillLine="Still working."
-            say={
-              state.closingLine ?? (
-                <Waiting>
-                  {state.about === "titles"
-                    ? "The Librarian is finding your titles…"
-                    : "The Librarian is writing your book…"}
-                </Waiting>
-              )
-            }
+            say={state.closingLine ?? <Waiting>The Librarian is writing your book…</Waiting>}
           >
             {/* While the book is written, the chosen book is open on screen, its contents still blank. */}
             {state.about === "book" && (
@@ -1185,7 +1200,6 @@ function ReviewScreen({
           )}
           {others !== null && (
             <div className="iv-others">
-              <p className="iv-note">This rewrites your chapters to fit the new title.</p>
               {others.map((option) => (
                 <button
                   key={option.id}

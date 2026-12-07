@@ -161,40 +161,46 @@ async def test_finish_uses_pool_ids_and_quotes_and_ignores_unknown_or_repeated_i
         {"pool_id": "c1", "title": "Third", "text": "Angled."},
     ]
     claude = FakeClaude([reply({"chapters": picked, "blurb": BLURB})])
-    finished = await engine.finish_book(claude, turns=turns(), draft=a_draft(), title="Title 1")
+    finished = await engine.finish_book(claude, turns=turns(), draft=a_draft())
     chapters = finished.chapters
 
     assert [(c.id, c.title) for c in chapters] == [("c2", "First"), ("c0", "Second"), ("c1", "Third")]
     assert chapters[0].quotes == [ANSWERS[2]]
-    assert "<chosen_title>Title 1</chosen_title>" in claude.requests[0]["messages"][0]["content"]
+    # One inside for all three titles: it's written knowing all of them, and none is chosen.
+    sent_text = claude.requests[0]["messages"][0]["content"]
+    assert "<titles>\n" + "\n".join(f"- {t['title']}" for t in TITLES) + "\n</titles>" in sent_text
+    assert "chosen_title" not in sent_text
     assert finished.blurb == BLURB
 
 
 async def test_finish_tops_up_a_short_pick_from_the_pool():
     picked = [{"pool_id": "c3", "title": "Only", "text": "S."}]
     claude = FakeClaude([reply({"chapters": picked, "blurb": ""})])
-    finished = await engine.finish_book(claude, turns=turns(), draft=a_draft(), title="Title 0")
+    finished = await engine.finish_book(claude, turns=turns(), draft=a_draft())
     assert [c.id for c in finished.chapters] == ["c3", "c0", "c1"]
     # An unusable blurb falls back to the draft's.
     assert finished.blurb == "I know the pool."
 
 
-async def test_no_chapter_keeps_the_books_title():
-    # Quality's real run: the book and its chapter 1 were both "Almost nothing is really lost".
+async def test_no_chapter_keeps_any_of_the_three_titles():
+    # Quality's real run: the book and its chapter 1 were both "Almost nothing is really lost". Any of the
+    # three may go on the cover, so a chapter may echo none of them.
     title = "Almost nothing is really lost"
+    draft = a_draft()
+    draft.titles[2] = TitleOption(title=title, why="The thread.")
     echo = [{"pool_id": "c0", "title": "Almost nothing is really lost.", "text": "S."}]
     rest = [{"pool_id": f"c{n}", "title": f"T{n}", "text": "S."} for n in (1, 2)]
     fixed = [{"pool_id": "c0", "title": "The bin under the bench", "text": "S."}]
     claude = FakeClaude(
         [reply({"chapters": echo + rest, "blurb": BLURB}), reply({"chapters": fixed + rest, "blurb": BLURB})]
     )
-    finished = await engine.finish_book(claude, turns=turns(), draft=a_draft(), title=title)
+    finished = await engine.finish_book(claude, turns=turns(), draft=draft)
     assert [c.title for c in finished.chapters] == ["The bin under the bench", "T1", "T2"]
-    assert "No chapter may be titled the same as the book" in sent(claude)
+    assert "No chapter may be titled the same as any of the three titles" in sent(claude)
 
     # Echoed twice over: the chapter falls back to its pool title.
     claude = FakeClaude([reply({"chapters": echo + rest, "blurb": BLURB})] * 2)
-    finished = await engine.finish_book(claude, turns=turns(), draft=a_draft(), title=title)
+    finished = await engine.finish_book(claude, turns=turns(), draft=draft)
     assert finished.chapters[0].title == "Pool 0"
 
 
@@ -444,9 +450,7 @@ async def test_finish_retries_a_leak_once():
             reply({"chapters": picks, "blurb": BLURB}),
         ]
     )
-    book = await engine.finish_book(
-        claude, turns=turns(3), draft=draft, title="X", leaks=lambda t: "Brindle" in t
-    )
+    book = await engine.finish_book(claude, turns=turns(3), draft=draft, leaks=lambda t: "Brindle" in t)
     assert [c.title for c in book.chapters] == ["T0", "T1", "T2"]
     assert len(claude.requests) == 2
 
@@ -457,9 +461,7 @@ async def test_finish_rejects_a_title_close_to_a_spark():
     picks = [{"pool_id": f"c{n}", "title": f"Mine {n}", "text": "New."} for n in range(3)]
     picks[0]["title"] = "Why gums feel wrong"
     claude = FakeClaude([reply({"chapters": picks, "blurb": BLURB})])
-    book = await engine.finish_book(
-        claude, turns=turns(3), draft=draft, title="X", spark_titles=["Why gums feel wrong"]
-    )
+    book = await engine.finish_book(claude, turns=turns(3), draft=draft, spark_titles=["Why gums feel wrong"])
     assert book.chapters[0].title == "Pool 0"
     assert book.chapters[1].title == "Mine 1"
 

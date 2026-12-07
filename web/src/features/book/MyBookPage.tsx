@@ -26,7 +26,8 @@ function NoBookYet({ stage }: { stage: BookStage }) {
   if (stage === "writingTitles" || stage === "writingBook") {
     return (
       <div className="empty" aria-busy="true">
-        <h3>{stage === "writingTitles" ? "I'm finding your titles." : "I'm writing your book."}</h3>
+        {/* No Librarian line while the titles are found (Josef, 2026-12-07): only that the answers are safe. */}
+        {stage === "writingBook" && <h3>I'm writing your book.</h3>}
         <p>Everything you've said is saved.</p>
       </div>
     );

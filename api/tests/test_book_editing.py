@@ -93,18 +93,6 @@ async def test_a_chapters_text_is_the_members_once_they_edit_it(client, database
     assert undone["chapters"][0]["text"] == "Summary zero."
 
 
-def test_a_new_title_keeps_the_text_a_member_wrote():
-    old = [
-        {"id": "c0", "title": "T", "text": "Mine.", "text_edited": True},
-        # Saved before 2026-12-05: the flag had the old name, and the text was the body.
-        {"id": "c1", "title": "T", "summary": "S.", "body": "Old mine.", "body_edited": True},
-        {"id": "c2", "title": "T", "text": "Librarian's."},
-    ]
-    new = [{"id": f"c{n}", "title": "Angled", "text": "Angled."} for n in range(3)]
-    kept = books.keep_edited_texts(old, new)
-    assert [c["text"] for c in kept] == ["Mine.", "Old mine.", "Angled."]
-
-
 def test_an_approved_improvement_replaces_the_text():
     old = [
         {"id": "c0", "title": "T", "text": "Mine.", "text_edited": True},

@@ -134,7 +134,13 @@ export type InterviewState =
       /** "Most of the way there." The API's word, never a count. */
       nearlyDone?: boolean;
     }
-  | { id: string; stage: "choosing"; titles: TitleOption[] }
+  | {
+      id: string;
+      stage: "choosing";
+      titles: TitleOption[];
+      /** The book's one inside is written (it is the same under every title): Open my book opens at once. */
+      insideReady?: boolean;
+    }
   | {
       id: string;
       stage: "reviewing";

@@ -100,11 +100,23 @@ describe("apiInterviewClient", () => {
       .spyOn(api, "POST")
       .mockResolvedValueOnce(ok(interview({ question: null, ready_for_reveal: true })))
       .mockResolvedValueOnce(
-        ok(interview({ stage: "choosing", question: null, titles: [{ title: "A", why: "B" }] })),
+        ok(
+          interview({
+            stage: "choosing",
+            question: null,
+            titles: [{ title: "A", why: "B" }],
+            inside_ready: false,
+          }),
+        ),
       );
     const state = await apiInterviewClient.answer("me", "An answer");
     expect(post).toHaveBeenLastCalledWith("/interview/finish", {});
-    expect(state).toEqual({ id: "me", stage: "choosing", titles: [{ id: "0", title: "A", why: "B" }] });
+    expect(state).toEqual({
+      id: "me",
+      stage: "choosing",
+      titles: [{ id: "0", title: "A", why: "B" }],
+      insideReady: false,
+    });
   });
 
   it("asks for the question again once when it couldn't be written", async () => {

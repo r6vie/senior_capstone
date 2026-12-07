@@ -129,10 +129,13 @@ export function BookReveal({
   author,
   chosenTitle,
   design,
+  insideReady,
   error,
   onOpen,
   review,
 }: {
+  /** The book's one inside is already written, so Open my book opens at once, with no hold. */
+  insideReady?: boolean;
   interviewId: string;
   stage: RevealStage;
   titles: TitleOption[];
@@ -170,7 +173,8 @@ export function BookReveal({
     edit.current?.focus({ preventScroll: true });
   }, [studio]);
   const [pressed, setPressed] = useState(stage === "waiting");
-  const waiting = pressed || stage === "waiting";
+  // Pressed with the inside written, the book opens at once: the titles don't grey out and the line doesn't fill.
+  const waiting = (pressed && !insideReady) || stage === "waiting";
   // Open my book refused (the write failed to start): the button is free again, with the reason beside it.
   useEffect(() => {
     if (error && stage === "choosing") setPressed(false);
@@ -306,7 +310,7 @@ export function BookReveal({
                 aria-busy={waiting || undefined}
                 style={{ "--fill": fill } as CSSProperties}
                 onClick={() => {
-                  if (waiting) return;
+                  if (waiting || pressed) return;
                   setPressed(true);
                   keep(interviewId, { title });
                   onOpen(titleId, art.id);

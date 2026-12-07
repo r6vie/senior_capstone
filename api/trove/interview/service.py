@@ -187,6 +187,7 @@ def interview_view(interview: dict, book: dict | None = None) -> InterviewRespon
         blurb=book.get("blurb") if book else (interview.get("draft") or {}).get("blurb"),
         step_status=write_state(interview) if stage in ("drafting", "finishing") else None,
         chosen_title=interview.get("chosen_title") if stage == "finishing" else None,
+        inside_ready=inside_ready(interview) if stage in ("choosing", "finishing") else None,
         revision_status=revision_status(interview) if stage == "revising" else None,
         approved_changes=proposal.get("choices") if proposal else None,
         selection_blurb_status=selection_status,
@@ -730,9 +731,9 @@ async def write_draft(database: AsyncDatabase, claude: Claude, interview_id: str
                 "draft": draft.model_dump(),
                 "current": None,
                 "write_status": None,
-                "prepared": {},
-                "prepare_status": "running",
-                "prepare_started_at": datetime.now(UTC),
+                "inside": None,
+                "inside_status": "writing",
+                "inside_started_at": datetime.now(UTC),
                 "updated_at": datetime.now(UTC),
             },
             # Interviews from before résumé text had its own collection held it here.
@@ -743,75 +744,72 @@ async def write_draft(database: AsyncDatabase, claude: Claude, interview_id: str
     if updated is not None:
         # The interview has ended, so the résumé text goes (docs/trove.md §4).
         await database.resume_texts.delete_one({"_id": interview_id})
-        await prepare_books(database, claude, updated)
+        await write_inside(database, claude, updated)
 
 
-# While the member reads the three titles, the book for each is finished in the background, so the one
-# they pick is waiting (docs/trove.md §4). A pick waits this long for its book before writing its own.
-PREPARE_WAIT_SECONDS = 90.0
-PREPARE_POLL_SECONDS = 0.5
+# While the member reads the three titles and plays with the cover, the one inside of the book is written
+# (Josef, 2026-12-07): the same chapters and blurb under any title, so the pick only ever waits for it, never
+# for a rewrite. A pick waits this long for the inside before writing it itself.
+INSIDE_WAIT_SECONDS = 90.0
+INSIDE_POLL_SECONDS = 0.5
 
 
-async def prepare_books(database: AsyncDatabase, claude: Claude, interview: dict) -> None:
-    """Finish the book for each of the three titles. The lead title's (`titles[0]`, the Librarian's
-    strongest) comes first, as most members keep it and press Open my book while the rest are written;
-    the other two follow, at the same time. A title that fails is simply written when it's picked."""
-    draft = Draft.model_validate(interview["draft"])
-
-    async def prepare(index: int, title: str) -> None:
-        try:
-            finished = await engine.finish_book(
-                claude,
-                turns=book_turns(interview),
-                draft=draft,
-                title=title,
-                leaks=leak_check(interview),
-                spark_titles=spark_titles_of(interview),
-            )
-        except Exception:
-            logger.warning("Preparing title %s failed for interview %s", index, interview["_id"])
-            return
-        await database.interviews.update_one(
-            {"_id": interview["_id"]},
-            {"$set": {f"prepared.{index}": {"title": title, "book": finished.model_dump()}}},
-        )
-
-    if draft.titles:
-        await prepare(0, draft.titles[0].title)
-    await asyncio.gather(
-        *(prepare(index, option.title) for index, option in enumerate(draft.titles) if index)
-    )
-    await database.interviews.update_one({"_id": interview["_id"]}, {"$set": {"prepare_status": "done"}})
-
-
-def _prepared(interview: dict, title: str) -> engine.FinishedBook | None:
-    for entry in (interview.get("prepared") or {}).values():
-        if entry and entry.get("title") == title:
-            return engine.FinishedBook.model_validate(entry["book"])
-    return None
-
-
-async def _wait_for_prepared(
-    database: AsyncDatabase, interview_id: str, title: str
+async def write_inside(
+    database: AsyncDatabase, claude: Claude, interview: dict
 ) -> engine.FinishedBook | None:
-    """The book prepared for `title`, waiting for it while the preparing is still under way."""
+    """Write the inside of the book from the pool and keep it on the interview. None if it failed; then the
+    pick writes it again."""
+    try:
+        finished = await engine.finish_book(
+            claude,
+            turns=book_turns(interview),
+            draft=Draft.model_validate(interview["draft"]),
+            leaks=leak_check(interview),
+            spark_titles=spark_titles_of(interview),
+        )
+    except Exception:
+        logger.warning("Writing the inside of the book failed for interview %s", interview["_id"])
+        await database.interviews.update_one({"_id": interview["_id"]}, {"$set": {"inside_status": "failed"}})
+        return None
+    await database.interviews.update_one(
+        {"_id": interview["_id"]}, {"$set": {"inside": finished.model_dump(), "inside_status": "done"}}
+    )
+    return finished
+
+
+def _inside(interview: dict) -> engine.FinishedBook | None:
+    if interview.get("inside"):
+        return engine.FinishedBook.model_validate(interview["inside"])
+    # Interviews choosing a title when this shipped have a book prepared per title instead.
+    prepared = [entry for entry in (interview.get("prepared") or {}).values() if entry]
+    chosen = interview.get("chosen_title")
+    entry = next((e for e in prepared if e.get("title") == chosen), None)
+    return engine.FinishedBook.model_validate(entry["book"]) if entry else None
+
+
+def inside_ready(interview: dict) -> bool:
+    return _inside(interview) is not None
+
+
+async def _wait_for_inside(database: AsyncDatabase, interview_id: str) -> engine.FinishedBook | None:
+    """The inside, waiting for it while it's still being written."""
     loop = asyncio.get_running_loop()
-    deadline = loop.time() + PREPARE_WAIT_SECONDS
+    deadline = loop.time() + INSIDE_WAIT_SECONDS
     while True:
         interview = await database.interviews.find_one({"_id": interview_id})
         if interview is None:
             return None
-        if (found := _prepared(interview, title)) is not None:
+        if (found := _inside(interview)) is not None:
             return found
-        started = interview.get("prepare_started_at")
+        started = interview.get("inside_started_at")
         if started is not None and started.tzinfo is None:
             started = started.replace(tzinfo=UTC)
-        running = interview.get("prepare_status") == "running" and (
-            started is not None and datetime.now(UTC) - started < timedelta(seconds=PREPARE_WAIT_SECONDS)
+        writing = interview.get("inside_status") == "writing" and (
+            started is not None and datetime.now(UTC) - started < timedelta(seconds=INSIDE_WAIT_SECONDS)
         )
-        if not running or loop.time() >= deadline:
+        if not writing or loop.time() >= deadline:
             return None
-        await asyncio.sleep(PREPARE_POLL_SECONDS)
+        await asyncio.sleep(INSIDE_POLL_SECONDS)
 
 
 async def ask_for_more_material(database: AsyncDatabase, claude: Claude, interview: dict) -> dict:
@@ -853,9 +851,9 @@ async def choose_title(
     *,
     design: str | None = None,
 ) -> dict:
-    """Choose the title, and write the book to match in the background. After a failed write this
-    tries again, with whichever title (and design) is sent. The design goes on the book in the same
-    write that saves it."""
+    """Choose the title. The book is saved with it as soon as its inside is written: at once if it already
+    is, or in the background when it is. After a failed write this tries again, with whichever title (and
+    design) is sent. The design goes on the book in the same write that saves it."""
     interview = await get_interview(database, user["_id"])
     failed = interview["stage"] == "finishing" and write_state(interview) == "failed"
     if interview["stage"] == "finishing" and not failed:
@@ -878,9 +876,9 @@ async def choose_title(
     )
     if moved is None:
         return await get_interview(database, user["_id"])
-    if _prepared(moved, moved["chosen_title"]) is not None:
-        # The book was finished while the member read the titles: save it now and go straight to
-        # review, so the pick never waits on a poll.
+    if inside_ready(moved):
+        # The inside was written while the member chose: save the book now and go straight to review, so
+        # the pick never waits on a poll.
         await write_book(database, claude, moved["_id"])
         return await get_interview(database, user["_id"])
     background.add_task(write_book, database, claude, moved["_id"])
@@ -888,22 +886,15 @@ async def choose_title(
 
 
 async def write_book(database: AsyncDatabase, claude: Claude, interview_id: str) -> None:
-    """Runs in the background: finish the book to match the chosen title, and save it as a draft."""
+    """Save the book as a draft with the chosen title and the inside, waiting for the inside if it's still
+    being written, and writing it if that failed."""
     interview = await database.interviews.find_one({"_id": interview_id, "stage": "finishing"})
     if interview is None:
         return
-    finished = await _wait_for_prepared(database, interview_id, interview["chosen_title"])
+    finished = await _wait_for_inside(database, interview_id)
     if finished is None:
-        try:
-            finished = await engine.finish_book(
-                claude,
-                turns=book_turns(interview),
-                draft=Draft.model_validate(interview["draft"]),
-                title=interview["chosen_title"],
-                leaks=leak_check(interview),
-                spark_titles=spark_titles_of(interview),
-            )
-        except Exception:
+        finished = await write_inside(database, claude, interview)
+        if finished is None:
             await _write_failed(database, interview_id, "finishing")
             return
     # A book that already exists was made by an earlier write of this same step.
@@ -960,43 +951,21 @@ async def remove_chapter(
     return books.my_book_view(book)
 
 
-async def change_title(database: AsyncDatabase, claude: Claude, user: dict, index: int) -> MyBookResponse:
-    """Change to another of the three titles. The book is finished again to match, from the pool,
-    without any chapter the member removed. The member's own edits to chapters may be replaced."""
+async def change_title(database: AsyncDatabase, user: dict, index: int) -> MyBookResponse:
+    """Change to another of the three titles. Only the title changes: there is one inside of the book,
+    written to read right under any of them, and the member's own edits stay."""
     interview = await reviewing_interview(database, user)
-    book = await books.get_book_of(database, user["_id"])
     if not interview.get("draft"):
         raise conflict("There are no other titles to choose from.")
-    draft = Draft.model_validate(interview["draft"])
-    title = draft.titles[index].title
-    if title == book["title"]:
-        return books.my_book_view(book)
-    removed = {item.get("id") for item in interview.get("removed_chapters", [])}
-    pool = [chapter for chapter in draft.pool if chapter.id not in removed]
-    if len(pool) < books.MIN_CHAPTERS:
-        raise conflict(f"A book needs at least {books.MIN_CHAPTERS} chapters.")
-    # With nothing removed, the book prepared for that title while the member chose is still right.
-    finished = None if removed else _prepared(interview, title)
-    if finished is None:
-        finished = await ask_engine(
-            engine.finish_book(
-                claude,
-                turns=book_turns(interview),
-                draft=draft.model_copy(update={"pool": pool}),
-                title=title,
-                leaks=leak_check(interview),
-                spark_titles=spark_titles_of(interview),
-            )
-        )
-    book = await books.retitle_draft(
-        database,
-        user["_id"],
-        title=title,
-        chapters=[chapter.model_dump() for chapter in finished.chapters],
-        blurb=finished.blurb,
-    )
-    if book is None:
+    title = Draft.model_validate(interview["draft"]).titles[index].title
+    book = await books.get_book_of(database, user["_id"])
+    if book is None or book["status"] != books.DRAFT:
         raise conflict("Your book is already on the shelf.")
+    if title != book["title"]:
+        try:
+            book = await books.edit_book(database, user["_id"], title=title)
+        except books.EditRefused as refused:
+            raise HTTPException(status_code=refused.status_code, detail=refused.detail) from None
     return books.my_book_view(book)
 
 

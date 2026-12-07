@@ -1,4 +1,3 @@
-import asyncio
 import base64
 from datetime import UTC, datetime
 
@@ -84,9 +83,10 @@ class FakeEngine:
         self.calls.append(("draft_book", {"turns": turns, "clips": clips}))
         return Draft(pool=POOL, titles=TITLES, blurb="I know the pool.")
 
-    async def finish_book(self, claude, *, turns, draft, title, **_):
-        self.calls.append(("finish_book", {"title": title}))
-        return FinishedBook(chapters=POOL[:4], blurb=f"I know {title}.")
+    async def finish_book(self, claude, *, turns, draft, **_):
+        # One inside for any title: it's never told which one.
+        self.calls.append(("finish_book", {"titles": [t.title for t in draft.titles]}))
+        return FinishedBook(chapters=POOL[:4], blurb="I know the book.")
 
     async def write_blurb(self, claude, *, turns, chapters, **_):
         self.calls.append(("write_blurb", {"chapters": [c.id for c in chapters]}))
@@ -189,10 +189,13 @@ async def test_full_flow_from_first_question_to_the_shelf(client, database, head
     assert book["author_name"] == "Hana Sato"
     assert book["status"] == "draft"
     assert [c["id"] for c in book["chapters"]] == ["c1", "c2", "c3", "c4"]
-    assert book["blurb"] == "I know Title 1."
+    assert book["blurb"] == "I know the book."
     reviewing = (await client.get("/interview", headers=headers)).json()
-    assert (reviewing["stage"], reviewing["blurb"]) == ("reviewing", "I know Title 1.")
-    assert ("finish_book", {"title": "Title 1"}) in fake_engine.calls
+    assert (reviewing["stage"], reviewing["blurb"]) == ("reviewing", "I know the book.")
+    # One inside, written knowing all three titles, once.
+    assert [call for name, call in fake_engine.calls if name == "finish_book"] == [
+        {"titles": [f"Title {n}" for n in range(3)]}
+    ]
     # A draft isn't on the shelf yet.
     assert (await client.get(f"/books/{book['id']}", headers=headers)).status_code == 404
 
@@ -305,7 +308,7 @@ async def test_a_removal_whose_blurb_fails_removes_nothing(client, database, hea
     assert (await client.delete("/interview/book/chapters/c2", headers=headers)).status_code == 502
     book = await database.books.find_one({})
     assert [c["id"] for c in book["chapters"]] == ["c1", "c2", "c3", "c4"]
-    assert book["blurb"] == "I know Title 0."
+    assert book["blurb"] == "I know the book."
 
 
 async def test_skip_saves_an_empty_answer_and_moves_on(client, database, headers, fake_engine):
@@ -409,14 +412,24 @@ async def test_the_other_titles_stay_available_in_review(client, headers, fake_e
     assert [t["title"] for t in state["titles"]] == [t.title for t in TITLES]
 
 
-async def test_change_to_another_title_finishes_the_book_again(client, headers, fake_engine):
+async def test_changing_the_title_changes_only_the_title(client, database, headers, fake_engine):
     book = await to_review(client, headers, fake_engine)
+    mine = "My own words in the first chapter."
+    chapter = book["chapters"][0]["id"]
+    assert (
+        await client.patch(f"/books/me/chapters/{chapter}", json={"text": mine}, headers=headers)
+    ).status_code == 200
+    calls = len(fake_engine.calls)
     response = await client.post("/interview/book/title", json={"title": 1}, headers=headers)
     assert response.status_code == 200
     changed = response.json()
     assert changed["title"] == TITLES[1].title
     assert changed["id"] == book["id"]
-    assert changed["blurb"] == f"I know {TITLES[1].title}."
+    assert changed["blurb"] == book["blurb"]
+    assert [c["id"] for c in changed["chapters"]] == [c["id"] for c in book["chapters"]]
+    assert changed["chapters"][0]["text"] == mine
+    # Nothing was written again.
+    assert len(fake_engine.calls) == calls
 
 
 async def test_the_same_title_costs_nothing(client, headers, fake_engine):
@@ -427,20 +440,12 @@ async def test_the_same_title_costs_nothing(client, headers, fake_engine):
     assert len(fake_engine.calls) == calls
 
 
-async def test_a_removed_chapter_stays_out_when_the_title_changes(client, headers, monkeypatch, fake_engine):
+async def test_a_removed_chapter_stays_out_when_the_title_changes(client, headers, fake_engine):
     book = await to_review(client, headers, fake_engine)
     gone = book["chapters"][0]["id"]
     assert (await client.delete(f"/interview/book/chapters/{gone}", headers=headers)).status_code == 200
-
-    seen = {}
-
-    async def finish_book(claude, *, turns, draft, title, **_):
-        seen["pool"] = [chapter.id for chapter in draft.pool]
-        return FinishedBook(chapters=draft.pool[:3], blurb="Fresh.")
-
-    monkeypatch.setattr(engine, "finish_book", finish_book)
-    await client.post("/interview/book/title", json={"title": 2}, headers=headers)
-    assert gone not in seen["pool"]
+    changed = (await client.post("/interview/book/title", json={"title": 2}, headers=headers)).json()
+    assert gone not in [c["id"] for c in changed["chapters"]]
 
 
 async def test_removing_a_chapter_keeps_a_back_cover_the_member_edited(client, headers, fake_engine):
@@ -467,14 +472,12 @@ async def test_a_back_cover_the_member_never_touched_is_still_rewritten(
     client, database, headers, fake_engine
 ):
     book = await to_review(client, headers, fake_engine)
+    # Books saved before the flag count as unedited.
+    await database.books.update_one({}, {"$unset": {"blurb_edited": ""}})
     removed = (
         await client.delete(f"/interview/book/chapters/{book['chapters'][0]['id']}", headers=headers)
     ).json()
-    assert removed["blurb"].startswith("I know ")
-    # Books saved before the flag count as unedited.
-    await database.books.update_one({}, {"$unset": {"blurb_edited": ""}})
-    changed = (await client.post("/interview/book/title", json={"title": 2}, headers=headers)).json()
-    assert changed["blurb"] == "I know Title 2."
+    assert removed["blurb"] == "I know c2, c3, c4."
 
 
 async def test_an_edit_saved_while_the_back_cover_is_rewritten_is_kept(
@@ -616,8 +619,8 @@ async def test_title_sets_the_stage_first_and_writes_after(client, database, hea
     await client.post("/interview", json={}, headers=headers)
     await answer_questions(client, headers, service.EXIT_AFTER_ANSWERS)
     await client.post("/interview/finish", headers=headers)
-    # A book not prepared in time is written after the response.
-    await database.interviews.update_one({}, {"$set": {"prepared": {}, "prepare_status": "done"}})
+    # An inside not written in time is written after the response.
+    await database.interviews.update_one({}, {"$set": {"inside": None, "inside_status": "failed"}})
     state = (await client.post("/interview/title", json={"title": 1}, headers=headers)).json()
     assert state["stage"] == "finishing"
     assert state["chosen_title"] == TITLES[1].title
@@ -681,11 +684,11 @@ async def test_a_failed_book_can_be_tried_again_with_any_title(
     await client.post("/interview", json={}, headers=headers)
     await answer_questions(client, headers, service.EXIT_AFTER_ANSWERS)
     await client.post("/interview/finish", headers=headers)
-    # Without the books prepared while choosing, so the pick has to write its own.
-    await database.interviews.update_one({}, {"$set": {"prepared": {}}})
+    # Without the inside written while choosing, so the pick has to write it.
+    await database.interviews.update_one({}, {"$set": {"inside": None, "inside_status": "failed"}})
     good = engine.finish_book
 
-    async def failing(claude, *, turns, draft, title, **_):
+    async def failing(claude, *, turns, draft, **_):
         raise ValueError("unusable")
 
     monkeypatch.setattr(engine, "finish_book", failing)
@@ -898,52 +901,40 @@ async def test_an_interview_is_open_until_it_has_made_the_book(database):
     assert not await service.has_open_interview(database, "member")
 
 
-async def test_the_book_for_each_title_is_ready_before_the_pick(client, database, headers, fake_engine):
+async def test_one_inside_is_ready_before_the_pick_for_any_title(client, database, headers, fake_engine):
     await client.post("/interview", json={}, headers=headers)
     await answer_questions(client, headers, service.EXIT_AFTER_ANSWERS)
-    await finish_and_wait(client, headers)
-    finished = [call["title"] for name, call in fake_engine.calls if name == "finish_book"]
-    assert sorted(finished) == ["Title 0", "Title 1", "Title 2"]
-    interview = await database.interviews.find_one({})
-    assert interview["prepare_status"] == "done"
+    state = await finish_and_wait(client, headers)
+    assert state["inside_ready"] is True
+    assert [name for name, _ in fake_engine.calls].count("finish_book") == 1
+    assert (await database.interviews.find_one({}))["inside_status"] == "done"
 
-    # The pick uses the book already written, so it goes straight to review with no wait at all.
+    # The pick uses the inside already written, so it goes straight to review with no wait at all.
     calls = len(fake_engine.calls)
     picked = (await client.post("/interview/title", json={"title": 1}, headers=headers)).json()
-    assert picked["stage"] == "reviewing"
-    assert picked["blurb"] == "I know Title 1."
+    assert picked["stage"] == "reviewing" and picked["inside_ready"] is None
     book = (await client.get("/books/me", headers=headers)).json()
-    assert book["title"] == "Title 1" and book["blurb"] == "I know Title 1."
-    assert not [name for name, _ in fake_engine.calls[calls:] if name == "finish_book"]
-
-    # Changing to another title in review uses its prepared book too, while nothing was removed.
-    changed = (await client.post("/interview/book/title", json={"title": 2}, headers=headers)).json()
-    assert changed["blurb"] == "I know Title 2."
-    assert not [name for name, _ in fake_engine.calls[calls:] if name == "finish_book"]
+    assert book["title"] == "Title 1" and book["blurb"] == "I know the book."
+    assert len(fake_engine.calls) == calls
 
 
-async def test_the_lead_titles_book_is_prepared_before_the_other_two(
-    client, headers, monkeypatch, fake_engine
+async def test_while_the_inside_is_written_the_titles_are_already_there(
+    client, database, headers, monkeypatch, fake_engine
 ):
+    # The titles never wait for the inside: choosing shows them while it's still being written.
     original = fake_engine.finish_book
-    started: list[str] = []
-    lead_done = asyncio.Event()
+    seen: dict = {}
 
-    async def ordered(claude, *, title, **kwargs):
-        started.append(title)
-        if title != "Title 0":
-            # The other two start only once the lead's book is written.
-            assert lead_done.is_set()
-        result = await original(claude, title=title, **kwargs)
-        if title == "Title 0":
-            lead_done.set()
-        return result
+    async def watching(claude, **kwargs):
+        seen.update((await client.get("/interview", headers=headers)).json())
+        return await original(claude, **kwargs)
 
-    monkeypatch.setattr(engine, "finish_book", ordered)
+    monkeypatch.setattr(engine, "finish_book", watching)
     await client.post("/interview", json={}, headers=headers)
     await answer_questions(client, headers, service.EXIT_AFTER_ANSWERS)
     await finish_and_wait(client, headers)
-    assert started[0] == "Title 0" and sorted(started[1:]) == ["Title 1", "Title 2"]
+    assert seen["stage"] == "choosing" and seen["inside_ready"] is False
+    assert [t["title"] for t in seen["titles"]] == [t.title for t in TITLES]
 
 
 async def test_the_design_chosen_at_the_reveal_goes_on_the_new_book(client, headers, fake_engine):
@@ -979,25 +970,26 @@ async def test_the_design_goes_on_a_book_written_on_the_pick(client, database, h
     assert book["title"] == "Title 2" and book["design"] == "watercolor/mesa"
 
 
-async def test_a_title_whose_book_failed_to_prepare_is_written_on_the_pick(
+async def test_an_inside_that_failed_is_written_on_the_pick(
     client, database, headers, monkeypatch, fake_engine
 ):
     original = fake_engine.finish_book
 
-    async def flaky(claude, *, title, **kwargs):
-        if title == "Title 1" and not flaky.failed:
+    async def flaky(claude, **kwargs):
+        if not flaky.failed:
             flaky.failed = True
             raise ValueError("unusable")
-        return await original(claude, title=title, **kwargs)
+        return await original(claude, **kwargs)
 
     flaky.failed = False
     monkeypatch.setattr(engine, "finish_book", flaky)
     await client.post("/interview", json={}, headers=headers)
     await answer_questions(client, headers, service.EXIT_AFTER_ANSWERS)
-    await finish_and_wait(client, headers)
-    assert set((await database.interviews.find_one({}))["prepared"]) == {"0", "2"}
+    state = await finish_and_wait(client, headers)
+    assert state["inside_ready"] is False
+    assert (await database.interviews.find_one({}))["inside_status"] == "failed"
     book = await choose_and_wait(client, headers, 1)
-    assert book["blurb"] == "I know Title 1."
+    assert book["title"] == "Title 1" and book["blurb"] == "I know the book."
 
 
 async def test_a_members_own_chapter_text_stays_through_a_new_title(client, headers, fake_engine):
@@ -1012,3 +1004,19 @@ async def test_a_members_own_chapter_text_stays_through_a_new_title(client, head
     book = (await client.post("/interview/book/title", json={"title": 2}, headers=headers)).json()
     assert book["title"] == "Title 2"
     assert [c["text"] for c in book["chapters"]][:2] == ["My own words.", "About 2."]
+
+
+async def test_an_interview_choosing_when_this_shipped_keeps_its_prepared_book(
+    client, database, headers, fake_engine
+):
+    # Before 2026-12-07 a book was prepared per title, in `prepared`; the one picked is still used.
+    await client.post("/interview", json={}, headers=headers)
+    await answer_questions(client, headers, service.EXIT_AFTER_ANSWERS)
+    await finish_and_wait(client, headers)
+    old = {"title": "Title 2", "book": {"chapters": [c.model_dump() for c in POOL[:3]], "blurb": "Prepared."}}
+    await database.interviews.update_one(
+        {}, {"$set": {"prepared": {"2": old}}, "$unset": {"inside": "", "inside_status": ""}}
+    )
+    calls = len(fake_engine.calls)
+    book = await choose_and_wait(client, headers, 2)
+    assert book["blurb"] == "Prepared." and len(fake_engine.calls) == calls

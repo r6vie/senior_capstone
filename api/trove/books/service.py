@@ -269,33 +269,8 @@ async def remove_chapter(
     return await _named(database, await _set_unedited_blurb(database, book, blurb))
 
 
-async def retitle_draft(
-    database: AsyncDatabase, author_id: str, *, title: str, chapters: list[dict], blurb: str | None
-) -> dict | None:
-    """Replace the author's draft with one finished for another title, keeping a back cover the member
-    wrote themselves. None if they have no draft."""
-    old = await database.books.find_one({"author_id": author_id, "status": DRAFT})
-    if old is None:
-        return None
-    book = await database.books.find_one_and_update(
-        # Read and written together, so a text the member saves meanwhile isn't lost.
-        {"_id": old["_id"], "status": DRAFT, "updated_at": old["updated_at"]},
-        {
-            "$set": {
-                "title": title,
-                "chapters": keep_edited_texts(old["chapters"], chapters),
-                "updated_at": datetime.now(UTC),
-            },
-            # The old back cover described the old book.
-            "$unset": {"previous_blurb": ""},
-        },
-        return_document=ReturnDocument.AFTER,
-    )
-    return await _named(database, await _set_unedited_blurb(database, book, blurb))
-
-
 def text_edited(chapter: dict) -> bool:
-    """Whether the member wrote this chapter's text themselves. A change of title never rewrites it.
+    """Whether the member wrote this chapter's text themselves.
     `body_edited` is the flag's name on chapters from before 2026-12-05."""
     return bool(chapter.get("text_edited") or chapter.get("body_edited"))
 
@@ -303,17 +278,6 @@ def text_edited(chapter: dict) -> bool:
 def chapter_text(chapter: dict) -> str:
     """A stored chapter's text. Chapters from before 2026-12-05 have a `summary` and maybe a `body`."""
     return chapter.get("text") or chapter.get("body") or chapter.get("summary") or ""
-
-
-def keep_edited_texts(old: list[dict], new: list[dict]) -> list[dict]:
-    """`new`, with the text the member wrote on any chapter that carries on (by id) kept as they wrote it."""
-    edited = {c["id"]: c for c in old if text_edited(c)}
-    return [
-        {**chapter, "text": chapter_text(edited[chapter["id"]]), "text_edited": True}
-        if chapter["id"] in edited
-        else chapter
-        for chapter in new
-    ]
 
 
 def revised_chapters(

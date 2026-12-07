@@ -227,6 +227,9 @@ class InterviewResponse(BaseModel):
     step_status: Literal["writing", "failed"] | None
     # While finishing: the title being written.
     chosen_title: str | None
+    # While choosing and finishing: whether the one inside of the book is written. Open my book waits only
+    # while it isn't; a title or a cover can be chosen meanwhile. Null otherwise.
+    inside_ready: bool | None = None
     # While revising: the changes are being written, are ready, or failed. A failure is retried
     # once on its own when the member comes back; after that POST /interview/finish tries again.
     revision_status: Literal["writing", "ready", "failed"] | None
