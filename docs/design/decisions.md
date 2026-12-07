@@ -65,7 +65,8 @@ Decisions Josef has made about Trove's look and feel. Newest first.
   no book for. The chosen choice has an even border (no heavier left edge).
 - **The scale is a slider (Josef, 2026-12-07):** the staircase took too much room. It is now a slider in the Folio
   style: a boxy channel with a notch at each answer, filled with ink up to the choice, and a square box to drag (white
-  face, heavy ink line, dot shadow, two grip lines) that snaps to the nearest answer. Labels sit under their notches.
+  face, heavy ink line, dot shadow, two grip lines) that snaps to the nearest answer. The channel runs edge to edge;
+  the end labels sit flush with the ends and the ones between are centred on their notches.
 
 ## 2026-12-06: a search seeds "Help me write it" (Josef)
 
