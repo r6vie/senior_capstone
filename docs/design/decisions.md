@@ -183,6 +183,10 @@ Decisions Josef has made about Trove's look and feel. Newest first.
 - The K3 system draws the same shadow as `.pbw::before`: removed on its 14 boards too (ElevateK3, ElevateI3, the Lib*
   boards, MyBookD2, StartInterview/Join/Now/Open/Paint/Reveal). The My Book seat did StartRevealOne, StartStudio and
   LibrarianMarkPlaces. Unchosen Elevate A, C and K2 keep theirs as history.
+- The header avatar tile loses its dot shadow too (Josef, via the orchestrator). The app change is built on the batch
+  (cd8f5f5), with system.md's Header line. On the canvas, `.K3 .av::before` is switched off on the 19 boards that drew
+  it: the 14 above, InterviewEnd and RevealPick, and StartRevealOne, StartStudio and LibrarianMarkPlaces (published on
+  the canvas only; their repo copies belong to the My Book seat). Unchosen Elevate A, C and K2 keep theirs as history.
 
 ## 2026-12-06: a search seeds "Help me write it" (Josef)
 
