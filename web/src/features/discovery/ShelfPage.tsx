@@ -45,13 +45,6 @@ const SAMPLE_CATEGORY_SHELVES = [
   },
 ] as const;
 
-/** While the Librarian reads the shelves against a member's book for the first time. */
-const LOOKING = {
-  title: "The Librarian is looking",
-  reason: "Reading the shelves for a story that belongs beside yours.",
-  action: null,
-};
-
 /** The band's words when there is no book to show: the shelf is empty, or no book could be read. */
 function pickPromotion(failed: boolean, busy: boolean) {
   if (busy)
@@ -215,11 +208,16 @@ export function ShelfPage() {
   // Too many requests, with no book to feature: the hero alone says so, with one Try again for the whole page, and
   // the shelves hold no second message (QC 2026-12-06).
   const tooBusy = !featured && (picked.busy || shelf.error === BUSY_LINE);
+  // While the Librarian reads the shelves against a member's book for the first time, the band holds only its
+  // spectacles and "The Librarian is looking"; the book then arrives under the same row (UI Design, 2026-12-07).
+  const looking = !featured && !tooBusy && shelved && !picking;
   const promotion = tooBusy
     ? pickPromotion(true, true)
-    : shelved && !picking
-      ? LOOKING
-      : pickPromotion(Boolean(picked.error || (shelved && librarian.error)), picked.busy);
+    : pickPromotion(Boolean(picked.error || (shelved && librarian.error)), picked.busy);
+  // The title, cover, line and button fade in only when they follow the looking row, not on a plain page load.
+  const lookedFirst = useRef(false);
+  if (looking) lookedFirst.current = true;
+  const arriving = Boolean(featured) && lookedFirst.current;
   // The pick's line is a quote from the book's own chapters; a recommendation's is the Librarian's reason.
   const line = recommendation
     ? (recommendation.reason ?? featured?.blurb ?? promotion.reason)
@@ -274,22 +272,27 @@ export function ShelfPage() {
             reason and the button run the full width under both. */}
         <section
           className="feature dark"
-          aria-labelledby="feature-title"
+          aria-labelledby={looking ? "feature-mark-words" : "feature-title"}
           aria-busy={(picking ? !heroKnown : shelved && librarian.busy) || undefined}
+          data-arriving={arriving || undefined}
         >
           <div className="feature-head">
             <div className="feature-text">
               {/* The Librarian's spectacles where the caption chip was, the words centred on their face (D, Josef
                   2026-12-07). */}
-              {featured && (
+              {(featured || looking) && (
                 <span className="feature-mark">
                   <LibrarianMark />
-                  <span>The Librarian recommends</span>
+                  <span id="feature-mark-words">
+                    {looking ? "The Librarian is looking" : "The Librarian recommends"}
+                  </span>
                 </span>
               )}
-              <h1 id="feature-title" className="page-title">
-                {featured?.title ?? promotion.title}
-              </h1>
+              {!looking && (
+                <h1 id="feature-title" className="page-title">
+                  {featured?.title ?? promotion.title}
+                </h1>
+              )}
               {featured && <p className="feature-author">by {featured.author_name}</p>}
             </div>
             {featured && (
@@ -308,7 +311,7 @@ export function ShelfPage() {
               </div>
             )}
           </div>
-          <p className="voice feature-reason">{line}</p>
+          {!looking && <p className="voice feature-reason">{line}</p>}
           <div className="feature-action">
             {featured && (
               <Button

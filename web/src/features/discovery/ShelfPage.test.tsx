@@ -362,6 +362,33 @@ describe("D1 shelf and reader", () => {
     expect(await within(dialog).findByRole("button", { name: "Conversation 1" })).toBeTruthy();
     expect(within(dialog).getByRole("link", { name: "Ask to check out" })).toBeTruthy();
   });
+  it("holds the spectacles row while the Librarian looks, then brings the book in under it", async () => {
+    let answer: (value: unknown) => void = () => undefined;
+    const original = api.GET.getMockImplementation();
+    api.GET.mockImplementation(async (path: string) => {
+      if (path === "/books/me/state") return response({ state: "shelved" });
+      if (path === "/discovery/recommendation")
+        return new Promise((resolve) => {
+          answer = resolve;
+        });
+      return original?.(path);
+    });
+    renderShelf();
+    const looking = await screen.findByText("The Librarian is looking");
+    expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
+    expect(screen.queryByText("A book by you")).toBeNull();
+    answer(
+      response({
+        state: "recommendation",
+        book: { id: second.id, title: second.title, author_name: second.author_name, blurb: second.blurb },
+        reason: "You both began again.",
+      }),
+    );
+    expect(await screen.findByRole("heading", { name: second.title })).toBeTruthy();
+    // The same row, its words changed.
+    expect(looking.textContent).toBe("The Librarian recommends");
+    expect(looking.closest(".feature")?.hasAttribute("data-arriving")).toBe(true);
+  });
   it("recommends the week's general pick to a shelved member whose recommendation couldn't be made", async () => {
     answering({
       "/books/me/state": { state: "shelved" },

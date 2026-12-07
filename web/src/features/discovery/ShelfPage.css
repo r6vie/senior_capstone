@@ -92,6 +92,7 @@
 .feature-text .feature-mark + .page-title {
   margin-top: 4px;
 }
+
 .feature-author {
   margin: 10px 0 0;
   color: var(--rule);
@@ -686,4 +687,18 @@ button.book {
 .book[data-out][data-returning]::before {
   opacity: 1;
   transition-duration: 480ms;
+}
+
+/* After "The Librarian is looking", the row stays and the book arrives under and beside it. */
+.feature[data-arriving] .page-title,
+.feature[data-arriving] .feature-author,
+.feature[data-arriving] .feature-book,
+.feature[data-arriving] .feature-reason,
+.feature[data-arriving] .feature-action {
+  animation: feature-arrive 320ms ease both;
+}
+@keyframes feature-arrive {
+  from {
+    opacity: 0;
+  }
 }
