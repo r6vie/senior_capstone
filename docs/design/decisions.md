@@ -99,6 +99,12 @@ Decisions Josef has made about Trove's look and feel. Newest first.
   member) is still, with only a random blink every 6-10s; Resting comes after 15 seconds with nothing typed, and the
   first keystroke, word spoken or click plays a new Waking expression back to Listening. The board now maps every
   moment in the app to an expression. Fixed: the bridge poking over the lowered lids in Resting and Noted.
+- **Interview: back to today's layout, three directions (Josef, 2026-12-07; waiting for his pick):** the book version
+  (InterviewBook) and its empty full-screen moments are dropped; the interview stays as it is today, minus the
+  notebook. The red pencil stays, inside the answer box only. Board `InterviewDirections`, one screen three ways, each
+  using the screentone ground (dots masked to clear): A the floor (tone rises under the answer box), B the Librarian's
+  column (tone column with the spectacles on a white plate where the notebook was), C the caption (question as a
+  caption card on a block of tone, the answer laid over it).
 
 ## 2026-12-06: a search seeds "Help me write it" (Josef)
 

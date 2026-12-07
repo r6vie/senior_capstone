@@ -1663,6 +1663,14 @@
    "w": 1760,
    "h": 2929,
    "title": "The spectacles, expressive"
+  },
+  "InterviewDirections.dc.html": {
+   "page": "interview2",
+   "x": 5640,
+   "y": 0,
+   "w": 1760,
+   "h": 4434,
+   "title": "The interview · three directions"
   }
  },
  "createdOnFiles": {
@@ -2055,7 +2063,8 @@
   "LibrarianMarkPlaces.dc.html",
   "InterviewLibrarian.dc.html",
   "InterviewBook.dc.html",
-  "LibrarianExpressions.dc.html"
+  "LibrarianExpressions.dc.html",
+  "InterviewDirections.dc.html"
  ],
  "pages": [
   {
