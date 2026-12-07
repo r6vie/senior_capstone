@@ -513,12 +513,12 @@
    "y": 2040
   },
   "InterviewA.dc.html": {
-   "page": "interview2",
-   "x": 1880,
-   "y": 0,
-   "w": 1760,
    "h": 7767,
-   "title": "The interview · direction A, start to finish"
+   "page": "interview2",
+   "title": "The interview · direction A, start to finish",
+   "w": 1760,
+   "x": 1880,
+   "y": 0
   },
   "InterviewA2.dc.html": {
    "expand": "fill",
@@ -563,6 +563,22 @@
    "title": "C · Speech bubble",
    "w": 1700,
    "x": 3640,
+   "y": 0
+  },
+  "InterviewEnd.dc.html": {
+   "h": 4723,
+   "page": "interview2",
+   "title": "The interview · the end, into the reveal",
+   "w": 1760,
+   "x": 5640,
+   "y": 0
+  },
+  "InterviewWelcome.dc.html": {
+   "h": 1865,
+   "page": "interview2",
+   "title": "The interview · the welcome, refined, with the entrance",
+   "w": 1760,
+   "x": 3760,
    "y": 0
   },
   "LibDesktop.dc.html": {
@@ -610,13 +626,29 @@
    "x": 7520,
    "y": 0
   },
-  "LibrarianMark.dc.html": {
-   "page": "search",
-   "x": 5640,
-   "y": 0,
+  "LibrarianExpressions.dc.html": {
+   "h": 2949,
+   "page": "interview2",
+   "title": "The spectacles, expressive",
    "w": 1760,
+   "x": 0,
+   "y": 0
+  },
+  "LibrarianMark.dc.html": {
    "h": 2640,
-   "title": "A mark for the Librarian"
+   "page": "search",
+   "title": "A mark for the Librarian",
+   "w": 1760,
+   "x": 5640,
+   "y": 0
+  },
+  "LibrarianMarkPlaces.dc.html": {
+   "h": 3739,
+   "page": "search",
+   "title": "The spectacles beyond search · before and after",
+   "w": 1760,
+   "x": 9400,
+   "y": 0
   },
   "Main.dc.html": {
    "expand": "fill",
@@ -753,6 +785,14 @@
    "x": 1520,
    "y": 0
   },
+  "RevealPick.dc.html": {
+   "h": 2136,
+   "page": "interview2",
+   "title": "The reveal · your own title, and Edit design",
+   "w": 1760,
+   "x": 7520,
+   "y": 0
+  },
   "ScandiNotes.dc.html": {
    "h": 920,
    "title": "Daylight library · the system",
@@ -776,29 +816,45 @@
    "x": 1520,
    "y": 10360
   },
-  "SearchBar.dc.html": {
+  "SearchAI.dc.html": {
+   "h": 8450,
    "page": "search",
-   "x": 3760,
-   "y": 0,
+   "title": "Search · the wheel, then the best book",
    "w": 1760,
+   "x": 11280,
+   "y": 0
+  },
+  "SearchBar.dc.html": {
    "h": 3998,
-   "title": "The search bar, its states"
+   "page": "search",
+   "title": "The search bar, its states",
+   "w": 1760,
+   "x": 3760,
+   "y": 0
   },
   "SearchHand.dc.html": {
-   "page": "search",
-   "x": 1880,
-   "y": 0,
-   "w": 1760,
    "h": 4138,
-   "title": "The hand, step by step"
+   "page": "search",
+   "title": "The hand, step by step",
+   "w": 1760,
+   "x": 1880,
+   "y": 0
+  },
+  "SearchHeader.dc.html": {
+   "h": 4202,
+   "page": "search",
+   "title": "Search under the header",
+   "w": 1760,
+   "x": 7520,
+   "y": 0
   },
   "SearchMain.dc.html": {
-   "page": "search",
-   "x": 0,
-   "y": 0,
-   "w": 1760,
    "h": 3819,
-   "title": "Ask the shelf · the hand"
+   "page": "search",
+   "title": "Ask the shelf · the hand",
+   "w": 1760,
+   "x": 0,
+   "y": 0
   },
   "ShadowPhone.dc.html": {
    "h": 844,
@@ -885,6 +941,14 @@
    "title": "The reveal · one book on its dot halo",
    "w": 1760,
    "x": 13160,
+   "y": 0
+  },
+  "StartStudio.dc.html": {
+   "h": 3690,
+   "page": "start",
+   "title": "The Design studio · from the reveal and from My book",
+   "w": 1760,
+   "x": 15040,
    "y": 0
   },
   "StrataBook.dc.html": {
@@ -1615,69 +1679,13 @@
    "x": 0,
    "y": 3600
   },
-  "StartStudio.dc.html": {
-   "h": 3690,
-   "page": "start",
-   "title": "The Design studio · from the reveal and from My book",
-   "w": 1760,
-   "x": 15040,
-   "y": 0
-  },
-  "SearchHeader.dc.html": {
+  "ShelfShadow.dc.html": {
    "page": "search",
-   "x": 7520,
+   "x": 13160,
    "y": 0,
    "w": 1760,
-   "h": 4202,
-   "title": "Search under the header"
-  },
-  "LibrarianMarkPlaces.dc.html": {
-   "page": "search",
-   "x": 9400,
-   "y": 0,
-   "w": 1760,
-   "h": 3739,
-   "title": "The spectacles beyond search · before and after"
-  },
-  "LibrarianExpressions.dc.html": {
-   "page": "interview2",
-   "x": 0,
-   "y": 0,
-   "w": 1760,
-   "h": 2949,
-   "title": "The spectacles, expressive"
-  },
-  "InterviewWelcome.dc.html": {
-   "page": "interview2",
-   "x": 3760,
-   "y": 0,
-   "w": 1760,
-   "h": 1865,
-   "title": "The interview · the welcome, refined, with the entrance"
-  },
-  "InterviewEnd.dc.html": {
-   "page": "interview2",
-   "x": 5640,
-   "y": 0,
-   "w": 1760,
-   "h": 4723,
-   "title": "The interview · the end, into the reveal"
-  },
-  "RevealPick.dc.html": {
-   "page": "interview2",
-   "x": 7520,
-   "y": 0,
-   "w": 1760,
-   "h": 2136,
-   "title": "The reveal · your own title, and Edit design"
-  },
-  "SearchAI.dc.html": {
-   "page": "search",
-   "x": 11280,
-   "y": 0,
-   "w": 1760,
-   "h": 8450,
-   "title": "Search · the wheel, then the best book"
+   "h": 5700,
+   "title": "Shelves and shadows · three shelves, two shadows"
   }
  },
  "createdOnFiles": {
@@ -1783,6 +1791,15 @@
    "x": 0,
    "y": -300
   },
+  "interview2": {
+   "kind": "title1",
+   "maxW": 1760,
+   "page": "interview2",
+   "text": "The interview · the Librarian, without the notebook",
+   "w": 240,
+   "x": 0,
+   "y": -300
+  },
   "manga": {
    "kind": "title1",
    "maxW": 4400,
@@ -1851,15 +1868,6 @@
    "maxW": 2960,
    "page": "system",
    "text": "Trove design system · Manga screentone, v1",
-   "w": 240,
-   "x": 0,
-   "y": -300
-  },
-  "interview2": {
-   "kind": "title1",
-   "maxW": 1760,
-   "page": "interview2",
-   "text": "The interview · the Librarian, without the notebook",
    "w": 240,
    "x": 0,
    "y": -300
@@ -2050,7 +2058,6 @@
   "WCBookFold.dc.html",
   "WCBookRipple.dc.html",
   "OpenLibrary.dc.html",
-  "SearchMain.dc.html",
   "WCCoverCappadocia.dc.html",
   "WCCoverDrift.dc.html",
   "WCCoverBeneath.dc.html",
@@ -2061,18 +2068,20 @@
   "WCBookBeneath.dc.html",
   "WCBookSunflowers.dc.html",
   "WCBookKoi.dc.html",
-  "SearchHand.dc.html",
-  "SearchBar.dc.html",
   "StartRevealOne.dc.html",
-  "LibrarianMark.dc.html",
   "StartStudio.dc.html",
-  "SearchHeader.dc.html",
-  "LibrarianMarkPlaces.dc.html",
   "LibrarianExpressions.dc.html",
   "InterviewWelcome.dc.html",
   "InterviewEnd.dc.html",
   "RevealPick.dc.html",
-  "SearchAI.dc.html"
+  "SearchMain.dc.html",
+  "SearchHand.dc.html",
+  "SearchBar.dc.html",
+  "LibrarianMark.dc.html",
+  "SearchHeader.dc.html",
+  "LibrarianMarkPlaces.dc.html",
+  "SearchAI.dc.html",
+  "ShelfShadow.dc.html"
  ],
  "pages": [
   {

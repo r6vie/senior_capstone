@@ -126,6 +126,23 @@ Decisions Josef has made about Trove's look and feel. Newest first.
   Josef then dropped the welcome's sans line ("I'll ask you one question at a time. About 10 minutes. Nobody sees
   it until you put it on the shelf."): the welcome is the spectacles, the one headline and the setup card.
 
+## 2026-12-07: shelves and book shadows, for search and the library (Josef; waiting for his pick)
+
+- Josef picked **direction 1, tidied** for the search hero. It is not yet approved: he doesn't like the shelf under the
+  books or the book shadows, and wants them changed everywhere, the library page included. The 3D hero book loses
+  its dot shadow.
+- Board `ShelfShadow` on the Librarian search page shows three shelves, each under the hero and on a strip of the
+  library page:
+  1. **The plank:** a white board face with ink lines, a narrow toned top that the books stand on, and a soft dot
+     shade fading down under its lip.
+  2. **The floor:** no board, just one fine ink line, with the floor of dots as the ground.
+  3. **The bay:** a pale dot-tone back behind the books and a heavy ink ledge under them.
+- It also shows two book shadows, close up on the plank, with today's shadow for comparison:
+  1. **Contact:** no block behind the book. A short pool of dots on the shelf at the book's foot, densest under it
+     and fading out.
+  2. **Cast:** a thin strip on the right only, with fine dots thinning to nothing 18px out, instead of the hard 8px
+     block.
+
 ## 2026-12-07: search at two speeds, two redesigns (Josef; waiting for his pick)
 
 - Josef: the Librarian's AI picks take seconds while only word matching runs, and with one book in the centre a late
