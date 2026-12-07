@@ -569,9 +569,6 @@
   color: var(--ink);
   font-weight: 700;
 }
-.rc-foot .button-secondary::before {
-  display: none;
-}
 .rc-help {
   display: inline-flex;
   align-items: center;
