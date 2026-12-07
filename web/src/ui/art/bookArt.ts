@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 import watercolor from "./watercolor/manifest.json";
 
-// Book art: watercolor set 2, 35 arts approved by Josef (docs/design/art/watercolor/set-2/README.md, 2026-12-05). It
+// Book art: watercolor set 3, 40 arts approved by Josef (docs/design/art/watercolor/set-3/README.md, 2026-12-07). It
 // replaced strata and watercolor set 1, so a book's design is "watercolor/<key>". A book's art is chosen from its id
 // out of every art, so each art is equally likely, the same book has the same art on every screen and after every
 // reload, and its cover and its opened title page always match. On My book the author can choose another design; the

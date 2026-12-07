@@ -1,9 +1,13 @@
 {
-  "set": "watercolor-2",
+  "set": "watercolor-3",
   "category": "watercolor",
-  "approved": "2026-12-05",
+  "approved": "2026-12-07",
   "approvedBy": "Josef",
-  "replaces": ["watercolor-1", "strata-1"],
+  "replaces": [
+    "watercolor-2",
+    "watercolor-1",
+    "strata-1"
+  ],
   "cover": {
     "file": "472x688 webp, the 236x344 cover world at 2x, painted edge to edge",
     "shelfBook": "176x257 CSS px",
@@ -724,6 +728,106 @@
         "quick": "anim/forest-quick",
         "loop": "anim/forest-loop",
         "poster": "anim/forest-poster.webp"
+      }
+    },
+    {
+      "key": "cappadocia",
+      "name": "Cappadocia at first light, balloons rising",
+      "coverInk": "#23415a",
+      "pageInk": "#23415a",
+      "coverInkContrast": 7.51,
+      "cover": "covers/cappadocia.webp",
+      "page": "pages/cappadocia.webp",
+      "canvas": {
+        "cover": "WCCoverCappadocia",
+        "book": "WCBookCappadocia",
+        "sampleTitle": "Up and Away",
+        "sampleAuthor": "Noor Haddad"
+      },
+      "anim": {
+        "quick": "anim/cappadocia-quick",
+        "loop": "anim/cappadocia-loop",
+        "poster": "anim/cappadocia-poster.webp"
+      }
+    },
+    {
+      "key": "drift",
+      "name": "A great jellyfish drifting in a teal sea",
+      "coverInk": "#1d3b45",
+      "pageInk": "#1d3b45",
+      "coverInkContrast": 8.08,
+      "cover": "covers/drift.webp",
+      "page": "pages/drift.webp",
+      "canvas": {
+        "cover": "WCCoverDrift",
+        "book": "WCBookDrift",
+        "sampleTitle": "Going With the Current",
+        "sampleAuthor": "Talia Moreno"
+      },
+      "anim": {
+        "quick": "anim/drift-quick",
+        "loop": "anim/drift-loop",
+        "poster": "anim/drift-poster.webp"
+      }
+    },
+    {
+      "key": "beneath",
+      "name": "A rowboat over a whale and her calf",
+      "coverInk": "#173a4a",
+      "pageInk": "#173a4a",
+      "coverInkContrast": 8.45,
+      "cover": "covers/beneath.webp",
+      "page": "pages/beneath.webp",
+      "canvas": {
+        "cover": "WCCoverBeneath",
+        "book": "WCBookBeneath",
+        "sampleTitle": "What Lies Beneath",
+        "sampleAuthor": "Elias Varga"
+      },
+      "anim": {
+        "quick": "anim/beneath-quick",
+        "loop": "anim/beneath-loop",
+        "poster": "anim/beneath-poster.webp"
+      }
+    },
+    {
+      "key": "sunflowers",
+      "name": "Sunflowers facing the light, one turned away",
+      "coverInk": "#3a3320",
+      "pageInk": "#3a3320",
+      "coverInkContrast": 9.09,
+      "cover": "covers/sunflowers.webp",
+      "page": "pages/sunflowers.webp",
+      "canvas": {
+        "cover": "WCCoverSunflowers",
+        "book": "WCBookSunflowers",
+        "sampleTitle": "Facing Another Way",
+        "sampleAuthor": "Jonah Whitfield"
+      },
+      "anim": {
+        "quick": "anim/sunflowers-quick",
+        "loop": "anim/sunflowers-loop",
+        "poster": "anim/sunflowers-poster.webp"
+      }
+    },
+    {
+      "key": "koi",
+      "name": "Two koi circling each other",
+      "coverInk": "#f6efe0",
+      "pageInk": "#183a30",
+      "coverInkContrast": 4.99,
+      "cover": "covers/koi.webp",
+      "page": "pages/koi.webp",
+      "canvas": {
+        "cover": "WCCoverKoi",
+        "book": "WCBookKoi",
+        "sampleTitle": "Circling Back",
+        "sampleAuthor": "Hana Okoye"
+      },
+      "anim": {
+        "quick": "anim/koi-quick",
+        "loop": "anim/koi-loop",
+        "poster": "anim/koi-poster.webp"
       }
     }
   ]

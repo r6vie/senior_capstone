@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { artFor, BOOK_ARTS, coverInk } from "./bookArt";
 
 describe("book art", () => {
-  it("has the 35 watercolours of set 2 and nothing else, each named by its key", () => {
-    expect(BOOK_ARTS).toHaveLength(35);
+  it("has the 40 watercolours of set 3 and nothing else, each named by its key", () => {
+    expect(BOOK_ARTS).toHaveLength(40);
     expect(new Set(BOOK_ARTS.map((art) => art.id)).size).toBe(BOOK_ARTS.length);
     for (const art of BOOK_ARTS) expect(art.id).toBe(`watercolor/${art.key}`);
     expect(BOOK_ARTS.map((art) => art.id)).toContain("watercolor/mountain-lake");
