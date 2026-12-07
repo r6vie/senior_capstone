@@ -1735,8 +1735,6 @@ export interface components {
             /** Dropped Words */
             dropped_words: string[] | null;
             librarian?: components["schemas"]["LibrarianState"] | null;
-            /** Sign Off */
-            sign_off?: string | null;
             /** Book Id */
             book_id?: string | null;
             /** Design */

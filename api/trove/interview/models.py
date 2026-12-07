@@ -252,8 +252,6 @@ class InterviewResponse(BaseModel):
     dropped_words: list[str] | None
     # The Librarian's marks and notebook while interviewing or adding (L1). Null otherwise.
     librarian: LibrarianState | None = None
-    # The Librarian's handwritten line under the title, at the reveal of the finished book.
-    sign_off: str | None = None
     # The cover: the book's id and design once the interview has made it, and while finishing the design chosen at
     # the reveal, so the book screens keep the same art through a refresh. Null design: the art comes from the id.
     book_id: str | None = None

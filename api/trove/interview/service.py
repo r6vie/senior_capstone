@@ -199,7 +199,6 @@ def interview_view(interview: dict, book: dict | None = None) -> InterviewRespon
         reading_answer=_last_reading_answer(interview) if dropped else None,
         dropped_words=interview.get("dropped_words", []) if dropped else None,
         librarian=librarian_view(interview) if stage in ASKING_STAGES else None,
-        sign_off=interview.get("sign_off") if stage == "reviewing" else None,
         book_id=book["_id"] if book else None,
         design=book.get("design")
         if book
@@ -772,14 +771,9 @@ async def prepare_books(database: AsyncDatabase, claude: Claude, interview: dict
         except Exception:
             logger.warning("Preparing title %s failed for interview %s", index, interview["_id"])
             return
-        sign_off = await sign_off_for(claude, interview, title, finished)
         await database.interviews.update_one(
             {"_id": interview["_id"]},
-            {
-                "$set": {
-                    f"prepared.{index}": {"title": title, "book": finished.model_dump(), "sign_off": sign_off}
-                }
-            },
+            {"$set": {f"prepared.{index}": {"title": title, "book": finished.model_dump()}}},
         )
 
     if draft.titles:
@@ -790,16 +784,16 @@ async def prepare_books(database: AsyncDatabase, claude: Claude, interview: dict
     await database.interviews.update_one({"_id": interview["_id"]}, {"$set": {"prepare_status": "done"}})
 
 
-def _prepared(interview: dict, title: str) -> tuple[engine.FinishedBook, str | None] | None:
+def _prepared(interview: dict, title: str) -> engine.FinishedBook | None:
     for entry in (interview.get("prepared") or {}).values():
         if entry and entry.get("title") == title:
-            return engine.FinishedBook.model_validate(entry["book"]), entry.get("sign_off")
+            return engine.FinishedBook.model_validate(entry["book"])
     return None
 
 
 async def _wait_for_prepared(
     database: AsyncDatabase, interview_id: str, title: str
-) -> tuple[engine.FinishedBook, str | None] | None:
+) -> engine.FinishedBook | None:
     """The book prepared for `title`, waiting for it while the preparing is still under way."""
     loop = asyncio.get_running_loop()
     deadline = loop.time() + PREPARE_WAIT_SECONDS
@@ -898,10 +892,8 @@ async def write_book(database: AsyncDatabase, claude: Claude, interview_id: str)
     interview = await database.interviews.find_one({"_id": interview_id, "stage": "finishing"})
     if interview is None:
         return
-    prepared = await _wait_for_prepared(database, interview_id, interview["chosen_title"])
-    if prepared is not None:
-        finished, sign_off = prepared
-    else:
+    finished = await _wait_for_prepared(database, interview_id, interview["chosen_title"])
+    if finished is None:
         try:
             finished = await engine.finish_book(
                 claude,
@@ -914,7 +906,6 @@ async def write_book(database: AsyncDatabase, claude: Claude, interview_id: str)
         except Exception:
             await _write_failed(database, interview_id, "finishing")
             return
-        sign_off = await sign_off_for(claude, interview, interview["chosen_title"], finished)
     # A book that already exists was made by an earlier write of this same step.
     with contextlib.suppress(books.BookExists):
         await books.create_draft_book(
@@ -931,7 +922,6 @@ async def write_book(database: AsyncDatabase, claude: Claude, interview_id: str)
             "$set": {
                 "stage": "reviewing",
                 "write_status": None,
-                "sign_off": sign_off,
                 "updated_at": datetime.now(UTC),
             }
         },
@@ -986,10 +976,8 @@ async def change_title(database: AsyncDatabase, claude: Claude, user: dict, inde
     if len(pool) < books.MIN_CHAPTERS:
         raise conflict(f"A book needs at least {books.MIN_CHAPTERS} chapters.")
     # With nothing removed, the book prepared for that title while the member chose is still right.
-    prepared = None if removed else _prepared(interview, title)
-    if prepared is not None:
-        finished, sign_off = prepared
-    else:
+    finished = None if removed else _prepared(interview, title)
+    if finished is None:
         finished = await ask_engine(
             engine.finish_book(
                 claude,
@@ -1000,7 +988,6 @@ async def change_title(database: AsyncDatabase, claude: Claude, user: dict, inde
                 spark_titles=spark_titles_of(interview),
             )
         )
-        sign_off = None
     book = await books.retitle_draft(
         database,
         user["_id"],
@@ -1010,10 +997,6 @@ async def change_title(database: AsyncDatabase, claude: Claude, user: dict, inde
     )
     if book is None:
         raise conflict("Your book is already on the shelf.")
-    await database.interviews.update_one(
-        {"_id": interview["_id"]},
-        {"$set": {"sign_off": sign_off or await sign_off_for(claude, interview, title, finished)}},
-    )
     return books.my_book_view(book)
 
 
@@ -2331,21 +2314,3 @@ async def final_notes_of(database: AsyncDatabase, user: dict, question_id: str) 
         if loop.time() >= deadline:
             return empty.model_copy(update={"status": "pending"})
         await asyncio.sleep(FINAL_NOTES_POLL_SECONDS)
-
-
-async def sign_off_for(
-    claude: Claude, interview: dict, title: str, finished: engine.FinishedBook
-) -> str | None:
-    """The Librarian's handwritten line under the title. A failure leaves it out: the book never
-    waits on it, and the member never sees an error for it."""
-    try:
-        return await librarian.write_sign_off(
-            claude,
-            title=title,
-            blurb=finished.blurb,
-            chapter_titles=[chapter.title for chapter in finished.chapters],
-            member_text=_member_words(interview),
-        )
-    except Exception:
-        logger.warning("The Librarian's sign-off failed for interview %s", interview["_id"])
-        return None
