@@ -416,8 +416,8 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 18px;
-  /* Flush with the book's edge, as Open my book is with the reveal's page (StartRevealOne frame 5). */
-  margin: 30px 0 0;
+  /* In line with the page's edge, as Open my book is with the reveal's page (StartRevealOne frame 5). */
+  margin: 30px 0 0 6px;
 }
 .rv-review > .iv-note,
 .rv-review > .iv-others,
@@ -654,6 +654,19 @@
 }
 .rv-titlepage:has(> .rv-page-art) .rv-booktitle .rv-fld {
   color: var(--page-ink, var(--ink));
+}
+@media (min-width: 1100px) {
+  /* The spread fits the window's height, so the book and Put it on the shelf are both in the first view from 720
+     tall: what sits above the book (108), its board (40) and the button under it (30 + 48 + 24) come off the
+     window, between a floor that still reads as a book and the reader's full 684. A long page scrolls inside. */
+  .rv-open .ib-page {
+    min-height: 0;
+    height: clamp(420px, calc(100dvh - 250px), 684px);
+  }
+  .rv-open .ib-right {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
 }
 @media (min-width: 1100px) {
   /* The reader's open: one motion, the book coming forward from about the shelf's size while its cover swings
