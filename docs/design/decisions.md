@@ -48,6 +48,14 @@ Decisions Josef has made about Trove's look and feel. Newest first.
 - **Picked: the spectacles (Josef, 2026-12-07):** square reading glasses, lettered like the T of TROVE, replace the
   pen nib wherever the Librarian speaks in search: the pick's callout, the question in the search bar, the reading dots.
   Inline they are the plain solid shape in ink, never red; large they take the lettering's depth and tone.
+- **The pick opens its page; hover brings up a shelf (Josef, 2026-12-07):** Josef found the pick's callout ugly and
+  unbalanced, the hover row bare text on white, and two picks' overlapping bubbles unpolished. Now one component
+  serves all three: the book lifts out of the hand, turns square, and its facing page (a white card with an ink line
+  and dot shadow) slides out from under its right edge, centred on the book, holding the Librarian's line, the author's
+  sentence and the one red button. On hover the books float up onto an ink ledge (the front page's shelf) and the
+  hovered book opens the same page. A pick that is still closed wears a small tag with the spectacles; a second pick
+  rises in the hand wearing it. On a phone the page slides out under the book, full width; two picks show as two dots.
+  The spectacles glyph was redrawn from its outline with true bounds, so it centres on the first line of text.
 
 ## 2026-12-06: a search seeds "Help me write it" (Josef)
 
