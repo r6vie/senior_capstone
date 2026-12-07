@@ -213,6 +213,16 @@
 .blk .blk-cover::before {
   display: none;
 }
+/* Its outer edge as heavy as the spectacles' line (Josef, 2026-12-07); the book's own corners; the spine stays thin. */
+.blk .blk-cover .book-cover {
+  border-width: var(--line-heavy);
+}
+.blk .blk-cover .book-art {
+  left: calc(-1 * var(--line-heavy));
+  top: calc(-1 * var(--line-heavy));
+  width: calc(100% + 2 * var(--line-heavy));
+  height: calc(100% + 2 * var(--line-heavy));
+}
 @media (hover: hover) {
   .blk .blk-cover:hover {
     transform: none;
