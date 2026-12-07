@@ -67,6 +67,12 @@ Decisions Josef has made about Trove's look and feel. Newest first.
   style: a boxy channel with a notch at each answer, filled with ink up to the choice, and a square box to drag (white
   face, heavy ink line, dot shadow, two grip lines) that snaps to the nearest answer. The channel runs edge to edge;
   the end labels sit flush with the ends and the ones between are centred on their notches.
+- **No prompt in the search field (Josef, 2026-12-07):** the “Ask the shelf” placeholder is gone; the open field
+  shows only the caret.
+- **Exploring: search under the header (Josef asked, 2026-12-07; not decided):** the Trove header stays on screen while
+  you search. Its own field grows into the search bar, the wordmark and avatar stay, the four links step aside, and the
+  hand, pick, question and shelf all happen under it. On a phone the field opens in the header row and the wordmark
+  becomes the T. Open: phone field at the top or the bottom, the T versus the full wordmark, links hidden or kept.
 
 ## 2026-12-06: a search seeds "Help me write it" (Josef)
 
