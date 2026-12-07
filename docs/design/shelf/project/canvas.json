@@ -1761,6 +1761,22 @@
    "w": 1760,
    "h": 3110,
    "title": "The search bar, its states"
+  },
+  "StartRevealOne.dc.html": {
+   "h": 7619,
+   "page": "start",
+   "title": "The reveal · one book, its cover chosen in place",
+   "w": 1760,
+   "x": 13160,
+   "y": 0
+  },
+  "LibrarianMark.dc.html": {
+   "page": "search",
+   "x": 5640,
+   "y": 0,
+   "w": 1760,
+   "h": 2640,
+   "title": "A mark for the Librarian"
   }
  },
  "createdOnFiles": {
@@ -2183,7 +2199,9 @@
   "WCBookSunflowers.dc.html",
   "WCBookKoi.dc.html",
   "SearchHand.dc.html",
-  "SearchBar.dc.html"
+  "SearchBar.dc.html",
+  "StartRevealOne.dc.html",
+  "LibrarianMark.dc.html"
  ],
  "pages": [
   {

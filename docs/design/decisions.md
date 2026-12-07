@@ -42,6 +42,9 @@ Decisions Josef has made about Trove's look and feel. Newest first.
   hands for the One Question are dropped: the question now happens in the search bar, which opens into choices, a
   scale or a choose-any set and folds back into a token. The bar has its own board, `SearchBar`, to be polished on its
   own. The scale and choose-any copy is placeholder.
+- **The Librarian's symbol, reopened (Josef, 2026-12-07):** the thin pen nib feels generic and off the brand's new
+  direction. New board `LibrarianMark`: twelve candidates drawn with the brand's own lettering code (paper face, one
+  ink line, block depth, -7deg lean, tone from the foot), each large, small, inline and in place. Nothing chosen yet.
 
 ## 2026-12-06: a search seeds "Help me write it" (Josef)
 
