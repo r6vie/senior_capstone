@@ -494,7 +494,7 @@ describe("apiInterviewClient", () => {
     await expect(apiInterviewClient.putOnShelf("me")).rejects.toThrow("A book needs at least 3 chapters.");
   });
 
-  it("brings the Librarian's marks and notebook with the question, the circle already on its source", async () => {
+  it("brings the Librarian's marks with the question, and no notebook", async () => {
     vi.spyOn(api, "GET").mockResolvedValue(
       ok(
         interview({
@@ -504,18 +504,6 @@ describe("apiInterviewClient", () => {
               { id: "m_1", move: "circle", anchor: "whiteboard", occurrence: 1, note: "tenure.", count: 3 },
             ],
             current_silent: false,
-            notebook: [
-              {
-                id: "n_1",
-                kind: "bet",
-                text: "betting this ends in a spreadsheet.",
-                anchors: ["build"],
-                source_turns: [1],
-                status: "called",
-                struck: [],
-                outcome_note: "called it.",
-              },
-            ],
           },
         }),
       ),
@@ -535,18 +523,7 @@ describe("apiInterviewClient", () => {
         },
       ],
       silent: false,
-      notebook: [
-        {
-          id: "n_1",
-          kind: "bet",
-          text: "betting this ends in a spreadsheet.",
-          anchors: ["build"],
-          sourceTurns: [1],
-          status: "called",
-          struck: [],
-          outcomeNote: "called it.",
-        },
-      ],
+      notebook: [],
     });
   });
 
@@ -569,7 +546,6 @@ describe("apiInterviewClient", () => {
           ],
           erase: ["m_2"],
         },
-        notebook: { keep: [], add: [], revise: [], erase: ["n_3"] },
       }),
     );
     const reply = await apiInterviewClient.notes({
@@ -595,6 +571,6 @@ describe("apiInterviewClient", () => {
       struckNote: "how long?",
     });
     expect(reply.marks.erase).toEqual(["m_2"]);
-    expect(reply.notebook.erase).toEqual(["n_3"]);
+    expect(reply.notebook).toEqual({ keep: [], add: [], revise: [], erase: [] });
   });
 });

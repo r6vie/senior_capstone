@@ -55,10 +55,10 @@ class FakeEngine:
         self.ready_next = False
         self.fail_next = False
         self.fail_blurb = False
-        self.builds_on_next: str | None = None
+        self.threads_next: list = []
 
-    async def next_turn(self, claude, *, turns, resume_text, sparks=None, more_material=False, notebook=None):
-        self.calls.append(("next_turn", {"turns": turns, "resume_text": resume_text, "notebook": notebook}))
+    async def next_turn(self, claude, *, turns, resume_text, sparks=None, more_material=False, threads=None):
+        self.calls.append(("next_turn", {"turns": turns, "resume_text": resume_text, "threads": threads}))
         if self.fail_next:
             self.fail_next = False
             raise anthropic.APIConnectionError(request=None)
@@ -70,17 +70,16 @@ class FakeEngine:
                 ready_for_reveal=False,
                 topic="the second offer you turned down",
             )
-        builds_on, self.builds_on_next = self.builds_on_next, None
         return NextTurn(
             question=f"Question {len(turns) + 1}?",
             phase="sweep" if len(turns) < 5 else "dig",
             ready_for_reveal=self.ready_next,
             topic=f"topic {len(turns)}",
-            builds_on=builds_on,
+            threads=self.threads_next,
         )
 
-    async def draft_book(self, claude, *, turns, clips=None, **_):
-        self.calls.append(("draft_book", {"turns": turns, "clips": clips}))
+    async def draft_book(self, claude, *, turns, **extra):
+        self.calls.append(("draft_book", {"turns": turns, **extra}))
         return Draft(pool=POOL, titles=TITLES, blurb="I know the pool.")
 
     async def finish_book(self, claude, *, turns, draft, **_):
@@ -140,7 +139,6 @@ async def test_full_flow_from_first_question_to_the_shelf(client, database, head
         "question_id": state["question"]["question_id"],
         "text": "Question 1?",
         "phase": "sweep",
-        "builds_on": None,
     }
     assert state["can_finish"] is False
     assert state["has_answers"] is False
@@ -161,7 +159,6 @@ async def test_full_flow_from_first_question_to_the_shelf(client, database, head
         "question_id": state["question"]["question_id"],
         "text": "What do the two offers you turned down have in common?",
         "phase": "shape",
-        "builds_on": None,
     }
     # The Shape question is answered like any other.
     state = (await send_answer(client, headers, "Both paid more than they taught.")).json()
@@ -861,7 +858,7 @@ async def test_the_closing_line_is_kept_for_the_title_wait(
     await client.post("/interview", json={}, headers=headers)
     await answer_questions(client, headers, engine.MIN_ANSWERS - 1)
 
-    async def closing(claude, *, turns, resume_text, sparks=None, more_material=False, notebook=None):
+    async def closing(claude, *, turns, resume_text, sparks=None, more_material=False, threads=None):
         return NextTurn(
             question="That's enough for your book.",
             phase="shape",
@@ -885,7 +882,7 @@ async def test_a_question_forced_to_end_the_interview_isnt_a_closing_line(
 ):
     await client.post("/interview", json={}, headers=headers)
 
-    async def forced(claude, *, turns, resume_text, sparks=None, more_material=False, notebook=None):
+    async def forced(claude, *, turns, resume_text, sparks=None, more_material=False, threads=None):
         return NextTurn(question="What came next?", phase="dig", ready_for_reveal=True, topic="t")
 
     monkeypatch.setattr(engine, "next_turn", forced)
