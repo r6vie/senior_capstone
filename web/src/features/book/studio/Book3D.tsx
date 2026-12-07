@@ -51,10 +51,12 @@ export const Book3D = forwardRef<
     place: string;
     /** Plays the arrival once, on mount. */
     arrive?: boolean;
+    /** Whether a new design paints itself in with its clip (else it simply fades in). */
+    paint?: boolean;
     /** Called when the arrival is over (at once without one, or with reduced motion). */
     onArrived?: () => void;
   }
->(function Book3D({ art, title, author, place, arrive = false, onArrived }, ref) {
+>(function Book3D({ art, title, author, place, arrive = false, paint = true, onArrived }, ref) {
   const arriving = arrive && !reducedMotion();
   const slot = useRef<HTMLDivElement>(null);
   const mover = useRef<HTMLDivElement>(null);
@@ -118,7 +120,7 @@ export const Book3D = forwardRef<
     setPhase("paper");
     timer.current = setTimeout(() => {
       setShown(art);
-      setPhase(art.anim ? "paint" : "still");
+      setPhase(art.anim && paint ? "paint" : "still");
     }, TO_PAPER_MS);
   }, [art.id]);
   useEffect(

@@ -192,10 +192,14 @@ export function OpenBook({
     const element = book.current;
     const page = leaf.current;
     if (!element || !page || !from?.width) return;
+    // Both measured at rest: the leaf's own swing (from rotateY(-180deg), filled backwards) would mirror it onto the
+    // right half, and the cover would start a page-width right of the book (QC 2026-12-07).
     element.style.animation = "none";
+    page.style.animation = "none";
     const whole = element.getBoundingClientRect();
     const half = page.getBoundingClientRect();
     element.style.animation = "";
+    page.style.animation = "";
     if (!whole.width || !half.width) return;
     const centre = { x: whole.left + whole.width / 2, y: whole.top + whole.height / 2 };
     const cover = { x: 2 * centre.x - (half.left + half.width / 2), y: half.top + half.height / 2 };

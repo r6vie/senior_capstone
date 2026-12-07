@@ -1189,7 +1189,9 @@ function ReviewScreen({
       }
       onShelve={onShelve}
       busy={Boolean(busy)}
+      // Not on the review straight after the reveal: the three titles were chosen from a moment ago (Josef, 2026-12-07).
       others={
+        !bare &&
         others === null && (
           <button type="button" className="button button-quiet" onClick={seeOthers}>
             See the other titles
