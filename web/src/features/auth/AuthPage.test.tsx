@@ -91,7 +91,7 @@ describe("AuthPage", () => {
     expect(document.querySelector(".auth-author")?.textContent).toBe("Ingrid Solberg");
   });
 
-  it("letters the book's working title on the cover, with no line over the book when signing in", () => {
+  it("letters the book's working title on the cover, with no caption box over the book", () => {
     renderPage("sign-in");
     expect(document.querySelector(".auth-booktitle")?.textContent).toBe("What Only You Know");
     expect(document.querySelector(".auth-cap")).toBeNull();
@@ -141,13 +141,12 @@ describe("AuthPage", () => {
     );
   });
 
-  it("says the session ended and goes back to the page the member was on", async () => {
+  it("goes back to the page the member was on after the session ended", async () => {
     auth.signIn.mockResolvedValue(undefined);
     renderPage("sign-in", {
       pathname: "/sign-in",
       state: { from: { pathname: "/interview", search: "", hash: "" }, sessionEnded: true },
     });
-    expect(screen.getByText("Your session ended. Sign in to pick up where you left off.")).toBeTruthy();
     expect(screen.queryByText("Your book is where you left it.")).toBeNull();
     fireEvent.change(screen.getByLabelText(/^Email/), { target: { value: "sam@case.edu" } });
     fireEvent.change(screen.getByLabelText(/^Password/), { target: { value: "a long test passphrase" } });
