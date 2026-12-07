@@ -114,6 +114,14 @@ export type Pad = { text: string; onText: (text: string) => void; problem: strin
 function AnswerPad({ ask, pad }: { ask: Ask; pad: Pad }) {
   const navigate = useNavigate();
   const field = useRef<HTMLTextAreaElement>(null);
+  // An answer that came back unsent: the pad and its reason in view, the keyboard in the words. Once, on arrival.
+  const cameBack = useRef(Boolean(pad.problem));
+  useEffect(() => {
+    if (!cameBack.current) return;
+    cameBack.current = false;
+    field.current?.focus({ preventScroll: true });
+    field.current?.closest(".mb-lib")?.scrollIntoView?.({ block: "center" });
+  }, []);
   function send() {
     const words = pad.text.trim();
     if (!words) {
@@ -385,9 +393,11 @@ export function MyBookPage({ client = apiInterviewClient }: { client?: Interview
 
   // Arriving on the page starts the keyboard at its heading.
   const arrived = Boolean(stage);
+  // Back from an answer that didn't go, it starts at the pad instead (AnswerPad).
+  const backWithWords = Boolean(arrival?.unsent);
   useEffect(() => {
-    if (arrived) heading.current?.focus({ preventScroll: true });
-  }, [arrived]);
+    if (arrived && !backWithWords) heading.current?.focus({ preventScroll: true });
+  }, [arrived, backWithWords]);
 
   async function attempt(call: () => Promise<unknown>, after: () => void) {
     setProblem(null);

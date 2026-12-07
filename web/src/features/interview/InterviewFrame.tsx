@@ -44,8 +44,12 @@ export function Frame({
   slowAfter = SLOW_AFTER_MS,
   stillLine = "Still working. Your answers are saved.",
   line = true,
+  plainTop = false,
   children,
 }: {
+  /** The question screens' top bar (IvTop) in place of this one, for a wait that ends on a question, so the bar
+   *  doesn't change when the question lands. */
+  plainTop?: boolean;
   /** False where the page carries the Librarian's line itself (the book reveal), so the top has only the bar. */
   line?: boolean;
   /** How long a wait runs before it says it's still working. */
@@ -81,23 +85,27 @@ export function Frame({
 
   return (
     <div className="interview">
-      <header className="iv-top">
-        <Wordmark />
-        {phase && (
-          <ol className="iv-phases" aria-label="Where we are">
-            {PHASES.map((item) => (
-              <li key={item.id} aria-current={item.id === phase ? "step" : undefined}>
-                {item.label}
-              </li>
-            ))}
-          </ol>
-        )}
-        {canLeave && (
-          <Link to="/my-book" className="button button-quiet">
-            Leave for now
-          </Link>
-        )}
-      </header>
+      {plainTop ? (
+        <IvTop />
+      ) : (
+        <header className="iv-top">
+          <Wordmark />
+          {phase && (
+            <ol className="iv-phases" aria-label="Where we are">
+              {PHASES.map((item) => (
+                <li key={item.id} aria-current={item.id === phase ? "step" : undefined}>
+                  {item.label}
+                </li>
+              ))}
+            </ol>
+          )}
+          {canLeave && (
+            <Link to="/my-book" className="button button-quiet">
+              Leave for now
+            </Link>
+          )}
+        </header>
+      )}
       {/* No band (StartReveal): the Librarian's line runs across the top of the page, under a small label
           unless the line already names it. On a wait the label is hidden but keeps its place, so the line
           doesn't move when the wait starts or ends. */}

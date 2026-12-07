@@ -499,6 +499,8 @@ describe("MyBookPage", () => {
     expect(await screen.findByText("The new question?")).toBeTruthy();
     expect((screen.getByLabelText("Your answer") as HTMLTextAreaElement).value).toBe("My words.");
     expect(screen.getByRole("alert").textContent).toMatch(/question changed/);
+    // Back at the pad, with the keyboard in the words, not at the page's heading.
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText("Your answer")));
   });
 
   it("while writing, has nothing to press", async () => {
