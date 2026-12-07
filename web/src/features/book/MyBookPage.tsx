@@ -1,5 +1,5 @@
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { artFor } from "../../ui/art/bookArt";
 import { Button } from "../../ui/Button";
 import { PageLoading } from "../../ui/Loading";
@@ -9,6 +9,7 @@ import { apiInterviewClient } from "../interview/apiInterviewClient";
 import { droppedSentence } from "../interview/InterviewPage";
 import type { BookStage, InterviewClient, LastRound, MyBook } from "../interview/interviewClient";
 import { LeftoverWords } from "../interview/LeftoverWords";
+import { LibrarianSpectacles } from "./LibrarianSpectacles";
 import { OwnBook } from "./OwnBook";
 import { DesignStudio } from "./studio/DesignStudio";
 import "./MyBookPage.css";
@@ -97,28 +98,92 @@ function ShelfSwitch({
   );
 }
 
-/** The Librarian, one black block under the book: what comes next, and the way to it. */
-function Librarian({ line, children }: { line?: ReactNode; children?: ReactNode }) {
+/** The Librarian's next question, and a page to answer it on. */
+export type Ask = { question: string; answer: (text: string) => Promise<void> };
+
+/** The writing pad under the question: the caret already there, and Answer inside it, bottom right. */
+function AnswerPad({ ask }: { ask: Ask }) {
+  const navigate = useNavigate();
+  const [text, setText] = useState("");
+  const [sending, setSending] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const field = useRef<HTMLTextAreaElement>(null);
+  async function send() {
+    if (!text.trim()) {
+      field.current?.focus();
+      return;
+    }
+    setSending(true);
+    setProblem(null);
+    try {
+      await ask.answer(text.trim());
+      navigate("/interview", { state: { answered: true } });
+    } catch (reason) {
+      setProblem(reason instanceof Error ? reason.message : "That didn't send. Try again.");
+      setSending(false);
+    }
+  }
   return (
-    <section className="mb-lib" aria-label="The Librarian">
-      <span className="caption mb-lib-caption">The Librarian</span>
-      {line && <p className="mb-lib-line">{line}</p>}
-      {children && <div className="mb-lib-go">{children}</div>}
+    <>
+      <div className="mb-pad" data-empty={text ? undefined : true}>
+        <span className="mb-pad-caret" aria-hidden="true" />
+        <textarea
+          ref={field}
+          className="mb-pad-text"
+          aria-label="Your answer"
+          placeholder="Start typing your answer"
+          rows={2}
+          value={text}
+          readOnly={sending}
+          onChange={(event) => setText(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) void send();
+          }}
+        />
+        <Button className="mb-pad-go" onClick={send} aria-busy={sending || undefined} disabled={sending}>
+          Answer
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M5 12h13M13 6l6 6-6 6" />
+          </svg>
+        </Button>
+      </div>
+      {problem && (
+        <p className="message message-error mb-pad-problem" role="alert">
+          <span>!</span>
+          <span>{problem}</span>
+        </p>
+      )}
+    </>
+  );
+}
+
+/** The Librarian, one paper block under the book (LibrarianMarkPlaces I, approved by Josef 2026-12-07): its
+ *  spectacles, and either its next question with a page to answer on, or what comes next and the way to it. */
+function Librarian({ line, ask, children }: { line?: ReactNode; ask?: Ask; children?: ReactNode }) {
+  return (
+    <section className="mb-lib" data-asks={ask ? true : undefined} aria-label="The Librarian">
+      <span className="mb-lib-tone" aria-hidden="true" />
+      <LibrarianSpectacles className="mb-lib-mark" />
+      <div className="mb-lib-words">
+        <span className="mb-lib-eyebrow">{ask ? "The Librarian asks" : "The Librarian"}</span>
+        {ask ? <p className="mb-lib-line">{ask.question}</p> : line && <p className="mb-lib-line">{line}</p>}
+      </div>
+      {ask ? <AnswerPad ask={ask} /> : children && <div className="mb-lib-go">{children}</div>}
     </section>
   );
 }
 
 function NextStep({
   stage,
-  question,
+  ask,
   removal,
   onCancelRemoval,
   onRetry,
   retrying,
 }: {
   stage: BookStage;
-  /** The question waiting in a round that's already open. */
-  question: string | null;
+  /** The Librarian's next question, to answer here. */
+  ask: Ask | null;
   /** The only open change is a removal the member started. */
   removal: { chapterId: string; title: string } | null;
   onCancelRemoval: () => void;
@@ -135,8 +200,9 @@ function NextStep({
         </Librarian>
       );
     case "adding":
+      if (ask) return <Librarian ask={ask} />;
       return (
-        <Librarian line={question ?? undefined}>
+        <Librarian>
           <Link to="/interview" className="button button-primary">
             Continue adding to your book
           </Link>
@@ -173,6 +239,7 @@ function NextStep({
         </Librarian>
       );
     default:
+      if (ask) return <Librarian ask={ask} />;
       // No round open, so no question yet: a fixed line in its place (Josef, 2026-11-24).
       return (
         <Librarian line="There's more to your story.">
@@ -195,7 +262,7 @@ export function MyBookPage({ client = apiInterviewClient }: { client?: Interview
   const [retrying, setRetrying] = useState(false);
   const [removal, setRemoval] = useState<{ chapterId: string; title: string } | null>(null);
   const [lastRound, setLastRound] = useState<LastRound>({ empty: false });
-  const [question, setQuestion] = useState<string | null>(null);
+  const [ask, setAsk] = useState<Ask | null>(null);
   const [switching, setSwitching] = useState(false);
   // The switch moves at once; the server catches up, and if it refuses, the page shows what's true.
   const [wanted, setWanted] = useState<boolean | null>(null);
@@ -233,7 +300,16 @@ export function MyBookPage({ client = apiInterviewClient }: { client?: Interview
         // A round already open: the Librarian's block shows the question waiting in it.
         nextStage === "adding" ? client.current().catch(() => null) : null,
       ]);
-      setQuestion(open?.stage === "asking" ? open.question : null);
+      setAsk(
+        open?.stage === "asking"
+          ? {
+              question: open.question,
+              answer: async (text) => {
+                await client.answer(open.id, text);
+              },
+            }
+          : null,
+      );
       stageNow.current = nextStage;
       setStage(nextStage);
       setBook(nextBook);
@@ -417,7 +493,7 @@ export function MyBookPage({ client = apiInterviewClient }: { client?: Interview
           />
           <NextStep
             stage={stage}
-            question={question}
+            ask={ask}
             removal={removal}
             onCancelRemoval={() => attempt(() => client.cancelRemoval(), load)}
             retrying={retrying}

@@ -137,6 +137,8 @@ export function InterviewPage({
   const adding = search.has("add");
   const location = useLocation();
   const fromLostReading = Boolean((location.state as { answerSaved?: boolean } | null)?.answerSaved);
+  // Answered on My book a moment ago: straight on to the Librarian's following question, no welcome back.
+  const justAnswered = Boolean((location.state as { answered?: boolean } | null)?.answered);
   const navigate = useNavigate();
   // "Your book is on the shelf" is for the moment of shelving, from the review. Anything else that
   // arrives at done belongs on My book.
@@ -231,7 +233,7 @@ export function InterviewPage({
         const seen = readSeen(seenKey);
         const away = seen === null || Date.now() - seen > WELCOME_BACK_AFTER_MS;
         setState(current);
-        setWelcomedBack(away && current?.stage === "asking" && current.hasAnswers);
+        setWelcomedBack(!justAnswered && away && current?.stage === "asking" && current.hasAnswers);
         writeSeen(seenKey);
       })
       .catch((reason) => {

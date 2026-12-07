@@ -384,9 +384,41 @@ describe("MyBookPage", () => {
       hasAnswers: true,
       lastTopic: null,
     };
-    show(client("adding", { current: async () => asking }));
+    const answer = vi.fn(async () => asking);
+    show(client("adding", { current: async () => asking, answer }));
     expect(await screen.findByText(asking.question)).toBeTruthy();
-    expect(linkTo("Continue adding to your book")).toBe("/interview");
+    expect(screen.getByText("The Librarian asks")).toBeTruthy();
+    const pad = screen.getByLabelText("Your answer") as HTMLTextAreaElement;
+    expect(pad.placeholder).toBe("Start typing your answer");
+    // Nothing typed: Answer puts the keyboard in the pad, and sends nothing.
+    fireEvent.click(screen.getByRole("button", { name: "Answer" }));
+    expect(answer).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(pad);
+    fireEvent.change(pad, { target: { value: "  He said to read the log first.  " } });
+    fireEvent.click(screen.getByRole("button", { name: "Answer" }));
+    await waitFor(() => expect(answer).toHaveBeenCalledWith("me", "He said to read the log first."));
+  });
+
+  it("keeps the words and says why when an answer can't be sent", async () => {
+    const asking = {
+      id: "me",
+      stage: "asking" as const,
+      round: "adding" as const,
+      phase: "dig" as const,
+      question: "What did your PI say?",
+      canFinish: false,
+      hasAnswers: true,
+      lastTopic: null,
+    };
+    const answer = vi.fn(async () => {
+      throw new Error("That didn't send. Try again.");
+    });
+    show(client("adding", { current: async () => asking, answer }));
+    const pad = (await screen.findByLabelText("Your answer")) as HTMLTextAreaElement;
+    fireEvent.change(pad, { target: { value: "My words." } });
+    fireEvent.click(screen.getByRole("button", { name: "Answer" }));
+    expect((await screen.findByRole("alert")).textContent).toMatch(/didn't send/);
+    expect(pad.value).toBe("My words.");
   });
 
   it("while writing, has nothing to press", async () => {

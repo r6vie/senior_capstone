@@ -228,39 +228,160 @@
 }
 
 /* ---------- The Librarian ---------- */
+/* A paper block (LibrarianMarkPlaces I, approved by Josef 2026-12-07): the screentone in from the right and gone by
+   the middle, the big drawn spectacles on the left, the words beside them, and the way on at the right or, when the
+   Librarian asks, a page to answer on under the question. */
 .mb-lib {
+  position: relative;
+  isolation: isolate;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 14px 48px;
+  gap: var(--s-5) 30px;
   margin: 56px 6px 0;
-  padding: 34px 40px 36px;
-  background: var(--ink);
-  color: var(--white);
-}
-.mb-lib .mb-lib-caption {
-  justify-self: start;
+  padding: 30px 36px 30px 30px;
+  overflow: hidden;
+  border: var(--line-heavy) solid var(--ink);
+  border-radius: var(--r);
   background: var(--white);
   color: var(--ink);
 }
+.mb-lib > :not(.mb-lib-tone) {
+  position: relative;
+}
+.mb-lib-tone {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 55%;
+  background: radial-gradient(circle, var(--ink) 0.9px, transparent 1.3px) 0 0 / 6px 6px;
+  -webkit-mask-image: linear-gradient(270deg, #000 25%, transparent);
+  mask-image: linear-gradient(270deg, #000 25%, transparent);
+}
+.mb-lib-mark {
+  --mk-face: var(--paper);
+  --mk-ink: var(--ink);
+  display: block;
+  width: 104px;
+  height: auto;
+}
+.mb-lib-words {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  min-width: 0;
+}
+.mb-lib-eyebrow {
+  color: var(--ink-2);
+  font: 700 12px / 1 var(--font-display);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
 .mb-lib-line {
-  grid-column: 1;
   max-width: 640px;
   margin: 0;
-  font: italic 500 32px / 1.2 var(--font-serif);
+  font: italic 500 28px / 1.22 var(--font-serif);
   letter-spacing: -0.01em;
   text-wrap: balance;
 }
 .mb-lib-go {
-  grid-column: 2;
-  grid-row: 1 / span 2;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-end;
   gap: 6px 12px;
 }
+.mb-lib .button {
+  background-clip: padding-box;
+}
 .mb-lib-go .button-quiet {
-  color: var(--white);
+  background: var(--white);
+}
+
+/* Asking: the question beside the mark, and the pad under the question, in line with it. */
+.mb-lib[data-asks] {
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  row-gap: 22px;
+}
+.mb-lib[data-asks] .mb-lib-mark {
+  align-self: center;
+}
+.mb-pad,
+.mb-pad-problem {
+  grid-column: 2;
+}
+.mb-pad-problem {
+  margin: -10px 0 0;
+}
+/* The pad: white, the heavy edge, no shadow of any kind (Josef). */
+.mb-pad {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: var(--s-5);
+  min-height: 112px;
+  padding: var(--s-4) 14px 14px var(--s-5);
+  border: var(--line-heavy) solid var(--ink);
+  border-radius: var(--r);
+  background: var(--white);
+  cursor: text;
+}
+.mb-pad-text {
+  flex: 1 1 auto;
+  align-self: stretch;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  color: var(--ink);
+  font: italic 400 20px / 1.3 var(--font-serif);
+  resize: none;
+  field-sizing: content;
+}
+.mb-pad-text::placeholder {
+  color: var(--ink-2);
+  opacity: 1;
+}
+/* The caret is already there, blinking, before the pad is touched; once it has the keyboard, the real one is. */
+.mb-pad-caret {
+  display: none;
+}
+.mb-pad[data-empty]:not(:focus-within) .mb-pad-caret {
+  position: absolute;
+  top: calc(var(--s-4) + 2px);
+  left: var(--s-5);
+  display: block;
+  width: 2px;
+  height: 22px;
+  background: var(--ink);
+  animation: mb-caret 1.1s steps(1) infinite;
+}
+.mb-pad[data-empty]:not(:focus-within) .mb-pad-text {
+  text-indent: 8px;
+}
+@keyframes mb-caret {
+  50% {
+    opacity: 0;
+  }
+}
+.mb-pad-go {
+  flex: none;
+  gap: 10px;
+}
+.mb-pad-go svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.6;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mb-pad-caret {
+    animation: none;
+  }
 }
 
 /* The reader's size exactly: the pages are 684px tall on every spread, so turning a page never moves the book or
@@ -350,17 +471,37 @@
     font-size: 13.5px;
     line-height: 1.4;
   }
-  .mb-lib {
-    grid-template-columns: minmax(0, 1fr);
+  .mb-lib,
+  .mb-lib[data-asks] {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 18px var(--s-4);
     margin: 28px 0 0;
-    padding: 24px 22px 26px;
+    padding: 22px 20px 24px 18px;
+  }
+  .mb-lib-mark {
+    width: 64px;
+  }
+  /* Narrower on a phone, where the question runs across the block: the dots keep to its right edge. */
+  .mb-lib-tone {
+    width: 30%;
   }
   .mb-lib-line {
-    font-size: 25px;
+    font-size: 23px;
+  }
+  .mb-lib-go,
+  .mb-pad,
+  .mb-pad-problem {
+    grid-column: 1 / -1;
   }
   .mb-lib-go {
-    grid-column: 1;
-    grid-row: auto;
+    justify-content: stretch;
+  }
+  .mb-pad {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .mb-pad .mb-pad-go {
+    width: 100%;
   }
   .mb-lib-go .button-primary {
     flex: 1 1 100%;
