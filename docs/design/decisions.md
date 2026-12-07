@@ -84,6 +84,14 @@ Decisions Josef has made about Trove's look and feel. Newest first.
   the small spectacles before each question; one column for the question and the answer; no red marks; when a question
   came from the member's words, those words are quoted above it. Open: keep the notebook's unseen work, the quote, the
   intro book.
+- **Interview redesign 2 and the moving spectacles (Josef, 2026-12-07; not decided):** after redesign 1 Josef kept the
+  full-screen Librarian, wanted the book back and the glasses smaller, and asked for an expressive, high-quality motion
+  identity on the black glyph. Board `InterviewBook`: the open book again (title page with the small spectacles and
+  three typed lines, contents; then question and answer pages that turn), full screen only for "That's enough for a book"
+  and welcome back. Board `LibrarianExpressions`: the glyph is a spring rig (two lenses that squash, close to a solid lid
+  and lift; a bridge whose middle is its own spring, so it bends), nine expressions with anticipation, overshoot,
+  squash and stretch and overlap. Rig and timelines: `docs/design/librarian-motion/` (rig.py, motion.py). Open: the
+  notebook's unseen work, the quote above a question.
 
 ## 2026-12-06: a search seeds "Help me write it" (Josef)
 
