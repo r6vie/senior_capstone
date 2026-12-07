@@ -3,11 +3,7 @@
   "category": "watercolor",
   "approved": "2026-12-07",
   "approvedBy": "Josef",
-  "replaces": [
-    "watercolor-2",
-    "watercolor-1",
-    "strata-1"
-  ],
+  "replaces": ["watercolor-2", "watercolor-1", "strata-1"],
   "cover": {
     "file": "472x688 webp, the 236x344 cover world at 2x, painted edge to edge",
     "shelfBook": "176x257 CSS px",
