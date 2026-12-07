@@ -468,6 +468,7 @@ export function InterviewPage({
       return (
         <Frame
           busy
+          plainTop={answering}
           say={
             <Waiting>
               {answering ? "The Librarian is thinking…" : "The Librarian is finding your place…"}
