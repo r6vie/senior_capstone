@@ -95,7 +95,8 @@
   gap: var(--s-3);
   min-height: var(--tap);
   padding: 6px 14px;
-  border: 1.5px solid var(--ink);
+  border: var(--line) solid var(--ink);
+  border-radius: var(--r);
   background: var(--white);
   color: var(--ink);
   cursor: pointer;
@@ -112,7 +113,7 @@
 }
 .br1-title:has(input:checked) {
   padding: 5px 13px;
-  border-width: var(--line);
+  border-width: var(--line-heavy);
 }
 .br1-title:has(input:focus-visible) {
   outline: var(--line-heavy) solid var(--ink);
@@ -129,7 +130,7 @@
   place-items: center;
   width: 18px;
   height: 18px;
-  border: 1.5px solid var(--ink);
+  border: var(--line) solid var(--ink);
   background: var(--white);
   color: var(--white);
   transition: background var(--ease);
@@ -177,7 +178,8 @@
   width: 100%;
   min-height: 96px;
   padding: var(--s-3) 18px var(--s-3) var(--s-4);
-  border: 1.5px solid var(--ink);
+  border: var(--line) solid var(--ink);
+  border-radius: var(--r);
   background: var(--white);
   color: var(--ink);
   cursor: pointer;

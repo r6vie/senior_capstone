@@ -106,7 +106,7 @@
   height: calc(var(--b3-h) - 10px * var(--k));
   transform: rotateY(90deg);
   background: repeating-linear-gradient(90deg, var(--white) 0 2px, var(--rule) 2px 3px);
-  border: 1.5px solid var(--ink);
+  border: var(--line) solid var(--ink);
 }
 .b3-top {
   left: calc(2px * var(--k));
@@ -115,7 +115,7 @@
   height: var(--b3-d);
   transform: rotateX(90deg);
   background: repeating-linear-gradient(0deg, var(--white) 0 2px, var(--rule) 2px 3px);
-  border: 1.5px solid var(--ink);
+  border: var(--line) solid var(--ink);
 }
 
 /* The front is the app's lettered book (styles.css, "The lettered book at every width") at 340 x 496. */
