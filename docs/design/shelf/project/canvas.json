@@ -514,7 +514,7 @@
   },
   "InterviewA.dc.html": {
    "page": "interview2",
-   "x": 7520,
+   "x": 1880,
    "y": 0,
    "w": 1760,
    "h": 7767,
@@ -1639,41 +1639,17 @@
    "h": 3739,
    "title": "The spectacles beyond search · before and after"
   },
-  "InterviewLibrarian.dc.html": {
-   "page": "interview2",
-   "x": 0,
-   "y": 0,
-   "w": 1760,
-   "h": 6751,
-   "title": "The Librarian, without the notebook"
-  },
-  "InterviewBook.dc.html": {
-   "page": "interview2",
-   "x": 1880,
-   "y": 0,
-   "w": 1760,
-   "h": 6722,
-   "title": "The interview, in the book"
-  },
   "LibrarianExpressions.dc.html": {
    "page": "interview2",
-   "x": 3760,
+   "x": 0,
    "y": 0,
    "w": 1760,
    "h": 2949,
    "title": "The spectacles, expressive"
   },
-  "InterviewDirections.dc.html": {
-   "page": "interview2",
-   "x": 5640,
-   "y": 0,
-   "w": 1760,
-   "h": 3703,
-   "title": "The interview · three desktops, phone A"
-  },
   "InterviewWelcome.dc.html": {
    "page": "interview2",
-   "x": 9400,
+   "x": 3760,
    "y": 0,
    "w": 1760,
    "h": 1865,
@@ -1681,7 +1657,7 @@
   },
   "InterviewEnd.dc.html": {
    "page": "interview2",
-   "x": 11280,
+   "x": 5640,
    "y": 0,
    "w": 1760,
    "h": 4723,
@@ -1689,11 +1665,11 @@
   },
   "RevealPick.dc.html": {
    "page": "interview2",
-   "x": 13160,
+   "x": 7520,
    "y": 0,
    "w": 1760,
-   "h": 3627,
-   "title": "The reveal · your own title, and three ways to the cover"
+   "h": 2136,
+   "title": "The reveal · your own title, and Edit design"
   }
  },
  "createdOnFiles": {
@@ -2084,10 +2060,7 @@
   "StartStudio.dc.html",
   "SearchHeader.dc.html",
   "LibrarianMarkPlaces.dc.html",
-  "InterviewLibrarian.dc.html",
-  "InterviewBook.dc.html",
   "LibrarianExpressions.dc.html",
-  "InterviewDirections.dc.html",
   "InterviewWelcome.dc.html",
   "InterviewEnd.dc.html",
   "RevealPick.dc.html"

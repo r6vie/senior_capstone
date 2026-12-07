@@ -149,6 +149,15 @@ Decisions Josef has made about Trove's look and feel. Newest first.
 - **For implementation:** the reveal's ground is now a floor of dots fading up from the bottom, not a ring around
   the book. The design studio needs a light redesign to sit on the same floor. Not yet sent to the orchestrator:
   Josef will approve everything first.
+- **The answer starts at the top (Josef):** the first line had sat about 55px below the box's border. That came from
+  the boards: 22px of padding, a 14px paragraph margin and a 58px line height. Now there is a small top padding, no
+  paragraph margin and an ordinary line height (1.6). Extra room, a looser line height and a little more top, comes
+  only when the red pencil adds a note. The live app's box should match this; don't carry the old gap into the
+  build.
+- Welcome: "The Librarian" sits just under the spectacles, further from the headline.
+- Removed from the "Interview, redesigned" page as rejected: `InterviewLibrarian`, `InterviewBook` and
+  `InterviewDirections` (direction A has its own board). RevealPick keeps only the chosen cover option. The page now
+  holds LibrarianExpressions, InterviewA, InterviewWelcome, InterviewEnd and RevealPick.
 
 ## 2026-12-07: buttons have no dot shadow (Josef)
 
