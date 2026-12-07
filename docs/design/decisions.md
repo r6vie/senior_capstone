@@ -141,8 +141,14 @@ Decisions Josef has made about Trove's look and feel. Newest first.
 - Josef picked **variant 2**, the floor taking the colour. He also asked for a title of your own in the picker, and
   for three options for reaching the cover design, because the Cover slab looked half empty. Board `RevealPick`
   shows the fourth "My own title" row (dashed until used; the cover follows as you type) and three cover options:
-  a row like the titles, a secondary button beside Open my book, or a tag under the book. Awaiting Josef's pick;
-  not yet sent to the orchestrator, by Josef's ask.
+  a row like the titles, a secondary button beside Open my book, or a tag under the book.
+- Josef picked **cover option 2**: a white "Edit design" button beside Open my book, with no Cover section. The
+  own-title row has a grey line instead of a dashed one. The spectacles no longer move out of the way: the book
+  rises in front of them and hides them, and they come back with the page as the mark. Variant 1 (the dots
+  gathering into a ring) is removed from the board.
+- **For implementation:** the reveal's ground is now a floor of dots fading up from the bottom, not a ring around
+  the book. The design studio needs a light redesign to sit on the same floor. Not yet sent to the orchestrator:
+  Josef will approve everything first.
 
 ## 2026-12-07: buttons have no dot shadow (Josef)
 
