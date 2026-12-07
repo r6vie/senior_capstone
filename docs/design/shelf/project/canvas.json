@@ -1663,8 +1663,8 @@
    "x": 0,
    "y": 0,
    "w": 1760,
-   "h": 5325,
-   "title": "Ask the shelf · round 3 · six shapes, two questions"
+   "h": 5579,
+   "title": "Ask the shelf · round 4 · arrangements"
   },
   "WCCoverDrift.dc.html": {
    "h": 1090,
@@ -1923,7 +1923,7 @@
    "w": 240,
    "x": 0,
    "y": -300,
-   "text": "Ask the shelf · round 3: six carousel shapes and two One Question instruments, in the overview"
+   "text": "Ask the shelf · round 4: real 3D books in six arrangements, and the row they open into on hover"
   }
  },
  "order": [

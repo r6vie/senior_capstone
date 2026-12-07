@@ -17,6 +17,11 @@ Decisions Josef has made about Trove's look and feel. Newest first.
   the books re-sort and recycle behind it. New shapes have covers that don't all face you. To save effort, each
   is drawn as one still in the overview (SearchMain): turntable, round bookcase, orbit and two decks, with two
   question controls (turning words; a scale and a switch). Full step-by-step boards only for the ones he picks.
+- **Round 4: arrangements, not carousels (Josef).** Round 3's orbit, two decks, turntable and round bookcase are dropped
+  (tilted, copied or flat). Books are real 3D objects. A few at a time are set out the way a bookshop would, so where a
+  book stands says how well it fits, and the arrangement moves smoothly as the ranks change. Hovering opens any arrangement
+  into one browsable row. Drawn: the pile, the file, the table and the ledges, beside the ring and the spiral. The One
+  Question's look is on hold until the arrangement is chosen.
 
 ## 2026-12-06: a search seeds "Help me write it" (Josef)
 
