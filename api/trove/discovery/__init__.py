@@ -6,7 +6,8 @@ Owns:
   threads and shelf for a week (ask.py).
 - `librarian_calls`: each member's count of fresh Librarian calls this hour (search.py).
 - `recommendations`: the signed-in member's short-lived, grounded Librarian pick. Claude chooses among
-  eligible books using author-approved public text; discovery validates the choice and evidence.
+  eligible books using author-approved public text; discovery validates the choice and evidence. After a
+  failed call it keeps a 30-minute wait record instead, so the shelf doesn't ask again on every load.
 - `catalogue`: the Librarian's tags for each shelved chapter, each with the sentence that grounds it
   (tagging.py, vocabulary in taxonomy.yaml). Search's threads come from it.
 - `weekly_picks`: the library's general pick for everyone without a book on the shelf, one book and quote per ISO
