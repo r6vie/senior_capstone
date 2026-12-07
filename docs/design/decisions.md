@@ -187,6 +187,15 @@ Decisions Josef has made about Trove's look and feel. Newest first.
   front book. On a big change the wheel keeps stepping, feeding the new matches in at the right edge in rank order,
   and the best one stops at the front: the first step takes 160ms, the middle ones 90ms, then it eases out (under
   700ms in all). A single book still never slides past the others. Flow frame 3 is redrawn the same way.
+- **Move 4, out and in (Josef).**
+  - **Out:** a book sinks and is not replaced. The books beyond it step one place in to close the gap, and the next
+    match rises in at the edge.
+  - **In:** a book rises between two others. The books beyond it step one place out, and the edgemost one slides off
+    the screen.
+  - For these to read naturally, the fan is laid out as one ranked list running round the circle: the best book at
+    the front, the next best to its right and onward, and the end of the list coming round on the left. This
+    replaces the old alternating layout (best in the middle, then left, right, left…). It is a layout call I made
+    for Josef to confirm.
 - Under the author's sentence, the line is only the name and the chapter's number: "Jonah Weiss · Chapter 2" (Josef),
   on SearchAI, SearchHand, SearchHeader and SearchMain.
 - The page's button is just "Open" (was "Open Jonah's book"). This is changed on SearchHand, SearchHeader and the
