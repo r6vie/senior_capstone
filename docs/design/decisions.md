@@ -106,7 +106,10 @@ Decisions Josef has made about Trove's look and feel. Newest first.
   column (tone column with the spectacles on a white plate where the notebook was), C the caption (question as a
   caption card on a block of tone, the answer laid over it).
   Josef then dropped B; C "has potential". C polished (a framed tone panel the two cards break out of, corner to
-  corner) and A and C now have phone views beside the desktop. Waiting for his pick between A and C.
+  corner) and A and C now have phone views beside the desktop.
+  Then: the phone is A, for every direction (Josef: the only one that works spatially). For the desktop, A felt too
+  basic and C a little awkward, so a new B: the spotlight, a graded halftone round the screen's edges (coarse to fine to
+  clear) with the spectacles, question and answer centred in the light. Waiting for his desktop pick (A, B or C).
 
 ## 2026-12-06: a search seeds "Help me write it" (Josef)
 
