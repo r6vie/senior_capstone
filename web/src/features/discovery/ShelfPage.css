@@ -50,10 +50,34 @@
   position: relative;
   z-index: 1;
 }
-.feature-text .caption {
-  background: var(--white);
-  color: var(--ink);
-  font-size: 13px;
+/* The Librarian's spectacles in the caption chip's place (D, Josef 2026-12-07): the face in ink with white lines,
+   "The Librarian recommends" beside them, centred on the face rather than the drawing's box (its depth sits low, so
+   the words go up 4px), close over the title. */
+.feature-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  margin: -6px 0 -10px;
+  color: var(--white);
+  font: 700 15px / 1 var(--font-display);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.feature-mark > span {
+  position: relative;
+  top: -4px;
+}
+.librarian-mark {
+  --mk-face: var(--paper);
+  --mk-ink: var(--ink);
+  display: block;
+  flex: none;
+}
+.feature-mark .librarian-mark {
+  --mk-face: var(--ink);
+  --mk-ink: var(--white);
+  width: auto;
+  height: 40px;
 }
 /* Barlow Condensed, like the book beside it and the shelf names: the cover is the Librarian's poster
    (Daniel, 2026-11-23). */
@@ -64,6 +88,9 @@
   letter-spacing: 0.01em;
   text-transform: uppercase;
   text-wrap: balance;
+}
+.feature-text .feature-mark + .page-title {
+  margin-top: 4px;
 }
 .feature-author {
   margin: 10px 0 0;
@@ -493,9 +520,16 @@ button.book {
   .feature-text {
     padding: 20px var(--s-2) 0 18px;
   }
-  .feature-text .caption {
-    padding: 4px 7px;
-    font-size: 11px;
+  .feature-mark {
+    gap: 10px;
+    margin: -4px 0 -6px;
+    font-size: 12px;
+  }
+  .feature-mark > span {
+    top: -3px;
+  }
+  .feature-mark .librarian-mark {
+    height: 30px;
   }
   .feature-text .page-title {
     margin-top: var(--s-3);

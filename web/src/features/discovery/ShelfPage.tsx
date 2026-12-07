@@ -7,8 +7,9 @@ import { PageLoading } from "../../ui/Loading";
 import { useAuth } from "../auth/AuthProvider";
 import { BookObject } from "./BookObject";
 import { type BookCard, type BookOrigin, BookReader } from "./BookReader";
-import { loadBook, loadOwnBook } from "./bookPreload";
+import { loadBook, loadedOwnBook, loadOwnBook } from "./bookPreload";
 import { FrontDesk } from "./FrontDesk";
+import { LibrarianMark } from "./LibrarianMark";
 import { fadeLeavingBook } from "./PhoneReader";
 import { forgetSearchSeed } from "./searchSeed";
 import { useBookState, usePick } from "./usePick";
@@ -16,7 +17,7 @@ import { useShelf } from "./useShelf";
 import "./ShelfPage.css";
 import { usePageTitle } from "../../ui/usePageTitle";
 import { useBookStepping } from "./useBookStepping";
-import { type Recommendation, useRecommendation } from "./useRecommendation";
+import { useRecommendation } from "./useRecommendation";
 
 // These two sample groupings restore the earlier shelf preview; Recently added still contains
 // every published book returned by the API. The final category decision remains open.
@@ -44,78 +45,31 @@ const SAMPLE_CATEGORY_SHELVES = [
   },
 ] as const;
 
-function promotionFor(recommendation: Recommendation | null, failed: boolean, busy: boolean) {
-  if (busy) {
-    return {
-      title: "The Librarian is looking",
-      reason: "Reading the shelves for a story that belongs beside yours.",
-      action: null,
-      destination: null,
-    };
-  }
-  if (failed || recommendation?.state === "unavailable") {
-    return {
-      title: "The Librarian is still looking",
-      reason: "Your shelves are ready while the Librarian tries again.",
-      action: "Try again",
-      destination: null,
-    };
-  }
-  if (recommendation?.state === "continue_interview") {
-    return {
-      title: "Your book is underway",
-      reason:
-        "Continue your interview so the Librarian can introduce you to someone whose experience speaks to yours.",
-      action: "Continue your interview",
-      destination: "/interview",
-    };
-  }
-  if (recommendation?.state === "finish_book") {
-    return {
-      title: "Your story is almost ready",
-      reason: "Finish your book so the Librarian can find the person whose story belongs beside yours.",
-      action: "Finish your book",
-      destination: "/my-book",
-    };
-  }
-  if (recommendation?.state === "empty_shelf") {
-    return {
-      title: "The next story is coming",
-      reason: "The Librarian will leave a recommendation here when another available book fits yours.",
-      action: null,
-      destination: null,
-    };
-  }
-  return {
-    title: "Your story belongs here",
-    reason:
-      "Create your book so the Librarian can introduce you to someone whose experience speaks to yours.",
-    action: "Create your book",
-    destination: "/interview",
-  };
-}
+/** While the Librarian reads the shelves against a member's book for the first time. */
+const LOOKING = {
+  title: "The Librarian is looking",
+  reason: "Reading the shelves for a story that belongs beside yours.",
+  action: null,
+};
 
-/** The pick's hero when there is no book to show: the shelf is empty, or the pick couldn't be read. */
+/** The band's words when there is no book to show: the shelf is empty, or no book could be read. */
 function pickPromotion(failed: boolean, busy: boolean) {
   if (busy)
     return {
       title: "The library is busy",
       reason: "Try again in a minute.",
       action: "Try again",
-      destination: null,
     };
   return failed
     ? {
         title: "The Librarian is still looking",
         reason: "Your shelves are ready while the Librarian tries again.",
         action: "Try again",
-        destination: null,
       }
     : {
         title: "The next story is coming",
         reason: "The Librarian will leave a pick here when the first book is on the shelf.",
         action: null,
-        destination: null,
       };
 }
 
@@ -221,11 +175,17 @@ export function ShelfPage() {
   const { user, loading: signingIn } = useAuth();
   const member = Boolean(user);
   const bookState = useBookState(member);
-  // Once the member's book is on the shelf the hero is the Librarian's recommendation, picked against it; before
-  // that, and for visitors, it is the Librarian's pick (open browsing, Josef 2026-12-06).
+  // The band always recommends a real book from the library (Josef, 2026-12-07). Once the member's book is on the
+  // shelf it is the Librarian's recommendation, picked against it; everyone else, visitors too, gets the library's
+  // general pick, one book for the week. A shelved member whose recommendation couldn't be made gets the pick too.
   const shelved = member && bookState.state === "shelved";
-  const picking = !signingIn && (!member || (bookState.state !== undefined && !shelved));
+  const known = !signingIn && (!member || bookState.state !== undefined);
   const librarian = useRecommendation(shelved);
+  const recommendation =
+    shelved && librarian.recommendation?.state === "recommendation" ? librarian.recommendation : null;
+  const unrecommended =
+    shelved && !librarian.busy && !recommendation && Boolean(librarian.recommendation || librarian.error);
+  const picking = known && (!shelved || unrecommended);
   const picked = usePick(picking);
   const { bookId } = useParams();
   const navigate = useNavigate();
@@ -248,28 +208,26 @@ export function ShelfPage() {
     name: category.name,
     books: shelf.books.filter((book) => category.titles.has(book.title)),
   })).filter((category) => category.books.length > 0);
-  const recommendation =
-    !picking && librarian.recommendation?.state === "recommendation" ? librarian.recommendation : null;
-  const featured = picking ? picked.pick?.book : recommendation?.book;
+  // Never the member's own book: it is in the block under the band.
+  const general =
+    picking && picked.pick?.book && picked.pick.book.id !== loadedOwnBook()?.id ? picked.pick : null;
+  const featured = recommendation?.book ?? general?.book ?? undefined;
   // Too many requests, with no book to feature: the hero alone says so, with one Try again for the whole page, and
   // the shelves hold no second message (QC 2026-12-06).
   const tooBusy = !featured && (picked.busy || shelf.error === BUSY_LINE);
   const promotion = tooBusy
     ? pickPromotion(true, true)
-    : picking
-      ? pickPromotion(Boolean(picked.error), picked.busy)
-      : promotionFor(librarian.recommendation, Boolean(librarian.error), librarian.busy);
+    : shelved && !picking
+      ? LOOKING
+      : pickPromotion(Boolean(picked.error || (shelved && librarian.error)), picked.busy);
   // The pick's line is a quote from the book's own chapters; a recommendation's is the Librarian's reason.
-  const line = picking
-    ? picked.pick?.quote
-      ? `“${picked.pick.quote}”`
-      : (featured?.blurb ?? promotion.reason)
-    : (recommendation?.reason ?? promotion.reason);
+  const line = recommendation
+    ? (recommendation.reason ?? featured?.blurb ?? promotion.reason)
+    : general?.quote
+      ? `“${general.quote}”`
+      : (featured?.blurb ?? promotion.reason);
   // The hero is drawn once it is known: who is looking, their book's state and the pick.
-  const heroKnown =
-    !signingIn &&
-    (!member || bookState.state !== undefined) &&
-    (!picking || Boolean(picked.pick || picked.error));
+  const heroKnown = known && (!picking || Boolean(picked.pick || picked.error));
 
   function bounds(element: HTMLButtonElement): BookOrigin {
     const { x, y, width, height } = element.getBoundingClientRect();
@@ -317,13 +275,16 @@ export function ShelfPage() {
         <section
           className="feature dark"
           aria-labelledby="feature-title"
-          aria-busy={(picking ? !heroKnown : librarian.busy) || undefined}
+          aria-busy={(picking ? !heroKnown : shelved && librarian.busy) || undefined}
         >
           <div className="feature-head">
             <div className="feature-text">
-              {!tooBusy && (
-                <span className="caption">
-                  {picking ? "The Librarian’s pick" : "The Librarian recommends"}
+              {/* The Librarian's spectacles where the caption chip was, the words centred on their face (D, Josef
+                  2026-12-07). */}
+              {featured && (
+                <span className="feature-mark">
+                  <LibrarianMark />
+                  <span>The Librarian recommends</span>
                 </span>
               )}
               <h1 id="feature-title" className="page-title">
@@ -331,11 +292,11 @@ export function ShelfPage() {
               </h1>
               {featured && <p className="feature-author">by {featured.author_name}</p>}
             </div>
-            <div className="feature-book">
-              <div className="feature-rays" aria-hidden="true">
-                <div className="burst" />
-              </div>
-              {featured ? (
+            {featured && (
+              <div className="feature-book">
+                <div className="feature-rays" aria-hidden="true">
+                  <div className="burst" />
+                </div>
                 <BookObject
                   id={featured.id}
                   design={featured.design}
@@ -344,13 +305,8 @@ export function ShelfPage() {
                   onOpen={(element) => open(featured, element, `recommendation/${featured.id}`)}
                   onInterest={() => interest(featured.id, featured.design)}
                 />
-              ) : (
-                <BookObject
-                  id="your-story-belongs-here"
-                  book={{ title: promotion.title, authorName: "A book by you" }}
-                />
-              )}
-            </div>
+              </div>
+            )}
           </div>
           <p className="voice feature-reason">{line}</p>
           <div className="feature-action">
@@ -373,7 +329,6 @@ export function ShelfPage() {
             {!featured && promotion.action && (
               <Button
                 onClick={() => {
-                  if (promotion.destination) return navigate(promotion.destination);
                   if (tooBusy && shelf.error) shelf.loadMore();
                   if (picking) picked.retry();
                   else if (!tooBusy) void librarian.retry();
