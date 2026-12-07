@@ -81,7 +81,6 @@ export function VerifyPage() {
       requested={requested}
       caption="One more step"
       title="Confirm your email."
-      voice="You are the author of the book you haven’t written yet."
       author={name || undefined}
     >
       <p className="auth-sub">

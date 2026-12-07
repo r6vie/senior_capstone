@@ -21,7 +21,6 @@ export function AuthPage({ mode }: { mode: "sign-in" | "sign-up" }) {
   // `joining`: sent to sign in from the join page or sheet, so the book or search they joined for still counts.
   const arrival = useLocation().state as {
     from?: Location;
-    sessionEnded?: boolean;
     joining?: boolean;
   } | null;
   const back = arrival?.from ? `${arrival.from.pathname}${arrival.from.search}${arrival.from.hash}` : "/";
@@ -100,14 +99,6 @@ export function AuthPage({ mode }: { mode: "sign-in" | "sign-up" }) {
       caption={signingUp ? "Join" : "Sign in"}
       title={signingUp ? (requested ? "Join Trove to ask." : "Join Trove.") : "Welcome back."}
       requested={requested}
-      // Signing in has no line over the book (Josef, 2026-12-02), unless there's news: the session ended.
-      voice={
-        signingUp
-          ? "You are the author of the book you haven’t written yet."
-          : arrival?.sessionEnded
-            ? "Your session ended. Sign in to pick up where you left off."
-            : undefined
-      }
       // Joining to ask for a book, Sign in sits beside Create account, as on the phone's join sheet (open browsing).
       across={
         signingUp

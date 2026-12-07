@@ -45,23 +45,6 @@
     var(--paper);
   border-bottom: var(--line-heavy) solid var(--ink);
 }
-/* A comic caption box: white, a heavy ink line, and an offset outline behind it. */
-.auth-cap {
-  align-self: flex-start;
-  max-width: 520px;
-  margin: 0 var(--s-4) 26px;
-  padding: var(--s-3) var(--s-4) 14px;
-  background: var(--white);
-  border: var(--line-heavy) solid var(--ink);
-  box-shadow:
-    var(--s-2) var(--s-2) 0 -1px var(--paper),
-    var(--s-2) var(--s-2) 0 1px var(--ink);
-}
-.auth-cap p {
-  margin: 0;
-  font: italic 500 21px / 1.2 var(--font-serif);
-  letter-spacing: -0.005em;
-}
 /* The stage takes the free height and stands the book at its foot, right on the shelf, at any window height. */
 .auth-stage {
   flex: 1;
@@ -413,7 +396,7 @@ video.auth-paint {
     background: var(--paper);
     border-bottom: 0;
   }
-  .auth[data-naming] :is(.auth-cap, .auth-card) {
+  .auth[data-naming] .auth-card {
     display: none;
   }
   .auth[data-naming] .auth-book {
@@ -443,15 +426,8 @@ video.auth-paint {
     border-bottom: 0;
     border-right: var(--line-heavy) solid var(--ink);
   }
-  .auth-cap {
-    margin: 0 56px var(--s-6);
-    padding: 18px var(--s-5) 20px;
-  }
-  .auth-cap p {
-    font-size: 32px;
-  }
   /* The book is 351px wide (30% over the board's 270, Josef 2026-12-02), or as wide as the half's free height allows
-     with room above it, so a short window never runs it into the caption or the top bar. */
+     with room above it, so a short window never runs it into the top bar. No caption box over it (Josef, 2026-12-07). */
   .auth-stage {
     padding: 0 56px;
     container-type: size;
@@ -471,7 +447,7 @@ video.auth-paint {
   .auth-card-r {
     margin-top: 10px;
   }
-  /* The board's 72px under the shelf and 56px over the caption, giving way on a short window so the book keeps its
+  /* The board's 72px under the shelf, giving way on a short window so the book keeps its
      size (each shrinks with the height under about 830px). */
   .auth-shelf {
     margin-bottom: clamp(28px, calc(100dvh - 830px + 28px), 72px);

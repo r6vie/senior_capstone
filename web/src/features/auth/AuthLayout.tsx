@@ -15,7 +15,7 @@ import { type CoverInks, PaintingCover } from "./PaintingCover";
 import { AskHalf, type RequestedBook } from "./RequestedBook";
 
 // The signed-out pages (StartJoin, approved by Josef 2026-11-23): your unwritten book on one side and the form on the
-// other. The left half is the dot ground with the Librarian's line in a caption box and a white book standing on a
+// other. The left half is the dot ground with a white book standing on a
 // shelf; joining letters the member's name onto its cover as they type it. An invite is a library card behind the book.
 // On a phone the book stands on a short dot band above the form.
 
@@ -25,7 +25,6 @@ const LABEL_ROOM = 36;
 export function AuthLayout({
   caption,
   title,
-  voice,
   across,
   author,
   invitedBy,
@@ -35,8 +34,6 @@ export function AuthLayout({
   /** The short label above the title, e.g. "Sign in". */
   caption: string;
   title: string;
-  /** The Librarian's line, in the caption box over the book. */
-  voice?: string;
   /** The one link to the other signed-out page, top right. */
   /** The way to the other auth page, in the top bar; left out when the form carries it (joining to ask for a book). */
   across?: { to: string; label: string; state?: unknown } | null;
@@ -113,11 +110,6 @@ export function AuthLayout({
           <AskHalf book={requested} />
         ) : (
           <section className="auth-l">
-            {voice && (
-              <div className="auth-cap">
-                <p>{voice}</p>
-              </div>
-            )}
             <div className="auth-stage">
               {invitedBy && (
                 <p className="auth-card">
