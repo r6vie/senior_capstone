@@ -1663,8 +1663,8 @@
    "x": 0,
    "y": 0,
    "w": 1760,
-   "h": 6419,
-   "title": "Ask the shelf · round 5 · arrangements"
+   "h": 3830,
+   "title": "Ask the shelf · the hand"
   },
   "WCCoverDrift.dc.html": {
    "h": 1090,
@@ -1690,14 +1690,6 @@
    "x": 8960,
    "y": 4800
   },
-  "SearchCarousel.dc.html": {
-   "page": "search",
-   "x": 1880,
-   "y": 0,
-   "w": 1760,
-   "h": 5100,
-   "title": "1 · The ring, step by step (round 2)"
-  },
   "WCCoverCappadocia.dc.html": {
    "h": 1090,
    "page": "watercolor",
@@ -1714,14 +1706,6 @@
    "x": 8960,
    "y": 3600
   },
-  "SearchSpiral.dc.html": {
-   "page": "search",
-   "x": 3760,
-   "y": 0,
-   "w": 1760,
-   "h": 5100,
-   "title": "2 · The spiral, step by step (round 2)"
-  },
   "WCBookCappadocia.dc.html": {
    "h": 1090,
    "page": "watercolor",
@@ -1729,6 +1713,46 @@
    "w": 1440,
    "x": 9640,
    "y": 0
+  },
+  "WCBookDrift.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "37 · Book screen · a great jellyfish drifting in a teal sea (story)",
+   "w": 1440,
+   "x": 9640,
+   "y": 1200
+  },
+  "WCBookBeneath.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "38 · Book screen · a rowboat over a whale and her calf (story)",
+   "w": 1440,
+   "x": 9640,
+   "y": 2400
+  },
+  "WCBookSunflowers.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "39 · Book screen · a field of sunflowers, one turned away (story)",
+   "w": 1440,
+   "x": 9640,
+   "y": 3600
+  },
+  "WCBookKoi.dc.html": {
+   "h": 1090,
+   "page": "watercolor",
+   "title": "40 · Book screen · two koi circling in a garden pond (story)",
+   "w": 1440,
+   "x": 9640,
+   "y": 4800
+  },
+  "SearchHand.dc.html": {
+   "page": "search",
+   "x": 1880,
+   "y": 0,
+   "w": 1760,
+   "h": 5770,
+   "title": "The hand, step by step"
   }
  },
  "createdOnFiles": {
@@ -1931,7 +1955,7 @@
    "w": 240,
    "x": 0,
    "y": -300,
-   "text": "Ask the shelf · round 5: books rising from the bottom edge (the rise, the hand), round-4 arrangements and the hover row"
+   "text": "Ask the shelf · the hand: results fanned up from the bottom edge, worked out step by step"
   }
  },
  "order": [
@@ -2145,9 +2169,12 @@
   "WCCoverBeneath.dc.html",
   "WCCoverSunflowers.dc.html",
   "WCCoverKoi.dc.html",
-  "SearchCarousel.dc.html",
-  "SearchSpiral.dc.html",
-  "WCBookCappadocia.dc.html"
+  "WCBookCappadocia.dc.html",
+  "WCBookDrift.dc.html",
+  "WCBookBeneath.dc.html",
+  "WCBookSunflowers.dc.html",
+  "WCBookKoi.dc.html",
+  "SearchHand.dc.html"
  ],
  "pages": [
   {

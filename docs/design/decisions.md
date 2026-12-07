@@ -30,6 +30,11 @@ Decisions Josef has made about Trove's look and feel. Newest first.
   The hand refined (Josef): layering symmetric on both sides, every book further out tucked under the one inside it, and a
   shallower bend (the fan turns about a point about twice as far below). The books just right of centre lose the first
   letters of their titles under their neighbours.
+- **Picked: the hand (Josef, 2026-12-07).** Worked out in full on a new board, `SearchHand`, eight steps on desktop and
+  phone: the hand, typing re-deals it, the pick rises out of the middle, hover opens the row, the list, one question as
+  three small hands, answered, dealing on through the collection. On a phone the hand rises from behind the field. The
+  other arrangements and the ring and spiral boards are removed; `SearchMain` is now the overview of the hand.
+  Open for Josef: on a phone, does a first touch open the row (drawn) or the book?
 
 ## 2026-12-06: a search seeds "Help me write it" (Josef)
 
