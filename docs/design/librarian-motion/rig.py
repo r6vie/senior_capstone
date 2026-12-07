@@ -137,7 +137,11 @@ def lens_geo(o, bend, drop):
 def mk(st, side, lag=None):
     """The world transform for one lens: its own offset and rotation, then the whole mark's squash, rotation and move."""
     p = 'L' if side < 0 else 'R'
-    g = lag or st
+    g = st
+    if lag:                              # the lens a beat behind, but only a little: a fast fall must not shear it
+        g = dict(lag)
+        for k in ('x', 'y'):
+            g[k] = st[k] + max(-3, min(3, lag[k] - st[k]))
     c = LC if side < 0 else RC
     lr = math.radians(st[p + 'rot'])
     gr = math.radians(g['rot'])
@@ -240,8 +244,9 @@ def simplify(vecs, tol=0.14):
     return sorted(keep)
 
 
-def svg(gid, T, tracks, over=None, cls='lsr', pad=10):
-    """An animated glyph, looping every T seconds, with an id so other copies can <use> it."""
+def svg(gid, T, tracks, over=None, cls='lsr', pad=10, op=None):
+    """An animated glyph, looping every T seconds, with an id so other copies can <use> it. op: optional opacity keys
+    [(t, v)], for an entrance that has to hide while the loop resets."""
     frames = simulate(T, tracks, over)
     bk = bake(frames)
     bk[-1] = bk[0]                       # the loop closes exactly on its first frame
@@ -253,7 +258,11 @@ def svg(gid, T, tracks, over=None, cls='lsr', pad=10):
     Rr = [bk[i][1] for i in ks]
     B = [bk[i][2] for i in ks]
     BW = [f(bk[i][3]) for i in ks]
-    body = (f'<g id="{gid}">'
+    oa = ''
+    if op:
+        oa = (f'<animate attributeName="opacity" dur="{T}s" repeatCount="indefinite" '
+              f'values="{";".join(str(v) for _, v in op)}" keyTimes="{";".join("%.4f" % (t / T) for t, _ in op)}"/>')
+    body = (f'<g id="{gid}">{oa}'
             f'<path fill-rule="evenodd" d="{L[0]}">{an("d", L)}</path>'
             f'<path fill-rule="evenodd" d="{Rr[0]}">{an("d", Rr)}</path>'
             f'<path fill="none" stroke="currentColor" stroke-width="{BW[0]}" d="{B[0]}">{an("d", B)}{an("stroke-width", BW)}</path>'
@@ -279,3 +288,13 @@ def still(o=(1, 1), cls='lsr', pad=10, vb=None):
     dL, dR, dB, bw, _ = bake([st])[0]
     return wrap(f'<path fill-rule="evenodd" d="{dL}"/><path fill-rule="evenodd" d="{dR}"/>'
                 f'<path fill="none" stroke="currentColor" stroke-width="{f(bw)}" d="{dB}"/>', cls, pad, vb)
+
+
+def frame_svg(T, tracks, t, over=None, cls='lsr', pad=10):
+    """One still frame of a timeline, at t seconds: for drawing a move frame by frame."""
+    frames = simulate(T, tracks, over)
+    bk = bake(frames)
+    dL, dR, dB, bw, _ = bk[int(round(t * FPS)) % len(bk)]
+    body = (f'<path fill-rule="evenodd" d="{dL}"/><path fill-rule="evenodd" d="{dR}"/>'
+            f'<path fill="none" stroke="currentColor" stroke-width="{f(bw)}" d="{dB}"/>')
+    return wrap(body, cls, pad)

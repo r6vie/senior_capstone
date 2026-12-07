@@ -118,6 +118,11 @@ Decisions Josef has made about Trove's look and feel. Newest first.
   three welcomes for him to pick from: the greeting, question zero, the nameplate.
   Josef: the spectacles float gently while still. Listening now bobs and tilts slowly (4s each way, a few pixels)
   under its blink; the welcome plays Hello once and then floats (new timeline `greet`).
+  Josef picked welcome 1 and asked for better type and an entrance. The three centred lines became one serif headline
+  ("What you tell me becomes the chapters of your book.") under a small "The Librarian" label, with the other two lines
+  as a sans line beneath. New timeline `enter`: drop in from above, squash and blink on landing, eyes wide, sway, Hello
+  and wink, then float; first visit only, Hello in place on a return, still under reduced motion. Options 2 and 3 left
+  the board. The rig now caps the right lens's lag at 3 units so a fast fall doesn't shear it.
 
 ## 2026-12-06: a search seeds "Help me write it" (Josef)
 

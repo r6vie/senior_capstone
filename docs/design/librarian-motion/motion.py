@@ -51,6 +51,21 @@ EX = {
         'Rrot': [(0, 0), (1.18, -6), (1.44, 0)],
         'Ly':  [(0, 0), (1.18, -1.6), (1.44, 0)],
     }),
+    # the entrance: hidden above, it drops in, lands with a squash and a blink, its eyes pop wide, it glances
+    # left and right, says Hello, then floats. On the board the loop hides it (opacity) while it resets.
+    'enter': (10.0, {
+        'y':   [(0, -90), (.3, 0)] + [(2.6, 0), (2.74, 2.6), (2.86, -6), (3.22, -1), (3.6, 0)] + drift(5.2, 9.2)[0][2:] + [(9.6, 0), (9.75, -90)],
+        'sq':  [(0, 0), (.62, .14), (.8, -.04), (1.0, 0), (2.74, .1), (2.86, -.03), (3.02, 0)],
+        'rot': [(0, 0), (.62, 3), (.9, -1.5), (1.2, 0), (2.86, -10), (3.2, 8), (3.54, 0)] + drift(5.2, 9.2)[1][2:] + [(9.6, 0)],
+        'x':   [(0, 0), (1.45, -5), (1.95, 5), (2.4, 0), (2.86, -2), (3.2, 2), (3.54, 0)],
+        'Lx':  [(0, 0), (1.4, -7), (1.9, 7), (2.4, 0)], 'Rx': [(0, 0), (1.43, -7), (1.93, 7), (2.43, 0)],
+        'Lrot': [(0, 0), (1.4, -4), (1.9, 4), (2.4, 0)], 'Rrot': [(0, 0), (1.43, -4), (1.93, 4), (2.43, 0), (3.78, -6), (4.04, 0)],
+        'Lo':  [(0, 1), (.66, .7), (.86, 0), (.96, 1.14), (1.3, 1)],
+        'Ro':  [(0, 1), (.68, .7), (.88, 0), (.98, 1.14), (1.32, 1), (3.78, 0), (4.04, 1)],
+        'Lb':  [(0, 0), (.86, 2), (.96, 0)],
+        'Rb':  [(0, 0), (3.78, -4), (4.04, 0)],
+        'Ly':  [(0, 0), (1.02, -2), (1.4, 0), (3.78, -1.6), (4.04, 0)], 'Ry': [(0, 0), (1.04, -2), (1.42, 0)],
+    }),
     'read': (2.6, {
         'x':   [(0, -5), (1.0, 5, 'ramp'), (1.12, -5), (2.12, 5, 'ramp'), (2.24, -5)],
         'rot': [(0, -2), (1.0, 2, 'ramp'), (1.12, -2), (2.12, 2, 'ramp'), (2.24, -2)],
@@ -123,6 +138,10 @@ EX = {
     }),
 }
 
+# extra per-expression settings: opacity keys, spring overrides
+OP = {'enter': [(0, 0), (.12, 0), (.3, 1), (9.5, 1), (9.72, 0), (10.0, 0)]}
+OVER = {'enter': {'y': (240, .62)}}
+
 _cache = {}
 
 
@@ -132,10 +151,16 @@ def glyph(name, cls='lsr'):
     if gid in _cache:
         return rig.use(gid, cls)
     T, tr = EX[name]
-    s, n = rig.svg(gid, T, tr, cls=cls)
+    s, n = rig.svg(gid, T, tr, OVER.get(name), cls=cls, op=OP.get(name))
     _cache[gid] = n
     return s
 
 
 def reset():
     _cache.clear()
+
+
+def frame(name, t, cls='lsr'):
+    """A still of one expression at t seconds."""
+    T, tr = EX[name]
+    return rig.frame_svg(T, tr, t, OVER.get(name), cls)
