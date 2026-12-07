@@ -510,9 +510,15 @@ button.book {
   .feature::before {
     inset: 6px -6px -6px 6px;
   }
+  /* The cover's column: the 88px cover, 22px in from the hero's right edge (Josef, 2026-12-07: bigger, grown down
+     and left from the top-right corner). */
   .feature-head {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 104px;
+    grid-template-columns: minmax(0, 1fr) 118px;
+  }
+  /* Looking, with no cover yet: the words take the whole row. */
+  .feature-head:not(:has(.feature-book)) {
+    grid-template-columns: minmax(0, 1fr);
   }
   .feature-text,
   .feature-book {
@@ -540,14 +546,14 @@ button.book {
     margin-top: var(--s-2);
     font-size: 14px;
   }
-  /* Its top is the caption's, and at 84px tall it ends with a two-line title. */
+  /* Its top is the caption's; it hangs from the top-right corner and ends near a three-line title's author. */
   .feature-book {
-    place-items: start center;
+    place-items: start end;
     margin: 0;
-    padding-top: 21px;
+    padding: 21px 22px 0 0;
   }
   .feature-book .book {
-    --bs: 0.327;
+    --bs: 0.5;
   }
   /* The streaks' layer: the cover's cell, reaching left and down so the rays can fade out past the cover; its top
      and right edges are the hero's, so none spill outside it. */
@@ -556,7 +562,8 @@ button.book {
     border-radius: 0 var(--r) 0 0;
   }
   .feature .burst {
-    --c: calc(100% - 52px) 63px;
+    /* The cover's centre: 22 + 44px in from the right, 21 + 64px down. */
+    --c: calc(100% - 66px) 85px;
     background: repeating-conic-gradient(
       from 0deg at var(--c),
       var(--white) 0 2.4deg,
@@ -564,11 +571,11 @@ button.book {
     );
     -webkit-mask-image: radial-gradient(
       circle at var(--c),
-      #000 40px,
-      rgb(0 0 0 / 0.35) 58px,
-      transparent 76px
+      #000 62px,
+      rgb(0 0 0 / 0.35) 86px,
+      transparent 110px
     );
-    mask-image: radial-gradient(circle at var(--c), #000 40px, rgb(0 0 0 / 0.35) 58px, transparent 76px);
+    mask-image: radial-gradient(circle at var(--c), #000 62px, rgb(0 0 0 / 0.35) 86px, transparent 110px);
   }
   .feature .feature-reason {
     max-width: none;

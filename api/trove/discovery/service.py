@@ -374,27 +374,50 @@ def _quote_still_there(book: dict, quote: str) -> bool:
 
 
 async def librarians_pick(
-    database: AsyncDatabase, now: datetime | None = None, *, settle: bool = True
+    database: AsyncDatabase, now: datetime | None = None, *, reader_id: str | None = None
 ) -> LibrariansPick:
     """The library's general pick for this week: the same book, quote and chapter for everyone without a book on
-    the shelf, until the week turns or the book leaves the shelf. No AI call, and nothing about popularity
-    (docs/trove.md: no performance features)."""
+    the shelf, until the week turns or the book leaves the shelf. The reader never gets their own book: when the
+    week's pick is theirs, they get the week's runner-up, which is just as fixed. No AI call, and nothing about
+    popularity (docs/trove.md: no performance features)."""
     now = now or datetime.now(UTC)
     week = week_of(now)
-    stored = await database.weekly_picks.find_one({"_id": week})
+    pick, book = await _weekly_pick(database, week, now)
+    if reader_id is None or book is None or book["author_id"] != reader_id:
+        return pick
+    runner_up, _ = await _weekly_pick(database, f"{week}-runner-up", now, skip_author=reader_id)
+    return runner_up
+
+
+async def _weekly_pick(
+    database: AsyncDatabase,
+    key: str,
+    now: datetime,
+    *,
+    skip_author: str | None = None,
+    settle: bool = True,
+) -> tuple[LibrariansPick, dict | None]:
+    """The pick stored under `key`, kept while its book is on the shelf with the quote intact, else chosen again
+    from the shelf (never a book by `skip_author`). Returns the pick and its book."""
+    stored = await database.weekly_picks.find_one({"_id": key})
     if stored is not None:
         book = await _still_on_shelf(database, stored["book_id"])
-        if book is not None and _quote_still_there(book, stored["quote"]):
-            return LibrariansPick(
+        if (
+            book is not None
+            and book["author_id"] != skip_author
+            and _quote_still_there(book, stored["quote"])
+        ):
+            pick = LibrariansPick(
                 book=_card(book), quote=stored["quote"], chapter_title=stored["chapter_title"]
             )
+            return pick, book
 
     for book in await random_shelf_books(database, PICK_SAMPLE):
-        if not (quoted := book_quote(book)):
+        if book["author_id"] == skip_author or not (quoted := book_quote(book)):
             continue
         quote, chapter_title = quoted
         chosen = {
-            "_id": week,
+            "_id": key,
             "book_id": book["_id"],
             "quote": quote,
             "chapter_title": chapter_title,
@@ -407,13 +430,13 @@ async def librarians_pick(
             else:
                 # Only the request that saw the old pick replaces it; one racing it keeps whichever landed.
                 replaced = await database.weekly_picks.replace_one(
-                    {"_id": week, "book_id": stored["book_id"], "quote": stored["quote"]}, chosen
+                    {"_id": key, "book_id": stored["book_id"], "quote": stored["quote"]}, chosen
                 )
                 if replaced.matched_count == 0 and settle:
-                    return await librarians_pick(database, now, settle=False)
+                    return await _weekly_pick(database, key, now, skip_author=skip_author, settle=False)
         except DuplicateKeyError:
-            # Another request chose this week's pick first: everyone gets that one.
+            # Another request chose this pick first: everyone gets that one.
             if settle:
-                return await librarians_pick(database, now, settle=False)
-        return LibrariansPick(book=_card(book), quote=quote, chapter_title=chapter_title)
-    return LibrariansPick()
+                return await _weekly_pick(database, key, now, skip_author=skip_author, settle=False)
+        return LibrariansPick(book=_card(book), quote=quote, chapter_title=chapter_title), book
+    return LibrariansPick(), None

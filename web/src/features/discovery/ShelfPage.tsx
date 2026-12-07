@@ -4,6 +4,7 @@ import { BUSY_LINE } from "../../api/errors";
 import { artFor, loadArt } from "../../ui/art/bookArt";
 import { Button } from "../../ui/Button";
 import { PageLoading } from "../../ui/Loading";
+import { useNarrow } from "../../ui/useNarrow";
 import { useAuth } from "../auth/AuthProvider";
 import { BookObject } from "./BookObject";
 import { type BookCard, type BookOrigin, BookReader } from "./BookReader";
@@ -180,6 +181,9 @@ export function ShelfPage() {
     shelved && !librarian.busy && !recommendation && Boolean(librarian.recommendation || librarian.error);
   const picking = known && (!shelved || unrecommended);
   const picked = usePick(picking);
+  // A phone's caption is the short "Recommended", so the cover beside it can be bigger (Josef, 2026-12-07).
+  const narrow = useNarrow();
+  const [ownBookId, setOwnBookId] = useState(() => loadedOwnBook()?.id ?? null);
   const { bookId } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
@@ -201,9 +205,9 @@ export function ShelfPage() {
     name: category.name,
     books: shelf.books.filter((book) => category.titles.has(book.title)),
   })).filter((category) => category.books.length > 0);
-  // Never the member's own book: it is in the block under the band.
-  const general =
-    picking && picked.pick?.book && picked.pick.book.id !== loadedOwnBook()?.id ? picked.pick : null;
+  // Never the member's own book: it is in the block under the band. The server already gives its author the week's
+  // runner-up; this holds the line if an old answer slips through.
+  const general = picking && picked.pick?.book && picked.pick.book.id !== ownBookId ? picked.pick : null;
   const featured = recommendation?.book ?? general?.book ?? undefined;
   // Too many requests, with no book to feature: the hero alone says so, with one Try again for the whole page, and
   // the shelves hold no second message (QC 2026-12-06).
@@ -234,7 +238,12 @@ export function ShelfPage() {
 
   // Whether a book is the member's own decides its button, so it is known before any book opens.
   useEffect(() => {
-    if (member) loadOwnBook();
+    if (!member) return;
+    let live = true;
+    loadOwnBook().then((own) => live && setOwnBookId(own?.id ?? null));
+    return () => {
+      live = false;
+    };
   }, [member]);
 
   /** Pointed at or focused: fetch its contents and decode its art ahead of a likely opening. */
@@ -284,7 +293,11 @@ export function ShelfPage() {
                 <span className="feature-mark">
                   <LibrarianMark />
                   <span id="feature-mark-words">
-                    {looking ? "The Librarian is looking" : "The Librarian recommends"}
+                    {looking
+                      ? "The Librarian is looking"
+                      : narrow
+                        ? "Recommended"
+                        : "The Librarian recommends"}
                   </span>
                 </span>
               )}

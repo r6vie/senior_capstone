@@ -3040,7 +3040,7 @@
           "Discovery"
         ],
         "summary": "Pick",
-        "description": "The library's general pick: one book from the shelf for everyone without a book on it (visitors too), the\nsame all week, with a quote from its own chapters. Chosen without AI. Open to visitors (rate-limited by\naddress).",
+        "description": "The library's general pick: one book from the shelf for everyone without a book on it (visitors too), the\nsame all week, with a quote from its own chapters. Never the signed-in reader's own book: its author gets the\nweek's runner-up. Chosen without AI. Open to visitors (rate-limited by address).",
         "operationId": "pick_discovery_pick_get",
         "responses": {
           "200": {

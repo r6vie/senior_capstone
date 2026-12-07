@@ -36,6 +36,6 @@ async def pick(
     database: AsyncDatabase = Depends(get_database),
 ) -> LibrariansPick:
     """The library's general pick: one book from the shelf for everyone without a book on it (visitors too), the
-    same all week, with a quote from its own chapters. Chosen without AI. Open to visitors (rate-limited by
-    address)."""
-    return await librarians_pick(database)
+    same all week, with a quote from its own chapters. Never the signed-in reader's own book: its author gets the
+    week's runner-up. Chosen without AI. Open to visitors (rate-limited by address)."""
+    return await librarians_pick(database, reader_id=user["_id"] if user else None)

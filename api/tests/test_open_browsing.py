@@ -160,6 +160,43 @@ async def test_a_quote_the_author_edited_away_is_chosen_again(database):
     assert (await librarians_pick(database, now)).quote == QUOTE_B
 
 
+async def test_the_week_s_pick_never_goes_to_its_own_author(client, database):
+    """A shelved member whose recommendation can't be made falls back to the general pick (QC 2026-12-07). When the
+    week's pick is their own book, they get the week's runner-up instead, and the same one all week."""
+    _, maya = await member(client, database, "Maya")
+    for number in range(4):
+        await database.books.insert_one(book(f"b{number}", f"author-{number}"))
+    week = week_of(datetime.now(UTC))
+    await database.weekly_picks.insert_one(
+        {
+            "_id": week,
+            "book_id": "book-of-maya",
+            "quote": "About it.",
+            "chapter_title": "One thing",
+            "chosen_at": datetime.now(UTC),
+            "expires_at": datetime.now(UTC) + timedelta(days=14),
+        }
+    )
+    client.cookies.clear()
+    assert (await client.get("/discovery/pick")).json()["book"]["id"] == "book-of-maya"
+
+    seen = [(await client.get("/discovery/pick", headers=maya)).json() for _ in range(5)]
+    assert seen[0]["book"]["id"] not in (None, "book-of-maya")
+    assert all(pick == seen[0] for pick in seen)
+    runner_up = await database.weekly_picks.find_one({"_id": f"{week}-runner-up"})
+    assert runner_up["book_id"] == seen[0]["book"]["id"]
+    # Everyone else still gets the week's pick.
+    client.cookies.clear()
+    assert (await client.get("/discovery/pick")).json()["book"]["id"] == "book-of-maya"
+
+
+async def test_an_author_whose_book_is_the_only_one_gets_no_pick(database):
+    await database.books.insert_one(book("mine", "author-m"))
+    now = datetime(2026, 12, 8, tzinfo=UTC)
+    assert (await librarians_pick(database, now)).book.id == "mine"
+    assert (await librarians_pick(database, now, reader_id="author-m")).book is None
+
+
 QUOTE_A = "Pick the lab for the people you will work beside, not the project."
 QUOTE_B = "Ask the graduate students what a hard week in that lab looks like."
 

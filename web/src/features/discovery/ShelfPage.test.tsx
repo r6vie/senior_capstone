@@ -399,6 +399,25 @@ describe("D1 shelf and reader", () => {
     expect(screen.getByText("The Librarian recommends")).toBeTruthy();
     expect(screen.getByText("“Soil remembers.”")).toBeTruthy();
   });
+  it("never recommends a member's own book, even when it arrives after the pick (QC 2026-12-07)", async () => {
+    // Every look at /books/me waits until after the pick has come.
+    const waiting: ((value: unknown) => void)[] = [];
+    const original = api.GET.getMockImplementation();
+    api.GET.mockImplementation(async (path: string) => {
+      if (path === "/books/me/state") return response({ state: "shelved" });
+      if (path === "/discovery/recommendation")
+        return response({ state: "unavailable", book: null, reason: null });
+      if (path === "/books/me") return new Promise((resolve) => waiting.push(resolve));
+      return original?.(path);
+    });
+    renderShelf();
+    await waitFor(() => expect(api.GET).toHaveBeenCalledWith("/discovery/pick"));
+    for (const resolve of waiting) resolve(response({ id: startingOver.id, title: startingOver.title }));
+    await waitFor(() =>
+      expect(screen.queryByRole("heading", { name: startingOver.title, level: 1 })).toBeNull(),
+    );
+    expect(screen.queryByText("The Librarian recommends")).toBeNull();
+  });
   it("never shows a stand-in book or a book-making promotion in the band", async () => {
     answering({ "/books/me/state": { state: "in_progress" } });
     renderShelf();

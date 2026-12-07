@@ -1306,8 +1306,8 @@ export interface paths {
         /**
          * Pick
          * @description The library's general pick: one book from the shelf for everyone without a book on it (visitors too), the
-         *     same all week, with a quote from its own chapters. Chosen without AI. Open to visitors (rate-limited by
-         *     address).
+         *     same all week, with a quote from its own chapters. Never the signed-in reader's own book: its author gets the
+         *     week's runner-up. Chosen without AI. Open to visitors (rate-limited by address).
          */
         get: operations["pick_discovery_pick_get"];
         put?: never;
