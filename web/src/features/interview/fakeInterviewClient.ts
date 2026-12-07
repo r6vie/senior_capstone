@@ -248,7 +248,6 @@ function view(stored: Stored, authorName: string): InterviewState {
         id,
         stage: "reviewing",
         book: stored.book ?? emptyBook(authorName),
-        signOff: "took some editing.",
       };
     default:
       return { id, stage: stored.stage, book: stored.book ?? emptyBook(authorName) };
@@ -451,13 +450,14 @@ export function createFakeInterviewClient(authorName: string, delay = 1200): Int
         if (answered(stored) < CAN_FINISH_AFTER) throw new Error("Answer a few more questions first.");
         stored.stage = "choosing";
       }),
-    chooseTitle: (id, titleId) =>
+    chooseTitle: (id, titleId, design) =>
       mutate(id, (stored) => {
         const title = TITLES.find((option) => option.id === titleId);
         if (!title) throw new Error("That title isn't one of the three.");
         stored.book = {
           title: title.title,
           authorName: authorName,
+          design: design ?? null,
           blurb: BLURB,
           chapters: CHAPTERS.map((ch) => ({ ...ch, quotes: [`I said this about ${ch.title}.`] })),
         };
@@ -514,6 +514,26 @@ export function createFakeInterviewClient(authorName: string, delay = 1200): Int
       save(stored);
       return asMyBook(stored);
     },
+    nextQuestion: async () => {
+      const stage = stageOf(load());
+      if (stage !== "shelf" && stage !== "adding") return null;
+      return {
+        questionId: "next",
+        question: "What did you try first, before anyone showed you how?",
+        roundOpen: stage === "adding",
+      };
+    },
+    answerNext: (_questionId, text) =>
+      wait(delay).then(() => {
+        const stored = load();
+        if (!stored) throw new Error("There's no book to add to.");
+        if (stored.stage !== "adding") stored.addingAnswers = 0;
+        stored.stage = "adding";
+        stored.lastSent = text;
+        stored.addingAnswers = (stored.addingAnswers ?? 0) + 1;
+        save(stored);
+        return "saved" as const;
+      }),
     reopen: () =>
       wait(delay).then(() => {
         const stored = load();

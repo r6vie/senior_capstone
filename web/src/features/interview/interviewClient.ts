@@ -25,6 +25,9 @@ export interface DraftBook {
   /** The back-cover blurb, in the member's own voice. Null on books written before blurbs. */
   blurb: string | null;
   chapters: DraftChapter[];
+  /** The book's id and chosen cover design, for its art (ui/art/bookArt.ts). Absent before the book is saved. */
+  bookId?: string;
+  design?: string | null;
 }
 
 /** One proposed change to a book on the shelf. Nothing here is live until the member confirms. */
@@ -136,8 +139,6 @@ export type InterviewState =
       id: string;
       stage: "reviewing";
       book: DraftBook;
-      /** The Librarian's handwritten line under the title, at the reveal of the finished book. */
-      signOff?: string | null;
     }
   | { id: string; stage: "done"; book: DraftBook }
   /** The changes are being written in the background. */
@@ -149,6 +150,9 @@ export type InterviewState =
       about: "titles" | "book";
       failed?: boolean;
       retryTitle?: string;
+      /** While the book is written: the three titles and the design chosen at the reveal, for the waiting book. */
+      titles?: TitleOption[];
+      design?: string | null;
       /** The Librarian's last line, held at the top during the wait. */
       closingLine?: string;
     }
@@ -225,6 +229,13 @@ export interface Spark {
   chapterTitle: string;
 }
 
+/** My book's Librarian question: a round's waiting question, or the next round's, drawn ahead. */
+export interface NextQuestion {
+  questionId: string;
+  question: string;
+  roundOpen: boolean;
+}
+
 /** A failed call. Retryable when the Librarian (Claude) failed and nothing the member said was lost. */
 export class InterviewError extends Error {
   constructor(
@@ -259,7 +270,8 @@ export interface InterviewClient {
   askAgain(id: string): Promise<InterviewState>;
   /** "I've said enough. Show me my book." Words still in the field are saved first. */
   finish(id: string, answer?: string): Promise<InterviewState>;
-  chooseTitle(id: string, titleId: string): Promise<InterviewState>;
+  /** The title, and the cover design chosen with it at the reveal (set on the new book as it is saved). */
+  chooseTitle(id: string, titleId: string, design?: string | null): Promise<InterviewState>;
   /** The titles the member can still go back to, while reviewing. */
   otherTitles(id: string): Promise<TitleOption[]>;
   /** Pick another title. This writes the book again, so chapter edits may be replaced. */
@@ -269,6 +281,11 @@ export interface InterviewClient {
 
   // ---------- A book that grows (trove.md §3, §4) ----------
   stage(): Promise<BookStage>;
+  /** The Librarian's next question for My book, or null when there is none to ask there. */
+  nextQuestion(): Promise<NextQuestion | null>;
+  /** Answers that question from My book: "saved" goes on to the interview; "stale" means the round moved on since it
+   *  was drawn and nothing was saved. */
+  answerNext(questionId: string, text: string): Promise<"saved" | "stale">;
   /** The member's book as it stands, or null. */
   myBook(): Promise<MyBook | null>;
   /** Open a short new round of questions on a shelved book. */

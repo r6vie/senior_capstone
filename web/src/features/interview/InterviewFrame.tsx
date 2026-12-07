@@ -43,8 +43,11 @@ export function Frame({
   eyebrow,
   slowAfter = SLOW_AFTER_MS,
   stillLine = "Still working. Your answers are saved.",
+  line = true,
   children,
 }: {
+  /** False where the page carries the Librarian's line itself (the book reveal), so the top has only the bar. */
+  line?: boolean;
   /** How long a wait runs before it says it's still working. */
   slowAfter?: number;
   /** What it says then; shorter where the page already says the answers are saved. */
@@ -98,25 +101,27 @@ export function Frame({
       {/* No band (StartReveal): the Librarian's line runs across the top of the page, under a small label
           unless the line already names it. On a wait the label is hidden but keeps its place, so the line
           doesn't move when the wait starts or ends. */}
-      <section className="iv-line">
-        {(eyebrow || !namesLibrarian(say)) && (
-          <span
-            className="iv-eyebrow"
-            data-hidden={waitShows || undefined}
-            aria-hidden={waitShows || undefined}
-          >
-            {eyebrow ?? "The Librarian"}
-          </span>
-        )}
-        <h1 className="iv-say" data-quiet={quiet || undefined} tabIndex={-1} aria-live="polite">
-          {say}
-        </h1>
-        {slow && (
-          <p className="iv-still" role="status">
-            {stillLine}
-          </p>
-        )}
-      </section>
+      {line && (
+        <section className="iv-line">
+          {(eyebrow || !namesLibrarian(say)) && (
+            <span
+              className="iv-eyebrow"
+              data-hidden={waitShows || undefined}
+              aria-hidden={waitShows || undefined}
+            >
+              {eyebrow ?? "The Librarian"}
+            </span>
+          )}
+          <h1 className="iv-say" data-quiet={quiet || undefined} tabIndex={-1} aria-live="polite">
+            {say}
+          </h1>
+          {slow && (
+            <p className="iv-still" role="status">
+              {stillLine}
+            </p>
+          )}
+        </section>
+      )}
       {/* Outside the part that goes inert during a wait: these words have to stay selectable. */}
       <LeftoverWords />
       <main className="iv-act" tabIndex={-1} inert={busy} aria-busy={busy}>

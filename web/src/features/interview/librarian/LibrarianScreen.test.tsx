@@ -238,17 +238,6 @@ describe("the Librarian", () => {
     expect(spoken()).toContain("Librarian ticked off: ask: what did the PI say?");
   });
 
-  it("signs the finished book under its title", async () => {
-    const reviewing: InterviewState = {
-      id: "me",
-      stage: "reviewing",
-      signOff: "took some editing.",
-      book: { title: "Eleven Weeks, One Stale Cache", authorName: "Hana", blurb: null, chapters: [] },
-    };
-    renderWith(client({}, reviewing));
-    expect(await screen.findByText("Librarian: took some editing.")).toBeTruthy();
-  });
-
   it("credits an edit: its old note struck in place, the credit written above", async () => {
     let look = 0;
     const notes = vi.fn(async (_look: NotesLook): Promise<NotesReply> => {

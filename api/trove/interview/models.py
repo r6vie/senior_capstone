@@ -3,6 +3,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
+from trove.books.models import Design, StoredDesign
 from trove.core.models import NonEmptyText, RequestBody
 from trove.interview.engine import Change, TitleOption, TurnPhase
 from trove.interview.librarian import Entry, Mark
@@ -30,6 +31,18 @@ class StartRequest(RequestBody):
 class AnswerRequest(RequestBody):
     answer: NonEmptyText = Field(max_length=5000)
     question_id: str = Field(description="The `question_id` of the question this answers.")
+
+
+class NextQuestionResponse(BaseModel):
+    """The question My book shows with a page to answer it on. Answer it with POST /interview/answers and
+    this `question_id`: that opens the round when it isn't open yet."""
+
+    question_id: str
+    question: str
+    round_open: bool = Field(
+        description="True when a round is already open and this is its waiting question; false when it was "
+        "drawn ahead for the next round, which opens when it's answered."
+    )
 
 
 class SkipRequest(RequestBody):
@@ -115,6 +128,14 @@ class FinishRequest(RequestBody):
 
 class TitleRequest(RequestBody):
     title: int = Field(ge=0, le=2, description="Which of the three titles, by position.")
+
+
+class ChooseTitleRequest(TitleRequest):
+    design: Design | None = Field(
+        default=None,
+        description="The cover design chosen at the reveal, set on the new book as it is saved. "
+        "Omitted, the book's art comes from its id.",
+    )
 
 
 class RevisionChoicesRequest(RequestBody):
@@ -231,8 +252,10 @@ class InterviewResponse(BaseModel):
     dropped_words: list[str] | None
     # The Librarian's marks and notebook while interviewing or adding (L1). Null otherwise.
     librarian: LibrarianState | None = None
-    # The Librarian's handwritten line under the title, at the reveal of the finished book.
-    sign_off: str | None = None
+    # The cover: the book's id and design once the interview has made it, and while finishing the design chosen at
+    # the reveal, so the book screens keep the same art through a refresh. Null design: the art comes from the id.
+    book_id: str | None = None
+    design: StoredDesign = None
 
 
 class StaleQuestionResponse(BaseModel):

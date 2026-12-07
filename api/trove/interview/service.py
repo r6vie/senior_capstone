@@ -8,7 +8,9 @@ import asyncio
 import base64
 import binascii
 import contextlib
+import hashlib
 import io
+import json
 import logging
 import re
 from datetime import UTC, datetime, timedelta
@@ -38,6 +40,7 @@ from trove.interview.models import (
     InterviewResponse,
     LibrarianState,
     MarksDelta,
+    NextQuestionResponse,
     NotebookDelta,
     NotesRequest,
     NotesResponse,
@@ -196,7 +199,12 @@ def interview_view(interview: dict, book: dict | None = None) -> InterviewRespon
         reading_answer=_last_reading_answer(interview) if dropped else None,
         dropped_words=interview.get("dropped_words", []) if dropped else None,
         librarian=librarian_view(interview) if stage in ASKING_STAGES else None,
-        sign_off=interview.get("sign_off") if stage == "reviewing" else None,
+        book_id=book["_id"] if book else None,
+        design=book.get("design")
+        if book
+        else interview.get("chosen_design")
+        if stage == "finishing"
+        else None,
     )
 
 
@@ -551,6 +559,8 @@ async def answer(
     """Save the answer to the waiting question, then ask the next one. `question_id` is the question
     the member was looking at: a resend after a lost response must not land on the next one."""
     interview = await get_interview(database, user["_id"])
+    if interview["stage"] == "done" and question_id is not None:
+        interview = await _open_for_answer(database, interview, question_id)
     check_question(interview, question_id, text)
     current = interview["current"]
     if interview["stage"] not in ASKING_STAGES or current is None:
@@ -591,6 +601,20 @@ async def answer(
     if isinstance(asked, BaseException):
         raise asked
     return await get_interview(database, user["_id"])
+
+
+async def _open_for_answer(database: AsyncDatabase, interview: dict, question_id: str) -> dict:
+    """An answer typed on My book to the question drawn there opens the round on that question first, so it
+    is saved as the round's first answer. Any other question id is left to the stale-question check. An edit
+    to the book since the question was drawn doesn't matter: the answer is to the question the member saw
+    (Josef, 2026-12-07), and only the next visit draws again."""
+    drawn = interview.get("next_round")
+    if not drawn or drawn.get("question_id") != question_id:
+        return interview
+    book = await books.get_book_of(database, interview["user_id"])
+    if book is None or book["status"] not in books.PUBLISHED:
+        return interview
+    return await open_round(database, interview, drawn) or await get_interview(database, interview["user_id"])
 
 
 async def skip(database: AsyncDatabase, claude: Claude, user: dict, question_id: str) -> dict:
@@ -729,8 +753,9 @@ PREPARE_POLL_SECONDS = 0.5
 
 
 async def prepare_books(database: AsyncDatabase, claude: Claude, interview: dict) -> None:
-    """Finish the book for each of the three titles, at the same time. A title that fails is simply
-    written when it's picked, as before."""
+    """Finish the book for each of the three titles. The lead title's (`titles[0]`, the Librarian's
+    strongest) comes first, as most members keep it and press Open my book while the rest are written;
+    the other two follow, at the same time. A title that fails is simply written when it's picked."""
     draft = Draft.model_validate(interview["draft"])
 
     async def prepare(index: int, title: str) -> None:
@@ -746,30 +771,29 @@ async def prepare_books(database: AsyncDatabase, claude: Claude, interview: dict
         except Exception:
             logger.warning("Preparing title %s failed for interview %s", index, interview["_id"])
             return
-        sign_off = await sign_off_for(claude, interview, title, finished)
         await database.interviews.update_one(
             {"_id": interview["_id"]},
-            {
-                "$set": {
-                    f"prepared.{index}": {"title": title, "book": finished.model_dump(), "sign_off": sign_off}
-                }
-            },
+            {"$set": {f"prepared.{index}": {"title": title, "book": finished.model_dump()}}},
         )
 
-    await asyncio.gather(*(prepare(index, option.title) for index, option in enumerate(draft.titles)))
+    if draft.titles:
+        await prepare(0, draft.titles[0].title)
+    await asyncio.gather(
+        *(prepare(index, option.title) for index, option in enumerate(draft.titles) if index)
+    )
     await database.interviews.update_one({"_id": interview["_id"]}, {"$set": {"prepare_status": "done"}})
 
 
-def _prepared(interview: dict, title: str) -> tuple[engine.FinishedBook, str | None] | None:
+def _prepared(interview: dict, title: str) -> engine.FinishedBook | None:
     for entry in (interview.get("prepared") or {}).values():
         if entry and entry.get("title") == title:
-            return engine.FinishedBook.model_validate(entry["book"]), entry.get("sign_off")
+            return engine.FinishedBook.model_validate(entry["book"])
     return None
 
 
 async def _wait_for_prepared(
     database: AsyncDatabase, interview_id: str, title: str
-) -> tuple[engine.FinishedBook, str | None] | None:
+) -> engine.FinishedBook | None:
     """The book prepared for `title`, waiting for it while the preparing is still under way."""
     loop = asyncio.get_running_loop()
     deadline = loop.time() + PREPARE_WAIT_SECONDS
@@ -821,10 +845,17 @@ async def reviewing_interview(database: AsyncDatabase, user: dict) -> dict:
 
 
 async def choose_title(
-    database: AsyncDatabase, claude: Claude, user: dict, index: int, background: BackgroundTasks
+    database: AsyncDatabase,
+    claude: Claude,
+    user: dict,
+    index: int,
+    background: BackgroundTasks,
+    *,
+    design: str | None = None,
 ) -> dict:
     """Choose the title, and write the book to match in the background. After a failed write this
-    tries again, with whichever title is sent."""
+    tries again, with whichever title (and design) is sent. The design goes on the book in the same
+    write that saves it."""
     interview = await get_interview(database, user["_id"])
     failed = interview["stage"] == "finishing" and write_state(interview) == "failed"
     if interview["stage"] == "finishing" and not failed:
@@ -837,6 +868,7 @@ async def choose_title(
             "$set": {
                 "stage": "finishing",
                 "chosen_title": interview["draft"]["titles"][index]["title"],
+                "chosen_design": design,
                 "write_status": "writing",
                 "write_retried": False,
                 "updated_at": datetime.now(UTC),
@@ -860,10 +892,8 @@ async def write_book(database: AsyncDatabase, claude: Claude, interview_id: str)
     interview = await database.interviews.find_one({"_id": interview_id, "stage": "finishing"})
     if interview is None:
         return
-    prepared = await _wait_for_prepared(database, interview_id, interview["chosen_title"])
-    if prepared is not None:
-        finished, sign_off = prepared
-    else:
+    finished = await _wait_for_prepared(database, interview_id, interview["chosen_title"])
+    if finished is None:
         try:
             finished = await engine.finish_book(
                 claude,
@@ -876,7 +906,6 @@ async def write_book(database: AsyncDatabase, claude: Claude, interview_id: str)
         except Exception:
             await _write_failed(database, interview_id, "finishing")
             return
-        sign_off = await sign_off_for(claude, interview, interview["chosen_title"], finished)
     # A book that already exists was made by an earlier write of this same step.
     with contextlib.suppress(books.BookExists):
         await books.create_draft_book(
@@ -885,6 +914,7 @@ async def write_book(database: AsyncDatabase, claude: Claude, interview_id: str)
             title=interview["chosen_title"],
             chapters=[chapter.model_dump() for chapter in finished.chapters],
             blurb=finished.blurb,
+            design=interview.get("chosen_design"),
         )
     await database.interviews.update_one(
         {"_id": interview_id, "stage": "finishing"},
@@ -892,7 +922,6 @@ async def write_book(database: AsyncDatabase, claude: Claude, interview_id: str)
             "$set": {
                 "stage": "reviewing",
                 "write_status": None,
-                "sign_off": sign_off,
                 "updated_at": datetime.now(UTC),
             }
         },
@@ -947,10 +976,8 @@ async def change_title(database: AsyncDatabase, claude: Claude, user: dict, inde
     if len(pool) < books.MIN_CHAPTERS:
         raise conflict(f"A book needs at least {books.MIN_CHAPTERS} chapters.")
     # With nothing removed, the book prepared for that title while the member chose is still right.
-    prepared = None if removed else _prepared(interview, title)
-    if prepared is not None:
-        finished, sign_off = prepared
-    else:
+    finished = None if removed else _prepared(interview, title)
+    if finished is None:
         finished = await ask_engine(
             engine.finish_book(
                 claude,
@@ -961,7 +988,6 @@ async def change_title(database: AsyncDatabase, claude: Claude, user: dict, inde
                 spark_titles=spark_titles_of(interview),
             )
         )
-        sign_off = None
     book = await books.retitle_draft(
         database,
         user["_id"],
@@ -971,10 +997,6 @@ async def change_title(database: AsyncDatabase, claude: Claude, user: dict, inde
     )
     if book is None:
         raise conflict("Your book is already on the shelf.")
-    await database.interviews.update_one(
-        {"_id": interview["_id"]},
-        {"$set": {"sign_off": sign_off or await sign_off_for(claude, interview, title, finished)}},
-    )
     return books.my_book_view(book)
 
 
@@ -1021,7 +1043,8 @@ async def interview_for_book(database: AsyncDatabase, user_id: str) -> dict:
 
 async def reopen(database: AsyncDatabase, claude: Claude, user: dict) -> dict:
     """Start a short new round of questions. The earlier turns stay as grounding material, and the
-    book on the shelf doesn't change unless the member approves a change."""
+    book on the shelf doesn't change unless the member approves a change. A question My book already
+    drew for this round is the one asked, so the member meets the question they saw there."""
     interview = await interview_for_book(database, user["_id"])
     if interview["stage"] == "adding":
         return interview
@@ -1030,27 +1053,149 @@ async def reopen(database: AsyncDatabase, claude: Claude, user: dict) -> dict:
     book = await books.get_book_of(database, user["_id"])
     if interview["stage"] != "done" or book is None or book["status"] not in books.PUBLISHED:
         raise conflict("Only a book on the shelf can be added to.")
+    drawn = _drawn_question(interview, book)
+    opened = await open_round(database, interview, drawn)
+    if opened is None:
+        raise conflict("Only a book on the shelf can be added to.")
+    return opened if drawn else await ask_next_question(database, claude, opened)
+
+
+async def open_round(database: AsyncDatabase, interview: dict, drawn: dict | None = None) -> dict | None:
+    """Move a finished interview into a new adding round, with `drawn` (from My book) as its waiting
+    question if there is one. None if the interview wasn't finished any more."""
+    notebook = librarian.trim_for_adding(interview.get("notebook", []))
+    current = None
+    if drawn:
+        current = {"question": drawn["question"], "phase": "adding", "question_id": drawn["question_id"]}
+        current["builds_on"] = _checked_builds_on(
+            drawn.get("builds_on"), buildable_entries({"notebook": notebook})
+        )
     opened = await database.interviews.find_one_and_update(
         {"_id": interview["_id"], "stage": "done"},
         {
             "$set": {
                 "stage": "adding",
                 "round_start": len(interview["turns"]),
-                "current": None,
+                "current": current,
+                "topic": drawn["topic"] if drawn else interview.get("topic"),
                 "ready_for_reveal": False,
                 "nothing_new": False,
                 "dropped_for_names": False,
                 "sparks_asked": 0,
                 # The notebook comes back, trimmed to make room for new notes.
-                "notebook": librarian.trim_for_adding(interview.get("notebook", [])),
+                "notebook": notebook,
+                "next_round": None,
                 "updated_at": datetime.now(UTC),
             }
         },
         return_document=ReturnDocument.AFTER,
     )
-    if opened is None:
-        raise conflict("Only a book on the shelf can be added to.")
-    return await ask_next_question(database, claude, opened)
+    if opened and current and drawn.get("spark_id"):
+        opened = await use_spark(database, opened, drawn["spark_id"])
+    if opened and current and current["builds_on"]:
+        opened = await mark_built_on(database, opened, current["builds_on"])
+    return opened
+
+
+# My book's Librarian block: the question the Librarian will ask when the member steps in, with a page to
+# answer it on. In an open round that's the question waiting. With none open, the first question of the
+# next round is drawn ahead of time, kept on the interview as `next_round`, and asked when the round opens.
+
+
+def _book_mark(book: dict, interview: dict) -> dict:
+    """What a drawn question was drawn from: the book's words and the member's answers. Changed words, or
+    new answers (a reader's question), draw again. A new design or a trip off the shelf and back changes
+    neither, so the question shown stays the same."""
+    words = [book["title"], book.get("blurb") or ""]
+    words += [
+        part for chapter in book["chapters"] for part in (chapter["title"], books.chapter_text(chapter))
+    ]
+    digest = hashlib.sha256(json.dumps(words, ensure_ascii=False).encode()).hexdigest()
+    return {"words": digest, "turns": len(interview["turns"])}
+
+
+def _drawn_question(interview: dict, book: dict) -> dict | None:
+    drawn = interview.get("next_round")
+    if drawn and drawn.get("question") and drawn.get("mark") == _book_mark(book, interview):
+        return drawn
+    return None
+
+
+async def draw_next_round(
+    database: AsyncDatabase, claude: Claude, interview: dict, book: dict
+) -> dict | None:
+    """The first question of the next adding round, written now with the same call and material the round
+    itself would use, and kept. None if the Librarian couldn't write one; nothing is kept then."""
+    notebook = buildable_entries({"notebook": librarian.trim_for_adding(interview.get("notebook", []))})
+    try:
+        turn = await ask_engine(
+            engine.next_adding_turn(
+                claude,
+                turns=turns_of(interview),
+                round_start=len(interview["turns"]),
+                chapters=[DraftChapter.model_validate(chapter) for chapter in book["chapters"]],
+                sparks=await spark_cues(database, {**interview, "sparks_asked": 0}),
+                off_limits=off_limits_of(interview),
+                notebook=notebook,
+            )
+        )
+    except HTTPException:
+        return None
+    if turn.done or not turn.question.strip():
+        return None
+    drawn = {
+        "question_id": str(uuid4()),
+        "question": turn.question,
+        "topic": turn.topic,
+        "spark_id": turn.spark_id,
+        "builds_on": _checked_builds_on(turn.builds_on, notebook),
+        "mark": _book_mark(book, interview),
+        "drawn_at": datetime.now(UTC),
+    }
+    # Only onto the interview it was drawn for: a round opened meanwhile keeps its own question.
+    kept = await database.interviews.find_one_and_update(
+        {"_id": interview["_id"], "stage": "done", "next_round": interview.get("next_round")},
+        {"$set": {"next_round": drawn}},
+        return_document=ReturnDocument.AFTER,
+    )
+    if kept is None:
+        latest = await database.interviews.find_one({"_id": interview["_id"]})
+        return _drawn_question(latest, book) if latest and latest["stage"] == "done" else None
+    return drawn
+
+
+async def next_question(
+    database: AsyncDatabase, claude: Claude | None, user: dict
+) -> NextQuestionResponse | None:
+    """The question My book shows, or None when there isn't one to show: no book on the shelf, a draft, a
+    round being written up or changes waiting, no AI set up, or the Librarian failing to write one. Drawn
+    once and kept until it's answered or the book changes; a member without a shelved book costs nothing."""
+    book = await books.get_book_of(database, user["_id"])
+    if book is None or book["status"] not in books.PUBLISHED:
+        return None
+    interview = await database.interviews.find_one({"user_id": user["_id"]})
+    if interview is not None and interview["stage"] == "adding":
+        current = interview["current"]
+        if current is None:
+            return None
+        return NextQuestionResponse(
+            question_id=current["question_id"], question=current["question"], round_open=True
+        )
+    if interview is not None and interview["stage"] != "done":
+        return None
+    drawn = _drawn_question(interview, book) if interview else None
+    if drawn is None:
+        if claude is None:
+            return None
+        interview = interview or await interview_for_book(database, user["_id"])
+        if interview["stage"] != "done":
+            return None
+        drawn = await draw_next_round(database, claude, interview, book)
+    if drawn is None:
+        return None
+    return NextQuestionResponse(
+        question_id=drawn["question_id"], question=drawn["question"], round_open=False
+    )
 
 
 async def finish_round(
@@ -2169,21 +2314,3 @@ async def final_notes_of(database: AsyncDatabase, user: dict, question_id: str) 
         if loop.time() >= deadline:
             return empty.model_copy(update={"status": "pending"})
         await asyncio.sleep(FINAL_NOTES_POLL_SECONDS)
-
-
-async def sign_off_for(
-    claude: Claude, interview: dict, title: str, finished: engine.FinishedBook
-) -> str | None:
-    """The Librarian's handwritten line under the title. A failure leaves it out: the book never
-    waits on it, and the member never sees an error for it."""
-    try:
-        return await librarian.write_sign_off(
-            claude,
-            title=title,
-            blurb=finished.blurb,
-            chapter_titles=[chapter.title for chapter in finished.chapters],
-            member_text=_member_words(interview),
-        )
-    except Exception:
-        logger.warning("The Librarian's sign-off failed for interview %s", interview["_id"])
-        return None

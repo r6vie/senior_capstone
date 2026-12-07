@@ -13,10 +13,11 @@ Read this before you build or change any UI. Everything here sits beside the pro
 
 - Ink (`--ink`) on paper (`--paper`). White (`--white`) is for things you can pick up: books, fields,
   bubbles, panels.
-- **Red is the primary action, and the Librarian's hand.** One red button per screen. Errors, success and
-  selection are never red. The one exception (2026-11-19, Josef): the Librarian's handwriting and marks in the
-  interview are red, as thin line-work only, never a filled shape, button, tag or state. See Additions, "The
-  Librarian's notebook".
+- **Red is the primary action, and the Librarian's pencil in the interview.** One red button per screen. Errors,
+  success and selection are never red. The one exception (2026-11-19, Josef): the Librarian's handwriting and marks
+  in the interview (on the answer and in its notebook) are red, as thin line-work only, never a filled shape,
+  button, tag or state. Never on a book: the handwritten sign-off under the title is gone (Josef, 2026-12-07). See
+  Additions, "The Librarian's notebook".
 - Three faces: **Barlow Condensed** (short caps labels), **Newsreader** (book titles, page titles, the
   Librarian's voice), **IBM Plex Sans** (everything you read to do a task).
 - A small 5px corner radius (approved 2026-11-19, Folio); the search field and avatar are square; a rounded bubble only for speech.
@@ -703,7 +704,56 @@ the book smaller, on the shelf bar 28px above the band's foot, the band's foot a
 width under it (`padding:26px 18px 40px`, title 38px, names stacked, fields 16px apart, the button full width). The
 code boxes are 46 x 58 at 28px, 7px apart, 6px extra after the third. Top bar 60px with 16px padding.
 
-### The reveal: titles on a shelf, the book open while it's written, review in the book (StartReveal, 2026-11-24, Trove UI; approved by Josef)
+### My book's Librarian: the question, and a page to answer on (LibrarianMarkPlaces I; approved by Josef 2026-12-07; built 2026-12-07)
+
+`web/src/features/book/MyBookPage.{tsx,css}`, `LibrarianSpectacles.tsx`. Replaces the black Librarian block.
+
+- **The block:** paper (white), edge `--line-heavy`, radius `--r`; the screentone in from the right, gone by the
+  middle (narrower on a phone); the big drawn spectacles (paper face, heavy ink line, depth down-right) on the left.
+- **Asking** (on the shelf, or with a round open): "The Librarian asks" and its next question beside the mark, in
+  the italic serif. Under the question, in line with it, a white pad: `--line-heavy` edge, `--r` corners, no shadow
+  of any kind; the caret already blinking before "Start typing your answer"; red "Answer →" inside, bottom right
+  (across the pad on a phone). Answer goes on to the interview at once, which shows its usual wait ("The Librarian is
+  thinking…") while the words and the following question are written; never a grey button. An answer that doesn't go
+  comes back to the pad with its words and the reason in a plain white error box (no dot tone on the block's tone).
+  The pad's words are kept by the page, so a trip to the Design studio keeps them.
+  While the question is drawn (a few seconds, first visit after a round), its two lines' places show in dot tone.
+- **Other states** (draft, writing, changes waiting, removing, write failed, nothing to ask) keep their line and
+  buttons, to the right of the words, in the same block.
+
+### The reveal and the Design studio: one watercolour book (StartRevealOne, StartStudio; approved by Josef 2026-12-07; built 2026-12-07)
+
+`web/src/features/interview/BookReveal.{tsx,css}`, `web/src/features/book/studio/` (`Book3D`, `DesignStudio`).
+Replaces the shelf of white titles below for the end of the interview, and `DesignPicker` on My book.
+
+- **The 3D book (`Book3D`):** the app's lettered book as the front face of a 340 x 496 book, 44 deep, at `--k`
+  (1 on desktop, .88 tablet, .62 phone), turned `rotateY(26deg) rotateX(3deg)` at 1700px perspective. Back in ink,
+  page block and top in the paper's ruled tone, and the cover painting wraps round the spine. No drop shadow.
+- **The halo:** the ground under it is a dot pattern in the cover's own colour (`halo` per design in the watercolour
+  `manifest.json`), ringed and fading out. A typed `--halo` property eases to a new design's colour in 1.2s.
+- **Motion, one element the whole way:** it flies in from deep in the screen (1.2s ease-out, no bounce), the clip
+  paints the cover in from white, the title fades in, then it floats (10px over 3.6s). It moves between places
+  (centre, beside the page, the studio's stage) by transform only, about 0.6s ease-out, while what is beside it
+  fades in. A new title crossfades on the same cover (0.4s); a new design goes back to paper, then its clip paints
+  it in. Before opening it eases its float and turn to rest (0.45s), and the reader's one opening takes over in the
+  same place and size. Reduced motion: fades only.
+- **The reveal:** "Here is your book." beside the book; the three titles as compact options, the lead title
+  (`titles[0]`) chosen; a Cover row whose button shows a fan of four other covers, lettered with the member's
+  title, and "Edit design"; red "Open my book". If the inside isn't written yet the book holds on its cover: the
+  titles grey out, the Cover row folds away, the button stays pressed and a white line fills along its foot (by
+  time, as the API reports no progress), then it opens into the review. No "Leave for now".
+- **The review (frame 5, "The book opens"; replaces StartReveal's review, below):** no line above the book, only
+  the wordmark. The book opens onto its title page with the chosen design's scene, and the full contents, back
+  cover last. The title and every chapter are fields that save as you type. Red "Put it on the shelf" under the
+  book on the left, flush with its edge as Open my book is with the page; no shadow (Josef, 2026-12-07). No
+  "Leave for now" and no "See the other titles". A visually hidden "Your book" is the page's heading.
+- **The Design studio:** the book large on its halo, beside it "Design studio", Shuffle, every watercolour as the
+  member's own cover in a grid that scrolls inside its panel (5 across, 4 on a tablet, one sideways row on a
+  phone), the tried one at full colour and stepped forward, the rest sitting back. Red "Use this design" and a
+  quiet "Back to your book" (from the reveal) or "Back to my book" (from My book's pen, where Use saves to the
+  shelf at once).
+
+### The reveal: titles on a shelf, the book open while it's written, review in the book (StartReveal, 2026-11-24, Trove UI; approved by Josef; the review, frame 6, replaced by StartRevealOne frame 5 on 2026-12-07)
 
 `RevealParts.tsx`, with the book frame from `IntroBook.css`.
 
@@ -720,8 +770,8 @@ code boxes are 46 x 58 at 28px, 7px apart, 6px extra after the third. Top bar 60
   and reduced motion crossfade.
 - **Writing:** the chosen book stays open on screen for the whole wait: its title page, and a contents page of
   blank places.
-- **Review:** the same open book. The title is a field from the start, with the name and the Librarian's sign-off
-  under it. The contents have no dividers, and each entry's text is clamped to two lines. The back cover is the
+- **Review (replaced by StartRevealOne frame 5, above):** the same open book. The title is a field from the start,
+  with the name under it (the Librarian's sign-off was removed, Josef 2026-12-07). The contents have no dividers, and each entry's text is clamped to two lines. The back cover is the
   last entry, in italics with no number, and has its own tab. A chapter opens to its title and text as fields;
   the back cover opens to one field. Every field saves a moment after typing stops, and on leaving it. Remove
   chapter is on the chapter's own page and asks in place. "Put it on the shelf" (red) and "See the other
@@ -1006,7 +1056,7 @@ Task: a more finished, deeper paper look for the shelf front page, replacing the
 Task: while a member types an answer in the interview, the Librarian marks it and keeps a notebook. Approved scope is in `docs/librarian-plan.md`.
 
 - **Ink exception.** The Librarian writes in `--red` (white ground 5.0:1). This is an approved exception to "red is the primary action and nothing else": handwriting
-  and marks only, thin line-work only, never a filled shape, button, tag or state. The one fill is the paste highlight (red at 20%, multiplied). `--lib: var(--red)`.
+  and marks in the interview only (the answer and the notebook), never on a book; thin line-work only, never a filled shape, button, tag or state. The one fill is the paste highlight (red at 20%, multiplied). `--lib: var(--red)`.
 - **The hand.** Caveat 600, 23px, tilted -2 degrees, lowercase, ending in a full stop; at most 32 characters on the answer and 60 in the notebook. A fourth face,
   used only for the Librarian's writing (needs Josef's yes). Marks are masks of hand-drawn SVG strokes, so they take the ink colour: `mask: url(wobbly-underline.svg) 0 0/100% 100%`.
 - **Marks on the answer (`.mk`).** Anchored to exact words: underline, double underline, strike with a replacement above, loose circle, note only, and the highlight.

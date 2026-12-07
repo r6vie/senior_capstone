@@ -345,7 +345,7 @@ There is a fixed set of 12 classic notebook-margin doodles, never pictures of wh
 3. **The cover paints on.** Only the side facing the user paints, in two ink layers of dots growing up from the foot to the top over about 4 s. The dark layer starts 1.4 s after the light one.
 4. **The title arrives** letter by letter, 0.035 s apart.
 5. **The rest fades in.** The title, blurb, chapter chips and buttons rise 8 pt and fade in one after another, 0.14 s apart.
-6. **The sign-off.** The Librarian's only part here is a **handwritten sign-off under the title** in the red hand: "I was generous.", "this one was easy.", "you're welcome.", "took me a while." Lowercase, at most 24 characters, written at pen pace.
+6. ~~**The sign-off.** The Librarian's only part here is a **handwritten sign-off under the title** in the red hand: "I was generous.", "this one was easy.", "you're welcome.", "took me a while." Lowercase, at most 24 characters, written at pen pace.~~ (Removed by Josef, 2026-12-07: no red ink on the book.)
 7. **At rest,** the book floats gently (±4 pt, 4.8 s period). The user can drag to spin it, and it springs back to the front.
 8. **Optional:** a short motion blur on the fast part of the rise.
 
@@ -386,7 +386,7 @@ There is a fixed set of 12 classic notebook-margin doodles, never pictures of wh
 - **A verdict or grade on each card's edge after Next.** This includes "good answer." praise, skip jokes ("fair." → "mysterious." → "skip twice more and I make things up.") and roasting every short answer. Removed: blank edge now.
 - **Progress bars and question counters, "THE LIBRARIAN ASKS" labels, multiple-choice tiles, and an italic echo line repeating the answer.** Removed: one sheet, one button, text only.
 - **A "curveball" sheet ("Your weekend. Three words.")** and a readback of "the good bits".
-- **The title drafted live, struck out and rewritten at the finish.** Only the sign-off remains.
+- **The title drafted live, struck out and rewritten at the finish.** The sign-off that replaced it was removed too (Josef, 2026-12-07).
 - **Short-answer replies that echo the answer** ("bikes. a whole hour…").
 - **Waiting lines at 8 s, a doodle before the line, and "take your time. I'm a library."**
 - **Word-list silence** that went quiet on any mention of a partner, family or faith. It's topic-based now.
@@ -432,7 +432,7 @@ All AI work happens on your server, never in the client. Every endpoint requires
 
 #### 4. `finish`: after the book exists
 
-- Returns the sign-off line.
+- ~~Returns the sign-off line.~~ Removed with the sign-off (Josef, 2026-12-07).
 
 #### 5. `generate-book`
 
@@ -576,6 +576,6 @@ All AI work happens on your server, never in the client. Every endpoint requires
 8. The short-answer hold.
 9. Server endpoints with validate-and-retry and code checks, plus the bank fallback.
 10. Pre-generated questions, with the thread rule and no "who" pivots.
-11. The finish, ending in the sign-off.
+11. The finish (the sign-off it ended in was removed, Josef 2026-12-07).
 12. Interview and review (optional, after the quiz works).
 13. An eval harness before tuning the voice.

@@ -24,6 +24,7 @@ type MarkResponse = components["schemas"]["Mark"];
 type EntryResponse = components["schemas"]["Entry"];
 type LibrarianResponse = components["schemas"]["LibrarianState"];
 type BookEditBody = components["schemas"]["BookEdit"];
+type Design = NonNullable<components["schemas"]["ChooseTitleRequest"]["design"]>;
 
 function toMark(mark: MarkResponse): LibMark {
   return {
@@ -110,6 +111,8 @@ function toBook(book: MyBookResponse): DraftBook {
     authorName: book.author_name,
     blurb: book.blurb,
     chapters: book.chapters.map(({ id, title, text, quotes }) => ({ id, title, text, quotes })),
+    bookId: book.id,
+    design: book.design ?? null,
   };
 }
 
@@ -185,6 +188,8 @@ async function toState(response: InterviewResponse, retried = false): Promise<In
             (response.titles ?? []).findIndex((option) => option.title === response.chosen_title),
           ),
         ),
+        titles: (response.titles ?? []).map((option, index) => ({ id: String(index), ...option })),
+        design: response.design ?? null,
       };
     case "choosing":
       return {
@@ -192,11 +197,8 @@ async function toState(response: InterviewResponse, retried = false): Promise<In
         stage: "choosing",
         titles: (response.titles ?? []).map((option, index) => ({ id: String(index), ...option })),
       };
-    case "reviewing": {
-      // The Librarian's sign-off comes only on the interview, under the title at the reveal.
-      const state = await myBook();
-      return state.stage === "reviewing" ? { ...state, signOff: response.sign_off ?? null } : state;
-    }
+    case "reviewing":
+      return myBook();
     case "done":
       return response.nothing_new
         ? {
@@ -384,8 +386,8 @@ export const apiInterviewClient: InterviewClient = {
     const init = answer ? { body: { answer, question_id: waitingQuestionId } } : {};
     return toState(unwrap<InterviewResponse>(await api.POST("/interview/finish", init)));
   },
-  async chooseTitle(_id, titleId) {
-    const body = { title: Number(titleId) };
+  async chooseTitle(_id, titleId, design) {
+    const body = { title: Number(titleId), ...(design ? { design: design as Design } : {}) };
     return toState(unwrap<InterviewResponse>(await api.POST("/interview/title", { body })));
   },
   async otherTitles() {
@@ -493,6 +495,22 @@ export const apiInterviewClient: InterviewClient = {
   async cancelRemoval() {
     removals.clear();
     ended(await api.POST("/interview/removal/cancel"));
+  },
+  async nextQuestion() {
+    const next = unwrap(await api.GET("/interview/next-question"));
+    return next
+      ? { questionId: next.question_id, question: next.question, roundOpen: next.round_open }
+      : null;
+  },
+  async answerNext(questionId, text) {
+    try {
+      unwrap(await api.POST("/interview/answers", { body: { answer: text, question_id: questionId } }));
+      return "saved";
+    } catch (reason) {
+      // A resend after a lost reply was saved the first time; a book changed since the draw saved nothing.
+      if (reason instanceof InterviewError && reason.conflict) return reason.alreadySaved ? "saved" : "stale";
+      throw reason;
+    }
   },
   async lastRound() {
     const { data } = await api.GET("/interview");

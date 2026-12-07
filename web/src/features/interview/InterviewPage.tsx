@@ -2,12 +2,15 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { api } from "../../api/client";
 import { errorMessage } from "../../api/errors";
+import { artFor, type BookArt } from "../../ui/art/bookArt";
 import { Button } from "../../ui/Button";
 import { usePageTitle } from "../../ui/usePageTitle";
 import type { Affiliation, MemberContext } from "../account/MemberContextFields";
 import { useAuth } from "../auth/AuthProvider";
 import { AnswerPanel, clearDraft, draftKeyFor, keepDraft, takeOrphanDrafts } from "./AnswerPanel";
+import { doneWithHandedAnswer, handedAnswer } from "./answerHandOff";
 import { apiInterviewClient } from "./apiInterviewClient";
+import { BookReveal } from "./BookReveal";
 import {
   AskFrame,
   ErrorMessage,
@@ -36,13 +39,12 @@ import {
   STARTED_FOR_EARLIER,
   useSavedLine,
 } from "./LeftoverWords";
-import { Hand } from "./librarian/Hand";
 import { Notebook } from "./librarian/Notebook";
 import { reducedMotion } from "./librarian/pen";
 import { useAnnouncer } from "./librarian/useAnnouncer";
 import { useNotebook } from "./librarian/useNotebook";
 import { ChangesScreen, WaitBox } from "./ProposedChanges";
-import { ReviewBook, TitleShelf, WritingBook } from "./RevealParts";
+import { type OpeningFrom, ReviewBook, WritingBook } from "./RevealParts";
 import { type LandingBook, ShelfLanding } from "./ShelfLanding";
 import { UndoChanges } from "./UndoChanges";
 
@@ -135,6 +137,8 @@ export function InterviewPage({
   const adding = search.has("add");
   const location = useLocation();
   const fromLostReading = Boolean((location.state as { answerSaved?: boolean } | null)?.answerSaved);
+  // Answered on My book a moment ago: straight on to the Librarian's following question, no welcome back.
+  const justAnswered = Boolean((location.state as { answered?: boolean } | null)?.answered);
   const navigate = useNavigate();
   // "Your book is on the shelf" is for the moment of shelving, from the review. Anything else that
   // arrives at done belongs on My book.
@@ -150,6 +154,22 @@ export function InterviewPage({
     const timer = setTimeout(() => setBookOpens(false), OPEN_MS + 200);
     return () => clearTimeout(timer);
   }, [bookOpens, state]);
+  // Open my book was pressed on the reveal in this visit: the waiting and the review keep the reveal's book, and its
+  // three titles, so it opens into the review rather than the screen changing under it.
+  const [revealOpened, setRevealOpened] = useState(false);
+  const [revealTitles, setRevealTitles] = useState<TitleOption[]>([]);
+  const openBook = (interviewId: string, titles: TitleOption[]) => (titleId: string, design: string) => {
+    const title = titles.find((option) => option.id === titleId)?.title ?? null;
+    setRevealTitles(titles);
+    setRevealOpened(true);
+    setChosenTitle(title);
+    try {
+      if (title) sessionStorage.setItem(`trove_chosen:${interviewId}`, title);
+    } catch {
+      // Without storage the waiting book shows the lead title after a refresh.
+    }
+    void run("The Librarian is writing your book…", () => client.chooseTitle(interviewId, titleId, design));
+  };
   const [leftAsIs, setLeftAsIs] = useState(false);
   // What the last send tried to save, when the reply never came, so nobody can tell if it arrived.
   const unsure = useRef<string | null>(null);
@@ -203,17 +223,38 @@ export function InterviewPage({
   const notebook = useNotebook(state?.stage === "asking" ? state.librarian : undefined, announcer.say);
   const savedLine = useSavedLine();
 
+  // An answer sent from My book on its way: the usual wait shows here until it is saved.
+  const [answering] = useState(() => handedAnswer() !== null);
   // biome-ignore lint/correctness/useExhaustiveDependencies: loadAttempt is what asks for another try
   useEffect(() => {
     let live = true;
-    client
-      .current()
-      .then((current) => {
-        if (!live) return;
+    // Read here rather than kept: a remount (StrictMode) finds it again, and a later try never waits on it twice.
+    const handed = handedAnswer();
+    const unsent = async (): Promise<string | null> => {
+      if (!handed) return null;
+      try {
+        return (await handed.sent) === "stale" ? ANSWER_MOVED_ON : null;
+      } catch (reason) {
+        return messageOf(reason);
+      }
+    };
+    unsent()
+      .then((problem) => {
+        if (!live) return undefined;
+        if (handed) doneWithHandedAnswer(handed);
+        if (problem === null) return client.current().then((current) => ({ current }));
+        // Nothing was saved: back to My book, the member's words still on the pad and the reason beside them.
+        navigate("/my-book", { replace: true, state: { unsent: handed?.words, unsentProblem: problem } });
+        live = false;
+        return undefined;
+      })
+      .then((got) => {
+        if (!live || !got) return;
+        const { current } = got;
         const seen = readSeen(seenKey);
         const away = seen === null || Date.now() - seen > WELCOME_BACK_AFTER_MS;
         setState(current);
-        setWelcomedBack(away && current?.stage === "asking" && current.hasAnswers);
+        setWelcomedBack(!justAnswered && away && current?.stage === "asking" && current.hasAnswers);
         writeSeen(seenKey);
       })
       .catch((reason) => {
@@ -423,7 +464,17 @@ export function InterviewPage({
   );
 
   const screen = (() => {
-    if (!loaded) return <Frame busy say={<Waiting>The Librarian is finding your place…</Waiting>} />;
+    if (!loaded)
+      return (
+        <Frame
+          busy
+          say={
+            <Waiting>
+              {answering ? "The Librarian is thinking…" : "The Librarian is finding your place…"}
+            </Waiting>
+          }
+        />
+      );
 
     // Not the start screen: this member may well have an interview we just couldn't read.
     if (loadFailed) {
@@ -692,32 +743,72 @@ export function InterviewPage({
       }
       case "choosing":
         return (
-          <RevealScreen
+          <BookReveal
             key={state.id}
+            interviewId={state.id}
+            stage="choosing"
             titles={state.titles}
             author={authorName}
-            busy={busy}
             error={error}
-            onChoose={(titleId) => {
-              const title = state.titles.find((option) => option.id === titleId)?.title ?? null;
-              setChosenTitle(title);
-              setBookOpens(true);
-              // Kept for a refresh during the writing, so the open book still shows its title.
-              try {
-                if (title) sessionStorage.setItem(`trove_chosen:${state.id}`, title);
-              } catch {
-                // Without storage the book shows its title bar until the book arrives.
-              }
-              return run("The Librarian is writing your book…", () => client.chooseTitle(state.id, titleId));
-            }}
+            onOpen={openBook(state.id, state.titles)}
+            review={() => null}
           />
         );
-      case "reviewing":
+      case "reviewing": {
+        // Arriving from the reveal, the reveal's book opens into the review (one element the whole way).
+        if (revealOpened)
+          return (
+            <BookReveal
+              key={state.id}
+              interviewId={state.id}
+              stage="review"
+              titles={revealTitles}
+              author={authorName}
+              design={state.book.design}
+              error={error}
+              onOpen={() => undefined}
+              review={(art, from, opening) => (
+                <ReviewScreen
+                  bare
+                  art={art}
+                  openFrom={from}
+                  book={state.book}
+                  opening={opening}
+                  onEditBook={async (edit) => {
+                    const book = await client.editBook(edit);
+                    setState({ id: state.id, stage: "reviewing", book });
+                  }}
+                  onEditChapter={async (chapterId, edit) => {
+                    const book = await client.editChapter(chapterId, edit);
+                    setState({ id: state.id, stage: "reviewing", book });
+                  }}
+                  busy={busy}
+                  error={error}
+                  loadOtherTitles={() => client.otherTitles(state.id)}
+                  onChangeTitle={(titleId) =>
+                    run("The Librarian is writing your book…", () => client.changeTitle(state.id, titleId))
+                  }
+                  onRemove={(chapterId) =>
+                    run("Removing that chapter…", () => client.removeChapter(state.id, chapterId))
+                  }
+                  onShelve={() => {
+                    // Where the book is now, so it can fly from there to the shelf.
+                    setLandingFrom(
+                      document.querySelector(".rv-open .ib-left")?.getBoundingClientRect() ?? null,
+                    );
+                    return run("Putting your book on the shelf…", () => client.putOnShelf(state.id), {
+                      onSuccess: () => setJustShelved(true),
+                    });
+                  }}
+                />
+              )}
+            />
+          );
         return (
           <ReviewScreen
+            art={state.book.bookId ? artFor(state.book.bookId, state.book.design) : undefined}
             book={state.book}
             opening={bookOpens}
-            signOff={state.signOff ?? null}
             onEditBook={async (edit) => {
               const book = await client.editBook(edit);
               setState({ id: state.id, stage: "reviewing", book });
@@ -744,6 +835,7 @@ export function InterviewPage({
             }}
           />
         );
+      }
       case "done":
         if (!justShelved) return <Navigate to="/my-book" replace state={{ leftAsIs }} />;
         return <DoneScreen book={state.book} from={landingFrom} />;
@@ -769,6 +861,21 @@ export function InterviewPage({
             </Frame>
           );
         }
+        if (state.about === "book" && (revealOpened || state.titles?.length))
+          return (
+            <BookReveal
+              key={state.id}
+              interviewId={state.id}
+              stage="waiting"
+              titles={revealOpened ? revealTitles : (state.titles ?? [])}
+              author={authorName}
+              chosenTitle={state.retryTitle}
+              design={state.design}
+              error={error}
+              onOpen={() => undefined}
+              review={() => null}
+            />
+          );
         return (
           <Frame
             busy
@@ -923,6 +1030,10 @@ export function droppedSentence(words: string[] | undefined): string {
     : "I left this out because it named someone or somewhere. Say it without the name and I'll try again.";
 }
 
+/** An answer from My book that the interview had already moved past (Josef, 2026-12-07: rare, since an answer to the
+ *  question seen is kept even when the book changed). */
+const ANSWER_MOVED_ON = "The question changed since. Your words are still here.";
+
 function messageOf(reason: unknown): string {
   return reason instanceof Error && reason.message
     ? reason.message
@@ -978,36 +1089,6 @@ function StartScreen({
 
 // ---------- The reveal ----------
 
-const REVEAL_SAY = "Here are three titles for your book.";
-
-function RevealScreen({
-  titles,
-  author,
-  busy,
-  error,
-  onChoose,
-}: {
-  titles: { id: string; title: string; why: string }[];
-  author: string;
-  busy: string | null;
-  error: string | null;
-  onChoose: (titleId: string) => void;
-}) {
-  return (
-    <Frame busy={Boolean(busy)} say={busy ? <Waiting holding={REVEAL_SAY}>{busy}</Waiting> : REVEAL_SAY}>
-      {/* The three titles as white books on a shelf (StartReveal): the whole book is what you choose. */}
-      <TitleShelf
-        titles={titles}
-        author={author}
-        busy={Boolean(busy)}
-        error={<ErrorMessage message={error} />}
-        failed={Boolean(error)}
-        onChoose={onChoose}
-      />
-    </Frame>
-  );
-}
-
 // The reader's open (BookReader.css --open-time).
 const OPEN_MS = 850;
 
@@ -1025,13 +1106,14 @@ function storedTitle(interviewId: string): string | null {
 
 // ---------- Your book ----------
 
-const REVIEW_SAY = "Here is your book. Edit or remove anything that doesn't sound like you.";
 const MIN_CHAPTERS = 3;
 
 function ReviewScreen({
+  bare = false,
+  art,
+  openFrom,
   book,
   opening,
-  signOff,
   onEditBook,
   onEditChapter,
   busy,
@@ -1041,11 +1123,15 @@ function ReviewScreen({
   onRemove,
   onShelve,
 }: {
+  /** Inside the reveal's own frame: the book alone. */
+  bare?: boolean;
+  /** The book's watercolour, for its title page and its cover as it opens. */
+  art?: BookArt;
+  /** Opening from the reveal's book: where the closed cover starts. */
+  openFrom?: OpeningFrom | null;
   book: DraftBook;
   /** Arriving straight from the pick: the book comes forward closed and opens. */
   opening?: boolean;
-  /** The Librarian's one line under the title, in its hand. */
-  signOff: string | null;
   onEditBook: (edit: BookEdit) => Promise<void>;
   onEditChapter: (chapterId: string, edit: ChapterEdit) => Promise<void>;
   busy: string | null;
@@ -1075,102 +1161,83 @@ function ReviewScreen({
     }
   }
 
-  return (
-    <Frame
-      quiet
-      busy={Boolean(busy)}
-      say={busy ? <Waiting holding={REVIEW_SAY}>{busy}</Waiting> : REVIEW_SAY}
-    >
-      {/* Review is the shelf's open book (StartReveal): every word a field that saves itself. */}
-      <ReviewBook
-        book={book}
-        opening={opening}
-        signOff={signOff ? <SignOff line={signOff} /> : null}
-        canRemove={canRemove}
-        onEditBook={onEditBook}
-        onEditChapter={onEditChapter}
-        onRemove={async (chapterId) => {
-          await remove(chapterId);
-          return true;
-        }}
-        notes={
-          <>
-            {blurbAtRemoval !== undefined && blurbAtRemoval !== book.blurb && (
-              <p className="iv-note" role="status">
-                Back cover rewritten to match.
-              </p>
-            )}
-            {others !== null && (
-              <div className="iv-others">
-                <p className="iv-note">This rewrites your chapters to fit the new title.</p>
-                {others.map((option) => (
-                  <button
-                    key={option.id}
-                    type="button"
-                    className="iv-other"
-                    onClick={async () => {
-                      if (await onChangeTitle(option.id)) setOthers(null);
-                    }}
-                  >
-                    <b>{option.title}</b>
-                    <span className="iv-why">{option.why}</span>
-                  </button>
-                ))}
+  const body = (
+    // Review is the shelf's open book (StartReveal): every word a field that saves itself.
+    <ReviewBook
+      book={book}
+      opening={opening}
+      art={art}
+      openFrom={openFrom}
+      canRemove={canRemove}
+      onEditBook={onEditBook}
+      onEditChapter={onEditChapter}
+      onRemove={async (chapterId) => {
+        await remove(chapterId);
+        return true;
+      }}
+      notes={
+        <>
+          {blurbAtRemoval !== undefined && blurbAtRemoval !== book.blurb && (
+            <p className="iv-note" role="status">
+              Back cover rewritten to match.
+            </p>
+          )}
+          {others !== null && (
+            <div className="iv-others">
+              <p className="iv-note">This rewrites your chapters to fit the new title.</p>
+              {others.map((option) => (
                 <button
+                  key={option.id}
                   type="button"
-                  className="button button-quiet iv-sm iv-show"
-                  onClick={() => setOthers(null)}
+                  className="iv-other"
+                  onClick={async () => {
+                    if (await onChangeTitle(option.id)) setOthers(null);
+                  }}
                 >
-                  Keep this title
+                  <b>{option.title}</b>
+                  <span className="iv-why">{option.why}</span>
                 </button>
-              </div>
-            )}
-            {othersError && (
-              <p className="message" role="status">
-                {othersError}
-              </p>
-            )}
-            <ErrorMessage message={error} />
-          </>
-        }
-        onShelve={onShelve}
-        busy={Boolean(busy)}
-        others={
-          others === null && (
-            <button type="button" className="button button-quiet" onClick={seeOthers}>
-              See the other titles
-            </button>
-          )
-        }
-      />
+              ))}
+              <button
+                type="button"
+                className="button button-quiet iv-sm iv-show"
+                onClick={() => setOthers(null)}
+              >
+                Keep this title
+              </button>
+            </div>
+          )}
+          {othersError && (
+            <p className="message" role="status">
+              {othersError}
+            </p>
+          )}
+          <ErrorMessage message={error} />
+        </>
+      }
+      onShelve={onShelve}
+      busy={Boolean(busy)}
+      // Not on the review straight after the reveal: the three titles were chosen from a moment ago (Josef, 2026-12-07).
+      others={
+        !bare &&
+        others === null && (
+          <button type="button" className="button button-quiet" onClick={seeOthers}>
+            See the other titles
+          </button>
+        )
+      }
+    />
+  );
+  if (bare) return body;
+  return (
+    // No line above the book (StartRevealOne frame 5, Josef 2026-12-07): the open book is the screen.
+    <Frame line={false} canLeave={false} busy={Boolean(busy)} say="Your book">
+      {body}
     </Frame>
   );
 }
 
 // ---------- Done ----------
-
-// Written once, at pen pace, the first time the book is shown; at rest after that.
-function SignOff({ line }: { line: string }) {
-  const [life, setLife] = useState<"writing" | "resting">(() =>
-    sessionStorage.getItem(`trove_signoff:${line}`) ? "resting" : "writing",
-  );
-  useEffect(() => {
-    if (life !== "writing") return;
-    try {
-      sessionStorage.setItem(`trove_signoff:${line}`, "1");
-    } catch {
-      // It just writes again next time.
-    }
-    const timer = setTimeout(() => setLife("resting"), 4000);
-    return () => clearTimeout(timer);
-  }, [life, line]);
-  return (
-    <p className="lib-signoff">
-      <span className="iv-visually-hidden">Librarian: {line}</span>
-      <Hand text={line} life={life} delay={0.4} />
-    </p>
-  );
-}
 
 function DoneScreen({ book, from }: { book: DraftBook; from: DOMRect | null }) {
   // The book lands on the real shelf (StartReveal, step 7): its own id gives its cover art, and a few of the

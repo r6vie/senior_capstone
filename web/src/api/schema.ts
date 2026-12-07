@@ -521,7 +521,9 @@ export interface paths {
         put?: never;
         /**
          * Answer
-         * @description Answer the waiting question. The answer is saved first, then the next question is written.
+         * @description Answer the waiting question. The answer is saved first, then the next question is written. The
+         *     question My book drew for the next round (GET /interview/next-question) counts as waiting: answering it
+         *     opens the round with that answer saved, and the Librarian's following question comes back.
          */
         post: operations["answer_interview_answers_post"];
         delete?: never;
@@ -630,7 +632,8 @@ export interface paths {
         put?: never;
         /**
          * Choose Title
-         * @description Choose one of the three titles. When its book was already prepared while the titles were shown,
+         * @description Choose one of the three titles (`titles[0]` is the Librarian's lead), and the cover design shown with it.
+         *     When its book was already prepared while the titles were shown,
          *     the stage goes straight to `reviewing`. Otherwise it goes to `finishing`, and the book is written to
          *     match in the background (`step_status`). After a failure, send this again.
          */
@@ -695,6 +698,29 @@ export interface paths {
          * @description Put the finished book on the shelf. The interview is then done.
          */
         post: operations["put_on_shelf_interview_book_shelve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/interview/next-question": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Next Question
+         * @description The Librarian's next question for My book: the one waiting in an open round, or the first of the
+         *     next round, drawn once ahead of time and kept until it's answered or the book changes. Null when there's
+         *     none to show: no book on the shelf, a draft, changes being written or waiting, or no question could be
+         *     written just now (no error: the block falls back to its line).
+         */
+        get: operations["next_question_interview_next_question_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1493,6 +1519,19 @@ export interface components {
             /** Card */
             card: string;
         };
+        /** ChooseTitleRequest */
+        ChooseTitleRequest: {
+            /**
+             * Title
+             * @description Which of the three titles, by position.
+             */
+            title: number;
+            /**
+             * Design
+             * @description The cover design chosen at the reveal, set on the new book as it is saved. Omitted, the book's art comes from its id.
+             */
+            design?: ("watercolor/mesa" | "watercolor/hills" | "watercolor/lake" | "watercolor/winter" | "watercolor/city" | "watercolor/blossom" | "watercolor/autumn" | "watercolor/beach" | "watercolor/lighthouse-day" | "watercolor/prairie" | "watercolor/lighthouse-dusk" | "watercolor/umbrellas" | "watercolor/cranes" | "watercolor/bloom" | "watercolor/tulip" | "watercolor/rain" | "watercolor/flock" | "watercolor/thread" | "watercolor/fold" | "watercolor/ripple" | "watercolor/boat" | "watercolor/ink" | "watercolor/stars" | "watercolor/sprouts" | "watercolor/contour" | "watercolor/mountain-lake" | "watercolor/desert-arch" | "watercolor/sea-cliffs" | "watercolor/autumn-hills" | "watercolor/karst" | "watercolor/aurora" | "watercolor/long-fields" | "watercolor/lagoon" | "watercolor/lakefront" | "watercolor/forest" | "watercolor/cappadocia" | "watercolor/drift" | "watercolor/beneath" | "watercolor/sunflowers" | "watercolor/koi") | null;
+        };
         /** ConfirmRequest */
         ConfirmRequest: {
             /**
@@ -1696,8 +1735,10 @@ export interface components {
             /** Dropped Words */
             dropped_words: string[] | null;
             librarian?: components["schemas"]["LibrarianState"] | null;
-            /** Sign Off */
-            sign_off?: string | null;
+            /** Book Id */
+            book_id?: string | null;
+            /** Design */
+            design?: ("watercolor/mesa" | "watercolor/hills" | "watercolor/lake" | "watercolor/winter" | "watercolor/city" | "watercolor/blossom" | "watercolor/autumn" | "watercolor/beach" | "watercolor/lighthouse-day" | "watercolor/prairie" | "watercolor/lighthouse-dusk" | "watercolor/umbrellas" | "watercolor/cranes" | "watercolor/bloom" | "watercolor/tulip" | "watercolor/rain" | "watercolor/flock" | "watercolor/thread" | "watercolor/fold" | "watercolor/ripple" | "watercolor/boat" | "watercolor/ink" | "watercolor/stars" | "watercolor/sprouts" | "watercolor/contour" | "watercolor/mountain-lake" | "watercolor/desert-arch" | "watercolor/sea-cliffs" | "watercolor/autumn-hills" | "watercolor/karst" | "watercolor/aurora" | "watercolor/long-fields" | "watercolor/lagoon" | "watercolor/lakefront" | "watercolor/forest" | "watercolor/cappadocia" | "watercolor/drift" | "watercolor/beneath" | "watercolor/sunflowers" | "watercolor/koi") | null;
         };
         /** InviteCheckRequest */
         InviteCheckRequest: {
@@ -2026,6 +2067,22 @@ export interface components {
             /** Last Name */
             last_name?: string | null;
         };
+        /**
+         * NextQuestionResponse
+         * @description The question My book shows with a page to answer it on. Answer it with POST /interview/answers and
+         *     this `question_id`: that opens the round when it isn't open yet.
+         */
+        NextQuestionResponse: {
+            /** Question Id */
+            question_id: string;
+            /** Question */
+            question: string;
+            /**
+             * Round Open
+             * @description True when a round is already open and this is its waiting question; false when it was drawn ahead for the next round, which opens when it's answered.
+             */
+            round_open: boolean;
+        };
         /** NotebookDelta */
         NotebookDelta: {
             /** Keep */
@@ -2190,7 +2247,7 @@ export interface components {
             /** Title */
             title: string;
             /** Design */
-            design?: ("watercolor/mesa" | "watercolor/hills" | "watercolor/lake" | "watercolor/winter" | "watercolor/city" | "watercolor/blossom" | "watercolor/autumn" | "watercolor/beach" | "watercolor/lighthouse-day" | "watercolor/prairie" | "watercolor/lighthouse-dusk" | "watercolor/umbrellas" | "watercolor/cranes" | "watercolor/bloom" | "watercolor/tulip" | "watercolor/rain" | "watercolor/flock" | "watercolor/thread" | "watercolor/fold" | "watercolor/ripple" | "watercolor/boat" | "watercolor/ink" | "watercolor/stars" | "watercolor/sprouts" | "watercolor/contour" | "watercolor/mountain-lake" | "watercolor/desert-arch" | "watercolor/sea-cliffs" | "watercolor/autumn-hills" | "watercolor/karst" | "watercolor/aurora" | "watercolor/long-fields" | "watercolor/lagoon" | "watercolor/lakefront" | "watercolor/forest") | null;
+            design?: ("watercolor/mesa" | "watercolor/hills" | "watercolor/lake" | "watercolor/winter" | "watercolor/city" | "watercolor/blossom" | "watercolor/autumn" | "watercolor/beach" | "watercolor/lighthouse-day" | "watercolor/prairie" | "watercolor/lighthouse-dusk" | "watercolor/umbrellas" | "watercolor/cranes" | "watercolor/bloom" | "watercolor/tulip" | "watercolor/rain" | "watercolor/flock" | "watercolor/thread" | "watercolor/fold" | "watercolor/ripple" | "watercolor/boat" | "watercolor/ink" | "watercolor/stars" | "watercolor/sprouts" | "watercolor/contour" | "watercolor/mountain-lake" | "watercolor/desert-arch" | "watercolor/sea-cliffs" | "watercolor/autumn-hills" | "watercolor/karst" | "watercolor/aurora" | "watercolor/long-fields" | "watercolor/lagoon" | "watercolor/lakefront" | "watercolor/forest" | "watercolor/cappadocia" | "watercolor/drift" | "watercolor/beneath" | "watercolor/sunflowers" | "watercolor/koi") | null;
         };
         /** ReadingAnswerRequest */
         ReadingAnswerRequest: {
@@ -3532,7 +3589,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["TitleRequest"];
+                "application/json": components["schemas"]["ChooseTitleRequest"];
             };
         };
         responses: {
@@ -3636,6 +3693,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MyBookResponse"];
+                };
+            };
+        };
+    };
+    next_question_interview_next_question_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NextQuestionResponse"] | null;
                 };
             };
         };

@@ -228,174 +228,186 @@
 }
 
 /* ---------- The Librarian ---------- */
+/* A paper block (LibrarianMarkPlaces I, approved by Josef 2026-12-07): the screentone in from the right and gone by
+   the middle, the big drawn spectacles on the left, the words beside them, and the way on at the right or, when the
+   Librarian asks, a page to answer on under the question. */
 .mb-lib {
+  position: relative;
+  isolation: isolate;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 14px 48px;
+  gap: var(--s-5) 30px;
   margin: 56px 6px 0;
-  padding: 34px 40px 36px;
-  background: var(--ink);
-  color: var(--white);
-}
-.mb-lib .mb-lib-caption {
-  justify-self: start;
+  padding: 30px 36px 30px 30px;
+  overflow: hidden;
+  border: var(--line-heavy) solid var(--ink);
+  border-radius: var(--r);
   background: var(--white);
   color: var(--ink);
 }
+.mb-lib > :not(.mb-lib-tone) {
+  position: relative;
+}
+.mb-lib-tone {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 55%;
+  background: radial-gradient(circle, var(--ink) 0.9px, transparent 1.3px) 0 0 / 6px 6px;
+  -webkit-mask-image: linear-gradient(270deg, #000 25%, transparent);
+  mask-image: linear-gradient(270deg, #000 25%, transparent);
+}
+.mb-lib-mark {
+  --mk-face: var(--paper);
+  --mk-ink: var(--ink);
+  display: block;
+  width: 104px;
+  height: auto;
+}
+.mb-lib-words {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  min-width: 0;
+}
+.mb-lib-eyebrow {
+  color: var(--ink-2);
+  font: 700 12px / 1 var(--font-display);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
 .mb-lib-line {
-  grid-column: 1;
   max-width: 640px;
   margin: 0;
-  font: italic 500 32px / 1.2 var(--font-serif);
+  font: italic 500 28px / 1.22 var(--font-serif);
   letter-spacing: -0.01em;
   text-wrap: balance;
 }
+/* The question being drawn: its two lines' places in dot tone, breathing. */
+.mb-lib-drawing {
+  display: grid;
+  gap: 10px;
+  width: min(560px, 100%);
+}
+.mb-lib-drawing span {
+  height: 0.8em;
+  background: radial-gradient(circle, var(--ink-2) 1.2px, transparent 1.6px) 0 0 / 6px 6px;
+  animation: mb-drawing 1.6s ease-in-out infinite alternate;
+}
+.mb-lib-drawing span + span {
+  width: 62%;
+}
+@keyframes mb-drawing {
+  to {
+    opacity: 0.35;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mb-lib-drawing span {
+    animation: none;
+  }
+}
 .mb-lib-go {
-  grid-column: 2;
-  grid-row: 1 / span 2;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-end;
   gap: 6px 12px;
 }
+.mb-lib .button {
+  background-clip: padding-box;
+}
 .mb-lib-go .button-quiet {
-  color: var(--white);
+  background: var(--white);
 }
 
-/* ---------- Changing the design ---------- */
-.mb-design {
-  display: grid;
-  grid-template-columns: 440px minmax(0, 1fr);
-  gap: var(--s-8);
+/* Asking: the question beside the mark, and the pad under the question, in line with it. */
+.mb-lib[data-asks] {
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: start;
-  margin-top: var(--s-2);
+  row-gap: 22px;
 }
-/* The pen closes the book: its cover swings shut about the spine while the closed book slides left and shrinks
-   into its column. */
-.mb-closed {
-  padding: var(--s-3) 0 0 18px;
-  animation: mb-step-aside 560ms ease-in-out both;
+.mb-lib[data-asks] .mb-lib-mark {
+  align-self: center;
 }
-.mb-closed .book {
-  zoom: 1.6;
-  perspective: 1600px;
+.mb-pad,
+.mb-pad-problem {
+  grid-column: 2;
 }
-.mb-closed .book-cover {
-  transform-origin: left center;
-  animation: mb-shut 420ms ease-in both;
+/* The block's own tone runs behind it, so the error box is plain paper here: dot tone on dot tone hides the "!". */
+.mb-pad-problem {
+  margin: -10px 0 0;
+  background: var(--white);
 }
-@keyframes mb-step-aside {
-  from {
-    transform: translateX(28%) scale(1.25);
-  }
+/* The pad: white, the heavy edge, no shadow of any kind (Josef). */
+.mb-pad {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: var(--s-5);
+  min-height: 112px;
+  padding: var(--s-4) 14px 14px var(--s-5);
+  border: var(--line-heavy) solid var(--ink);
+  border-radius: var(--r);
+  background: var(--white);
+  cursor: text;
 }
-@keyframes mb-shut {
-  from {
-    transform: rotateY(-85deg);
-  }
+.mb-pad-text {
+  flex: 1 1 auto;
+  align-self: stretch;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  color: var(--ink);
+  font: italic 400 20px / 1.3 var(--font-serif);
+  resize: none;
+  field-sizing: content;
 }
-/* The book's shadow lands once it is shut, and the designs arrive once it has stepped aside. */
-.mb-closed .book::before,
-.mb-pick {
-  animation: mb-arrive 240ms ease-out 400ms both;
+.mb-pad-text::placeholder {
+  color: var(--ink-2);
+  opacity: 1;
 }
-@keyframes mb-arrive {
-  from {
+/* The caret is already there, blinking, before the pad is touched; once it has the keyboard, the real one is. */
+.mb-pad-caret {
+  display: none;
+}
+.mb-pad[data-empty]:not(:focus-within) .mb-pad-caret {
+  position: absolute;
+  top: calc(var(--s-4) + 2px);
+  left: var(--s-5);
+  display: block;
+  width: 2px;
+  height: 22px;
+  background: var(--ink);
+  animation: mb-caret 1.1s steps(1) infinite;
+}
+.mb-pad[data-empty]:not(:focus-within) .mb-pad-text {
+  text-indent: 8px;
+}
+@keyframes mb-caret {
+  50% {
     opacity: 0;
   }
 }
-/* A new design: the cover fades back to paper, then its clip paints it in from the white cover. */
-.mb-closed img.book-art {
-  transition: opacity 400ms ease;
+.mb-pad-go {
+  flex: none;
+  gap: 10px;
 }
-.mb-closed[data-phase="paper"] img.book-art {
-  opacity: 0;
+.mb-pad-go svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.6;
 }
-.mb-closed[data-phase="paint"] img.book-art {
-  visibility: hidden;
-}
-.mb-closed[data-cut][data-phase="paper"] img.book-art {
-  transition: none;
-}
-.mb-clip {
-  z-index: 0;
-  pointer-events: none;
-}
-.mb-closed .book-cover :is(.book-title, .book-author) {
-  transition:
-    color 600ms ease,
-    background-color 600ms ease;
-}
-.mb-closed:is([data-phase="paper"], [data-phase="paint"]) .book-cover .book-title,
-.mb-closed:is([data-phase="paper"], [data-phase="paint"]) .book-cover .book-author {
-  color: var(--ink);
-}
-.mb-closed:is([data-phase="paper"], [data-phase="paint"]) .book-cover .book-author {
-  background-color: var(--white);
-}
-.mb-pick h2 {
-  margin: 0;
-  font: 600 34px / 1.08 var(--font-serif);
-  letter-spacing: -0.012em;
-}
-.mb-pick h2:focus {
-  outline: none;
-}
-.mb-designs {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: var(--s-4) 18px;
-  margin: 28px 0 0;
-  padding: 0;
-  list-style: none;
-}
-/* The designs not chosen sit back: smaller, fainter and less saturated. The chosen one steps forward. */
-.mb-design-opt {
-  display: block;
-  padding: 6px;
-  border: 0;
-  background: none;
-  cursor: pointer;
-  opacity: 0.5;
-  filter: saturate(0.45);
-  transform: scale(0.92);
-  transition:
-    opacity 200ms ease,
-    filter 200ms ease,
-    transform 200ms ease;
-}
-@media (hover: hover) {
-  .mb-design-opt:hover {
-    opacity: 0.8;
+@media (prefers-reduced-motion: reduce) {
+  .mb-pad-caret {
+    animation: none;
   }
-}
-.mb-design-opt[aria-pressed="true"] {
-  opacity: 1;
-  filter: none;
-  transform: scale(1.06);
-}
-.mb-design-opt:focus-visible {
-  outline: var(--line-heavy) solid var(--ink);
-  outline-offset: 2px;
-}
-.mb-design-opt .book {
-  zoom: 0.56;
-}
-@media (hover: hover) {
-  .mb-design-opt .book:hover {
-    transform: none;
-  }
-}
-.mb-pick .message {
-  margin-top: var(--s-4);
-}
-.mb-pick-go {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 18px;
-  margin-top: var(--s-6);
 }
 
 /* The reader's size exactly: the pages are 684px tall on every spread, so turning a page never moves the book or
@@ -418,31 +430,12 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .mb-closed,
-  .mb-closed .book-cover,
-  .mb-closed .book::before,
-  .mb-pick {
-    animation: none;
-  }
-  .mb-closed img.book-art,
-  .mb-design-opt,
   .mb-switch i::after {
     transition: none;
   }
 }
 
 @media (max-width: 1099px) {
-  .mb-design {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--s-6);
-  }
-  .mb-closed {
-    justify-self: center;
-    padding: 0;
-  }
-  .mb-closed .book {
-    zoom: 1;
-  }
   /* On stacked pages the art sits under the title page's words rather than behind them. */
   .mb-own .ib-left {
     padding-bottom: 210px;
@@ -504,17 +497,37 @@
     font-size: 13.5px;
     line-height: 1.4;
   }
-  .mb-lib {
-    grid-template-columns: minmax(0, 1fr);
+  .mb-lib,
+  .mb-lib[data-asks] {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 18px var(--s-4);
     margin: 28px 0 0;
-    padding: 24px 22px 26px;
+    padding: 22px 20px 24px 18px;
+  }
+  .mb-lib-mark {
+    width: 64px;
+  }
+  /* Narrower on a phone, where the question runs across the block: the dots keep to its right edge. */
+  .mb-lib-tone {
+    width: 30%;
   }
   .mb-lib-line {
-    font-size: 25px;
+    font-size: 23px;
+  }
+  .mb-lib-go,
+  .mb-pad,
+  .mb-pad-problem {
+    grid-column: 1 / -1;
   }
   .mb-lib-go {
-    grid-column: 1;
-    grid-row: auto;
+    justify-content: stretch;
+  }
+  .mb-pad {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .mb-pad .mb-pad-go {
+    width: 100%;
   }
   .mb-lib-go .button-primary {
     flex: 1 1 100%;
@@ -522,16 +535,6 @@
     min-width: 0;
     white-space: normal;
     text-align: center;
-  }
-  .mb-designs {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 14px 10px;
-  }
-  .mb-design-opt .book {
-    zoom: 0.8;
-  }
-  .mb-pick-go > .button-primary {
-    flex: 1 1 100%;
   }
 }
 
@@ -644,53 +647,4 @@
 }
 .mb-phone > .message {
   margin: var(--s-4) 0 0;
-}
-/* The cover chooser, in the bottom sheet: three columns, the current cover ringed, the rest sitting back as in D2. */
-.mb-covers {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px 14px;
-  margin: 0;
-  padding: 10px 20px 0;
-  list-style: none;
-}
-.mb-cover-opt {
-  display: grid;
-  place-items: center;
-  width: 100%;
-  padding: 6px 0;
-  border: 0;
-  background: none;
-  cursor: pointer;
-  opacity: 0.5;
-  filter: saturate(0.45);
-  transform: scale(0.92);
-  transition:
-    opacity 200ms ease,
-    filter 200ms ease,
-    transform 200ms ease;
-}
-.mb-cover-opt[aria-pressed="true"] {
-  opacity: 1;
-  filter: none;
-  transform: none;
-}
-.mb-cover-opt .book {
-  --bs: 0.557;
-}
-.mb-cover-opt[aria-pressed="true"] .book-cover {
-  outline: var(--line-heavy) solid var(--ink);
-  outline-offset: 4px;
-}
-.mb-cover-opt:focus-visible {
-  outline: var(--line-heavy) solid var(--ink);
-  outline-offset: 2px;
-}
-.mb-covers-problem {
-  margin: var(--s-4) 20px 0;
-}
-@media (prefers-reduced-motion: reduce) {
-  .mb-cover-opt {
-    transition: none;
-  }
 }

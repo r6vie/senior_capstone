@@ -9,7 +9,7 @@ import pytest
 from tests.fakes import FakeClaude, send_answer, send_skip, text_message
 from tests.test_interview import SIGNUP, FakeEngine
 from trove.ai.scripted import ScriptedClaude
-from trove.interview import engine, librarian, service, silence
+from trove.interview import engine, librarian, silence
 from trove.interview.engine import Turn
 from trove.interview.librarian import Context, Entry, Mark, _NewEntry, _NewMark
 
@@ -379,12 +379,6 @@ def test_the_notebook_is_trimmed_in_order_when_it_comes_back_for_adding():
     assert ids[-1] == f"k{librarian.NOTEBOOK_KEEP + 2}" and ids == sorted(ids, key=ids.index)
 
 
-def test_the_sign_off_is_checked_like_a_note():
-    assert librarian.sign_off_problems("it took some red ink.", "") == []
-    assert librarian.sign_off_problems("WOW, what a book!!", "")
-    assert librarian.sign_off_problems("this was a pleasure to read, truly.", "")
-
-
 async def test_the_scripted_stand_in_writes_grounded_notes_for_free():
     notes = await librarian.look(ScriptedClaude(), context("The intake form had nine pages nobody read."))
     assert notes.added_marks and notes.added_entries
@@ -563,7 +557,7 @@ async def test_the_next_question_can_build_on_the_notebook(
     assert (await database.interviews.find_one({}))["current"]["builds_on"] is None
 
 
-async def test_clips_go_to_the_draft_and_the_sign_off_is_checked(
+async def test_clips_go_to_the_draft_and_no_line_is_written_under_the_title(
     client, database, headers, fake_claude, librarian_engine
 ):
     from tests.fakes import choose_and_wait, finish_and_wait
@@ -584,24 +578,15 @@ async def test_clips_go_to_the_draft_and_the_sign_off_is_checked(
     drafted = next(call for name, call in librarian_engine.calls if name == "draft_book")
     assert drafted["clips"] == ["nine pages nobody read"]
 
-    # The sign-off is a Haiku call, checked like a note with one retry: a line failing twice is left out.
-    fake_claude.responses += [
-        text_message('{"sign_off": "Great job!!"}'),
-        text_message('{"sign_off": "WOW."}'),
-    ]
+    # No line from the Librarian under the title (Josef, 2026-12-07): choosing calls nothing on the notes model.
+    asked = len(fake_claude.requests)
     await choose_and_wait(client, headers, 0)
-    assert fake_claude.requests[-1]["model"] == librarian.NOTES_MODEL
-    assert "fallbacks" not in fake_claude.requests[-1]
-    assert (await client.get("/interview", headers=headers)).json()["sign_off"] is None
+    assert all(r["model"] != librarian.NOTES_MODEL for r in fake_claude.requests[asked:])
+    shown = (await client.get("/interview", headers=headers)).json()
+    assert "sign_off" not in shown
     # The notebook is hidden after the reveal, but never deleted.
-    assert (await client.get("/interview", headers=headers)).json()["librarian"] is None
-    interview = await database.interviews.find_one({})
-    assert interview["notebook"]
-    claude = FakeClaude(
-        [text_message('{"sign_off": "Bad!"}'), text_message('{"sign_off": "worth the margin."}')]
-    )
-    finished = engine.FinishedBook(chapters=[], blurb="I fixed it.")
-    assert await service.sign_off_for(claude, interview, "Title", finished) == "worth the margin."
+    assert shown["librarian"] is None
+    assert (await database.interviews.find_one({}))["notebook"]
 
 
 async def test_a_bet_settled_by_words_that_are_then_deleted_goes_back_to_open(

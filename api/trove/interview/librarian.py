@@ -32,7 +32,6 @@ NOTES_MAX_TOKENS = 8000
 QUICK_MAX_TOKENS = 1500
 NOTE_CHARS = 32
 ENTRY_CHARS = 60
-SIGN_OFF_CHARS = 24
 ANCHOR_WORDS = 8
 CLIP_WORDS = 8
 # Caps, per answer and per interview.
@@ -922,45 +921,6 @@ def trim_for_adding(notebook: list[dict]) -> list[dict]:
     kept = [e for e in kept if not (e["kind"] == "bet" and e.get("status", "open") != "open")]
     newest = list(reversed(kept))[:NOTEBOOK_KEEP]
     return list(reversed(newest))
-
-
-def sign_off_problems(line: str, member_text: str) -> list[str]:
-    return line_problems(line, limit=SIGN_OFF_CHARS, member_text=member_text)
-
-
-class _SignOff(BaseModel):
-    sign_off: str
-
-
-async def write_sign_off(
-    claude: Claude, *, title: str, blurb: str | None, chapter_titles: list[str], member_text: str
-) -> str | None:
-    """The Librarian's line under the title of the finished book, on the notes model. Checked like a
-    note, with one retry; a line that still fails is left out. Never part of the book."""
-    content = (
-        f"<title>{title}</title>\n\n<back_cover>{blurb or ''}</back_cover>\n\n"
-        "<chapters>\n" + "\n".join(f"- {t}" for t in chapter_titles) + "\n</chapters>"
-    )
-    messages: list[dict] = [{"role": "user", "content": content}]
-    for _ in range(2):
-        response = await on_notes_model(claude).create(
-            max_tokens=NOTES_MAX_TOKENS,
-            system=load_prompt("interview/sign_off"),
-            thinking={"type": "adaptive"},
-            output_config={
-                "effort": NOTES_EFFORT,
-                "format": {"type": "json_schema", "schema": transform_schema(_SignOff)},
-            },
-            messages=messages,
-        )
-        text = text_of(response)
-        line = _SignOff.model_validate_json(text).sign_off.strip()
-        problems = sign_off_problems(line, member_text)
-        if not problems:
-            return line
-        retry = load_prompt("interview/sign_off_retry") + "\n\n- " + "\n- ".join(problems)
-        messages = [*messages, {"role": "assistant", "content": text}, {"role": "user", "content": retry}]
-    return None
 
 
 def clips_of(notebook: list[dict]) -> list[str]:
