@@ -171,13 +171,15 @@
 .blk-waiting {
   grid-column: 1 / -1;
 }
+/* The screentone from the right edge, behind the button or the arrow, gone by the middle, so the words sit on clean
+   white (LibrarianMarkPlaces, Josef 2026-12-07). */
 .blk-tone {
   position: absolute;
-  inset: 0 auto 0 0;
-  width: 300px;
+  inset: 0 0 0 auto;
+  width: 50%;
   background: radial-gradient(circle, var(--ink) 0.8px, transparent 1.2px) 0 0 / 5px 5px;
-  -webkit-mask-image: linear-gradient(90deg, #000 30%, transparent);
-  mask-image: linear-gradient(90deg, #000 30%, transparent);
+  -webkit-mask-image: linear-gradient(270deg, #000 30%, transparent);
+  mask-image: linear-gradient(270deg, #000 30%, transparent);
 }
 .blk > :not(.blk-tone) {
   position: relative;
@@ -185,9 +187,7 @@
 .blk-words {
   flex: 0 1 auto;
   min-width: 0;
-  margin: 0 auto 0 -8px;
-  padding: 4px 10px 4px 8px;
-  background: var(--white);
+  margin: 0 auto 0 0;
 }
 .blk-eyebrow {
   display: block;
@@ -205,22 +205,18 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* The member's own cover, small: its art only, no lettering and no spine line. */
+/* The member's own cover, the real one scaled down: full-bleed art with its title and name on the paint. */
 .blk .blk-cover {
+  --bs: 0.2386;
   flex: none;
-  width: 42px;
-  height: 61px;
 }
 .blk .blk-cover::before {
   display: none;
 }
-.blk .blk-cover .book-cover {
-  padding: 0;
-  border-width: var(--line);
-  background: var(--white);
-}
-.blk .blk-cover .book-cover::before {
-  display: none;
+@media (hover: hover) {
+  .blk .blk-cover:hover {
+    transform: none;
+  }
 }
 .blk-arrow {
   display: grid;
@@ -253,28 +249,34 @@
 .blk .button::before {
   display: none;
 }
-.blk-pen {
+/* The Librarian's spectacles in the interview's block, upright. 16 + 60 + 20 puts its words where Your book's start
+   (34 + 42 + 20). */
+.blk-mine[data-state="in_progress"] {
+  padding-left: var(--s-4);
+}
+.blk-spx {
   display: grid;
   flex: none;
   place-items: center;
-  width: 52px;
-  height: 92px;
-  margin-right: 6px;
+  width: 60px;
 }
-.blk-pen svg {
-  width: 38px;
-  height: 68px;
+.blk-spx svg {
+  width: 60px;
+  height: auto;
   overflow: visible;
-  rotate: 32deg;
 }
-.blk-pen-barrel {
+.blk-spx-depth {
   fill: var(--ink);
-}
-.blk-pen-nib {
-  fill: var(--white);
   stroke: var(--ink);
-  stroke-width: 3.2;
+  stroke-width: 7;
   stroke-linejoin: round;
+}
+.blk-spx-face {
+  fill: var(--paper);
+  stroke: var(--ink);
+  stroke-width: 7;
+  stroke-linejoin: round;
+  paint-order: stroke;
 }
 /* Not written yet: an empty book drawn in a dashed line. */
 .blk-blank {
@@ -437,6 +439,10 @@ button.book {
     gap: var(--s-4);
     padding: 0 var(--s-4) 0 var(--s-5);
   }
+  /* The words still start where Your book's do: the mark is 18px wider than the cover. */
+  .blk-mine[data-state="in_progress"] {
+    padding-left: calc(var(--s-5) - 18px);
+  }
 }
 /* Two blocks side by side need room for a title and a button each; under that they stack. */
 @media (max-width: 959px) {
@@ -542,29 +548,27 @@ button.book {
     height: 76px;
     padding: 0 var(--s-3) 0 var(--s-5);
   }
+  /* Narrower on a phone, where the words run past the middle: the dots stay behind the arrow. */
   .blk-tone {
-    width: 200px;
+    width: 36%;
   }
   .blk-words b {
     margin-top: var(--s-1);
     font-size: 18px;
   }
   .blk .blk-cover {
-    width: 34px;
-    height: 50px;
+    --bs: 0.1932;
   }
   .blk-blank {
     width: 34px;
     height: 50px;
   }
-  .blk-pen {
-    width: 40px;
-    height: 76px;
-    margin-right: 0;
+  .blk-mine[data-state="in_progress"] {
+    padding-left: var(--s-3);
   }
-  .blk-pen svg {
-    width: 30px;
-    height: 54px;
+  .blk-spx,
+  .blk-spx svg {
+    width: 46px;
   }
   .blk-name-wide,
   .blk-go .blk-go-words {
@@ -592,6 +596,10 @@ button.book {
     position: absolute;
     z-index: 1;
     inset: 0;
+  }
+  /* The link is static here (its ::after is the whole block), so the arrow is lifted over the tone itself. */
+  .blk .blk-arrow {
+    position: relative;
   }
   .blk-waiting .blk-words b {
     display: block;
