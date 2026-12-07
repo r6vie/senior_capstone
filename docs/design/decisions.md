@@ -116,6 +116,8 @@ Decisions Josef has made about Trove's look and feel. Newest first.
   chapters filling the box) plus the phone with the keyboard up: no floor, spectacles 34, question 19pt, the box down
   to the keys with Send on top of them; a long answer folds the question to one line. Board `InterviewWelcome` has
   three welcomes for him to pick from: the greeting, question zero, the nameplate.
+  Josef: the spectacles float gently while still. Listening now bobs and tilts slowly (4s each way, a few pixels)
+  under its blink; the welcome plays Hello once and then floats (new timeline `greet`).
 
 ## 2026-12-06: a search seeds "Help me write it" (Josef)
 

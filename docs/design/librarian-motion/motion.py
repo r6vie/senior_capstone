@@ -1,7 +1,24 @@
 """The Librarian's expressions, as spring-rig timelines. Times in seconds; each key is (time, target[, 'ramp']).
 A step key changes the target at that moment and the spring gets there in its own time; that is where the
 overshoot, the settle and the bend come from. Anticipation is written as a small opposite key just before."""
+import math
+
 import rig
+
+
+def drift(start, T, amp=2.4, per=4.0, tilt=.7):
+    """A slow float for when the Librarian is still: a sine bob with a lagging tilt, sampled as ramp keys so the
+    spring only smooths it. Runs from start to T, which should leave a whole number of periods."""
+    y, r = [(0, 0)], [(0, 0)]
+    if start > 0:
+        y.append((start, 0)); r.append((start, 0))
+    n = int(round((T - start) / .25))
+    for i in range(1, n + 1):
+        t = start + i * .25
+        ph = 2 * math.pi * (t - start) / per
+        y.append((t, -amp * (1 - math.cos(ph)) / 2, 'ramp'))
+        r.append((t, tilt * math.sin(ph), 'ramp'))
+    return y, r
 
 # name, class, loop length, tracks
 EX = {
@@ -15,12 +32,24 @@ EX = {
         'Rrot': [(0, 0), (1.18, -6), (1.44, 0)],
         'Ly':  [(0, 0), (1.18, -1.6), (1.44, 0)],
     }),
-    # still: no breathing, one blink in a long loop (the app blinks at random every 6-10s)
+    # still but afloat: a slow 4s bob and one blink in a long loop (the app blinks at random every 6-10s)
     'listen': (8.0, {
+        'y':   drift(0, 8.0)[0], 'rot': drift(0, 8.0)[1],
         'Lo':  [(0, 1), (5.2, 0), (5.3, 1)],
         'Ro':  [(0, 1), (5.23, 0), (5.33, 1)],
         'Lb':  [(0, 0), (5.2, 2), (5.3, 0)],
         'Rb':  [(0, 0), (5.23, 2), (5.33, 0)],
+    }),
+    # the welcome: Hello once, then afloat until the member starts
+    'greet': (9.6, {
+        'y':   [(0, 0), (.14, 2.6), (.26, -6), (.62, -1), (1.0, 0)] + drift(1.6, 9.6)[0][2:],
+        'rot': [(0, 0), (.26, -10), (.6, 8), (.94, 0)] + drift(1.6, 9.6)[1][2:],
+        'sq':  [(0, 0), (.14, .1), (.26, -.03), (.42, 0)],
+        'x':   [(0, 0), (.26, -2), (.6, 2), (.94, 0)],
+        'Ro':  [(0, 1), (1.18, 0), (1.44, 1)],
+        'Rb':  [(0, 0), (1.18, -4), (1.44, 0)],
+        'Rrot': [(0, 0), (1.18, -6), (1.44, 0)],
+        'Ly':  [(0, 0), (1.18, -1.6), (1.44, 0)],
     }),
     'read': (2.6, {
         'x':   [(0, -5), (1.0, 5, 'ramp'), (1.12, -5), (2.12, 5, 'ramp'), (2.24, -5)],
