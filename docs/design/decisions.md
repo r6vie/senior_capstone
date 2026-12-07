@@ -166,6 +166,17 @@ Decisions Josef has made about Trove's look and feel. Newest first.
      right, joined by a dot-tone gutter.
   3. **The book in the middle:** the book alone and square on, with the Librarian's note on its left and the
      author's words and Open on its right. There are no boxes.
+- Wheel motion (Josef's two moves, plus one): **the turn** happens when five or more of the nine places change. The
+  whole wheel turns a step, even for books that come back, and turns back on a delete. **The swap** happens when one
+  to four places change: a book slides down and its replacement slides up in the same place, and reordering is two
+  swaps. **Opening and closing** happens when the number of matches changes. It is the swap at the ends of the fan.
+  Books never slide sideways. The newest target always wins, and keys closer than 90ms apart are gathered into one
+  target.
+- The Librarian travels only on a turn, along the top of the wheel. On a swap it only glances (the middle three places
+  only), it nods once after 600ms still, and it leans back on a delete. It moves at most once every 600ms and at most
+  160px at a time. The `glance` expression (the lenses shift toward a place) is new and not yet in the rig.
+- Under the author's sentence, the line is only the name and the chapter's number: "Jonah Weiss · Chapter 2" (Josef),
+  on SearchAI, SearchHand, SearchHeader and SearchMain.
 - The page's button is just "Open" (was "Open Jonah's book"). This is changed on SearchHand, SearchHeader and the
   generators.
 
