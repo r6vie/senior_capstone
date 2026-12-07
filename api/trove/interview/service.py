@@ -8,7 +8,9 @@ import asyncio
 import base64
 import binascii
 import contextlib
+import hashlib
 import io
+import json
 import logging
 import re
 from datetime import UTC, datetime, timedelta
@@ -604,13 +606,14 @@ async def answer(
 
 async def _open_for_answer(database: AsyncDatabase, interview: dict, question_id: str) -> dict:
     """An answer typed on My book to the question drawn there opens the round on that question first, so it
-    is saved as the round's first answer. Any other question id is left to the stale-question check."""
+    is saved as the round's first answer. Any other question id is left to the stale-question check. An edit
+    to the book since the question was drawn doesn't matter: the answer is to the question the member saw
+    (Josef, 2026-12-07), and only the next visit draws again."""
     drawn = interview.get("next_round")
     if not drawn or drawn.get("question_id") != question_id:
         return interview
     book = await books.get_book_of(database, interview["user_id"])
-    if book is None or book["status"] not in books.PUBLISHED or _drawn_question(interview, book) is None:
-        # The book changed since: the question shown may no longer fit it.
+    if book is None or book["status"] not in books.PUBLISHED:
         return interview
     return await open_round(database, interview, drawn) or await get_interview(database, interview["user_id"])
 
@@ -1117,9 +1120,15 @@ async def open_round(database: AsyncDatabase, interview: dict, drawn: dict | Non
 
 
 def _book_mark(book: dict, interview: dict) -> dict:
-    """What a drawn question was drawn from. A changed book, or new answers (a reader's question), draw
-    again."""
-    return {"book_updated_at": book["updated_at"], "turns": len(interview["turns"])}
+    """What a drawn question was drawn from: the book's words and the member's answers. Changed words, or
+    new answers (a reader's question), draw again. A new design or a trip off the shelf and back changes
+    neither, so the question shown stays the same."""
+    words = [book["title"], book.get("blurb") or ""]
+    words += [
+        part for chapter in book["chapters"] for part in (chapter["title"], books.chapter_text(chapter))
+    ]
+    digest = hashlib.sha256(json.dumps(words, ensure_ascii=False).encode()).hexdigest()
+    return {"words": digest, "turns": len(interview["turns"])}
 
 
 def _drawn_question(interview: dict, book: dict) -> dict | None:
