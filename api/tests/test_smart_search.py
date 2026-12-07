@@ -81,9 +81,21 @@ def test_instant_search_holds_its_eval_score(index):
 # Ask the Librarian.
 
 
-def say(decision="answer", *, picks=(), question="", options=(), heading="These authors have been there."):
-    reply = {"decision": decision, "question": question, "options": list(options), "picks": list(picks)}
-    return text_message(json.dumps({**reply, "heading": heading}))
+def say(
+    decision="answer",
+    *,
+    picks=(),
+    question="",
+    options=(),
+    heading="These authors have been there.",
+    kind="choose",
+    need_token="",
+    nearby=(),
+):
+    # In the schema's order, since the reply is read as it streams.
+    reply = {"decision": decision, "kind": kind, "question": question, "need_token": need_token}
+    reply |= {"options": list(options), "picks": list(picks), "heading": heading, "nearby": list(nearby)}
+    return text_message(json.dumps(reply))
 
 
 def pick(
@@ -241,27 +253,92 @@ async def test_unknown_chapters_a_book_twice_and_a_fourth_pick_are_dropped(books
 async def test_a_question_keeps_only_choices_with_books_on_the_shelf(books):
     founder, nonprofit = book_id(books, "The Quiet Founder"), book_id(books, "Money for Nonprofits")
     options = [
-        {"label": "Still an idea", "book_ids": [founder, "made-up"]},
-        {"label": "Something for my neighborhood", "book_ids": [nonprofit]},
+        {"label": "Still an idea, and I hate pitching", "book_ids": [founder, "made-up"]},
+        {"label": "A grant for my neighborhood", "token": "Grants", "book_ids": [nonprofit]},
         {"label": "Nothing real", "book_ids": ["made-up"]},
         {"label": "The same book again", "book_ids": [founder]},
+        {"label": "Deep sea diving", "book_ids": [book_id(books, "Arguing for a Living")]},
     ]
     claude = FakeClaude([say("ask", question="Start what?", options=options, heading="")])
     found = await events(claude, books, "I want to start a company")
     assert [e["type"] for e in found] == ["words", "decision", "question", "done"]
     assert of(found, "question")[0]["options"] == [
-        {"label": "Still an idea", "book_ids": [founder]},
-        {"label": "Something for my neighborhood", "book_ids": [nonprofit]},
+        {
+            "label": "Still an idea, and I hate pitching",
+            "token": "Still an idea, and I",
+            "book_ids": [founder],
+        },
+        {"label": "A grant for my neighborhood", "token": "Grants", "book_ids": [nonprofit]},
     ]
-    assert found[-1] == {"type": "done", "decision": "ask", "rejected": 2, "failed": False}
+    assert found[-1] == {"type": "done", "decision": "ask", "rejected": 3, "failed": False}
 
 
-async def test_a_question_with_one_choice_left_is_nothing(books):
-    options = [{"label": "Still an idea", "book_ids": [book_id(books, "The Quiet Founder")]}]
-    found = await events(
-        FakeClaude([say("ask", question="Start what?", options=options)]), books, "a company"
+async def test_a_question_with_one_choice_left_is_asked_again_for_an_answer(books):
+    options = [
+        {"label": "Still an idea, and I hate pitching", "book_ids": [book_id(books, "The Quiet Founder")]}
+    ]
+    claude = FakeClaude(
+        [
+            say("ask", question="Start what?", options=options),
+            say(picks=[pick(books, "The Quiet Founder", "Starting again")]),
+        ]
     )
+    found = await events(claude, books, "a company")
+    assert of(found, "question") == [] and found[-1]["decision"] == "answer"
+    assert [e["decision"] for e in of(found, "decision")] == ["ask", "answer"]
+    again = claude.requests[1]
+    assert "<no_question/>" in again["messages"][0]["content"][1]["text"]
+    assert again["output_config"]["format"]["schema"]["properties"]["decision"]["enum"] == [
+        "answer",
+        "nothing",
+    ]
+
+
+async def test_a_question_with_no_answer_behind_it_is_nothing(books):
+    options = [
+        {"label": "Still an idea, and I hate pitching", "book_ids": [book_id(books, "The Quiet Founder")]}
+    ]
+    claude = FakeClaude([say("ask", question="Start what?", options=options), say("nothing")])
+    found = await events(claude, books, "a company")
     assert of(found, "question") == [] and found[-1]["decision"] == "nothing"
+
+
+async def test_option_counts_follow_the_kind_of_question(books):
+    founder = book_id(books, "The Quiet Founder")
+    labels = [
+        "Just an idea, not started",
+        "Started on it",
+        "Starting again",
+        "Pitching investors",
+        "Hiring",
+        "Idea",
+    ]
+    options = [{"label": label, "book_ids": [founder]} for label in labels]
+    for kind, most in (("choose", 1), ("scale", 5), ("any", 5)):
+        asked = say("ask", question="How far?", options=options, kind=kind, need_token="my company")
+        claude = FakeClaude([asked, say("nothing")])
+        found = await events(claude, books, "my company")
+        shown = of(found, "question")
+        if most < 2:
+            # A choose question can't offer one book twice, so one choice is left and it isn't asked.
+            assert shown == []
+        else:
+            assert len(shown[0]["options"]) == most and shown[0]["kind"] == kind
+            assert shown[0]["need_token"] == "my company"
+
+
+def test_a_token_fits_the_field():
+    assert ask._token("Grants", "Writing grants") == "Grants"
+    assert ask._token(None, "Started on it, with a first hire and a plan") == "Started on it, with a"
+    assert len(ask._token("x" * 40, "Writing grants for the reviewer")) <= ask.MAX_TOKEN
+
+
+async def test_nothing_offers_only_nearby_searches_the_shelf_can_answer(books):
+    nearby = ["grant writing", "deep sea diving", "deep sea diving certification", "x" * 40]
+    claude = FakeClaude([say("nothing", heading="Nothing on the shelf fits that yet.", nearby=nearby)])
+    found = await events(claude, books, "deep sea diving certification")
+    assert of(found, "try") == [{"type": "try", "words": ["grant writing"]}]
+    assert found[-1]["decision"] == "nothing"
 
 
 async def test_after_the_question_it_answers_and_can_never_ask_again(books):

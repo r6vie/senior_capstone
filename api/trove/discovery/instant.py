@@ -29,6 +29,7 @@ _STOP_TEXT = """
     their them then there these they this those to too try trying up us very want wants was way we well were
     what when where which while who why will with would you your
     advice help anyone tips talk advise know learn
+    alumni alumnus alumna alum alums grad grads people person members member
     """
 STOP_WORDS = frozenset(_STOP_TEXT.split())
 
@@ -42,7 +43,7 @@ SYNONYMS = [
     "investor investors pitch pitching",
     "introvert introverted quiet shy",
     "dad father parent parents",
-    "lawyer attorney court case",
+    "law lawyer attorney court courtroom legal",
     "code coding codebase software programming",
     "burnout burning exhausted",
     "shut shutdown close closing",
@@ -254,3 +255,17 @@ def _excerpt(text: str, matched: set[str]) -> str:
     if len(best) <= EXCERPT_LENGTH:
         return best
     return best[: best.rfind(" ", 0, EXCERPT_LENGTH)] + "…"
+
+
+def _content_terms(text: str) -> set[str]:
+    return {stem(w) for w in words(text) if w not in STOP_WORDS} - STOP_WORDS
+
+
+def shares_a_word(phrase: str, text: str) -> bool:
+    """Whether a short phrase uses at least one of the text's own words, counting word forms and the synonym
+    list: how a choice's words are held to the chapters behind it."""
+    said, written = _content_terms(phrase), set(terms(text))
+    for term in said:
+        if term in written or any(term in group and group & written for group in _SYNONYM_GROUPS):
+            return True
+    return False

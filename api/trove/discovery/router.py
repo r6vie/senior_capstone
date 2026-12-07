@@ -1,10 +1,23 @@
+import json
+
 from fastapi import APIRouter, Depends, Query, Request
+from fastapi.responses import StreamingResponse
 from pymongo.asynchronous.database import AsyncDatabase
 
 from trove.ai.client import optional_claude
 from trove.auth.service import get_current_user, get_reader
 from trove.core.database import get_database
-from trove.discovery.models import LibrarianRecommendation, LibrariansPick, SearchResponse
+from trove.discovery import ask
+from trove.discovery import search as hand
+from trove.discovery.models import (
+    ExamplesResponse,
+    LibrarianEvent,
+    LibrarianRecommendation,
+    LibrarianRequest,
+    LibrariansPick,
+    SearchResponse,
+    WordsResponse,
+)
 from trove.discovery.service import librarian_recommendation, librarians_pick, search_books
 
 router = APIRouter(prefix="/discovery", tags=["Discovery"])
@@ -38,3 +51,83 @@ async def pick(
     """The shelf hero for visitors: a random book from the shelf, different on each visit, with a quote from
     its own chapters. Chosen without AI. Open to visitors (rate-limited by address)."""
     return await librarians_pick(database)
+
+
+@router.get("/examples", response_model=ExamplesResponse)
+async def search_examples(
+    user: dict = Depends(get_current_user),
+    database: AsyncDatabase = Depends(get_database),
+) -> ExamplesResponse:
+    """The search prompt's examples, in order: each at most 24 characters and finding a book this member can
+    open. One shows every 5 seconds."""
+    return ExamplesResponse(examples=hand.examples(await hand.shelf(database), asker_id=user["_id"]))
+
+
+@router.get("/words", response_model=WordsResponse)
+async def words(
+    q: str = Query("", max_length=300),
+    thread: list[str] = Query(default=[], max_length=4),
+    user: dict = Depends(get_current_user),
+    database: AsyncDatabase = Depends(get_database),
+) -> WordsResponse:
+    """The hand as the member types: the instant word match over every book's chapters (no AI), at most nine
+    books, best first, and up to four threads from the catalogue to narrow it. Each chosen `thread` filters
+    the books. Nothing typed and no thread deals the library's first books."""
+    return WordsResponse(**hand.words(await hand.shelf(database), q, thread, asker_id=user["_id"]))
+
+
+def _sse(event: dict) -> str:
+    return f"event: {event['type']}\ndata: {json.dumps(event, ensure_ascii=False)}\n\n"
+
+
+@router.post(
+    "/librarian",
+    response_model=LibrarianEvent,
+    responses={200: {"content": {"text/event-stream": {}}, "description": "Server-sent events, in order."}},
+)
+async def librarian(
+    body: LibrarianRequest,
+    request: Request,
+    user: dict = Depends(get_current_user),
+    database: AsyncDatabase = Depends(get_database),
+):
+    """Ask the Librarian, streamed as server-sent events: words at once, then decision, then a question or
+    the picks (each verified as it arrives), a heading, nearby searches when nothing fits, and done. A failure
+    ends in done "nothing", never an error. 429 before the stream past the hour's fresh calls; a cached
+    answer doesn't count. Cancel the request when the member types again."""
+    snapshot = await hand.shelf(database)
+    reply = "; ".join(body.reply) if isinstance(body.reply, list) else body.reply
+    thread_ids = [t for t in dict.fromkeys(body.threads) if hand.thread_label(t)]
+    labels = [hand.thread_label(t) for t in thread_ids]
+    asked = {"asker_id": user["_id"], "question": body.question, "reply": reply, "threads": labels}
+    claude = optional_claude(request)
+    fresh = not await ask.has_answer(database, ask.answer_key(snapshot.books, body.need, **asked))
+    if fresh and claude is not None:
+        await hand.count_librarian_call(database, user["_id"])
+    dealt = hand.words(snapshot, " ".join(filter(None, [body.need, reply])), thread_ids, asker_id=user["_id"])
+
+    async def events():
+        if claude is None:
+            # No AI set up: the hand still deals, and the Librarian says nothing fits.
+            yield _sse({"type": "words", "book_ids": dealt["book_ids"]})
+            yield _sse({"type": "done", "decision": "nothing"})
+            return
+        stream = ask.cached_librarian(database, ask.on_ask_model(claude), snapshot.books, body.need, **asked)
+        try:
+            async for event in stream:
+                if event["type"] == "words":
+                    # The same hand as /words deals, threads and all.
+                    event = {"type": "words", "book_ids": dealt["book_ids"]}
+                elif event["type"] == "done":
+                    event = {"type": "done", "decision": event["decision"]}
+                yield _sse(event)
+                if await request.is_disconnected():
+                    break
+        finally:
+            await stream.aclose()
+
+    return StreamingResponse(
+        events(),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
