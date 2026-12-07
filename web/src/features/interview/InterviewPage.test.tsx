@@ -948,6 +948,13 @@ describe("InterviewPage", () => {
       await waitFor(() => expect(choose).toHaveBeenCalledWith("me", "0", BOOK_ARTS[3]?.id));
     });
 
+    it("waits for the three titles with no waiting line, only the closing line when there is one", async () => {
+      renderWith(at({ id: "me", stage: "drafting", about: "titles", failed: false }));
+      await waitFor(() => expect(document.querySelector(".iv-act[aria-busy='true']")).toBeTruthy());
+      expect(screen.queryByText(/The Librarian is/)).toBeNull();
+      expect(document.querySelector(".iv-line")).toBeNull();
+    });
+
     it("holds on its cover while the inside is written: the titles grey out and the button stays pressed", async () => {
       stillMotion();
       const client = at({ id: "me", stage: "choosing", titles });

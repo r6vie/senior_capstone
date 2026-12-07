@@ -274,12 +274,13 @@ describe("MyBookPage", () => {
   });
 
   it.each([
-    ["writingTitles", "I'm finding your titles."],
+    ["writingTitles", "Everything you've said is saved."],
     ["writingBook", "I'm writing your book."],
   ] as const)("while %s, says so and has nothing to press", async (stage, words) => {
     show(client(stage, { myBook: async () => null }));
     expect(await screen.findByText(words)).toBeTruthy();
     expect(document.querySelectorAll(".button-primary")).toHaveLength(0);
+    expect(screen.queryByText(/finding your titles/)).toBeNull();
   });
 
   it("with titles waiting, goes to them", async () => {

@@ -902,21 +902,12 @@ export function InterviewPage({
         return (
           <Frame
             busy
-            // The titles take a while with the real Librarian; "still working" waits until it's news, and
-            // the page already says the answers are saved, once.
-            slowAfter={state.about === "titles" ? 45_000 : undefined}
+            // The end of the interview waits only for the three titles, and with no waiting line (Josef, 2026-12-07):
+            // the Librarian's closing line if there is one, otherwise no words; the motion carries the wait.
+            line={state.about === "book" || Boolean(state.closingLine)}
+            slowAfter={state.about === "titles" ? Number.POSITIVE_INFINITY : undefined}
             stillLine="Still working."
-            say={
-              state.closingLine ?? (
-                // The end of the interview waits only for the three titles, with no line of its own (Josef,
-                // 2026-12-07); the book's one inside is written meanwhile.
-                <Waiting>
-                  {state.about === "titles"
-                    ? "The Librarian is thinking…"
-                    : "The Librarian is writing your book…"}
-                </Waiting>
-              )
-            }
+            say={state.closingLine ?? <Waiting>The Librarian is writing your book…</Waiting>}
           >
             {/* While the book is written, the chosen book is open on screen, its contents still blank. */}
             {state.about === "book" && (
