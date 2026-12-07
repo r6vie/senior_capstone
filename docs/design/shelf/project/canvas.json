@@ -782,7 +782,7 @@
    "x": 3760,
    "y": 0,
    "w": 1760,
-   "h": 3140,
+   "h": 3340,
    "title": "The search bar, its states"
   },
   "SearchHand.dc.html": {
@@ -790,7 +790,7 @@
    "x": 1880,
    "y": 0,
    "w": 1760,
-   "h": 4420,
+   "h": 4140,
    "title": "The hand, step by step"
   },
   "SearchMain.dc.html": {
@@ -880,16 +880,8 @@
    "x": 7493,
    "y": 0
   },
-  "StartRevealMoment.dc.html": {
-   "h": 5585,
-   "page": "start",
-   "title": "The reveal · the book arrives, six grounds",
-   "w": 1760,
-   "x": 15040,
-   "y": 0
-  },
   "StartRevealOne.dc.html": {
-   "h": 6800,
+   "h": 5727,
    "page": "start",
    "title": "The reveal · one book on its dot halo",
    "w": 1760,
@@ -1625,11 +1617,11 @@
    "y": 3600
   },
   "StartStudio.dc.html": {
-   "h": 4666,
+   "h": 3600,
    "page": "start",
    "title": "The Design studio · from the reveal and from My book",
    "w": 1760,
-   "x": 16920,
+   "x": 15040,
    "y": 0
   }
  },
@@ -2009,7 +2001,6 @@
   "SearchBar.dc.html",
   "StartRevealOne.dc.html",
   "LibrarianMark.dc.html",
-  "StartRevealMoment.dc.html",
   "StartStudio.dc.html"
  ],
  "pages": [

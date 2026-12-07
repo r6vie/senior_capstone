@@ -53,9 +53,16 @@ Decisions Josef has made about Trove's look and feel. Newest first.
   serves all three: the book lifts out of the hand, turns square, and its facing page (a white card with an ink line
   and dot shadow) slides out from under its right edge, centred on the book, holding the Librarian's line, the author's
   sentence and the one red button. On hover the books float up onto an ink ledge (the front page's shelf) and the
-  hovered book opens the same page. A pick that is still closed wears a small tag with the spectacles; a second pick
-  rises in the hand wearing it. On a phone the page slides out under the book, full width; two picks show as two dots.
+  hovered book opens the same page. A second pick rises higher in the hand, closed. On a phone the page slides out under the book, full width; two picks show as two dots.
   The spectacles glyph was redrawn from its outline with true bounds, so it centres on the first line of text.
+- **Refined (Josef, 2026-12-07):** the pick sits higher, so there is no empty band under the bar. The small spectacles tags
+  on closed books are gone. No arrows on the pick: the arrows live on the hover shelf. On a phone the books stand in one
+  line across the top, the front one whole, its neighbours behind a paper wash, and the page slides out under the front
+  book; steps 3, 4 and 5 keep that same layout. "The rest of the collection" step is removed. Motion is specified:
+  books keep their identity between states and travel along one arc, landing with a light overshoot; text never bounces.
+- **Choices come from the shelf (Josef, 2026-12-07):** the Librarian's question and its answers are built from the books
+  that match, each answer one group of them with at least one book behind it. Never ask about a topic the library has
+  no book for. The chosen choice has an even border (no heavier left edge). The scale is redrawn as a staircase.
 
 ## 2026-12-06: a search seeds "Help me write it" (Josef)
 

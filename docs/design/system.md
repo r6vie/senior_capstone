@@ -1074,6 +1074,5 @@ Marks everything the Librarian says, so its words never read as the member's or 
 - **Large:** drawn with the brand lettering (`docs/design/brand/source/lettering.py`): paper face, one ink line, block
   depth down-right, screentone rising from the foot. For where the Librarian is introduced, not inline.
 - Replaces the thin pen nib used on the search boards before.
-- **Tag:** a closed pick wears the mark on a small white tag (ink line, 5px radius) standing just above its top edge.
 - The inline glyph is the filled outline with its viewBox cut to the true bounds (`spec.py` in the board scripts), set
   at .62em and centred on the first line of the text beside it.
