@@ -703,6 +703,20 @@ the book smaller, on the shelf bar 28px above the band's foot, the band's foot a
 width under it (`padding:26px 18px 40px`, title 38px, names stacked, fields 16px apart, the button full width). The
 code boxes are 46 x 58 at 28px, 7px apart, 6px extra after the third. Top bar 60px with 16px padding.
 
+### My book's Librarian: the question, and a page to answer on (LibrarianMarkPlaces I; approved by Josef 2026-12-07; built 2026-12-07)
+
+`web/src/features/book/MyBookPage.{tsx,css}`, `LibrarianSpectacles.tsx`. Replaces the black Librarian block.
+
+- **The block:** paper (white), edge `--line-heavy`, radius `--r`; the screentone in from the right, gone by the
+  middle (narrower on a phone); the big drawn spectacles (paper face, heavy ink line, depth down-right) on the left.
+- **Asking** (on the shelf, or with a round open): "The Librarian asks" and its next question beside the mark, in
+  the italic serif. Under the question, in line with it, a white pad: `--line-heavy` edge, `--r` corners, no shadow
+  of any kind; the caret already blinking before "Start typing your answer"; red "Answer →" inside, bottom right
+  (across the pad on a phone). Answer saves the words and goes straight on to the Librarian's following question.
+  While the question is drawn (a few seconds, first visit after a round), its two lines' places show in dot tone.
+- **Other states** (draft, writing, changes waiting, removing, write failed, nothing to ask) keep their line and
+  buttons, to the right of the words, in the same block.
+
 ### The reveal and the Design studio: one watercolour book (StartRevealOne, StartStudio; approved by Josef 2026-12-07; built 2026-12-07)
 
 `web/src/features/interview/BookReveal.{tsx,css}`, `web/src/features/book/studio/` (`Book3D`, `DesignStudio`).

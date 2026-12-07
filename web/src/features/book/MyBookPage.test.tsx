@@ -373,48 +373,84 @@ describe("MyBookPage", () => {
     await waitFor(() => expect(document.activeElement).toBe(heading));
   });
 
-  it("with a round open, shows the question waiting in it", async () => {
-    const asking = {
-      id: "me",
-      stage: "asking" as const,
-      round: "adding" as const,
-      phase: "dig" as const,
-      question: "What did your PI say when the build kept failing?",
-      canFinish: false,
-      hasAnswers: true,
-      lastTopic: null,
-    };
-    const answer = vi.fn(async () => asking);
-    show(client("adding", { current: async () => asking, answer }));
-    expect(await screen.findByText(asking.question)).toBeTruthy();
+  it("with a round open, asks its waiting question, with a page to answer on", async () => {
+    const answerNext = vi.fn(async () => "saved" as const);
+    show(
+      client("adding", {
+        nextQuestion: async () => ({ questionId: "q1", question: "What did your PI say?", roundOpen: true }),
+        answerNext,
+      }),
+    );
+    expect(await screen.findByText("What did your PI say?")).toBeTruthy();
     expect(screen.getByText("The Librarian asks")).toBeTruthy();
     const pad = screen.getByLabelText("Your answer") as HTMLTextAreaElement;
     expect(pad.placeholder).toBe("Start typing your answer");
     // Nothing typed: Answer puts the keyboard in the pad, and sends nothing.
     fireEvent.click(screen.getByRole("button", { name: "Answer" }));
-    expect(answer).not.toHaveBeenCalled();
+    expect(answerNext).not.toHaveBeenCalled();
     expect(document.activeElement).toBe(pad);
     fireEvent.change(pad, { target: { value: "  He said to read the log first.  " } });
     fireEvent.click(screen.getByRole("button", { name: "Answer" }));
-    await waitFor(() => expect(answer).toHaveBeenCalledWith("me", "He said to read the log first."));
+    await waitFor(() => expect(answerNext).toHaveBeenCalledWith("q1", "He said to read the log first."));
+  });
+
+  it("on the shelf, asks the next round's question, drawn after the page is up", async () => {
+    let drawn: (value: { questionId: string; question: string; roundOpen: boolean }) => void = () =>
+      undefined;
+    show(
+      client("shelf", {
+        nextQuestion: () =>
+          new Promise((resolve) => {
+            drawn = resolve;
+          }),
+      }),
+    );
+    expect(await screen.findByText("The Librarian asks")).toBeTruthy();
+    expect((screen.getByRole("button", { name: "Answer" }) as HTMLButtonElement).disabled).toBe(true);
+    act(() => drawn({ questionId: "n1", question: "Who ran the stand after you?", roundOpen: false }));
+    expect(await screen.findByText("Who ran the stand after you?")).toBeTruthy();
+    expect((screen.getByRole("button", { name: "Answer" }) as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it("with no question to ask, keeps the line and the way on", async () => {
+    show(client("shelf", { nextQuestion: async () => null }));
+    expect(await screen.findByText("There's more to your story.")).toBeTruthy();
+    expect(linkTo("Continue with the Librarian")).toBe("/interview?add");
+    expect(screen.queryByLabelText("Your answer")).toBeNull();
+  });
+
+  it("when the book changed under the question, draws it again and keeps the words", async () => {
+    const questions = [
+      { questionId: "old", question: "The old question?", roundOpen: false },
+      { questionId: "new", question: "The new question?", roundOpen: false },
+    ];
+    let draws = 0;
+    show(
+      client("shelf", {
+        nextQuestion: async () => questions[Math.min(draws++, 1)] ?? null,
+        answerNext: async () => "stale" as const,
+      }),
+    );
+    const pad = (await screen.findByLabelText("Your answer")) as HTMLTextAreaElement;
+    await screen.findByText("The old question?");
+    fireEvent.change(pad, { target: { value: "My words." } });
+    fireEvent.click(screen.getByRole("button", { name: "Answer" }));
+    expect(await screen.findByText("The new question?")).toBeTruthy();
+    expect((screen.getByLabelText("Your answer") as HTMLTextAreaElement).value).toBe("My words.");
+    expect(screen.getByRole("alert").textContent).toMatch(/question has too/);
   });
 
   it("keeps the words and says why when an answer can't be sent", async () => {
-    const asking = {
-      id: "me",
-      stage: "asking" as const,
-      round: "adding" as const,
-      phase: "dig" as const,
-      question: "What did your PI say?",
-      canFinish: false,
-      hasAnswers: true,
-      lastTopic: null,
-    };
-    const answer = vi.fn(async () => {
-      throw new Error("That didn't send. Try again.");
-    });
-    show(client("adding", { current: async () => asking, answer }));
+    show(
+      client("adding", {
+        nextQuestion: async () => ({ questionId: "q1", question: "What did your PI say?", roundOpen: true }),
+        answerNext: async () => {
+          throw new Error("That didn't send. Try again.");
+        },
+      }),
+    );
     const pad = (await screen.findByLabelText("Your answer")) as HTMLTextAreaElement;
+    await screen.findByText("What did your PI say?");
     fireEvent.change(pad, { target: { value: "My words." } });
     fireEvent.click(screen.getByRole("button", { name: "Answer" }));
     expect((await screen.findByRole("alert")).textContent).toMatch(/didn't send/);

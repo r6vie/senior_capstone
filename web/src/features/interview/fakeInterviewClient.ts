@@ -515,6 +515,26 @@ export function createFakeInterviewClient(authorName: string, delay = 1200): Int
       save(stored);
       return asMyBook(stored);
     },
+    nextQuestion: async () => {
+      const stage = stageOf(load());
+      if (stage !== "shelf" && stage !== "adding") return null;
+      return {
+        questionId: "next",
+        question: "What did you try first, before anyone showed you how?",
+        roundOpen: stage === "adding",
+      };
+    },
+    answerNext: (_questionId, text) =>
+      wait(delay).then(() => {
+        const stored = load();
+        if (!stored) throw new Error("There's no book to add to.");
+        if (stored.stage !== "adding") stored.addingAnswers = 0;
+        stored.stage = "adding";
+        stored.lastSent = text;
+        stored.addingAnswers = (stored.addingAnswers ?? 0) + 1;
+        save(stored);
+        return "saved" as const;
+      }),
     reopen: () =>
       wait(delay).then(() => {
         const stored = load();

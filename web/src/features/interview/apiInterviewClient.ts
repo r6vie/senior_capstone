@@ -499,6 +499,22 @@ export const apiInterviewClient: InterviewClient = {
     removals.clear();
     ended(await api.POST("/interview/removal/cancel"));
   },
+  async nextQuestion() {
+    const next = unwrap(await api.GET("/interview/next-question"));
+    return next
+      ? { questionId: next.question_id, question: next.question, roundOpen: next.round_open }
+      : null;
+  },
+  async answerNext(questionId, text) {
+    try {
+      unwrap(await api.POST("/interview/answers", { body: { answer: text, question_id: questionId } }));
+      return "saved";
+    } catch (reason) {
+      // A resend after a lost reply was saved the first time; a book changed since the draw saved nothing.
+      if (reason instanceof InterviewError && reason.conflict) return reason.alreadySaved ? "saved" : "stale";
+      throw reason;
+    }
+  },
   async lastRound() {
     const { data } = await api.GET("/interview");
     const now = data;

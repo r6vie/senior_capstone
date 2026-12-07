@@ -98,8 +98,13 @@ function ShelfSwitch({
   );
 }
 
-/** The Librarian's next question, and a page to answer it on. */
-export type Ask = { question: string; answer: (text: string) => Promise<void> };
+/** The Librarian's next question, and a page to answer it on. `question` is null while it is being drawn. */
+export type Ask = {
+  question: string | null;
+  answer: (text: string) => Promise<"saved" | "stale">;
+  /** Draws the question again, after the book changed under it. */
+  redraw: () => Promise<void>;
+};
 
 /** The writing pad under the question: the caret already there, and Answer inside it, bottom right. */
 function AnswerPad({ ask }: { ask: Ask }) {
@@ -116,7 +121,13 @@ function AnswerPad({ ask }: { ask: Ask }) {
     setSending(true);
     setProblem(null);
     try {
-      await ask.answer(text.trim());
+      if ((await ask.answer(text.trim())) === "stale") {
+        // Nothing was saved: the book changed since the question was drawn. The words stay for the new question.
+        await ask.redraw();
+        setProblem("Your book changed, so the question has too. Your words are still here.");
+        setSending(false);
+        return;
+      }
       navigate("/interview", { state: { answered: true } });
     } catch (reason) {
       setProblem(reason instanceof Error ? reason.message : "That didn't send. Try again.");
@@ -140,7 +151,12 @@ function AnswerPad({ ask }: { ask: Ask }) {
             if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) void send();
           }}
         />
-        <Button className="mb-pad-go" onClick={send} aria-busy={sending || undefined} disabled={sending}>
+        <Button
+          className="mb-pad-go"
+          onClick={send}
+          aria-busy={sending || undefined}
+          disabled={sending || ask.question === null}
+        >
           Answer
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M5 12h13M13 6l6 6-6 6" />
@@ -166,7 +182,19 @@ function Librarian({ line, ask, children }: { line?: ReactNode; ask?: Ask; child
       <LibrarianSpectacles className="mb-lib-mark" />
       <div className="mb-lib-words">
         <span className="mb-lib-eyebrow">{ask ? "The Librarian asks" : "The Librarian"}</span>
-        {ask ? <p className="mb-lib-line">{ask.question}</p> : line && <p className="mb-lib-line">{line}</p>}
+        {ask ? (
+          ask.question === null ? (
+            // Drawn on the first visit after a round: a few seconds, shown as the line's place in dot tone.
+            <p className="mb-lib-line mb-lib-drawing" aria-busy="true">
+              <span aria-hidden="true" />
+              <span aria-hidden="true" />
+            </p>
+          ) : (
+            <p className="mb-lib-line">{ask.question}</p>
+          )
+        ) : (
+          line && <p className="mb-lib-line">{line}</p>
+        )}
       </div>
       {ask ? <AnswerPad ask={ask} /> : children && <div className="mb-lib-go">{children}</div>}
     </section>
@@ -285,6 +313,19 @@ export function MyBookPage({ client = apiInterviewClient }: { client?: Interview
   const stageNow = useRef<BookStage | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
 
+  const draw = useCallback(async () => {
+    const next = await client.nextQuestion().catch(() => null);
+    setAsk(
+      next
+        ? {
+            question: next.question,
+            answer: (text) => client.answerNext(next.questionId, text),
+            redraw: draw,
+          }
+        : null,
+    );
+  }, [client]);
+
   const load = useCallback(async () => {
     setFailed(false);
     try {
@@ -295,21 +336,16 @@ export function MyBookPage({ client = apiInterviewClient }: { client?: Interview
         client.lastRound().catch(() => ({ empty: false })),
         loadOwnBook(),
       ]);
-      const [nextRemoval, open] = await Promise.all([
-        nextStage === "changesWaiting" ? client.openRemoval().catch(() => null) : null,
-        // A round already open: the Librarian's block shows the question waiting in it.
-        nextStage === "adding" ? client.current().catch(() => null) : null,
-      ]);
-      setAsk(
-        open?.stage === "asking"
-          ? {
-              question: open.question,
-              answer: async (text) => {
-                await client.answer(open.id, text);
-              },
-            }
-          : null,
-      );
+      const nextRemoval =
+        nextStage === "changesWaiting" ? await client.openRemoval().catch(() => null) : null;
+      // On the shelf, or with a round open, the Librarian asks its next question here. It is drawn after the page is
+      // up (the first draw after a round takes a few seconds), in its place in the block.
+      if (nextStage === "shelf" || nextStage === "adding") {
+        setAsk((now) => now ?? { question: null, answer: async () => "stale", redraw: draw });
+        void draw();
+      } else {
+        setAsk(null);
+      }
       stageNow.current = nextStage;
       setStage(nextStage);
       setBook(nextBook);
@@ -319,7 +355,7 @@ export function MyBookPage({ client = apiInterviewClient }: { client?: Interview
     } catch {
       setFailed(true);
     }
-  }, [client]);
+  }, [client, draw]);
 
   useEffect(() => {
     load();

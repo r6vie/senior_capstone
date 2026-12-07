@@ -283,6 +283,30 @@
   letter-spacing: -0.01em;
   text-wrap: balance;
 }
+/* The question being drawn: its two lines' places in dot tone, breathing. */
+.mb-lib-drawing {
+  display: grid;
+  gap: 10px;
+  width: min(560px, 100%);
+}
+.mb-lib-drawing span {
+  height: 0.8em;
+  background: radial-gradient(circle, var(--ink-2) 1.2px, transparent 1.6px) 0 0 / 6px 6px;
+  animation: mb-drawing 1.6s ease-in-out infinite alternate;
+}
+.mb-lib-drawing span + span {
+  width: 62%;
+}
+@keyframes mb-drawing {
+  to {
+    opacity: 0.35;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mb-lib-drawing span {
+    animation: none;
+  }
+}
 .mb-lib-go {
   display: flex;
   flex-wrap: wrap;

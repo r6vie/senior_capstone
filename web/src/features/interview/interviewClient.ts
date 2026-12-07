@@ -232,6 +232,13 @@ export interface Spark {
 }
 
 /** A failed call. Retryable when the Librarian (Claude) failed and nothing the member said was lost. */
+/** My book's Librarian question: a round's waiting question, or the next round's, drawn ahead. */
+export interface NextQuestion {
+  questionId: string;
+  question: string;
+  roundOpen: boolean;
+}
+
 export class InterviewError extends Error {
   constructor(
     message: string,
@@ -276,6 +283,11 @@ export interface InterviewClient {
 
   // ---------- A book that grows (trove.md §3, §4) ----------
   stage(): Promise<BookStage>;
+  /** The Librarian's next question for My book, or null when there is none to ask there. */
+  nextQuestion(): Promise<NextQuestion | null>;
+  /** Answers that question from My book: "saved" goes on to the interview; "stale" means the book changed since it
+   *  was drawn and nothing was saved. */
+  answerNext(questionId: string, text: string): Promise<"saved" | "stale">;
   /** The member's book as it stands, or null. */
   myBook(): Promise<MyBook | null>;
   /** Open a short new round of questions on a shelved book. */
