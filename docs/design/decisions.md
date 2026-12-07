@@ -62,7 +62,10 @@ Decisions Josef has made about Trove's look and feel. Newest first.
   books keep their identity between states and travel along one arc, landing with a light overshoot; text never bounces.
 - **Choices come from the shelf (Josef, 2026-12-07):** the Librarian's question and its answers are built from the books
   that match, each answer one group of them with at least one book behind it. Never ask about a topic the library has
-  no book for. The chosen choice has an even border (no heavier left edge). The scale is redrawn as a staircase.
+  no book for. The chosen choice has an even border (no heavier left edge).
+- **The scale is a slider (Josef, 2026-12-07):** the staircase took too much room. It is now a slider in the Folio
+  style: a boxy channel with a notch at each answer, filled with ink up to the choice, and a square box to drag (white
+  face, heavy ink line, dot shadow, two grip lines) that snaps to the nearest answer. Labels sit under their notches.
 
 ## 2026-12-06: a search seeds "Help me write it" (Josef)
 
