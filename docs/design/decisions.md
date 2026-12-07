@@ -153,6 +153,8 @@ Decisions Josef has made about Trove's look and feel. Newest first.
      empty in dot tone. Only the best book carries the Librarian's note.
   8. Open opens the book exactly as it opens from the library, with no change there (Josef). An earlier frame that
      grew the book in place was dropped.
+- Josef: the row's books are at least the library's size (176px wide on desktop, as on the shelf). The row runs on
+  past the edge as a shelf does. The main book is closer to the row, with no big empty gap.
 - The page's button is just "Open" (was "Open Jonah's book"). This is changed on SearchHand, SearchHeader and the
   generators.
 
