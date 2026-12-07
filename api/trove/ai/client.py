@@ -1,5 +1,7 @@
 """A thin wrapper around the Anthropic SDK so every Claude call shares the same defaults."""
 
+from collections.abc import AsyncIterator
+
 from anthropic import AsyncAnthropic
 from anthropic.types.beta import BetaMessage
 from fastapi import HTTPException, Request
@@ -39,6 +41,18 @@ class Claude:
         if response.stop_reason == "refusal":
             raise ClaudeRefused()
         return response
+
+    async def stream(self, **params) -> AsyncIterator[str]:
+        """The same request as create, streamed: yields text as it arrives, so a caller can act on the start
+        of an answer before the end. Usage is recorded once the stream ends, and a refusal raises then."""
+        usage.check_budget()
+        async with self.client.beta.messages.stream(**self.request(params)) as stream:
+            async for text in stream.text_stream:
+                yield text
+            response = await stream.get_final_message()
+        usage.record(response, prompt_name(params.get("system")))
+        if response.stop_reason == "refusal":
+            raise ClaudeRefused()
 
 
 def text_of(response: BetaMessage) -> str:

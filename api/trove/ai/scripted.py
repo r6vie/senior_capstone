@@ -15,6 +15,7 @@ and a round whose answers are all under six words earns no changes, so that case
 import asyncio
 import json
 import re
+from collections.abc import AsyncIterator
 from typing import NamedTuple
 from urllib.parse import urlparse
 from uuid import uuid4
@@ -30,6 +31,11 @@ SWEEP_QUESTIONS = 3
 SHAPE_AFTER_ANSWERS = 7
 # The book steps take longer than a question, as the real ones do.
 BOOK_STEP_SLOWER = 2
+# The Librarian's search answers faster than a question: a short wait, then its reply in pieces, so picks
+# arrive one by one about a quarter of a second apart (at the default 1.5 s delay).
+LIBRARIAN_WAIT = 0.4
+STREAM_PIECE = 40
+STREAM_PIECE_DELAY = 0.02
 # A quote needs this many words, or the engine drops it.
 QUOTE_WORDS = 5
 
@@ -500,7 +506,92 @@ def _card(text: str) -> dict:
     return {"card": answer[:600]}
 
 
+# Ask the Librarian: a plain word match over the shelf in the request, so --scripted-ai walks every state of
+# the Leaning Shelf for free. Two needs ask the one question, with choices that name books on the sample
+# shelf; a need that matches nothing gets the honest "nothing fits".
+LIBRARIAN_QUESTIONS = [
+    (
+        ("start", "company", "startup", "business"),
+        "Start what, and how far along are you?",
+        [
+            ("Still an idea, and I'm not a natural pitcher", "The Quiet Founder"),
+            ("A nonprofit or something for my neighborhood", "Money for Nonprofits"),
+            ("The family business, which I'd be taking over", "Small Town, Big Contracts"),
+        ],
+    ),
+    (
+        ("behind", "lost", "stuck"),
+        "Behind on what, mostly?",
+        [
+            ("My research isn't going to plan", "Lab Notebooks and Late Buses"),
+            ("I don't know what I want to do next", "From Pre-Med to Product"),
+            ("Everyone around me seems further along", "The Accidental Data Scientist"),
+        ],
+    ),
+]
+
+
+def _shelf_reply(decision: str, *, question="", options=(), picks=(), heading="") -> dict:
+    # In the schema's order, so the reply streams the way the real one does.
+    return {
+        "decision": decision,
+        "question": question,
+        "options": list(options),
+        "picks": list(picks),
+        "heading": heading,
+    }
+
+
+def _librarian(text: str) -> dict:
+    # Imported here: the discovery feature imports the AI client, which imports this module.
+    from trove.discovery import instant
+
+    shelf = json.loads(_between(text, "shelf") or "[]")
+    need, reply = _between(text, "need"), _between(text, "reply")
+    titles = {book["book"]: book["book_id"] for book in shelf}
+    if not reply:
+        for words, question, choices in LIBRARIAN_QUESTIONS:
+            options = [{"label": label, "book_ids": [titles[t]]} for label, t in choices if t in titles]
+            said = set(re.findall(r"[a-z]+", need.casefold()))
+            if len(options) >= 2 and len(need.split()) <= 8 and said & set(words):
+                return _shelf_reply("ask", question=question, options=options)
+    books = [
+        {
+            "_id": book["book_id"],
+            "title": book["book"],
+            "chapters": [
+                {"id": c["chapter_id"], "title": c["chapter"], "text": " ".join(c["sentences"].values())}
+                for c in book["chapters"]
+            ],
+        }
+        for book in shelf
+    ]
+    found = instant.Index(books).search(f"{need} {reply}", limit=3)
+    # A chosen answer brings its book forward first, as the real Librarian's would.
+    chosen = {
+        titles.get(t) for _, _, choices in LIBRARIAN_QUESTIONS for label, t in choices if label == reply
+    }
+    found.sort(key=lambda r: r["book"]["_id"] not in chosen)
+    if not found and chosen:
+        found = [{"book": b, "chapter": b["chapters"][0], "score": 1} for b in books if b["_id"] in chosen]
+    if not found:
+        heading = "Nobody on the shelf has written about this yet."
+        return _shelf_reply("nothing", heading=heading)
+    picks = []
+    wanted = set(instant.terms(f"{need} {reply}"))
+    for result in found:
+        chapter = next(c for b in shelf for c in b["chapters"] if c["chapter_id"] == result["chapter"]["id"])
+        lines = list(chapter["sentences"].items())
+        number, _ = max(lines, key=lambda line: len(wanted & set(instant.terms(line[1]))))
+        why = f"Wrote “{chapter['chapter']}” from having been there."
+        fit = "exact" if not picks else "close" if result["score"] < found[0]["score"] / 2 else "exact"
+        picks.append({"chapter_id": chapter["chapter_id"], "fit": fit, "sentence": int(number), "why": why})
+    heading = "These authors have been somewhere close to this."
+    return _shelf_reply("answer", picks=picks, heading=heading)
+
+
 REPLIES = {
+    "discovery/ask": _librarian,
     "interview/notes": _notes,
     "interview/sign_off": lambda _text: {"sign_off": "it took some red ink."},
     "interview/adding": _adding,
@@ -537,23 +628,33 @@ class ScriptedClaude:
         self.model = model
         self.delay_seconds = delay_seconds
 
-    async def create(self, **params) -> BetaMessage:
+    async def _reply(self, params: dict) -> str:
         name = prompt_name(params.get("system"))
         if name not in REPLIES:
             raise ValueError(f"The scripted AI has no reply for the prompt {name!r}.")
         asking = name in ("interview/interviewer", "interview/adding", "interview/notes")
-        await asyncio.sleep(self.delay_seconds * (1 if asking else BOOK_STEP_SLOWER))
+        wait = LIBRARIAN_WAIT if name == "discovery/ask" else 1 if asking else BOOK_STEP_SLOWER
+        await asyncio.sleep(self.delay_seconds * wait)
         text = _text_of(params["messages"][-1]["content"])
         if _triggered_failure(name, text, asking):
             raise ValueError("A scripted failure, as asked for.")
-        reply = REPLIES[name](text)
+        return json.dumps(REPLIES[name](text))
+
+    async def create(self, **params) -> BetaMessage:
         return BetaMessage(
             id=f"msg_scripted_{uuid4().hex}",
             type="message",
             role="assistant",
             model=self.model,
-            content=[BetaTextBlock(type="text", text=json.dumps(reply))],
+            content=[BetaTextBlock(type="text", text=await self._reply(params))],
             stop_reason="end_turn",
             stop_sequence=None,
             usage=BetaUsage(input_tokens=0, output_tokens=0),
         )
+
+    async def stream(self, **params) -> AsyncIterator[str]:
+        """`create`, sent in small pieces the way a real stream arrives, so streamed answers are walkable."""
+        reply = await self._reply(params)
+        for start in range(0, len(reply), STREAM_PIECE):
+            await asyncio.sleep(self.delay_seconds * STREAM_PIECE_DELAY)
+            yield reply[start : start + STREAM_PIECE]

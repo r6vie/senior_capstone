@@ -50,6 +50,11 @@ class FakeClaude(Claude):
             raise ClaudeRefused()
         return response
 
+    async def stream(self, **params):
+        """`create`'s scripted reply, in one piece. Never the real client's stream."""
+        response = await self.create(**params)
+        yield "".join(block.text for block in response.content if block.type == "text")
+
 
 async def waiting_question_id(client, headers) -> str:
     # Null before the interview starts.

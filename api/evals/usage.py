@@ -57,6 +57,12 @@ class CountingClaude(Claude):
         self.output_tokens += usage.output_tokens
         return response
 
+    async def stream(self, **params):
+        """Passed through, counted as a call. Its tokens are in the usage ledger, not here."""
+        self.calls += 1
+        async for text in self.inner.stream(**params):
+            yield text
+
     def dollars(self) -> float:
         price_in, price_out, price_cached = PRICES[self.model]
         return (
