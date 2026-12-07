@@ -439,14 +439,6 @@ html[data-touch] :is(:focus, :focus-visible, :focus-within) {
   font: 700 16px / 1 var(--font-display);
   letter-spacing: 0.08em;
 }
-.avatar::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: 4px -4px -4px 4px;
-  border-radius: var(--r);
-  background: radial-gradient(circle, var(--ink) 1.2px, transparent 1.6px) 0 0 / 5px 5px;
-}
 
 /* ---------- Labels, voice, lists ---------- */
 .caption {
