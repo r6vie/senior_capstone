@@ -35,6 +35,9 @@ RECOMMENDATION_DAYS = 7
 CANDIDATE_LIMIT = 30
 RECOMMENDATION_VERSION = 2
 RECOMMENDATION_TIMEOUT_SECONDS = 45
+# After a failed Librarian call, the member's recommendation waits this long before Claude is asked again, so a
+# failure isn't a paid call on every shelf load (QC 2026-12-07). The shelf shows the week's general pick meanwhile.
+RECOMMENDATION_RETRY_AFTER = timedelta(minutes=30)
 SEARCH_CATALOG_LIMIT = 200
 SEARCH_RESULT_LIMIT = 40
 SEARCH_EXCERPT_LENGTH = 180
@@ -283,9 +286,23 @@ async def librarian_recommendation(
         ]
         if not candidates:
             return LibrarianRecommendation(state="empty_shelf")
+        if cache is not None and cache.get("failed"):
+            return LibrarianRecommendation(state="unavailable")
 
         chosen = await _ask_librarian(claude, own, candidates)
         if chosen is None:
+            if claude is not None:
+                # Remembered in place of the member's recommendation, and let go by the same expiry.
+                await database.recommendations.replace_one(
+                    {"user_id": user_id},
+                    {
+                        "user_id": user_id,
+                        "failed": True,
+                        "created_at": now,
+                        "expires_at": now + RECOMMENDATION_RETRY_AFTER,
+                    },
+                    upsert=True,
+                )
             return LibrarianRecommendation(state="unavailable")
         book, reason = chosen
 

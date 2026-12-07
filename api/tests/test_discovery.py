@@ -253,6 +253,29 @@ async def test_a_stale_or_invalid_pick_is_never_returned(client, database, fake_
     }
 
 
+async def test_a_failed_recommendation_waits_before_asking_claude_again(client, database, fake_claude):
+    """One failed call is not a paid call on every shelf load: the failure is kept for 30 minutes (QC 2026-12-07)."""
+    account, headers = await sign_in(client)
+    await database.books.insert_many([book("mine", account["id"]), book("candidate", "author-one")])
+    fake_claude.responses.append(text_message("not json"))
+    unavailable = {"state": "unavailable", "book": None, "reason": None}
+    for _ in range(3):
+        assert (await client.get("/discovery/recommendation", headers=headers)).json() == unavailable
+    assert len(fake_claude.requests) == 1
+    kept = await database.recommendations.find_one({"user_id": account["id"]})
+    left = kept["expires_at"].replace(tzinfo=UTC) - datetime.now(UTC)
+    assert timedelta(minutes=29) < left <= timedelta(minutes=30)
+
+    # Once the wait is over, the Librarian is asked again.
+    await database.recommendations.update_one(
+        {"user_id": account["id"]}, {"$set": {"expires_at": datetime.now(UTC) - timedelta(seconds=1)}}
+    )
+    fake_claude.responses.append(text_message(choice("candidate")))
+    again = await client.get("/discovery/recommendation", headers=headers)
+    assert again.json()["book"]["id"] == "candidate"
+    assert len(fake_claude.requests) == 2
+
+
 async def test_ai_not_set_up_leaves_the_shelf_available(client, database):
     account, headers = await sign_in(client)
     await database.books.insert_many([book("mine", account["id"]), book("candidate", "author-one")])
@@ -330,7 +353,9 @@ async def test_claude_choice_requires_public_evidence_from_both_books(client, da
     response = await client.get("/discovery/recommendation", headers=headers)
 
     assert response.json() == {"state": "unavailable", "book": None, "reason": None}
-    assert await database.recommendations.find_one({"user_id": account["id"]}) is None
+    # Only the failure is kept (for the wait before asking again), never the ungrounded choice.
+    kept = await database.recommendations.find_one({"user_id": account["id"]})
+    assert kept["failed"] is True and "book_id" not in kept and "reason" not in kept
 
 
 async def test_markdown_wrapped_choice_is_accepted(client, database, fake_claude):
