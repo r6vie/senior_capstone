@@ -133,6 +133,9 @@ Decisions Josef has made about Trove's look and feel. Newest first.
   generators and from all 17 current-system boards on the canvas. The app change is on `josef/no-button-shadow` with
   system.md's Buttons line. Old pre-system explorations (Ident, Manga, Marble, Scandi, Shadow*, SysShelf) keep their
   own button styles as history. Cards and the answer box are not buttons; their tone shadows are a separate call.
+- The K3 system draws the same shadow as `.pbw::before`: removed on its 14 boards too (ElevateK3, ElevateI3, the Lib*
+  boards, MyBookD2, StartInterview/Join/Now/Open/Paint/Reveal). The My Book seat did StartRevealOne, StartStudio and
+  LibrarianMarkPlaces. Unchosen Elevate A, C and K2 keep theirs as history.
 
 ## 2026-12-06: a search seeds "Help me write it" (Josef)
 
