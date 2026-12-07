@@ -38,6 +38,7 @@ from trove.interview.models import (
     InterviewResponse,
     LibrarianState,
     MarksDelta,
+    NextQuestionResponse,
     NotebookDelta,
     NotesRequest,
     NotesResponse,
@@ -557,6 +558,8 @@ async def answer(
     """Save the answer to the waiting question, then ask the next one. `question_id` is the question
     the member was looking at: a resend after a lost response must not land on the next one."""
     interview = await get_interview(database, user["_id"])
+    if interview["stage"] == "done" and question_id is not None:
+        interview = await _open_for_answer(database, interview, question_id)
     check_question(interview, question_id, text)
     current = interview["current"]
     if interview["stage"] not in ASKING_STAGES or current is None:
@@ -597,6 +600,19 @@ async def answer(
     if isinstance(asked, BaseException):
         raise asked
     return await get_interview(database, user["_id"])
+
+
+async def _open_for_answer(database: AsyncDatabase, interview: dict, question_id: str) -> dict:
+    """An answer typed on My book to the question drawn there opens the round on that question first, so it
+    is saved as the round's first answer. Any other question id is left to the stale-question check."""
+    drawn = interview.get("next_round")
+    if not drawn or drawn.get("question_id") != question_id:
+        return interview
+    book = await books.get_book_of(database, interview["user_id"])
+    if book is None or book["status"] not in books.PUBLISHED or _drawn_question(interview, book) is None:
+        # The book changed since: the question shown may no longer fit it.
+        return interview
+    return await open_round(database, interview, drawn) or await get_interview(database, interview["user_id"])
 
 
 async def skip(database: AsyncDatabase, claude: Claude, user: dict, question_id: str) -> dict:
@@ -1041,7 +1057,8 @@ async def interview_for_book(database: AsyncDatabase, user_id: str) -> dict:
 
 async def reopen(database: AsyncDatabase, claude: Claude, user: dict) -> dict:
     """Start a short new round of questions. The earlier turns stay as grounding material, and the
-    book on the shelf doesn't change unless the member approves a change."""
+    book on the shelf doesn't change unless the member approves a change. A question My book already
+    drew for this round is the one asked, so the member meets the question they saw there."""
     interview = await interview_for_book(database, user["_id"])
     if interview["stage"] == "adding":
         return interview
@@ -1050,27 +1067,143 @@ async def reopen(database: AsyncDatabase, claude: Claude, user: dict) -> dict:
     book = await books.get_book_of(database, user["_id"])
     if interview["stage"] != "done" or book is None or book["status"] not in books.PUBLISHED:
         raise conflict("Only a book on the shelf can be added to.")
+    drawn = _drawn_question(interview, book)
+    opened = await open_round(database, interview, drawn)
+    if opened is None:
+        raise conflict("Only a book on the shelf can be added to.")
+    return opened if drawn else await ask_next_question(database, claude, opened)
+
+
+async def open_round(database: AsyncDatabase, interview: dict, drawn: dict | None = None) -> dict | None:
+    """Move a finished interview into a new adding round, with `drawn` (from My book) as its waiting
+    question if there is one. None if the interview wasn't finished any more."""
+    notebook = librarian.trim_for_adding(interview.get("notebook", []))
+    current = None
+    if drawn:
+        current = {"question": drawn["question"], "phase": "adding", "question_id": drawn["question_id"]}
+        current["builds_on"] = _checked_builds_on(
+            drawn.get("builds_on"), buildable_entries({"notebook": notebook})
+        )
     opened = await database.interviews.find_one_and_update(
         {"_id": interview["_id"], "stage": "done"},
         {
             "$set": {
                 "stage": "adding",
                 "round_start": len(interview["turns"]),
-                "current": None,
+                "current": current,
+                "topic": drawn["topic"] if drawn else interview.get("topic"),
                 "ready_for_reveal": False,
                 "nothing_new": False,
                 "dropped_for_names": False,
                 "sparks_asked": 0,
                 # The notebook comes back, trimmed to make room for new notes.
-                "notebook": librarian.trim_for_adding(interview.get("notebook", [])),
+                "notebook": notebook,
+                "next_round": None,
                 "updated_at": datetime.now(UTC),
             }
         },
         return_document=ReturnDocument.AFTER,
     )
-    if opened is None:
-        raise conflict("Only a book on the shelf can be added to.")
-    return await ask_next_question(database, claude, opened)
+    if opened and current and drawn.get("spark_id"):
+        opened = await use_spark(database, opened, drawn["spark_id"])
+    if opened and current and current["builds_on"]:
+        opened = await mark_built_on(database, opened, current["builds_on"])
+    return opened
+
+
+# My book's Librarian block: the question the Librarian will ask when the member steps in, with a page to
+# answer it on. In an open round that's the question waiting. With none open, the first question of the
+# next round is drawn ahead of time, kept on the interview as `next_round`, and asked when the round opens.
+
+
+def _book_mark(book: dict, interview: dict) -> dict:
+    """What a drawn question was drawn from. A changed book, or new answers (a reader's question), draw
+    again."""
+    return {"book_updated_at": book["updated_at"], "turns": len(interview["turns"])}
+
+
+def _drawn_question(interview: dict, book: dict) -> dict | None:
+    drawn = interview.get("next_round")
+    if drawn and drawn.get("question") and drawn.get("mark") == _book_mark(book, interview):
+        return drawn
+    return None
+
+
+async def draw_next_round(
+    database: AsyncDatabase, claude: Claude, interview: dict, book: dict
+) -> dict | None:
+    """The first question of the next adding round, written now with the same call and material the round
+    itself would use, and kept. None if the Librarian couldn't write one; nothing is kept then."""
+    notebook = buildable_entries({"notebook": librarian.trim_for_adding(interview.get("notebook", []))})
+    try:
+        turn = await ask_engine(
+            engine.next_adding_turn(
+                claude,
+                turns=turns_of(interview),
+                round_start=len(interview["turns"]),
+                chapters=[DraftChapter.model_validate(chapter) for chapter in book["chapters"]],
+                sparks=await spark_cues(database, {**interview, "sparks_asked": 0}),
+                off_limits=off_limits_of(interview),
+                notebook=notebook,
+            )
+        )
+    except HTTPException:
+        return None
+    if turn.done or not turn.question.strip():
+        return None
+    drawn = {
+        "question_id": str(uuid4()),
+        "question": turn.question,
+        "topic": turn.topic,
+        "spark_id": turn.spark_id,
+        "builds_on": _checked_builds_on(turn.builds_on, notebook),
+        "mark": _book_mark(book, interview),
+        "drawn_at": datetime.now(UTC),
+    }
+    # Only onto the interview it was drawn for: a round opened meanwhile keeps its own question.
+    kept = await database.interviews.find_one_and_update(
+        {"_id": interview["_id"], "stage": "done", "next_round": interview.get("next_round")},
+        {"$set": {"next_round": drawn}},
+        return_document=ReturnDocument.AFTER,
+    )
+    if kept is None:
+        latest = await database.interviews.find_one({"_id": interview["_id"]})
+        return _drawn_question(latest, book) if latest and latest["stage"] == "done" else None
+    return drawn
+
+
+async def next_question(
+    database: AsyncDatabase, claude: Claude | None, user: dict
+) -> NextQuestionResponse | None:
+    """The question My book shows, or None when there isn't one to show: no book on the shelf, a draft, a
+    round being written up or changes waiting, no AI set up, or the Librarian failing to write one. Drawn
+    once and kept until it's answered or the book changes; a member without a shelved book costs nothing."""
+    book = await books.get_book_of(database, user["_id"])
+    if book is None or book["status"] not in books.PUBLISHED:
+        return None
+    interview = await database.interviews.find_one({"user_id": user["_id"]})
+    if interview is not None and interview["stage"] == "adding":
+        current = interview["current"]
+        if current is None:
+            return None
+        return NextQuestionResponse(
+            question_id=current["question_id"], question=current["question"], round_open=True
+        )
+    if interview is not None and interview["stage"] != "done":
+        return None
+    drawn = _drawn_question(interview, book) if interview else None
+    if drawn is None:
+        if claude is None:
+            return None
+        interview = interview or await interview_for_book(database, user["_id"])
+        if interview["stage"] != "done":
+            return None
+        drawn = await draw_next_round(database, claude, interview, book)
+    if drawn is None:
+        return None
+    return NextQuestionResponse(
+        question_id=drawn["question_id"], question=drawn["question"], round_open=False
+    )
 
 
 async def finish_round(

@@ -1203,7 +1203,7 @@
           "Interview"
         ],
         "summary": "Answer",
-        "description": "Answer the waiting question. The answer is saved first, then the next question is written.",
+        "description": "Answer the waiting question. The answer is saved first, then the next question is written. The\nquestion My book drew for the next round (GET /interview/next-question) counts as waiting: answering it\nopens the round with that answer saved, and the Librarian's following question comes back.",
         "operationId": "answer_interview_answers_post",
         "requestBody": {
           "content": {
@@ -1627,6 +1627,41 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/MyBookResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/interview/next-question": {
+      "get": {
+        "tags": [
+          "Interview"
+        ],
+        "summary": "Next Question",
+        "description": "The Librarian's next question for My book: the one waiting in an open round, or the first of the\nnext round, drawn once ahead of time and kept until it's answered or the book changes. Null when there's\nnone to show: no book on the shelf, a draft, changes being written or waiting, or no question could be\nwritten just now (no error: the block falls back to its line).",
+        "operationId": "next_question_interview_next_question_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/NextQuestionResponse"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Next Question Interview Next Question Get"
                 }
               }
             }
@@ -5344,6 +5379,31 @@
         "type": "object",
         "title": "NameUpdate",
         "description": "Change the name on the account. Leave out a field to keep it."
+      },
+      "NextQuestionResponse": {
+        "properties": {
+          "question_id": {
+            "type": "string",
+            "title": "Question Id"
+          },
+          "question": {
+            "type": "string",
+            "title": "Question"
+          },
+          "round_open": {
+            "type": "boolean",
+            "title": "Round Open",
+            "description": "True when a round is already open and this is its waiting question; false when it was drawn ahead for the next round, which opens when it's answered."
+          }
+        },
+        "type": "object",
+        "required": [
+          "question_id",
+          "question",
+          "round_open"
+        ],
+        "title": "NextQuestionResponse",
+        "description": "The question My book shows with a page to answer it on. Answer it with POST /interview/answers and\nthis `question_id`: that opens the round when it isn't open yet."
       },
       "NotebookDelta": {
         "properties": {

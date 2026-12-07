@@ -33,6 +33,18 @@ class AnswerRequest(RequestBody):
     question_id: str = Field(description="The `question_id` of the question this answers.")
 
 
+class NextQuestionResponse(BaseModel):
+    """The question My book shows with a page to answer it on. Answer it with POST /interview/answers and
+    this `question_id`: that opens the round when it isn't open yet."""
+
+    question_id: str
+    question: str
+    round_open: bool = Field(
+        description="True when a round is already open and this is its waiting question; false when it was "
+        "drawn ahead for the next round, which opens when it's answered."
+    )
+
+
 class SkipRequest(RequestBody):
     question_id: str = Field(description="The `question_id` of the question being skipped.")
 
