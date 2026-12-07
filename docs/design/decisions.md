@@ -166,6 +166,12 @@ Decisions Josef has made about Trove's look and feel. Newest first.
      right, joined by a dot-tone gutter.
   3. **The book in the middle:** the book alone and square on, with the Librarian's note on its left and the
      author's words and Open on its right. There are no boxes.
+- **Josef picked direction 1.** Directions 2 and 3 are removed from the board. The 3D book's spine is the cover art
+  carried round the edge, as on the reveal page, with no name or white title band. A tidied variant of direction 1
+  is beside it, waiting for his look:
+  - book and words are centred as one group, with the words centred on the book's height;
+  - the spectacles become the small mark beside "The Librarian" above the line, instead of hanging in its margin;
+  - the chevrons sit just outside the group.
 - Wheel motion (Josef's two moves, plus one): **the turn** happens when five or more of the nine places change. The
   whole wheel turns a step, even for books that come back, and turns back on a delete. **The swap** happens when one
   to four places change: a book slides down and its replacement slides up in the same place, and reordering is two
