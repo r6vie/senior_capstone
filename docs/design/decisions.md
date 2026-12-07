@@ -111,6 +111,11 @@ Decisions Josef has made about Trove's look and feel. Newest first.
   basic and C a little awkward, so a new B: the spotlight, a graded halftone round the screen's edges (coarse to fine to
   clear) with the spectacles, question and answer centred in the light. Waiting for his desktop pick (A, B or C).
   A then lost the dot shadow under its answer box, and no direction labels the box "Your answer" (Josef: obvious).
+  Josef picked A for desktop and phone. Board `InterviewA` draws it start to finish on one screen (welcome, first
+  question, typing with the red pencil, speaking, sent and reading, next question, resting, enough, the end with the
+  chapters filling the box) plus the phone with the keyboard up: no floor, spectacles 34, question 19pt, the box down
+  to the keys with Send on top of them; a long answer folds the question to one line. Board `InterviewWelcome` has
+  three welcomes for him to pick from: the greeting, question zero, the nameplate.
 
 ## 2026-12-06: a search seeds "Help me write it" (Josef)
 
