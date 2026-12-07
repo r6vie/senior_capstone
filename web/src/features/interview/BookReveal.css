@@ -289,12 +289,14 @@
     gap: var(--s-2);
     overflow-x: clip;
   }
+  /* Sized against the small viewport (Safari's toolbars showing) and the home bar, so Open my book is in the first
+     view on a real phone, not under the floating toolbar (QC 2026-12-07). */
   .br1-stage {
-    height: 330px;
+    height: clamp(250px, calc(100svh - 560px - env(safe-area-inset-bottom)), 330px);
   }
   .br1 .b3,
   .br1[data-place="studio"] .b3 {
-    --k: 0.56;
+    --k: 0.5;
   }
   .br1-side {
     gap: var(--s-4);

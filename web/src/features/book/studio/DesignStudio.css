@@ -67,6 +67,7 @@
 }
 
 .ds-scroll {
+  position: relative;
   max-height: 470px;
   margin-top: 18px;
   overflow-y: auto;

@@ -69,11 +69,11 @@ export function StudioPanel({
     const scroller = grid.current?.parentElement;
     const option = grid.current?.querySelector<HTMLElement>('[aria-pressed="true"]');
     if (!scroller || !option) return;
-    const box = scroller.getBoundingClientRect();
-    const at = option.getBoundingClientRect();
-    scroller.scrollBy?.({
-      top: at.top + at.height / 2 - (box.top + box.height / 2),
-      left: at.left + at.width / 2 - (box.left + box.width / 2),
+    // Offsets, not client rects: in iOS Safari the rects of zoomed covers don't match the scroll coordinates, and
+    // the strip opened a screen off-centre (QC 2026-12-07). The scroller is the options' offset parent.
+    scroller.scrollTo?.({
+      top: option.offsetTop - (scroller.clientHeight - option.offsetHeight) / 2,
+      left: option.offsetLeft - (scroller.clientWidth - option.offsetWidth) / 2,
       behavior: opened.current && !reducedMotion() ? "smooth" : "auto",
     });
     opened.current = true;
