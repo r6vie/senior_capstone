@@ -12,6 +12,7 @@ from datetime import UTC, datetime, timedelta
 from anthropic import APIError
 from pydantic import BaseModel, Field, ValidationError
 from pymongo.asynchronous.database import AsyncDatabase
+from pymongo.errors import DuplicateKeyError
 
 from trove.ai.client import Claude, ClaudeRefused, text_of
 from trove.ai.prompts import load_prompt
@@ -146,6 +147,7 @@ async def ensure_indexes(database: AsyncDatabase) -> None:
     # The catalogue (tagging.py): one document per chapter, read and replaced a book at a time.
     await database.catalogue.create_index("book_id", name="catalogue_book")
     await database.catalogue.create_index("author_id", name="catalogue_author")
+    await database.weekly_picks.create_index("expires_at", expireAfterSeconds=0, name="weekly_picks_expiry")
 
 
 @on_account_deleted
@@ -316,8 +318,11 @@ async def librarian_recommendation(
         return LibrarianRecommendation(state="recommendation", book=_card(book), reason=reason)
 
 
-# The visitor's hero: a different book on each visit, chosen without AI (Josef, 2026-12-06).
+# The library's general pick: one book for everyone without a book on the shelf, signed in or not, chosen once
+# each ISO week from the shelf and kept with its quote for that week. Chosen without AI (Josef, 2026-12-07).
 PICK_SAMPLE = 5
+# A week's pick is kept a little past its week, then the database lets it go.
+WEEKLY_PICK_KEEP = timedelta(days=14)
 # The quote must read on its own on the hero: long enough to say something, ideally a full thought.
 QUOTE_MIN = 40
 QUOTE_IDEAL = (60, 200)
@@ -359,11 +364,90 @@ def book_quote(book: dict) -> tuple[str, str] | None:
     return None
 
 
-async def librarians_pick(database: AsyncDatabase) -> LibrariansPick:
-    """The hero for visitors: one random book from the shelf with a quote from its own chapters. No AI call,
-    and nothing about popularity (docs/trove.md: no performance features)."""
+def week_of(moment: datetime) -> str:
+    """The ISO week a moment falls in, as "2026-W49": the general pick's key."""
+    year, week, _ = moment.isocalendar()
+    return f"{year}-W{week:02d}"
+
+
+async def _still_on_shelf(database: AsyncDatabase, book_id: str) -> dict | None:
+    """The book if readers can still find it on the shelf: published, not hidden, and a copy free."""
+    book = await get_public_book(database, book_id)
+    if book is None or await fully_checked_out(database, [book]):
+        return None
+    return book
+
+
+def _quote_still_there(book: dict, quote: str) -> bool:
+    """Whether the week's quote is still the book's own words (its author may have edited the chapter)."""
+    words = " ".join(quote.rstrip("\u2026").split())
+    return any(words in " ".join(chapter_text(chapter).split()) for chapter in book.get("chapters") or [])
+
+
+async def librarians_pick(
+    database: AsyncDatabase, now: datetime | None = None, *, reader_id: str | None = None
+) -> LibrariansPick:
+    """The library's general pick for this week: the same book, quote and chapter for everyone without a book on
+    the shelf, until the week turns or the book leaves the shelf. The reader never gets their own book: when the
+    week's pick is theirs, they get the week's runner-up, which is just as fixed. No AI call, and nothing about
+    popularity (docs/trove.md: no performance features)."""
+    now = now or datetime.now(UTC)
+    week = week_of(now)
+    pick, book = await _weekly_pick(database, week, now)
+    if reader_id is None or book is None or book["author_id"] != reader_id:
+        return pick
+    runner_up, _ = await _weekly_pick(database, f"{week}-runner-up", now, skip_author=reader_id)
+    return runner_up
+
+
+async def _weekly_pick(
+    database: AsyncDatabase,
+    key: str,
+    now: datetime,
+    *,
+    skip_author: str | None = None,
+    settle: bool = True,
+) -> tuple[LibrariansPick, dict | None]:
+    """The pick stored under `key`, kept while its book is on the shelf with the quote intact, else chosen again
+    from the shelf (never a book by `skip_author`). Returns the pick and its book."""
+    stored = await database.weekly_picks.find_one({"_id": key})
+    if stored is not None:
+        book = await _still_on_shelf(database, stored["book_id"])
+        if (
+            book is not None
+            and book["author_id"] != skip_author
+            and _quote_still_there(book, stored["quote"])
+        ):
+            pick = LibrariansPick(
+                book=_card(book), quote=stored["quote"], chapter_title=stored["chapter_title"]
+            )
+            return pick, book
+
     for book in await random_shelf_books(database, PICK_SAMPLE):
-        if quoted := book_quote(book):
-            quote, chapter_title = quoted
-            return LibrariansPick(book=_card(book), quote=quote, chapter_title=chapter_title)
-    return LibrariansPick()
+        if book["author_id"] == skip_author or not (quoted := book_quote(book)):
+            continue
+        quote, chapter_title = quoted
+        chosen = {
+            "_id": key,
+            "book_id": book["_id"],
+            "quote": quote,
+            "chapter_title": chapter_title,
+            "chosen_at": now,
+            "expires_at": now + WEEKLY_PICK_KEEP,
+        }
+        try:
+            if stored is None:
+                await database.weekly_picks.insert_one(chosen)
+            else:
+                # Only the request that saw the old pick replaces it; one racing it keeps whichever landed.
+                replaced = await database.weekly_picks.replace_one(
+                    {"_id": key, "book_id": stored["book_id"], "quote": stored["quote"]}, chosen
+                )
+                if replaced.matched_count == 0 and settle:
+                    return await _weekly_pick(database, key, now, skip_author=skip_author, settle=False)
+        except DuplicateKeyError:
+            # Another request chose this pick first: everyone gets that one.
+            if settle:
+                return await _weekly_pick(database, key, now, skip_author=skip_author, settle=False)
+        return LibrariansPick(book=_card(book), quote=quote, chapter_title=chapter_title), book
+    return LibrariansPick(), None

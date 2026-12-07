@@ -3075,7 +3075,7 @@
           "Discovery"
         ],
         "summary": "Pick",
-        "description": "The shelf hero for visitors: a random book from the shelf, different on each visit, with a quote from\nits own chapters. Chosen without AI. Open to visitors (rate-limited by address).",
+        "description": "The library's general pick: one book from the shelf for everyone without a book on it (visitors too), the\nsame all week, with a quote from its own chapters. Never the signed-in reader's own book: its author gets the\nweek's runner-up. Chosen without AI. Open to visitors (rate-limited by address).",
         "operationId": "pick_discovery_pick_get",
         "responses": {
           "200": {
@@ -5074,7 +5074,7 @@
         },
         "type": "object",
         "title": "LibrariansPick",
-        "description": "The shelf hero for visitors, \"The Librarian's pick\": a different book from the shelf on each visit, with a\nquote from its own chapter text. All null when the shelf is empty."
+        "description": "The library's general pick for everyone without a book on the shelf: one book for the ISO week, with a\nquote from its own chapter text, fixed for the week. All null when the shelf is empty."
       },
       "LoginRequest": {
         "properties": {

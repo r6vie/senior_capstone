@@ -153,7 +153,7 @@ describe("D1 shelf and reader", () => {
     );
     renderShelf();
     expect(await screen.findByRole("heading", { name: "Recently added" })).toBeTruthy();
-    expect(await screen.findByText("The Librarian’s pick")).toBeTruthy();
+    expect(await screen.findByText("The Librarian recommends")).toBeTruthy();
     expect(screen.queryByRole("region", { name: "Your book" })).toBeNull();
     expect(screen.queryByText("Not written yet")).toBeNull();
   });
@@ -161,7 +161,7 @@ describe("D1 shelf and reader", () => {
   it("asks a member mid-interview to continue it, under the Librarian's pick", async () => {
     answering({ "/books/me/state": { state: "in_progress" } });
     renderShelf();
-    expect(await screen.findByText("The Librarian’s pick")).toBeTruthy();
+    expect(await screen.findByText("The Librarian recommends")).toBeTruthy();
     expect(await screen.findByRole("heading", { name: startingOver.title })).toBeTruthy();
     expect(screen.getByText("“Soil remembers.”")).toBeTruthy();
     const block = await screen.findByRole("region", { name: "Waiting for you" });
@@ -175,7 +175,7 @@ describe("D1 shelf and reader", () => {
   it("loads real books and invites a member without a book to create one", async () => {
     renderShelf();
     expect(await screen.findByRole("button", { name: `${book.title}, by ${book.author_name}` })).toBeTruthy();
-    expect(await screen.findByText("The Librarian’s pick")).toBeTruthy();
+    expect(await screen.findByText("The Librarian recommends")).toBeTruthy();
     const changing = screen.getByRole("region", { name: "Changing course" });
     expect(
       within(changing).getByRole("button", {
@@ -201,7 +201,7 @@ describe("D1 shelf and reader", () => {
   it("shows the pick and no book block to a visitor", async () => {
     signedOut();
     renderShelf();
-    expect(await screen.findByText("The Librarian’s pick")).toBeTruthy();
+    expect(await screen.findByText("The Librarian recommends")).toBeTruthy();
     expect(screen.queryByRole("region", { name: "Your book" })).toBeNull();
     for (const path of ["/books/me", "/books/me/state", "/checkouts", "/discovery/recommendation"])
       expect(api.GET).not.toHaveBeenCalledWith(path);
@@ -361,6 +361,71 @@ describe("D1 shelf and reader", () => {
     const dialog = await screen.findByRole("dialog", { name: second.title });
     expect(await within(dialog).findByRole("button", { name: "Conversation 1" })).toBeTruthy();
     expect(within(dialog).getByRole("link", { name: "Ask to check out" })).toBeTruthy();
+  });
+  it("holds the spectacles row while the Librarian looks, then brings the book in under it", async () => {
+    let answer: (value: unknown) => void = () => undefined;
+    const original = api.GET.getMockImplementation();
+    api.GET.mockImplementation(async (path: string) => {
+      if (path === "/books/me/state") return response({ state: "shelved" });
+      if (path === "/discovery/recommendation")
+        return new Promise((resolve) => {
+          answer = resolve;
+        });
+      return original?.(path);
+    });
+    renderShelf();
+    const looking = await screen.findByText("The Librarian is looking");
+    expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
+    expect(screen.queryByText("A book by you")).toBeNull();
+    answer(
+      response({
+        state: "recommendation",
+        book: { id: second.id, title: second.title, author_name: second.author_name, blurb: second.blurb },
+        reason: "You both began again.",
+      }),
+    );
+    expect(await screen.findByRole("heading", { name: second.title })).toBeTruthy();
+    // The same row, its words changed.
+    expect(looking.textContent).toBe("The Librarian recommends");
+    expect(looking.closest(".feature")?.hasAttribute("data-arriving")).toBe(true);
+  });
+  it("recommends the week's general pick to a shelved member whose recommendation couldn't be made", async () => {
+    answering({
+      "/books/me/state": { state: "shelved" },
+      "/discovery/recommendation": { state: "unavailable", book: null, reason: null },
+    });
+    renderShelf();
+    expect(await screen.findByRole("heading", { name: startingOver.title })).toBeTruthy();
+    expect(screen.getByText("The Librarian recommends")).toBeTruthy();
+    expect(screen.getByText("“Soil remembers.”")).toBeTruthy();
+  });
+  it("never recommends a member's own book, even when it arrives after the pick (QC 2026-12-07)", async () => {
+    // Every look at /books/me waits until after the pick has come.
+    const waiting: ((value: unknown) => void)[] = [];
+    const original = api.GET.getMockImplementation();
+    api.GET.mockImplementation(async (path: string) => {
+      if (path === "/books/me/state") return response({ state: "shelved" });
+      if (path === "/discovery/recommendation")
+        return response({ state: "unavailable", book: null, reason: null });
+      if (path === "/books/me") return new Promise((resolve) => waiting.push(resolve));
+      return original?.(path);
+    });
+    renderShelf();
+    await waitFor(() => expect(api.GET).toHaveBeenCalledWith("/discovery/pick"));
+    for (const resolve of waiting) resolve(response({ id: startingOver.id, title: startingOver.title }));
+    await waitFor(() =>
+      expect(screen.queryByRole("heading", { name: startingOver.title, level: 1 })).toBeNull(),
+    );
+    expect(screen.queryByText("The Librarian recommends")).toBeNull();
+  });
+  it("never shows a stand-in book or a book-making promotion in the band", async () => {
+    answering({ "/books/me/state": { state: "in_progress" } });
+    renderShelf();
+    expect(await screen.findByRole("heading", { name: startingOver.title })).toBeTruthy();
+    expect(screen.queryByText("Your book is underway")).toBeNull();
+    expect(screen.queryByText("A book by you")).toBeNull();
+    const band = screen.getByRole("region", { name: startingOver.title });
+    expect(within(band).queryByRole("button", { name: "Continue your interview" })).toBeNull();
   });
   it("sends a member with a draft back to finish and shelve it", async () => {
     answering({

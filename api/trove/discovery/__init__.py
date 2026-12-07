@@ -9,6 +9,8 @@ Owns:
   eligible books using author-approved public text; discovery validates the choice and evidence.
 - `catalogue`: the Librarian's tags for each shelved chapter, each with the sentence that grounds it
   (tagging.py, vocabulary in taxonomy.yaml). Search's threads come from it.
+- `weekly_picks`: the library's general pick for everyone without a book on the shelf, one book and quote per ISO
+  week (and a runner-up for that book's own author).
 
 Reads book content through `trove.books`; it never reads the books collection directly. Legacy
 `match_profiles` records are touched only for account-deletion cleanup.

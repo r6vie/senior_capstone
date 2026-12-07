@@ -24,8 +24,8 @@ class LibrarianRecommendation(BaseModel):
 
 
 class LibrariansPick(BaseModel):
-    """The shelf hero for visitors, "The Librarian's pick": a different book from the shelf on each visit, with a
-    quote from its own chapter text. All null when the shelf is empty."""
+    """The library's general pick for everyone without a book on the shelf: one book for the ISO week, with a
+    quote from its own chapter text, fixed for the week. All null when the shelf is empty."""
 
     book: BookCard | None = None
     # One sentence (or the opening words) of the book's own chapter text, and the title of its chapter.

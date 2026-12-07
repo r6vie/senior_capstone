@@ -1331,8 +1331,9 @@ export interface paths {
         };
         /**
          * Pick
-         * @description The shelf hero for visitors: a random book from the shelf, different on each visit, with a quote from
-         *     its own chapters. Chosen without AI. Open to visitors (rate-limited by address).
+         * @description The library's general pick: one book from the shelf for everyone without a book on it (visitors too), the
+         *     same all week, with a quote from its own chapters. Never the signed-in reader's own book: its author gets the
+         *     week's runner-up. Chosen without AI. Open to visitors (rate-limited by address).
          */
         get: operations["pick_discovery_pick_get"];
         put?: never;
@@ -1978,8 +1979,8 @@ export interface components {
         };
         /**
          * LibrariansPick
-         * @description The shelf hero for visitors, "The Librarian's pick": a different book from the shelf on each visit, with a
-         *     quote from its own chapter text. All null when the shelf is empty.
+         * @description The library's general pick for everyone without a book on the shelf: one book for the ISO week, with a
+         *     quote from its own chapter text, fixed for the week. All null when the shelf is empty.
          */
         LibrariansPick: {
             book?: components["schemas"]["BookCard"] | null;

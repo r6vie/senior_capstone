@@ -2,6 +2,7 @@
 books without an account; checking out needs no book of your own; the reader card and "Help me write it"."""
 
 import json
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -10,6 +11,7 @@ from tests.test_checkouts import book, check_out, member
 from trove.ai.client import get_claude
 from trove.ai.scripted import ScriptedClaude
 from trove.auth import service as auth_service
+from trove.discovery.service import librarians_pick, week_of
 from trove.main import app
 
 CONTACT = {"linkedin_url": "https://www.linkedin.com/in/maya-lee", "phone": "216 555 0134"}
@@ -112,11 +114,91 @@ async def test_the_pick_is_a_shelf_book_with_a_quote_from_its_own_chapters(clien
     assert pick["chapter_title"] == "Labs"
 
 
-async def test_the_pick_changes_between_visits(client, database):
+async def test_the_pick_is_the_same_book_and_quote_all_week_for_everyone_without_a_book(client, database):
     for number in range(6):
         await database.books.insert_one(book(f"b{number}", f"author-{number}"))
-    picked = {(await client.get("/discovery/pick")).json()["book"]["id"] for _ in range(20)}
-    assert len(picked) > 1
+    seen = [(await client.get("/discovery/pick")).json() for _ in range(10)]
+    _, sam = await member(client, database, "Sam", with_book=False)
+    seen.append((await client.get("/discovery/pick", headers=sam)).json())
+    assert all(pick == seen[0] for pick in seen)
+    assert seen[0]["book"] is not None and seen[0]["quote"]
+
+
+async def test_a_new_week_chooses_again(database):
+    for number in range(8):
+        await database.books.insert_one(book(f"b{number}", f"author-{number}"))
+    monday = datetime(2026, 12, 7, 9, tzinfo=UTC)
+    weeks = {
+        week_of(monday + timedelta(weeks=offset)): await librarians_pick(
+            database, monday + timedelta(weeks=offset)
+        )
+        for offset in range(6)
+    }
+    assert len(weeks) == 6
+    assert await database.weekly_picks.count_documents({}) == 6
+    # Later in the same week, the same pick.
+    assert await librarians_pick(database, monday + timedelta(days=6, hours=14)) == weeks["2026-W50"]
+
+
+async def test_a_pick_that_leaves_the_shelf_is_chosen_again_that_week(database):
+    await database.books.insert_one(book("first", "author-1"))
+    now = datetime(2026, 12, 8, tzinfo=UTC)
+    assert (await librarians_pick(database, now)).book.id == "first"
+    await database.books.insert_one(book("second", "author-2"))
+    await database.books.update_one({"_id": "first"}, {"$set": {"status": "off_shelf"}})
+    assert (await librarians_pick(database, now)).book.id == "second"
+    assert (await database.weekly_picks.find_one({"_id": week_of(now)}))["book_id"] == "second"
+
+
+async def test_a_quote_the_author_edited_away_is_chosen_again(database):
+    await database.books.insert_one(
+        book("only", "author-o", chapters=[{"id": "c1", "title": "Labs", "text": QUOTE_A, "quotes": []}])
+    )
+    now = datetime(2026, 12, 8, tzinfo=UTC)
+    assert (await librarians_pick(database, now)).quote == QUOTE_A
+    await database.books.update_one({"_id": "only"}, {"$set": {"chapters.0.text": QUOTE_B}})
+    assert (await librarians_pick(database, now)).quote == QUOTE_B
+
+
+async def test_the_week_s_pick_never_goes_to_its_own_author(client, database):
+    """A shelved member whose recommendation can't be made falls back to the general pick (QC 2026-12-07). When the
+    week's pick is their own book, they get the week's runner-up instead, and the same one all week."""
+    _, maya = await member(client, database, "Maya")
+    for number in range(4):
+        await database.books.insert_one(book(f"b{number}", f"author-{number}"))
+    week = week_of(datetime.now(UTC))
+    await database.weekly_picks.insert_one(
+        {
+            "_id": week,
+            "book_id": "book-of-maya",
+            "quote": "About it.",
+            "chapter_title": "One thing",
+            "chosen_at": datetime.now(UTC),
+            "expires_at": datetime.now(UTC) + timedelta(days=14),
+        }
+    )
+    client.cookies.clear()
+    assert (await client.get("/discovery/pick")).json()["book"]["id"] == "book-of-maya"
+
+    seen = [(await client.get("/discovery/pick", headers=maya)).json() for _ in range(5)]
+    assert seen[0]["book"]["id"] not in (None, "book-of-maya")
+    assert all(pick == seen[0] for pick in seen)
+    runner_up = await database.weekly_picks.find_one({"_id": f"{week}-runner-up"})
+    assert runner_up["book_id"] == seen[0]["book"]["id"]
+    # Everyone else still gets the week's pick.
+    client.cookies.clear()
+    assert (await client.get("/discovery/pick")).json()["book"]["id"] == "book-of-maya"
+
+
+async def test_an_author_whose_book_is_the_only_one_gets_no_pick(database):
+    await database.books.insert_one(book("mine", "author-m"))
+    now = datetime(2026, 12, 8, tzinfo=UTC)
+    assert (await librarians_pick(database, now)).book.id == "mine"
+    assert (await librarians_pick(database, now, reader_id="author-m")).book is None
+
+
+QUOTE_A = "Pick the lab for the people you will work beside, not the project."
+QUOTE_B = "Ask the graduate students what a hard week in that lab looks like."
 
 
 async def test_the_pick_never_shows_a_book_off_the_shelf_or_with_no_copies_left(client, database):

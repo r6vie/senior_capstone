@@ -6,9 +6,9 @@ import type { BookState } from "./FrontDesk";
 
 export type Pick = components["schemas"]["LibrariansPick"];
 
-// The Librarian's pick (open browsing, Josef 2026-12-06): for visitors and for members whose book isn't on the shelf
-// yet, a different shelved book on each visit, chosen without an AI call, with a quote from its own chapters. One visit
-// is one page load: coming back to the shelf from another page keeps the same pick.
+// The library's general pick (Josef, 2026-12-07): for visitors and for members whose book isn't on the shelf, one
+// shelved book for everyone for the week, chosen without an AI call, with a quote from its own chapters fixed for the
+// week. It is read once a page load: coming back to the shelf from another page keeps it.
 let kept: Promise<Pick> | null = null;
 
 /** Too many requests: the hero says so, and the pick is asked for again after `wait`. */
