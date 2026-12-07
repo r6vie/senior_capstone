@@ -12,6 +12,11 @@ Decisions Josef has made about Trove's look and feel. Newest first.
 - **The carousel it is.** Josef dropped the shelf, the room and the gathering, and asked for more ways to build
   the carousel. Three variations drawn for his pick: the ring (SearchCarousel), the wheel (SearchWheel) and the
   spiral (SearchSpiral).
+- **Round 3: more shapes, a new kind of question.** Josef kept the ring and the spiral and dropped the wheel. The
+  One Question must not be a choice between groups of books: it is a small interactive control of its own, and
+  the books re-sort and recycle behind it. New shapes have covers that don't all face you. To save effort, each
+  is drawn as one still in the overview (SearchMain): turntable, round bookcase, orbit and two decks, with two
+  question controls (turning words; a scale and a switch). Full step-by-step boards only for the ones he picks.
 
 ## 2026-12-06: a search seeds "Help me write it" (Josef)
 
