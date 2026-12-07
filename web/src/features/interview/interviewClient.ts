@@ -231,7 +231,6 @@ export interface Spark {
   chapterTitle: string;
 }
 
-/** A failed call. Retryable when the Librarian (Claude) failed and nothing the member said was lost. */
 /** My book's Librarian question: a round's waiting question, or the next round's, drawn ahead. */
 export interface NextQuestion {
   questionId: string;
@@ -239,6 +238,7 @@ export interface NextQuestion {
   roundOpen: boolean;
 }
 
+/** A failed call. Retryable when the Librarian (Claude) failed and nothing the member said was lost. */
 export class InterviewError extends Error {
   constructor(
     message: string,
@@ -285,7 +285,7 @@ export interface InterviewClient {
   stage(): Promise<BookStage>;
   /** The Librarian's next question for My book, or null when there is none to ask there. */
   nextQuestion(): Promise<NextQuestion | null>;
-  /** Answers that question from My book: "saved" goes on to the interview; "stale" means the book changed since it
+  /** Answers that question from My book: "saved" goes on to the interview; "stale" means the round moved on since it
    *  was drawn and nothing was saved. */
   answerNext(questionId: string, text: string): Promise<"saved" | "stale">;
   /** The member's book as it stands, or null. */

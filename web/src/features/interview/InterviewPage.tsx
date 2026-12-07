@@ -8,6 +8,7 @@ import { usePageTitle } from "../../ui/usePageTitle";
 import type { Affiliation, MemberContext } from "../account/MemberContextFields";
 import { useAuth } from "../auth/AuthProvider";
 import { AnswerPanel, clearDraft, draftKeyFor, keepDraft, takeOrphanDrafts } from "./AnswerPanel";
+import { doneWithHandedAnswer, handedAnswer } from "./answerHandOff";
 import { apiInterviewClient } from "./apiInterviewClient";
 import { BookReveal } from "./BookReveal";
 import {
@@ -223,13 +224,34 @@ export function InterviewPage({
   const notebook = useNotebook(state?.stage === "asking" ? state.librarian : undefined, announcer.say);
   const savedLine = useSavedLine();
 
+  // An answer sent from My book on its way: the usual wait shows here until it is saved.
+  const [answering] = useState(() => handedAnswer() !== null);
   // biome-ignore lint/correctness/useExhaustiveDependencies: loadAttempt is what asks for another try
   useEffect(() => {
     let live = true;
-    client
-      .current()
-      .then((current) => {
-        if (!live) return;
+    // Read here rather than kept: a remount (StrictMode) finds it again, and a later try never waits on it twice.
+    const handed = handedAnswer();
+    const unsent = async (): Promise<string | null> => {
+      if (!handed) return null;
+      try {
+        return (await handed.sent) === "stale" ? ANSWER_MOVED_ON : null;
+      } catch (reason) {
+        return messageOf(reason);
+      }
+    };
+    unsent()
+      .then((problem) => {
+        if (!live) return undefined;
+        if (handed) doneWithHandedAnswer(handed);
+        if (problem === null) return client.current().then((current) => ({ current }));
+        // Nothing was saved: back to My book, the member's words still on the pad and the reason beside them.
+        navigate("/my-book", { replace: true, state: { unsent: handed?.words, unsentProblem: problem } });
+        live = false;
+        return undefined;
+      })
+      .then((got) => {
+        if (!live || !got) return;
+        const { current } = got;
         const seen = readSeen(seenKey);
         const away = seen === null || Date.now() - seen > WELCOME_BACK_AFTER_MS;
         setState(current);
@@ -443,7 +465,17 @@ export function InterviewPage({
   );
 
   const screen = (() => {
-    if (!loaded) return <Frame busy say={<Waiting>The Librarian is finding your place…</Waiting>} />;
+    if (!loaded)
+      return (
+        <Frame
+          busy
+          say={
+            <Waiting>
+              {answering ? "The Librarian is thinking…" : "The Librarian is finding your place…"}
+            </Waiting>
+          }
+        />
+      );
 
     // Not the start screen: this member may well have an interview we just couldn't read.
     if (loadFailed) {
@@ -1000,6 +1032,10 @@ export function droppedSentence(words: string[] | undefined): string {
     ? `I left this out because it named someone or somewhere: ${words.join(", ")}. Change those and I'll try again.`
     : "I left this out because it named someone or somewhere. Say it without the name and I'll try again.";
 }
+
+/** An answer from My book that the interview had already moved past (Josef, 2026-12-07: rare, since an answer to the
+ *  question seen is kept even when the book changed). */
+const ANSWER_MOVED_ON = "The question changed since. Your words are still here.";
 
 function messageOf(reason: unknown): string {
   return reason instanceof Error && reason.message

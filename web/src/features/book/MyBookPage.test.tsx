@@ -1,8 +1,9 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { artFor, BOOK_ARTS } from "../../ui/art/bookArt";
 import { AuthProvider } from "../auth/AuthProvider";
 import { createFakeInterviewClient } from "../interview/fakeInterviewClient";
+import { InterviewPage } from "../interview/InterviewPage";
 import type { BookStage, InterviewClient, MyBook } from "../interview/interviewClient";
 import { leaveWords } from "../interview/LeftoverWords";
 import { MyBookPage } from "./MyBookPage";
@@ -41,6 +42,22 @@ function show(c: InterviewClient) {
     <AuthProvider>
       <MemoryRouter>
         <MyBookPage client={c} />
+      </MemoryRouter>
+    </AuthProvider>,
+  );
+}
+
+const asked = { questionId: "q1", question: "What did you try first?", roundOpen: false };
+
+/** My book with the interview behind it, for an answer that goes on (or comes back). */
+function showWithInterview(c: InterviewClient) {
+  render(
+    <AuthProvider>
+      <MemoryRouter initialEntries={["/my-book"]}>
+        <Routes>
+          <Route path="/my-book" element={<MyBookPage client={c} />} />
+          <Route path="/interview" element={<InterviewPage client={c} />} />
+        </Routes>
       </MemoryRouter>
     </AuthProvider>,
   );
@@ -419,29 +436,35 @@ describe("MyBookPage", () => {
     expect(screen.queryByLabelText("Your answer")).toBeNull();
   });
 
-  it("when the book changed under the question, draws it again and keeps the words", async () => {
-    const questions = [
-      { questionId: "old", question: "The old question?", roundOpen: false },
-      { questionId: "new", question: "The new question?", roundOpen: false },
-    ];
-    let draws = 0;
-    show(
-      client("shelf", {
-        nextQuestion: async () => questions[Math.min(draws++, 1)] ?? null,
-        answerNext: async () => "stale" as const,
-      }),
-    );
+  it("keeps the words on the pad through a trip to the Design studio", async () => {
+    show(client("shelf", { nextQuestion: async () => asked }));
     const pad = (await screen.findByLabelText("Your answer")) as HTMLTextAreaElement;
-    await screen.findByText("The old question?");
-    fireEvent.change(pad, { target: { value: "My words." } });
-    fireEvent.click(screen.getByRole("button", { name: "Answer" }));
-    expect(await screen.findByText("The new question?")).toBeTruthy();
-    expect((screen.getByLabelText("Your answer") as HTMLTextAreaElement).value).toBe("My words.");
-    expect(screen.getByRole("alert").textContent).toMatch(/question has too/);
+    fireEvent.change(pad, { target: { value: "Half an answer." } });
+    fireEvent.click(screen.getByRole("button", { name: "Change the design" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Back to my book" }));
+    expect(((await screen.findByLabelText("Your answer")) as HTMLTextAreaElement).value).toBe(
+      "Half an answer.",
+    );
   });
 
-  it("keeps the words and says why when an answer can't be sent", async () => {
-    show(
+  it("goes on to the interview at once, which waits there for the answer to be saved", async () => {
+    let saved: (result: "saved") => void = () => undefined;
+    const answerNext = vi.fn(() => new Promise<"saved">((resolve) => (saved = resolve)));
+    const current = vi.fn(createFakeInterviewClient("Nora", 0).current);
+    showWithInterview(client("shelf", { nextQuestion: async () => asked, answerNext, current }));
+    const pad = (await screen.findByLabelText("Your answer")) as HTMLTextAreaElement;
+    await screen.findByText(asked.question);
+    fireEvent.change(pad, { target: { value: "My words." } });
+    fireEvent.click(screen.getByRole("button", { name: "Answer" }));
+    expect(await screen.findByText("The Librarian is thinking…")).toBeTruthy();
+    expect(screen.queryByLabelText("Your answer")).toBeNull();
+    expect(current).not.toHaveBeenCalled();
+    saved("saved");
+    await waitFor(() => expect(current).toHaveBeenCalled());
+  });
+
+  it("when an answer can't be sent, comes back to the pad with the words and the reason", async () => {
+    showWithInterview(
       client("adding", {
         nextQuestion: async () => ({ questionId: "q1", question: "What did your PI say?", roundOpen: true }),
         answerNext: async () => {
@@ -454,7 +477,28 @@ describe("MyBookPage", () => {
     fireEvent.change(pad, { target: { value: "My words." } });
     fireEvent.click(screen.getByRole("button", { name: "Answer" }));
     expect((await screen.findByRole("alert")).textContent).toMatch(/didn't send/);
-    expect(pad.value).toBe("My words.");
+    expect(((await screen.findByLabelText("Your answer")) as HTMLTextAreaElement).value).toBe("My words.");
+  });
+
+  it("when the round had moved past the question, comes back with the words and draws again", async () => {
+    let draws = 0;
+    showWithInterview(
+      client("shelf", {
+        nextQuestion: async () => ({
+          questionId: `q${++draws}`,
+          question: draws === 1 ? "The old question?" : "The new question?",
+          roundOpen: false,
+        }),
+        answerNext: async () => "stale" as const,
+      }),
+    );
+    const pad = (await screen.findByLabelText("Your answer")) as HTMLTextAreaElement;
+    await screen.findByText("The old question?");
+    fireEvent.change(pad, { target: { value: "My words." } });
+    fireEvent.click(screen.getByRole("button", { name: "Answer" }));
+    expect(await screen.findByText("The new question?")).toBeTruthy();
+    expect((screen.getByLabelText("Your answer") as HTMLTextAreaElement).value).toBe("My words.");
+    expect(screen.getByRole("alert").textContent).toMatch(/question changed/);
   });
 
   it("while writing, has nothing to press", async () => {

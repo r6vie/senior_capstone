@@ -334,8 +334,10 @@
 .mb-pad-problem {
   grid-column: 2;
 }
+/* The block's own tone runs behind it, so the error box is plain paper here: dot tone on dot tone hides the "!". */
 .mb-pad-problem {
   margin: -10px 0 0;
+  background: var(--white);
 }
 /* The pad: white, the heavy edge, no shadow of any kind (Josef). */
 .mb-pad {

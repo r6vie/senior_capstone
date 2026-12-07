@@ -712,7 +712,10 @@ code boxes are 46 x 58 at 28px, 7px apart, 6px extra after the third. Top bar 60
 - **Asking** (on the shelf, or with a round open): "The Librarian asks" and its next question beside the mark, in
   the italic serif. Under the question, in line with it, a white pad: `--line-heavy` edge, `--r` corners, no shadow
   of any kind; the caret already blinking before "Start typing your answer"; red "Answer →" inside, bottom right
-  (across the pad on a phone). Answer saves the words and goes straight on to the Librarian's following question.
+  (across the pad on a phone). Answer goes on to the interview at once, which shows its usual wait ("The Librarian is
+  thinking…") while the words and the following question are written; never a grey button. An answer that doesn't go
+  comes back to the pad with its words and the reason in a plain white error box (no dot tone on the block's tone).
+  The pad's words are kept by the page, so a trip to the Design studio keeps them.
   While the question is drawn (a few seconds, first visit after a round), its two lines' places show in dot tone.
 - **Other states** (draft, writing, changes waiting, removing, write failed, nothing to ask) keep their line and
   buttons, to the right of the words, in the same block.

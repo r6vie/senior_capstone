@@ -5,6 +5,7 @@ import { Button } from "../../ui/Button";
 import { PageLoading } from "../../ui/Loading";
 import { usePageTitle } from "../../ui/usePageTitle";
 import { forgetOwnBook, loadOwnBook } from "../discovery/bookPreload";
+import { handOverAnswer } from "../interview/answerHandOff";
 import { apiInterviewClient } from "../interview/apiInterviewClient";
 import { droppedSentence } from "../interview/InterviewPage";
 import type { BookStage, InterviewClient, LastRound, MyBook } from "../interview/interviewClient";
@@ -102,41 +103,30 @@ function ShelfSwitch({
 export type Ask = {
   question: string | null;
   answer: (text: string) => Promise<"saved" | "stale">;
-  /** Draws the question again, after the book changed under it. */
-  redraw: () => Promise<void>;
 };
 
-/** The writing pad under the question: the caret already there, and Answer inside it, bottom right. */
-function AnswerPad({ ask }: { ask: Ask }) {
+/** What is on the pad, kept by the page so the words outlast anything that takes the block away (the Design studio),
+ *  and why the last answer didn't go, when it didn't. */
+export type Pad = { text: string; onText: (text: string) => void; problem: string | null };
+
+/** The writing pad under the question: the caret already there, and Answer inside it, bottom right. Answer goes on to
+ *  the interview at once, where the usual wait shows while the answer and the following question are written. */
+function AnswerPad({ ask, pad }: { ask: Ask; pad: Pad }) {
   const navigate = useNavigate();
-  const [text, setText] = useState("");
-  const [sending, setSending] = useState(false);
-  const [problem, setProblem] = useState<string | null>(null);
   const field = useRef<HTMLTextAreaElement>(null);
-  async function send() {
-    if (!text.trim()) {
+  function send() {
+    const words = pad.text.trim();
+    if (!words) {
       field.current?.focus();
       return;
     }
-    setSending(true);
-    setProblem(null);
-    try {
-      if ((await ask.answer(text.trim())) === "stale") {
-        // Nothing was saved: the book changed since the question was drawn. The words stay for the new question.
-        await ask.redraw();
-        setProblem("Your book changed, so the question has too. Your words are still here.");
-        setSending(false);
-        return;
-      }
-      navigate("/interview", { state: { answered: true } });
-    } catch (reason) {
-      setProblem(reason instanceof Error ? reason.message : "That didn't send. Try again.");
-      setSending(false);
-    }
+    if (ask.question === null) return;
+    handOverAnswer(words, ask.answer(words));
+    navigate("/interview", { state: { answered: true } });
   }
   return (
     <>
-      <div className="mb-pad" data-empty={text ? undefined : true}>
+      <div className="mb-pad" data-empty={pad.text ? undefined : true}>
         <span className="mb-pad-caret" aria-hidden="true" />
         <textarea
           ref={field}
@@ -144,29 +134,23 @@ function AnswerPad({ ask }: { ask: Ask }) {
           aria-label="Your answer"
           placeholder="Start typing your answer"
           rows={2}
-          value={text}
-          readOnly={sending}
-          onChange={(event) => setText(event.target.value)}
+          value={pad.text}
+          onChange={(event) => pad.onText(event.target.value)}
           onKeyDown={(event) => {
-            if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) void send();
+            if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) send();
           }}
         />
-        <Button
-          className="mb-pad-go"
-          onClick={send}
-          aria-busy={sending || undefined}
-          disabled={sending || ask.question === null}
-        >
+        <Button className="mb-pad-go" onClick={send} disabled={ask.question === null}>
           Answer
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M5 12h13M13 6l6 6-6 6" />
           </svg>
         </Button>
       </div>
-      {problem && (
+      {pad.problem && (
         <p className="message message-error mb-pad-problem" role="alert">
           <span>!</span>
-          <span>{problem}</span>
+          <span>{pad.problem}</span>
         </p>
       )}
     </>
@@ -175,7 +159,17 @@ function AnswerPad({ ask }: { ask: Ask }) {
 
 /** The Librarian, one paper block under the book (LibrarianMarkPlaces I, approved by Josef 2026-12-07): its
  *  spectacles, and either its next question with a page to answer on, or what comes next and the way to it. */
-function Librarian({ line, ask, children }: { line?: ReactNode; ask?: Ask; children?: ReactNode }) {
+function Librarian({
+  line,
+  ask,
+  pad,
+  children,
+}: {
+  line?: ReactNode;
+  ask?: Ask;
+  pad?: Pad;
+  children?: ReactNode;
+}) {
   return (
     <section className="mb-lib" data-asks={ask ? true : undefined} aria-label="The Librarian">
       <span className="mb-lib-tone" aria-hidden="true" />
@@ -196,7 +190,11 @@ function Librarian({ line, ask, children }: { line?: ReactNode; ask?: Ask; child
           line && <p className="mb-lib-line">{line}</p>
         )}
       </div>
-      {ask ? <AnswerPad ask={ask} /> : children && <div className="mb-lib-go">{children}</div>}
+      {ask && pad ? (
+        <AnswerPad ask={ask} pad={pad} />
+      ) : (
+        children && <div className="mb-lib-go">{children}</div>
+      )}
     </section>
   );
 }
@@ -204,6 +202,7 @@ function Librarian({ line, ask, children }: { line?: ReactNode; ask?: Ask; child
 function NextStep({
   stage,
   ask,
+  pad,
   removal,
   onCancelRemoval,
   onRetry,
@@ -212,6 +211,7 @@ function NextStep({
   stage: BookStage;
   /** The Librarian's next question, to answer here. */
   ask: Ask | null;
+  pad: Pad;
   /** The only open change is a removal the member started. */
   removal: { chapterId: string; title: string } | null;
   onCancelRemoval: () => void;
@@ -228,7 +228,7 @@ function NextStep({
         </Librarian>
       );
     case "adding":
-      if (ask) return <Librarian ask={ask} />;
+      if (ask) return <Librarian ask={ask} pad={pad} />;
       return (
         <Librarian>
           <Link to="/interview" className="button button-primary">
@@ -267,7 +267,7 @@ function NextStep({
         </Librarian>
       );
     default:
-      if (ask) return <Librarian ask={ask} />;
+      if (ask) return <Librarian ask={ask} pad={pad} />;
       // No round open, so no question yet: a fixed line in its place (Josef, 2026-11-24).
       return (
         <Librarian line="There's more to your story.">
@@ -309,7 +309,23 @@ export function MyBookPage({ client = apiInterviewClient }: { client?: Interview
   }, [designing]);
   const [savingDesign, setSavingDesign] = useState(false);
   const [designProblem, setDesignProblem] = useState<string | null>(null);
-  const leftAsIs = Boolean((useLocation().state as { leftAsIs?: boolean } | null)?.leftAsIs);
+  const arrival = useLocation().state as {
+    leftAsIs?: boolean;
+    unsent?: string;
+    unsentProblem?: string;
+  } | null;
+  const leftAsIs = Boolean(arrival?.leftAsIs);
+  // An answer that didn't go comes back from the interview with its words, which stay on the pad.
+  const [padText, setPadText] = useState(arrival?.unsent ?? "");
+  const [padProblem, setPadProblem] = useState(arrival?.unsentProblem ?? null);
+  const pad: Pad = {
+    text: padText,
+    onText: (text) => {
+      setPadText(text);
+      setPadProblem(null);
+    },
+    problem: padProblem,
+  };
   const stageNow = useRef<BookStage | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
 
@@ -320,7 +336,6 @@ export function MyBookPage({ client = apiInterviewClient }: { client?: Interview
         ? {
             question: next.question,
             answer: (text) => client.answerNext(next.questionId, text),
-            redraw: draw,
           }
         : null,
     );
@@ -341,7 +356,7 @@ export function MyBookPage({ client = apiInterviewClient }: { client?: Interview
       // On the shelf, or with a round open, the Librarian asks its next question here. It is drawn after the page is
       // up (the first draw after a round takes a few seconds), in its place in the block.
       if (nextStage === "shelf" || nextStage === "adding") {
-        setAsk((now) => now ?? { question: null, answer: async () => "stale", redraw: draw });
+        setAsk((now) => now ?? { question: null, answer: async () => "stale" });
         void draw();
       } else {
         setAsk(null);
@@ -530,6 +545,7 @@ export function MyBookPage({ client = apiInterviewClient }: { client?: Interview
           <NextStep
             stage={stage}
             ask={ask}
+            pad={pad}
             removal={removal}
             onCancelRemoval={() => attempt(() => client.cancelRemoval(), load)}
             retrying={retrying}
