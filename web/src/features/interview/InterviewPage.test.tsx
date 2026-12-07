@@ -959,6 +959,20 @@ describe("InterviewPage", () => {
       expect(open.getAttribute("aria-busy")).toBe("true");
       expect(screen.getByRole("radio", { name: titles[0]?.title }).matches(":disabled")).toBe(true);
     });
+
+    it("with the inside already written, opens at once: no hold, and a second press sends nothing", async () => {
+      stillMotion();
+      const client = at({ id: "me", stage: "choosing", titles, insideReady: true });
+      const choose = vi.spyOn(client, "chooseTitle").mockReturnValue(new Promise(() => undefined));
+      renderWith(client);
+      const open = await screen.findByRole("button", { name: "Open my book" });
+      fireEvent.click(open);
+      fireEvent.click(open);
+      expect(screen.queryByRole("heading", { name: /finishing your book/ })).toBeNull();
+      expect(open.hasAttribute("data-waiting")).toBe(false);
+      expect(screen.getByRole("radio", { name: titles[0]?.title }).matches(":disabled")).toBe(false);
+      expect(choose).toHaveBeenCalledTimes(1);
+    });
   });
 
   describe("the book opens after the pick", () => {
@@ -1071,7 +1085,7 @@ describe("InterviewPage", () => {
       expect(screen.queryByRole("button", { name: "Back cover" })).toBeNull();
     });
 
-    it("goes back to the other titles, warning that rewrites may change", async () => {
+    it("goes back to the other titles, and changing one changes only the title", async () => {
       const client = at(reviewing());
       vi.spyOn(client, "otherTitles").mockResolvedValue([
         { id: "0", title: bookWith(null).title, why: "The one you have." },
@@ -1084,7 +1098,9 @@ describe("InterviewPage", () => {
       });
       renderWith(client);
       fireEvent.click(await screen.findByRole("button", { name: "See the other titles" }));
-      expect(await screen.findByText(/rewrites your chapters to fit the new title/)).toBeTruthy();
+      expect(await screen.findByRole("button", { name: /Another Title/ })).toBeTruthy();
+      // One inside under every title (Josef, 2026-12-07): nothing is rewritten, so nothing warns that it is.
+      expect(screen.queryByText(/rewrites/)).toBeNull();
       expect(screen.queryByText("The one you have.")).toBeNull();
       fireEvent.click(screen.getByRole("button", { name: /Another Title/ }));
       expect(await screen.findByDisplayValue("Another Title")).toBeTruthy();

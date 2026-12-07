@@ -238,7 +238,7 @@ function view(stored: Stored, authorName: string): InterviewState {
       };
     }
     case "choosing":
-      return { id, stage: "choosing", titles: TITLES };
+      return { id, stage: "choosing", titles: TITLES, insideReady: true };
     case "drafting":
       return { id, stage: "drafting", about: "book" };
     case "notEnough":
