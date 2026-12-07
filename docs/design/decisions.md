@@ -90,8 +90,11 @@ Decisions Josef has made about Trove's look and feel. Newest first.
   three typed lines, contents; then question and answer pages that turn), full screen only for "That's enough for a book"
   and welcome back. Board `LibrarianExpressions`: the glyph is a spring rig (two lenses that squash, close to a solid lid
   and lift; a bridge whose middle is its own spring, so it bends), nine expressions with anticipation, overshoot,
-  squash and stretch and overlap. Rig and timelines: `docs/design/librarian-motion/` (rig.py, motion.py). Open: the
-  notebook's unseen work, the quote above a question.
+  squash and stretch and overlap. Rig and timelines: `docs/design/librarian-motion/` (rig.py, motion.py).
+- **Interview: no hidden notebook, no quote (Josef, 2026-12-07):** the notebook doesn't keep working out of sight; the
+  next question is simply chosen the best way possible (engine work goes to Trove AI once the redesign is approved).
+  No quote of the member's words above a question: "they will understand that this is a personalized question."
+  `InterviewBook` updated to match.
 
 ## 2026-12-06: a search seeds "Help me write it" (Josef)
 
