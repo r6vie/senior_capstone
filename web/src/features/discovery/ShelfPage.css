@@ -243,15 +243,12 @@
     color: var(--white);
   }
 }
-/* Red stays the hero's: the block's button is white, with no dot shadow. */
+/* Red stays the hero's: the block's button is white. */
 .blk .button {
   flex: none;
   min-height: var(--tap);
   padding: 0 22px;
   font-size: 15px;
-}
-.blk .button::before {
-  display: none;
 }
 .blk-pen {
   display: grid;
