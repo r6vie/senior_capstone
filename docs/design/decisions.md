@@ -105,6 +105,8 @@ Decisions Josef has made about Trove's look and feel. Newest first.
   using the screentone ground (dots masked to clear): A the floor (tone rises under the answer box), B the Librarian's
   column (tone column with the spectacles on a white plate where the notebook was), C the caption (question as a
   caption card on a block of tone, the answer laid over it).
+  Josef then dropped B; C "has potential". C polished (a framed tone panel the two cards break out of, corner to
+  corner) and A and C now have phone views beside the desktop. Waiting for his pick between A and C.
 
 ## 2026-12-06: a search seeds "Help me write it" (Josef)
 
