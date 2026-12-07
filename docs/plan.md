@@ -251,7 +251,7 @@ Josef asked for these early. I6 runs for real now: C4 calls `interview.service.a
 - While the member types, the Librarian marks the answer in red and keeps a notebook beside it, and the
   notebook drives the next question. The plan is `docs/librarian-plan.md`, adapted from
   `docs/LIBRARIAN_SPEC.md`.
-- The backend is on main: `POST /interview/notes`, the notebook on the interview, `builds_on` and the sign-off.
+- The backend is on main: `POST /interview/notes`, the notebook on the interview, `builds_on` and the sign-off (the sign-off removed 2026-12-07: no red ink on the book).
 - The frontend is waiting to be wired to the generated client.
 - The eval (`evals/librarian`) needs Josef's yes before each run.
 
