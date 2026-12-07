@@ -261,6 +261,126 @@ Patterns added after v1. Each entry: name, the task it solves, date, owner, snip
 - **Covers on the boards are lettered as in the app**: each watercolour cover in its art's `coverInk` (cream on
   city, mesa and lighthouse at dusk), its name on the paint with no knockout; strata covers in ink on a white knockout.
 
+### Build handoff: Librarian search (canvas page "Librarian search", boards `SearchHeader`, `SearchHand`, `SearchBar`, `SearchMain`, `LibrarianMark`; approved by Josef 2026-12-07; not built yet)
+
+Replaces "Searching the library (D2)" below. The boards are in `docs/design/shelf/project/`; the reasons are in
+`decisions.md` (2026-12-06 and 2026-12-07). Phone frames are 402×874, desktop 1440×900. `SearchHand` and `SearchBar`
+draw a plain bar so the books read clearly; build everything under the Trove header, as `SearchHeader` draws it.
+Search needs sign-in (Open browsing, below).
+
+**1. Opening search, under the header** (`SearchHeader`)
+- The header at rest is unchanged: wordmark, four links, the 330×44 field with its `/` hint, the 44px avatar tile.
+- Desktop: a click on the field or `/` opens search. The links fade out (120ms). The field grows from its place to
+  720px, centred in the header, with an `Esc` key hint and a × at its end (360ms, `cubic-bezier(.2,.8,.2,1)`). The
+  page under the header drops away and the hand is dealt 80ms behind. The header takes a 1px `--rule` bottom line.
+- Phone: the header's search button opens the field in the header row, flex 1 and 42px high. The wordmark becomes the
+  T mark (`brand/assets/mark-small.svg`, 30px wide) and the avatar steps aside. The × sits at the field's end.
+- Esc, the × or the wordmark closes search and returns to the page and scroll position you came from.
+
+**2. The prompt** (`SearchBar`, state 1 and "The prompt's eight examples")
+- An empty field shows the caret, then a grey prompt in `--ink-3` italic serif: Ask anything, like "…". The first
+  keystroke clears it; it returns when the field is emptied. The resting header field keeps "Search books and people".
+- The quoted example changes every 5s, in this order: starting a nonprofit, I hate pitching, how do I leave pre-med?,
+  alumni in law, grant writing, taking a year off, first in my family, robotics in Cleveland.
+- The swap: the old example rises 6px and fades in 200ms, and the new one rises in over 240ms. "Ask anything, like"
+  never moves. The swap pauses while the field has text or the tab is hidden. With reduced motion it is a 150ms
+  cross-fade in place.
+- Screen readers get the accessible name "Ask anything"; the rotating example is `aria-hidden`.
+- Each example must find at least one shelved book and be at most 24 characters long, so it fits a phone. Keep the
+  list in config, and drop any example whose search returns nothing.
+
+**3. The hand** (`SearchHand` 1–2, `SearchMain`)
+- Nine books are fanned up from the bottom edge.
+  - Cover width W is 300 on desktop and 196 on a phone.
+  - Out from the middle, the slots scale 1, .96, .92, .88, .85, sit at x 0, 250, 392, 522, 642 (×W/300) and show
+    .92, .85, .78, .71, .65 of their height.
+  - Every book turns about one point 1900×W/300 below the bottom edge, under a 4° camera tilt.
+  - The best fit is in the middle, on top; each outer book tucks under the one inside it. Each step out adds .04 dot
+    tone.
+- Before typing, the hand shows the library's first books.
+- Each key re-ranks from the instant word match over every book's chapters (about 1ms, no AI). Books slide along the
+  fan in 260ms, never across it; a book leaving drops by 42% of its height under tone in 200ms.
+- Threads: up to four of the catalogue's shelves and moments found in the books on screen, shown under the field once
+  a word is complete (160ms fade). Tapping one adds it to the field as a token and filters by it.
+- Phone: the hand is held in the middle of the screen. It keeps its size when the keyboard comes up, and rises so the
+  front book stays whole above the keyboard.
+
+**4. The Librarian's pick** (`SearchHand` 3)
+- About 1.2s after the last key, the Librarian decides. The field ends in the spectacles and three dots breathing at
+  900ms a breath. Typing again stops it.
+- At about 1.6s (3s at worst), the best fit lifts out of its place in the hand and turns square to you. Its page slides
+  out from under its right edge. The hand glides left and down on the same curve, at .08 tone.
+  - Pick: 520ms on a spring, with 8px of overshoot.
+  - Page: follows 120ms behind, eased, with no overshoot.
+- Usually one pick, never more than three.
+- Desktop: the cover is 300 wide; the page is 470 wide, 48px shorter than the cover, and tucks 16px under it.
+- The page, top to bottom:
+  - the Librarian's line: spectacles, italic serif 26;
+  - a rule;
+  - the author's own sentence: serif 20;
+  - the chapter reference: display caps 11, `--ink-2`;
+  - the one red button, "Open *Name*'s book", with pager dots when there is more than one pick.
+  Book and page share one dot shadow, 10px down and right.
+- Phone: the books stand in one line across the top. The front book, 170 wide, is whole; its neighbours sit behind
+  the page under a paper wash with dots. The page is full width below, with a full-width button and centred dots.
+
+**5. Hover: onto the shelf** (`SearchHand` 4)
+- Moving the pointer onto the hand floats the books up onto a ledge, in the same order. The ledge is a 14px ink bar
+  with a 45° hatch fading beneath it.
+- The book under the pointer opens the same page beside it; the books after it move along to make room. Arrows sit
+  below the ledge on the right, and the wheel or trackpad also moves along.
+- Timing: 460ms, the middle book first, the rest 30ms apart outwards, each landing with 4px of overshoot. Moving off
+  settles them back into the hand the same way.
+- Phone: the line of books is the shelf; a swipe or the arrows bring the next book to the front with its page.
+
+**6. The question** (`SearchBar` 4–8, `SearchHeader` 4)
+- When the matching set splits, a panel unfolds from the field's bottom edge, at the field's width (320ms; the
+  choices follow 40ms apart). The question carries the spectacles. The hand behind it takes .16 tone. Esc closes the
+  panel and keeps the text.
+- **The choices come from the shelf.**
+  - Each answer is one group of the matching books, grouped by what their chapters are about.
+  - Every answer has at least one book behind it, and its words come from those chapters.
+  - If the books don't split into distinct groups, no question is asked.
+  - Never offer a topic the library has no book for.
+- Choices: rows 52px high with an equal 2px ink line on every side and a number key (1–4). The last row, "Something
+  else", turns into a field in place. A chosen row fills with `--paper-sunk` and its number fills with ink. There are
+  no counts.
+- Scale: a slider.
+  - The 14px channel runs edge to edge: white, with an ink line, filled with ink up to the choice.
+  - Each answer has a notch. The end labels sit flush with the ends; the ones between are centred on their notches.
+  - The thumb is a box 45×35 (40×30 on a phone): white face, heavy ink line, two grip lines and a dot shadow offset
+    5px, drawn in whole dots.
+  - Drag, a tap on a notch, or the arrow keys move it. It snaps in 180ms on a light spring.
+- Choose any: answers toggle (120ms, ink fill and a check), then Done. Nothing re-deals until Done.
+- Answered:
+  - The answer folds into a token in the field (280ms), the panel closes and the hand re-deals. The picks follow
+    1.6s later.
+  - A token's × takes the answer out again.
+- Two picks: the second rises 70px higher in the hand, closed, 160ms after the first. Clicking it swaps the two along
+  one arc. On a phone the page shows two dots, and a swipe turns to the second pick.
+- Nothing fits: the Librarian says so plainly and offers nearby words to try.
+
+**7. Motion, everywhere**
+- Every book keeps its identity from state to state: it travels from where it was to where it goes, and never fades
+  out in one place and in at another.
+  - Build books as shared elements: measure the first and last place, then animate the difference.
+  - Animate transforms and opacity only, at 60fps.
+- Travel: one arc per book, `cubic-bezier(.2,.8,.2,1)`, 380–520ms by distance.
+- Arrive: books land on a spring (stiffness 260, damping 22), with 4–8px of overshoot, settled within 200ms. Text,
+  pages, panels and the field never overshoot.
+- 2 → 3: the pick rises from its own place in the hand as the hand glides beneath it on the same curve. There is no
+  jump and no re-layout.
+- Reduced motion: books cross-fade to their places in 150ms, with no travel, turn or overshoot.
+
+**8. Kept from the system**
+- Red is only on the open page's button.
+- Shade is dot tone, never blur.
+- No counts, scores or popularity, not even how many books are left.
+- The spectacles mark the Librarian's words only.
+- The member's own book never appears in search.
+- A checkout reached from search opens an empty reader card; "Help me write it" starts from the search (decided
+  2026-12-06).
+
 ### Open browsing (canvas page "Open library", board `OpenLibrary`, 2026-12-06, Trove UI; approved by Josef 2026-12-06; not built yet)
 
 The library opens to visitors: they can browse the shelf and open books. An account is needed to search and to
@@ -847,6 +967,8 @@ Phones and tablets keep the stacked page.
 ```
 
 ### Searching the library (D2, 2026-11-22, Alvisa)
+
+Superseded by "Build handoff: Librarian search" above (2026-12-07).
 
 - The square search field in the header is the entrance, not an editable field. Clicking it, focusing it, or
   pressing `/` opens a full-window native modal over the current page. The modal is paper at 94% opacity, so the

@@ -72,10 +72,13 @@ Decisions Josef has made about Trove's look and feel. Newest first.
   eight examples, the founder ones first, then a question, a plain keyword, a kind of alum to meet, a place and a worry,
   each one matching a book on the shelf and
   kept to 24 characters so it fits a phone. The list is on the search bar board.
-- **Exploring: search under the header (Josef asked, 2026-12-07; not decided):** the Trove header stays on screen while
+- **Search under the header (Josef asked and approved, 2026-12-07):** the Trove header stays on screen while
   you search. Its own field grows into the search bar, the wordmark and avatar stay, the four links step aside, and the
   hand, pick, question and shelf all happen under it. On a phone the field opens in the header row and the wordmark
-  becomes the T. Open: phone field at the top or the bottom, the T versus the full wordmark, links hidden or kept.
+  becomes the T. Built as drawn: the phone field in the header at the top, the T, the links stepping aside.
+- **Librarian search approved for build (Josef, 2026-12-07):** every search board (header, hand, bar, overview, mark).
+  The open questions on the boards are settled as drawn. On a phone the hand keeps its size while typing instead of
+  shrinking above the keyboard. The build spec is in system.md, "Build handoff: Librarian search".
 
 ## 2026-12-06: a search seeds "Help me write it" (Josef)
 
