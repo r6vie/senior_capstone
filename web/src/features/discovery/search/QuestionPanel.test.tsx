@@ -92,4 +92,15 @@ describe("QuestionPanel", () => {
       bookIds: ["b", "c"],
     });
   });
+
+  it("toggles a choose-any row by its number key", () => {
+    const { onAnswer } = show({ question: "Which?", kind: "any", options, ...asked });
+    fireEvent.keyDown(document, { key: "1" });
+    fireEvent.keyDown(document, { key: "3" });
+    fireEvent.keyDown(document, { key: "1" });
+    expect(screen.getByRole("button", { name: /Getting in/ }).getAttribute("aria-pressed")).toBe("false");
+    expect(screen.getByRole("button", { name: /Leaving/ }).getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    expect(onAnswer).toHaveBeenCalledWith(expect.objectContaining({ reply: ["Leaving"] }));
+  });
 });

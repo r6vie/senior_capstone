@@ -126,6 +126,14 @@ describe("AppShell", () => {
     expect(screen.queryByRole("dialog", { name: "Menu" })).toBeNull();
   });
 
+  it("goes to search with / without scrolling the page to the field", () => {
+    renderAt("/");
+    const field = screen.getByRole("searchbox", { name: "Search books and people" }) as HTMLInputElement;
+    const focus = vi.spyOn(field, "focus").mockImplementation(() => undefined);
+    fireEvent.keyDown(document.body, { key: "/" });
+    expect(focus).toHaveBeenCalledWith({ preventScroll: true });
+  });
+
   it("holds the page still and out of reach while a member searches, and the wordmark closes search", async () => {
     vi.stubGlobal(
       "ResizeObserver",

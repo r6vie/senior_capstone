@@ -201,7 +201,11 @@ function Scale({ options, onAnswer }: { options: Option[]; onAnswer: (answer: An
   }
 
   return (
-    <div className="sh-scale" style={{ "--at": shown / last } as CSSProperties}>
+    <div
+      className="sh-scale"
+      data-untouched={at === null || undefined}
+      style={{ "--at": shown / last } as CSSProperties}
+    >
       <div
         ref={track}
         className="sh-scale-track"
@@ -260,6 +264,19 @@ function Any({ options, onAnswer }: { options: Option[]; onAnswer: (answer: Answ
       return next;
     });
   }
+  // Each row's number toggles it, as the badges say.
+  useEffect(() => {
+    const onKey = (event: globalThis.KeyboardEvent) => {
+      const target = event.target;
+      if (target instanceof Element && target.closest("input, textarea")) return;
+      const number = Number(event.key);
+      if (!Number.isInteger(number) || number < 1 || number > options.length) return;
+      event.preventDefault();
+      toggle(number - 1);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  });
   const picked = options.filter((_, index) => chosen.has(index));
   return (
     <div className="sh-any">

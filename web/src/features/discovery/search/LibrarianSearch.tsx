@@ -39,6 +39,8 @@ const PAGE_W = 470;
 const PHONE_FRONT_W = 170;
 /** The shelf's float, middle book first and the rest 30ms apart (system.md, "Hover: onto the shelf"). */
 const SHELF_MS = 460;
+/** The pointer may stray this far above the shelf's books before they settle back into the hand. */
+const SHELF_MARGIN = 48;
 /** A pick lands on its spring; another pick swaps in on the same one. */
 const PICK_MS = 520;
 /** Once the new front book lands, the old page fades this long before the new one slides out. */
@@ -219,7 +221,8 @@ export function LibrarianSearch({
     picks: pickedBooks.length,
     active,
     hovering: hovering && !narrow,
-    question: search.phase === "question",
+    // The question and "nothing fits" both wait over the hand, toned.
+    question: search.phase === "question" || search.phase === "nothing",
   });
 
   function openBook(card: BookCard, element: HTMLElement) {
@@ -393,7 +396,25 @@ export function LibrarianSearch({
       data-phase={search.phase}
       onPointerLeave={() => {
         clearTimeout(leaveTimer.current);
-        leaveTimer.current = setTimeout(() => setHovering(false), 240);
+        leaveTimer.current = setTimeout(() => {
+          leaveTimer.current = undefined;
+          setHovering(false);
+        }, 240);
+      }}
+      onPointerMove={(event) => {
+        // The layer covers the whole stage; moving off the shelf's band, not off the stage, settles the books back.
+        if (!layout.shelf || event.pointerType === "touch") return;
+        const top = event.currentTarget.getBoundingClientRect().top;
+        if (event.clientY - top < layout.shelf.top) {
+          if (!leaveTimer.current)
+            leaveTimer.current = setTimeout(() => {
+              leaveTimer.current = undefined;
+              setHovering(false);
+            }, 240);
+        } else {
+          clearTimeout(leaveTimer.current);
+          leaveTimer.current = undefined;
+        }
       }}
     >
       <section
@@ -404,6 +425,7 @@ export function LibrarianSearch({
           const book = (event.target as HTMLElement).closest(".sh-book");
           if (!book) return;
           clearTimeout(leaveTimer.current);
+          leaveTimer.current = undefined;
           setHovering(true);
           // While the shelf is still moving, books slide under a still pointer; only a book the member points at
           // after they land opens.
@@ -454,7 +476,9 @@ export function LibrarianSearch({
             style={
               {
                 left: `${layout.page.left}px`,
-                top: `${layout.page.top}px`,
+                ...(layout.page.bottom !== undefined
+                  ? { bottom: `${layout.page.bottom}px` }
+                  : { top: `${layout.page.top}px` }),
                 width: `${layout.page.width}px`,
                 minHeight: `${layout.page.height}px`,
               } as CSSProperties
@@ -587,8 +611,10 @@ type Layout = {
   books: StagedBook[];
   /** The hand's bottom edge, from the stage's top. */
   baseline: number;
-  page: { index: number; left: number; top: number; width: number; height: number } | null;
-  shelf: { ledge: number } | null;
+  /** Where the page goes; `bottom` (from the stage's bottom) when it must grow upward, as on the shelf's ledge. */
+  page: { index: number; left: number; top: number; bottom?: number; width: number; height: number } | null;
+  /** On the shelf: the ledge's height from the stage's bottom, and the top of the band the books and page fill. */
+  shelf: { ledge: number; top: number } | null;
 };
 
 /** Where every book and the page go, for this state and screen (system.md, "The hand", "The pick", "Hover"). */
@@ -650,11 +676,13 @@ export function arrange({
       mode: "shelf",
       books,
       baseline,
-      shelf: { ledge },
+      shelf: { ledge, top: stageH - ledge - 14 - height * scale - SHELF_MARGIN },
       page: {
         index: at,
         left: bookLeft + bookW - 16,
         top: stageH - ledge - 14 - height * scale + 20,
+        // Its foot stays above the ledge however long the page runs.
+        bottom: ledge + 14 + 20,
         width: PAGE_W * 0.86,
         height: height * scale - 40,
       },
