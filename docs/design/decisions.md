@@ -95,6 +95,10 @@ Decisions Josef has made about Trove's look and feel. Newest first.
   next question is simply chosen the best way possible (engine work goes to Trove AI once the redesign is approved).
   No quote of the member's words above a question: "they will understand that this is a personalized question."
   `InterviewBook` updated to match.
+- **Spectacles: quiet by default (Josef, 2026-12-07):** the expressions approach is liked. Listening (looking at the
+  member) is still, with only a random blink every 6-10s; Resting comes after 15 seconds with nothing typed, and the
+  first keystroke, word spoken or click plays a new Waking expression back to Listening. The board now maps every
+  moment in the app to an expression. Fixed: the bridge poking over the lowered lids in Resting and Noted.
 
 ## 2026-12-06: a search seeds "Help me write it" (Josef)
 

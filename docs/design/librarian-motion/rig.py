@@ -38,7 +38,7 @@ CH = {
     'x': (0, 260, .55), 'y': (0, 300, .5), 'rot': (0, 240, .5), 'sq': (0, 520, .42),
     'Lx': (0, 380, .55), 'Ly': (0, 380, .5), 'Lrot': (0, 380, .5), 'Lo': (1, 1400, .62), 'Lb': (0, 900, .55), 'Ld': (0, 900, .9),
     'Rx': (0, 380, .55), 'Ry': (0, 380, .5), 'Rrot': (0, 380, .5), 'Ro': (1, 1400, .62), 'Rb': (0, 900, .55), 'Rd': (0, 900, .9),
-    'bb': (0, 300, .45),
+    'bb': (0, 520, .5),
 }
 
 
@@ -130,7 +130,7 @@ def lens_geo(o, bend, drop):
 
     def anchor(side):
         # inside the frame, so the bridge's cut end never shows; a blink doesn't move it, a lid lowered from the top does
-        return deform((side * w * .36, drop * max(-6.5, cy - h / 2 + 5.5) + (1 - drop) * -6.5))
+        return deform((side * w * .36, drop * max(-6.5, cy - h / 2 + 8.5) + (1 - drop) * -6.5))   # 8.5: half the bridge plus the lid's rounded corner
     return out, hole, deform, anchor, h
 
 
@@ -204,7 +204,9 @@ def bake(frames, lag_frames=2):
             msp[0].x, msp[1].x = tx, ty
         for _ in range(SUB):
             msp[0].step(tx, 1 / (FPS * SUB)); msp[1].step(ty, 1 / (FPS * SUB))
-        mid = (msp[0].x, msp[1].x)
+        # the bridge's middle lags on its own spring, but it may only sag a little: a bulge pokes over a lowered lid
+        cy_ = (ay + by) / 2
+        mid = (msp[0].x, max(cy_ - .5, min(cy_ + 3.5, msp[1].x)))   # a little sag, never a bulge, never a kink
         qx, qy = 2 * mid[0] - (ax + bx) / 2, 2 * mid[1] - (ay + by) / 2
         bw = BR_W * max(.82, min(1, min(hs) / 18))
         dL = path_of(parts[0][0], parts[0][2]) + path_of(parts[0][1], parts[0][2])
