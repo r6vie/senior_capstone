@@ -126,6 +126,20 @@ Decisions Josef has made about Trove's look and feel. Newest first.
   Josef then dropped the welcome's sans line ("I'll ask you one question at a time. About 10 minutes. Nobody sees
   it until you put it on the shelf."): the welcome is the spectacles, the one headline and the setup card.
 
+## 2026-12-07: search at two speeds, two redesigns (Josef; waiting for his pick)
+
+- Josef: the Librarian's AI picks take seconds while only word matching runs, and with one book in the centre a late
+  pick swaps out the book you started reading. He asked for two redesigns built around the moving spectacles and the
+  floor of dots, one screen each. Board `SearchAI` on the Librarian search page:
+  - **1, The desk and the shelf:** word matches stand at once on a shelf on the floor. Picks are set down on the
+    Librarian's desk above as they come, where the spectacles sit reading. A pick taken from the shelf leaves its
+    place empty in dot tone, so nothing slides.
+  - **2, The Librarian walks the shelf:** one shelf on the floor. The spectacles walk along it, reading. A pick rises
+    in place, the floor under it takes the cover's colour, and its page opens above it. Books the words missed join at
+    the end of the shelf.
+  - In both, an open book is never swapped.
+- The rest of search (phone, question, hover) gets reworked once Josef picks.
+
 ## 2026-12-07: the interview's end runs into the reveal (Josef)
 
 - Josef picked transition options 1 and 2 together. The Librarian holds the wait at the centre (Writing, with

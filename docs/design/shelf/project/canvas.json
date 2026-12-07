@@ -1670,6 +1670,14 @@
    "w": 1760,
    "h": 2136,
    "title": "The reveal · your own title, and Edit design"
+  },
+  "SearchAI.dc.html": {
+   "page": "search",
+   "x": 11280,
+   "y": 0,
+   "w": 1760,
+   "h": 2368,
+   "title": "Search at two speeds · two redesigns"
   }
  },
  "createdOnFiles": {
@@ -2063,7 +2071,8 @@
   "LibrarianExpressions.dc.html",
   "InterviewWelcome.dc.html",
   "InterviewEnd.dc.html",
-  "RevealPick.dc.html"
+  "RevealPick.dc.html",
+  "SearchAI.dc.html"
  ],
  "pages": [
   {
