@@ -27,6 +27,9 @@ Decisions Josef has made about Trove's look and feel. Newest first.
   hand (fanned like cards, each over the one to its left so every title's corner shows).
   Then nine books instead of five, with gentler height steps. The best fit lies on top of all, and the others are layered
   outward like cards, so its title stays whole.
+  The hand refined (Josef): layering symmetric on both sides, every book further out tucked under the one inside it, and a
+  shallower bend (the fan turns about a point about twice as far below). The books just right of centre lose the first
+  letters of their titles under their neighbours.
 
 ## 2026-12-06: a search seeds "Help me write it" (Josef)
 
