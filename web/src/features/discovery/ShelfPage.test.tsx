@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fakeAuth, signedIn, signedOut } from "../../test/fakeAuth";
+import { fakeAuth, signedIn, signedOut, unsure } from "../../test/fakeAuth";
 import { artFor } from "../../ui/art/bookArt";
 import { LoadingGate } from "../../ui/Loading";
 import { finishingLater, markFinishLater } from "../auth/joinReturn";
@@ -374,6 +374,45 @@ describe("D1 shelf and reader", () => {
       { params: { query: { limit: 20, after: "cursor" } } },
     ]);
     expect(screen.queryByRole("button", { name: "Load more books" })).toBeNull();
+  });
+  it.each([
+    ["a visitor", signedOut],
+    ["someone whose account couldn't be checked", unsure],
+  ])(
+    "with the API down, shows %s one Something broke page with one Try again (QC 2026-12-08)",
+    async (_who, who) => {
+      who();
+      const original = api.GET.getMockImplementation();
+      api.GET.mockImplementation(async () => ({
+        ...response(undefined, 502),
+        error: { detail: "Bad gateway." },
+      }));
+      renderShelf();
+      expect(
+        await screen.findByRole("heading", { level: 1, name: "Something went wrong on my side." }),
+      ).toBeTruthy();
+      expect(screen.getAllByRole("button", { name: "Try again" })).toHaveLength(1);
+      expect(screen.queryByText(/Your shelves are ready/)).toBeNull();
+      expect(screen.queryByRole("alert")).toBeNull();
+      // Back up: Try again brings the shelf and its band.
+      api.GET.mockImplementation(async (path: string) => original?.(path));
+      fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+      expect(
+        await screen.findByRole("button", { name: `${book.title}, by ${book.author_name}` }),
+      ).toBeTruthy();
+      expect(
+        screen.queryByRole("heading", { level: 1, name: "Something went wrong on my side." }),
+      ).toBeNull();
+    },
+  );
+  it("with no connection at all, shows the one No connection page", async () => {
+    signedOut();
+    api.GET.mockRejectedValue(new TypeError("Failed to fetch"));
+    renderShelf();
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "I can’t reach the library right now." }),
+    ).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: "Try again" })).toHaveLength(1);
   });
   it("refreshes an empty shelf", async () => {
     api.GET.mockResolvedValue(response({ books: [], next: null }));
