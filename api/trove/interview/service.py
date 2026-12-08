@@ -1981,7 +1981,6 @@ async def notes(
     marks = librarian.marks_that_hold(held, text)
     lost = [mark for mark in held if mark not in marks]
     added_marks: list[Mark] = []
-    revised_marks: list[Mark] = []
     silent = working["silent"] or silence.is_silent(text)
     calls, now = working["calls"], datetime.now(UTC)
     within, rate = _within_rate(interview, now)
@@ -1998,7 +1997,6 @@ async def notes(
             answer=text,
             pasted=data.pasted,
             marks=marks,
-            lost_marks=lost,
         )
         calls += 1
         looked_at = text
@@ -2010,10 +2008,10 @@ async def notes(
         else:
             silent = looked.silent
             if not silent:
-                marks, added_marks, revised_marks = looked.marks, looked.added_marks, looked.revised_marks
+                marks, added_marks = looked.marks, looked.added_marks
     if silent:
         # Everything this answer put on the page is rubbed out, and it gets nothing more.
-        marks, added_marks, revised_marks = [], [], []
+        marks, added_marks = [], []
     saved_working = {
         "marks": [m.model_dump() for m in marks],
         "calls": calls,
@@ -2030,14 +2028,12 @@ async def notes(
         },
     )
     live_marks = {mark.id for mark in marks}
-    changed_marks = {mark.id for mark in [*added_marks, *revised_marks]}
     shown = set(data.shown)
     return NotesResponse(
         silent=silent,
         marks=MarksDelta(
-            keep=sorted(live_marks - changed_marks),
+            keep=sorted(live_marks - {mark.id for mark in added_marks}),
             add=added_marks,
-            revise=revised_marks,
             erase=sorted(
                 {m.id for m in lost} - live_marks | {i for i in shown if i.startswith("m_")} - live_marks
             ),
@@ -2118,7 +2114,6 @@ async def _final_look(
         answer=text,
         pasted=False,
         marks=marks,
-        lost_marks=lost,
     )
     _, rate = _within_rate(before, datetime.now(UTC))
     await database.interviews.update_one(
@@ -2133,7 +2128,7 @@ async def _final_look(
             {"$set": {f"{turn_path}.silent": True}, "$unset": {f"{turn_path}.marks": ""}},
         )
         return NotesResponse(
-            silent=True, marks=MarksDelta(keep=[], add=[], revise=[], erase=sorted(m.id for m in marks))
+            silent=True, marks=MarksDelta(keep=[], add=[], erase=sorted(m.id for m in marks))
         )
     updates: dict = {}
     if looked.marks:
@@ -2141,14 +2136,12 @@ async def _final_look(
     else:
         updates["$unset"] = {f"{turn_path}.marks": ""}
     await database.interviews.update_one({"_id": before["_id"]}, updates)
-    changed_marks = {mark.id for mark in [*looked.added_marks, *looked.revised_marks]}
     live_marks = {mark.id for mark in looked.marks}
     return NotesResponse(
         silent=False,
         marks=MarksDelta(
-            keep=sorted(live_marks - changed_marks),
+            keep=sorted(live_marks - {mark.id for mark in looked.added_marks}),
             add=looked.added_marks,
-            revise=looked.revised_marks,
             erase=sorted({m.id for m in [*marks, *lost]} - live_marks),
         ),
     )
@@ -2160,7 +2153,7 @@ async def final_notes_of(database: AsyncDatabase, user: dict, question_id: str) 
     empty = FinalNotesResponse(
         status="none",
         silent=False,
-        marks=MarksDelta(keep=[], add=[], revise=[], erase=[]),
+        marks=MarksDelta(keep=[], add=[], erase=[]),
     )
     loop = asyncio.get_running_loop()
     deadline = loop.time() + FINAL_NOTES_WAIT_SECONDS

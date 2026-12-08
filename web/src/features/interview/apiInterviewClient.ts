@@ -33,7 +33,8 @@ function toMark(mark: MarkResponse): LibMark {
     note: mark.note,
     // The running bit is gone from the API since 2026-12-07; null until the interview UI drops the count.
     count: null,
-    struckNote: mark.struck_note ?? null,
+    // No credit since 2026-12-07: nothing is struck. Null until the interview UI drops it.
+    struckNote: null,
   };
 }
 
@@ -330,7 +331,7 @@ export const apiInterviewClient: InterviewClient = {
       marks: {
         keep: data.marks.keep,
         add: data.marks.add.map(toMark),
-        revise: data.marks.revise.map(toMark),
+        revise: [],
         erase: data.marks.erase,
       },
       notebook: NO_NOTEBOOK,
@@ -353,7 +354,7 @@ export const apiInterviewClient: InterviewClient = {
       marks: {
         keep: data.marks.keep,
         add: data.marks.add.map(toMark),
-        revise: data.marks.revise.map(toMark),
+        revise: [],
         erase: data.marks.erase,
       },
       notebook: NO_NOTEBOOK,

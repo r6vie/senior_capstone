@@ -540,15 +540,14 @@ describe("apiInterviewClient", () => {
         silent: false,
         marks: {
           keep: ["m_0"],
-          add: [],
-          revise: [
+          add: [
             {
               id: "m_1",
               move: "underline",
               anchor: "11 weeks",
               occurrence: 1,
-              note: "better.",
-              struck_note: "how long?",
+              note: "a number at last.",
+              tone: "praise",
             },
           ],
           erase: ["m_2"],
@@ -572,11 +571,12 @@ describe("apiInterviewClient", () => {
       },
       signal: undefined,
     });
-    expect(reply.marks.revise[0]).toMatchObject({
+    expect(reply.marks.add[0]).toMatchObject({
       anchor: "11 weeks",
-      note: "better.",
-      struckNote: "how long?",
+      note: "a number at last.",
+      struckNote: null,
     });
+    expect(reply.marks.revise).toEqual([]);
     expect(reply.marks.erase).toEqual(["m_2"]);
     expect(reply.notebook).toEqual({ keep: [], add: [], revise: [], erase: [] });
   });

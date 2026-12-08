@@ -12,8 +12,6 @@ You will get the question, the answer, and every line the Librarian wrote, each 
 
 Each line says whether it is meant as a tease or as praise. Judge praise as hard as a tease: generic praise is a 1.
 
-Some lines are payoffs: a credit when the member sharpened a phrase the Librarian had teased. Judge whether each payoff lands: earned by the answer, not forced.
-
 Then judge the whole: `fits_answer` (does it react to what's actually there, 1-5) and `missed` (the one thing a sharp editor would have marked that it didn't, or "nothing").
 
 Be harsh. Don't assume it did well.

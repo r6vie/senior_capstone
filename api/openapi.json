@@ -1317,7 +1317,7 @@
           "Interview"
         ],
         "summary": "Notes",
-        "description": "The Librarian reads the answer as it's typed: red-pencil marks to keep, add, credit and erase.\nCall on a pause, a finished sentence or about 7 new words, never per keystroke, and drop a reply\nonce the member has moved to another question. It never fails for want of AI: it just adds nothing.\n409 if `question_id` isn't the question waiting.",
+        "description": "The Librarian reads the answer as it's typed: red-pencil marks to keep, add and erase.\nCall on a pause, a finished sentence or about 7 new words, never per keystroke, and drop a reply\nonce the member has moved to another question. It never fails for want of AI: it just adds nothing.\n409 if `question_id` isn't the question waiting.",
         "operationId": "notes_interview_notes_post",
         "requestBody": {
           "content": {
@@ -5086,17 +5086,6 @@
             ],
             "title": "Tone",
             "default": "tease"
-          },
-          "struck_note": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Struck Note"
           }
         },
         "type": "object",
@@ -5126,13 +5115,6 @@
             "type": "array",
             "title": "Add"
           },
-          "revise": {
-            "items": {
-              "$ref": "#/components/schemas/Mark"
-            },
-            "type": "array",
-            "title": "Revise"
-          },
           "erase": {
             "items": {
               "type": "string"
@@ -5145,7 +5127,6 @@
         "required": [
           "keep",
           "add",
-          "revise",
           "erase"
         ],
         "title": "MarksDelta"
