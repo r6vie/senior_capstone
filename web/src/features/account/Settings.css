@@ -167,64 +167,6 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
-.set-chips .member-context-choices {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-.set-chips .choice {
-  gap: 10px;
-  box-sizing: border-box;
-  min-height: 44px;
-  height: 44px;
-  padding: 0 18px 0 12px;
-  border: var(--line-heavy) solid var(--ink);
-  border-radius: var(--r);
-  background: var(--white);
-  cursor: pointer;
-  font: 500 16px / 1 var(--font-sans);
-}
-.set-chips .choice input {
-  width: 22px;
-  height: 22px;
-  border-width: var(--line-heavy);
-  border-radius: 4px;
-  cursor: pointer;
-}
-.set-chips .choice input[type="checkbox"]:checked {
-  background-size: 14px;
-}
-/* Founder before a place is ticked: the system's dimmed control (--ink-3 line, sunk paper, --ink-2), still
-   focusable. It comes back to full ink over 120ms when a place is ticked. */
-.set-chips .choice {
-  transition:
-    border-color 120ms ease,
-    background-color 120ms ease,
-    color 120ms ease;
-}
-.set-chips .choice[data-off] {
-  border-color: var(--ink-3);
-  background: var(--paper-sunk);
-  color: var(--ink-2);
-  cursor: not-allowed;
-}
-.set-chips .choice[data-off] input {
-  border-color: var(--ink-3);
-  cursor: not-allowed;
-}
-@media (prefers-reduced-motion: reduce) {
-  .set-chips .choice {
-    transition: none;
-  }
-}
-.set-chips .choice:has(input:focus-visible) {
-  outline: var(--line-heavy) solid var(--ink);
-  outline-offset: 3px;
-}
-.set-chips .choice input:focus-visible {
-  outline: none;
-}
-
 /* ---------- Email: the On the shelf switch ---------- */
 .set-switch {
   display: inline-flex;
@@ -381,6 +323,12 @@
   .set {
     margin: 56px 0 0;
   }
+  /* Copy an invite link runs the full width on a phone, its label centred (the board's phone frame). */
+  .set-copy {
+    display: grid;
+    justify-items: center;
+    width: 100%;
+  }
   .set-title {
     margin-bottom: 16px;
     font-size: 32px;
@@ -406,12 +354,6 @@
   }
   .set-lock-in {
     min-height: 48px;
-  }
-  .set-chips .choice {
-    height: 42px;
-    min-height: 42px;
-    padding: 0 14px 0 10px;
-    font-size: 15px;
   }
   .set-switch {
     font-size: 15px;

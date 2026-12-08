@@ -365,9 +365,10 @@
   gap: 18px;
   margin-bottom: 14px;
 }
+/* The board's size (InterviewA; UI Design review 12-08): 80 on a desktop, 54 on a phone, 34 with the keyboard up. */
 .iv-qmark {
   flex: none;
-  width: 46px;
+  width: 80px;
   color: var(--ink);
 }
 .iv-qmark svg {
@@ -641,7 +642,8 @@
     animation: none;
   }
 }
-.iv-act[data-leaving] :is(.iv-question, .lib-card) {
+/* The head-row spectacles stay through the sink: the end’s take over from their place and glide to the centre. */
+.iv-act[data-leaving] :is(.iv-qeye, .iv-q, .iv-still, .lib-card) {
   transform: translateY(12px);
   opacity: 0;
   transition:
@@ -656,7 +658,7 @@
     gap: 12px;
   }
   .iv-qmark {
-    width: 30px;
+    width: 54px;
   }
   .iv-say.iv-q {
     font-size: 23px;
@@ -728,6 +730,37 @@
     padding-inline: 6px;
   }
 }
+/* A phone, keyboard down: the box runs down to 24px above the foot of the screen, over the floor of tone (InterviewA
+   phone; UI Design review 12-08). Each level hands its spare height to the next, down to the field. */
+@media (max-width: 719px) {
+  .iv-ask:not([data-keys]) {
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    min-height: 100svh;
+    padding-bottom: 24px;
+  }
+  .iv-ask:not([data-keys]) > .iv-act {
+    flex: 1 0 auto;
+    grid-template-rows: auto 1fr;
+  }
+  .iv-ask:not([data-keys]) .lib-main {
+    display: flex;
+    flex-direction: column;
+  }
+  .iv-ask:not([data-keys]) .lib-card {
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+  }
+  .iv-ask:not([data-keys]) .lib-card > :is(.field.lib-answer, .lib-rec) {
+    flex: 1 0 auto;
+    grid-template-rows: 1fr;
+  }
+  .iv-ask:not([data-keys]) .lib-card .lib-box {
+    display: grid;
+  }
+}
 /* A phone with the keyboard up: no floor, a compact question, and the box down to the keys. */
 .iv-ask[data-keys] .floor,
 .iv-ask[data-keys] .iv-exit {
@@ -739,6 +772,9 @@
 }
 .iv-ask[data-keys] .iv-qhead {
   margin-bottom: 8px;
+}
+.iv-ask[data-keys] .iv-qmark {
+  width: 34px;
 }
 .iv-ask[data-keys] .iv-say.iv-q {
   font-size: 19px;
@@ -754,7 +790,7 @@
   .iv-act[data-sent] .lib-afoot::after {
     animation: none;
   }
-  .iv-act[data-leaving] :is(.iv-question, .lib-card) {
+  .iv-act[data-leaving] :is(.iv-qeye, .iv-q, .iv-still, .lib-card) {
     transform: none;
     transition: opacity 200ms ease;
   }
@@ -778,21 +814,75 @@
   height: auto;
   color: var(--ink);
 }
-/* The line keeps the board's two sentences on their own lines on a wide screen. */
+/* The words at the board's size (ErrorPages, mid-interview; UI Design review 12-08): the line 44px on an 820 measure,
+   the label 13px with 22px under it, 42px down to the button. */
+.iv-ask:has(.iv-away) .iv-qhead {
+  margin-bottom: 22px;
+}
+.iv-ask:has(.iv-away) .iv-qeye {
+  margin: 0;
+  font-size: 13px;
+}
 .iv-ask:has(.iv-away) .iv-say.iv-q {
-  max-width: 640px;
+  max-width: 820px;
+  font-size: 44px;
+}
+/* 42px from the line to the button: the question's own 42 less the 6 the button's row brings. */
+.iv-ask:has(.iv-away) .iv-question {
+  margin-bottom: 36px;
+}
+/* The layout holds at the board's 820px and the page scrolls on a short screen, so the pair never comes up under
+   the words (UI Design review 12-08). The pair stands in the page, not the window. */
+.iv-ask:has(.iv-away) {
+  position: relative;
+  min-height: max(820px, 100vh);
+}
+.iv-ask > .iv-away {
+  position: absolute;
+}
+/* The dusk dots start about 440px down (the board's floor mask), well clear of the button, at any height. */
+.iv-ask:has(.iv-away) .floor > .floor-halo {
+  top: auto;
+  height: min(100%, calc(100vh - 440px));
+}
+/* Back: the dusk dots go first (150ms), then the ink comes (150ms), never both at once: their grids differ, and
+   crossed they shimmer (UI Design review 12-08). */
+.iv-ask:has(.iv-away[data-leaving]) .floor > .floor-halo {
+  transition: opacity 150ms ease;
+}
+.iv-ask:has(.iv-away[data-leaving]) .floor > .floor-ink {
+  transition: opacity 150ms ease 150ms;
 }
 @media (max-width: 719px) {
   .iv-ask:has(.iv-away) .floor {
     display: none;
   }
+  .iv-ask:has(.iv-away) {
+    min-height: 0;
+  }
+  /* The band of dusk floor, 300 tall, 20px under the header (the board's phone frame). */
+  .iv-ask > .iv-away,
   .iv-away {
     position: relative;
     left: auto;
     bottom: auto;
     width: auto;
-    height: 220px;
+    height: 300px;
+    margin-top: 20px;
     transform: none;
+  }
+  .iv-ask:has(.iv-away) .iv-act {
+    padding-top: 14px;
+  }
+  .iv-ask:has(.iv-away) .iv-qhead {
+    margin-bottom: 14px;
+  }
+  .iv-ask:has(.iv-away) .iv-say.iv-q {
+    font-size: 27px;
+    line-height: 1.18;
+  }
+  .iv-ask:has(.iv-away) .iv-question {
+    margin-bottom: 18px;
   }
   .iv-away::before {
     content: "";
@@ -848,6 +938,13 @@
 }
 .iv-root[data-back] .iv-act {
   animation: iv-arrive 300ms ease-out both;
+}
+/* The box comes in only once the carried pair has risen clear of its place (about 170ms into the carry at
+   1440 × 900), so the pair never shows through it (UI Design review 12-08). */
+@media (min-width: 720px) {
+  .iv-root[data-carry] .iv-act .lib-main {
+    animation: iv-arrive 250ms ease-out 170ms both;
+  }
 }
 @media (max-width: 719px) {
   .iv-away[data-leaving] {

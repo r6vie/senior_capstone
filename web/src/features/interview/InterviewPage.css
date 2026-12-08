@@ -86,6 +86,14 @@
     animation: none;
   }
 }
+/* From Start, the page doesn't fade in: the spectacles and the card move into place (InterviewA 02), and what is new
+   (the eyebrow, the box's insides) comes up as they land. */
+.iv-ask[data-into-place] {
+  animation: none;
+}
+.iv-ask[data-into-place] :is(.iv-qeye, .lib-card > *) {
+  animation: iv-arrive 220ms ease-out 300ms both;
+}
 .iv-phases {
   display: flex;
   gap: 30px;

@@ -64,7 +64,7 @@
 /* The Librarian's mark beside its name, listening. */
 .br1-mark {
   display: block;
-  width: 46px;
+  width: 64px;
   color: var(--ink);
 }
 .br1-mark svg {
@@ -134,7 +134,9 @@
   outline-offset: 2px;
 }
 @media (hover: hover) {
-  .br1-titles:not(:disabled) .br1-title:hover {
+  /* The picked row stays white with its heavy line under the pointer too, so a tap never leaves it grey (UI Design,
+     2026-12-08). */
+  .br1-titles:not(:disabled) .br1-title:not(:has(input:checked)):hover {
     background: var(--paper-sunk);
   }
 }

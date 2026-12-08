@@ -9,7 +9,6 @@ import { Button } from "../../ui/Button";
 import { ErrorPage, type PrepareBack, useWaking } from "../../ui/ErrorPage";
 import { type ExpressionName, LibrarianRig } from "../../ui/rig";
 import { ONCE } from "../../ui/rig/expressions";
-import { useNarrow } from "../../ui/useNarrow";
 import { usePageTitle } from "../../ui/usePageTitle";
 import type { Affiliation, MemberContext } from "../account/MemberContextFields";
 import { useAuth } from "../auth/AuthProvider";
@@ -53,7 +52,7 @@ import { ChangesScreen, WaitBox } from "./ProposedChanges";
 import { type OpeningFrom, ReviewBook, WritingBook } from "./RevealParts";
 import { type LandingBook, ShelfLanding } from "./ShelfLanding";
 import { UndoChanges } from "./UndoChanges";
-import { Welcome, WelcomeBack } from "./Welcome";
+import { takeIntoPlace, Welcome, WelcomeBack, WelcomeShell } from "./Welcome";
 
 // The interview, direction A (docs/design/shelf/project/InterviewA.dc.html, trove.md §4), with the band
 // replaced by the Librarian's line across the top (StartReveal); the member acts below it.
@@ -92,9 +91,97 @@ export function takesReaction(now: Mood): boolean {
 /** Below 32px wide only these read; anything else stays listening (LibrarianExpressions). A mark's reaction plays at
  * any size (Josef, 2026-12-07). */
 const SMALL_MOODS = new Set<ExpressionName>(["listen", "read", "nod", "wake"]);
+/** The width under which a mark plays only the small moods (LibrarianExpressions). */
+const SMALL_MARK_PX = 32;
+
+/** Whether the question's head-row spectacles are drawn under 32px wide, measured, not guessed from the screen: at
+ *  80 (desktop), 54 (phone) and 34 (keyboard up) every expression plays (UI Design, 2026-12-08). */
+function useSmallMark(): boolean {
+  const [small, setSmall] = useState(false);
+  useEffect(() => {
+    if (typeof ResizeObserver === "undefined") return;
+    let observed: Element | null = null;
+    const observer = new ResizeObserver((entries) => {
+      const width = entries[0]?.contentRect.width ?? 0;
+      setSmall(width > 0 && width < SMALL_MARK_PX);
+    });
+    // The mark comes and goes with the screens; look for it again whenever the page changes.
+    const look = () => {
+      const mark = document.querySelector(".iv-qmark");
+      if (mark === observed) return;
+      if (observed) observer.unobserve(observed);
+      observed = mark;
+      if (mark) observer.observe(mark);
+    };
+    look();
+    const mutations = new MutationObserver(look);
+    mutations.observe(document.body, { childList: true, subtree: true });
+    return () => {
+      observer.disconnect();
+      mutations.disconnect();
+    };
+  }, []);
+  return small;
+}
+
+/** Words in the answer box, typed or heard: the Librarian doesn't doze off over them. */
+function answerBoxHasWords(): boolean {
+  const field = document.querySelector<HTMLElement>(".iv-answer textarea, .iv-answer .lib-field");
+  if (!field) return false;
+  const words = field instanceof HTMLTextAreaElement ? field.value : field.textContent;
+  return Boolean(words?.trim());
+}
 // For the first moments of a wait the book is usually nearly ready: look this often until then.
 const LOOK_FAST_MS = 300;
 const LOOK_FAST_FOR_MS = 5000;
+
+/** Into place, 520ms (InterviewA 02): from Start, the welcome's spectacles shrink to the head of the first question
+ *  and its card becomes the answer box. Runs before the question's first paint. */
+const INTO_PLACE_MS = 520;
+function intoPlace() {
+  const from = takeIntoPlace();
+  const ask = document.querySelector<HTMLElement>(".iv-ask");
+  const mark = document.querySelector<HTMLElement>(".iv-qmark");
+  const card = document.querySelector<HTMLElement>(".iv-ask .lib-card");
+  const floor = document.querySelector<HTMLElement>(".iv-ask .floor");
+  if (!from || !ask || !mark || !card) return;
+  // Not the page's own fade-in; set on the element, so it doesn't play when the marker below comes off.
+  ask.style.animation = "none";
+  ask.dataset.intoPlace = "";
+  flipFrom(mark, from.mark, true);
+  flipFrom(card, from.card, false);
+  // The welcome's floor is lower than the question's: it rises with the move rather than jumping.
+  if (floor) {
+    const to = floor.getBoundingClientRect().height;
+    if (Math.abs(to - from.floor) > 1)
+      floor.animate([{ height: `${from.floor}px` }, { height: `${to}px` }], {
+        duration: INTO_PLACE_MS,
+        easing: "cubic-bezier(0.2, 0.7, 0.2, 1)",
+      });
+  }
+  setTimeout(() => delete ask.dataset.intoPlace, INTO_PLACE_MS + 200);
+}
+
+/** Moves an element from where something else was drawn (its rect) to its own place, in one ease-out. */
+function flipFrom(element: HTMLElement, from: DOMRect, keepShape: boolean) {
+  const to = element.getBoundingClientRect();
+  if (!to.width || !to.height) return;
+  const sx = from.width / to.width;
+  const sy = keepShape ? sx : from.height / to.height;
+  element.style.transformOrigin = "0 0";
+  element.style.transform = `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${sx}, ${sy})`;
+  element.getBoundingClientRect();
+  element.style.transition = `transform ${INTO_PLACE_MS}ms cubic-bezier(0.2, 0.7, 0.2, 1)`;
+  element.style.transform = "";
+  element.addEventListener(
+    "transitionend",
+    () => {
+      element.style.transition = "";
+      element.style.transformOrigin = "";
+    },
+    { once: true },
+  );
+}
 
 /** The page at its top, for real. Just after the keyboard closes, iOS 26 Safari takes a move to the top but keeps
  *  drawing the page where it was (about 40pt down, TROVE under the clock), and puts that offset back on the next
@@ -287,7 +374,7 @@ export function InterviewPage({
     );
   }, []);
   useEffect(() => () => clearTimeout(reactionDone.current), []);
-  const narrow = useNarrow();
+  const smallMark = useSmallMark();
   // Pressing Start: a wink, then the first question types in.
   const started = useRef(false);
   // The end (InterviewEnd): the question and the box sink away, the wait holds at least END_HOLD_MS, and the reveal
@@ -443,6 +530,7 @@ export function InterviewPage({
   const arrived = useRef(false);
   // The at-limit screen has said it needs more, so the questions after Keep answering don't say it again (QC).
   const limitSaid = useRef(false);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: once per place; justAnswered only matters on arrival
   useLayoutEffect(() => {
     // At the limit is a screen of the interview too: the question after "Keep answering" types in.
     if (place === "notEnough") {
@@ -452,17 +540,20 @@ export function InterviewPage({
     }
     if (!place.startsWith("asking:") || typedPlaces.current.has(place)) return;
     typedPlaces.current.add(place);
-    // Coming back to a question already asked, it is simply there, and the Librarian says hello.
-    const returning = !arrived.current && !started.current;
+    // Coming back to a question already asked, it is simply there, and the Librarian says hello. Arriving from My
+    // book's pad with an answer is the next question, so it types in (UI Design, 2026-12-08).
+    const returning = !arrived.current && !started.current && !justAnswered;
     arrived.current = true;
     if (returning) {
       setMood({ expression: "hello", next: "listen" });
       return;
     }
     if (reducedMotion()) return;
+    if (started.current) intoPlace();
     typingNow.current = place;
     setTyping(place);
-    setMood(started.current ? { expression: "wink", next: "curious" } : { expression: "curious" });
+    // Every question opens on Listening (UI Design, 2026-12-08); Start winks first.
+    setMood(started.current ? { expression: "wink", next: "listen" } : { expression: "listen" });
     started.current = false;
   }, [place]);
   const typingHere = typing !== null && typing === place && !busy;
@@ -479,7 +570,11 @@ export function InterviewPage({
     let timer: ReturnType<typeof setTimeout>;
     const arm = () => {
       clearTimeout(timer);
-      timer = setTimeout(() => setMood({ expression: "rest" }), REST_AFTER_MS);
+      timer = setTimeout(() => {
+        // Only over an empty box (UI Design, 2026-12-08): words waiting there mean the member is still at it.
+        if (answerBoxHasWords()) arm();
+        else setMood({ expression: "rest" });
+      }, REST_AFTER_MS);
     };
     const stir = () => {
       setMood((now) =>
@@ -649,17 +744,13 @@ export function InterviewPage({
   );
 
   const screen = (() => {
+    // The welcome's floor and empty layout, no words, so nothing flashes before the first real screen (UI Design,
+    // 2026-12-08). The wait is still said to a screen reader.
     if (!loaded)
       return (
-        <Frame
-          busy
-          plainTop={answering}
-          say={
-            <Waiting>
-              {answering ? "The Librarian is thinking…" : "The Librarian is finding your place…"}
-            </Waiting>
-          }
-        />
+        <WelcomeShell>
+          {answering ? "The Librarian is thinking…" : "The Librarian is finding your place…"}
+        </WelcomeShell>
       );
 
     // Not the start screen: this member may well have an interview we just couldn't read.
@@ -781,6 +872,16 @@ export function InterviewPage({
         if (welcomedBack) {
           return <WelcomeBack topic={state.lastTopic} error={error} onBack={() => setWelcomedBack(false)} />;
         }
+        // The interview is ending: the question and the box sink and fade over 400ms while the head-row spectacles
+        // stay, then the end's spectacles take over from that very place and glide to the centre (InterviewEnd).
+        const sinkAway = async () => {
+          // On a phone the keyboard leaves the page scrolled down: the end and the reveal start at the top.
+          if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+          toTop();
+          setLeaving(true);
+          await new Promise((done) => setTimeout(done, reducedMotion() ? 0 : 400));
+          markGlideFrom();
+        };
         const moveOn = (
           kind: "answer" | "skip",
           words: string | undefined,
@@ -790,7 +891,12 @@ export function InterviewPage({
           setMood(
             kind === "answer" ? { expression: "nod", next: "read" } : { expression: "away", next: "read" },
           );
-          return run("The Librarian is thinking…", () => lookThenSend(words, call), {
+          const send = () =>
+            lookThenSend(words, call).then(async (now) => {
+              if (!inAdding && now.stage !== "asking" && !("away" in now && now.away)) await sinkAway();
+              return now;
+            });
+          return run("The Librarian is thinking…", send, {
             lost: kind === "answer" ? LOST_ANSWER : LOST_DEFAULT,
             noRetry: true,
             onLost: () => {
@@ -845,17 +951,12 @@ export function InterviewPage({
           setMood(inAdding ? { expression: "read" } : { expression: "wink", next: "read" });
           setFinishing(true);
           const done = await run(
-            inAdding ? "The Librarian is writing the changes…" : "The Librarian is gathering what you said…",
+            // The spec's words for the round's end (AddingEnough).
+            inAdding ? "Writing the changes" : "The Librarian is gathering what you said…",
             () =>
               lookThenSend(words, () => client.finish(state.id, words)).then(async (now) => {
                 if (inAdding || now.stage === "asking") return now;
-                // The question and the box sink and fade, then the wait takes their place.
-                markGlideFrom();
-                // On a phone the keyboard leaves the page scrolled down: the end and the reveal start at the top.
-                if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
-                toTop();
-                setLeaving(true);
-                await new Promise((done) => setTimeout(done, reducedMotion() ? 0 : 400));
+                await sinkAway();
                 return now;
               }),
             {
@@ -876,11 +977,15 @@ export function InterviewPage({
             },
           );
           setFinishing(false);
-          if (done === false && inAdding) setFinishFailed(true);
+          if (done === false && inAdding) {
+            setFinishFailed(true);
+            // The error box is up: the Librarian looks back at the member, not at the page it couldn't write.
+            setMood({ expression: "listen" });
+          }
           return done;
         };
         const shownMood =
-          narrow && !SMALL_MOODS.has(mood.expression) && !mood.reaction
+          smallMark && !SMALL_MOODS.has(mood.expression) && !mood.reaction
             ? { expression: "listen" as const }
             : mood;
         return (
@@ -956,9 +1061,10 @@ export function InterviewPage({
                       // A failed end sits under the answer (under the button on a phone), not above the question.
                       problem:
                         finishFailed && error ? (
+                          // One line for every failure here, whatever the API said (AddingEnough).
                           <p className="iv-exit-m" role="alert">
                             <b aria-hidden="true">!</b>
-                            {error}
+                            {FINISH_LOST}
                           </p>
                         ) : null,
                     }
@@ -1132,7 +1238,7 @@ export function InterviewPage({
           <AtLimit
             // Reached from a question in this visit, the line types in; coming back to it, it is simply there.
             typeIn={arrived.current}
-            narrow={narrow}
+            small={smallMark}
             busy={Boolean(busy)}
             error={error}
             onKeep={() => run("The Librarian is thinking…", () => client.askAgain(state.id))}
@@ -1578,20 +1684,21 @@ const AT_LIMIT_LINE = "I need a few more moments, in your own words, before I ca
  *  header's "Leave for now". */
 function AtLimit({
   typeIn,
-  narrow,
+  small,
   busy,
   error,
   onKeep,
 }: {
   typeIn: boolean;
-  narrow: boolean;
+  /** The head-row mark is drawn under 32px wide, where only the small moods read. */
+  small: boolean;
   busy: boolean;
   error: string | null;
   onKeep: () => void;
 }) {
   const [typing, setTyping] = useState(() => typeIn && !reducedMotion());
   // Curious once as the line types in, then listening; below 32px only listening plays.
-  const expression: ExpressionName = typing && !narrow ? "curious" : "listen";
+  const expression: ExpressionName = typing && !small ? "curious" : "listen";
   return (
     <AskFrame
       eyebrow="The interview"

@@ -36,7 +36,7 @@ export interface AnswerTextHandle {
 interface Props {
   id: string;
   value: string;
-  placeholder: string;
+  placeholder?: string;
   /** The marked phrases, in reading order, never overlapping. */
   spans: Span[];
   /** Phrases whose line is open for a note. */

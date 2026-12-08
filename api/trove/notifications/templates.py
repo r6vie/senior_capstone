@@ -10,8 +10,8 @@ def checkout_requested(
         subject=f"{reader_name} would like to check out your book",
         heading="Someone would like to check out your book",
         paragraphs=[
-            f'{reader_name} would like to check out "{book_title}". Here is their note:',
-            f"If you don't answer within {answer_days} days, the checkout closes quietly.",
+            f"{reader_name} would like to check out \u201c{book_title}\u201d. Here is their note:",
+            f"If you don\u2019t answer within {answer_days} days, the checkout closes quietly.",
         ],
         quote=message,
         button_text="Accept or decline",
@@ -25,7 +25,7 @@ def verification_code(code: str, verify_url: str) -> Email:
         heading="Confirm your email",
         paragraphs=[
             f"Your code is {code}.",
-            "It works for 15 minutes. If you didn't sign up for Trove, ignore this email.",
+            "It works for 15 minutes. If you didn\u2019t sign up for Trove, ignore this email.",
         ],
         button_text="Enter your code",
         button_url=verify_url,
@@ -39,7 +39,7 @@ def password_reset_code(code: str, reset_url: str) -> Email:
         heading="Reset your password",
         paragraphs=[
             f"Your code is {code}.",
-            "It works for 15 minutes. If you didn't ask to reset your password, ignore this email; "
+            "It works for 15 minutes. If you didn\u2019t ask to reset your password, ignore this email; "
             "your password stays the same.",
         ],
         button_text="Choose a new password",
@@ -54,7 +54,7 @@ def checkout_accepted_for_reader(author_name: str, book_title: str, checkouts_ur
         subject=f"{author_name} said yes",
         heading="Your checkout was accepted",
         paragraphs=[
-            f'{author_name} said yes to your checkout of "{book_title}".',
+            f"{author_name} said yes to your checkout of \u201c{book_title}\u201d.",
             "Open Trove to see their contact details and arrange the reading.",
         ],
         button_text="See contact details",
@@ -67,7 +67,7 @@ def checkout_accepted_for_author(reader_name: str, book_title: str, checkouts_ur
         subject=f"You said yes to {reader_name}",
         heading="You accepted a checkout",
         paragraphs=[
-            f'You said yes to {reader_name}\'s checkout of "{book_title}".',
+            f"You said yes to {reader_name}\u2019s checkout of \u201c{book_title}\u201d.",
             "Open Trove to see their contact details and arrange the reading.",
         ],
         button_text="See contact details",
@@ -80,10 +80,10 @@ def new_message(sender_name: str, book_title: str, thread_url: str) -> Email:
     # app note, such as a confirmed meeting time.
     if sender_name:
         subject = f"{sender_name} sent you a message"
-        opening = f'{sender_name} sent you a message about "{book_title}".'
+        opening = f"{sender_name} sent you a message about \u201c{book_title}\u201d."
     else:
-        subject = f'An update about "{book_title}"'
-        opening = f'There\'s an update in your conversation about "{book_title}".'
+        subject = f"An update about \u201c{book_title}\u201d"
+        opening = f"There\u2019s an update in your conversation about \u201c{book_title}\u201d."
     return Email(
         subject=subject,
         heading="New in your conversation",
@@ -99,7 +99,7 @@ def meeting_cancelled(canceller_name: str, book_title: str, checkout_url: str) -
         subject=f"{canceller_name} cancelled the meeting",
         heading="The meeting was cancelled",
         paragraphs=[
-            f'{canceller_name} cancelled your meeting about "{book_title}".',
+            f"{canceller_name} cancelled your meeting about \u201c{book_title}\u201d.",
             "Open Trove to read the conversation.",
         ],
         button_text="Open the checkout",
@@ -110,9 +110,9 @@ def meeting_cancelled(canceller_name: str, book_title: str, checkout_url: str) -
 def checkout_closed(book_title: str, checkout_url: str) -> Email:
     # Never why: a report is for the Trove team only (board E8).
     return Email(
-        subject=f'Your checkout of "{book_title}" was closed',
+        subject=f"Your checkout of \u201c{book_title}\u201d was closed",
         heading="This checkout was closed",
-        paragraphs=[f'The checkout of "{book_title}" was closed, and so is its conversation.'],
+        paragraphs=[f"The checkout of \u201c{book_title}\u201d was closed, and so is its conversation."],
         button_text="Open the checkout",
         button_url=checkout_url,
     )
@@ -122,7 +122,7 @@ def welcome(first_name: str, app_url: str) -> Email:
     return Email(
         subject="Welcome to Trove",
         heading="Welcome to Trove",
-        paragraphs=[f"Hi {first_name},", "Your account is ready. Next: find the book you'd write."],
+        paragraphs=[f"Hi {first_name},", "Your account is ready. Next: find the book you\u2019d write."],
         button_text="Open Trove",
         button_url=app_url,
     )
@@ -136,7 +136,7 @@ def meeting_reminder(
     video_link: str | None,
     place_note: str | None,
 ) -> Email:
-    paragraphs = [f'You are meeting {other_name} about "{book_title}" on {when}.']
+    paragraphs = [f"You are meeting {other_name} about \u201c{book_title}\u201d on {when}."]
     if video_link:
         paragraphs.append(f"Video link: {video_link}")
     if place_note:
@@ -151,9 +151,9 @@ def meeting_reminder(
 
 
 AI_AWAY_REASONS = {
-    "billing": "Anthropic says the account's credit balance is too low.",
+    "billing": "Anthropic says the account\u2019s credit balance is too low.",
     "auth": "Anthropic refused the API key (401 or 403): it may have been revoked or lost its access.",
-    "budget": "Trove's own AI budget (AI_BUDGET_USD) is spent.",
+    "budget": "Trove\u2019s own AI budget (AI_BUDGET_USD) is spent.",
 }
 
 

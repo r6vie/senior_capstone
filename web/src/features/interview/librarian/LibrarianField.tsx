@@ -36,7 +36,7 @@ interface Props {
   id: string;
   labelId: string;
   value: string;
-  placeholder: string;
+  placeholder?: string;
   invalid?: boolean;
   onChange: (text: string) => void;
   onKeyDown?: (event: KeyboardEvent<HTMLDivElement>) => void;
