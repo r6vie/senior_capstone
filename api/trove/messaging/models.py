@@ -29,6 +29,25 @@ class ReadRequest(RequestBody):
     seen_up_to: Annotated[datetime, Field(strict=False), AfterValidator(_with_zone)]
 
 
+# The step an app note records (`event` on a note):
+#   cancelled          the checkout was cancelled after the yes
+#   free_time_shared   free time shared for the first time
+#   free_time_changed  free time changed; `at` is the confirmed half-hour this put off, if it did
+#   time_confirmed     a half-hour was picked (`at`)
+#   time_moved         the confirmed half-hour was moved (`at` is the new one)
+#   link_added         a video link was added
+NoteEventKind = Literal[
+    "cancelled", "free_time_shared", "free_time_changed", "time_confirmed", "time_moved", "link_added"
+]
+
+
+class NoteEvent(BaseModel):
+    kind: NoteEventKind
+    # Whether you took the step.
+    by_me: bool
+    at: datetime | None = None
+
+
 class Message(BaseModel):
     id: str
     kind: MessageKind
@@ -38,6 +57,8 @@ class Message(BaseModel):
     sender_name: str
     text: str
     sent_at: datetime
+    # On app notes that record a step: what it was, so the screen can word it for you, in your own time zone.
+    event: NoteEvent | None = None
 
 
 class Thread(BaseModel):

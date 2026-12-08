@@ -387,6 +387,53 @@
         ]
       }
     },
+    "/auth/me/time-zone": {
+      "put": {
+        "tags": [
+          "Accounts"
+        ],
+        "summary": "Update My Time Zone",
+        "description": "The browser's time zone (an IANA name such as America/New_York). The web sends it on load when it has\nchanged; emails show meeting times in it. Times are always stored and served in UTC.",
+        "operationId": "update_my_time_zone_auth_me_time_zone_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TimeZoneUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/auth/me/context": {
       "put": {
         "tags": [
@@ -2345,6 +2392,53 @@
         ]
       }
     },
+    "/checkouts/start-note": {
+      "post": {
+        "tags": [
+          "Checkouts"
+        ],
+        "summary": "Start Note",
+        "description": "The Librarian's start for your checkout note, written only from your own book (if it's on the shelf)\nand the author's chapters. Nothing is saved or sent. Pass the starts you've seen in `avoid` to get a\ndifferent one (\"Try another\"). 503 when the Librarian couldn't write one just now.",
+        "operationId": "start_note_checkouts_start_note_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartNoteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StartNote"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/checkouts/{checkout_id}/cancel": {
       "post": {
         "tags": [
@@ -2721,14 +2815,131 @@
         }
       }
     },
+    "/meetings/{checkout_id}/free-time": {
+      "put": {
+        "tags": [
+          "Meetings"
+        ],
+        "summary": "Share Free Time",
+        "description": "Share when you're free, as stretches of time; it replaces what you shared before. The other person\npicks a half-hour inside it. If you leave out the half-hour already picked from your free time, it's off,\nand they pick again. The conversation gets a note.",
+        "operationId": "share_free_time_meetings__checkout_id__free_time_put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "checkout_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Checkout Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FreeTimeUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeetingView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/meetings/{checkout_id}/pick": {
+      "put": {
+        "tags": [
+          "Meetings"
+        ],
+        "summary": "Pick",
+        "description": "Confirm a half-hour inside the other person's free time, from 2 hours ahead to 3 weeks out, or move the\nconfirmed one: no second yes. 409 \"That time was just taken.\" when it was confirmed in another checkout of\neither of you a moment ago. The conversation gets a note.",
+        "operationId": "pick_meetings__checkout_id__pick_put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "checkout_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Checkout Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PickRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeetingView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/meetings/{checkout_id}/times": {
       "put": {
         "tags": [
           "Meetings"
         ],
         "summary": "Offer Times",
-        "description": "Replace the times you offer (up to five, 30 minutes each). Send none to take them back.",
+        "description": "Deprecated: use PUT /free-time. Replace the times you offer (up to five, 30 minutes each).",
         "operationId": "offer_times_meetings__checkout_id__times_put",
+        "deprecated": true,
         "security": [
           {
             "HTTPBearer": []
@@ -2785,8 +2996,9 @@
           "Meetings"
         ],
         "summary": "Confirm",
-        "description": "Settle on one of the offered times. Either of you can.",
+        "description": "Deprecated: use PUT /pick. Settle on one of the offered times. Either of you can.",
         "operationId": "confirm_meetings__checkout_id__confirm_put",
+        "deprecated": true,
         "security": [
           {
             "HTTPBearer": []
@@ -4412,6 +4624,24 @@
         "type": "object",
         "title": "FinishRequest"
       },
+      "FreeTimeUpdate": {
+        "properties": {
+          "stretches": {
+            "items": {
+              "$ref": "#/components/schemas/StretchIn"
+            },
+            "type": "array",
+            "maxItems": 40,
+            "title": "Stretches"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "stretches"
+        ],
+        "title": "FreeTimeUpdate"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -5460,6 +5690,66 @@
               }
             ],
             "title": "Place Note"
+          },
+          "my_free_time": {
+            "items": {
+              "$ref": "#/components/schemas/Stretch"
+            },
+            "type": "array",
+            "title": "My Free Time",
+            "default": []
+          },
+          "their_free_time": {
+            "items": {
+              "$ref": "#/components/schemas/Stretch"
+            },
+            "type": "array",
+            "title": "Their Free Time",
+            "default": []
+          },
+          "their_free_time_passed": {
+            "type": "boolean",
+            "title": "Their Free Time Passed",
+            "default": false
+          },
+          "picks_from": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Picks From"
+          },
+          "picks_until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Picks Until"
+          },
+          "picked_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "you",
+                  "them"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Picked By"
           }
         },
         "type": "object",
@@ -5537,6 +5827,16 @@
             "type": "string",
             "format": "date-time",
             "title": "Sent At"
+          },
+          "event": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NoteEvent"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -5856,6 +6156,44 @@
         "title": "NextQuestionResponse",
         "description": "The question My book shows with a page to answer it on. Answer it with POST /interview/answers and\nthis `question_id`: that opens the round when it isn't open yet."
       },
+      "NoteEvent": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "cancelled",
+              "free_time_shared",
+              "free_time_changed",
+              "time_confirmed",
+              "time_moved",
+              "link_added"
+            ],
+            "title": "Kind"
+          },
+          "by_me": {
+            "type": "boolean",
+            "title": "By Me"
+          },
+          "at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "by_me"
+        ],
+        "title": "NoteEvent"
+      },
       "NotesRequest": {
         "properties": {
           "question_id": {
@@ -6082,6 +6420,21 @@
           "why"
         ],
         "title": "PickEvent"
+      },
+      "PickRequest": {
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Start"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "start"
+        ],
+        "title": "PickRequest"
       },
       "PublicBookResponse": {
         "properties": {
@@ -6935,6 +7288,62 @@
         "title": "StaleQuestionResponse",
         "description": "The 409 when an answer or skip names a question that isn't the one waiting. Nothing was saved."
       },
+      "StartNote": {
+        "properties": {
+          "note": {
+            "type": "string",
+            "title": "Note"
+          },
+          "chapter_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chapter Title"
+          },
+          "from_your_book": {
+            "type": "boolean",
+            "title": "From Your Book"
+          }
+        },
+        "type": "object",
+        "required": [
+          "note",
+          "chapter_title",
+          "from_your_book"
+        ],
+        "title": "StartNote",
+        "description": "The Librarian's start for the checkout note, for the reader to edit. Nothing is saved."
+      },
+      "StartNoteRequest": {
+        "properties": {
+          "book_id": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Book Id"
+          },
+          "avoid": {
+            "items": {
+              "type": "string",
+              "maxLength": 1000
+            },
+            "type": "array",
+            "maxItems": 3,
+            "title": "Avoid"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "book_id"
+        ],
+        "title": "StartNoteRequest"
+      },
       "StartRequest": {
         "properties": {
           "resume_pdf": {
@@ -6954,6 +7363,48 @@
         "additionalProperties": false,
         "type": "object",
         "title": "StartRequest"
+      },
+      "Stretch": {
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Start"
+          },
+          "end": {
+            "type": "string",
+            "format": "date-time",
+            "title": "End"
+          }
+        },
+        "type": "object",
+        "required": [
+          "start",
+          "end"
+        ],
+        "title": "Stretch"
+      },
+      "StretchIn": {
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Start"
+          },
+          "end": {
+            "type": "string",
+            "format": "date-time",
+            "title": "End"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "start",
+          "end"
+        ],
+        "title": "StretchIn",
+        "description": "A stretch of free time, on the hour or the half hour at both ends."
       },
       "Thread": {
         "properties": {
@@ -7002,6 +7453,23 @@
           "messages"
         ],
         "title": "Thread"
+      },
+      "TimeZoneUpdate": {
+        "properties": {
+          "time_zone": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Time Zone"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "time_zone"
+        ],
+        "title": "TimeZoneUpdate",
+        "description": "The browser's IANA time zone, sent by the web when it changes. Not a visible setting (Josef, 2026-12-07)."
       },
       "TimesUpdate": {
         "properties": {
@@ -7147,6 +7615,17 @@
           "verified": {
             "type": "boolean",
             "title": "Verified"
+          },
+          "time_zone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time Zone"
           },
           "created_at": {
             "type": "string",

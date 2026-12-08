@@ -17,7 +17,7 @@ from pymongo.asynchronous.database import AsyncDatabase
 from pymongo.errors import DuplicateKeyError
 from starlette.concurrency import run_in_threadpool
 
-from trove.auth.service import email_recipient
+from trove.auth.service import email_recipient, time_zone_of
 from trove.core.config import Settings, get_settings
 from trove.notifications import templates
 from trove.notifications.links import unsubscribe_url
@@ -151,6 +151,13 @@ async def notify_checkout_requested(
     )
 
 
+def local_time(moment: datetime, zone) -> str:
+    """A moment as one member reads it, in their own zone: "Thursday, December 10 at 4:00 PM EST"."""
+    local = moment.astimezone(zone)
+    hour = local.hour % 12 or 12
+    return f"{local:%A, %B} {local.day} at {hour}:{local:%M} {'AM' if local.hour < 12 else 'PM'} {local.tzname()}"
+
+
 async def notify_meeting_reminder(
     database: AsyncDatabase,
     *,
@@ -164,7 +171,7 @@ async def notify_meeting_reminder(
 ) -> str:
     """Remind one member of a confirmed meeting. A new time earns a new reminder."""
     meeting_url = f"{get_settings().frontend_url.rstrip('/')}/checkouts/{checkout_id}/meeting"
-    when = f"{start:%A %B} {start.day} at {start:%H:%M} UTC"
+    when = local_time(start, await time_zone_of(database, user_id))
     return await notify_once(
         database,
         f"meeting-reminder:{checkout_id}:{start.isoformat()}:{user_id}",

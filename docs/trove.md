@@ -201,6 +201,7 @@ The concept comes from Overdue, where every person *is* a book about themselves.
 
 - **You need a book of your own to check one out.**
 - **Checking out is one step** (§9.6): the reader presses "Check out" and writes a short message. The author accepts or declines. On accept, contact details are revealed and the two arrange the reading.
+  - Pressing Check out opens the checkout's own page (decided 2026-12-07). There the Librarian offers a start for the note, drawn only from the reader's own book (if it's on the shelf) and the author's chapters. The reader edits it, asks for another, or writes their own. A book whose author hasn't joined yet can't be checked out, so it gets no start either.
 - **A checkout is for the whole book.** It isn't tied to a chapter, because a reader may be interested in several.
 - **A checkout ends.** It is one reading; afterwards the book is returned. Nothing stays behind as a permanent connection, only a Past meet.
 - **No rule or check blocks asking for a job or a referral.** It isn't the ideal use of Trove, but we won't police it.
@@ -225,9 +226,8 @@ The concept comes from Overdue, where every person *is* a book about themselves.
 - **"Did you meet?" matters:** answering it returns the copy, which frees it for the next reader.
 - **Messaging is a small thread inside each checkout** (§9.8). Messages exist only inside a checkout, so there are no cold DMs.
 - **How messages work** (decided 2026-11-18, C3):
-  - The thread opens when the author accepts. While a checkout waits, the reader's note is the whole ask, so nobody can nudge an author who hasn't decided. The note is the thread's first message.
+  - The thread starts with the checkout: the reader's note is its first message (decided 2026-12-07, replacing "opens when the author accepts"). While it waits, the reader can keep writing and the author reads it all with the request, but she can't write until she says yes. No new-message emails go to her before her answer, since the new-checkout email already told her.
   - After the reading ("Did you meet?", C4), the thread stays in Past meets as history. After a Past meet the two can still write for **7 days**, for thanks, and then it reads only (decided 2026-12-07). After any other ending (No, no answer, a cancellation) it reads only at once.
-  - The reader can't write before the yes (confirmed 2026-12-07).
   - **Your turn / Their turn** (confirmed 2026-12-07). Each checkout on your Checkouts page says whose move it is, and the heading shows your own counts of each. These figures are private and only ever count your own checkouts. They're the one allowed exception to "no counts".
   - A message is up to 2,000 characters. Each person can send at most 30 messages an hour in a thread.
   - The new-message email says who wrote and links to the thread; no message text is copied into it. At most one every 10 minutes per thread, for each person, and it respects the email switch.
@@ -246,7 +246,8 @@ The concept comes from Overdue, where every person *is* a book about themselves.
 - **A video call by default, or in person when both people are nearby.**
 - **Contact details are revealed when the author accepts.** Both people see each other's on the Checkouts page, and both get an email that only links to Trove: contact details are never copied into emails (C2).
 - **The meeting is arranged in the app, and kept light** (§9.7):
-  - Each side shares a few times that work, and the app suggests overlaps.
+  - **Free time** (decided 2026-12-07, replacing "each side shares a few times"). The author shares her free time as stretches. The reader picks any half-hour inside them, from 2 hours ahead up to 3 weeks out. If none work, the reader shares their own free time and the author picks. Either person can move the meeting to another half-hour inside the other's free time with no second yes. If the author changes her free time so it no longer holds the confirmed half-hour, that time is off and the reader picks again. Every step is a line in the conversation. Each person sees times in their own time zone, never the other person's.
+  - **Time zones.** The web stores the browser's time zone on the member's profile automatically, with no visible setting. Emails with meeting times use it, or UTC until it's known. Times are stored in UTC.
   - A calendar invite with one click, a field for the video link, a reminder on the day, and "Did you meet?" afterwards.
   - **A confirmed half-hour is taken** (decided 2026-12-07). It leaves the author's free time in her other checkouts, and it can't be confirmed in another of her checkouts ("That time was just taken"). The reader's confirmed half-hours are treated the same way. It's free again if that checkout is cancelled.
   - No video built into Trove. People can move to their own channels whenever they want.
@@ -448,6 +449,8 @@ Joining (Josef, 2026-12-05, replacing the case.edu rule of 2026-11-16, A2, Danie
   - Asked after the confirmed meeting time (or 14 days after the yes); Yes / Not yet / No; the first Yes or No returns the copy; unanswered copies return after 14 days (closing that open question in §6).
   - A Past meet needs a Yes and no No, and both people get it, with name, book, contacts and the read-only conversation. In the app only for now (§8).
 - **2026-12-07, checkouts v2 (Josef, from the checkout edge-case boards):**
+  - Free time replaces offered slots; the reader picks a half-hour inside the author's stretches (§7).
+  - Check out opens the checkout's page with the Librarian's start; the reader can write before the yes (§6).
   - Either person can cancel after the yes; Report a problem goes to the Trove team only, and authors can block a reader from their book (§6).
   - A confirmed half-hour is taken in the author's other checkouts (§7).
   - An unanswered "Did you meet?" returns the copy 7 days after the meeting. After a Past meet, the conversation stays open 7 days, then reads only. The same author can be checked out again after a reading, under the 30-day rule (§6, §8).

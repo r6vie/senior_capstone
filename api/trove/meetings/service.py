@@ -11,7 +11,7 @@ from pymongo.asynchronous.database import AsyncDatabase
 
 from trove.auth.service import on_account_deleted
 from trove.checkouts.service import ACCEPTED, get_checkout_for
-from trove.meetings.models import SLOT_MINUTES
+from trove.meetings.models import PICK_DAYS, PICK_LEAD_HOURS, SLOT_MINUTES
 
 REMINDER_HOURS = 24  # the reminder goes out when the meeting is this close
 
@@ -57,9 +57,26 @@ def view_parts(
     busy: dict[str, set[datetime]] | None = None,
 ) -> dict:
     """What the meeting page shows this member. A time either person has confirmed in another checkout is
-    taken, so it leaves their offered times here (`busy_times`)."""
+    taken, so it leaves their offered times and free time here (`busy_times`)."""
     busy = busy or {}
     other = other_person(checkout, user_id)
+    taken = busy.get(user_id, set()) | busy.get(other, set())
+    theirs_shared = stretches_of(meeting, other)
+    their_free = free_to_pick(theirs_shared, now, taken)
+    earliest, latest = pick_window(now)
+    picked_by = (meeting or {}).get("picked_by") if (meeting or {}).get("start") else None
+    free_time = {
+        "my_free_time": [
+            {"start": max(start, now), "end": end}
+            for start, end in stretches_of(meeting, user_id)
+            if end > now
+        ],
+        "their_free_time": [{"start": start, "end": end} for start, end in their_free],
+        "their_free_time_passed": bool(theirs_shared) and not their_free,
+        "picks_from": earliest,
+        "picks_until": latest,
+        "picked_by": None if picked_by is None else ("you" if picked_by == user_id else "them"),
+    }
     mine = [t for t in _offered(meeting, user_id) if t not in busy.get(user_id, set())]
     theirs = [t for t in _offered(meeting, other) if t not in busy.get(other, set())]
     return {
@@ -69,6 +86,7 @@ def view_parts(
         "start": _utc(meeting["start"]) if meeting and meeting.get("start") else None,
         "video_link": (meeting or {}).get("video_link"),
         "place_note": (meeting or {}).get("place_note"),
+        **free_time,
     }
 
 
@@ -85,13 +103,180 @@ async def get_meeting(database: AsyncDatabase, checkout_id: str) -> dict | None:
 async def meetings_by_checkout(database: AsyncDatabase, checkout_ids: list[str]) -> dict[str, dict]:
     """Contract: the meeting of each of these checkouts that has one, by checkout id, with `start` (the
     confirmed time, if any) and `times` (what each person offered). For checkouts' index and "Did you meet?"."""
-    found = database.meetings.find({"_id": {"$in": checkout_ids}}, {"start": 1, "times": 1})
+    found = database.meetings.find({"_id": {"$in": checkout_ids}}, {"start": 1, "times": 1, "stretches": 1})
     return {meeting["_id"]: meeting async for meeting in found}
 
 
 def offered_ahead(meeting: dict | None, user_id: str, now: datetime) -> bool:
-    """Whether this person has offered a time that's still ahead."""
-    return any(t > now for t in _offered(meeting, user_id))
+    """Whether this person has offered a time that can still be picked: free time, or an old-style slot."""
+    return any(t > now for t in _offered(meeting, user_id)) or bool(
+        free_to_pick(stretches_of(meeting, user_id), now, set())
+    )
+
+
+# Free time (boards Checkout2Time and Checkout3Change, 12-07). Each person can share stretches; the other picks
+# a half-hour inside them. Stored on the meeting as `stretches.<member id>`: [{start, end}], merged.
+# `picked_from` says whose free time the confirmed half-hour came from, so changing that free time can put it off.
+
+HALF_HOUR = timedelta(minutes=SLOT_MINUTES)
+UNPICKED = {"start": "", "picked_by": "", "picked_from": "", "confirmed_by": "", "confirmed_at": ""}
+
+
+def stretches_of(meeting: dict | None, user_id: str) -> list[tuple[datetime, datetime]]:
+    stored = (meeting or {}).get("stretches", {}).get(user_id, [])
+    return [(_utc(stretch["start"]), _utc(stretch["end"])) for stretch in stored]
+
+
+def merged(stretches: list[tuple[datetime, datetime]]) -> list[tuple[datetime, datetime]]:
+    """Overlapping or touching stretches as one."""
+    out: list[tuple[datetime, datetime]] = []
+    for start, end in sorted(stretches):
+        if out and start <= out[-1][1]:
+            out[-1] = (out[-1][0], max(out[-1][1], end))
+        else:
+            out.append((start, end))
+    return out
+
+
+def pick_window(now: datetime) -> tuple[datetime, datetime]:
+    """The first and last half-hour start that can be picked: from 2 hours ahead (on the next hour or half
+    hour) up to 3 weeks out."""
+    earliest = now + timedelta(hours=PICK_LEAD_HOURS)
+    if earliest.minute % 30 or earliest.second or earliest.microsecond:
+        earliest = earliest.replace(minute=0, second=0, microsecond=0) + HALF_HOUR * (
+            earliest.minute // 30 + 1
+        )
+    latest = now + timedelta(days=PICK_DAYS) - HALF_HOUR
+    latest = latest.replace(minute=0 if latest.minute < 30 else 30, second=0, microsecond=0)
+    return earliest, latest
+
+
+def free_to_pick(
+    stretches: list[tuple[datetime, datetime]], now: datetime, taken: set[datetime]
+) -> list[tuple[datetime, datetime]]:
+    """The half-hours inside these stretches that can be picked now, joined back into stretches: inside the
+    pick window, and not `taken` (confirmed in another checkout)."""
+    earliest, latest = pick_window(now)
+    halves = []
+    for start, end in merged(stretches):
+        at = max(start, earliest)
+        while at + HALF_HOUR <= end and at <= latest:
+            if at not in taken:
+                halves.append((at, at + HALF_HOUR))
+            at += HALF_HOUR
+    return merged(halves)
+
+
+def can_pick(stretches: list[tuple[datetime, datetime]], start: datetime) -> bool:
+    return any(begin <= start and start + HALF_HOUR <= end for begin, end in stretches)
+
+
+async def share_free_time(
+    database: AsyncDatabase,
+    checkout: dict,
+    user_id: str,
+    stretches: list[tuple[datetime, datetime]],
+    now: datetime,
+) -> tuple[dict, datetime | None, bool]:
+    """Replace this person's free time on this checkout. Returns (the meeting, the confirmed start this put
+    off if any, whether they had shared free time before).
+
+    A confirmed half-hour picked from their old free time is off once the new free time no longer holds it
+    (board "Ingrid changed her free time"). Stretches already over are dropped.
+    """
+    _, latest = pick_window(now)
+    if any(start > latest for start, _ in stretches):
+        raise MeetingRefused(422, f"Share times up to {PICK_DAYS // 7} weeks ahead.")
+    kept = merged([(start, end) for start, end in stretches if end > now])
+    before = await get_meeting(database, checkout["_id"])
+    had = bool(stretches_of(before, user_id))
+    off = None
+    if before and before.get("start") and before.get("picked_from") == user_id:
+        start = _utc(before["start"])
+        if start > now and not can_pick(kept, start):
+            off = start
+    update: dict = {
+        "$set": {
+            f"stretches.{user_id}": [{"start": start, "end": end} for start, end in kept],
+            "updated_at": now,
+        },
+        "$setOnInsert": {
+            "created_at": now,
+            "reader_id": checkout["reader_id"],
+            "author_id": checkout["author_id"],
+            "book_title": checkout["book_title"],
+            "times": {},
+        },
+    }
+    if off:
+        update["$unset"] = UNPICKED
+    meeting = await database.meetings.find_one_and_update(
+        {"_id": checkout["_id"]}, update, upsert=True, return_document=True
+    )
+    return meeting, off, had
+
+
+async def pick(
+    database: AsyncDatabase, checkout: dict, user_id: str, start: datetime, now: datetime
+) -> tuple[dict, datetime | None]:
+    """Confirm a half-hour inside the other person's free time, or move the confirmed one there: no second
+    yes either way. Returns (the meeting, the start it replaced). Raises MeetingRefused."""
+    earliest, latest = pick_window(now)
+    if not earliest <= start <= latest:
+        raise MeetingRefused(
+            422, f"Pick a time from {PICK_LEAD_HOURS} hours ahead to {PICK_DAYS // 7} weeks out."
+        )
+    meeting = await get_meeting(database, checkout["_id"])
+    if not can_pick(stretches_of(meeting, other_person(checkout, user_id)), start):
+        raise MeetingRefused(422, "Pick a half-hour inside their free time.")
+    if any(start in taken for taken in (await busy_times(database, checkout, now)).values()):
+        raise MeetingRefused(409, TAKEN)
+    assert meeting is not None  # can_pick needed their stretches on it
+    previous = _utc(meeting["start"]) if meeting.get("start") else None
+    kept = {key: meeting[key] for key in UNPICKED if key in meeting}
+    picked = {
+        "start": start,
+        "picked_by": user_id,
+        "picked_from": other_person(checkout, user_id),
+        "confirmed_by": user_id,
+        "confirmed_at": now,
+        "updated_at": now,
+    }
+    meeting = await database.meetings.find_one_and_update(
+        {"_id": checkout["_id"]}, {"$set": picked}, return_document=True
+    )
+    # Two people picking the same half-hour in two checkouts at once: the earlier pick keeps it.
+    if await _picked_first_elsewhere(database, checkout, meeting):
+        restore: dict = {"$set": kept} if kept else {}
+        missing = {key: "" for key in UNPICKED if key not in kept}
+        if missing:
+            restore["$unset"] = missing
+        await database.meetings.update_one({"_id": checkout["_id"]}, restore)
+        raise MeetingRefused(409, TAKEN)
+    return meeting, previous
+
+
+async def _picked_first_elsewhere(database: AsyncDatabase, checkout: dict, mine: dict) -> bool:
+    """Whether another checkout of either person confirmed this same half-hour before this one did."""
+    from trove.checkouts.service import still_accepted
+
+    people = [checkout["reader_id"], checkout["author_id"]]
+    rivals = await database.meetings.find(
+        {
+            "_id": {"$ne": checkout["_id"]},
+            "start": mine["start"],
+            "$or": [{"reader_id": {"$in": people}}, {"author_id": {"$in": people}}],
+        },
+        {"confirmed_at": 1},
+    ).to_list()
+    on = await still_accepted(database, [rival["_id"] for rival in rivals]) if rivals else set()
+    first = datetime.min.replace(tzinfo=UTC)
+    mine_at = (_utc(mine["confirmed_at"]), mine["_id"])
+    return any(
+        (_utc(rival["confirmed_at"]) if rival.get("confirmed_at") else first, rival["_id"]) < mine_at
+        for rival in rivals
+        if rival["_id"] in on
+    )
 
 
 async def busy_times(database: AsyncDatabase, checkout: dict, now: datetime) -> dict[str, set[datetime]]:

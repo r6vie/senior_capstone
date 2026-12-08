@@ -4,7 +4,7 @@ from pymongo.asynchronous.database import AsyncDatabase
 from trove.auth.service import full_names_of, get_current_user
 from trove.core.database import get_database
 from trove.messaging import service
-from trove.messaging.models import Message, MessageRequest, ReadRequest, Thread
+from trove.messaging.models import Message, MessageRequest, NoteEvent, ReadRequest, Thread
 from trove.messaging.service import MessageRefused
 
 router = APIRouter(prefix="/messages", tags=["Messages"])
@@ -27,6 +27,16 @@ def message_view(message: dict, user_id: str, names: dict[str, str]) -> Message:
         sender_name=names.get(sender_id, "") if sender_id else "",
         text=message["text"],
         sent_at=service.as_utc(message["sent_at"]),
+        event=note_event(message.get("event"), user_id),
+    )
+
+
+def note_event(stored: dict | None, user_id: str) -> NoteEvent | None:
+    if not stored:
+        return None
+    at = stored.get("at")
+    return NoteEvent(
+        kind=stored["kind"], by_me=stored.get("by") == user_id, at=service.as_utc(at) if at else None
     )
 
 
@@ -56,7 +66,7 @@ async def thread(
         checkout_id=checkout["_id"],
         book_title=checkout["book_title"],
         other_name=names.get(other) or (checkout["author_name"] if other == checkout["author_id"] else ""),
-        can_write=service.can_write(checkout),
+        can_write=service.can_write(checkout, user["_id"]),
         open_until=service.open_until(checkout),
         messages=[checkout_note, *(message_view(message, user["_id"], names) for message in messages)],
     )

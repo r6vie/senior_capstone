@@ -137,7 +137,7 @@ async def question_due_at(database: AsyncDatabase, checkout: dict) -> datetime:
 
 
 async def meetings_of(database: AsyncDatabase, checkouts: list[dict]) -> dict[str, dict]:
-    """The meeting of each answered checkout that has one, by checkout id (`start` and `times`), in at most one
+    """The meeting of each answered checkout that has one, by checkout id (`start`, `times`, `stretches`), in at most one
     trip."""
     from trove.meetings.service import meetings_by_checkout
 
@@ -383,12 +383,16 @@ def is_closed_after_yes(checkout: dict) -> bool:
     return checkout["status"] == CANCELLED and bool(checkout.get("answered_at"))
 
 
+# The conversation's rules, all here so they're easy to change (docs/trove.md §6):
+#   - it starts with the checkout: the reader's note is its first message (Josef, 2026-12-07, board CheckoutStart);
+#   - before the yes only the reader writes, and the author reads it with the request;
+#   - from the yes both write; after a Past meet, for THANKS_DAYS more; after any other ending it reads only;
+#   - a checkout closed by an account deletion has none (the departed member's messages went with them).
+
+
 def thread_kept(checkout: dict) -> bool:
-    """Whether this checkout has a conversation to read: from the yes on, and afterwards as history, unless
-    the other person deleted their account (their messages went with it). For messaging."""
-    if checkout.get("closed_reason") == ACCOUNT_DELETED:
-        return False
-    return checkout["status"] in (ACCEPTED, RETURNED) or is_closed_after_yes(checkout)
+    """Whether this checkout has a conversation to read. For messaging."""
+    return checkout.get("closed_reason") != ACCOUNT_DELETED
 
 
 def conversation_open_until(checkout: dict) -> datetime | None:
@@ -401,7 +405,11 @@ def conversation_open_until(checkout: dict) -> datetime | None:
     return None
 
 
-def conversation_open(checkout: dict, now: datetime | None = None) -> bool:
+def conversation_open(checkout: dict, user_id: str | None = None, now: datetime | None = None) -> bool:
+    """Whether `user_id` can write in it now; with no user, whether anyone can (for the app's notes, which
+    are only posted from the yes on)."""
+    if checkout["status"] == REQUESTED:
+        return user_id is not None and user_id == checkout["reader_id"]
     if checkout["status"] == ACCEPTED:
         return True
     until = conversation_open_until(checkout)
@@ -811,6 +819,69 @@ async def draft_card(
 
 class _CardReply(BaseModel):
     card: str
+
+
+# The Librarian's start for a checkout note (board CheckoutStart, Josef 2026-12-07): drawn only from the reader's
+# own book, when it's on the shelf, and the author's chapters.
+START_TIMEOUT_SECONDS = 30
+MAX_START = 600
+
+
+class _StartReply(BaseModel):
+    note: str
+    chapter_id: str | None = None
+
+
+def _chapters(book: dict) -> list[dict]:
+    # Titles and text only: never the grounding quotes or anything else stored with a chapter.
+    return [
+        {"id": chapter["id"], "title": chapter["title"], "text": chapter["text"]}
+        for chapter in book.get("chapters", [])
+    ]
+
+
+async def write_start(
+    claude: Claude | ScriptedClaude,
+    *,
+    book: dict,
+    first_name: str,
+    reader_book: dict | None,
+    avoid: list[str],
+) -> tuple[str, str | None]:
+    """A start for the checkout note, and the title of the author's chapter it draws on. Raises CardNotWritten."""
+    chapters = _chapters(book)
+    payload: dict = {
+        "author_first_name": first_name,
+        "book_title": book["title"],
+        "author_chapters": chapters,
+    }
+    if reader_book:
+        payload["reader_book"] = {
+            "title": reader_book["title"],
+            "chapters": [{"title": c["title"], "text": c["text"]} for c in _chapters(reader_book)],
+        }
+    if avoid:
+        payload["avoid"] = avoid
+    try:
+        async with asyncio.timeout(START_TIMEOUT_SECONDS):
+            response = await claude.create(
+                system=load_prompt("checkouts/start"),
+                max_tokens=600,
+                messages=[{"role": "user", "content": json.dumps(payload, ensure_ascii=False)}],
+            )
+        reply = _StartReply.model_validate_json(_json_object(text_of(response)))
+    except (APIError, ClaudeRefused, TimeoutError, ValidationError, ValueError) as error:
+        logger.warning("Start note failed: %s", type(error).__name__)
+        raise CardNotWritten() from None
+    note = reply.note.strip()
+    if not note:
+        raise CardNotWritten(empty=True)
+    if len(note) > MAX_START:
+        logger.warning("Start note failed: too long")
+        raise CardNotWritten()
+    # Only a chapter that's really in the book is named; an unknown id names none.
+    title = next((c["title"] for c in chapters if c["id"] == reply.chapter_id), None)
+    return note, title
 
 
 def _json_object(text: str) -> str:

@@ -13,7 +13,7 @@ from trove.auth.service import (
     get_current_user,
     limit_attempts,
 )
-from trove.books.service import shelf_books_of
+from trove.books.service import ON_SHELF, get_book_of, shelf_books_of
 from trove.checkouts import service
 from trove.checkouts.models import (
     CancelRequest,
@@ -32,6 +32,8 @@ from trove.checkouts.models import (
     ReaderBook,
     ReadingCheckout,
     ReportRequest,
+    StartNote,
+    StartNoteRequest,
 )
 from trove.checkouts.service import CardNotWritten, CheckoutRefused
 from trove.core.database import get_database
@@ -281,6 +283,33 @@ async def card_draft(
             detail="The Librarian couldn't write a draft just now. Try again, or write it yourself.",
         ) from None
     return CardDraft(card=card)
+
+
+@router.post("/start-note", response_model=StartNote)
+async def start_note(
+    data: StartNoteRequest,
+    request: Request,
+    user: dict = Depends(get_current_user),
+    database: AsyncDatabase = Depends(get_database),
+    claude=Depends(get_claude),
+) -> StartNote:
+    """The Librarian's start for your checkout note, written only from your own book (if it's on the shelf)
+    and the author's chapters. Nothing is saved or sent. Pass the starts you've seen in `avoid` to get a
+    different one ("Try another"). 503 when the Librarian couldn't write one just now."""
+    await limit_attempts(request, database, f"start-note:{user['_id']}", limit=20, seconds=3600)
+    try:
+        book, first_name = await service.card_book(database, data.book_id, user["_id"])
+    except CheckoutRefused as error:
+        raise refused(error) from None
+    own = await get_book_of(database, user["_id"])
+    reader_book = own if own and own.get("status") == ON_SHELF else None
+    try:
+        note, chapter_title = await service.write_start(
+            claude, book=book, first_name=first_name, reader_book=reader_book, avoid=data.avoid
+        )
+    except CardNotWritten:
+        raise HTTPException(status_code=503, detail="I couldn't write a start just now.") from None
+    return StartNote(note=note, chapter_title=chapter_title, from_your_book=reader_book is not None)
 
 
 @router.get("", response_model=MyCheckouts)

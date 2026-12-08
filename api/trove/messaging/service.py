@@ -14,6 +14,7 @@ from pymongo.asynchronous.database import AsyncDatabase
 
 from trove.auth.service import full_names_of, on_account_deleted
 from trove.checkouts.service import (
+    REQUESTED,
     conversation_open,
     conversation_open_until,
     get_checkout,
@@ -28,9 +29,8 @@ EMAIL_GAP = timedelta(minutes=10)  # at most one new-message email per thread pe
 MAX_NOTE = 300
 THREAD_LIMIT = 500  # messages returned for one thread; threads are short in practice
 
-# A thread opens at the yes and is kept afterwards as history (`thread_kept`). It can be written to while the
-# checkout is accepted, and for a week of thanks after a Past meet (`conversation_open`); otherwise it reads
-# only (docs/trove.md §6, §8). Checkouts owns those rules, because they follow the checkout's life.
+# Who can read and write a thread, and when, are checkouts' rules (`thread_kept`, `conversation_open`), because
+# they follow the checkout's life (docs/trove.md §6, §8).
 
 
 class MessageRefused(Exception):
@@ -78,8 +78,8 @@ async def readable_checkout(database: AsyncDatabase, checkout_id: str, user_id: 
     return checkout
 
 
-def can_write(checkout: dict) -> bool:
-    return conversation_open(checkout)
+def can_write(checkout: dict, user_id: str | None = None) -> bool:
+    return conversation_open(checkout, user_id)
 
 
 def open_until(checkout: dict) -> datetime | None:
@@ -100,7 +100,16 @@ async def messages_of(database: AsyncDatabase, checkout_id: str) -> list[dict]:
     return list(reversed(await cursor.limit(THREAD_LIMIT).to_list()))
 
 
-async def _add(database: AsyncDatabase, checkout: dict, *, sender_id: str | None, text: str) -> dict:
+def event(kind: str, by: str, at: datetime | None = None) -> dict:
+    """What an app note records, so each person's screen can word it for them and in their own time zone
+    ("You confirmed Thursday at 4:00 PM"): the kind of step (messaging.models.NoteEventKind), who took it,
+    and the time it's about."""
+    return {"kind": kind, "by": by, "at": at}
+
+
+async def _add(
+    database: AsyncDatabase, checkout: dict, *, sender_id: str | None, text: str, event: dict | None = None
+) -> dict:
     """Store a message (or, with no sender, an app note) and mark it new for whoever didn't write it."""
     now = datetime.now(UTC)
     participants = [checkout["reader_id"], checkout["author_id"]]
@@ -112,6 +121,8 @@ async def _add(database: AsyncDatabase, checkout: dict, *, sender_id: str | None
         "text": text,
         "sent_at": now,
     }
+    if event:
+        message["event"] = event
     await database.messages.insert_one(message)
     await database.message_threads.update_one(
         {"_id": checkout["_id"]},
@@ -126,7 +137,9 @@ async def _add(database: AsyncDatabase, checkout: dict, *, sender_id: str | None
 
 async def send(database: AsyncDatabase, checkout: dict, sender_id: str, text: str) -> dict:
     """One of the two people writes in the thread. Raises MessageRefused if a rule stops it."""
-    if not can_write(checkout):
+    if not can_write(checkout, sender_id):
+        if checkout["status"] == REQUESTED:
+            raise MessageRefused(409, "You can write once you've said yes.")
         raise MessageRefused(409, "This conversation is closed. You can still read it.")
     now = datetime.now(UTC)
     # Counted, not reserved: two messages at the very same moment could both pass at 29. That's fine
@@ -148,18 +161,23 @@ async def send(database: AsyncDatabase, checkout: dict, sender_id: str, text: st
     return await _add(database, checkout, sender_id=sender_id, text=text)
 
 
-async def post_note(database: AsyncDatabase, checkout_id: str, text: str) -> dict | None:
+async def post_note(
+    database: AsyncDatabase, checkout_id: str, text: str, event: dict | None = None
+) -> dict | None:
     """Post a short app note into an accepted checkout's thread, such as a confirmed meeting time.
 
     For other features (docs/plan.md, "Contracts"). Notes show differently from people's messages and
     count as new for both people. Returns the note, or None (posting nothing) if the thread isn't open.
     To email both people about it, pass the note to `email_new_message` as a background task.
+
+    `event` (made with `event`) lets each person's screen word the note for them. `text` is the plain
+    fallback, and must not name a time: each person sees times in their own zone.
     """
     text = " ".join(text.split())[:MAX_NOTE]
     checkout = await get_checkout(database, checkout_id) if text else None
     if checkout is None or not can_write(checkout):
         return None
-    return await _add(database, checkout, sender_id=None, text=text)
+    return await _add(database, checkout, sender_id=None, text=text, event=event)
 
 
 async def post_closing(
@@ -176,7 +194,9 @@ async def post_closing(
     if note and note.strip():
         posted = await _add(database, checkout, sender_id=sender_id, text=note.strip())
     line = " ".join(line.split())[:MAX_NOTE]
-    return await _add(database, checkout, sender_id=None, text=line) if line else posted
+    if not line:
+        return posted
+    return await _add(database, checkout, sender_id=None, text=line, event=event("cancelled", sender_id))
 
 
 async def email_new_message(database: AsyncDatabase, message: dict) -> None:
@@ -185,7 +205,8 @@ async def email_new_message(database: AsyncDatabase, message: dict) -> None:
     Run it as a background task, so email trouble never fails the request. Respects the email switch.
     """
     checkout = await get_checkout(database, message["checkout_id"])
-    if checkout is None:
+    # Before the yes, the new-checkout email already told the author; more emails would nudge her to decide.
+    if checkout is None or checkout["status"] == REQUESTED:
         return
     sender_id = message["sender_id"]
     sender_name = (await full_names_of(database, [sender_id])).get(sender_id, "") if sender_id else ""

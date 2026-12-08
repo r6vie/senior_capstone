@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field
 
@@ -87,6 +87,27 @@ class CardDraftRequest(RequestBody):
     # When the checkout started from a search: what the member typed there. Their own words too, so the draft
     # may use it (Josef, 2026-12-06).
     seed: NonEmptyText | None = Field(None, max_length=MAX_SEED)
+
+
+MAX_AVOID = 3
+
+
+class StartNoteRequest(RequestBody):
+    book_id: NonEmptyText = Field(max_length=100)
+    # Starts already offered that the reader asked to replace ("Try another"), newest last.
+    avoid: list[Annotated[str, Field(max_length=MAX_CARD)]] = Field(
+        default_factory=list, max_length=MAX_AVOID
+    )
+
+
+class StartNote(BaseModel):
+    """The Librarian's start for the checkout note, for the reader to edit. Nothing is saved."""
+
+    note: str
+    # The author's chapter it draws on ("from your book and her chapter on queues"), if it named one.
+    chapter_title: str | None
+    # Whether it drew on the reader's own book too (they have one on the shelf).
+    from_your_book: bool
 
 
 class CardDraft(BaseModel):

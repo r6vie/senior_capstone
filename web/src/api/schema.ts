@@ -156,6 +156,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/me/time-zone": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Update My Time Zone
+         * @description The browser's time zone (an IANA name such as America/New_York). The web sends it on load when it has
+         *     changed; emails show meeting times in it. Times are always stored and served in UTC.
+         */
+        put: operations["update_my_time_zone_auth_me_time_zone_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/me/context": {
         parameters: {
             query?: never;
@@ -1040,6 +1061,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/checkouts/start-note": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Note
+         * @description The Librarian's start for your checkout note, written only from your own book (if it's on the shelf)
+         *     and the author's chapters. Nothing is saved or sent. Pass the starts you've seen in `avoid` to get a
+         *     different one ("Try another"). 503 when the Librarian couldn't write one just now.
+         */
+        post: operations["start_note_checkouts_start_note_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/checkouts/{checkout_id}/cancel": {
         parameters: {
             query?: never;
@@ -1202,6 +1245,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/meetings/{checkout_id}/free-time": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Share Free Time
+         * @description Share when you're free, as stretches of time; it replaces what you shared before. The other person
+         *     picks a half-hour inside it. If you leave out the half-hour already picked from your free time, it's off,
+         *     and they pick again. The conversation gets a note.
+         */
+        put: operations["share_free_time_meetings__checkout_id__free_time_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/meetings/{checkout_id}/pick": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Pick
+         * @description Confirm a half-hour inside the other person's free time, from 2 hours ahead to 3 weeks out, or move the
+         *     confirmed one: no second yes. 409 "That time was just taken." when it was confirmed in another checkout of
+         *     either of you a moment ago. The conversation gets a note.
+         */
+        put: operations["pick_meetings__checkout_id__pick_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/meetings/{checkout_id}/times": {
         parameters: {
             query?: never;
@@ -1212,7 +1299,8 @@ export interface paths {
         get?: never;
         /**
          * Offer Times
-         * @description Replace the times you offer (up to five, 30 minutes each). Send none to take them back.
+         * @deprecated
+         * @description Deprecated: use PUT /free-time. Replace the times you offer (up to five, 30 minutes each).
          */
         put: operations["offer_times_meetings__checkout_id__times_put"];
         post?: never;
@@ -1232,7 +1320,8 @@ export interface paths {
         get?: never;
         /**
          * Confirm
-         * @description Settle on one of the offered times. Either of you can.
+         * @deprecated
+         * @description Deprecated: use PUT /pick. Settle on one of the offered times. Either of you can.
          */
         put: operations["confirm_meetings__checkout_id__confirm_put"];
         post?: never;
@@ -1825,6 +1914,11 @@ export interface components {
              */
             question_id?: string | null;
         };
+        /** FreeTimeUpdate */
+        FreeTimeUpdate: {
+            /** Stretches */
+            stretches: components["schemas"]["StretchIn"][];
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -2141,6 +2235,27 @@ export interface components {
             video_link: string | null;
             /** Place Note */
             place_note: string | null;
+            /**
+             * My Free Time
+             * @default []
+             */
+            my_free_time: components["schemas"]["Stretch"][];
+            /**
+             * Their Free Time
+             * @default []
+             */
+            their_free_time: components["schemas"]["Stretch"][];
+            /**
+             * Their Free Time Passed
+             * @default false
+             */
+            their_free_time_passed: boolean;
+            /** Picks From */
+            picks_from?: string | null;
+            /** Picks Until */
+            picks_until?: string | null;
+            /** Picked By */
+            picked_by?: ("you" | "them") | null;
         };
         /**
          * MemberContextUpdate
@@ -2173,6 +2288,7 @@ export interface components {
              * Format: date-time
              */
             sent_at: string;
+            event?: components["schemas"]["NoteEvent"] | null;
         };
         /** MessageRequest */
         MessageRequest: {
@@ -2283,6 +2399,18 @@ export interface components {
              * @description True when a round is already open and this is its waiting question; false when it was drawn ahead for the next round, which opens when it's answered.
              */
             round_open: boolean;
+        };
+        /** NoteEvent */
+        NoteEvent: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "cancelled" | "free_time_shared" | "free_time_changed" | "time_confirmed" | "time_moved" | "link_added";
+            /** By Me */
+            by_me: boolean;
+            /** At */
+            at?: string | null;
         };
         /**
          * NotesRequest
@@ -2401,6 +2529,14 @@ export interface components {
             sentence: string;
             /** Why */
             why: string;
+        };
+        /** PickRequest */
+        PickRequest: {
+            /**
+             * Start
+             * Format: date-time
+             */
+            start: string;
         };
         /**
          * PublicBookResponse
@@ -2707,6 +2843,25 @@ export interface components {
             /** Already Saved */
             already_saved: boolean;
         };
+        /**
+         * StartNote
+         * @description The Librarian's start for the checkout note, for the reader to edit. Nothing is saved.
+         */
+        StartNote: {
+            /** Note */
+            note: string;
+            /** Chapter Title */
+            chapter_title: string | null;
+            /** From Your Book */
+            from_your_book: boolean;
+        };
+        /** StartNoteRequest */
+        StartNoteRequest: {
+            /** Book Id */
+            book_id: string;
+            /** Avoid */
+            avoid?: string[];
+        };
         /** StartRequest */
         StartRequest: {
             /**
@@ -2714,6 +2869,35 @@ export interface components {
              * @description An optional résumé PDF, base64-encoded. The file isn't kept. Its text is deleted when the interview ends, or 30 days after the last activity, and nothing from it goes into the book.
              */
             resume_pdf?: string | null;
+        };
+        /** Stretch */
+        Stretch: {
+            /**
+             * Start
+             * Format: date-time
+             */
+            start: string;
+            /**
+             * End
+             * Format: date-time
+             */
+            end: string;
+        };
+        /**
+         * StretchIn
+         * @description A stretch of free time, on the hour or the half hour at both ends.
+         */
+        StretchIn: {
+            /**
+             * Start
+             * Format: date-time
+             */
+            start: string;
+            /**
+             * End
+             * Format: date-time
+             */
+            end: string;
         };
         /** Thread */
         Thread: {
@@ -2729,6 +2913,14 @@ export interface components {
             open_until?: string | null;
             /** Messages */
             messages: components["schemas"]["Message"][];
+        };
+        /**
+         * TimeZoneUpdate
+         * @description The browser's IANA time zone, sent by the web when it changes. Not a visible setting (Josef, 2026-12-07).
+         */
+        TimeZoneUpdate: {
+            /** Time Zone */
+            time_zone: string;
         };
         /** TimesUpdate */
         TimesUpdate: {
@@ -2786,6 +2978,8 @@ export interface components {
             founder: boolean | null;
             /** Verified */
             verified: boolean;
+            /** Time Zone */
+            time_zone?: string | null;
             /**
              * Created At
              * Format: date-time
@@ -3119,6 +3313,39 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["NotificationSettingsUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_my_time_zone_auth_me_time_zone_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TimeZoneUpdate"];
             };
         };
         responses: {
@@ -4506,6 +4733,39 @@ export interface operations {
             };
         };
     };
+    start_note_checkouts_start_note_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartNoteRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StartNote"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     cancel_checkouts__checkout_id__cancel_post: {
         parameters: {
             query?: never;
@@ -4726,6 +4986,76 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeetingView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    share_free_time_meetings__checkout_id__free_time_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                checkout_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FreeTimeUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeetingView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pick_meetings__checkout_id__pick_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                checkout_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PickRequest"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

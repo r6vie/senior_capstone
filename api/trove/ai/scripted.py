@@ -643,6 +643,22 @@ def _card(text: str) -> dict:
     return {"card": answer[:600]}
 
 
+def _start(text: str) -> dict:
+    """A checkout note's start, built only from the two books' own titles: nothing invented."""
+    data = json.loads(text)
+    chapters = data.get("author_chapters") or []
+    if not chapters:
+        return {"note": "", "chapter_id": None}
+    avoided = len(data.get("avoid") or [])
+    chapter = chapters[avoided % len(chapters)]
+    mine = data.get("reader_book")
+    lead = f"I wrote {mine['title']}, and " if mine else ""
+    note = (
+        f"{lead}your chapter {chapter['title']} is the one I'd like to talk through. What would you do first?"
+    )
+    return {"note": note[:400], "chapter_id": chapter["id"]}
+
+
 # Tags for the catalogue. Free local runs get a believable spread of shelf moments, the same each time, and
 # every tag cites a real sentence so the checks keep it.
 _CHAPTER = re.compile(r'<chapter id="([^"]+)">\nChapter title: (.*?)\n(.*?)</chapter>', re.S)
@@ -695,6 +711,7 @@ REPLIES = {
     "interview/finish": _finish,
     "interview/blurb": _blurb,
     "checkouts/card": _card,
+    "checkouts/start": _start,
 }
 
 

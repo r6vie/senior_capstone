@@ -58,23 +58,42 @@ async def test_messages_require_sign_in(client):
     assert (await client.post("/messages/c1/read", json={"seen_up_to": NOW_ISO})).status_code == 401
 
 
-async def test_the_thread_opens_when_the_author_accepts(client, database, emailed):
+async def test_the_reader_can_write_before_the_yes(client, database, emailed, monkeypatch):
     _, maya = await member(client, database, "Maya")
     _, sam = await member(client, database, "Sam")
     checkout_id = (await check_out(client, sam, "book-of-maya", card="Hi Maya!")).json()["id"]
 
-    # While it waits, there is no conversation: the note is the whole ask.
-    assert (await client.get(f"/messages/{checkout_id}", headers=sam)).status_code == 404
-    assert (await send(client, sam, checkout_id, "Any news?")).status_code == 404
+    # The conversation starts with the checkout (Josef, 2026-12-07): the note is its first message, and the
+    # reader can add more while the author decides. The author reads it with the request but can't write yet.
+    thread = (await client.get(f"/messages/{checkout_id}", headers=sam)).json()
+    assert (thread["other_name"], thread["can_write"]) == ("Maya Lee", True)
+    assert (await send(client, sam, checkout_id, "Also, Saturdays work best.")).status_code == 201
+    mayas = (await client.get(f"/messages/{checkout_id}", headers=maya)).json()
+    assert mayas["can_write"] is False
+    assert [(m["kind"], m["text"], m["from_me"]) for m in mayas["messages"]] == [
+        ("checkout_note", "Hi Maya!", False),
+        ("message", "Also, Saturdays work best.", False),
+    ]
+    refused = await send(client, maya, checkout_id, "Let me think.")
+    assert (refused.status_code, refused.json()["detail"]) == (409, "You can write once you've said yes.")
+    # The author's request is marked new, privately; no app notes before the yes.
+    assert (await client.get("/checkouts", headers=maya)).json()["lending"][0]["new_messages"] is True
+    assert await post_note(database, checkout_id, "Confirmed") is None
+
+    # No new-message email before the yes: the new-checkout email already told her.
+    sent = []
+
+    async def record(database, **details):
+        sent.append(details)
+
+    monkeypatch.setattr(messaging_service, "notify_new_message", record)
+    await email_new_message(database, emailed[0])
+    assert sent == []
 
     await client.post(f"/checkouts/{checkout_id}/accept", headers=maya)
-    thread = (await client.get(f"/messages/{checkout_id}", headers=sam)).json()
-    assert thread["book_title"] == "Maya's book"
-    assert thread["other_name"] == "Maya Lee"
-    assert thread["can_write"] is True
-    assert [(m["kind"], m["text"], m["from_me"]) for m in thread["messages"]] == [
-        ("checkout_note", "Hi Maya!", True)
-    ]
+    assert (await send(client, maya, checkout_id, "Happy to!")).status_code == 201
+    await email_new_message(database, emailed[-1])
+    assert [details["sender_name"] for details in sent] == ["Maya Lee"]
 
 
 async def test_both_people_write_and_read_in_order(client, database, emailed):
@@ -103,12 +122,15 @@ async def test_nobody_else_can_see_or_write(client, database, emailed):
     assert await database.messages.count_documents({}) == 0
 
 
-async def test_no_conversation_after_a_decline(client, database, emailed):
+async def test_a_declined_checkout_reads_only(client, database, emailed):
     _, maya = await member(client, database, "Maya")
     _, sam = await member(client, database, "Sam")
     checkout_id = (await check_out(client, sam, "book-of-maya")).json()["id"]
     await client.post(f"/checkouts/{checkout_id}/decline", headers=maya)
-    assert (await client.get(f"/messages/{checkout_id}", headers=maya)).status_code == 404
+    # What the reader wrote stays readable, but nobody can write any more.
+    thread = (await client.get(f"/messages/{checkout_id}", headers=sam)).json()
+    assert thread["can_write"] is False
+    assert (await send(client, sam, checkout_id, "Oh well")).status_code == 409
     assert await post_note(database, checkout_id, "Confirmed") is None
 
 

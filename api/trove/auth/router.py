@@ -20,6 +20,7 @@ from trove.auth.models import (
     PasswordForgotRequest,
     PasswordResetRequest,
     SignupRequest,
+    TimeZoneUpdate,
     UserResponse,
 )
 from trove.auth.service import (
@@ -40,6 +41,7 @@ from trove.auth.service import (
     set_email_notifications,
     set_member_context,
     set_session_cookie,
+    set_time_zone,
     token_digest,
 )
 from trove.auth.verification import (
@@ -230,6 +232,18 @@ async def update_my_notifications(
     """Turn email notifications on or off. Account emails are sent either way."""
     await set_email_notifications(database, user["_id"], data.email_notifications)
     return public_user({**user, "email_notifications": data.email_notifications})
+
+
+@router.put("/me/time-zone", response_model=UserResponse)
+async def update_my_time_zone(
+    data: TimeZoneUpdate,
+    user: dict = Depends(get_current_user),
+    database: AsyncDatabase = Depends(get_database),
+) -> UserResponse:
+    """The browser's time zone (an IANA name such as America/New_York). The web sends it on load when it has
+    changed; emails show meeting times in it. Times are always stored and served in UTC."""
+    await set_time_zone(database, user["_id"], data.time_zone)
+    return public_user({**user, "time_zone": data.time_zone})
 
 
 @router.put("/me/context", response_model=UserResponse)

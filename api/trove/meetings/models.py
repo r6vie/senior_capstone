@@ -1,12 +1,19 @@
-from datetime import UTC, datetime
-from typing import Annotated
+from datetime import UTC, datetime, timedelta
+from typing import Annotated, Literal
 
-from pydantic import AfterValidator, BaseModel, Field, field_validator
+from pydantic import AfterValidator, BaseModel, Field, field_validator, model_validator
 
 from trove.core.models import RequestBody
 
 SLOT_MINUTES = 30
-MAX_TIMES = 5
+MAX_TIMES = 5  # the old slot model (deprecated)
+
+# Free time (boards Checkout2Time, Checkout3Change, 12-07): each person can share stretches of free time, and the
+# other picks any half-hour inside them, from PICK_LEAD_HOURS ahead up to PICK_DAYS out.
+PICK_LEAD_HOURS = 2
+PICK_DAYS = 21
+MAX_STRETCHES = 40
+MAX_STRETCH_HOURS = 24
 
 
 def _as_slot(value: datetime) -> datetime:
@@ -44,6 +51,36 @@ class ConfirmRequest(RequestBody):
     start: Slot
 
 
+class StretchIn(RequestBody):
+    """A stretch of free time, on the hour or the half hour at both ends."""
+
+    start: Slot
+    end: Slot
+
+    @model_validator(mode="after")
+    def at_least_half_an_hour(self) -> "StretchIn":
+        if self.end - self.start < timedelta(minutes=SLOT_MINUTES):
+            raise ValueError("A stretch is at least half an hour.")
+        if self.end - self.start > timedelta(hours=MAX_STRETCH_HOURS):
+            raise ValueError("A stretch is at most a day.")
+        return self
+
+
+class FreeTimeUpdate(RequestBody):
+    # All of your free time for this checkout; it replaces what you shared before. None takes it back.
+    stretches: list[StretchIn] = Field(max_length=MAX_STRETCHES)
+
+
+class PickRequest(RequestBody):
+    # The start of a half-hour inside the other person's free time.
+    start: Slot
+
+
+class Stretch(BaseModel):
+    start: datetime
+    end: datetime
+
+
 class DetailsUpdate(RequestBody):
     video_link: str | None = Field(default=None, max_length=300)
     place_note: str | None = Field(default=None, max_length=200)
@@ -71,3 +108,16 @@ class MeetingView(BaseModel):
     start: datetime | None
     video_link: str | None
     place_note: str | None
+    # Free time (replaces my_times / their_times / shared_times, which stay until the new web replaces them).
+    # Yours as you shared it, from now on.
+    my_free_time: list[Stretch] = []
+    # Theirs as you can pick from it: inside the pick window, without half-hours either of you has confirmed in
+    # another checkout. Each stretch holds one or more half-hours starting on the hour or the half hour.
+    their_free_time: list[Stretch] = []
+    # They shared free time, but none of it can be picked any more ("Their times have passed").
+    their_free_time_passed: bool = False
+    # The pick window: from 2 hours ahead to 3 weeks out.
+    picks_from: datetime | None = None
+    picks_until: datetime | None = None
+    # Who picked the confirmed half-hour.
+    picked_by: Literal["you", "them"] | None = None
