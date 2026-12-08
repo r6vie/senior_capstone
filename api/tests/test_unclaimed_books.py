@@ -189,12 +189,25 @@ async def test_an_address_with_an_account_or_another_book_is_refused(client, dat
     assert any("already has a Trove account" in problem for problem in problems)
 
 
-async def test_a_claimed_book_is_left_alone(database, tmp_path):
+async def test_a_claimed_book_is_left_alone_and_the_rest_are_seeded(database, tmp_path, capsys):
     await seed_people(database, tmp_path, PERSON)
-    await database.books.update_one({"_id": BOOK_ID}, {"$set": {"unclaimed": False}})
+    await database.books.update_one(
+        {"_id": BOOK_ID}, {"$set": {"unclaimed": False, "title": "Her Own Title"}}
+    )
+    folder_of(tmp_path, PERSON, OTHER)
     loaded = unclaimed.load_folder(tmp_path)
-    problems = await unclaimed.check_against_database(database, loaded.people)
-    assert any("has been claimed" in problem for problem in problems)
+    # Her file still being in the folder doesn't hold up everyone else's.
+    assert await unclaimed.check_against_database(database, loaded.people) == []
+    assert await seed_unclaimed.run(database, args(tmp_path)) == 0
+    out = capsys.readouterr().out
+    assert "skip   ines-varga: Ines Varga has claimed this book; seeding won't change it" in out
+    assert "Add --write to seed 1 book." in out
+    assert await seed_unclaimed.run(database, args(tmp_path, write=True)) == 0
+    out = capsys.readouterr().out
+    assert "Seeded 1 unclaimed book." in out and "Skipped 1 book claimed by its member." in out
+    claimed = await database.books.find_one({"_id": BOOK_ID})
+    assert claimed["title"] == "Her Own Title" and claimed["unclaimed"] is False
+    assert await database.books.count_documents({"unclaimed": True}) == 1
 
 
 async def test_a_dry_run_writes_nothing(database, tmp_path, capsys):
@@ -573,7 +586,7 @@ async def test_a_person_removed_by_key_is_skipped_by_every_later_seed(database, 
         "skip   ines-varga: Ines Varga was removed with --remove and stays gone (--unforget ines-varga allows it again)"
         in out
     )
-    assert "Add --write to seed 1 books." in out
+    assert "Add --write to seed 1 book." in out
     assert await seed_unclaimed.run(database, args(tmp_path, write=True)) == 0
     assert "Skipped 1 deleted for good." in capsys.readouterr().out
     assert await keys_on_shelf(database) == ["tomas-reyes"]

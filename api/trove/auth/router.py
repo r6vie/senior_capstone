@@ -26,13 +26,16 @@ from trove.auth.service import (
     DUMMY_HASH,
     SESSION_SECONDS,
     bearer,
+    clear_failed_logins,
     clear_session_cookie,
     contact_details_of,
+    count_failed_login,
     create_session,
     delete_account,
     find_session_token,
     get_current_user,
     limit_attempts,
+    login_paused_until,
     password_hasher,
     public_user,
     require_csrf_header,
@@ -42,6 +45,7 @@ from trove.auth.service import (
     set_session_cookie,
     set_time_zone,
     token_digest,
+    too_many_attempts,
 )
 from trove.auth.verification import (
     check_reset_code,
@@ -116,10 +120,13 @@ async def login(
     # Also refused from another site, so nobody can sign a visitor in to an account of theirs.
     require_csrf_header(request)
     await limit_attempts(request, database, "login", limit=10, seconds=900)
+    if until := await login_paused_until(database, data.email):
+        raise too_many_attempts(until)
     user = await database.users.find_one({"email": data.email})
     password_hash = (user or {}).get("password_hash") or DUMMY_HASH
     valid = await run_in_threadpool(password_hasher.verify, data.password.get_secret_value(), password_hash)
     if not valid or user is None or not user.get("is_active", False):
+        await count_failed_login(database, data.email)
         raise HTTPException(
             status_code=401,
             detail="Incorrect email or password.",
@@ -164,6 +171,7 @@ async def reset_password(
     await database.users.update_one({"_id": user_id}, {"$set": {"password_hash": password_hash}})
     # Whoever knew the old password may still be signed in somewhere.
     await database.sessions.delete_many({"user_id": user_id})
+    await clear_failed_logins(database, data.email)
     return Response(status_code=204)
 
 
