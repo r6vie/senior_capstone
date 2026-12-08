@@ -1,4 +1,13 @@
-import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import {
+  createContext,
+  type ReactNode,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { api, SESSION_ENDED, session } from "../../api/client";
 import { errorMessage } from "../../api/errors";
 import type { components } from "../../api/schema";
@@ -35,18 +44,32 @@ interface AuthValue {
 
 const AuthContext = createContext<AuthValue | null>(null);
 
+// When this browser last signed out on purpose, so another tab finding its session gone can tell a sign-out from a
+// session that ran out (QC 2026-12-07): only the second is "Your session ended".
+const SIGNED_OUT_AT = "trove_signed_out_at";
+
+function signedOutAt(): number {
+  try {
+    return Number(localStorage.getItem(SIGNED_OUT_AT)) || 0;
+  } catch {
+    return 0;
+  }
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   // The session is an HttpOnly cookie, so only the server can say whether there is one.
   const [loading, setLoading] = useState(true);
   const [sessionEnded, setSessionEnded] = useState(false);
+  // When this tab last knew the member was signed in.
+  const signedInSeen = useRef(0);
 
   // Any call that finds the session gone signs the member out where they are (api/client.ts). Unlike signOut,
-  // their unsent drafts stay: they are coming straight back.
+  // their unsent drafts stay: they are coming straight back. A sign-out in another tab since is no ended session.
   useEffect(() => {
     const ended = () => {
       setUser(null);
-      setSessionEnded(true);
+      setSessionEnded(signedOutAt() <= signedInSeen.current);
       setLoading(false);
     };
     window.addEventListener(SESSION_ENDED, ended);
@@ -55,6 +78,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const loadUser = useCallback(async () => {
     const { data, response } = await api.GET("/auth/me");
+    if (data) signedInSeen.current = Date.now();
     if (data) session.set();
     else if (response.status === 401) session.clear();
     setUser(data ?? null);
@@ -109,6 +133,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // Ends the session on the server and clears the cookie.
     await api.POST("/auth/logout").catch(() => undefined);
     session.clear();
+    try {
+      localStorage.setItem(SIGNED_OUT_AT, String(Date.now()));
+    } catch {
+      // Without storage, another tab says "Your session ended", which is still true enough.
+    }
     // Unsent interview answers and edits stay in this browser's storage; on a shared computer the next
     // person shouldn't find them there.
     clearAllDrafts();

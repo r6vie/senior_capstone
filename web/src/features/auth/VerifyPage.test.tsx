@@ -76,14 +76,21 @@ describe("VerifyPage", () => {
     expect(screen.getByLabelText("Email")).toBeTruthy();
   });
 
-  it("only allows Confirm once there are six digits", () => {
+  it("keeps Confirm red, and on a short code says what's missing without sending it", async () => {
     renderPage();
     const confirm = screen.getByRole("button", { name: "Confirm" }) as HTMLButtonElement;
-    expect(confirm.disabled).toBe(true);
-    fireEvent.change(screen.getByLabelText("Code"), { target: { value: "12345" } });
-    expect(confirm.disabled).toBe(true);
-    fireEvent.change(screen.getByLabelText("Code"), { target: { value: "123456" } });
     expect(confirm.disabled).toBe(false);
+    fireEvent.change(screen.getByLabelText("Code"), { target: { value: "12345" } });
+    fireEvent.click(confirm);
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      "Enter the 6-digit code from your email.",
+    );
+    expect(auth.verifyEmail).not.toHaveBeenCalled();
+  });
+
+  it("has Sign in at the right of the header", () => {
+    renderPage();
+    expect(screen.getByRole("link", { name: "Sign in" }).getAttribute("href")).toBe("/sign-in");
   });
 
   it("confirms the code and goes into the interview, which can be finished later", async () => {
@@ -110,11 +117,11 @@ describe("VerifyPage", () => {
   });
 
   it("shows the reason when the code is wrong", async () => {
-    auth.verifyEmail.mockRejectedValue(new Error("That code isn't right, or it has expired."));
+    auth.verifyEmail.mockRejectedValue(new Error("That code isn’t right, or it has expired."));
     renderPage();
     fireEvent.change(screen.getByLabelText("Code"), { target: { value: "000000" } });
     fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
-    expect((await screen.findByRole("alert")).textContent).toContain("isn't right");
+    expect((await screen.findByRole("alert")).textContent).toContain("isn’t right");
   });
 
   it("sends a new code on request", async () => {

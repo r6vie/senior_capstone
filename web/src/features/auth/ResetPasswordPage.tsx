@@ -1,7 +1,7 @@
 import { type FormEvent, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { api } from "../../api/client";
-import { errorMessage } from "../../api/errors";
+import { authFormProblem, errorMessage } from "../../api/errors";
 import { TextField } from "../../ui/TextField";
 import { usePageTitle } from "../../ui/usePageTitle";
 import { AuthLayout, AuthMessage, AuthSubmit, CodeField, PasswordField, QuietButton } from "./AuthLayout";
@@ -38,6 +38,11 @@ export function ResetPasswordPage() {
   async function ask(event?: FormEvent) {
     event?.preventDefault();
     if (busy) return false;
+    const problem = authFormProblem({ email });
+    if (problem) {
+      setError(problem);
+      return false;
+    }
     setBusy(true);
     setError(null);
     try {
@@ -57,6 +62,12 @@ export function ResetPasswordPage() {
   async function reset(event: FormEvent) {
     event.preventDefault();
     if (busy) return;
+    const missing = authFormProblem({ code, password, newPassword: true });
+    if (missing) {
+      setError(missing);
+      setResent(false);
+      return;
+    }
     setBusy(true);
     setError(null);
     setResent(false);
@@ -102,9 +113,7 @@ export function ResetPasswordPage() {
           <TextField label="Email" type="email" value={email} onChange={setEmail} autoComplete="email" />
           {error && <AuthMessage>{error}</AuthMessage>}
           <div className="auth-go">
-            <AuthSubmit busy={busy} disabled={!email.trim()}>
-              Send me a code
-            </AuthSubmit>
+            <AuthSubmit busy={busy}>Send me a code</AuthSubmit>
           </div>
         </form>
       </AuthLayout>
@@ -141,9 +150,7 @@ export function ResetPasswordPage() {
           </AuthMessage>
         )}
         <div className="auth-go">
-          <AuthSubmit busy={busy} disabled={code.length !== 6 || !password.trim()}>
-            Reset password
-          </AuthSubmit>
+          <AuthSubmit busy={busy}>Reset password</AuthSubmit>
           <QuietButton
             off={busy}
             onClick={async () => {

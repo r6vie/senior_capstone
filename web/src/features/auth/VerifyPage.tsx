@@ -1,7 +1,7 @@
 import { type FormEvent, useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { api } from "../../api/client";
-import { errorMessage } from "../../api/errors";
+import { authFormProblem, errorMessage } from "../../api/errors";
 import { PageLoading } from "../../ui/Loading";
 import { TextField } from "../../ui/TextField";
 import { usePageTitle } from "../../ui/usePageTitle";
@@ -43,6 +43,12 @@ export function VerifyPage() {
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (busy) return;
+    const problem = authFormProblem({ email, code });
+    if (problem) {
+      setError(problem);
+      setResent(false);
+      return;
+    }
     setBusy(true);
     setError(null);
     setResent(false);
@@ -66,6 +72,11 @@ export function VerifyPage() {
   async function resend(quietly = false) {
     setError(null);
     setResent(false);
+    const missing = authFormProblem({ email });
+    if (missing) {
+      if (!quietly) setError(missing);
+      return;
+    }
     const { response, error: problem } = await api.POST("/auth/verify/resend", {
       body: { email: email.trim() },
     });
@@ -83,7 +94,12 @@ export function VerifyPage() {
 
   if (requested === undefined) return <PageLoading />;
   return (
-    <AuthLayout requested={requested} title="Confirm your email." author={name || undefined}>
+    <AuthLayout
+      requested={requested}
+      title="Confirm your email."
+      author={name || undefined}
+      across={{ to: "/sign-in", label: "Sign in", off: busy }}
+    >
       <p className="auth-sub">
         {knownEmail ? (
           <>
@@ -106,10 +122,9 @@ export function VerifyPage() {
           </AuthMessage>
         )}
         <div className="auth-go">
-          <AuthSubmit busy={busy} disabled={code.trim().length !== 6 || !email.trim()}>
-            Confirm
-          </AuthSubmit>
-          <QuietButton off={busy || !email.trim()} onClick={() => resend()}>
+          {/* Red in every state (AuthUp); what's missing is said on press. */}
+          <AuthSubmit busy={busy}>Confirm</AuthSubmit>
+          <QuietButton off={busy} onClick={() => resend()}>
             Send me a new code
           </QuietButton>
         </div>
