@@ -1,17 +1,17 @@
 import { type FormEvent, useEffect, useState } from "react";
-import { Link, type Location, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { type Location, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { api } from "../../api/client";
 import { errorMessage } from "../../api/errors";
-import { Button } from "../../ui/Button";
 import { PageLoading } from "../../ui/Loading";
 import { TextField } from "../../ui/TextField";
 import { usePageTitle } from "../../ui/usePageTitle";
-import { AuthLayout, keepJoiningName, PasswordField } from "./AuthLayout";
+import { AuthLayout, AuthMessage, AuthSubmit, keepJoiningName, PasswordField, QuietLink } from "./AuthLayout";
 import { NeedsVerification, useAuth } from "./AuthProvider";
 import { forgetJoin, joinReturn, markFinishLater, takeJoinReturn } from "./joinReturn";
 import { useRequestedBook } from "./RequestedBook";
 
-type Invite = { inviter: string } | { problem: string } | null;
+// A good invite has no state of its own (AuthUp): only a problem with it is shown.
+type Invite = { problem: string } | null;
 
 export function AuthPage({ mode }: { mode: "sign-in" | "sign-up" }) {
   usePageTitle(mode === "sign-up" ? "Join" : "Sign in");
@@ -22,6 +22,7 @@ export function AuthPage({ mode }: { mode: "sign-in" | "sign-up" }) {
   const arrival = useLocation().state as {
     from?: Location;
     joining?: boolean;
+    sessionEnded?: boolean;
   } | null;
   const back = arrival?.from ? `${arrival.from.pathname}${arrival.from.search}${arrival.from.hash}` : "/";
   const [params] = useSearchParams();
@@ -54,13 +55,13 @@ export function AuthPage({ mode }: { mode: "sign-in" | "sign-up" }) {
     navigate("/interview");
   }
 
-  // Say who the link came from, or why it won't work, before the person fills anything in.
+  // Say why the link won't work, before the person fills anything in.
   useEffect(() => {
     if (!signingUp || !invite) return;
     let stale = false;
     api.POST("/auth/invites/check", { body: { invite } }).then(({ data, error: problem }) => {
       if (stale) return;
-      setInviteCheck(data ? { inviter: data.inviter_name } : { problem: errorMessage(problem) });
+      setInviteCheck(data ? null : { problem: errorMessage(problem) });
     });
     return () => {
       stale = true;
@@ -69,6 +70,7 @@ export function AuthPage({ mode }: { mode: "sign-in" | "sign-up" }) {
 
   async function submit(event: FormEvent) {
     event.preventDefault();
+    if (busy) return;
     setBusy(true);
     setError(null);
     try {
@@ -96,8 +98,14 @@ export function AuthPage({ mode }: { mode: "sign-in" | "sign-up" }) {
   if (requested === undefined) return <PageLoading />;
   return (
     <AuthLayout
-      caption={signingUp ? "Join" : "Sign in"}
       title={signingUp ? (requested ? "Join Trove to ask." : "Join Trove.") : "Welcome back."}
+      line={
+        signingUp
+          ? "You are the author of the book you haven’t written yet."
+          : arrival?.sessionEnded
+            ? "Your session ended. Sign in to pick up where you left off."
+            : null
+      }
       requested={requested}
       // Joining to ask for a book, Sign in sits beside Create account, as on the phone's join sheet (open browsing).
       across={
@@ -109,14 +117,8 @@ export function AuthPage({ mode }: { mode: "sign-in" | "sign-up" }) {
           : { to: "/sign-up", label: "Create an account" }
       }
       author={signingUp ? `${firstName.trim()} ${lastName.trim()}`.trim() : undefined}
-      invitedBy={inviteCheck && "inviter" in inviteCheck ? inviteCheck.inviter : null}
     >
-      {signingUp && inviteCheck && "problem" in inviteCheck && (
-        <p role="alert" className="message message-error">
-          <span>!</span>
-          <span>{`${inviteCheck.problem} You can still sign up without it.`}</span>
-        </p>
-      )}
+      {signingUp && inviteCheck && <AuthMessage>{inviteCheck.problem}</AuthMessage>}
       <form onSubmit={submit} className="auth-form">
         {signingUp && (
           <div className="auth-names">
@@ -145,25 +147,18 @@ export function AuthPage({ mode }: { mode: "sign-in" | "sign-up" }) {
           autoComplete={signingUp ? "new-password" : "current-password"}
           hint={signingUp ? "At least 12 characters." : undefined}
         />
-        {error && (
-          <p role="alert" className="message message-error">
-            <span>!</span>
-            <span>{error}</span>
-          </p>
-        )}
+        {error && <AuthMessage>{error}</AuthMessage>}
         <div className="auth-go">
-          <Button type="submit" disabled={busy} aria-busy={busy || undefined}>
-            {signingUp ? "Create account" : "Sign in"}
-          </Button>
+          <AuthSubmit busy={busy}>{signingUp ? "Create account" : "Sign in"}</AuthSubmit>
           {signingUp && requested && (
-            <Link to="/sign-in" state={{ joining: true }} className="button button-quiet">
+            <QuietLink to="/sign-in" state={{ joining: true }} off={busy}>
               I have an account · Sign in
-            </Link>
+            </QuietLink>
           )}
           {!signingUp && (
-            <Link to="/reset-password" state={{ email: email.trim() }} className="button button-quiet">
+            <QuietLink to="/reset-password" state={{ email: email.trim() }} off={busy}>
               Forgot your password?
-            </Link>
+            </QuietLink>
           )}
         </div>
       </form>

@@ -9,44 +9,41 @@ import {
 } from "react";
 import { Link, useLocation, useNavigationType } from "react-router-dom";
 import "./Auth.css";
+import { Button } from "../../ui/Button";
 import { Wordmark } from "../../ui/Wordmark";
+import { AuthBook } from "./AuthBook";
 import { JOINING_NAME_KEY } from "./joinReturn";
-import { type CoverInks, PaintingCover } from "./PaintingCover";
-import { AskHalf, type RequestedBook } from "./RequestedBook";
+import type { RequestedBook } from "./RequestedBook";
 
-// The signed-out pages (StartJoin, approved by Josef 2026-11-23): your unwritten book on one side and the form on the
-// other. The left half is the dot ground with a white book standing on a
-// shelf; joining letters the member's name onto its cover as they type it. An invite is a library card behind the book.
-// On a phone the book stands on a short dot band above the form.
+// The signed-out pages (AuthUp, approved by Josef 2026-12-07; docs/design/system.md, Additions, "Build handoff: sign
+// in and join in the new language"): one paper page. The 3D book stands on a floor of dots in its cover's colour,
+// beside the form; the two are one group, centred. On a phone the book has its own band at the top, capped by an ink
+// rule, and the form runs below on plain paper.
 
 // The field's label sits above it, under the held book.
 const LABEL_ROOM = 36;
 
 export function AuthLayout({
-  caption,
   title,
+  line,
   across,
   author,
-  invitedBy,
   requested,
   children,
 }: {
-  /** The short label above the title, e.g. "Sign in". */
-  caption: string;
   title: string;
-  /** The one link to the other signed-out page, top right. */
+  /** The italic line under the title: join's "You are the author…", or sign in's after the session ended. */
+  line?: string | null;
   /** The way to the other auth page, in the top bar; left out when the form carries it (joining to ask for a book). */
   across?: { to: string; label: string; state?: unknown } | null;
-  /** The name on the white cover. Empty shows where it will go; leave it out for a book with no name yet. */
+  /** The name on the cover. Empty shows where it will go; leave it out for a book with no name yet. */
   author?: string;
-  /** Who sent the invite link this member came from. */
-  invitedBy?: string | null;
   /** The book a visitor asked to check out: it takes the place of the unwritten book. */
   requested?: RequestedBook | null;
   children: ReactNode;
 }) {
-  // How the title and the name are set over the painting cover: the cover's own ink, or a knockout, over dark paint.
-  const [inks, setInks] = useState<CoverInks>({ title: null, knockout: false });
+  // The floor takes the colour on the cover; while the cover is paper between two paintings it holds the last one.
+  const [colour, setColour] = useState<string | null>(null);
   const naming = useNaming();
   const page = useRef<HTMLDivElement>(null);
   const navigationType = useNavigationType();
@@ -66,7 +63,7 @@ export function AuthLayout({
     // so the field being typed in can end up under it: bring it back to just below the book.
     const reveal = () => {
       const field = document.activeElement;
-      const band = box.querySelector(".auth-l");
+      const band = box.querySelector(".auth-stand");
       if (!(field instanceof HTMLElement) || !field.closest(".auth-names") || !band) return;
       const under = band.getBoundingClientRect().bottom;
       const spot = field.getBoundingClientRect();
@@ -96,7 +93,12 @@ export function AuthLayout({
     };
   }, [naming]);
   return (
-    <div className="auth" ref={page} data-naming={(naming && author !== undefined) || undefined}>
+    <div
+      className="auth"
+      ref={page}
+      data-naming={(naming && author !== undefined) || undefined}
+      style={colour ? ({ "--auth-floor": colour } as CSSProperties) : undefined}
+    >
       <header className="auth-top">
         <Wordmark />
         {across && (
@@ -105,59 +107,109 @@ export function AuthLayout({
           </Link>
         )}
       </header>
-      <div className="auth-split">
-        {requested ? (
-          <AskHalf book={requested} />
-        ) : (
-          <section className="auth-l">
-            <div className="auth-stage">
-              {invitedBy && (
-                <p className="auth-card">
-                  <span className="auth-card-k">Invited by</span>
-                  <span className="auth-card-v">{invitedBy}</span>
-                  <span className="auth-card-r" aria-hidden="true" />
-                  <span className="auth-card-r" aria-hidden="true" />
-                </p>
-              )}
-              <span className="auth-book" aria-hidden="true">
-                {/* The blank book paints itself in watercolour, one cover after another (board StartPaint). */}
-                <span className="auth-cover">
-                  <PaintingCover
-                    onInk={(next) =>
-                      setInks((now) =>
-                        now.title === next.title && now.knockout === next.knockout ? now : next,
-                      )
-                    }
-                  />
-                  {/* Every member's book has the same working title until the Librarian finds theirs. */}
-                  <span
-                    className="auth-booktitle"
-                    style={inks.title ? ({ color: inks.title } as CSSProperties) : undefined}
-                  >
-                    What Only You Know
-                  </span>
-                  {author !== undefined && (
-                    <span
-                      className="auth-author"
-                      data-ghost={author ? undefined : true}
-                      data-knockout={inks.knockout || undefined}
-                    >
-                      {author || "Your name"}
-                    </span>
-                  )}
-                </span>
-              </span>
-            </div>
-            <span className="auth-shelf" aria-hidden="true" />
-          </section>
-        )}
-        <main className="auth-r">
-          <span className="caption">{caption}</span>
+      <div className="auth-band">
+        <span className="auth-floor" aria-hidden="true" />
+      </div>
+      <div className="auth-group">
+        <div className="auth-stand">
+          <AuthBook author={author} requested={requested} onColour={setColour} />
+        </div>
+        <main className="auth-form-col">
           <h1 className="auth-title">{title}</h1>
+          {line && <p className="auth-line">{line}</p>}
           {children}
         </main>
       </div>
     </div>
+  );
+}
+
+/** One message above the button: an error (a heavy box with an ink disc and "!"), or news (a light box and a ✓). */
+export function AuthMessage({ kind = "error", children }: { kind?: "error" | "news"; children: ReactNode }) {
+  return (
+    <p role={kind === "error" ? "alert" : "status"} className="auth-m" data-kind={kind}>
+      <b aria-hidden="true">{kind === "error" ? "!" : "✓"}</b>
+      <span>{children}</span>
+    </p>
+  );
+}
+
+/** A quiet action beside the button, underlined. While a request is out it dims and can't be pressed. */
+export function QuietLink({
+  to,
+  state,
+  off,
+  children,
+}: {
+  to: string;
+  state?: unknown;
+  off?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <Link
+      to={to}
+      state={state}
+      className="auth-q"
+      data-off={off || undefined}
+      aria-disabled={off || undefined}
+      tabIndex={off ? -1 : undefined}
+      onClick={(event) => {
+        if (off) event.preventDefault();
+      }}
+    >
+      {children}
+    </Link>
+  );
+}
+
+export function QuietButton({
+  off,
+  onClick,
+  children,
+}: {
+  off?: boolean;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <button type="button" className="auth-q" data-off={off || undefined} disabled={off} onClick={onClick}>
+      {children}
+    </button>
+  );
+}
+
+/** The red button. While its request is out it keeps its size and colour, and three white dots after its label rise in
+ *  turn; it can't be pressed again. */
+export function AuthSubmit({
+  busy,
+  disabled,
+  children,
+}: {
+  busy: boolean;
+  disabled?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <Button
+      type="submit"
+      className="auth-b"
+      disabled={disabled && !busy}
+      aria-busy={busy || undefined}
+      aria-disabled={busy || undefined}
+      onClick={(event) => {
+        if (busy) event.preventDefault();
+      }}
+    >
+      {children}
+      {busy && (
+        <span className="auth-dots" aria-hidden="true">
+          <i />
+          <i />
+          <i />
+        </span>
+      )}
+    </Button>
   );
 }
 

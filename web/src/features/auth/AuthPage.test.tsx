@@ -163,14 +163,13 @@ describe("AuthPage", () => {
     expect(await screen.findByText("at /verify?email=sam%40case.edu")).toBeTruthy();
   });
 
-  it("names who invited you and sends the invite along", async () => {
+  it("sends a good invite along without a word about it", async () => {
     api.POST.mockResolvedValue({ data: { inviter_name: "Maya Lee" } });
     auth.signUp.mockResolvedValue("signed-in");
     renderPage("sign-up", "/?invite=abc123");
-    // The invite is a library card behind the book.
-    expect(await screen.findByText("Maya Lee")).toBeTruthy();
-    expect(screen.getByText("Invited by")).toBeTruthy();
-    expect(screen.queryByText(/ask a Trove member/)).toBeNull();
+    await waitFor(() => expect(api.POST).toHaveBeenCalled());
+    expect(screen.queryByText("Maya Lee")).toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
     fillIn("ada@gmail.com");
     await screen.findByRole("button", { name: "Create account" });
     expect(auth.signUp).toHaveBeenCalledWith(
@@ -189,7 +188,7 @@ describe("AuthPage", () => {
     renderPage("sign-up", "/?invite=old");
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toContain("already been used or has expired");
-    expect(alert.textContent).toContain("You can still sign up without it.");
+    expect(alert.textContent).not.toContain("without it");
     expect(screen.getByRole("button", { name: "Create account" })).toBeTruthy();
   });
 

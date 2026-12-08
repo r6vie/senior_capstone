@@ -123,6 +123,9 @@ describe("VerifyPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Send me a new code" }));
     await waitFor(() => expect(screen.getByRole("status")).toBeTruthy());
     expect(api.POST).toHaveBeenCalledWith("/auth/verify/resend", { body: { email: "sam@case.edu" } });
+    // Typing the new code puts the news away.
+    fireEvent.change(screen.getByLabelText("Code"), { target: { value: "4" } });
+    expect(screen.queryByRole("status")).toBeNull();
   });
 
   it("shows the reason when asking for codes too often", async () => {
