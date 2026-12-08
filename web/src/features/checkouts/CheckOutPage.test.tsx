@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { STATUS_EVERY_MS } from "../../api/status";
 import { CheckOutPage } from "./CheckOutPage";
 import { reading } from "./fixtures";
 import { START_WAIT_MS } from "./Start";
@@ -120,6 +121,51 @@ describe("Starting a checkout", () => {
     expect(screen.getByText("I couldn’t write a start just now.")).toBeTruthy();
     expect(screen.getByRole("textbox", { name: "Your note to Ingrid" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Ask the Librarian for a start" })).toBeTruthy();
+  });
+
+  it("dozes while the Librarian is away, and offers the start again only once it's back", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: false });
+    setUp();
+    let librarian = "away";
+    api.routes.POST["/checkouts/start-note"] = {
+      status: 503,
+      error: { code: "ai_unavailable", detail: "The Librarian is away." },
+    };
+    api.routes.GET["/status"] = () => ({ data: { librarian } });
+    renderPage();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(100);
+    });
+    // The away language: the dozing spectacles in the line's place, and no sentence.
+    expect(document.querySelector(".st-dozing")).toBeTruthy();
+    expect(screen.queryByText("I couldn’t write a start just now.")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Ask the Librarian for a start" })).toBeNull();
+    // Writing their own stays open, and doesn't bring the Librarian back.
+    const box = screen.getByRole("textbox", { name: "Your note to Ingrid" });
+    fireEvent.change(box, { target: { value: "My own words." } });
+    expect(screen.queryByRole("button", { name: "Ask the Librarian for a start" })).toBeNull();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(STATUS_EVERY_MS);
+    });
+    expect(screen.queryByRole("button", { name: "Ask the Librarian for a start" })).toBeNull();
+    librarian = "ok";
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(STATUS_EVERY_MS);
+    });
+    expect(screen.getByRole("button", { name: "Ask the Librarian for a start" })).toBeTruthy();
+    expect(document.querySelector(".st-dozing")).toBeNull();
+    // Back, but not asked again on its own: the reader's words stay.
+    expect(api.POST.mock.calls.filter(([path]) => path === "/checkouts/start-note")).toHaveLength(1);
+    expect(screen.getByDisplayValue("My own words.")).toBeTruthy();
+  });
+
+  it("keeps the ordinary failure's line and Ask again when the start fails for another reason", async () => {
+    setUp();
+    api.routes.POST["/checkouts/start-note"] = { status: 502, error: { detail: "Bad gateway" } };
+    renderPage();
+    expect(await screen.findByText("I couldn’t write a start just now.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Ask the Librarian for a start" })).toBeTruthy();
+    expect(document.querySelector(".st-dozing")).toBeNull();
   });
 
   it("says when three checkouts are open", async () => {

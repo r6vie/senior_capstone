@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../../api/client";
-import { errorMessage, NO_CONNECTION } from "../../api/errors";
+import { errorMessage, isAway, NO_CONNECTION, retryAfterMs } from "../../api/errors";
+import { useWhenBack } from "../../api/status";
 import type { ExpressionName } from "../../ui/rig";
 import { LibrarianRig } from "../../ui/rig";
 
@@ -54,6 +55,10 @@ export function Start({
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [expression, setExpression] = useState<ExpressionName>("enter");
+  // The Librarian is away (a 503 ai_unavailable): the spectacles doze and the start isn't offered again until
+  // GET /status says it's back (ErrorPages' away language). `firstMs` is the 503's Retry-After.
+  const [away, setAway] = useState<{ firstMs: number | null } | null>(null);
+  const [back, setBack] = useState(false);
   const asked = useRef(0);
   const typing = useRef(0);
   const opened = useRef(Date.now());
@@ -87,6 +92,8 @@ export function Start({
       setEdited(false);
       setExpression((was) => (was === "enter" ? "enter" : "write"));
       setProblem(null);
+      setAway(null);
+      setBack(false);
       const giveUp = () => {
         setPhase("failed");
         setNote("");
@@ -107,6 +114,11 @@ export function Start({
         if (response.status === 409) {
           const blocked = refusal(errorMessage(error));
           if (blocked) return onBlocked(blocked);
+        }
+        if (!data && response.status === 503 && isAway(error)) {
+          giveUp();
+          setExpression("rest");
+          return setAway({ firstMs: retryAfterMs(response) });
         }
         if (!data) return giveUp();
         setSaid(
@@ -142,6 +154,17 @@ export function Start({
     };
   }, []);
 
+  // Back: the spectacles wake, and the start can be asked for again. It isn't written on its own.
+  useWhenBack(
+    Boolean(away) && !back,
+    () => {
+      setBack(true);
+      setExpression("wake");
+    },
+    away?.firstMs ?? null,
+  );
+  const dozing = Boolean(away) && !back;
+
   function writeOwn() {
     asked.current++;
     stopTyping();
@@ -175,11 +198,11 @@ export function Start({
       ? `Writing you a start from ${name}’s chapters`
       : phase === "ready"
         ? said
-        : phase === "failed"
+        : phase === "failed" && !away
           ? "I couldn’t write a start just now."
           : null;
   // S3: once the note is the reader's own, the Librarian can be asked again, quietly.
-  const askAgain = phase === "own" || phase === "failed" || edited;
+  const askAgain = (phase === "own" || phase === "failed" || edited) && !dozing;
 
   return (
     <section className="st" aria-labelledby={titleId}>
@@ -190,6 +213,7 @@ export function Start({
             then={phase === "writing" ? "write" : "listen"}
             label="The Librarian"
             floor
+            loop={dozing}
           />
         </span>
         <p className="st-name">The Librarian</p>
@@ -203,6 +227,11 @@ export function Start({
           <div className="st-body">
             <p className="st-h">Your note</p>
             <p className="st-sub" role="status">
+              {dozing && (
+                <span className="st-dozing">
+                  <LibrarianRig expression="rest" label="The Librarian is away" loop />
+                </span>
+              )}
               {sub}
               {phase === "writing" && (
                 <span className="st-dots" aria-hidden="true">
