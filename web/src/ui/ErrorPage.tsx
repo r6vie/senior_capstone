@@ -75,23 +75,41 @@ function reducedMotion(): boolean {
   return Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
 }
 
-/** The Librarian coming back: once `back`, Wake and the hold play, then `leaving` turns on for the fade, then
- *  `carryOn` runs. With reduced motion there's no Wake: it carries on at once. */
-export function useWaking(back: boolean, carryOn: (() => void) | undefined): boolean {
+/** Gets the next screen ready (reads what it needs), and resolves to what shows it. It never rejects: a failure is
+ *  a screen too. */
+export type PrepareBack = () => Promise<() => void>;
+
+/** The Librarian coming back: once `back`, `prepare` starts at once while Wake and the hold play, so the next screen
+ *  is ready when they end, never a blank page after them. When both are done `leaving` turns on for the fade, then
+ *  the prepared screen shows. If it isn't ready yet the woken pair stays up until it is. With reduced motion there's
+ *  no Wake: it carries on as soon as it's ready. */
+export function useWaking(back: boolean, prepare: PrepareBack | undefined): boolean {
   const [leaving, setLeaving] = useState(false);
-  const go = useRef(carryOn);
-  go.current = carryOn;
+  const go = useRef(prepare);
+  go.current = prepare;
   useEffect(() => {
     if (!back || !go.current) return;
-    if (reducedMotion()) {
-      go.current();
-      return;
-    }
-    let timer = setTimeout(() => {
+    let live = true;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const still = reducedMotion();
+    const held = still
+      ? Promise.resolve()
+      : new Promise<void>((done) => {
+          timer = setTimeout(done, WAKE_MS + HOLD_MS);
+        });
+    Promise.all([go.current(), held]).then(([show]) => {
+      if (!live) return;
+      if (still) {
+        show();
+        return;
+      }
       setLeaving(true);
-      timer = setTimeout(() => go.current?.(), FADE_MS);
-    }, WAKE_MS + HOLD_MS);
-    return () => clearTimeout(timer);
+      timer = setTimeout(() => live && show(), FADE_MS);
+    });
+    return () => {
+      live = false;
+      clearTimeout(timer);
+    };
   }, [back]);
   return leaving;
 }
@@ -101,6 +119,7 @@ export function ErrorPage({
   refId,
   onRetry,
   onBack,
+  prepareBack,
   firstLookMs,
 }: {
   kind: ErrorKind;
@@ -110,6 +129,8 @@ export function ErrorPage({
   onRetry?: () => void;
   /** "away": called once the Librarian is back and has woken. Without it, the spectacles only wake. */
   onBack?: () => void;
+  /** "away", instead of onBack: gets the next screen ready during Wake and the hold, and shows it after the fade. */
+  prepareBack?: PrepareBack;
   /** "away": when to look first, from the 503's Retry-After. */
   firstLookMs?: number | null;
 }) {
@@ -142,7 +163,10 @@ export function ErrorPage({
 
   // Away: when /status says the Librarian is back, the spectacles wake, then the page carries on.
   useWhenBack(kind === "away" && !back, () => setBack(true), firstLookMs);
-  const leaving = useWaking(kind === "away" && back, onBack ? () => carryOn.current?.() : undefined);
+  const leaving = useWaking(
+    kind === "away" && back,
+    prepareBack ?? (onBack ? async () => () => carryOn.current?.() : undefined),
+  );
 
   const ways: Way[] =
     kind === "lost"

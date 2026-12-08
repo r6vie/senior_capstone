@@ -6,7 +6,7 @@ import { useWhenBack } from "../../api/status";
 import { AppShell } from "../../ui/AppShell";
 import { artFor, type BookArt } from "../../ui/art/bookArt";
 import { Button } from "../../ui/Button";
-import { ErrorPage, useWaking } from "../../ui/ErrorPage";
+import { ErrorPage, type PrepareBack, useWaking } from "../../ui/ErrorPage";
 import { type ExpressionName, LibrarianRig } from "../../ui/rig";
 import { ONCE } from "../../ui/rig/expressions";
 import { useNarrow } from "../../ui/useNarrow";
@@ -184,6 +184,9 @@ export function InterviewPage({
   // The Librarian is away (the API's 503 ai_unavailable): in the question's place mid-interview, or the whole page.
   // `since` tells one stay away from the next, so a second one starts its watch afresh.
   const [away, setAway] = useState<{ firstMs: number | null; inPlace: boolean; since: number } | null>(null);
+  // Just back from away: the screen that follows comes in under a still header, and (from in place) the dozing pair
+  // hands over to the head-row pair as it does. `at` keys one return from the next.
+  const [handover, setHandover] = useState<{ at: number; pair: boolean } | null>(null);
   // The answer or skip is saved, but the next question didn't come through.
   const [interrupted, setInterrupted] = useState<"answer" | "skip" | null>(null);
   const latest = useRef(state);
@@ -631,9 +634,32 @@ export function InterviewPage({
     [client, seenKey],
   );
 
-  // Back from away: read the interview afresh, which writes the next question or carries the writing on.
-  // The away screen stays, faded, until the interview is read: then the screen it left comes back in one step.
-  const lookAgain = () => setLoadAttempt((count) => count + 1);
+  // Back from away: read the interview afresh, which writes the next question or carries the writing on. The read
+  // starts as the Librarian wakes, so the next screen is ready when the hold ends (useWaking), not a blank wait after.
+  const prepareBack = useCallback(
+    (pair: boolean): PrepareBack =>
+      async () => {
+        try {
+          const current = await client.current();
+          return () => {
+            setState(current);
+            setAway(null);
+            setWelcomedBack(false);
+            writeSeen(seenKey);
+            setHandover({ at: Date.now(), pair });
+          };
+        } catch (reason) {
+          // Away again already: dozing again, watched afresh.
+          if (reason instanceof AwayError)
+            return () => setAway({ firstMs: reason.retryAfterMs, inPlace: true, since: Date.now() });
+          return () => {
+            setAway(null);
+            setLoadFailed(true);
+          };
+        }
+      },
+    [client, seenKey],
+  );
 
   const screen = (() => {
     if (!loaded)
@@ -676,10 +702,16 @@ export function InterviewPage({
     if ((away && !away.inPlace) || writingAway)
       return (
         <AppShell>
-          <ErrorPage key={away?.since} kind="away" firstLookMs={away?.firstMs} onBack={lookAgain} />
+          <ErrorPage
+            key={away?.since}
+            kind="away"
+            firstLookMs={away?.firstMs}
+            prepareBack={prepareBack(false)}
+          />
         </AppShell>
       );
-    if (away) return <AwayInPlace key={away.since} firstLookMs={away.firstMs} onBack={lookAgain} />;
+    if (away)
+      return <AwayInPlace key={away.since} firstLookMs={away.firstMs} prepareBack={prepareBack(true)} />;
 
     // Reopening: from My book, on a book that's on the shelf. Nothing is open until they press Start.
     if (adding && (!state || state.stage === "done" || state.stage === "nothing")) {
@@ -1199,7 +1231,14 @@ export function InterviewPage({
     }
   })();
 
-  return <RetryContext.Provider value={retry}>{screen}</RetryContext.Provider>;
+  return (
+    <RetryContext.Provider value={retry}>
+      <div className="iv-root" data-back={handover ? "" : undefined}>
+        {screen}
+        {handover && <Handover key={handover.at} pair={handover.pair} onDone={() => setHandover(null)} />}
+      </div>
+    </RetryContext.Provider>
+  );
 }
 
 // The API's limits (books/models.py and the engine's).
@@ -1598,11 +1637,11 @@ const AWAY_LINE = "I’ve stepped away for a little while. Everything you’ve s
  *  under "The interview", with no small spectacles beside it, one red Browse the shelf, and the dozing Librarian
  *  where the answer box was, on a dusk-blue floor. Words typed in the box stay saved for the next visit. Once they're
  *  back, Wake plays and the screen eases back to the interview's own (useWaking). */
-function AwayInPlace({ firstLookMs, onBack }: { firstLookMs: number | null; onBack: () => void }) {
+function AwayInPlace({ firstLookMs, prepareBack }: { firstLookMs: number | null; prepareBack: PrepareBack }) {
   const [typing, setTyping] = useState(() => !reducedMotion());
   const [back, setBack] = useState(false);
   useWhenBack(!back, () => setBack(true), firstLookMs);
-  const leaving = useWaking(back, onBack);
+  const leaving = useWaking(back, prepareBack);
   return (
     <AskFrame
       eyebrow="The interview"
@@ -1623,5 +1662,32 @@ function AwayInPlace({ firstLookMs, onBack }: { firstLookMs: number | null; onBa
         </Link>
       </div>
     </AskFrame>
+  );
+}
+
+// How long the handover from away takes: the act comes in as the dozing pair goes.
+const HANDOVER_MS = 300;
+
+/** Back from away: the interview's own screen is in, and over it the woken pair, where the dozing one stood, fades as
+ *  the head-row pair arrives (one pair on screen, never none). Without `pair` (from the full page) only the header
+ *  and floor are held still. */
+function Handover({ pair, onDone }: { pair: boolean; onDone: () => void }) {
+  const [gone, setGone] = useState(false);
+  const done = useRef(onDone);
+  done.current = onDone;
+  useEffect(() => {
+    // A frame at full strength first, so the fade has somewhere to start.
+    const frame = requestAnimationFrame(() => setGone(true));
+    const timer = setTimeout(() => done.current(), reducedMotion() ? 0 : HANDOVER_MS);
+    return () => {
+      cancelAnimationFrame(frame);
+      clearTimeout(timer);
+    };
+  }, []);
+  if (!pair) return null;
+  return (
+    <div className="iv-away iv-away-ghost" aria-hidden="true" data-leaving={gone || undefined}>
+      <LibrarianRig className="iv-away-lib" expression="listen" />
+    </div>
   );
 }

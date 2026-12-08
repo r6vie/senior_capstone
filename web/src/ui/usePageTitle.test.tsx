@@ -19,6 +19,21 @@ describe("usePageTitle", () => {
     expect(document.title).toBe("Messages with Sam Lee · Trove");
   });
 
+  it("puts back the title it replaced when the page goes", () => {
+    document.title = "The book · Trove";
+    const { unmount } = render(<Page title="No connection" />);
+    unmount();
+    expect(document.title).toBe("The book · Trove");
+  });
+
+  it("leaves a title set since alone when the page goes", () => {
+    document.title = "Before · Trove";
+    const { unmount } = render(<Page title="Error" />);
+    document.title = "Someone else · Trove";
+    unmount();
+    expect(document.title).toBe("Someone else · Trove");
+  });
+
   it("falls back to Trove for an empty title", () => {
     render(<Page title="" />);
     expect(document.title).toBe("Trove");
