@@ -193,6 +193,10 @@ MAX_SHAPE = 2
 # (2026-11-23).
 QUESTION_EFFORT = "low"
 BOOK_EFFORT = "high"
+# The titles are the only thing the member waits on when the interview ends, so they come from their own call,
+# beside the pool. Medium answers in 7-11 s against the 25-50 s of the pool; a blind judge ranked its titles
+# above the pool call's on 3 of 4 interviews, and Sonnet's last on all 4 (2026-12-07).
+TITLE_EFFORT = "medium"
 MAX_TOKENS = 16000
 
 
@@ -207,6 +211,12 @@ class Turn(BaseModel):
     phase: TurnPhase
 
 
+class Thread(BaseModel):
+    thread: str = Field(description="A few words naming the thread.")
+    has_moment: bool = Field(description="Whether the member gave a specific moment or method for it.")
+    missing: str = Field(description="One line on what this thread still needs.")
+
+
 class NextTurn(BaseModel):
     question: str
     phase: Phase
@@ -215,8 +225,8 @@ class NextTurn(BaseModel):
     topic: str
     # The spark this question works from, if any.
     spark_id: str | None = None
-    # The notebook entry this question builds on, if any. Checked by the caller against the notebook.
-    builds_on: str | None = None
+    # The private thread ranking behind this question, handed to the next one so it builds on it.
+    threads: list[Thread] = []
 
 
 class AddingTurn(BaseModel):
@@ -226,7 +236,6 @@ class AddingTurn(BaseModel):
     topic: str
     done: bool
     spark_id: str | None = Field(None, description="The id of the spark this question works from, if any.")
-    builds_on: str | None = Field(None, description="The id of the notebook entry this builds on, if any.")
 
 
 def old_chapter_shape(data: Any) -> Any:
@@ -316,12 +325,6 @@ class Revision(BaseModel):
 # What Claude returns. Ids and quote checks are added in code, never trusted to the model.
 
 
-class Thread(BaseModel):
-    thread: str = Field(description="A few words naming the thread.")
-    has_moment: bool = Field(description="Whether the member gave a specific moment or method for it.")
-    missing: str = Field(description="One line on what this thread still needs.")
-
-
 class TurnPlan(BaseModel):
     threads: list[Thread] = Field(description="Private ranking, strongest first.")
     phase: Phase
@@ -329,7 +332,6 @@ class TurnPlan(BaseModel):
     topic: str
     ready_for_reveal: bool
     spark_id: str | None = Field(None, description="The id of the spark this question works from, if any.")
-    builds_on: str | None = Field(None, description="The id of the notebook entry this builds on, if any.")
 
 
 def _fit_text(text: str) -> str:
@@ -353,8 +355,17 @@ class _Chapter(BaseModel):
 
 class _Draft(BaseModel):
     pool: list[_Chapter]
-    titles: list[TitleOption]
     blurb: str
+
+
+class _Material(BaseModel):
+    conversation: str = Field(description="A few words naming it.")
+    quote: str = Field(description="One passage copied exactly from the member's answers.")
+
+
+class _Titles(BaseModel):
+    material: list[_Material] = Field(description="The distinct conversations that could each be a chapter.")
+    titles: list[TitleOption]
 
 
 class _FinishedChapter(BaseModel):
@@ -396,17 +407,18 @@ async def next_turn(
     resume_text: str | None,
     sparks: list[dict] | None = None,
     more_material: bool = False,
-    notebook: list[dict] | None = None,
+    threads: list[Thread] | None = None,
 ) -> NextTurn:
     """The Librarian's next question, given every turn so far. `more_material` means a draft has just
-    found too little, so the interview carries on past its usual limits."""
+    found too little, so the interview carries on past its usual limits. `threads` is the ranking the
+    last question was chosen by: the question call keeps its own state, with no second pass beside it."""
     plan = await plan_turn(
         claude,
         turns=turns,
         resume_text=resume_text,
         sparks=sparks,
         more_material=more_material,
-        notebook=notebook,
+        threads=threads,
     )
     return NextTurn(
         question=plan.question,
@@ -414,7 +426,7 @@ async def next_turn(
         ready_for_reveal=plan.ready_for_reveal,
         topic=plan.topic,
         spark_id=plan.spark_id,
-        builds_on=plan.builds_on,
+        threads=plan.threads,
     )
 
 
@@ -425,10 +437,10 @@ async def plan_turn(
     resume_text: str | None,
     sparks: list[dict] | None = None,
     more_material: bool = False,
-    notebook: list[dict] | None = None,
+    threads: list[Thread] | None = None,
 ) -> TurnPlan:
     """next_turn plus the private thread ranking, which the evals read."""
-    blocks = _turn_blocks(turns, resume_text, sparks, more_material, notebook)
+    blocks = _turn_blocks(turns, resume_text, sparks, more_material, threads)
     plan = await _ask(claude, "interview/interviewer", blocks, TurnPlan, QUESTION_EFFORT)
 
     answered = sum(1 for turn in turns if turn.answer.strip())
@@ -449,29 +461,55 @@ def _never(_text: str) -> bool:
     return False
 
 
+async def write_titles(
+    claude: Claude,
+    *,
+    turns: list[Turn],
+    leaks: Callable[[str], bool] = _never,
+) -> list[TitleOption]:
+    """Three titles that read the member's material differently (§9.4), from the interview alone, so they
+    come before the pool. The call first names the distinct conversations the answers hold, each on a passage
+    of theirs checked here: fewer than MIN_CHAPTERS raises NotEnoughMaterial before any title is shown, the
+    gate that keeps a thin pool from turning up after the titles. One retry for a leak or a short list."""
+    content = f"{_transcript(turns)}\n\nName the material, then write the three titles."
+    grounded = 0
+    for attempt in range(2):
+        raw = await _ask(claude, "interview/titles", content, _Titles, TITLE_EFFORT)
+        used: set[str] = set()
+        for item in raw.material:
+            # One passage grounds one conversation, as in the pool.
+            quotes = _unused(grounded_quotes([item.quote], turns), used)
+            used |= {_normalize(quote) for quote in quotes}
+        grounded = len(used)
+        titles = [t for t in raw.titles if not leaks(f"{t.title} {t.why}")]
+        if grounded >= MIN_CHAPTERS and len(titles) >= 3:
+            return [t.model_copy(update={"title": _sentence_case(t.title, turns)}) for t in titles[:3]]
+        if attempt == 0 and len(raw.material) < MIN_CHAPTERS and len(titles) >= 3:
+            # The model itself found too little: asking again can't add answers.
+            break
+    if grounded < MIN_CHAPTERS:
+        raise NotEnoughMaterial("The answers don't yet hold enough distinct chapters.")
+    raise ValueError("The titles weren't usable.")
+
+
 async def draft_book(
     claude: Claude,
     *,
     turns: list[Turn],
     leaks: Callable[[str], bool] = _never,
     spark_titles: list[str] | None = None,
-    clips: list[str] | None = None,
+    titles: list[TitleOption] | None = None,
 ) -> Draft:
-    """One shared pool of grounded chapters, three titles that read it differently (§9.4), and a
-    back-cover blurb. `leaks` says whether text carries a term from outside the member's answers: that
-    forces one retry, and after that the item is dropped. Raises NotEnoughMaterial if too few chapters
-    survive, because then only more answers can help."""
-    content = f"{_transcript(turns)}{_clips_block(clips)}\n\nDraft the pool of chapters, the three titles and the blurb."
+    """One shared pool of grounded chapters and a back-cover blurb; `titles` (from write_titles) are kept on
+    it. `leaks` says whether text carries a term from outside the member's answers: that forces one retry,
+    and after that the item is dropped. Raises NotEnoughMaterial if too few chapters survive, because then
+    only more answers can help."""
+    content = f"{_transcript(turns)}\n\nDraft the pool of chapters and the blurb."
     pool: list[DraftChapter] = []
     for attempt in range(2):
         raw = await _ask(claude, "interview/draft", content, _Draft, BOOK_EFFORT)
-        written = [
-            raw.blurb,
-            *(f"{t.title} {t.why}" for t in raw.titles),
-        ]
         if attempt == 0 and (
-            any(leaks(text) for text in written)
-            or any(_chapter_problems(c.title, c.text, turns, leaks) for c in raw.pool)
+            leaks(raw.blurb) or any(_chapter_problems(c.title, c.text, turns, leaks) for c in raw.pool)
         ):
             continue
         pool = []
@@ -488,16 +526,14 @@ async def draft_book(
                 pool.append(
                     DraftChapter(id=str(uuid4()), title=chapter.title, text=chapter.text, quotes=quotes)
                 )
-        titles = [t for t in raw.titles if not leaks(f"{t.title} {t.why}")]
         blurb = _usable_blurb(raw.blurb)
         if blurb and leaks(blurb):
             blurb = None
-        if len(pool) >= MIN_CHAPTERS and len(titles) >= 3 and blurb:
-            titles = [t.model_copy(update={"title": _sentence_case(t.title, turns)}) for t in titles[:3]]
-            return Draft(pool=pool, titles=titles, blurb=blurb)
+        if len(pool) >= MIN_CHAPTERS and blurb:
+            return Draft(pool=pool, titles=titles or [], blurb=blurb)
     if len(pool) < MIN_CHAPTERS:
         raise NotEnoughMaterial("The draft didn't have enough grounded chapters.")
-    raise ValueError("The draft didn't have three titles and a blurb.")
+    raise ValueError("The draft didn't have a blurb.")
 
 
 async def finish_book(
@@ -609,7 +645,6 @@ async def next_adding_turn(
     chapters: list[DraftChapter],
     sparks: list[dict],
     off_limits: list[dict] | None = None,
-    notebook: list[dict] | None = None,
 ) -> AddingTurn:
     """The next question of a round of adding to a book on the shelf, or the end of the round."""
     new = turns[round_start:]
@@ -620,7 +655,7 @@ async def next_adding_turn(
     plan = await _ask(
         claude,
         "interview/adding",
-        _adding_blocks(turns, round_start, chapters, sparks, off_limits, notebook),
+        _adding_blocks(turns, round_start, chapters, sparks, off_limits),
         AddingTurn,
         QUESTION_EFFORT,
     )
@@ -642,7 +677,6 @@ async def revise_book(
     member_names: list[str] | None = None,
     spark_titles: list[str] | None = None,
     leaks: Callable[[str], bool] = _never,
-    clips: list[str] | None = None,
 ) -> Revision:
     """Proposed changes to the book from the round's answers. Grounding is checked here: a change
     must quote the member verbatim, and at least once from this round. An empty list is a real
@@ -653,7 +687,7 @@ async def revise_book(
     content = (
         f"{_transcript(turns[:round_start])}\n\n{_new_round(turns, round_start)}\n\n"
         f"<book_chapters>\n{listing}\n</book_chapters>\n\n"
-        f"<current_blurb>{blurb or ''}</current_blurb>\n\n<room>{room}</room>{_off_limits_block(off_limits)}{_clips_block(clips)}\n\n"
+        f"<current_blurb>{blurb or ''}</current_blurb>\n\n<room>{room}</room>{_off_limits_block(off_limits)}\n\n"
         "Propose the changes these new answers earn."
     )
     raw = await _ask(claude, "interview/revise", content, _Revision, BOOK_EFFORT)
@@ -807,19 +841,14 @@ def _new_round(turns: list[Turn], round_start: int) -> str:
     return "\n".join(["<new_round>", *rendered, "</new_round>"])
 
 
-def _notebook_block(notebook: list[dict] | None) -> str:
-    """Open `saving` and `chapter` lines from the Librarian's notebook, which the next question may
-    build on. They're the Librarian's notes on the member's own answers."""
-    if not notebook:
+def _threads_block(threads: list[Thread] | None) -> str:
+    """The interviewer's own ranking from the question before, so it carries on from it."""
+    if not threads:
         return ""
-    listed = "\n".join(f"- [{entry['id']}] {entry['kind']}: {entry['text']}" for entry in notebook)
-    return f"\n\n<notebook>\n{listed}\n</notebook>"
-
-
-def _clips_block(clips: list[str] | None) -> str:
-    if not clips:
-        return ""
-    return "\n\n<clips>\n" + "\n".join(f"- {clip}" for clip in clips) + "\n</clips>"
+    listed = "\n".join(
+        f"- {t.thread} ({'has a moment' if t.has_moment else 'no moment yet'}): {t.missing}" for t in threads
+    )
+    return f"\n\n<your_threads>\n{listed}\n</your_threads>"
 
 
 def _sparks_block(sparks: list[dict] | None) -> str:
@@ -836,7 +865,6 @@ def _adding_blocks(
     chapters: list[DraftChapter],
     sparks: list[dict],
     off_limits: list[dict] | None = None,
-    notebook: list[dict] | None = None,
 ) -> list[dict]:
     """The book and the earlier interview, then one block per new turn with a cache breakpoint on
     the newest, so each question of the round reads what came before from the cache."""
@@ -864,7 +892,7 @@ def _adding_blocks(
         status += (
             " The book is at its limit of chapters. Only improve: hunt for what's thin, not for new chapters."
         )
-    tail = f"{status}{_sparks_block(sparks)}{_off_limits_block(off_limits)}{_notebook_block(notebook)}"
+    tail = f"{status}{_sparks_block(sparks)}{_off_limits_block(off_limits)}"
     blocks.append({"type": "text", "text": f"</new_round>\n\n{tail}"})
     return blocks
 
@@ -957,7 +985,7 @@ def _turn_blocks(
     resume_text: str | None,
     sparks: list[dict] | None = None,
     more_material: bool = False,
-    notebook: list[dict] | None = None,
+    threads: list[Thread] | None = None,
 ) -> list[dict]:
     """The transcript as one content block per turn, with a cache breakpoint on the newest turn.
     Each request then extends the previous one's prefix, so the interview so far is read from
@@ -972,7 +1000,7 @@ def _turn_blocks(
         {
             "type": "text",
             "text": f"</interview>\n\n{_status(turns, more_material)}{_sparks_block(sparks)}"
-            f"{_notebook_block(notebook)}",
+            f"{_threads_block(threads)}",
         }
     )
     return blocks

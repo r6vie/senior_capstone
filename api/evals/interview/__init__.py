@@ -11,6 +11,7 @@ banned question types, and what the persona should have surfaced. Costs money: a
 persona.
 """
 
+import asyncio
 import re
 from pathlib import Path
 
@@ -88,7 +89,11 @@ async def run_case(claude: Claude, case: dict) -> str:
         log.append("\n\n".join(entry))
         turns.append(Turn(question=plan.question, answer="" if skipped else reply, phase=plan.phase))
 
-    draft = await engine.draft_book(counting, turns=turns)
+    # As the app does: the titles from their own call, beside the pool.
+    titles, draft = await asyncio.gather(
+        engine.write_titles(counting, turns=turns), engine.draft_book(counting, turns=turns)
+    )
+    draft = draft.model_copy(update={"titles": titles})
     title = draft.titles[0].title
     finished = await engine.finish_book(counting, turns=turns, draft=draft)
     book = finished.chapters

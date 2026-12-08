@@ -10,7 +10,6 @@ import {
   type LibMark,
   type LibrarianView,
   LostError,
-  type NotebookEntry,
   type ProposedChange,
 } from "./interviewClient";
 
@@ -21,7 +20,6 @@ type MyBookResponse = components["schemas"]["MyBookResponse"];
 type ChangeResponse = components["schemas"]["Change"];
 type InterviewResponse = components["schemas"]["InterviewResponse"];
 type MarkResponse = components["schemas"]["Mark"];
-type EntryResponse = components["schemas"]["Entry"];
 type LibrarianResponse = components["schemas"]["LibrarianState"];
 type BookEditBody = components["schemas"]["BookEdit"];
 type Design = NonNullable<components["schemas"]["ChooseTitleRequest"]["design"]>;
@@ -38,27 +36,17 @@ function toMark(mark: MarkResponse): LibMark {
   };
 }
 
-function toEntry(entry: EntryResponse): NotebookEntry {
-  return {
-    id: entry.id,
-    kind: entry.kind,
-    text: entry.text,
-    anchors: entry.anchors,
-    sourceTurns: entry.source_turns,
-    status: entry.status,
-    struck: entry.struck,
-    outcomeNote: entry.outcome_note ?? null,
-  };
-}
+// The API has no notebook since 2026-12-07 (nothing works out of sight); the screens get an empty one until
+// the interview UI drops it.
+const NO_NOTEBOOK = { keep: [], add: [], revise: [], erase: [] };
 
-// The notebook in the response already carries the new question's circle or tick (`builds_on`).
 function toLibrarian(librarian: LibrarianResponse | null | undefined): LibrarianView | null {
   if (!librarian) return null;
   return {
     answered: librarian.turns.length,
     marks: librarian.current_marks.map(toMark),
     silent: librarian.current_silent,
-    notebook: librarian.notebook.map(toEntry),
+    notebook: [],
   };
 }
 
@@ -344,12 +332,7 @@ export const apiInterviewClient: InterviewClient = {
         revise: data.marks.revise.map(toMark),
         erase: data.marks.erase,
       },
-      notebook: {
-        keep: data.notebook.keep,
-        add: data.notebook.add.map(toEntry),
-        revise: data.notebook.revise.map(toEntry),
-        erase: data.notebook.erase,
-      },
+      notebook: NO_NOTEBOOK,
     };
   },
   async notes(look, signal) {
@@ -372,12 +355,7 @@ export const apiInterviewClient: InterviewClient = {
         revise: data.marks.revise.map(toMark),
         erase: data.marks.erase,
       },
-      notebook: {
-        keep: data.notebook.keep,
-        add: data.notebook.add.map(toEntry),
-        revise: data.notebook.revise.map(toEntry),
-        erase: data.notebook.erase,
-      },
+      notebook: NO_NOTEBOOK,
     };
   },
   async askAgain() {

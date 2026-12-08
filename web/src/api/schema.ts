@@ -563,10 +563,10 @@ export interface paths {
         put?: never;
         /**
          * Notes
-         * @description The Librarian reads the answer as it's typed: marks to keep and add, and notebook entries to
-         *     keep, add, revise and erase. Call on a pause, a finished sentence or about 7 new words, never per
-         *     keystroke, and drop a reply once the member has moved to another question. It never fails for
-         *     want of AI: it just adds nothing. 409 if `question_id` isn't the question waiting.
+         * @description The Librarian reads the answer as it's typed: red-pencil marks to keep, add, credit and erase.
+         *     Call on a pause, a finished sentence or about 7 new words, never per keystroke, and drop a reply
+         *     once the member has moved to another question. It never fails for want of AI: it just adds nothing.
+         *     409 if `question_id` isn't the question waiting.
          */
         post: operations["notes_interview_notes_post"];
         delete?: never;
@@ -1709,39 +1709,6 @@ export interface components {
             decision: "answer" | "ask" | "nothing";
         };
         /**
-         * Entry
-         * @description One line in the notebook. `anchors` are the member's words it was built on; when those words
-         *     leave the answer, the entry is rubbed out. `source_turns` are interview turn numbers, 1 first.
-         */
-        Entry: {
-            /** Id */
-            id: string;
-            /**
-             * Kind
-             * @enum {string}
-             */
-            kind: "chapter" | "connection" | "saving" | "clip" | "note" | "bet";
-            /** Text */
-            text: string;
-            /** Anchors */
-            anchors: string[];
-            /** Source Turns */
-            source_turns: number[];
-            /**
-             * Status
-             * @default open
-             * @enum {string}
-             */
-            status: "open" | "circled" | "ticked" | "called" | "lost";
-            /**
-             * Struck
-             * @default []
-             */
-            struck: string[];
-            /** Outcome Note */
-            outcome_note?: string | null;
-        };
-        /**
          * ExamplesResponse
          * @description The search prompt's examples, in order, each one that finds a book.
          */
@@ -1759,7 +1726,6 @@ export interface components {
             /** Silent */
             silent: boolean;
             marks: components["schemas"]["MarksDelta"];
-            notebook: components["schemas"]["NotebookDelta"];
             /**
              * Status
              * @enum {string}
@@ -1976,8 +1942,6 @@ export interface components {
             current_marks: components["schemas"]["Mark"][];
             /** Current Silent */
             current_silent: boolean;
-            /** Notebook */
-            notebook: components["schemas"]["Entry"][];
         };
         /**
          * LibrariansPick
@@ -2213,17 +2177,6 @@ export interface components {
              */
             round_open: boolean;
         };
-        /** NotebookDelta */
-        NotebookDelta: {
-            /** Keep */
-            keep: string[];
-            /** Add */
-            add: components["schemas"]["Entry"][];
-            /** Revise */
-            revise: components["schemas"]["Entry"][];
-            /** Erase */
-            erase: string[];
-        };
         /**
          * NotesRequest
          * @description One look at the answer while the member types. Earlier turns are already on the server.
@@ -2253,7 +2206,7 @@ export interface components {
             pasted: boolean;
             /**
              * Shown
-             * @description Ids of the marks and entries on screen now.
+             * @description Ids of the marks on screen now.
              */
             shown?: string[];
         };
@@ -2267,7 +2220,6 @@ export interface components {
             /** Silent */
             silent: boolean;
             marks: components["schemas"]["MarksDelta"];
-            notebook: components["schemas"]["NotebookDelta"];
         };
         /**
          * NotificationSettingsUpdate
@@ -2377,8 +2329,6 @@ export interface components {
              * @enum {string}
              */
             phase: "sweep" | "dig" | "shape" | "adding" | "reading";
-            /** Builds On */
-            builds_on?: string | null;
         };
         /** QuestionEvent */
         QuestionEvent: {
