@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AuthProvider, useAuth } from "./AuthProvider";
 import { RequireAuth } from "./RequireAuth";
 
@@ -39,6 +39,19 @@ function open(page = <p>the checkout page</p>) {
           <Route path="/sign-in" element={<p>the sign-in form</p>} />
         </Routes>
       </MemoryRouter>
+    </AuthProvider>,
+  );
+}
+
+function Header() {
+  const { user, unsure } = useAuth();
+  return <p>{user ? `member ${user.first_name}` : unsure ? "unsure" : "visitor"}</p>;
+}
+
+function openPublic() {
+  render(
+    <AuthProvider>
+      <Header />
     </AuthProvider>,
   );
 }
@@ -91,5 +104,50 @@ describe("A failed account check that isn't a 401", () => {
     open();
     expect(await screen.findByText("the sign-in form")).toBeTruthy();
     expect(session.clear).toHaveBeenCalled();
+  });
+
+  describe("asks again quietly until it answers", () => {
+    afterEach(() => vi.useRealTimers());
+
+    it("swaps to the member's view on its own once the API is back, without a reload", async () => {
+      vi.useFakeTimers();
+      api.GET.mockResolvedValueOnce(answer(503, undefined, { detail: "Something’s wrong on our side." }));
+      openPublic();
+      await act(async () => {});
+      expect(screen.getByText("unsure")).toBeTruthy();
+      // Still down at the first quiet check, then back at the next one.
+      api.GET.mockResolvedValueOnce(answer(502, undefined, { detail: "Bad gateway." }));
+      await act(async () => vi.advanceTimersByTimeAsync(5_000));
+      expect(screen.getByText("unsure")).toBeTruthy();
+      api.GET.mockResolvedValueOnce(answer(200, MEMBER));
+      await act(async () => vi.advanceTimersByTimeAsync(10_000));
+      expect(screen.getByText("member Ada")).toBeTruthy();
+      // Once answered, it stops asking.
+      const calls = api.GET.mock.calls.length;
+      await act(async () => vi.advanceTimersByTimeAsync(120_000));
+      expect(api.GET.mock.calls.length).toBe(calls);
+      expect(session.clear).not.toHaveBeenCalled();
+    });
+
+    it("asks again as soon as the connection or the tab comes back", async () => {
+      api.GET.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+      openPublic();
+      expect(await screen.findByText("unsure")).toBeTruthy();
+      api.GET.mockResolvedValueOnce(answer(503, undefined, { detail: "Away.", code: "ai_unavailable" }));
+      await act(async () => window.dispatchEvent(new Event("online")));
+      expect(screen.getByText("unsure")).toBeTruthy();
+      api.GET.mockResolvedValueOnce(answer(200, MEMBER));
+      await act(async () => document.dispatchEvent(new Event("visibilitychange")));
+      expect(await screen.findByText("member Ada")).toBeTruthy();
+    });
+
+    it("lands on the visitor's view if the quiet check finds no session", async () => {
+      api.GET.mockResolvedValueOnce(answer(503, undefined, { detail: "Something’s wrong on our side." }));
+      openPublic();
+      expect(await screen.findByText("unsure")).toBeTruthy();
+      api.GET.mockResolvedValueOnce(answer(401, undefined, { detail: "Sign in." }));
+      await act(async () => window.dispatchEvent(new Event("online")));
+      expect(await screen.findByText("visitor")).toBeTruthy();
+    });
   });
 });

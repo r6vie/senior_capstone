@@ -35,6 +35,9 @@ interface AuthValue {
   user: User | null;
   loading: boolean;
   unreachable: Unreachable | null;
+  // Nobody is known in this tab and the account couldn't be checked: maybe a member, maybe a visitor. The header
+  // shows neither Join nor the member's places until the server answers.
+  unsure: boolean;
   // Asks the server again, after `unreachable`.
   retry: () => Promise<void>;
   // The session ended on its own while the app was open (not a sign-out), so sign-in can say so.
@@ -54,6 +57,10 @@ interface AuthValue {
 }
 
 const AuthContext = createContext<AuthValue | null>(null);
+
+// How long the first quiet re-check of an unreachable account waits, and the longest it ever waits.
+const QUIET_CHECK_MS = 5_000;
+const QUIET_CHECK_MAX_MS = 60_000;
 
 // When this browser last signed out on purpose, so another tab finding its session gone can tell a sign-out from a
 // session that ran out (QC 2026-12-07): only the second is "Your session ended".
@@ -124,6 +131,42 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     loadUser().finally(() => setLoading(false));
   }, [loadUser]);
+
+  // While the account can't be checked and nobody is known here, ask again quietly: when the connection comes back,
+  // when the tab is looked at again, and every so often (QC 2026-12-08: a page stayed the visitor's after the API
+  // recovered). The member's view comes back on its own once it answers; nothing else on screen changes meanwhile.
+  const unsure = !user && unreachable !== null;
+  const waitMs = useRef(QUIET_CHECK_MS);
+  waitMs.current = Math.max(unreachable?.retryAfterMs ?? 0, QUIET_CHECK_MS);
+  useEffect(() => {
+    if (!unsure) return;
+    let asking = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let gap = waitMs.current;
+    const ask = async () => {
+      if (asking) return;
+      asking = true;
+      clearTimeout(timer);
+      const back = await loadUser().finally(() => {
+        asking = false;
+      });
+      if (back) return;
+      // Gently: each quiet check waits longer, up to a minute.
+      gap = Math.min(Math.max(gap * 2, waitMs.current), QUIET_CHECK_MAX_MS);
+      timer = setTimeout(ask, gap);
+    };
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void ask();
+    };
+    timer = setTimeout(ask, gap);
+    window.addEventListener("online", ask);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("online", ask);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [unsure, loadUser]);
 
   const retry = useCallback(async () => {
     setLoading(true);
@@ -200,6 +243,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       user,
       loading,
       unreachable,
+      unsure,
       retry,
       sessionEnded,
       signIn,
@@ -208,7 +252,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signOut,
       refreshUser,
     }),
-    [user, loading, unreachable, retry, sessionEnded, signIn, signUp, verifyEmail, signOut, refreshUser],
+    [
+      user,
+      loading,
+      unreachable,
+      unsure,
+      retry,
+      sessionEnded,
+      signIn,
+      signUp,
+      verifyEmail,
+      signOut,
+      refreshUser,
+    ],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

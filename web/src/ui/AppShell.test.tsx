@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, vi } from "vitest";
 import { AuthProvider } from "../features/auth/AuthProvider";
-import { fakeAuth, signedIn, signedOut } from "../test/fakeAuth";
+import { fakeAuth, signedIn, signedOut, unsure } from "../test/fakeAuth";
 import { AppShell, NAV_ITEMS } from "./AppShell";
 
 vi.mock("../features/auth/AuthProvider", async (original) => ({
@@ -46,6 +46,18 @@ describe("AppShell", () => {
     expect(screen.queryByRole("navigation", { name: "Main" })).toBeNull();
     expect(screen.queryByRole("link", { name: "Settings" })).toBeNull();
     expect(screen.queryByRole("link", { name: "Sign in" })).toBeNull();
+    expect(screen.getByText("shelf page")).toBeTruthy();
+  });
+
+  it("offers neither Join nor a member's places while the account can't be checked", () => {
+    // QC 2026-12-08: a member whose /auth/me failed was shown Join, which led them to sign-up.
+    unsure();
+    renderAt("/");
+    expect(screen.queryByRole("link", { name: "Join" })).toBeNull();
+    expect(screen.queryByRole("navigation", { name: "Main" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "My book" })).toBeNull();
+    expect(screen.queryByRole("searchbox")).toBeNull();
+    expect(screen.getByRole("link", { name: "Trove home" })).toBeTruthy();
     expect(screen.getByText("shelf page")).toBeTruthy();
   });
 

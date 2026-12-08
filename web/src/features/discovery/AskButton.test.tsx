@@ -1,7 +1,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { fakeAuth, signedIn, signedOut } from "../../test/fakeAuth";
+import { fakeAuth, signedIn, signedOut, unsure } from "../../test/fakeAuth";
 import { AskButton } from "./AskButton";
 
 vi.mock("../auth/AuthProvider", async (original) => ({
@@ -35,6 +35,17 @@ describe("Ask to check out on a book that can't be checked out (unclaimed or a s
   it("stays a link on any other book", () => {
     signedIn();
     renderButton(true);
+    expect(screen.getByRole("link", { name: "Ask to check out" }).getAttribute("href")).toBe(
+      "/checkouts/new/b1",
+    );
+  });
+});
+
+describe("Ask to check out while the account can't be checked", () => {
+  it("goes to the request, which retries by itself, never to Join", () => {
+    unsure();
+    const onJoin = vi.fn();
+    renderButton(true, onJoin);
     expect(screen.getByRole("link", { name: "Ask to check out" }).getAttribute("href")).toBe(
       "/checkouts/new/b1",
     );

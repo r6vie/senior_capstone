@@ -17,14 +17,15 @@ export function AskButton({
   onNavigate?: () => void;
   onJoin?: () => void;
 }) {
-  const { user } = useAuth();
+  const { user, unsure } = useAuth();
   if (!canCheckOut)
     return (
       <button type="button" className="button button-primary" disabled>
         Ask to check out
       </button>
     );
-  if (user)
+  // Unsure whether this is a member: their request page, which says what's wrong and comes back by itself, never Join.
+  if (user || unsure)
     return (
       <Link
         to={`/checkouts/new/${encodeURIComponent(bookId)}`}

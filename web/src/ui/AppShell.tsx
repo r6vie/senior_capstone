@@ -29,7 +29,7 @@ function onShelf(path: string) {
 /** The frame around the routed page; a page outside the frame's routes (the interview) can pass its own `children`
  *  to stand under the same header (the Librarian away, ErrorPages). */
 export function AppShell({ children }: { children?: ReactNode } = {}) {
-  const { user, loading } = useAuth();
+  const { user, loading, unsure } = useAuth();
   const search = useRef<HTMLInputElement>(null);
   const topBar = useRef<HTMLElement>(null);
   const page = useRef<HTMLDivElement>(null);
@@ -126,41 +126,45 @@ export function AppShell({ children }: { children?: ReactNode } = {}) {
             ))}
           </nav>
         )}
-        <div className="top-bar-end">
-          <SearchControl
-            triggerRef={search}
-            visitor={!user}
-            startQuery={arrival?.openSearch && user ? arrival.query : undefined}
-            open={searching}
-            onOpenChange={setSearching}
-          />
-          {user ? (
-            <>
-              <NavLink to="/my-book" className="avatar" aria-label="My book">
-                {user.first_name.charAt(0)}
-              </NavLink>
-              <button
-                ref={menuButton}
-                type="button"
-                className="menu-button"
-                aria-label="Menu"
-                aria-expanded={menuOpen}
-                aria-controls="phone-menu"
-                onClick={() => setMenuOpen(true)}
+        {/* Unsure whether this is a member (the account check failed, not a 401): the wordmark alone, so a member
+            is never offered Join, until the quiet re-check answers (AuthProvider). */}
+        {!unsure && (
+          <div className="top-bar-end">
+            <SearchControl
+              triggerRef={search}
+              visitor={!user}
+              startQuery={arrival?.openSearch && user ? arrival.query : undefined}
+              open={searching}
+              onOpenChange={setSearching}
+            />
+            {user ? (
+              <>
+                <NavLink to="/my-book" className="avatar" aria-label="My book">
+                  {user.first_name.charAt(0)}
+                </NavLink>
+                <button
+                  ref={menuButton}
+                  type="button"
+                  className="menu-button"
+                  aria-label="Menu"
+                  aria-expanded={menuOpen}
+                  aria-controls="phone-menu"
+                  onClick={() => setMenuOpen(true)}
+                >
+                  <MenuGlyph />
+                </button>
+              </>
+            ) : (
+              <Link
+                to="/sign-up"
+                className="button button-secondary top-join"
+                onClick={() => setJoinReturn(null)}
               >
-                <MenuGlyph />
-              </button>
-            </>
-          ) : (
-            <Link
-              to="/sign-up"
-              className="button button-secondary top-join"
-              onClick={() => setJoinReturn(null)}
-            >
-              Join
-            </Link>
-          )}
-        </div>
+                Join
+              </Link>
+            )}
+          </div>
+        )}
       </header>
       {menuOpen && user && (
         <PhoneMenu search={search} returnTo={menuButton} onClose={() => setMenuOpen(false)} />
