@@ -2086,6 +2086,8 @@ export interface components {
             ended?: ("checkout_cancelled" | "unavailable" | "meeting_cancelled" | "didnt_meet" | "unanswered" | "met" | "closed" | "account_deleted") | null;
             /** Ended At */
             ended_at?: string | null;
+            /** Unavailable Because */
+            unavailable_because?: ("declined" | "expired") | null;
             /**
              * You Reported
              * @default false
