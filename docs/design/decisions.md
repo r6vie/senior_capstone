@@ -126,7 +126,7 @@ Decisions Josef has made about Trove's look and feel. Newest first.
   Josef then dropped the welcome's sans line ("I'll ask you one question at a time. About 10 minutes. Nobody sees
   it until you put it on the shelf."): the welcome is the spectacles, the one headline and the setup card.
 
-## 2026-12-07: sign in and join, in the new language (canvas page "Sign in and join", board AuthUp; waiting for Josef)
+## 2026-12-07: sign in and join, in the new language (canvas page "Sign in and join", board AuthUp; approved by Josef)
 
 - **Josef:** polish the login and signup screens to match the new designs.
 - **Drawn:** join (with the name filling the cover), sign in and confirm, on desktop and phone.
@@ -158,11 +158,12 @@ Decisions Josef has made about Trove's look and feel. Newest first.
     plain ✓.
   - Busy: the button keeps its size and adds three white dots that rise in turn. The other actions dim to 40%.
   - The session-ended line sits under "Welcome back." in the join line's italic.
+- **No dots on the cover (Josef).** The mock's 3D book lit its faces with a screen of paper dots, which showed as
+  white dots over the watercolour. They are gone: the cover is the watercolour, clean.
 - **Code digits centred (Josef).** The serif's line box sat the digits high. Each box trims to cap height
   (`text-box: trim-both cap alphabetic`), so the digit sits on the true middle; checked at 13px above and below.
-- **Open question for Josef:** the invite-problem message today ends "You can still join with a case.edu email."
-  It goes with the email hint he called no longer true, so it is drawn without that tail. The API still allows only
-  case.edu emails or invites.
+- **The invite-problem tail is dropped.** "You can still join with a case.edu email." goes with the email hint; Josef
+  approved the board as drawn without it. The API's sign-up rule is unchanged.
 - **The header.** The manga wordmark and the one link to the other page.
 - **Shade.** No dot shadows on the fields, the code boxes or the button.
 - **Unchanged:** the copy, the fields and the flows. The invite card and the reset page are not drawn; they keep

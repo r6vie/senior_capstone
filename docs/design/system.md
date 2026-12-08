@@ -261,6 +261,76 @@ Patterns added after v1. Each entry: name, the task it solves, date, owner, snip
 - **Covers on the boards are lettered as in the app**: each watercolour cover in its art's `coverInk` (cream on
   city, mesa and lighthouse at dusk), its name on the paint with no knockout; strata covers in ink on a white knockout.
 
+### Build handoff: sign in and join in the new language (canvas page "Sign in and join", board `AuthUp`; approved by Josef 2026-12-07; not built yet)
+
+Revises "Build handoff: joining, confirming and signing in" below (built in `web/src/features/auth/`). Where the two
+differ, this one wins. It covers join, sign in, confirm and reset, every state, on desktop (1440×900) and phone
+(402×874). Source of truth: `docs/design/shelf/project/AuthUp.dc.html`. The reasons are in `decisions.md`
+(2026-12-07, "sign in and join, in the new language"). Ask the UI design session about anything not defined here.
+
+**What goes.** The split, the white form panel and the 3px rule between them. The full dot field, the caption box
+and the Librarian. The hatched ledge and the flat book. The invite card ("Invited by" is hidden; a good invite
+shows plain join). The email hint under Email. Dot shadows on fields, code boxes, buttons and the book.
+
+**Desktop.** One paper page.
+- **Header:** 80px tall, 44px side padding, the manga wordmark, and at the right the one link to the other page
+  (display caps 700 15px, `.14em`, underlined 2px at 5px).
+- **Floor:** the search floor's dots (1.7/2.1px on 7px), in the cover's colour, over the lower 50% of the page and
+  fading up. No rule.
+- **Book:** the reveal's 3D book, 330 wide, turned 24°, its centre at (414, 479). No shadow.
+  No dot tone on any face: the cover shows the watercolour clean, with no white dot screen over it (Josef). The
+  early boards lit the faces with paper dots; that was the mock, not the design.
+- **Form:** a column 500 wide from x 687, centred top to bottom below the header. The book and the form are one
+  group, centred on the page.
+
+**Phone.** The book gets its own band, apart from the form.
+- **Header:** 60px tall, 18px side padding, wordmark 84×31.
+- **Band:** 0–300px. The floor's dots are densest at its bottom edge and fade up behind the book. A
+  `--line-heavy` ink rule caps it at 300px.
+- **Book:** 112 wide, turned 18°, its centre at (198, 184), in the band's upper part.
+- **Form:** from 326px, 20px side margins, on plain paper. Names stack. Every field and the button run full width.
+
+**Type and parts.**
+- **Title:** serif 600, 52px/1.02 (36px on a phone). 24px under it (18px on a phone).
+- **The line:** "You are the author of the book you haven't written yet." Join only, italic serif 24px/1.3 (19px
+  on a phone), pulled up 14px (10px) under the title as its subtitle, 30px (20px) under it. Sign in has a line only
+  when the session ended: "Your session ended. Sign in to pick up where you left off.", same style.
+- **Fields:** label sans 500 15px, 6px above. Input 52px tall (48px on a phone), white, `--line` ink, `--r`.
+  Show sits inside the password box. 18px between fields (12px on a phone). Desktop names are two columns with a
+  16px gap.
+- **Button:** red, at least 220×52 (full width × 50 on a phone), no dot shadow. Quiet actions ("Forgot your
+  password?", "Send me a new code") are underlined sans 600 15px, 26px to the button's right (centred under it on
+  a phone).
+- **Code boxes:** six, 58×70 with a 10px gap and 12px more after the third. On a phone they are 46×58 with a 6px
+  gap and 10px more. White, `--line` ink, serif 600 34px (28px), lining figures. Trim each box's text to cap height
+  (`text-box: trim-both cap alphabetic`; pad it to match where that isn't supported) so the digit sits on the true
+  middle (Josef). The next empty box carries a 3px ink focus ring at 2px.
+
+**Messages.** One box, above the button. The invite problem goes under the line, above the fields.
+- **Error:** white, `--line-heavy` ink, `--r`, 12×16px padding, an ink disc (22px) with a white "!", the text in
+  semibold 15px. There is no dot fill (unlike `.message-error`) because it can lie over the floor's dots.
+- **News**, such as a new code being sent: `--line` ink and a plain ✓, regular weight.
+- **Copy:** as the API sends it, with these changes:
+  - Wrong code: "That code isn't right, or it has expired." ("You can ask for a new one." is cut.)
+  - Invite problem: "This invite link has already been used or has expired.", without today's tail "You can still
+    join with a case.edu email."
+
+**Busy.** While a request is out, the button keeps its size and colour. Three white 6px dots follow its label and
+rise in turn, 1.2s a round. The other actions dim to 40% and can't be pressed. Under reduced motion the dots sit
+still.
+
+**Motion.**
+- The book bobs a few px, about 4s each way, eased, as the spectacles float elsewhere. It holds still under reduced
+  motion.
+- The cover keeps today's paint loop and the name filling in as it is typed. Sign in and reset show the title with
+  no name.
+- The floor's dot colour eases smoothly to each watercolour's colour as it paints in, and back as it washes out.
+
+**States drawn:** join (typing); join with an invite that was used or has expired; sign in; sign in with a wrong
+password; sign in after the session ended; confirm; confirm with a wrong code; confirm while checking; reset asking
+for the email; reset with the code and a new password; reset after a new code was sent. Phone: join, sign in,
+confirm with a wrong code, reset, and sign in while busy.
+
 ### Build handoff: Librarian search, round 2: the wheel, then the best book; the bay and shadow 3 (canvas page "Librarian search", boards `SearchAI` and `ShelfShadow`; approved by Josef 2026-12-07; not built yet)
 
 Revises "Build handoff: Librarian search" below, which is already built on `josefbroz/librarian-search`. Where the two
@@ -978,7 +1048,7 @@ The picker on a phone is not drawn: proposed, a sheet from below (3 columns of d
 avatar should open My book with the My book tab dropped from the nav and Settings moved under the book (Josef
 raised it on 2026-11-23; not drawn or approved yet).
 
-### Build handoff: joining, confirming and signing in (StartJoin, approved by Josef 2026-11-24; built 2026-11-24, `web/src/features/auth/`)
+### Build handoff: joining, confirming and signing in (StartJoin, approved by Josef 2026-11-24; built 2026-11-24, `web/src/features/auth/`; revised by the AuthUp handoff above)
 
 The task: join, confirm your email or sign in, on a desktop screen, with the book you are about to write in view.
 Source of truth: `docs/design/shelf/project/StartJoin.dc.html` (canvas page "Getting started"). It replaces the
