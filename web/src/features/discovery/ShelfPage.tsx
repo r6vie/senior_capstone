@@ -1,5 +1,5 @@
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
-import { useLocation, useNavigate, useNavigationType, useParams } from "react-router-dom";
+import { Navigate, useLocation, useNavigate, useNavigationType, useParams } from "react-router-dom";
 import { BUSY_LINE, pageErrorKind, requestRef } from "../../api/errors";
 import { artFor, loadArt } from "../../ui/art/bookArt";
 import { Button } from "../../ui/Button";
@@ -14,7 +14,7 @@ import { loadBook, loadedOwnBook, loadOwnBook } from "./bookPreload";
 import { FrontDesk, preloadFrontDesk } from "./FrontDesk";
 import { LibrarianMark } from "./LibrarianMark";
 import { fadeLeavingBook } from "./PhoneReader";
-import { forgetSearchSeed } from "./searchSeed";
+import { useRaysClearOfWords } from "./raysClear";
 import { useBookState, usePick } from "./usePick";
 import { useShelf } from "./useShelf";
 import "./ShelfPage.css";
@@ -168,11 +168,16 @@ function ShelfRow({ name, children, busy }: { name: string; children: ReactNode;
 }
 
 /** Whether the book at this address failed to load as a page: gone or not yours (lost), the server broke, or the
- *  call never reached it (offline). */
+ *  call never reached it (offline). `own`: lost, but the member's own book, off the shelf, which is theirs to read on My book. */
 function useBookFailed(
   bookId: string | undefined,
-): { kind: ErrorKind; ref: string | null; retry: () => void } | null {
-  const [failed, setFailed] = useState<{ id: string; kind: ErrorKind; ref: string | null } | null>(null);
+): { kind: ErrorKind; own?: boolean; ref: string | null; retry: () => void } | null {
+  const [failed, setFailed] = useState<{
+    id: string;
+    kind: ErrorKind;
+    own?: boolean;
+    ref: string | null;
+  } | null>(null);
   const [attempt, setAttempt] = useState(0);
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new attempt asks again
   useEffect(() => {
@@ -182,7 +187,18 @@ function useBookFailed(
       .then(({ data, error, response }) => {
         if (stale || data) return;
         const kind = pageErrorKind(error, response);
-        if (kind !== "away") setFailed({ id: bookId, kind, ref: requestRef(response) });
+        if (kind === "away") return;
+        if (kind !== "lost") {
+          setFailed({ id: bookId, kind, ref: requestRef(response) });
+          return;
+        }
+        // Not on the shelf for anyone else, but an author's own unshelved book is theirs on My book (QC 2026-12-07).
+        loadOwnBook()
+          .catch(() => null)
+          .then((own) => {
+            if (!stale)
+              setFailed({ id: bookId, kind: "lost", own: own?.id === bookId, ref: requestRef(response) });
+          });
       })
       .catch(() => {
         if (!stale) setFailed({ id: bookId, kind: "offline", ref: null });
@@ -212,12 +228,12 @@ export function ShelfPage() {
   const shelved = member && bookState.state === "shelved";
   const known = !signingIn && (!member || bookState.state !== undefined);
   const librarian = useRecommendation(shelved);
-  // The hero's red button asks to check out, so a book that can't be checked out (its author hasn't joined) is never
+  // The hero's red button asks to check out, so a book that can't be checked out (unclaimed or a sample) is never
   // featured. The server already leaves them out; this holds the line if an old answer slips through.
   const recommendation =
     shelved &&
     librarian.recommendation?.state === "recommendation" &&
-    !librarian.recommendation.book?.unclaimed
+    librarian.recommendation.book?.can_check_out
       ? librarian.recommendation
       : null;
   const unrecommended =
@@ -252,7 +268,7 @@ export function ShelfPage() {
   // Never the member's own book: it is in the block under the band. The server already gives its author the week's
   // runner-up; this holds the line if an old answer slips through.
   const general =
-    picking && picked.pick?.book && picked.pick.book.id !== ownBookId && !picked.pick.book.unclaimed
+    picking && picked.pick?.book && picked.pick.book.id !== ownBookId && picked.pick.book.can_check_out
       ? picked.pick
       : null;
   const featured = recommendation?.book ?? general?.book ?? undefined;
@@ -261,7 +277,8 @@ export function ShelfPage() {
   const tooBusy = !featured && (picked.busy || shelf.error === BUSY_LINE);
   // While the Librarian reads the shelves against a member's book for the first time, the band holds only its
   // spectacles and "The Librarian is looking"; the book then arrives under the same row (UI Design, 2026-12-07).
-  const looking = !featured && !tooBusy && shelved && !picking;
+  // A recommendation that comes back unavailable hands over to the pick: the Librarian keeps looking until it comes.
+  const looking = !featured && !tooBusy && shelved && (!picking || !(picked.pick || picked.error));
   const promotion = tooBusy
     ? pickPromotion(true, true)
     : pickPromotion(Boolean(picked.error || (shelved && librarian.error)), picked.busy);
@@ -277,6 +294,11 @@ export function ShelfPage() {
       : (featured?.blurb ?? promotion.reason);
   // The hero is drawn once it is known: who is looking, their book's state and the pick.
   const heroKnown = known && (!picking || Boolean(picked.pick || picked.error));
+  // Once the page is up the hero waits in place (the looking row), and never hides the whole page again.
+  const heroShown = useRef(false);
+  if (heroKnown) heroShown.current = true;
+  const hero = useRef<HTMLElement>(null);
+  useRaysClearOfWords(hero, `${featured?.id}|${featured?.title}|${line}|${narrow}|${heroKnown}`);
 
   function bounds(element: HTMLButtonElement): BookOrigin {
     const { x, y, width, height } = element.getBoundingClientRect();
@@ -304,7 +326,6 @@ export function ShelfPage() {
   function open(book: BookCard, element: HTMLButtonElement, place: string) {
     // On touch there was no pointing first: fetch now, while the book waits closed in its place.
     interest(book.id, book.design);
-    forgetSearchSeed(book.id);
     if (bookId) fadeLeavingBook();
     navigate(`/books/${encodeURIComponent(book.id)}`, {
       state: { card: book, origin: bounds(element), fromShelf: true, place },
@@ -321,6 +342,7 @@ export function ShelfPage() {
   }
 
   // A book that is gone, or never was, is "not on the shelf" (ErrorPages), not a reader opened on nothing.
+  if (bookFailed?.own) return <Navigate to="/my-book" replace />;
   if (bookFailed)
     return <ErrorPage kind={bookFailed.kind} refId={bookFailed.ref} onRetry={bookFailed.retry} />;
 
@@ -328,11 +350,12 @@ export function ShelfPage() {
     <div className="shelf-page">
       <main>
         {/* The first shelf of books is what the page is for; the Librarian's pick fills its own band later. */}
-        {((shelf.busy && shelf.books.length === 0 && !shelf.error) || !heroKnown) && <PageLoading />}
+        {((shelf.busy && shelf.books.length === 0 && !shelf.error) || !heroShown.current) && <PageLoading />}
         {/* The compact hero (Josef, 2026-12-05): the words on the left and the pick's cover on the right, on rays
             that converge on it and fade out before the words. On a phone the cover sits beside the title, and the
             reason and the button run the full width under both. */}
         <section
+          ref={hero}
           className="feature dark"
           aria-labelledby={looking ? "feature-mark-words" : "feature-title"}
           aria-busy={(picking ? !heroKnown : shelved && librarian.busy) || undefined}

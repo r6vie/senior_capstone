@@ -2,11 +2,14 @@
 // 2026-12-06).
 //   - "checkout": they asked to check out a book; they land on that book's request.
 //   - "search": they focused search while signed out; they land back in search, with their words in the field.
-// With neither, joining goes straight into the interview, with "Finish later" in its bar.
+// With neither, joining goes straight into the interview, with "Finish later" in its bar. The own-book gate keeps a
+// "checkout" too, for longer: shelving the book leads back to that checkout (Josef, 2026-12-08).
 // It is kept in local storage, not this tab's, because the code email's link opens a new tab (QC 2026-12-06), and
 // for half an hour only, so an abandoned join can't steer a sign-in much later. Only the join flow reads it.
 
-export type JoinReturn = { kind: "checkout"; bookId: string } | { kind: "search"; query?: string };
+export type JoinReturn =
+  | { kind: "checkout"; bookId: string; title?: string }
+  | { kind: "search"; query?: string };
 
 const RETURN_KEY = "trove_join_return";
 const FINISH_LATER_KEY = "trove_finish_later";
@@ -32,8 +35,9 @@ function write(key: string, value: string | null, store: "local" | "session" = "
   }
 }
 
-export function setJoinReturn(next: JoinReturn | null): void {
-  write(RETURN_KEY, next ? JSON.stringify({ ...next, until: Date.now() + RETURN_MS }) : null, "local");
+/** `lasts`: how long it's kept. A join is half an hour; the own-book gate's way back outlasts an interview. */
+export function setJoinReturn(next: JoinReturn | null, lasts = RETURN_MS): void {
+  write(RETURN_KEY, next ? JSON.stringify({ ...next, until: Date.now() + lasts }) : null, "local");
 }
 
 export function joinReturn(): JoinReturn | null {
@@ -46,7 +50,11 @@ export function joinReturn(): JoinReturn | null {
       return null;
     }
     if (value.kind === "checkout" && typeof value.bookId === "string")
-      return { kind: "checkout", bookId: value.bookId };
+      return {
+        kind: "checkout",
+        bookId: value.bookId,
+        title: typeof value.title === "string" ? value.title : undefined,
+      };
     if (value.kind === "search")
       return { kind: "search", query: typeof value.query === "string" ? value.query : undefined };
   } catch {

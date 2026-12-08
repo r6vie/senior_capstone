@@ -27,6 +27,8 @@ from pathlib import Path
 from trove.books.samples import sample_documents
 from trove.books.unclaimed import SeedPerson, book_document
 
+from .vague import CASES as VAGUE
+
 PEOPLE = Path(__file__).with_name("alumni.json")
 
 # The medical device founder: the right first answer for a medical startup.
@@ -348,3 +350,6 @@ CASES: list[dict] = [
     {"query": "scuba diving certification", "kind": "none", "expect": []},
     {"query": "help me file my tax return", "kind": "none", "expect": []},
 ]
+
+# Vague life-stage needs, must-pass on every shelf (vague.py).
+CASES += VAGUE

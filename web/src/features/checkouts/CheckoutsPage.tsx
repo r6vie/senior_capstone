@@ -6,12 +6,13 @@ import type { components } from "../../api/schema";
 import { artFor } from "../../ui/art/bookArt";
 import { ErrorPage } from "../../ui/ErrorPage";
 import { usePageTitle } from "../../ui/usePageTitle";
+import { useAuth } from "../auth/AuthProvider";
 import { BookObject } from "../discovery/BookObject";
 import { downloadInvite } from "../meetings/invite";
 import { useDesigns } from "./bookDesigns";
 import { CALENDAR, PERSON, shownBook, VIDEO } from "./Rail";
 import { attempt } from "./Thread";
-import { clock, dayAt, longDay, parseApiDate, sameDay, shortDay, span } from "./time";
+import { clock, dayAt, longDay, monthDay, parseApiDate, sameDay, shortDay, span } from "./time";
 import { type Checkout, firstName, fromLending, fromReading } from "./useCheckout";
 import "./Checkout.css";
 
@@ -175,12 +176,15 @@ function byTurn(a: Checkout, b: Checkout): number {
 }
 
 function Cover({ checkout, designs }: { checkout: Checkout; designs: Map<string, string | null> }) {
+  const { user } = useAuth();
   const book = shownBook(checkout);
   if (!book) return <span className="ix-nobook" />;
   const known = book.design !== undefined || designs.has(book.id);
   if (!known) return <span className="ix-nobook" />;
   const design = book.design !== undefined ? book.design : designs.get(book.id);
-  const name = checkout.role === "author" && !checkout.readerBook ? "" : checkout.otherName;
+  // The author's own book stands in when the reader's isn't on the shelf: it carries the author's own name.
+  const name =
+    checkout.role === "author" && !checkout.readerBook ? (user?.full_name ?? "") : checkout.otherName;
   return <BookObject id={book.id} design={design} book={{ title: book.title, authorName: name }} />;
 }
 
@@ -354,13 +358,13 @@ function footLine(checkout: Checkout): string {
     case "asked":
       return `You asked on ${shortDay(at ?? checkout.createdAt)}.`;
     case "share_times":
-      return "Share when you're free";
+      return "Share when you’re free";
     case "waiting_for_times":
       return "";
     case "pick_time":
       return "Pick a time";
     case "shared_times":
-      return "You shared when you're free.";
+      return "You shared when you’re free.";
     case "scheduled":
       return at ? dayAt(at) : "";
     case "did_you_meet":
@@ -381,11 +385,11 @@ function endLine(checkout: Checkout): string {
       return `${by} cancelled the meeting.`;
     case "didnt_meet":
     case "unanswered":
-      return "You didn't meet.";
+      return "You didn’t meet.";
     case "closed":
       return checkout.youReported ? "You reported a problem." : "This conversation is closed.";
     default:
-      return "This book isn't available right now.";
+      return "This book isn’t available right now.";
   }
 }
 
@@ -461,12 +465,12 @@ function Block({
   );
 }
 
-/** Past meets: the other person's covers on the bay shelf, month names above the first of each month. */
+/** Past meets: the other person's covers on the bay shelf, one shelf per month, its name over the first book. */
 export function PastShelf({ past, all = false }: { past: PastMeet[]; all?: boolean }) {
   return (
     <section className="pm" id="past-meets" aria-labelledby="past-meets-h">
       <div className="shelf-head pm-head">
-        <h2 id="past-meets-h" className="pm-h">
+        <h2 id="past-meets-h" className="shelf-name pm-h">
           Past meets
         </h2>
         {all && <Link to="/checkouts/past-meets">Show all</Link>}
@@ -476,37 +480,46 @@ export function PastShelf({ past, all = false }: { past: PastMeet[]; all?: boole
   );
 }
 
-export function PastRow({ past }: { past: PastMeet[] }) {
-  let month = "";
+/** `stacked`: the whole list (CheckoutsPast), a shelf under each month; on the index the months share one row. */
+export function PastRow({ past, stacked = false }: { past: PastMeet[]; stacked?: boolean }) {
+  // Newest first, as they come: a month's meets are next to each other.
+  const months: { label: string; meets: PastMeet[] }[] = [];
+  for (const meet of past) {
+    const label = parseApiDate(meet.met_on).toLocaleDateString("en-US", { month: "long" });
+    const last = months.at(-1);
+    if (last?.label === label) last.meets.push(meet);
+    else months.push({ label, meets: [meet] });
+  }
   return (
-    <div className="pm-row">
-      <div className="pm-books">
-        {past.map((meet) => {
-          const met = parseApiDate(meet.met_on);
-          const label = met.toLocaleDateString("en-US", { month: "long" });
-          const first = label !== month;
-          month = label;
-          return (
-            <Link key={meet.checkout_id} className="pm-book" to={`/checkouts/${meet.checkout_id}`}>
-              <span className="pm-month" aria-hidden={!first || undefined}>
-                {first ? label : ""}
-              </span>
-              {meet.other_book ? (
-                <BookObject
-                  id={meet.other_book.id}
-                  design={meet.other_book.design}
-                  book={{ title: meet.other_book.title, authorName: meet.other_name }}
-                />
-              ) : (
-                <span className="pm-plain" />
-              )}
-              <b>{meet.other_name}</b>
-              <span>{label}</span>
-            </Link>
-          );
-        })}
-      </div>
-      <div className="ledge" />
+    <div className="pm-row" data-stacked={stacked || undefined}>
+      {months.map((month) => (
+        <div key={`${month.label}-${month.meets[0]?.checkout_id}`} className="pm-month">
+          <p className="pm-month-h">{month.label}</p>
+          <div className="pm-books">
+            {month.meets.map((meet) => {
+              const design = meet.other_book?.design;
+              const id = meet.other_book?.id ?? meet.checkout_id;
+              return (
+                <Link
+                  key={meet.checkout_id}
+                  className="pm-book"
+                  to={`/checkouts/${meet.checkout_id}`}
+                  aria-label={`${meet.other_name}, ${monthDay(parseApiDate(meet.met_on))}`}
+                >
+                  {/* Everyone who checks out has a book of their own (12-08), so only a book deleted since the
+                      meet is missing: its place keeps a cover lettered with the person's name alone. */}
+                  <BookObject
+                    id={id}
+                    design={design}
+                    book={{ title: meet.other_book?.title ?? "", authorName: meet.other_name }}
+                  />
+                </Link>
+              );
+            })}
+          </div>
+          <div className="ledge ledge-bay" />
+        </div>
+      ))}
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import type { components } from "../api/schema";
+import type { Unreachable } from "../features/auth/AuthProvider";
 
 // For tests of pages that only read who is looking: mock useAuth with `fakeAuth.value` (vi.mock of
 // features/auth/AuthProvider), and call `signedOut()` for a visitor. Each test file resets it with `signedIn()`.
@@ -24,6 +25,9 @@ function value(user: User | null) {
   return {
     user,
     loading: false,
+    unreachable: null as Unreachable | null,
+    unsure: false,
+    retry: () => Promise.resolve(),
     sessionEnded: false,
     signIn: reject,
     signUp: reject,
@@ -41,4 +45,13 @@ export function signedIn(): void {
 
 export function signedOut(): void {
   fakeAuth.value = value(null);
+}
+
+/** The account check failed for a reason other than a 401 (a 5xx, no connection): maybe a member, maybe not. */
+export function unsure(): void {
+  fakeAuth.value = {
+    ...value(null),
+    unsure: true,
+    unreachable: { kind: "broke", ref: null, retryAfterMs: null },
+  };
 }

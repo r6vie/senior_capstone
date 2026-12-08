@@ -46,17 +46,16 @@ async def test_the_start_comes_from_both_books_and_nothing_else(client, database
     assert await database.checkouts.count_documents({}) == 0
 
 
-async def test_without_a_book_on_the_shelf_only_the_author_s_chapters_go(client, database, fake_claude):
+async def test_a_chapter_id_that_isn_t_hers_names_none(client, database, fake_claude):
+    # Without a book on the shelf there is no start at all (test_open_browsing, Josef 2026-12-08).
     await member(client, database, "Maya")
-    sam_id, sam = await member(client, database, "Sam")
-    await database.books.update_one({"author_id": sam_id}, {"$set": {"status": "draft"}})
+    _, sam = await member(client, database, "Sam")
     fake_claude.responses.append(
         text_message('{"note": "I would like to learn how you did this.", "chapter_id": "x"}')
     )
     response = await start(client, sam)
     # An id that isn't one of her chapters names none.
-    assert (response.json()["chapter_title"], response.json()["from_your_book"]) == (None, False)
-    assert "reader_book" not in json.loads(fake_claude.requests[0]["messages"][-1]["content"])
+    assert (response.json()["chapter_title"], response.json()["from_your_book"]) == (None, True)
 
 
 async def test_check_out_again_starts_from_last_time(client, database, fake_claude):
@@ -110,7 +109,10 @@ async def test_a_start_that_doesn_t_come_says_so(client, database, fake_claude, 
     _, sam = await member(client, database, "Sam")
     fake_claude.responses.append(reply)
     response = await start(client, sam)
-    assert (response.status_code, response.json()["detail"]) == (502, "I couldn't write a start just now.")
+    assert (response.status_code, response.json()["detail"]) == (
+        502,
+        "I couldn\u2019t write a start just now.",
+    )
 
 
 async def test_no_start_for_your_own_book_an_unclaimed_one_or_none(client, database, fake_claude):
@@ -121,7 +123,7 @@ async def test_no_start_for_your_own_book_an_unclaimed_one_or_none(client, datab
         book(unclaimed, f"unclaimed-{unclaimed}", unclaimed=True, unclaimed_key="rosa", title="Rosa's book")
     )
     refused = await start(client, maya, unclaimed)
-    assert (refused.status_code, "hasn't joined" in refused.json()["detail"]) == (409, True)
+    assert (refused.status_code, refused.json()["detail"]) == (409, "This book can\u2019t be checked out.")
     assert (await start(client, maya, "no-such-book")).status_code == 404
     assert fake_claude.requests == []
 

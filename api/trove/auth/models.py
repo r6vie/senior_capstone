@@ -4,7 +4,13 @@ from typing import Annotated, Literal
 
 from pydantic import AfterValidator, BaseModel, EmailStr, Field, SecretStr, field_validator, model_validator
 
-from trove.core.models import NonEmptyText, RequestBody
+from trove.core.models import RequestBody, SingleLineText
+
+
+def email_key(value: str) -> str:
+    """An address as accounts are keyed: lowercased, as claims and lookups do. Not casefolded, which turns "ß"
+    into "ss" and so names another mailbox."""
+    return value.strip().lower()
 
 
 class LoginRequest(RequestBody):
@@ -15,7 +21,7 @@ class LoginRequest(RequestBody):
     @classmethod
     def normalize_email(cls, value: str) -> str:
         # Email addresses are case-insensitive account names.
-        return value.casefold()
+        return email_key(value)
 
 
 def not_blank(password: SecretStr) -> SecretStr:
@@ -24,7 +30,7 @@ def not_blank(password: SecretStr) -> SecretStr:
     return password
 
 
-Name = Annotated[NonEmptyText, Field(max_length=60)]
+Name = Annotated[SingleLineText, Field(max_length=60)]
 Affiliation = Literal["current_student", "alumni", "not_cwru"]
 # For members with no CWRU tie (Josef, 2026-12-05), so it can't be combined with the other two.
 NOT_CWRU = "not_cwru"
@@ -139,7 +145,7 @@ class MemberContextUpdate(RequestBody):
         if len(value) != len(set(value)):
             raise ValueError("Choose each affiliation only once.")
         if NOT_CWRU in value and len(value) > 1:
-            raise ValueError("Not part of CWRU can't be combined with student or alumni.")
+            raise ValueError("Not part of CWRU can\u2019t be combined with student or alumni.")
         return value
 
 
@@ -151,7 +157,7 @@ class DeleteAccountRequest(RequestBody):
     @field_validator("email")
     @classmethod
     def normalize_email(cls, value: str) -> str:
-        return value.casefold()
+        return email_key(value)
 
 
 class UserResponse(BaseModel):
@@ -186,7 +192,7 @@ class VerifyRequest(RequestBody):
     @field_validator("email")
     @classmethod
     def normalize_email(cls, value: str) -> str:
-        return value.casefold()
+        return email_key(value)
 
 
 class ResendRequest(RequestBody):
@@ -195,7 +201,7 @@ class ResendRequest(RequestBody):
     @field_validator("email")
     @classmethod
     def normalize_email(cls, value: str) -> str:
-        return value.casefold()
+        return email_key(value)
 
 
 class PasswordForgotRequest(ResendRequest):

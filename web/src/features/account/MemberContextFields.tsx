@@ -41,7 +41,7 @@ export function MemberContextFields({
 
   return (
     <fieldset className="member-context">
-      <legend>Your place in the CWRU community</legend>
+      <legend>Your place at CWRU</legend>
       <div className="member-context-choices">
         {AFFILIATIONS.map(({ value, label }) => (
           <label className="choice" key={value}>

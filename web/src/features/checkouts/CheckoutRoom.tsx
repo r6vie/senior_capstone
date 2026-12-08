@@ -9,7 +9,7 @@ import { usePageTitle } from "../../ui/usePageTitle";
 import { useDesigns } from "./bookDesigns";
 import { MeetCard, RailBook, StatusCard, shownBook, TimeCard, TitleCard } from "./Rail";
 import { type MoreItem, MoreMenu, ReportDialog } from "./Report";
-import { type Blocked, BlockedStart, Start } from "./Start";
+import { type Blocked, BlockedStart, refusedAs, Start } from "./Start";
 import { AskOnce, attempt, Conversation } from "./Thread";
 import {
   addDays,
@@ -199,7 +199,7 @@ function Room({
           from={from}
           until={until}
           current={start}
-          keep={changing && start ? `Keep ${dayAtShort(start)}` : `Back to ${other}'s time`}
+          keep={changing && start ? `Keep ${dayAtShort(start)}` : `Back to ${other}’s time`}
           go={changing ? "Send new times" : "Send my free time"}
           onKeep={back}
           onDone={(next) => {
@@ -216,7 +216,7 @@ function Room({
       return (
         <PickCard
           checkout={checkout}
-          eyebrow={notYet ? "Pick a new time" : `${other}'s free time`}
+          eyebrow={notYet ? "Pick a new time" : `${other}’s free time`}
           slots={theirs}
           from={from}
           until={until}
@@ -236,8 +236,8 @@ function Room({
       return (
         <div className="wcd">
           <div className="wc-b">
-            <p className="cd-e">{other}'s free time</p>
-            <p className="wc-h">{other}'s times have passed.</p>
+            <p className="cd-e">{other}’s free time</p>
+            <p className="wc-h">{other}’s times have passed.</p>
           </div>
           <div className="wc-f">
             <button
@@ -291,15 +291,17 @@ function Room({
   const was = checkout.meetingWas ? `It was ${longDay(checkout.meetingWas)}` : null;
   const endedOn = monthDay(checkout.endedAt ?? checkout.createdAt);
   let status: ReactNode = null;
-  if (ended === "checkout_cancelled") {
+  // A7: a reader's cancel before any meeting leaves the author's rail as it was; the line in the thread says it.
+  if (ended === "checkout_cancelled" && !reader) status = null;
+  else if (ended === "checkout_cancelled") {
     const by = checkout.cancelledBy === "them" ? `${other} cancelled` : "You cancelled";
     status = <StatusCard eyebrow={by} line={endedOn} foot={againButton} />;
   } else if (ended === "unavailable") {
-    status = <StatusCard eyebrow="Closed" line="This book isn't available right now." foot={againButton} />;
+    status = <StatusCard eyebrow="Closed" line="This book isn’t available right now." foot={againButton} />;
   } else if (ended === "meeting_cancelled") {
     status = <StatusCard eyebrow="Meeting cancelled" line={was ?? endedOn} foot={againButton} />;
   } else if (ended === "didnt_meet" || ended === "unanswered") {
-    status = <StatusCard eyebrow="You didn't meet" line={was ?? endedOn} foot={againButton} />;
+    status = <StatusCard eyebrow="You didn’t meet" line={was ?? endedOn} foot={againButton} />;
   } else if (ended === "met") {
     status = (
       <StatusCard
@@ -337,7 +339,7 @@ function Room({
       .catch(() => ({ data: undefined }));
     if (data?.checkout_id && data.open && data.checkout_id !== checkout.id)
       return navigate(`/checkouts/${data.checkout_id}`);
-    if (data?.refused) setBlocked(data.refused);
+    if (data?.refused) setBlocked(refusedAs(data.refused));
     setAgain(true);
   }
 
@@ -415,7 +417,7 @@ function Room({
           to={`/books/${encodeURIComponent(checkout.readerBook.id)}`}
           state={{ back: `/checkouts/${checkout.id}` }}
         >
-          Read {other}'s book
+          Read {other}’s book
         </Link>
       )}
     </>
@@ -758,7 +760,7 @@ function Request({
   const card = (
     <div className="wcd">
       <div className="wc-b">
-        {narrow && <p className="cd-e">When you're free</p>}
+        {narrow && <p className="cd-e">When you’re free</p>}
         <WeekGrid mode="paint" slots={slots} from={from} until={until} onPaint={setSlots} narrow={narrow} />
         {problem && (
           <p role="alert" className="cd-err">
@@ -768,7 +770,7 @@ function Request({
       </div>
       {declining ? (
         <div className="wc-f">
-          <p className="wc-q">Decline {other}'s checkout?</p>
+          <p className="wc-q">Decline {other}’s checkout?</p>
           <button type="button" className="button button-quiet" onClick={() => setDeclining(false)}>
             Keep it
           </button>

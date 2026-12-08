@@ -99,4 +99,20 @@ describe("AuthProvider", () => {
     expect(screen.getByText("session ended")).toBeTruthy();
     expect(localStorage.getItem("trove_interview_draft:u1:What do you know?")).toBe("half an answer");
   });
+
+  it("a sign-out in another tab since is no ended session", async () => {
+    api.GET.mockResolvedValue({ data: { id: "u1" }, response: { status: 200 } });
+    render(
+      <AuthProvider>
+        <Who />
+      </AuthProvider>,
+    );
+    expect(await screen.findByText("signed in")).toBeTruthy();
+    // The other tab signed out a moment later, writing to the storage both tabs share.
+    localStorage.setItem("trove_signed_out_at", String(Date.now() + 1000));
+
+    await act(async () => window.dispatchEvent(new Event("trove:session-ended")));
+
+    expect(screen.getByText("signed out")).toBeTruthy();
+  });
 });

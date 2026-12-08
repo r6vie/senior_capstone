@@ -14,6 +14,14 @@ import "./Welcome.css";
 const MAX_RESUME_BYTES = 5 * 1024 * 1024;
 const SEEN_KEY = "trove_welcome_seen:";
 
+/** Where the spectacles and the card were when Start was pressed: the first question moves in from there. */
+let intoPlaceFrom: { mark: DOMRect; card: DOMRect; floor: number } | null = null;
+export function takeIntoPlace() {
+  const from = intoPlaceFrom;
+  intoPlaceFrom = null;
+  return from;
+}
+
 /** The entrance plays on the first visit only; a return gets a hello in place. */
 function firstVisit(userId: string): boolean {
   try {
@@ -47,6 +55,9 @@ export function Welcome({
   const [resume, setResume] = useState<File | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
+  // Start stays red with no place chosen (Josef, 2026-12-08); pressing it then points at the chips instead.
+  const [nudge, setNudge] = useState(0);
+  const places = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const remove = useRef<HTMLButtonElement>(null);
   const inputId = useId();
@@ -56,7 +67,7 @@ export function Welcome({
     if (!file) return;
     setFileError(null);
     if (file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) {
-      setFileError("That isn't a PDF. Choose a PDF, or start without one.");
+      setFileError("That isn’t a PDF. Choose a PDF, or start without one.");
       return;
     }
     if (file.size > MAX_RESUME_BYTES) {
@@ -88,12 +99,14 @@ export function Welcome({
         </h1>
         <div className="wl-card">
           <div className="wl-fields">
-            <MemberContextFields
-              affiliations={affiliations}
-              founder={founder}
-              onAffiliationsChange={setAffiliations}
-              onFounderChange={setFounder}
-            />
+            <div ref={places} className="wl-places" key={nudge} data-nudge={nudge > 0 || undefined}>
+              <MemberContextFields
+                affiliations={affiliations}
+                founder={founder}
+                onAffiliationsChange={setAffiliations}
+                onFounderChange={setFounder}
+              />
+            </div>
             <fieldset className="wl-resume">
               <legend>A résumé, if you like</legend>
               {/* biome-ignore lint/a11y/noStaticElementInteractions: a drop target for the mouse; "Choose a PDF" is the keyboard path */}
@@ -171,15 +184,45 @@ export function Welcome({
               </span>
             )}
             <Button
-              onClick={() => onStart(resume, { affiliations, founder })}
+              onClick={() => {
+                if (affiliations.length === 0) {
+                  setNudge((n) => n + 1);
+                  requestAnimationFrame(() => places.current?.querySelector("input")?.focus());
+                  return;
+                }
+                const mark = document.querySelector(".wl-mark svg");
+                const card = document.querySelector(".wl-card");
+                const floor = document.querySelector(".wl-floor");
+                intoPlaceFrom =
+                  mark && card && floor
+                    ? {
+                        mark: mark.getBoundingClientRect(),
+                        card: card.getBoundingClientRect(),
+                        floor: floor.getBoundingClientRect().height,
+                      }
+                    : null;
+                onStart(resume, { affiliations, founder });
+              }}
               aria-busy={Boolean(busy)}
-              disabled={affiliations.length === 0}
             >
               Start the interview
             </Button>
           </div>
         </div>
       </main>
+    </div>
+  );
+}
+
+/** While the interview loads: the welcome's floor and top, nothing on them. */
+export function WelcomeShell({ children }: { children: string }) {
+  return (
+    <div className="interview iv-welcome" aria-busy="true">
+      <IvTop />
+      <Floor className="wl-floor" />
+      <p className="iv-visually-hidden" role="status">
+        {children}
+      </p>
     </div>
   );
 }

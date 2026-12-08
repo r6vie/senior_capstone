@@ -192,7 +192,25 @@ export function TimeCard({
     if (!failure) setDownloadedFor(meeting.start);
   }
 
+  // Dismissed for this time only: a changed time asks again.
+  const dismissKey = `trove_calendar_dismissed:${checkout.id}`;
+  const [dismissedFor, setDismissedFor] = useState(() => {
+    try {
+      return localStorage.getItem(dismissKey);
+    } catch {
+      return null;
+    }
+  });
   const stale = meeting.calendar_stale && downloadedFor !== meeting.start;
+  const dismissed = dismissedFor === meeting.start && !stale;
+  function dismiss() {
+    setDismissedFor(meeting.start);
+    try {
+      localStorage.setItem(dismissKey, meeting.start as string);
+    } catch {
+      // Storage blocked: dismissed until the page reloads.
+    }
+  }
   const calendarWord = stale ? "Update my calendar" : "Add to my calendar";
   const joinable = start.getTime() - now.getTime() <= JOIN_FROM_MS;
   const join =
@@ -296,21 +314,35 @@ export function TimeCard({
           </p>
         )}
       </div>
-      <div className="cd-f" data-split={today || undefined}>
-        {today ? (
-          <>
-            <button type="button" className="button button-quiet" onClick={calendar}>
-              {calendarWord}
-            </button>
-            {!place && join}
-          </>
-        ) : (
-          <button type="button" className="button button-primary cd-go" onClick={calendar}>
-            {CALENDAR}
-            {calendarWord}
-          </button>
-        )}
-      </div>
+      {!(narrow && !today && dismissed) && (
+        <div
+          className="cd-f"
+          data-split={today || undefined}
+          data-dismissible={(narrow && !today) || undefined}
+        >
+          {today ? (
+            <>
+              {!place && join}
+              <button type="button" className="button button-quiet" onClick={calendar}>
+                {calendarWord}
+              </button>
+            </>
+          ) : (
+            <>
+              <button type="button" className="button button-primary cd-go" onClick={calendar}>
+                {CALENDAR}
+                {calendarWord}
+              </button>
+              {/* H2: on a phone the calendar prompt is a non-urgent alert, so it can be put away (Josef). */}
+              {narrow && (
+                <button type="button" className="ix-x cd-x" aria-label="Dismiss" onClick={dismiss}>
+                  ×
+                </button>
+              )}
+            </>
+          )}
+        </div>
+      )}
     </div>
   );
 }
@@ -335,7 +367,7 @@ export function MeetCard({ checkout, onAnswered }: { checkout: Checkout; onAnswe
   return (
     <div className="cd">
       <div className="cd-b">
-        <p className="cd-big">Did you meet {firstName(checkout.otherName)}?</p>
+        <p className="cd-big cd-meet">Did you meet {firstName(checkout.otherName)}?</p>
         <div className="cd-ans">
           <button
             type="button"

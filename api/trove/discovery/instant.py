@@ -59,6 +59,7 @@ SYNONYMS = [
     "professor advisor",
     "degree major",
     "job career",
+    "graduate graduating graduation grad",
 ]
 # Short forms of first names, each group one person: "Chris" finds "Christopher". Kept to the common ones.
 NICKNAMES = [

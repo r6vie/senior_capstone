@@ -203,16 +203,35 @@ class Claude:
 
     async def stream(self, **params) -> AsyncIterator[str]:
         """The same request as create, streamed: yields text as it arrives, so a caller can act on the start
-        of an answer before the end. Usage is recorded once the stream ends, and a refusal raises then."""
+        of an answer before the end. Usage is recorded once the stream ends, and a refusal raises then.
+
+        A stream cut short is recorded too, with the tokens it had used: search drops its stream whenever the member
+        types on or the call runs out of time, and those calls are billed all the same (Quality 2026-12-08: the
+        ledger was missing search's calls)."""
+        prompt = prompt_name(params.get("system"))
+        response = None
         with calling():
             usage.check_budget()
             async with self.client.beta.messages.stream(**self.request(params)) as stream:
-                async for text in stream.text_stream:
-                    yield text
-                response = await stream.get_final_message()
-        usage.record(response, prompt_name(params.get("system")))
+                try:
+                    async for text in stream.text_stream:
+                        yield text
+                    response = await stream.get_final_message()
+                finally:
+                    if response is None:
+                        _record_partial(stream, prompt)
+        usage.record(response, prompt)
         if response.stop_reason == "refusal":
             raise ClaudeRefused()
+
+
+def _record_partial(stream, prompt: str | None) -> None:
+    """The usage of a stream dropped before its end, if it had started (no message yet means nothing billed)."""
+    try:
+        partial = stream.current_message_snapshot
+    except AssertionError:
+        return
+    usage.record(partial, prompt)
 
 
 def text_of(response: BetaMessage) -> str:

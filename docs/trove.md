@@ -200,9 +200,9 @@ The concept comes from Overdue, where every person *is* a book about themselves.
 
 ### Decided
 
-- **Checking out needs only an account** (decided 2026-12-06): a reader needn't have a book of their own.
+- **Checking out needs a book of your own** (Josef, 2026-12-08, reversing 2026-12-06): a reader must have finished their own book before they check one out: put on the shelf, even if taken down since. A draft doesn't count, nor a deleted book. Browsing, reading and search need no book. There is no reader card and no "Help me write it"; the note on a checkout stays. Checkouts made before a reader's book is deleted stay as they are; only new ones are refused.
 - **Checking out is one step** (§9.6): the reader presses "Check out" and writes a short note. The author accepts or declines. On accept, contact details are revealed and the two arrange the reading.
-  - Pressing Check out opens the checkout's own page, `/checkouts/<id>`, which holds its whole life: the note, the answer, the time, the conversation and how it ended (decided 2026-12-07). There the Librarian offers a start for the note, drawn only from the author's chapters and, if the reader has one on the shelf, the reader's own book. The reader edits it or writes their own. On Check out again, the start may also draw on what the two wrote last time. A book whose author hasn't joined yet can't be checked out, so it gets no start either.
+  - Pressing Check out opens the checkout's own page, `/checkouts/<id>`, which holds its whole life: the note, the answer, the time, the conversation and how it ended (decided 2026-12-07). There the Librarian offers a start for the note, drawn only from the author's chapters and the reader's own book. The reader edits it or writes their own. On Check out again, the start may also draw on what the two wrote last time. A book whose author hasn't joined yet can't be checked out, so it gets no start either.
 - **A checkout is for the whole book.** It isn't tied to a chapter, because a reader may be interested in several.
 - **A checkout ends.** It is one reading; afterwards the book is returned. Nothing stays behind as a permanent connection, only a Past meet.
 - **No rule or check blocks asking for a job or a referral.** It isn't the ideal use of Trove, but we won't police it.

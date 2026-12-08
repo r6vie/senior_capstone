@@ -76,11 +76,11 @@ describe("ResetPasswordPage", () => {
   it("says why a code is refused, and keeps what was typed", async () => {
     api.POST.mockResolvedValue({
       response: { ok: false },
-      error: { detail: "That code isn't right, or it has expired." },
+      error: { detail: "That code isn’t right, or it has expired." },
     });
     renderPage("/reset-password?email=sam%40case.edu");
     enterCodeAndPassword();
-    expect((await screen.findByRole("alert")).textContent).toContain("isn't right");
+    expect((await screen.findByRole("alert")).textContent).toContain("isn’t right");
     expect((screen.getByLabelText("New password") as HTMLInputElement).value).toBe("a long new passphrase");
     expect(auth.signIn).not.toHaveBeenCalled();
   });

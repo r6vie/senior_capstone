@@ -64,7 +64,7 @@
 /* The Librarian's mark beside its name, listening. */
 .br1-mark {
   display: block;
-  width: 46px;
+  width: 64px;
   color: var(--ink);
 }
 .br1-mark svg {
@@ -134,7 +134,9 @@
   outline-offset: 2px;
 }
 @media (hover: hover) {
-  .br1-titles:not(:disabled) .br1-title:hover {
+  /* The picked row stays white with its heavy line under the pointer too, so a tap never leaves it grey (UI Design,
+     2026-12-08). */
+  .br1-titles:not(:disabled) .br1-title:not(:has(input:checked)):hover {
     background: var(--paper-sunk);
   }
 }
@@ -286,6 +288,11 @@
     flex: 1 1 0;
     min-width: 0;
     padding-inline: 12px;
+  }
+  /* The phone's book is barely wider than the spectacles (about 146 to their 150), so they go as soon as its top edge
+     has passed over them, not after it lands, while the book still hides all but their outer edges (QC 2026-12-07). */
+  .br1-looking {
+    animation: br1-out 200ms ease 520ms both;
   }
 }
 /* A short phone (Safari's bars showing): the stage is at its 250px floor, so a smaller book keeps clear of the

@@ -6,6 +6,7 @@ import type { components } from "../../api/schema";
 import { ArtImage } from "../../ui/art/ArtImage";
 import { artFor, coverInk } from "../../ui/art/bookArt";
 import { PageLoading } from "../../ui/Loading";
+import { useAuth } from "../auth/AuthProvider";
 import { markFinishLater } from "../auth/joinReturn";
 import { forgetOwnBook, loadOwnBook } from "./bookPreload";
 
@@ -83,6 +84,40 @@ function useOwnBook(wanted: boolean): OwnBook | null | undefined {
   return book;
 }
 
+/** At the reveal there is no book record yet: the block names it by the title chosen, else the first one offered
+ *  (none while the titles are still being written), in the chosen design, else one of its own from the member. */
+/** The design the book reveal is showing, kept for this tab under the interview's id ("me"). */
+function revealDesign(): string | undefined {
+  try {
+    const kept = JSON.parse(sessionStorage.getItem("trove_reveal:me") ?? "{}") as { design?: unknown };
+    return typeof kept.design === "string" ? kept.design : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function useRevealBook(wanted: boolean): OwnBook | null | undefined {
+  const { user } = useAuth();
+  const [book, setBook] = useState<OwnBook | null | undefined>(undefined);
+  useEffect(() => {
+    if (!wanted || !user) return;
+    let live = true;
+    api
+      .GET("/interview")
+      .then(({ data }) => {
+        if (!live) return;
+        const title = data?.chosen_title ?? data?.titles?.[0]?.title ?? "";
+        // Before a design is saved the reveal keeps the one it's showing (BookReveal, this tab): the same cover.
+        setBook({ id: user.id, design: data?.design ?? revealDesign(), title, authorName: user.full_name });
+      })
+      .catch(() => live && setBook({ id: user.id, title: "", authorName: user.full_name }));
+    return () => {
+      live = false;
+    };
+  }, [wanted, user]);
+  return book;
+}
+
 function Chevron() {
   return (
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -117,7 +152,7 @@ function Cover({ book, off }: { book: OwnBook | null | undefined; off?: boolean 
       {book ? (
         <span className="book-cover" style={coverInk(artFor(book.id, book.design))}>
           <ArtImage className="book-art" src={artFor(book.id, book.design).cover} />
-          <span className="book-title">{book.title}</span>
+          {book.title && <span className="book-title">{book.title}</span>}
           <span className="book-author">{book.authorName}</span>
         </span>
       ) : (
@@ -129,7 +164,7 @@ function Cover({ book, off }: { book: OwnBook | null | undefined; off?: boolean 
 
 /** What the block says and where it leads, by state. `phoneName` is the name on a phone where it differs. */
 function blockFor(state: BookState, book: OwnBook | null | undefined) {
-  const title = book?.title ?? "Your book";
+  const title = book?.title || "Your book";
   switch (state) {
     case "none":
       return {
@@ -146,6 +181,8 @@ function blockFor(state: BookState, book: OwnBook | null | undefined) {
         action: "Continue the interview",
         to: "/interview",
       };
+    // Past the questions the book waits at the reveal for a title: the same block as a draft (design, 2026-12-08).
+    case "at_reveal":
     case "drafted":
       // The book opens at its review, where "Put it on the shelf" stays the red button.
       return {
@@ -165,8 +202,11 @@ function blockFor(state: BookState, book: OwnBook | null | undefined) {
 /** `state`: the member's book state (GET /books/me/state); `onChanged` after the block put the book back. */
 export function FrontDesk({ state, onChanged }: { state: BookState; onChanged: () => void }) {
   const waiting = useWaiting();
-  const showsBook = state === "drafted" || state === "shelved" || state === "taken_down";
-  const book = useOwnBook(showsBook);
+  const reveal = state === "at_reveal";
+  const showsBook = reveal || state === "drafted" || state === "shelved" || state === "taken_down";
+  const own = useOwnBook(showsBook && !reveal);
+  const revealBook = useRevealBook(reveal);
+  const book = reveal ? revealBook : own;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const block = blockFor(state, book);

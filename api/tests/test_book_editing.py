@@ -154,6 +154,8 @@ async def test_undo_takes_back_only_the_last_change(client, author):
         {"title": ""},
         {"title": "   "},
         {"title": "x" * 81},
+        {"title": "Two\nlines"},
+        {"title": "\u202eBackwards"},
         {"blurb": "x" * 601},
         {"title": 3},
         {"title": "A title", "copies": 10},
@@ -172,6 +174,7 @@ async def test_bad_book_edits_are_refused(client, author, body):
         {"text": " "},
         {"text": "x" * 1201},
         {"title": "x" * 101},
+        {"title": "Tab\there"},
         {"summary": "Gone."},
         {"body": "Gone."},
     ],
@@ -297,7 +300,7 @@ async def test_no_new_checkouts_of_a_book_off_the_shelf(client, database, author
         await checkouts.check_out(
             database, reader_id=reader["id"], book_id=author["book"]["_id"], card="Can we talk?"
         )
-    assert refused.value.detail == "This book isn't available right now."
+    assert refused.value.detail == "This book isn\u2019t available right now."
 
 
 @pytest.mark.parametrize("answer", ["accept", "decline"])

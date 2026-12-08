@@ -412,6 +412,10 @@
   .top-bar[data-searching] .menu-button {
     display: none;
   }
+  /* Searching, a phone's row is only T, the field and its ×: the avatar steps aside (UI Design 2026-12-08). */
+  .top-bar[data-searching] .avatar {
+    display: none;
+  }
   .top-bar[data-searching] .search {
     position: relative;
     top: auto;

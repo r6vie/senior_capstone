@@ -9,7 +9,6 @@ import { reducedMotion } from "../../interview/librarian/pen";
 import type { BookCard, BookOrigin } from "../BookReader";
 import { BookReader } from "../BookReader";
 import { loadBook } from "../bookPreload";
-import { rememberSearchSeed } from "../searchSeed";
 import { Prompt } from "./Prompt";
 import { TRAVEL } from "./Stage";
 import { forgetCatalog, loadCatalog, useCatalog } from "./useCatalog";
@@ -227,7 +226,7 @@ export function LibrarianSearch({
     <label className="search" ref={field} data-open={open || undefined}>
       <Magnifier />
       <span className="search-line" data-one-line={narrowTokens || undefined}>
-        {clipped && (
+        {open && clipped && (
           <span className="sh-clip" aria-hidden="true">
             …
           </span>
@@ -236,7 +235,9 @@ export function LibrarianSearch({
           ref={triggerRef}
           className="search-input"
           type="search"
-          value={search.text}
+          // Closed, the field at rest reads only its placeholder; what was typed and answered waits for reopening
+          // (UI Design 2026-12-08, drift 8).
+          value={open ? search.text : ""}
           readOnly={!open}
           placeholder={open ? "" : "Search books and people"}
           aria-label={open ? "Ask anything" : "Search books and people"}
@@ -261,7 +262,7 @@ export function LibrarianSearch({
           }}
         />
         {showPrompt && <Prompt />}
-        {search.tokens.map((token, index) => {
+        {(open ? search.tokens : []).map((token, index) => {
           const words = token.kind === "answer" && narrow ? token.short : token.label;
           return (
             <span
@@ -338,7 +339,6 @@ export function LibrarianSearch({
             onOpen={(card, element, chapter) => {
               loadBook(card.id);
               loadArt(artFor(card.id, card.design));
-              rememberSearchSeed(card.id, search.text.trim());
               setOpened({ card, origin: originOf(element), chapter });
             }}
           />

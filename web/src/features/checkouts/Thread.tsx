@@ -31,14 +31,14 @@ export function lineFor(message: ThreadMessage, checkout: Checkout): string {
   switch (event.kind) {
     case "said_yes":
       return mine
-        ? "You said yes and shared when you're free."
-        : `${other} said yes and shared when they're free.`;
+        ? "You said yes and shared when you’re free."
+        : `${other} said yes and shared when they’re free.`;
     case "checkout_cancelled":
       return `${who} cancelled the checkout.`;
     case "meeting_cancelled":
       return `${who} cancelled the meeting.`;
     case "free_time_shared":
-      return mine ? "You shared when you're free." : `${other} shared when they're free.`;
+      return mine ? "You shared when you’re free." : `${other} shared when they’re free.`;
     case "free_time_changed": {
       const off = at ? ` ${dayAtShort(at)} is off.` : "";
       return mine ? `You changed your free time.${off}` : `${other} changed their free time.${off}`;
@@ -48,9 +48,9 @@ export function lineFor(message: ThreadMessage, checkout: Checkout): string {
     case "time_moved":
       return at ? `${who} moved the meeting to ${dayAt(at)}.` : `${who} moved the meeting.`;
     case "said_not_yet":
-      return "You said you haven't met yet.";
+      return "You said you haven’t met yet.";
     case "said_didnt_meet":
-      return "You said you didn't meet.";
+      return "You said you didn’t meet.";
     case "said_met":
       return "You said you met.";
     case "both_met":

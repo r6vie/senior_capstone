@@ -4,6 +4,7 @@ import { api, session } from "../../api/client";
 import { BOOK_ARTS } from "../../ui/art/bookArt";
 import type { MemberContext } from "../account/MemberContextFields";
 import { AuthProvider } from "../auth/AuthProvider";
+import { joinReturn, setJoinReturn } from "../auth/joinReturn";
 import { clearAllDrafts, draftKeyFor } from "./AnswerPanel";
 import { answerOf, setAnswer } from "./answerField.testing";
 import { createFakeInterviewClient, resetFakeInterview } from "./fakeInterviewClient";
@@ -195,9 +196,12 @@ describe("InterviewPage", () => {
         await screen.findByRole("heading", { name: "What you tell me becomes the chapters of your book." }),
       ).toBeTruthy();
       expect(screen.getByText("The Librarian")).toBeTruthy();
-      // Start is there at once, waiting for the member's place.
+      // Start is there at once and always live (Josef, 2026-12-08): with no place chosen it points at the chips.
       const start = screen.getByRole("button", { name: "Start the interview" });
-      expect((start as HTMLButtonElement).disabled).toBe(true);
+      expect((start as HTMLButtonElement).disabled).toBe(false);
+      fireEvent.click(start);
+      await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText("Current student")));
+      expect(saveContext).not.toHaveBeenCalled();
       // Josef dropped both helper lines.
       expect(screen.queryByText(/Choose both when both apply/)).toBeNull();
       expect(screen.queryByText(/not shown on your book/)).toBeNull();
@@ -220,18 +224,18 @@ describe("InterviewPage", () => {
       await skipIntro();
       const picker = screen.getByLabelText("Choose a PDF");
       fireEvent.change(picker, { target: { files: [new File(["x"], "notes.txt", { type: "text/plain" })] } });
-      expect(screen.getByText(/isn't a PDF/)).toBeTruthy();
+      expect(screen.getByText(/isn’t a PDF/)).toBeTruthy();
       fireEvent.change(picker, {
         target: { files: [new File(["x"], "cv.pdf", { type: "application/pdf" })] },
       });
-      expect(screen.queryByText(/isn't a PDF/)).toBeNull();
+      expect(screen.queryByText(/isn’t a PDF/)).toBeNull();
     });
 
     it("offers to start without a résumé that failed", async () => {
       const client = fake();
       const start = vi
         .spyOn(client, "start")
-        .mockRejectedValueOnce(new InterviewError("That PDF couldn't be read."))
+        .mockRejectedValueOnce(new InterviewError("That PDF couldn’t be read."))
         .mockResolvedValue(asking);
       renderWith(client);
       await chooseStudent();
@@ -246,7 +250,7 @@ describe("InterviewPage", () => {
     it("when the first question fails, offers only Try again, not a second Start", async () => {
       const client = fake();
       vi.spyOn(client, "start").mockRejectedValueOnce(
-        new InterviewError("The Librarian couldn't answer just now. Please try again.", true),
+        new InterviewError("The Librarian couldn’t answer just now. Please try again.", true),
       );
       const askAgain = vi.spyOn(client, "askAgain").mockResolvedValue(asking);
       renderWith(client);
@@ -263,7 +267,7 @@ describe("InterviewPage", () => {
     it("when an earlier Start already got through, opens that interview instead of refusing", async () => {
       const client = fake();
       vi.spyOn(client, "start").mockRejectedValueOnce(
-        new InterviewError("You've already started your interview.", false, true),
+        new InterviewError("You’ve already started your interview.", false, true),
       );
       vi.spyOn(client, "current").mockResolvedValueOnce(null).mockResolvedValue(asking);
       renderWith(client);
@@ -296,7 +300,7 @@ describe("InterviewPage", () => {
       renderWith(client);
       await screen.findByLabelText("Your answer");
       for (let i = 0; i < 10; i++) await answer(`Answer ${i}`);
-      expect(screen.queryByRole("button", { name: /I've said enough|show me my book/ })).toBeNull();
+      expect(screen.queryByRole("button", { name: /I’ve said enough|show me my book/ })).toBeNull();
       expect(document.body.textContent).not.toMatch(/\b10\b/);
     }, 20_000);
 
@@ -308,14 +312,28 @@ describe("InterviewPage", () => {
       expect(screen.getByText("Question")).toBeTruthy();
       expect(screen.getByRole("heading", { level: 1, name: asking.question })).toBeTruthy();
       expect(screen.queryByText("Most of the way there.")).toBeNull();
-      expect(screen.queryByRole("button", { name: /I've said enough|show me my book/ })).toBeNull();
+      expect(screen.queryByRole("button", { name: /I’ve said enough|show me my book/ })).toBeNull();
+    });
+
+    it("rests after 15 seconds alone only over an empty box", async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      renderWith(at(asking));
+      await screen.findByLabelText("Your answer");
+      const mark = () => document.querySelector(".iv-qmark svg")?.getAttribute("data-expression");
+      // Words waiting in the box: the member is still at it (UI Design, 2026-12-08).
+      await type("Still thinking about the fryer");
+      await act(() => vi.advanceTimersByTimeAsync(16_000));
+      expect(mark()).not.toBe("rest");
+      await type("");
+      await act(() => vi.advanceTimersByTimeAsync(16_000));
+      expect(mark()).toBe("rest");
     });
 
     it("adding to a book, stopping with words in the field sends them, never drops them", async () => {
       const client = at({ ...asking, round: "adding", canFinish: true });
       const finish = vi.spyOn(client, "finish").mockResolvedValue(asking);
       renderWith(client);
-      await screen.findByRole("button", { name: "That's enough. Write the changes" });
+      await screen.findByRole("button", { name: "That’s enough. Write the changes" });
       await type("My last thought");
       fireEvent.click(screen.getByRole("button", { name: "Send this, then write the changes" }));
       expect(finish).toHaveBeenCalledWith("me", "My last thought");
@@ -331,7 +349,7 @@ describe("InterviewPage", () => {
       await type("One more thing");
       fireEvent.click(await screen.findByRole("button", { name: "Send this, then write the changes" }));
       expect((await screen.findByRole("alert")).textContent).toContain(
-        "I couldn't write the changes. Your answers are kept.",
+        "I couldn’t write the changes. Your answers are kept.",
       );
       expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
       expect(answerOf(screen.getByLabelText("Your answer"))).toBe("One more thing");
@@ -420,7 +438,7 @@ describe("InterviewPage", () => {
         await settled();
         await screen.findByRole("button", { name: "Skip" });
       }
-      expect(screen.queryByRole("button", { name: /I've said enough/ })).toBeNull();
+      expect(screen.queryByRole("button", { name: /I’ve said enough/ })).toBeNull();
     });
   });
 
@@ -431,7 +449,7 @@ describe("InterviewPage", () => {
       const send = vi.spyOn(client, "answer");
       renderWith(client);
       await screen.findByText(question);
-      expect(screen.queryByRole("button", { name: "Yes, that's me" })).toBeNull();
+      expect(screen.queryByRole("button", { name: "Yes, that’s me" })).toBeNull();
       await type("Both paid more than they taught");
       fireEvent.click(screen.getByRole("button", { name: "Send answer" }));
       expect(send).toHaveBeenCalledWith("me", "Both paid more than they taught");
@@ -439,7 +457,7 @@ describe("InterviewPage", () => {
   });
 
   describe("when something fails", () => {
-    const stuck = new InterviewError("The Librarian couldn't answer just now. Please try again.", true);
+    const stuck = new InterviewError("The Librarian couldn’t answer just now. Please try again.", true);
 
     it("after a saved answer, says so and asks for the next question instead of resending", async () => {
       const client = at(asking);
@@ -451,7 +469,7 @@ describe("InterviewPage", () => {
       await type("An answer");
       fireEvent.click(screen.getByRole("button", { name: "Send answer" }));
       expect(
-        await screen.findByText(/Your answer is saved. The next question didn't come through/),
+        await screen.findByText(/Your answer is saved. The next question didn’t come through/),
       ).toBeTruthy();
       expect(screen.queryByRole("button", { name: "Send answer" })).toBeNull();
       expect(localStorage.getItem(draftKeyFor("anon", asking.question))).toBeNull();
@@ -463,7 +481,7 @@ describe("InterviewPage", () => {
 
     const next = { ...asking, question: "The next question?" };
     const stale = (alreadySaved: boolean) =>
-      new InterviewError("That isn't the question waiting.", false, true, alreadySaved);
+      new InterviewError("That isn’t the question waiting.", false, true, alreadySaved);
     const moved = (error: InterviewError) => {
       const client = fake();
       vi.spyOn(client, "current").mockResolvedValueOnce(asking).mockResolvedValue(next);
@@ -558,7 +576,7 @@ describe("InterviewPage", () => {
       renderWith(client);
       fireEvent.click(await screen.findByRole("button", { name: "Skip" }));
       fireEvent.click(await screen.findByRole("button", { name: "Ask me the next question" }));
-      expect(await screen.findByText("That didn't work either. Try again in a moment.")).toBeTruthy();
+      expect(await screen.findByText("That didn’t work either. Try again in a moment.")).toBeTruthy();
     });
 
     it("a refused pick of a title shows what's true, not the refusal", async () => {
@@ -601,8 +619,8 @@ describe("InterviewPage", () => {
       const client = at({ id: "me", stage: "drafting", about: "book", failed: true, retryTitle: "2" });
       const retry = vi.spyOn(client, "retryDrafting").mockResolvedValue(reviewing());
       renderWith(client);
-      expect(await screen.findByText("I couldn't finish writing your book.")).toBeTruthy();
-      expect(screen.getByText("Everything you've said is saved.")).toBeTruthy();
+      expect(await screen.findByText("I couldn’t finish writing your book.")).toBeTruthy();
+      expect(screen.getByText("Everything you’ve said is saved.")).toBeTruthy();
       fireEvent.click(screen.getByRole("button", { name: "Try again" }));
       expect(retry).toHaveBeenCalledWith("book", "2");
       expect(await screen.findByDisplayValue(bookWith(null).title)).toBeTruthy();
@@ -696,7 +714,7 @@ describe("InterviewPage", () => {
       vi.spyOn(client, "skip").mockRejectedValueOnce(stuck);
       renderWith(client);
       fireEvent.click(await screen.findByRole("button", { name: "Skip" }));
-      expect(await screen.findByText(/The next question didn't come through/)).toBeTruthy();
+      expect(await screen.findByText(/The next question didn’t come through/)).toBeTruthy();
       expect(screen.queryByText(/Your answer is saved/)).toBeNull();
     });
 
@@ -716,7 +734,7 @@ describe("InterviewPage", () => {
       const client = fake();
       vi.spyOn(client, "current").mockRejectedValueOnce(new InterviewError("database connection failed"));
       renderWith(client);
-      expect(await screen.findByText(/Nothing you've said is lost/)).toBeTruthy();
+      expect(await screen.findByText(/Nothing you’ve said is lost/)).toBeTruthy();
       expect(document.body.textContent).not.toMatch(/database connection failed/);
       vi.unstubAllEnvs();
     });
@@ -727,7 +745,7 @@ describe("InterviewPage", () => {
         .mockRejectedValueOnce(new TypeError("Failed to fetch"))
         .mockResolvedValueOnce(null);
       renderWith(client);
-      expect(await screen.findByText(/Nothing you've said is lost/)).toBeTruthy();
+      expect(await screen.findByText(/Nothing you’ve said is lost/)).toBeTruthy();
       expect(document.body.textContent).not.toMatch(/Failed to fetch/);
       expect(screen.queryByRole("button", { name: "Start the interview" })).toBeNull();
       fireEvent.click(screen.getByRole("button", { name: "Try again" }));
@@ -956,7 +974,7 @@ describe("InterviewPage", () => {
 
     it("waits for the three titles with no waiting line, only the closing line when there is one", async () => {
       renderWith(at({ id: "me", stage: "drafting", about: "titles", failed: false }));
-      await waitFor(() => expect(document.querySelector(".iv-act[aria-busy='true']")).toBeTruthy());
+      await waitFor(() => expect(document.querySelector(".end-act[aria-busy='true']")).toBeTruthy());
       expect(screen.queryByText(/The Librarian is/)).toBeNull();
       expect(document.querySelector(".iv-line")).toBeNull();
     });
@@ -1021,7 +1039,7 @@ describe("InterviewPage", () => {
       // Josef removed Rewrite chapter and Rewrite back cover (2026-11-23).
       expect(screen.queryByRole("button", { name: /^Rewrite/ })).toBeNull();
       // No line above the book (StartRevealOne frame 5): only a heading for screen readers.
-      expect(screen.queryByText(/doesn't sound like you/)).toBeNull();
+      expect(screen.queryByText(/doesn’t sound like you/)).toBeNull();
       expect(screen.getByRole("heading", { level: 1, name: "Your book" })).toBeTruthy();
       for (const title of CHAPTER_TITLES)
         expect(screen.getByRole("button", { name: new RegExp(title) })).toBeTruthy();
@@ -1156,6 +1174,23 @@ describe("InterviewPage", () => {
     expect(screen.getByText(/Your contact details stay private until you say yes/)).toBeTruthy();
     expect(screen.getByRole("link", { name: "See my book" }).getAttribute("href")).toBe("/my-book");
     expect(screen.getByRole("link", { name: "Go to the shelf" }).getAttribute("href")).toBe("/");
+  });
+
+  it("after the own-book gate, the done screen leads back to that checkout", async () => {
+    setJoinReturn({ kind: "checkout", bookId: "book-ingrid", title: "Check the slats first" });
+    const client = at(reviewing());
+    vi.spyOn(client, "putOnShelf").mockResolvedValue({
+      id: "me",
+      stage: "done",
+      book: bookWith("I fix schedules."),
+    });
+    renderWith(client);
+    fireEvent.click(await screen.findByRole("button", { name: "Put it on the shelf" }));
+    const back = await screen.findByRole("link", { name: "Back to Check the slats first" });
+    expect(back.getAttribute("href")).toBe("/checkouts/new/book-ingrid");
+    expect(screen.getByRole("link", { name: "See my book" })).toBeTruthy();
+    fireEvent.click(back);
+    expect(joinReturn()).toBeNull();
   });
 });
 

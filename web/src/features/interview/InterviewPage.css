@@ -28,6 +28,33 @@
 .iv-top-plain .avatar {
   text-decoration: none;
 }
+/* Leave and the avatar, as one group: they fade with the question as the interview ends (the sink's 400ms), and
+   stay out, in their place, through the end and the reveal (UI Design, 2026-12-08). */
+.iv-top-links {
+  display: flex;
+  align-items: center;
+  gap: inherit;
+  transition:
+    opacity 400ms ease,
+    visibility 0s linear 0s;
+}
+.iv-top-links[data-links="fading"] {
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 400ms ease,
+    visibility 0s linear 400ms;
+}
+.iv-top-links[data-links="off"] {
+  opacity: 0;
+  visibility: hidden;
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .iv-top-links {
+    transition: none;
+  }
+}
 /* The narrow label is hidden first, so the phone rule below wins (audit m1). */
 .iv-narrow-only {
   display: none;
@@ -58,6 +85,14 @@
   .iv-ask {
     animation: none;
   }
+}
+/* From Start, the page doesn't fade in: the spectacles and the card move into place (InterviewA 02), and what is new
+   (the eyebrow, the box's insides) comes up as they land. */
+.iv-ask[data-into-place] {
+  animation: none;
+}
+.iv-ask[data-into-place] :is(.iv-qeye, .lib-card > *) {
+  animation: iv-arrive 220ms ease-out 300ms both;
 }
 .iv-phases {
   display: flex;

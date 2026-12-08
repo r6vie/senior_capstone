@@ -324,6 +324,19 @@ async def has_open_interview(database: AsyncDatabase, user_id: str) -> bool:
     return open_interview is not None
 
 
+# The interview is over and its book is being written, or waits at the reveal for a title: still no book record.
+REVEAL_STAGES = ("drafting", "choosing", "finishing")
+
+
+async def open_interview_stage(database: AsyncDatabase, user_id: str) -> str | None:
+    """The stage of the member's interview while it hasn't made their book yet, or None, for other features (the
+    shelf tells an interview still going from one waiting at the reveal)."""
+    open_interview = await database.interviews.find_one(
+        {"user_id": user_id, "stage": {"$nin": list(BOOK_STAGES)}}, {"stage": 1}
+    )
+    return open_interview["stage"] if open_interview else None
+
+
 async def get_interview(database: AsyncDatabase, user_id: str) -> dict:
     interview = await database.interviews.find_one({"user_id": user_id})
     if interview is None:
@@ -677,6 +690,15 @@ async def answer(
         raise StaleQuestion(latest, already_saved=_already_saved(latest, question_id, text))
     if not looking:
         return await ask_next_question(database, claude, saved)
+    if breaker.reason is not None:
+        # Just back from an away, one call goes through as the probe while any other is held back. Run side
+        # by side, the look could take it and the question would fail although the Librarian is back, so
+        # the question goes first.
+        try:
+            await ask_next_question(database, claude, saved)
+        finally:
+            await final_look(database, claude, interview, saved, text)
+        return await get_interview(database, user["_id"])
     # The Librarian's last look at the words actually sent runs while the next question is written,
     # so a pasted or fast answer still gets its notes, and the member waits no longer for them.
     asked, _ = await asyncio.gather(

@@ -8,7 +8,7 @@ import pytest
 from tests.fakes import text_message
 from tests.test_checkouts import check_out, member
 from trove.books.samples import sample_id, seed_samples
-from trove.checkouts.service import NOT_JOINED
+from trove.checkouts.service import CANT_CHECK_OUT
 
 SAMPLE = sample_id(0)
 
@@ -33,14 +33,13 @@ async def test_nobody_can_check_out_a_sample(client, database, samples, fake_cla
     _, sam = await member(client, database, "Sam", with_book=False)
     response = await check_out(client, sam, SAMPLE)
     # The same answer as for an unclaimed book.
-    assert (response.status_code, response.json()["detail"]) == (409, NOT_JOINED)
+    assert (response.status_code, response.json()["detail"]) == (409, CANT_CHECK_OUT)
     assert await database.checkouts.count_documents({}) == 0
-    for url, body in (
-        ("/checkouts/card/question", {"book_id": SAMPLE}),
-        ("/checkouts/card/draft", {"book_id": SAMPLE, "answer": "Poetry."}),
-        ("/checkouts/start-note", {"book_id": SAMPLE}),
-    ):
-        assert (await client.post(url, json=body, headers=sam)).status_code == 409
+    for url, body in (("/checkouts/start-note", {"book_id": SAMPLE}),):
+        refused = await client.post(url, json=body, headers=sam)
+        assert (refused.status_code, refused.json()["detail"]) == (409, CANT_CHECK_OUT), url
+    opening = await client.get(f"/checkouts/for-book/{SAMPLE}", headers=sam)
+    assert (opening.status_code, opening.json()["detail"]) == (409, CANT_CHECK_OUT)
     assert fake_claude.requests == []
 
 

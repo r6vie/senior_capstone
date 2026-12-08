@@ -179,6 +179,21 @@ async def test_at_most_30_messages_an_hour_per_person(client, database, emailed)
     assert (await send(client, maya, checkout_id, "One more")).status_code == 201
 
 
+async def test_one_checkouts_page_says_when_there_is_something_new(client, database, emailed):
+    # The page's NEW rule reads this before it marks the conversation read.
+    checkout_id, (_maya_id, maya), (_sam_id, sam) = await accepted_checkout(client, database)
+    await read_all(client, sam, checkout_id)
+    await send(client, maya, checkout_id, "Hi Sam")
+    page = (await client.get(f"/checkouts/{checkout_id}", headers=sam)).json()
+    assert page["reading"]["new_messages"] is True
+    assert (await client.get(f"/checkouts/{checkout_id}", headers=maya)).json()["lending"][
+        "new_messages"
+    ] is False
+    await read_all(client, sam, checkout_id)
+    page = (await client.get(f"/checkouts/{checkout_id}", headers=sam)).json()
+    assert page["reading"]["new_messages"] is False
+
+
 async def test_new_message_marker_is_private_to_each_person(client, database, emailed):
     checkout_id, (maya_id, maya), (sam_id, sam) = await accepted_checkout(client, database)
 

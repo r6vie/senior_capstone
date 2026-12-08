@@ -2,7 +2,7 @@ import { type ComponentType, lazy, Suspense, useEffect } from "react";
 import { BrowserRouter, Navigate, Outlet, Route, Routes } from "react-router-dom";
 import { AuthPage } from "../features/auth/AuthPage";
 import { AuthProvider } from "../features/auth/AuthProvider";
-import { RequireAuth } from "../features/auth/RequireAuth";
+import { RequireAuth, SignedOutOnly } from "../features/auth/RequireAuth";
 import { ResetPasswordPage } from "../features/auth/ResetPasswordPage";
 import { VerifyPage } from "../features/auth/VerifyPage";
 import { SparkPreviewPage } from "../features/book/SparkPreviewPage";
@@ -58,10 +58,12 @@ export function App() {
           <PreloadPages />
           <Suspense fallback={<PageLoading />}>
             <Routes>
-              <Route path="/sign-in" element={<AuthPage mode="sign-in" />} />
-              <Route path="/sign-up" element={<AuthPage mode="sign-up" />} />
-              <Route path="/verify" element={<VerifyPage />} />
-              <Route path="/reset-password" element={<ResetPasswordPage />} />
+              <Route element={<SignedOutOnly />}>
+                <Route path="/sign-in" element={<AuthPage mode="sign-in" />} />
+                <Route path="/sign-up" element={<AuthPage mode="sign-up" />} />
+                <Route path="/verify" element={<VerifyPage />} />
+                <Route path="/reset-password" element={<ResetPasswordPage />} />
+              </Route>
               {/* The shelf and its books are open to visitors (open browsing, Josef 2026-12-06); everything else
                   still needs an account. */}
               <Route element={<AppShell />}>

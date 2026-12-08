@@ -3,7 +3,7 @@ from typing import Annotated, Literal, get_args
 
 from pydantic import BaseModel, BeforeValidator, Field, model_validator
 
-from trove.core.models import NonEmptyText, RequestBody
+from trove.core.models import NonEmptyText, RequestBody, SingleLineText
 from trove.interview.engine import MAX_BLURB, old_chapter_shape
 
 # Books are plain white for now; the style is stored so covers can differ later without a migration.
@@ -148,9 +148,10 @@ class PublicBookResponse(BookCard):
 
 
 # Where a member is with their own book, for the shelf's block (docs/design/system.md, "Open browsing"):
-# none (no interview yet), in_progress (interviewing), drafted (written, not on the shelf yet), shelved, or
+# none (no interview yet), in_progress (interviewing), at_reveal (the interview is over and the book waits at the
+# reveal for a title), drafted (written, not on the shelf yet), shelved, or
 # taken_down (off the shelf by its author).
-BookState = Literal["none", "in_progress", "drafted", "shelved", "taken_down"]
+BookState = Literal["none", "in_progress", "at_reveal", "drafted", "shelved", "taken_down"]
 
 
 class MyBookState(BaseModel):
@@ -188,7 +189,7 @@ class MyBookResponse(BaseModel):
 class BookEdit(RequestBody):
     """The member's own words for their book's title or back cover (plain text), or its cover design."""
 
-    title: NonEmptyText | None = Field(None, max_length=MAX_BOOK_TITLE)
+    title: SingleLineText | None = Field(None, max_length=MAX_BOOK_TITLE)
     blurb: NonEmptyText | None = Field(None, max_length=MAX_BLURB)
     design: Design | None = None
 
@@ -202,7 +203,7 @@ class BookEdit(RequestBody):
 class ChapterEdit(RequestBody):
     """The member's own words for a chapter's title or text. Its quotes stay as they are."""
 
-    title: NonEmptyText | None = Field(None, max_length=MAX_CHAPTER_TITLE)
+    title: SingleLineText | None = Field(None, max_length=MAX_CHAPTER_TITLE)
     # Once the member saves their own text, a change of title never writes over it.
     text: NonEmptyText | None = Field(None, max_length=MAX_CHAPTER_TEXT)
 

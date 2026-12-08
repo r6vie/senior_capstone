@@ -3,6 +3,7 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeAuth, signedIn, signedOut } from "../../test/fakeAuth";
 import { artFor } from "../../ui/art/bookArt";
+import { LoadingGate } from "../../ui/Loading";
 import { finishingLater, markFinishLater } from "../auth/joinReturn";
 import { forgetLoadedBooks } from "./bookPreload";
 import { ShelfPage } from "./ShelfPage";
@@ -30,6 +31,7 @@ const book = {
   })),
   contacts: { email: "private@example.com" },
   copies: 3,
+  can_check_out: true,
 };
 const second = { ...book, id: "second", title: "Starting again" };
 const changingCourse = {
@@ -188,6 +190,39 @@ describe("D1 shelf and reader", () => {
     expect(api.GET).not.toHaveBeenCalledWith("/discovery/recommendation");
   });
 
+  it("shows a book waiting at the reveal as a draft to finish, by the first title offered", async () => {
+    answering({
+      "/books/me/state": { state: "at_reveal" },
+      "/interview": {
+        stage: "choosing",
+        titles: [
+          { title: "The slats come first", why: "" },
+          { title: "Tray, light, panel", why: "" },
+        ],
+        chosen_title: null,
+        design: null,
+      },
+    });
+    renderShelf();
+    const block = await screen.findByRole("region", { name: "Your book · not on the shelf" });
+    expect(block.textContent).toContain("The slats come first");
+    expect(block.textContent).not.toContain("Your interview");
+    expect(within(block).queryByRole("link", { name: "Continue the interview" })).toBeNull();
+    expect(within(block).getByRole("link", { name: "Finish and shelve" }).getAttribute("href")).toBe(
+      "/interview",
+    );
+  });
+
+  it("names a book still being written at the reveal Your book", async () => {
+    answering({
+      "/books/me/state": { state: "at_reveal" },
+      "/interview": { stage: "drafting", titles: null, chosen_title: null, design: null },
+    });
+    renderShelf();
+    const block = await screen.findByRole("region", { name: "Your book · not on the shelf" });
+    expect(within(block).getByText("Your book", { selector: ".blk-name-wide" })).toBeTruthy();
+  });
+
   it("loads real books and invites a member without a book to create one", async () => {
     renderShelf();
     expect(await screen.findByRole("button", { name: `${book.title}, by ${book.author_name}` })).toBeTruthy();
@@ -298,6 +333,21 @@ describe("D1 shelf and reader", () => {
     expect(await screen.findByText("Checkout form")).toBeTruthy();
     expect(document.documentElement.style.overflow).not.toBe("hidden");
   });
+  it("offers a sample book's Ask to check out only disabled, on the book's can_check_out (QA 12-07, area 5)", async () => {
+    const original = api.GET.getMockImplementation();
+    api.GET.mockImplementation(async (path: string) => {
+      // A sample: no unclaimed flag, so only can_check_out says it can't be checked out.
+      if (path === "/books/{book_id}") return response({ ...book, unclaimed: false, can_check_out: false });
+      return original?.(path);
+    });
+    renderShelf("/books/real-book");
+    const dialog = await screen.findByRole("dialog", { name: book.title });
+    const ask = (await within(dialog).findByRole("button", {
+      name: "Ask to check out",
+    })) as HTMLButtonElement;
+    expect(ask.disabled).toBe(true);
+    expect(within(dialog).queryByRole("link", { name: "Ask to check out" })).toBeNull();
+  });
   it("retries pagination without losing or duplicating books", async () => {
     let calls = 0;
     api.GET.mockImplementation(async (path: string) => {
@@ -344,6 +394,19 @@ describe("D1 shelf and reader", () => {
     ).toBeTruthy();
     expect(screen.queryByRole("link", { name: "Ask to check out" })).toBeNull();
   });
+  it("sends an author to My book from their own book's address while it's off the shelf", async () => {
+    const original = api.GET.getMockImplementation();
+    api.GET.mockImplementation(async (path: string) =>
+      path === "/books/{book_id}"
+        ? response(null, 404)
+        : path === "/books/me"
+          ? response({ id: "my-draft", title: "Half a book" })
+          : original?.(path),
+    );
+    renderShelf("/books/my-draft");
+    expect(await screen.findByText("My book page")).toBeTruthy();
+    expect(screen.queryByRole("heading", { level: 1, name: "That page isn’t on the shelf." })).toBeNull();
+  });
   it("retries a failed book request", async () => {
     let calls = 0;
     const original = api.GET.getMockImplementation();
@@ -370,6 +433,7 @@ describe("D1 shelf and reader", () => {
             author_name: second.author_name,
             cover_style: second.cover_style,
             blurb: second.blurb,
+            can_check_out: true,
           },
           reason: "You both learned how to begin again without discarding what came before.",
         });
@@ -397,21 +461,67 @@ describe("D1 shelf and reader", () => {
       if (path === "/discovery/recommendation") return answered;
       return original?.(path);
     });
+    // Every step is driven and flushed inside act, so nothing waits on the wall clock (it flaked under the full
+    // suite's load when the heading took longer than findByRole's 1s).
+    driveTurns();
     renderShelf();
-    const looking = await screen.findByText("The Librarian is looking");
+    await finishTurn();
+    const looking = screen.getByText("The Librarian is looking");
     expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
     expect(screen.queryByText("A book by you")).toBeNull();
     answer(
       response({
         state: "recommendation",
-        book: { id: second.id, title: second.title, author_name: second.author_name, blurb: second.blurb },
+        book: {
+          id: second.id,
+          title: second.title,
+          author_name: second.author_name,
+          blurb: second.blurb,
+          can_check_out: true,
+        },
         reason: "You both began again.",
       }),
     );
-    expect(await screen.findByRole("heading", { name: second.title })).toBeTruthy();
+    await finishTurn();
+    expect(screen.getByRole("heading", { name: second.title })).toBeTruthy();
     // The same row, its words changed.
     expect(looking.textContent).toBe("The Librarian recommends");
     expect(looking.closest(".feature")?.hasAttribute("data-arriving")).toBe(true);
+  });
+  it("keeps the page up while an unavailable recommendation hands over to the pick", async () => {
+    let unavailable: (value: unknown) => void = () => undefined;
+    let picked: (value: unknown) => void = () => undefined;
+    const recommendation = new Promise((resolve) => {
+      unavailable = resolve;
+    });
+    const pick = new Promise((resolve) => {
+      picked = resolve;
+    });
+    const original = api.GET.getMockImplementation();
+    api.GET.mockImplementation(async (path: string) => {
+      if (path === "/books/me/state") return response({ state: "shelved" });
+      if (path === "/discovery/recommendation") return recommendation;
+      if (path === "/discovery/pick") return pick;
+      return original?.(path);
+    });
+    const { container } = render(
+      <MemoryRouter>
+        <LoadingGate>
+          <ShelfPage />
+        </LoadingGate>
+      </MemoryRouter>,
+    );
+    const page = () => container.querySelector(".loading-root");
+    await waitFor(() => expect(page()?.hasAttribute("data-hidden")).toBe(false));
+    expect(screen.getByText("The Librarian is looking")).toBeTruthy();
+    unavailable(response({ state: "unavailable", book: null, reason: null }));
+    await waitFor(() => expect(api.GET).toHaveBeenCalledWith("/discovery/pick"));
+    // The page isn't hidden again for the pick (QA 12-07, area 3): the Librarian goes on looking in place.
+    expect(page()?.hasAttribute("data-hidden")).toBe(false);
+    expect(screen.getByText("The Librarian is looking")).toBeTruthy();
+    picked(response({ book: startingOver, quote: "Soil remembers.", chapter_title: "Conversation 1" }));
+    expect(await screen.findByRole("heading", { name: startingOver.title })).toBeTruthy();
+    expect(page()?.hasAttribute("data-hidden")).toBe(false);
   });
   it("recommends the week's general pick to a shelved member whose recommendation couldn't be made", async () => {
     answering({
@@ -428,7 +538,7 @@ describe("D1 shelf and reader", () => {
       "/books/me/state": { state: "shelved" },
       "/discovery/recommendation": {
         state: "recommendation",
-        book: { ...changingCourse, unclaimed: true },
+        book: { ...changingCourse, unclaimed: true, can_check_out: false },
         reason: "You both began again.",
       },
     });

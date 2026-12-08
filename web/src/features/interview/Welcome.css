@@ -5,14 +5,15 @@
 .wl-act {
   display: grid;
   justify-items: center;
-  width: min(620px, 100% - 2 * var(--gutter));
+  /* Wide enough for the four place chips, at Settings' size, on one row (UI Design, 2026-12-08). */
+  width: min(760px, 100% - 2 * var(--gutter));
   margin: 0 auto;
   padding-top: 56px;
   text-align: center;
 }
 /* "The Librarian" sits just under the spectacles, closer to them than to the headline. */
 .wl-who {
-  --wl-mark: 150px;
+  --wl-mark: 218px;
   display: grid;
   justify-items: center;
   margin-bottom: 30px;
@@ -84,10 +85,23 @@
   text-transform: uppercase;
   color: var(--ink-2);
 }
-.wl-fields .member-context-choices {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
+.wl-places {
+  width: 100%;
+}
+/* Start with no place chosen: the chips take a brief heavy ink ring, no words (UI Design, 2026-12-08). */
+.wl-places[data-nudge] .choice {
+  animation: wl-nudge 900ms ease-out both;
+}
+@keyframes wl-nudge {
+  0%,
+  35% {
+    outline: var(--line-heavy) solid var(--ink);
+    outline-offset: 3px;
+  }
+  100% {
+    outline: var(--line-heavy) solid transparent;
+    outline-offset: 3px;
+  }
 }
 .wl-drop {
   display: flex;
@@ -160,7 +174,7 @@
     padding-top: 28px;
   }
   .wl-who {
-    --wl-mark: 86px;
+    --wl-mark: 121px;
     margin-bottom: 18px;
   }
   .wl-name {

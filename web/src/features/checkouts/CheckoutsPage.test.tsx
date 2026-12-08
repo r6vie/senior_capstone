@@ -9,6 +9,9 @@ import { fakeApi } from "./testApi";
 
 const api = vi.hoisted(() => ({}) as ReturnType<typeof import("./testApi").fakeApi>);
 vi.mock("../../api/client", () => ({ api }));
+vi.mock("../auth/AuthProvider", () => ({
+  useAuth: () => ({ user: { id: "me", full_name: "Ingrid Solberg" } }),
+}));
 
 const past = {
   checkout_id: "p1",
@@ -131,7 +134,9 @@ describe("Checkouts", () => {
     setUp({}, [past]);
     renderPage();
     expect(await screen.findByRole("heading", { name: "Past meets" })).toBeTruthy();
-    expect(screen.getByText("Priya Raman", { selector: "b" })).toBeTruthy();
+    // The name is on the cover; the month heads its shelf once.
+    expect(screen.getByRole("link", { name: "Priya Raman, November 20" })).toBeTruthy();
+    expect(screen.getAllByText("November")).toHaveLength(1);
     expect(screen.getByRole("link", { name: "Show all" }).getAttribute("href")).toBe("/checkouts/past-meets");
   });
 

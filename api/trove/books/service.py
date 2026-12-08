@@ -75,6 +75,15 @@ async def get_book_of(database: AsyncDatabase, user_id: str) -> dict | None:
     return await _named(database, await database.books.find_one({"author_id": user_id}))
 
 
+async def has_finished_book(database: AsyncDatabase, user_id: str) -> bool:
+    """Contract: whether that member has finished their book: on the shelf, or taken down since. A draft doesn't
+    count, nor a deleted book."""
+    found = await database.books.count_documents(
+        {"author_id": user_id, "status": {"$in": PUBLISHED}}, limit=1
+    )
+    return found > 0
+
+
 async def shelf_books_of(database: AsyncDatabase, author_ids: list[str]) -> dict[str, dict]:
     """Each author's book if it's on the shelf, by author id: `_id`, `title` and `design` only, in one trip."""
     books = database.books.find(
@@ -182,12 +191,16 @@ STATE_OF_STATUS = {DRAFT: "drafted", ON_SHELF: "shelved", OFF_SHELF: "taken_down
 async def book_state_of(database: AsyncDatabase, user_id: str) -> str:
     """Where this member is with their own book: one of `models.BookState`."""
     # Imported here because the interview feature imports this module.
-    from trove.interview.service import has_open_interview
+    from trove.interview.service import REVEAL_STAGES, open_interview_stage
 
     book = await database.books.find_one({"author_id": user_id}, {"status": 1})
     if book is not None:
         return STATE_OF_STATUS[book["status"]]
-    return "in_progress" if await has_open_interview(database, user_id) else "none"
+    stage = await open_interview_stage(database, user_id)
+    if stage is None:
+        return "none"
+    # Past the questions, the book is saved only once a title is chosen: until then the reveal waits for them.
+    return "at_reveal" if stage in REVEAL_STAGES else "in_progress"
 
 
 class BookExists(Exception):
@@ -407,7 +420,9 @@ async def put_on_shelf(database: AsyncDatabase, author_id: str) -> dict | None:
 
 # The member's own edits (docs/review/decisions.md, rows 30 to 33).
 
-CONTACT_REFUSED = "Contact details are shared only when you accept a checkout, so they can't go on your book."
+CONTACT_REFUSED = (
+    "Contact details are shared only when you accept a checkout, so they can\u2019t go on your book."
+)
 _CONTACT = [
     re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+"),
     re.compile(r"https?://|\bwww\.", re.IGNORECASE),
@@ -447,7 +462,7 @@ def _snapshot(book: dict) -> dict:
 async def _own_book(database: AsyncDatabase, author_id: str) -> dict:
     book = await database.books.find_one({"author_id": author_id})
     if book is None:
-        raise EditRefused(404, "You don't have a book yet.")
+        raise EditRefused(404, "You don\u2019t have a book yet.")
     return book
 
 
@@ -506,7 +521,7 @@ async def edit_chapter(
     book = await _own_book(database, author_id)
     index = next((n for n, c in enumerate(book["chapters"]) if c["id"] == chapter_id), None)
     if index is None:
-        raise EditRefused(404, "That chapter isn't in your book.")
+        raise EditRefused(404, "That chapter isn\u2019t in your book.")
     changes: dict = {}
     if title is not None:
         changes[f"chapters.{index}.title"] = title

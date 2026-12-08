@@ -16,10 +16,9 @@ from trove.ai.client import Claude, ClaudeRefused, text_of
 from trove.ai.prompts import load_prompt
 from trove.ai.scripted import ScriptedClaude
 from trove.auth.service import first_name_of, full_names_of, on_account_deleted
-from trove.books.service import can_be_checked_out, get_public_book
+from trove.books.service import can_be_checked_out, get_public_book, has_finished_book
 from trove.checkouts import ends
 from trove.checkouts.ends import ACCOUNT_DELETED, REPORTED
-from trove.checkouts.models import MAX_CARD
 
 logger = logging.getLogger(__name__)
 
@@ -47,10 +46,16 @@ FINAL_ANSWERS = (MET, DIDNT)
 # Why a checkout closed, when it wasn't the usual way (`closed_reason`; absent means the status says it all):
 # ends.ACCOUNT_DELETED, the other person deleted their account; ends.REPORTED, a report cancelled it or a block.
 
-# A book made for someone who hasn't joined Trove yet can be read but not checked out (Josef, 2026-12-07).
-NOT_JOINED = "This book's author hasn't joined Trove yet, so it can't be checked out."
+# An unclaimed or a sample book can be read but not checked out (books.models.can_be_checked_out). One answer that
+# fits both on every route: checking out, the start note and for-book.
+CANT_CHECK_OUT = "This book can\u2019t be checked out."
 # Shown for every refusal that would otherwise tell the reader about copies, declines or expiries.
-UNAVAILABLE = "This book isn't available right now."
+UNAVAILABLE = "This book isn\u2019t available right now."
+# A reader finishes their own book before checking one out (Josef, 2026-12-08, reversing 2026-12-06); browsing
+# needs no book. Finished means put on the shelf: a book taken down since still counts, a draft doesn't. Only new
+# checkouts are refused: one already made stays as it is if the reader's book is later deleted.
+NEEDS_OWN_BOOK = "Finish your own book before you check one out."
+NEEDS_OWN_BOOK_CODE = "needs_own_book"
 NEWEST_FIRST = [("created_at", DESCENDING), ("_id", DESCENDING)]
 LIST_LIMIT = 100
 
@@ -58,10 +63,17 @@ LIST_LIMIT = 100
 class CheckoutRefused(Exception):
     """A rule stops this action. The router turns it into an HTTP error with this status and message."""
 
-    def __init__(self, status_code: int, detail: str):
+    def __init__(self, status_code: int, detail: str, code: str | None = None):
         super().__init__(detail)
         self.status_code = status_code
         self.detail = detail
+        # For a refusal the web routes on (NEEDS_OWN_BOOK_CODE).
+        self.code = code
+
+
+def refusal_error(refusal: str) -> CheckoutRefused:
+    """The 409 for a reason `_refusal` gave."""
+    return CheckoutRefused(409, refusal, NEEDS_OWN_BOOK_CODE if refusal == NEEDS_OWN_BOOK else None)
 
 
 async def ensure_indexes(database: AsyncDatabase) -> None:
@@ -170,7 +182,8 @@ def is_past_meet(checkout: dict) -> bool:
 
 
 async def return_overdue(database: AsyncDatabase, scope: dict) -> None:
-    """Return the copy of accepted checkouts in `scope` whose "Did you meet?" went unanswered for 14 days.
+    """Return the copy of accepted checkouts in `scope` whose "Did you meet?" went unanswered for RETURN_DAYS
+    after its meeting.
 
     Run before reads, like `close_expired`, so nobody needs a background job. Not a Past meet.
     """
@@ -209,10 +222,8 @@ async def _open_count(database: AsyncDatabase, field: str, value: str) -> int:
 
 
 async def check_out(database: AsyncDatabase, *, reader_id: str, book_id: str, card: str) -> dict:
-    """Check out a book with a reader card. Raises CheckoutRefused if a rule stops it.
-
-    A reader needn't have a book of their own (Josef, 2026-12-06), so OPEN_LIMIT is the main brake on spam.
-    """
+    """Check out a book with a reader card. Raises CheckoutRefused if a rule stops it, among them a reader
+    without a book of their own on the shelf (NEEDS_OWN_BOOK)."""
     await _refresh(database, {"$or": [{"reader_id": reader_id}, {"book_id": book_id}]})
     book = await get_public_book(database, book_id)
     if book is None:
@@ -220,17 +231,17 @@ async def check_out(database: AsyncDatabase, *, reader_id: str, book_id: str, ca
     if book["author_id"] == reader_id:
         raise CheckoutRefused(409, "This is your own book.")
     if not can_be_checked_out(book):
-        raise CheckoutRefused(409, NOT_JOINED)
+        raise CheckoutRefused(409, CANT_CHECK_OUT)
     if await database.checkouts.find_one(
         {"reader_id": reader_id, "book_id": book_id, "open": True}, {"_id": 1}
     ):
-        raise CheckoutRefused(409, "You've already checked out this book.")
+        raise CheckoutRefused(409, "You\u2019ve already checked out this book.")
 
     now = datetime.now(UTC)
     before = await _earlier(database, reader_id, book_id)
     refusal = await _refusal(database, reader_id, book, before, now)
     if refusal:
-        raise CheckoutRefused(409, refusal)
+        raise refusal_error(refusal)
 
     checkout = {
         "_id": str(uuid4()),
@@ -255,7 +266,7 @@ async def check_out(database: AsyncDatabase, *, reader_id: str, book_id: str, ca
     try:
         await database.checkouts.insert_one(checkout)
     except DuplicateKeyError:
-        raise CheckoutRefused(409, "You've already checked out this book.") from None
+        raise CheckoutRefused(409, "You\u2019ve already checked out this book.") from None
 
     # Check the limits again now that it's saved, so two checkouts at the same moment can't both slip
     # past them. If both lose, the reader just tries again.
@@ -285,7 +296,11 @@ async def _earlier(database: AsyncDatabase, reader_id: str, book_id: str) -> lis
 async def _refusal(
     database: AsyncDatabase, reader_id: str, book: dict, before: list[dict], now: datetime
 ) -> str | None:
-    """Why this reader can't check out this book now (S5 or S6), or None. Open checkouts of it are the caller's."""
+    """Why this reader can't check out this book now (no book of their own, S5 or S6), or None. Open checkouts
+    of it are the caller's."""
+    # First, as the one reason the reader can do something about right away.
+    if not await has_finished_book(database, reader_id):
+        return NEEDS_OWN_BOOK
     # The ends table (ends.py) says when each earlier checkout lets the reader back. A blocked reader, or one
     # of two people with a report between them, sees what any turned-away reader sees, and is never told why.
     turned_away = any((ends.check_out_again_from(old) or now) > now for old in before)
@@ -401,7 +416,7 @@ async def _close_requested(
     if updated is not None:
         return updated
     if await database.checkouts.find_one({"_id": checkout_id, **owner}, {"_id": 1}) is None:
-        raise CheckoutRefused(404, "We couldn't find that checkout.")
+        raise CheckoutRefused(404, "We couldn\u2019t find that checkout.")
     raise CheckoutRefused(409, "This checkout has already been answered or closed.")
 
 
@@ -442,7 +457,7 @@ async def cancel_any(database: AsyncDatabase, checkout_id: str, user_id: str) ->
     it, either can, which ends the checkout and returns the copy (Josef, 2026-12-07)."""
     checkout = await get_checkout_for(database, checkout_id, user_id)
     if checkout is None or checkout.get("closed_reason") == ACCOUNT_DELETED:
-        raise CheckoutRefused(404, "We couldn't find that checkout.")
+        raise CheckoutRefused(404, "We couldn\u2019t find that checkout.")
     if checkout["status"] == REQUESTED:
         if checkout["reader_id"] != user_id:
             raise CheckoutRefused(409, "Decline it instead.")
@@ -524,11 +539,11 @@ async def unblock(database: AsyncDatabase, checkout_id: str, user_id: str) -> No
         or checkout["author_id"] != user_id
         or checkout.get("closed_reason") == ACCOUNT_DELETED
     ):
-        raise CheckoutRefused(404, "We couldn't find that checkout.")
+        raise CheckoutRefused(404, "We couldn\u2019t find that checkout.")
     reader = checkout["reader_id"]
     removed = await database.checkout_blocks.delete_one({"author_id": user_id, "reader_id": reader})
     if removed.deleted_count == 0:
-        raise CheckoutRefused(409, "This reader isn't blocked.")
+        raise CheckoutRefused(409, "This reader isn\u2019t blocked.")
     now = datetime.now(UTC)
     await database.checkouts.update_many(
         {"author_id": user_id, "reader_id": reader, "blocked": True, "unblocked_at": None},
@@ -642,7 +657,7 @@ async def report_closing(database: AsyncDatabase, checkout_id: str, user_id: str
         return_document=ReturnDocument.AFTER,
     )
     if updated is None:
-        raise CheckoutRefused(404, "We couldn't find that checkout.")
+        raise CheckoutRefused(404, "We couldn\u2019t find that checkout.")
     return updated
 
 
@@ -690,7 +705,7 @@ async def hide(database: AsyncDatabase, checkout_id: str, user_id: str) -> None:
     """Take a closed checkout or a Past meet off this member's own index. The other person still sees theirs."""
     checkout = await get_checkout_for(database, checkout_id, user_id)
     if checkout is None:
-        raise CheckoutRefused(404, "We couldn't find that checkout.")
+        raise CheckoutRefused(404, "We couldn\u2019t find that checkout.")
     if checkout.get("open"):
         raise CheckoutRefused(409, "Only a closed checkout can be removed.")
     if checkout.get("closed_reason") == ACCOUNT_DELETED:
@@ -793,7 +808,7 @@ async def answer_did_you_meet(database: AsyncDatabase, checkout_id: str, user_id
     """
     checkout = await get_checkout_for(database, checkout_id, user_id)
     if checkout is None or checkout["status"] not in (ACCEPTED, RETURNED):
-        raise CheckoutRefused(404, "We couldn't find that checkout.")
+        raise CheckoutRefused(404, "We couldn\u2019t find that checkout.")
     now = datetime.now(UTC)
     if checkout["status"] == ACCEPTED and now < await question_due_at(database, checkout):
         raise CheckoutRefused(409, "You can answer once the meeting time has passed.")
@@ -814,7 +829,7 @@ async def answer_did_you_meet(database: AsyncDatabase, checkout_id: str, user_id
             return await answer_did_you_meet(database, checkout_id, user_id, answer)
     else:
         if answer == NOT_YET:
-            raise CheckoutRefused(409, "This reading is over, so there's nothing to reschedule.")
+            raise CheckoutRefused(409, "This reading is over, so there\u2019s nothing to reschedule.")
         # One final answer each after the return; "not yet" from before can still become final.
         updated = await database.checkouts.find_one_and_update(
             {"_id": checkout_id, "status": RETURNED, f"{key}.answer": {"$nin": list(FINAL_ANSWERS)}},
@@ -822,7 +837,7 @@ async def answer_did_you_meet(database: AsyncDatabase, checkout_id: str, user_id
             return_document=ReturnDocument.AFTER,
         )
         if updated is None:
-            raise CheckoutRefused(409, "You've already answered.")
+            raise CheckoutRefused(409, "You\u2019ve already answered.")
 
     if updated["status"] == RETURNED:
         await recompute_met(database, checkout_id)
@@ -906,8 +921,8 @@ def answer_line(checkout: dict, user_id: str, answer: str) -> dict:
         return {"text": "You both said you met.", "event": event("both_met", user_id)}
     text, kind = {
         MET: ("You said you met.", "said_met"),
-        NOT_YET: ("You said you haven't met yet.", "said_not_yet"),
-        DIDNT: ("You said you didn't meet.", "said_didnt_meet"),
+        NOT_YET: ("You said you haven\u2019t met yet.", "said_not_yet"),
+        DIDNT: ("You said you didn\u2019t meet.", "said_didnt_meet"),
     }[answer]
     return {"text": text, "event": event(kind, user_id), "only_for": user_id}
 
@@ -1026,16 +1041,6 @@ async def still_accepted(database: AsyncDatabase, checkout_ids: list[str]) -> se
     return {checkout["_id"] async for checkout in found}
 
 
-# "Help me write it" (docs/design/system.md, "Open browsing"): one question, then a draft of the card from the
-# reader's answer alone.
-CARD_QUESTION = "What are you studying, and what made you pick {first_name}'s book?"
-CARD_DRAFT_TIMEOUT_SECONDS = 30
-# Room for adaptive thinking before the reply: at 600 tokens the thinking could use it all and cut the JSON off.
-CARD_MAX_TOKENS = 4000
-# A short card the reader is waiting for.
-CARD_EFFORT = "low"
-
-
 def card_of(checkout: dict) -> str:
     """The reader card sent with a checkout (stored as `message`, its name from before the card)."""
     return checkout["message"]
@@ -1050,68 +1055,27 @@ async def card_book(database: AsyncDatabase, book_id: str, reader_id: str) -> tu
     if book["author_id"] == reader_id:
         raise CheckoutRefused(409, "This is your own book.")
     if not can_be_checked_out(book):
-        raise CheckoutRefused(409, NOT_JOINED)
+        raise CheckoutRefused(409, CANT_CHECK_OUT)
     # Sample books have no account behind them; their stored name still gives a first name.
     first_name = await first_name_of(database, book["author_id"]) or book["author_name"].split(" ")[0]
     return book, first_name
 
 
 async def card_book_to_check_out(database: AsyncDatabase, book_id: str, reader_id: str) -> tuple[dict, str]:
-    """As card_book, and also refused (S5, S6) when a new checkout couldn't start now, so no Librarian call is
-    spent on a card or start that can't be sent."""
+    """As card_book, and also refused (no book of the reader's own, S5, S6) when a new checkout couldn't start
+    now, so no Librarian call is spent on a start that can't be sent."""
     _, refusal = await opening(database, reader_id, book_id)
     if refusal:
-        raise CheckoutRefused(409, refusal)
+        raise refusal_error(refusal)
     return await card_book(database, book_id, reader_id)
 
 
 class CardNotWritten(Exception):
-    """The Librarian couldn't draft a card from this answer. `empty` means the answer gave nothing to use."""
+    """The Librarian couldn't write a start for the note. `empty` means it wrote nothing."""
 
     def __init__(self, empty: bool = False):
         super().__init__("empty" if empty else "failed")
         self.empty = empty
-
-
-async def draft_card(
-    claude: Claude | ScriptedClaude, *, book: dict, first_name: str, answer: str, seed: str | None = None
-) -> str:
-    """Draft a reader card only from the reader's own words: their answer, and the search that led them here
-    if there was one. Raises CardNotWritten."""
-    payload = {
-        "author_first_name": first_name,
-        "book_title": book["title"],
-        "question": CARD_QUESTION.format(first_name=first_name),
-        "answer": answer,
-    }
-    if seed:
-        payload["search"] = seed
-    try:
-        async with asyncio.timeout(CARD_DRAFT_TIMEOUT_SECONDS):
-            response = await claude.create(
-                system=load_prompt("checkouts/card"),
-                max_tokens=CARD_MAX_TOKENS,
-                thinking={"type": "adaptive"},
-                output_config={
-                    "effort": CARD_EFFORT,
-                    "format": {"type": "json_schema", "schema": transform_schema(_CardReply)},
-                },
-                messages=[{"role": "user", "content": json.dumps(payload, ensure_ascii=False)}],
-            )
-        card = _CardReply.model_validate_json(_json_object(text_of(response))).card.strip()
-    except (APIError, ClaudeRefused, TimeoutError, ValidationError, ValueError) as error:
-        logger.warning("Card draft failed: %s", type(error).__name__)
-        raise CardNotWritten() from None
-    if not card:
-        raise CardNotWritten(empty=True)
-    if len(card) > MAX_CARD:
-        logger.warning("Card draft failed: too long")
-        raise CardNotWritten()
-    return card
-
-
-class _CardReply(BaseModel):
-    card: str
 
 
 # The Librarian's start for a checkout note (board CheckoutStart, Josef 2026-12-07): drawn only from the reader's

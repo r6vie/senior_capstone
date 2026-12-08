@@ -18,10 +18,6 @@ from trove.checkouts import service
 from trove.checkouts.models import (
     AcceptRequest,
     CancelRequest,
-    CardDraft,
-    CardDraftRequest,
-    CardQuestion,
-    CardQuestionRequest,
     CheckoutOpening,
     CheckoutPage,
     CheckoutRequest,
@@ -40,8 +36,9 @@ from trove.checkouts.models import (
 )
 from trove.checkouts.service import CardNotWritten, CheckoutRefused
 from trove.core.database import get_database
+from trove.core.errors import CodedError
 from trove.interview.service import ask_after_reading
-from trove.meetings.service import calendar_stale, open_meeting
+from trove.meetings.service import calendar_stale, open_meeting, send_reminders
 from trove.meetings.service import share_free_time as share_author_free_time
 from trove.messaging.service import (
     checkouts_with_new_messages,
@@ -71,6 +68,8 @@ READER_STATUS = {
 
 
 def refused(error: CheckoutRefused) -> HTTPException:
+    if error.code:
+        return CodedError(error.status_code, error.detail, error.code)
     return HTTPException(status_code=error.status_code, detail=error.detail)
 
 
@@ -284,8 +283,9 @@ async def check_out(
     user: dict = Depends(get_current_user),
     database: AsyncDatabase = Depends(get_database),
 ) -> ReadingCheckout:
-    """Check out a book with a reader card: who you are and what you're trying to figure out. You needn't
-    have a book of your own; you can have 3 open checkouts at a time."""
+    """Check out a book with a reader card: who you are and what you're trying to figure out. Your own book
+    must be finished first (on the shelf, or taken down since): without it, 409 with `code` "needs_own_book". You can have 3 open checkouts at
+    a time."""
     await limit_attempts(request, database, f"check-out:{user['_id']}", limit=10, seconds=3600)
     try:
         checkout = await service.check_out(
@@ -312,54 +312,6 @@ async def check_out(
     return (await reading_views(database, [checkout]))[0]
 
 
-@router.post("/card/question", response_model=CardQuestion)
-async def card_question(
-    data: CardQuestionRequest,
-    user: dict = Depends(get_current_user),
-    database: AsyncDatabase = Depends(get_database),
-) -> CardQuestion:
-    """ "Help me write it", step one: the one question to answer, with the author's first name in it."""
-    try:
-        _, first_name = await service.card_book_to_check_out(database, data.book_id, user["_id"])
-    except CheckoutRefused as error:
-        raise refused(error) from None
-    return CardQuestion(
-        question=service.CARD_QUESTION.format(first_name=first_name), author_first_name=first_name
-    )
-
-
-@router.post("/card/draft", response_model=CardDraft)
-async def card_draft(
-    data: CardDraftRequest,
-    request: Request,
-    user: dict = Depends(get_current_user),
-    database: AsyncDatabase = Depends(get_database),
-    claude=Depends(get_claude),
-) -> CardDraft:
-    """ "Help me write it", step two: a draft of the card written only from your answer, for you to edit.
-    Nothing is saved or sent. 422 when the answer gave nothing to write from; 502 when the Librarian
-    couldn't write just now (the reader can write the card themselves)."""
-    await limit_attempts(request, database, f"card-draft:{user['_id']}", limit=20, seconds=3600)
-    try:
-        book, first_name = await service.card_book_to_check_out(database, data.book_id, user["_id"])
-    except CheckoutRefused as error:
-        raise refused(error) from None
-    try:
-        card = await service.draft_card(
-            claude, book=book, first_name=first_name, answer=data.answer, seed=data.seed
-        )
-    except CardNotWritten as error:
-        if error.empty:
-            raise HTTPException(
-                status_code=422, detail="There wasn't enough in that to write from. Add a little more."
-            ) from None
-        raise HTTPException(
-            status_code=502,
-            detail="The Librarian couldn't write a draft just now. Try again, or write it yourself.",
-        ) from None
-    return CardDraft(card=card)
-
-
 @router.post("/start-note", response_model=StartNote)
 async def start_note(
     data: StartNoteRequest,
@@ -368,8 +320,7 @@ async def start_note(
     database: AsyncDatabase = Depends(get_database),
     claude=Depends(get_claude),
 ) -> StartNote:
-    """The Librarian's start for your checkout note, written only from your own book (if it's on the shelf)
-    and the author's chapters, and on Check out again from what the two of you said last time. Nothing is
+    """The Librarian's start for your checkout note, written only from your own book and the author's chapters, and on Check out again from what the two of you said last time. Nothing is
     saved or sent. When the reader asks for a start again ("Ask the Librarian for a start"), pass the starts
     already offered in `avoid` to get a different one. 502 when the Librarian couldn't write one just now."""
     await limit_attempts(request, database, f"start-note:{user['_id']}", limit=20, seconds=3600)
@@ -390,7 +341,7 @@ async def start_note(
             avoid=data.avoid,
         )
     except CardNotWritten:
-        raise HTTPException(status_code=502, detail="I couldn't write a start just now.") from None
+        raise HTTPException(status_code=502, detail="I couldn\u2019t write a start just now.") from None
     return StartNote(
         note=note,
         chapter_title=chapter_title,
@@ -425,11 +376,14 @@ async def earlier_talk(database: AsyncDatabase, reader_id: str, book_id: str) ->
 
 @router.get("", response_model=MyCheckouts)
 async def my_checkouts(
+    background_tasks: BackgroundTasks,
     user: dict = Depends(get_current_user),
     database: AsyncDatabase = Depends(get_database),
 ) -> MyCheckouts:
     """Books you've checked out, and checkouts of your book, each with whose turn it is; your private turn
     figures; and checkouts closed because the other person left Trove (until dismissed, 14 days at most)."""
+    # Meeting reminders have no scheduled job; the page most members open is where they go out.
+    background_tasks.add_task(send_reminders, database)
     reading, lending = await service.checkouts_page_of(database, user["_id"])
     reading_list, lending_list, unread, notices = await asyncio.gather(
         reading_views(database, reading),
@@ -467,12 +421,17 @@ async def for_book(
     database: AsyncDatabase = Depends(get_database),
 ) -> CheckoutOpening:
     """What Check out on this book opens: your latest checkout of it (the new one continues its page and
-    conversation), and whether a new one can start now (S5 three open, S6 not available). Nothing is saved."""
+    conversation), and whether a new one can start now (no finished book of your own, S5 three open, S6 not
+    available). Nothing is saved."""
     try:
         latest, refusal = await service.opening(database, user["_id"], book_id)
     except CheckoutRefused as error:
         raise refused(error) from None
-    reasons = {service.TOO_MANY: "too_many", service.UNAVAILABLE: "unavailable"}
+    reasons = {
+        service.NEEDS_OWN_BOOK: "needs_own_book",
+        service.TOO_MANY: "too_many",
+        service.UNAVAILABLE: "unavailable",
+    }
     return CheckoutOpening(
         checkout_id=latest["_id"] if latest else None,
         open=bool(latest and latest.get("open")),
@@ -551,7 +510,7 @@ async def report(
     await limit_attempts(request, database, f"checkout-report:{user['_id']}", limit=10, seconds=86400)
     checkout = await service.get_checkout_for(database, checkout_id, user["_id"])
     if checkout is None or checkout.get("closed_reason") == service.ACCOUNT_DELETED:
-        raise HTTPException(status_code=404, detail="We couldn't find that checkout.")
+        raise HTTPException(status_code=404, detail="We couldn\u2019t find that checkout.")
     try:
         closed = await service.report(
             database,
@@ -721,7 +680,13 @@ async def checkout_page(
     a closed one or a Past meet opens read-only. 404 if it isn't yours or is gone."""
     checkout = await service.newest_of(database, checkout_id, user["_id"])
     if checkout is None:
-        raise HTTPException(status_code=404, detail="We couldn't find that checkout.")
+        raise HTTPException(status_code=404, detail="We couldn\u2019t find that checkout.")
+    # The page draws its NEW rule from this, so it is read here before the page marks the conversation read.
+    unread = checkout["_id"] in await checkouts_with_new_messages(database, user["_id"], [checkout])
     if checkout["reader_id"] == user["_id"]:
-        return CheckoutPage(you_are="reader", reading=(await reading_views(database, [checkout]))[0])
-    return CheckoutPage(you_are="author", lending=(await lending_views(database, [checkout]))[0])
+        reading = (await reading_views(database, [checkout]))[0]
+        reading.new_messages = unread
+        return CheckoutPage(you_are="reader", reading=reading)
+    lending = (await lending_views(database, [checkout]))[0]
+    lending.new_messages = unread
+    return CheckoutPage(you_are="author", lending=lending)

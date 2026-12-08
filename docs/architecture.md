@@ -44,6 +44,7 @@ removing the `/api` prefix. The frontend never talks to MongoDB or Claude direct
 | `sessions` | auth | Token hash, expiry via TTL index |
 | `auth_attempts` | auth | Rate-limit counters, TTL index |
 | `notifications` | notifications | One document per email sent, `_id` = dedupe key |
+| `email_outbox` | notifications | An email whose send failed, with its rendered message (no unsubscribe token, no address), `_id` = dedupe key; tried again after 1 min, 10 min, 1 h and 6 h, then given up |
 | `checkouts` | checkouts | One per checkout. `open` is true while requested or accepted; unique on reader + book while open. Unanswered ones expire on read, no background job. After "Did you meet?": `status` `returned`, each person's private answer under `answers.<user id>`, and `met` (a Past meet). Overdue readings return on read too |
 | `messages` | messaging | One per message or app note (`sender_id` null for a note), with the checkout id and both people. The checkout note isn't copied here |
 | `message_threads` | messaging | One per checkout (`_id` = checkout id): each person's last read, latest incoming message and last email, for the private marker and the 10-minute email gap |

@@ -194,19 +194,26 @@ describe("AnswerPanel with the microphone", () => {
     microphone().say("What I got out.");
     for (let i = 0; i < 4; i++) microphone().die();
     expect(field().value).toBe("What I got out.");
-    expect(screen.getByText("The microphone stopped. Here's what I heard.")).toBeTruthy();
+    expect(screen.getByText("The microphone stopped. Here’s what I heard.")).toBeTruthy();
   });
 
   it("a refused microphone stops listening at once, though the browser never ends (iOS Don't Allow)", () => {
     click(/Speak/);
     act(() => microphone().onerror?.({ error: "not-allowed" }));
     expect(screen.queryByRole("button", { name: "Stop" })).toBeNull();
-    expect(screen.getByText(/The browser didn't allow the microphone/)).toBeTruthy();
+    expect(screen.getByText(/The browser didn’t allow the microphone/)).toBeTruthy();
     expect(screen.getByRole("button", { name: /Speak/ })).toBeTruthy();
     // And again on the next tap, with no prompt this time.
     click(/Speak/);
     act(() => microphone().onerror?.({ error: "not-allowed" }));
     expect(screen.queryByRole("button", { name: "Stop" })).toBeNull();
+  });
+
+  it("the refused microphone's line goes on the first keystroke", () => {
+    click(/Speak/);
+    act(() => microphone().onerror?.({ error: "not-allowed" }));
+    fireEvent.change(field(), { target: { value: "I" } });
+    expect(screen.queryByText(/The browser didn’t allow the microphone/)).toBeNull();
   });
 
   it("an error mid-recording keeps the words heard, with no onend", () => {

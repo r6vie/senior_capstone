@@ -46,7 +46,7 @@ export function useReaderBook(bookId: string, design: string | null | undefined,
         else setError(errorMessage(failure));
       })
       .catch(() => {
-        if (!stale) setError("Couldn't load this book. Please try again.");
+        if (!stale) setError("Couldn’t load this book. Please try again.");
       });
     return () => {
       stale = true;

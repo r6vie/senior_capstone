@@ -7,7 +7,7 @@ from pymongo.errors import PyMongoError
 
 # The one code the web reads to show the Librarian away instead of an error.
 AI_UNAVAILABLE = "ai_unavailable"
-AI_AWAY_DETAIL = "The Librarian has stepped away for a little while. Nothing you've written is lost."
+AI_AWAY_DETAIL = "The Librarian has stepped away for a little while. Nothing you\u2019ve written is lost."
 
 
 class AIUnavailable(HTTPException):
@@ -19,7 +19,21 @@ class AIUnavailable(HTTPException):
         super().__init__(status_code=503, detail=detail, headers=headers)
 
 
+class CodedError(HTTPException):
+    """`{"detail", "code"}` with this status: for a refusal the web routes on (by `code`, never the text)."""
+
+    def __init__(self, status_code: int, detail: str, code: str):
+        super().__init__(status_code=status_code, detail=detail)
+        self.code = code
+
+
 def register_error_handlers(app: FastAPI) -> None:
+    @app.exception_handler(CodedError)
+    async def coded_error(request: Request, error: CodedError) -> JSONResponse:
+        return JSONResponse(
+            status_code=error.status_code, content={"detail": error.detail, "code": error.code}
+        )
+
     @app.exception_handler(AIUnavailable)
     async def ai_unavailable(request: Request, error: AIUnavailable) -> JSONResponse:
         return JSONResponse(
@@ -29,7 +43,8 @@ def register_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(PyMongoError)
     async def database_error(request: Request, error: PyMongoError) -> JSONResponse:
         return JSONResponse(
-            status_code=503, content={"detail": "Something's wrong on our side. Nothing you said is lost."}
+            status_code=503,
+            content={"detail": "Something\u2019s wrong on our side. Nothing you said is lost."},
         )
 
     @app.exception_handler(RequestValidationError)

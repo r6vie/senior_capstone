@@ -41,9 +41,9 @@ export type ExpressionName =
   | "rest"
   | "wake";
 
-/** A slow float for when the Librarian is still: a sine bob with a lagging tilt, sampled as ramp keys so the spring
+/** A slow float for when the Librarian is still: a sine bob (4s up, 4s down) with a lagging tilt, sampled as ramp keys so the spring
  * only smooths it. Runs from start to T, which should leave a whole number of periods. */
-export function drift(start: number, T: number, amp = 2.4, per = 4.0, tilt = 0.7): [Key[], Key[]] {
+export function drift(start: number, T: number, amp = 2.4, per = 8.0, tilt = 0.7): [Key[], Key[]] {
   const y: Key[] = [[0, 0]];
   const r: Key[] = [[0, 0]];
   if (start > 0) {
@@ -108,7 +108,7 @@ const HELLO_REST: Tracks = {
   ],
 };
 
-/** Listening: still but afloat, a slow 4s bob and one blink in each 8s loop. The board's blink is at 5.2s; the app
+/** Listening: still but afloat, a slow bob 4s each way (UI Design, 2026-12-08) and one blink in each 8s loop. The board's blink is at 5.2s; the app
  * moves it each loop (nextBlink) so blinks land 6-10s apart at random. */
 export function listenTracks(blinkAt = 5.2): Tracks {
   const [y, rot] = drift(0, 8.0);
@@ -153,7 +153,8 @@ export function nextBlink(prev: number | null, random: () => number): number {
 }
 
 const [greetY, greetRot] = drift(1.6, 9.6);
-const [enterY, enterRot] = drift(5.2, 9.2);
+// The entrance floats only 4s before its reset, so its float keeps the 4s period and ends level.
+const [enterY, enterRot] = drift(5.2, 9.2, 2.4, 4.0);
 
 export const EX: Record<ExpressionName, { T: number; tracks: Tracks }> = {
   hello: { T: 3.6, tracks: { y: HELLO_Y, rot: HELLO_ROT, ...HELLO_REST } },

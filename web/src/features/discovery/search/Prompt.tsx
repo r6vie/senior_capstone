@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 // The empty field's prompt (system.md, "The prompt"): Ask anything, like "…", the example changing every 5 seconds.
 // The old one rises and fades, the new one rises in; "Ask anything, like" never moves. It waits while the tab is
@@ -17,24 +17,65 @@ export const FALLBACK_EXAMPLES = [
 ];
 export const EXAMPLE_MS = 5000;
 
-let kept: Promise<string[]> | null = null;
+let checked: Promise<string[]> | null = null;
+
+/** Only the examples the server checked against the shelf (each finds a book), or none: never the built-in list. */
+export function loadCheckedExamples(): Promise<string[]> {
+  if (!checked) {
+    checked = fetch("/api/discovery/examples", { credentials: "same-origin" })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data: { examples?: string[] } | null) => {
+        // A failed fetch is asked again next time, not remembered as "no examples".
+        if (!data) checked = null;
+        return data?.examples ?? [];
+      })
+      .catch(() => {
+        checked = null;
+        return [];
+      });
+  }
+  return checked;
+}
 
 /** The examples from config, already checked against the shelf; the built-in list if they can't be had. */
 export function loadExamples(): Promise<string[]> {
-  if (!kept) {
-    kept = fetch("/api/discovery/examples", { credentials: "same-origin" })
-      .then((response) => (response.ok ? response.json() : null))
-      .then((data: { examples?: string[] } | null) =>
-        data?.examples?.length ? data.examples : FALLBACK_EXAMPLES,
-      )
-      .catch(() => FALLBACK_EXAMPLES);
-  }
-  return kept;
+  return loadCheckedExamples().then((examples) => (examples.length ? examples : FALLBACK_EXAMPLES));
+}
+
+/** The examples whose whole line fits `room` px in the prompt's font: never cut off (UI Design 2026-12-08). With no
+ *  way to measure (a test's DOM), all of them. With none that fits, the shortest. */
+function fitting(examples: string[], element: HTMLElement, room: number): string[] {
+  if (!room) return examples;
+  const context = document.createElement("canvas").getContext?.("2d");
+  if (!context) return examples;
+  context.font = getComputedStyle(element).font;
+  const wide = (example: string) => context.measureText(`Ask anything, like “${example}”`).width;
+  const fit = examples.filter((example) => wide(example) <= room);
+  if (fit.length) return fit;
+  const shortest = [...examples].sort((a, b) => wide(a) - wide(b))[0];
+  return shortest ? [shortest] : examples;
 }
 
 export function Prompt() {
   const [examples, setExamples] = useState<string[]>(FALLBACK_EXAMPLES);
+  const [shown, setShown] = useState<string[]>(FALLBACK_EXAMPLES);
   const [at, setAt] = useState(0);
+  const element = useRef<HTMLSpanElement>(null);
+
+  // Measured against the room the field leaves it, again when that changes (the field grows as search opens).
+  useLayoutEffect(() => {
+    const node = element.current;
+    const room = node?.parentElement;
+    if (!node || !room) return;
+    const measure = () => setShown(fitting(examples, node, room.clientWidth));
+    measure();
+    // The serif may still be loading: measured again once it has.
+    void document.fonts?.ready.then(measure);
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(room);
+    return () => observer.disconnect();
+  }, [examples]);
 
   useEffect(() => {
     let live = true;
@@ -53,10 +94,10 @@ export function Prompt() {
     return () => clearInterval(timer);
   }, []);
 
-  const example = examples[at % examples.length] ?? "";
-  const before = at > 0 ? (examples[(at - 1) % examples.length] ?? "") : "";
+  const example = shown[at % shown.length] ?? "";
+  const before = at > 0 ? (shown[(at - 1) % shown.length] ?? "") : "";
   return (
-    <span className="sh-prompt" aria-hidden="true">
+    <span className="sh-prompt" aria-hidden="true" ref={element}>
       Ask anything, like “
       <span className="sh-prompt-swap">
         {before && (
