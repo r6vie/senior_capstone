@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { LegalPage, type LegalSection, ToDecide } from "./LegalPage";
+import { CONTACT_EMAIL, LEGAL_UPDATED, LegalPage, type LegalSection } from "./LegalPage";
 
 // Written from what the code does (api/trove/*/__init__.py and each feature's account-deletion hook). When a
 // feature starts keeping something new, or sends it somewhere new, this page changes with it.
@@ -16,8 +16,8 @@ const SECTIONS: LegalSection[] = [
         </p>
         <p>
           Trove is an independent project. It is not part of, run by or endorsed by Case Western Reserve
-          University. Trove is run by <ToDecide>the person or organization that runs Trove</ToDecide>.
-          Questions about this policy go to <ToDecide>a contact email</ToDecide>.
+          University. Trove is run by the Trove team, a team of students. Questions about this policy go to{" "}
+          {CONTACT_EMAIL}.
         </p>
       </>
     ),
@@ -108,10 +108,10 @@ const SECTIONS: LegalSection[] = [
     body: (
       <>
         <p>
-          <strong>The shelf is public.</strong> Anyone can read the books on it, signed in or not. A book
-          shows its title, cover, chapters and its author’s full name. Nothing else from your account or
-          résumé appears on it: no employer, job title, links or contact details. Searching the library needs
-          an account.
+          <strong>The shelf is public.</strong> Anyone can read the books on it, signed in or not, and search
+          engines may list them. A book shows its title, cover, chapters and its author’s full name. Nothing
+          else from your account or résumé appears on it: no employer, job title, links or contact details.
+          Searching the library needs an account.
         </p>
         <p>
           <strong>Contact details are shared only on a yes.</strong> When an author accepts a checkout, the
@@ -143,6 +143,7 @@ const SECTIONS: LegalSection[] = [
             <strong>Anthropic</strong> provides the AI. It receives your interview answers and résumé text to
             ask questions and draft your book; what you type into search, with the text of books on the shelf,
             to find books; and the author’s chapters and your own book to suggest a start for a checkout note.
+            Under its commercial terms, Anthropic doesn’t use this to train its models.
           </li>
           <li>
             <strong>Brevo</strong> delivers Trove’s emails. It receives your email address, your name and each
@@ -152,8 +153,10 @@ const SECTIONS: LegalSection[] = [
             <strong>Render</strong> runs Trove’s servers, so everything you send passes through it.
           </li>
         </ul>
+        <p>Trove’s data is stored with these providers in the United States.</p>
         <p>
-          Where these services keep data: <ToDecide>regions of the database and services</ToDecide>.
+          The video call itself happens on whichever service the author’s link is for, such as Zoom or Google
+          Meet, under that service’s own policy. Trove keeps only the link.
         </p>
       </>
     ),
@@ -197,7 +200,7 @@ const SECTIONS: LegalSection[] = [
           answers and the library’s weekly pick that quoted your book run out within a week.
         </p>
         <p>
-          Copies kept in backups: <ToDecide>how long backups keep deleted data</ToDecide>.
+          Deleted data may stay in routine backups for a limited time, until those backups are overwritten.
         </p>
       </>
     ),
@@ -209,27 +212,23 @@ const SECTIONS: LegalSection[] = [
       <p>
         Some books on the shelf were made for people who haven’t joined Trove yet, from their own interview
         material. They show the person’s full name only, and nobody can check them out until that person
-        joins. The person’s email and notes are kept privately for when they join. To have such a book taken
-        down: <ToDecide>how a person asks for this</ToDecide>.
+        joins. The person’s email and notes are kept privately for when they join. If a book was made for you
+        and you want it taken down, write to {CONTACT_EMAIL} and the Trove team will take it down.
       </p>
     ),
   },
   {
     id: "age",
     heading: "Age",
-    body: (
-      <p>
-        Trove is for people aged <ToDecide>minimum age</ToDecide> and over.
-      </p>
-    ),
+    body: <p>Trove is for people aged 16 and over.</p>,
   },
   {
     id: "changes",
     heading: "Changes to this policy",
     body: (
       <p>
-        When Trove starts keeping something new or sends it somewhere new, this page changes first. How
-        members are told: <ToDecide>how changes are announced</ToDecide>.
+        When Trove starts keeping something new or sends it somewhere new, this page changes first, and the
+        date at the top shows when. Before a significant change takes effect, members are told by email.
       </p>
     ),
   },
@@ -238,14 +237,13 @@ const SECTIONS: LegalSection[] = [
     heading: "Contact",
     body: (
       <p>
-        To ask what Trove keeps about you, or to have it corrected or removed, write to{" "}
-        <ToDecide>a contact email</ToDecide>. The rules for using Trove are in the{" "}
-        <Link to="/terms">Terms of Use</Link>.
+        To ask what Trove keeps about you, or to have it corrected or removed, write to {CONTACT_EMAIL}. The
+        rules for using Trove are in the <Link to="/terms">Terms of Use</Link>.
       </p>
     ),
   },
 ];
 
 export function PrivacyPage() {
-  return <LegalPage kind="privacy" updated={<ToDecide>month and year</ToDecide>} sections={SECTIONS} />;
+  return <LegalPage kind="privacy" updated={LEGAL_UPDATED} sections={SECTIONS} />;
 }

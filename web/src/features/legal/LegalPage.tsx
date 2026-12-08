@@ -67,3 +67,10 @@ export function LegalPage({
 export function ToDecide({ children }: { children: ReactNode }) {
   return <span className="legal-todo">[To decide: {children}]</span>;
 }
+
+/** The one address for terms and privacy questions, data requests and take-downs. Every mention uses this, so
+ * filling it in once fills it in everywhere. */
+export const CONTACT_EMAIL = <ToDecide>contact email</ToDecide>;
+
+/** The date both pages were last changed. */
+export const LEGAL_UPDATED = "December 2026";
