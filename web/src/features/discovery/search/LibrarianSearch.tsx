@@ -21,7 +21,12 @@ import "./LibrarianSearch.css";
 // field becomes the search bar; everything under the header is round 2's (WheelSearch): the wheel re-ranked on every
 // key, the Librarian's question or pick, and the book up top with its row, on a phone at the phone's own sizes.
 
-const OPEN_MS = 360;
+/** Search and the page dissolve into each other, and the field glides to its next place, in this time (Josef
+ *  2026-12-08). Matches `--search-dissolve`'s 220ms in LibrarianSearch.css. */
+const DISSOLVE_MS = 220;
+/** The book up top settles flat before it opens: the reader's closed book is flat, with no spine to show at the
+ *  hero's yaw, so the flight starts from the hero's own flat face, straight on (Josef 2026-12-08). */
+const SETTLE_MS = 120;
 /** Past the hour's Librarian calls (a default until Josef decides the wording). */
 const RESTING_LINE = "I’ll be back in a few minutes. The books still move as you type.";
 /** Round 2 (wide screens): the Librarian is asked on Enter or after 1s with no key. */
@@ -76,7 +81,82 @@ export function LibrarianSearch({
   const [keyboard, setKeyboard] = useState(0);
   const [opened, setOpened] = useState<Opened | null>(null);
   const [clipped, setClipped] = useState(false);
-  const { setText } = search;
+  // The hero's settle to flat, kept to turn it back to its rest once the book closes.
+  const settled = useRef<Animation | null>(null);
+
+  function openBook(card: BookCard, element: HTMLElement, chapter?: string) {
+    loadBook(card.id);
+    loadArt(artFor(card.id, card.design));
+    const turn = element.closest(".sh-hero-book")?.querySelector<HTMLElement>(".b3-book");
+    if (!turn || reducedMotion() || typeof turn.animate !== "function") {
+      setOpened({ card, origin: originOf(element), chapter });
+      return;
+    }
+    if (settled.current) return;
+    const flat = turn.animate(
+      [{ transform: getComputedStyle(turn).transform }, { transform: "rotateY(0deg) rotateX(0deg)" }],
+      { duration: SETTLE_MS, easing: "cubic-bezier(0.3, 0, 0.2, 1)", fill: "forwards" },
+    );
+    settled.current = flat;
+    flat.finished.then(
+      () => setOpened({ card, origin: originOf(element), chapter }),
+      () => {
+        settled.current = null;
+      },
+    );
+  }
+
+  function closeBook() {
+    setOpened(null);
+    const flat = settled.current;
+    settled.current = null;
+    if (!flat) return;
+    flat.reverse();
+    flat.finished.then(
+      () => flat.cancel(),
+      () => undefined,
+    );
+  }
+  const { setText, reset } = search;
+
+  // Leaving search (Esc, the ×, the wordmark, a link) dissolves it over the page: what search drew stays a moment,
+  // fading, and then the search starts afresh, so the next visit opens empty (Josef 2026-12-08). With reduced
+  // motion it goes at once.
+  const [lastOpen, setLastOpen] = useState(open);
+  const [leaving, setLeaving] = useState(false);
+  if (lastOpen !== open) {
+    setLastOpen(open);
+    setLeaving(!open && !reducedMotion());
+  }
+  const shown = open || leaving;
+  useEffect(() => {
+    if (!leaving) return;
+    const timer = window.setTimeout(() => setLeaving(false), DISSOLVE_MS);
+    return () => window.clearTimeout(timer);
+  }, [leaving]);
+  useLayoutEffect(() => {
+    document.body.toggleAttribute("data-search-leaving", leaving);
+    return () => document.body.removeAttribute("data-search-leaving");
+  }, [leaving]);
+  const wasOpen = useRef(false);
+  const left = useRef(false);
+  useLayoutEffect(() => {
+    if (wasOpen.current && !open) left.current = true;
+    wasOpen.current = open;
+    // Back within the dissolve is still a new visit.
+    if (!left.current || (!open && leaving)) return;
+    left.current = false;
+    reset();
+    setVisitorWords("");
+    forgetCatalog();
+  }, [open, leaving, reset]);
+
+  // Where the field was before it moves (opening or closing), read before React changes the page.
+  const fieldWasOpen = useRef(open);
+  if (fieldWasOpen.current !== open) {
+    fieldWasOpen.current = open;
+    from.current = field.current?.getBoundingClientRect() ?? null;
+  }
 
   // The shelf is read while the browser is idle, so the hand is dealt the moment search opens; but only after the
   // first screen, so on a slow connection it doesn't hold that screen up.
@@ -96,12 +176,13 @@ export function LibrarianSearch({
 
   // Back from joining through the search's Join panel: the words they typed before joining.
   useEffect(() => {
-    if (startQuery) setText(startQuery);
+    if (!startQuery) return;
+    left.current = false;
+    setText(startQuery);
   }, [startQuery, setText]);
 
   const close = useCallback(() => {
     onOpenChange(false);
-    forgetCatalog();
     triggerRef.current?.blur();
   }, [onOpenChange, triggerRef]);
 
@@ -114,24 +195,40 @@ export function LibrarianSearch({
   function openSearch() {
     if (open) return;
     openedAt.current = performance.now();
-    from.current = field.current?.getBoundingClientRect() ?? null;
     onOpenChange(true);
   }
 
-  // The field grows from where it was to its open place (360ms, the app's travel curve).
+  // The field glides and resizes from where it was to its place on the next screen, both ways, as search and the
+  // page dissolve (FLIP: transform and size only, which Safari animates as Chrome does). Not when either place is
+  // above the window (the page was scrolled): the header itself is out of sight then.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: it runs as search opens or closes; the rest are refs
   useLayoutEffect(() => {
     const element = field.current;
     const before = from.current;
     from.current = null;
-    if (!open || !element || !before || reducedMotion()) return;
+    if (!element || !before || reducedMotion() || typeof element.animate !== "function") return;
     const after = element.getBoundingClientRect();
-    if (!after.width) return;
+    if (!after.width || !before.width || before.bottom <= 0 || after.bottom <= 0) return;
+    // Where its box sits at the start's size: a field in the header's right-aligned row moves as it widens, so the
+    // move is measured from there, not from its end place.
+    const was = element.style.cssText;
+    element.style.width = `${before.width}px`;
+    element.style.height = `${before.height}px`;
+    const sized = element.getBoundingClientRect();
+    element.style.cssText = was;
+    const dx = before.left - sized.left;
+    const dy = before.top - sized.top;
+    if (Math.abs(dx) < 1 && Math.abs(dy) < 1 && Math.abs(before.width - after.width) < 1) return;
     element.animate(
       [
-        { transform: `translateX(${before.left - after.left}px)`, width: `${before.width}px` },
-        { transform: "none", width: `${after.width}px` },
+        {
+          transform: `translate(${dx}px, ${dy}px)`,
+          width: `${before.width}px`,
+          height: `${before.height}px`,
+        },
+        { transform: "none", width: `${after.width}px`, height: `${after.height}px` },
       ],
-      { duration: OPEN_MS, easing: TRAVEL },
+      { duration: DISSOLVE_MS, easing: TRAVEL },
     );
   }, [open]);
 
@@ -236,7 +333,7 @@ export function LibrarianSearch({
   // The last threads shown stay drawn while they fade out.
   const lastThreads = useRef(available);
   if (available.length) lastThreads.current = available;
-  if (!open) lastThreads.current = [];
+  if (!shown) lastThreads.current = [];
   const threads = threadsOn ? available : lastThreads.current;
 
   const threadsNode =
@@ -363,7 +460,8 @@ export function LibrarianSearch({
   );
 
   // Round 2, on every screen (a phone at its own sizes).
-  const roundTwo = open && typeof document !== "undefined";
+  // Kept while leaving, so it dissolves rather than vanishes.
+  const roundTwo = shown && typeof document !== "undefined";
   return (
     <>
       {fieldNode}
@@ -385,11 +483,7 @@ export function LibrarianSearch({
             away={librarianAway}
             phone={narrow}
             keyboard={keyboard}
-            onOpen={(card, element, chapter) => {
-              loadBook(card.id);
-              loadArt(artFor(card.id, card.design));
-              setOpened({ card, origin: originOf(element), chapter });
-            }}
+            onOpen={openBook}
           />
           {(search.resting || threadsNode) &&
             createPortal(
@@ -407,7 +501,7 @@ export function LibrarianSearch({
           card={opened.card}
           origin={opened.origin}
           chapter={opened.chapter}
-          onDismiss={() => setOpened(null)}
+          onDismiss={closeBook}
           onNavigate={() => {
             setOpened(null);
             close();

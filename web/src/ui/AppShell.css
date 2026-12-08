@@ -402,14 +402,11 @@
 .top-bar[data-searching] .search:focus-within {
   outline: 0;
 }
-.app-shell .shell-room {
-  transition:
-    opacity 200ms ease,
-    transform 200ms ease;
-}
+/* Search dissolves over the page (LibrarianSearch.css): the page steps out of sight only once search's layer covers
+   it, and is back at once on leaving, under the layer as it fades. A crossfade of both would dip through the paper. */
 .app-shell[data-searching] .shell-room {
   opacity: 0;
-  transform: translateY(32px);
+  transition: opacity 0s linear 220ms;
 }
 @media (max-width: 719px) {
   .top-bar[data-searching] .wordmark-word {
@@ -455,10 +452,7 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .app-shell .shell-room {
-    transition: opacity 150ms ease;
-  }
   .app-shell[data-searching] .shell-room {
-    transform: none;
+    transition: none;
   }
 }

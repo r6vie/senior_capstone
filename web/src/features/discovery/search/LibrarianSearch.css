@@ -151,10 +151,17 @@
   height: 0.62em;
   overflow: visible;
 }
+/* Search and the page dissolve into each other (Josef 2026-12-08): search's layer fades in over the page, which
+   steps out of sight once it is covered (AppShell.css); leaving, the page is back at once under the layer, and
+   everything search drew fades off it. DISSOLVE_MS in LibrarianSearch.tsx is the same 220ms. */
 @keyframes sh-layer-in {
   from {
-    background-color: transparent;
+    opacity: 0;
   }
+}
+body[data-search-leaving] :is(.sw-layer, .sw-under-field, .sw-question, .sh-specs) {
+  animation: sw-out 220ms ease forwards;
+  pointer-events: none;
 }
 /* Books stand with their bottom centre at the stage's bottom centre; each place moves them from there. */
 .sh-stage {

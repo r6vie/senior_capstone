@@ -177,7 +177,8 @@ describe("a visitor's search", () => {
     await waitFor(() =>
       expect(screen.getByRole("searchbox", { name: "Search books and people" })).toBeTruthy(),
     );
-    expect(screen.queryByText(LINE)).toBeNull();
+    // It dissolves over the page (220ms), then is gone.
+    await waitFor(() => expect(screen.queryByText(LINE)).toBeNull());
   });
 });
 
@@ -348,7 +349,25 @@ describe("a member's search", () => {
     await waitFor(() =>
       expect(screen.getByRole("searchbox", { name: "Search books and people" })).toBeTruthy(),
     );
-    expect(screen.queryByRole("button", { name: "Night Shifts, by Maya Chen" })).toBeNull();
+    await waitFor(() =>
+      expect(screen.queryByRole("button", { name: "Night Shifts, by Maya Chen" })).toBeNull(),
+    );
+  });
+
+  it("starts afresh after leaving: the next visit opens with an empty field", async () => {
+    renderSearch(false);
+    const field = screen.getByRole("searchbox", { name: "Search books and people" });
+    fireEvent.focus(field);
+    await screen.findByRole("button", { name: "Night Shifts, by Maya Chen" });
+    fireEvent.change(screen.getByRole("searchbox", { name: "Ask anything" }), {
+      target: { value: "nursing" },
+    });
+    fireEvent.keyDown(document, { key: "Escape" });
+    await waitFor(() =>
+      expect(screen.queryByRole("button", { name: "Night Shifts, by Maya Chen" })).toBeNull(),
+    );
+    fireEvent.focus(screen.getByRole("searchbox", { name: "Search books and people" }));
+    expect((screen.getByRole("searchbox", { name: "Ask anything" }) as HTMLInputElement).value).toBe("");
   });
 });
 
