@@ -12,7 +12,7 @@ import pytest
 
 import trove.main as trove_main
 from tests.fakes import FakeClaude, send_answer, text_message
-from tests.test_interview import SIGNUP, FakeEngine, answer_questions
+from tests.test_interview import SIGNUP, FakeEngine, answer_to_the_end
 from trove.ai import client as ai_client
 from trove.ai import usage
 from trove.ai.client import AIAway, Claude, ClaudeRefused, away_reason, breaker, calling
@@ -20,7 +20,7 @@ from trove.books.samples import sample_documents
 from trove.core.config import get_settings
 from trove.core.errors import AI_AWAY_DETAIL
 from trove.discovery import search, tagging
-from trove.interview import engine, service
+from trove.interview import engine
 from trove.main import app
 from trove.notifications import service as notifications
 
@@ -313,9 +313,11 @@ async def test_writing_stopped_by_an_away_librarian_carries_on_once_it_is_back(
     headers,
     failures,
     monkeypatch,
+    fake_engine,
 ):
     await client.post("/interview", json={}, headers=headers)
-    await answer_questions(client, headers, service.EXIT_AFTER_ANSWERS)
+    # The first interview ends only when the Librarian says it has enough (no early finish).
+    await answer_to_the_end(client, headers, fake_engine)
     failures.append(billing())
     response = await client.post("/interview/finish", headers=headers)
     assert response.status_code == 200
@@ -335,9 +337,10 @@ async def test_the_member_can_retry_writing_by_hand_while_it_says_away(
     client,
     headers,
     failures,
+    fake_engine,
 ):
     await client.post("/interview", json={}, headers=headers)
-    await answer_questions(client, headers, service.EXIT_AFTER_ANSWERS)
+    await answer_to_the_end(client, headers, fake_engine)
     failures.append(status_error(anthropic.InternalServerError, 500))
     await client.post("/interview/finish", headers=headers)
     assert (await client.get("/interview", headers=headers)).json()["step_status"] == "away"
@@ -408,3 +411,19 @@ async def test_an_unhandled_error_is_a_500_with_its_request_id_in_the_log(client
     assert response.status_code == 500
     assert response.json() == {"detail": "Something went wrong on our side."}
     assert f"[ref {response.headers['X-Request-Id']}]" in caplog.text
+
+
+async def test_billing_after_an_outage_still_alerts_the_team(monkeypatch):
+    sent = []
+
+    async def record(reason):
+        sent.append(reason)
+        return "logged"
+
+    monkeypatch.setattr(notifications, "notify_ai_away", record)
+    breaker.trip("outage")  # A 529 nobody needs to hear about...
+    breaker.until = 0.0
+    breaker.enter()  # ...the probe after the hold...
+    breaker.trip("billing")  # ...finds the credit gone. Only a person can fix this.
+    await asyncio.gather(*ai_client._alerts)
+    assert sent == ["billing"]

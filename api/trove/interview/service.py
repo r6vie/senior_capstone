@@ -516,8 +516,14 @@ async def ask_next_question(database: AsyncDatabase, claude: Claude, interview: 
     if question:
         question["question_id"] = str(uuid4())
     updated = await database.interviews.find_one_and_update(
-        # Only if no other request has written the question in the meantime.
-        {"_id": interview["_id"], "stage": interview["stage"], "current": None},
+        # Only if no other request has written the question in the meantime, and no answer has come since
+        # this one was thought of (a slow write would otherwise ask again what was just answered).
+        {
+            "_id": interview["_id"],
+            "stage": interview["stage"],
+            "current": None,
+            "turns": {"$size": len(interview["turns"])},
+        },
         {
             "$set": {
                 "current": question,

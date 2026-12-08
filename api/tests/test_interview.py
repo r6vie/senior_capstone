@@ -5,7 +5,14 @@ from datetime import UTC, datetime
 import anthropic
 import pytest
 
-from tests.fakes import choose_and_wait, finish_and_wait, send_answer, send_skip, waiting_question_id
+from tests.fakes import (
+    choose_and_wait,
+    finish_and_wait,
+    send_answer,
+    send_skip,
+    text_message,
+    waiting_question_id,
+)
 from trove.books import service as books
 from trove.interview import engine, service
 from trove.interview.engine import Draft, DraftChapter, FinishedBook, NextTurn, TitleOption
@@ -1114,3 +1121,50 @@ async def test_an_interview_choosing_when_this_shipped_keeps_its_prepared_book(
     calls = len(fake_engine.calls)
     book = await choose_and_wait(client, headers, 2)
     assert book["blurb"] == "Prepared." and len(fake_engine.calls) == calls
+
+
+async def test_a_slow_question_never_lands_after_the_member_answered_the_one_written_meanwhile(
+    client, database, headers, fake_claude, monkeypatch
+):
+    fake_claude.notes = [text_message("{}") for _ in range(5)]
+    seen: list[int] = []
+    gates: dict[int, asyncio.Event] = {}
+    called = asyncio.Event()
+
+    async def next_turn(claude, *, turns, **_):
+        index = len(seen)
+        seen.append(len(turns))
+        called.set()
+        if index in gates:
+            await gates[index].wait()
+        return NextTurn(
+            question=f"Question {len(turns) + 1}?", phase="sweep", ready_for_reveal=False, topic="t"
+        )
+
+    monkeypatch.setattr(engine, "next_turn", next_turn)
+
+    async def until_calls(n):
+        while len(seen) < n:
+            called.clear()
+            await called.wait()
+
+    await client.post("/interview", json={}, headers=headers)  # Question 1
+    gates[1] = asyncio.Event()
+    slow = asyncio.create_task(send_answer(client, headers, "Answer zero, long enough to keep."))
+    await until_calls(2)
+    # The member refreshes: the page asks for the waiting question, and gets it at once.
+    assert (await client.post("/interview/question", headers=headers)).json()["question"][
+        "text"
+    ] == "Question 2?"
+    gates[3] = asyncio.Event()
+    second = asyncio.create_task(send_answer(client, headers, "Answer one, also worth keeping."))
+    await until_calls(4)
+    gates[1].set()
+    await slow
+    gates[3].set()
+    await second
+    interview = await database.interviews.find_one({})
+    asked = [turn["question"] for turn in interview["turns"]]
+    assert asked == ["Question 1?", "Question 2?"]
+    # The waiting question must have been written after both answers, not be Question 2 again.
+    assert interview["current"]["question"] not in asked
