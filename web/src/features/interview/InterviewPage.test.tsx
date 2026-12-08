@@ -737,18 +737,26 @@ describe("InterviewPage", () => {
   });
 
   describe("waiting", () => {
+    // The clock is the test's alone from the press on. A clock that also ran with real time (shouldAdvanceTime) let a
+    // busy machine carry a wait past the line it tests, and the waiting lines showed early under the full suite.
+    async function pressSkip() {
+      const skip = await screen.findByRole("button", { name: "Skip" });
+      vi.useFakeTimers();
+      fireEvent.click(skip);
+    }
+
     it("shows no waiting line for a reply that comes back at once", async () => {
-      vi.useFakeTimers({ shouldAdvanceTime: true });
       const client = at(asking);
       let reply: (state: InterviewState) => void = () => undefined;
       vi.spyOn(client, "skip").mockReturnValue(new Promise((done) => (reply = done)));
       renderWith(client);
-      fireEvent.click(await screen.findByRole("button", { name: "Skip" }));
+      await pressSkip();
       await act(() => vi.advanceTimersByTimeAsync(200));
       expect(screen.queryByText("The Librarian is thinking…")).toBeNull();
       expect(screen.getByRole("heading", { name: asking.question })).toBeTruthy();
       await act(async () => reply({ ...asking, question: "The next question?" }));
-      expect(await screen.findByText("The next question?")).toBeTruthy();
+      await act(() => vi.advanceTimersByTimeAsync(5_000));
+      expect(screen.getByText("The next question?")).toBeTruthy();
     });
 
     it("sends once on a double press", async () => {
@@ -762,11 +770,10 @@ describe("InterviewPage", () => {
     });
 
     it("says it's still working once a wait runs long", async () => {
-      vi.useFakeTimers({ shouldAdvanceTime: true });
       const client = at(asking);
       vi.spyOn(client, "skip").mockReturnValue(new Promise(() => {}));
       renderWith(client);
-      fireEvent.click(await screen.findByRole("button", { name: "Skip" }));
+      await pressSkip();
       await act(() => vi.advanceTimersByTimeAsync(9_000));
       expect(screen.queryByText(/Still working/)).toBeNull();
       await act(() => vi.advanceTimersByTimeAsync(2_000));

@@ -161,7 +161,7 @@ export function IvTop() {
         </Link>
       )}
       {user && (
-        <Link to="/settings" className="avatar" aria-label="Settings">
+        <Link to="/my-book" className="avatar" aria-label="My book">
           {user.first_name.charAt(0)}
           {user.last_name?.charAt(0)}
         </Link>

@@ -663,12 +663,8 @@ text; `aria-pressed`), "At least 12 characters.", then "Create account".
 `--ink-2`, which is too faint over the paint), then fills letter by letter from the two fields as they are
 typed: the full name, nothing else. No title on the cover; its art is the painting loop (Motion, below).
 
-**From an invite link.** Who invited you shows as a library card tucked behind the book, not a message above the
-form: white, 2px ink line, 250px wide, `padding:16px 18px 18px 52px`, turned 5° about its lower left, its left edge
-96px right of the book's centre and 190px above the shelf, under the book (`z-index` below it). On it: "Invited by"
-(display caps 700 11px, `--ink-2`, a 1px ink rule under it), the inviter's full name in Newsreader 600 19px, and
-two blank 1px `--rule` lines. The case.edu hint goes, since any email works with an invite. A used or expired
-invite keeps today's message.
+**From an invite link.** An invite is the plain sign-up link (Josef, 2026-12-07), so there is no "Invited by" card
+and no invite message. An old link that still carries `?invite=` opens the ordinary join page.
 
 **Confirm your email.** The same halves; the book keeps the name. Under the title: "We sent a 6-digit code to
 <email>. It works for 15 minutes." (Plex 16px `--ink-2`, the email in ink 600). The code is six boxes, 58 x 70,

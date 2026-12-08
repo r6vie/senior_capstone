@@ -9,14 +9,13 @@ export function errorMessage(error: unknown): string {
   const { detail } = error as { detail: unknown };
   if (typeof detail === "string") return detail;
   if (Array.isArray(detail)) {
-    return detail
-      .map((issue: { loc?: unknown[]; msg?: string }) => {
-        const field = issue.loc?.at(-1);
-        // Pydantic starts the message of our own validators with "Value error, ": a member shouldn't see that.
-        const message = (issue.msg ?? "Invalid value.").replace(/^Value error, /, "");
-        return `${typeof field === "string" ? `${field}: ` : ""}${message}`;
-      })
-      .join(" ");
+    return (
+      detail
+        // Our own validators' messages are written for members; the field's API name ("linkedin_url") is not.
+        // Pydantic starts those messages with "Value error, ", which a member shouldn't see either.
+        .map((issue: { msg?: string }) => (issue.msg ?? "Invalid value.").replace(/^Value error, /, ""))
+        .join(" ")
+    );
   }
   return "Something went wrong. Please try again.";
 }

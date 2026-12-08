@@ -12,13 +12,12 @@ import { usePageFocus } from "./usePageFocus";
 import { Wordmark } from "./Wordmark";
 
 // The frame: top bar, navigation and the page's room. Signed out (open browsing, Josef 2026-12-06) the bar holds
-// the search field and a white Join only; Sign in lives on the Join page, and the four places appear once you're a
-// member. Settings is reached from the avatar,
-// so the nav keeps the design's four items (docs/design/system.md, "Navigation"). On a phone the four places
-// fold into the ☰ menu, with no tab bar ("Trove on a phone", "A menu at the top, no tab bar").
+// the search field and a white Join only; Sign in lives on the Join page, and the places appear once you're a
+// member. Your book, with Settings under it, is reached from the avatar, at every width ("your book and settings,
+// one page"). On a phone the other places fold into the ☰ menu, with no tab bar ("Trove on a phone", "A menu at the
+// top, no tab bar").
 export const NAV_ITEMS = [
   { to: "/", label: "Shelf" },
-  { to: "/my-book", label: "My book" },
   { to: "/checkouts", label: "Checkouts" },
   { to: "/past-meets", label: "Past meets" },
 ];
@@ -138,7 +137,7 @@ export function AppShell({ children }: { children?: ReactNode } = {}) {
           />
           {user ? (
             <>
-              <NavLink to="/settings" className="avatar" aria-label="Settings">
+              <NavLink to="/my-book" className="avatar" aria-label="My book">
                 {user.first_name.charAt(0)}
               </NavLink>
               <button
@@ -165,13 +164,7 @@ export function AppShell({ children }: { children?: ReactNode } = {}) {
         </div>
       </header>
       {menuOpen && user && (
-        <PhoneMenu
-          name={user ? `${user.first_name} ${user.last_name}` : ""}
-          initial={user?.first_name.charAt(0) ?? ""}
-          search={search}
-          returnTo={menuButton}
-          onClose={() => setMenuOpen(false)}
-        />
+        <PhoneMenu search={search} returnTo={menuButton} onClose={() => setMenuOpen(false)} />
       )}
       <div ref={page} className="shell-room" inert={menuOpen || searching || undefined}>
         <ErrorBoundary resetKey={pathname} fallback={PageBroke}>
@@ -193,14 +186,10 @@ function MenuGlyph({ close }: { close?: boolean }) {
 /** The phone's ☰ menu: a panel dropping from the top over the scrim, with its own copy of the top bar (☰ turned to
  *  ×), so it reads the same wherever the page is scrolled. The page behind is inert while it is open. */
 function PhoneMenu({
-  name,
-  initial,
   search,
   returnTo,
   onClose,
 }: {
-  name: string;
-  initial: string;
   search: RefObject<HTMLInputElement | null>;
   returnTo: RefObject<HTMLButtonElement | null>;
   onClose: () => void;
@@ -267,15 +256,9 @@ function PhoneMenu({
             ))}
           </nav>
           <div className="phone-menu-member">
-            <p className="phone-menu-who">
-              <span className="avatar" aria-hidden="true">
-                {initial}
-              </span>
-              {name}
-            </p>
-            <NavLink to="/settings" onClick={onClose}>
+            <Link to="/my-book#settings" onClick={onClose}>
               Settings
-            </NavLink>
+            </Link>
             <button
               type="button"
               onClick={() => {

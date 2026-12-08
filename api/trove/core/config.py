@@ -44,7 +44,7 @@ class Settings(BaseSettings):
 
     # Anything but a development value turns off the development-only features above.
     environment: str = "development"
-    # Sign-up needs an emailed code or an invite (docs/trove.md §9.2). Turn off only for local work.
+    # Sign-up needs an emailed code (docs/trove.md §9.2). Turn off only for local work.
     verification_required: bool = True
 
     # How many proxies sit in front of the API and add their view of the caller to X-Forwarded-For (a host's

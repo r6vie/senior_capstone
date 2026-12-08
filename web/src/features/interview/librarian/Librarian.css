@@ -205,9 +205,10 @@
   color: var(--ink-2);
   pointer-events: none;
 }
-/* A marked phrase. With a note above it, only its own line opens. */
+/* A marked phrase. With a note above it, only its own line opens, easing over 240ms before the note is written
+   (LINE_OPENS_S in Ink.tsx). The caret stays where it is. */
 .lib-at {
-  transition: padding-top 0.35s cubic-bezier(0.33, 1, 0.68, 1);
+  transition: padding-top 240ms ease-out;
 }
 .lib-at[data-open] {
   display: inline-block;
@@ -321,6 +322,9 @@
 
 /* Reduced motion: handwriting and strokes fade in, erasing is a short fade, lines open at once. */
 @media (prefers-reduced-motion: reduce) {
+  .lib-at {
+    transition: none;
+  }
   .lib-hand[data-life="writing"]:not([data-drawn]) .lib-g,
   .lib-mark[data-life="writing"] .lib-stroke > i {
     -webkit-mask-image: none;

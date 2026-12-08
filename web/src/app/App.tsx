@@ -17,7 +17,6 @@ function page<K extends string>(load: () => Promise<{ [key in K]: ComponentType 
   loaders.push(load);
   return lazy(() => load().then((module) => ({ default: module[name] })));
 }
-const SettingsPage = page(() => import("../features/account/SettingsPage"), "SettingsPage");
 const MyBookPage = page(() => import("../features/book/MyBookPage"), "MyBookPage");
 const CheckOutPage = page(() => import("../features/checkouts/CheckOutPage"), "CheckOutPage");
 const CheckoutsPage = page(() => import("../features/checkouts/CheckoutsPage"), "CheckoutsPage");
@@ -71,7 +70,8 @@ export function App() {
                   <Route path="/checkouts/:checkoutId/meeting" element={<MeetingPage />} />
                   <Route path="/checkouts/:checkoutId/messages" element={<MessagesPage />} />
                   <Route path="/past-meets" element={<PastMeetsPage />} />
-                  <Route path="/settings" element={<SettingsPage />} />
+                  {/* Settings lives under the book now (docs/design/system.md, "your book and settings, one page"). */}
+                  <Route path="/settings" element={<Navigate to="/my-book#settings" replace />} />
                 </Route>
                 {/* An address that isn't anything says so, under the header (ErrorPages, Josef 2026-12-07); it no
                     longer drops you on the shelf. */}
