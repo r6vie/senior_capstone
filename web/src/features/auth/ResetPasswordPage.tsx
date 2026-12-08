@@ -84,7 +84,7 @@ export function ResetPasswordPage() {
 
   const layout = {
     title: "Reset your password.",
-    across: { to: "/sign-in", label: "Sign in" },
+    across: { to: "/sign-in", label: "Sign in", off: busy },
   };
 
   if (step === "ask") {

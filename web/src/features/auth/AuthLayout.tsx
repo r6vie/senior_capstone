@@ -211,14 +211,17 @@ export function AuthSubmit({
         if (busy) event.preventDefault();
       }}
     >
-      {children}
-      {busy && (
-        <span className="auth-dots" aria-hidden="true">
-          <i />
-          <i />
-          <i />
-        </span>
-      )}
+      {/* The dots hang off the label's end, out of the flow, so a busy button keeps its width. */}
+      <span className="auth-b-label">
+        {children}
+        {busy && (
+          <span className="auth-dots" aria-hidden="true">
+            <i />
+            <i />
+            <i />
+          </span>
+        )}
+      </span>
     </Button>
   );
 }

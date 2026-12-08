@@ -453,10 +453,21 @@ video.auth-paint {
 .auth .auth-b[aria-busy="true"] {
   cursor: default;
 }
+/* Busy, the label and its dots stay centred together without widening the button: the dots sit after the label,
+   out of the flow, and the label moves left by half their width (10px gap and three 6px dots, 4px apart). */
+.auth-b-label {
+  position: relative;
+}
+.auth-b[aria-busy] .auth-b-label {
+  transform: translateX(-18px);
+}
 .auth-dots {
-  display: inline-flex;
+  position: absolute;
+  top: 50%;
+  left: 100%;
+  display: flex;
   gap: 4px;
-  margin-left: 10px;
+  margin: -3px 0 0 10px;
 }
 .auth-dots > i {
   width: 6px;
