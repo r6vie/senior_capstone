@@ -17,17 +17,25 @@ const PAUSE_MS = 1000;
 /** "✓ Saved", and "✓ Copied", show this long. */
 const SHOWN_MS = 2000;
 
-/** "✓ Saved" for a moment, then it fades. */
-function useSaved(): [boolean, () => void] {
-  const [shown, setShown] = useState(false);
+/** How long "✓ Saved" takes to fade (Settings.css). */
+const FADE_MS = 400;
+
+type Saved = "on" | "fading" | null;
+
+/** "✓ Saved" for a moment, then it fades; the words stay until the fade has ended. */
+function useSaved(): [Saved, () => void] {
+  const [saved, setSaved] = useState<Saved>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
   return [
-    shown,
+    saved,
     () => {
-      setShown(true);
+      setSaved("on");
       clearTimeout(timer.current);
-      timer.current = setTimeout(() => setShown(false), SHOWN_MS);
+      timer.current = setTimeout(() => {
+        setSaved("fading");
+        timer.current = setTimeout(() => setSaved(null), FADE_MS);
+      }, SHOWN_MS);
     },
   ];
 }
@@ -45,12 +53,12 @@ function Problem({ children }: { children: ReactNode }) {
 function Row({
   label,
   line,
-  saved = false,
+  saved = null,
   children,
 }: {
   label: string;
   line?: string;
-  saved?: boolean;
+  saved?: Saved;
   children: ReactNode;
 }) {
   const id = useId();
@@ -60,7 +68,7 @@ function Row({
         <h3 id={id} className="set-k">
           {label}
         </h3>
-        <span className="set-saved" role="status" data-on={saved || undefined}>
+        <span className="set-saved" role="status" data-on={saved === "on" || undefined}>
           {saved ? "✓ Saved" : ""}
         </span>
         {line && <p>{line}</p>}
@@ -81,8 +89,11 @@ function PlaceRow() {
   const saving = useRef(false);
 
   async function save(next: { affiliations: Affiliation[]; founder: boolean }) {
-    // A member always has a place: with none ticked there's nothing to save yet.
-    if (next.affiliations.length === 0) return;
+    // A member always has a place, so founder alone can't be saved: it goes with the first place ticked.
+    if (next.affiliations.length === 0) {
+      setProblem("Choose your place at CWRU, and this saves with it.");
+      return;
+    }
     latest.current = next;
     if (saving.current) return;
     saving.current = true;
@@ -109,6 +120,8 @@ function PlaceRow() {
           affiliations={affiliations}
           founder={founder}
           onAffiliationsChange={(next) => {
+            // The last place stays ticked: the server keeps one, so the boxes do too.
+            if (next.length === 0) return;
             setAffiliations(next);
             void save({ affiliations: next, founder });
           }}
@@ -189,7 +202,9 @@ function ContactRow({ email }: { email: string }) {
     };
   }, []);
 
-  async function save() {
+  /** `paused`: saved at a pause in typing. A half-typed address or number fails the check, so a refusal then waits:
+   *  leaving the field sends it again and shows why. */
+  async function save(paused = false) {
     clearTimeout(pause.current);
     if (saving.current) {
       again.current = true;
@@ -203,9 +218,12 @@ function ContactRow({ email }: { email: string }) {
       .catch(() => ({ data: undefined, error: NO_CONNECTION }));
     saving.current = false;
     // The value stays as typed either way; only what the server keeps is noted.
-    if (!data) setProblem(errorMessage(error));
-    else {
+    if (!data) {
+      if (!paused || error === NO_CONNECTION) setProblem(errorMessage(error));
+    } else {
       kept.current = { linkedin: data.linkedin_url ?? "", phone: data.phone ?? "" };
+      // The API writes a LinkedIn address in one form; the field shows that once the member has left it.
+      if (!paused) setLinkedin(kept.current.linkedin);
       setProblem(null);
       flash();
     }
@@ -219,7 +237,7 @@ function ContactRow({ email }: { email: string }) {
     return (value: string) => {
       set(value);
       clearTimeout(pause.current);
-      pause.current = setTimeout(() => void save(), PAUSE_MS);
+      pause.current = setTimeout(() => void save(true), PAUSE_MS);
     };
   }
 
@@ -305,67 +323,41 @@ function EmailRow() {
   );
 }
 
-// Alumni join through a member (docs/trove.md §9.2): each link works once and lasts 14 days. One press makes a link
-// and copies it; the API keeps just a hash of it, and its own cap on open links comes back as its message. If the
-// clipboard refuses a link that was made, the link shows in a read-only field to copy by hand: pressing again would
-// spend another of the member's open invites.
+// An invite is just the way in (Josef, 2026-12-07): the site's sign-up link, the same for everyone, with nothing
+// made, counted or expiring. If the clipboard refuses it, it shows in a read-only field to copy by hand.
 function InviteRow() {
   const [copied, setCopied] = useState(false);
-  const [problem, setProblem] = useState<string | null>(null);
   const [byHand, setByHand] = useState<string | null>(null);
   const field = useRef<HTMLInputElement>(null);
-  const busy = useRef(false);
   const copiedTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(copiedTimer.current), []);
 
   async function copy() {
-    if (busy.current) return;
-    busy.current = true;
-    setProblem(null);
+    const link = `${window.location.origin}/sign-up`;
     setCopied(false);
     setByHand(null);
-    // Why the link couldn't be made, if it couldn't: the API's own words.
-    const refused: { why: string | null } = { why: null };
-    const link = api
-      .POST("/auth/invites")
-      .catch(() => ({ data: undefined, error: NO_CONNECTION }))
-      .then(({ data, error }) => {
-        if (!data) {
-          refused.why = errorMessage(error);
-          throw new Error(refused.why);
-        }
-        return data.link;
-      });
     try {
-      // Handing the clipboard the request's promise keeps the press's user activation through the wait, which
-      // Safari needs; elsewhere the link is written once it's back.
-      if (typeof ClipboardItem !== "undefined" && navigator.clipboard?.write) {
-        const blob = link.then((text) => new Blob([text], { type: "text/plain" }));
-        await navigator.clipboard.write([new ClipboardItem({ "text/plain": blob })]);
-      } else {
-        await navigator.clipboard.writeText(await link);
-      }
+      await navigator.clipboard.writeText(link);
       setCopied(true);
       clearTimeout(copiedTimer.current);
       copiedTimer.current = setTimeout(() => setCopied(false), SHOWN_MS);
     } catch {
-      const made = await link.catch(() => undefined);
-      if (made) {
-        setByHand(made);
-        requestAnimationFrame(() => field.current?.select());
-      } else {
-        setProblem(refused.why ?? "We couldn't make a link. Please try again.");
-      }
-    } finally {
-      busy.current = false;
+      setByHand(link);
+      requestAnimationFrame(() => field.current?.select());
     }
   }
 
   return (
-    <Row label="Invite an alum" line="Each link works once and lasts 14 days.">
+    <Row label="Invite an alum">
       <div>
-        <Button variant="secondary" onClick={copy}>
-          {copied ? "✓ Copied" : "Copy an invite link"}
+        {/* Both labels share one cell, so the button keeps the longer one's width when it says "✓ Copied". */}
+        <Button variant="secondary" className="set-copy" onClick={copy}>
+          <span data-on={!copied || undefined} aria-hidden={copied || undefined}>
+            Copy an invite link
+          </span>
+          <span data-on={copied || undefined} aria-hidden={!copied || undefined}>
+            ✓ Copied
+          </span>
         </Button>
       </div>
       {byHand && (
@@ -378,7 +370,6 @@ function InviteRow() {
           onFocus={(event) => event.currentTarget.select()}
         />
       )}
-      {problem && <Problem>{problem}</Problem>}
     </Row>
   );
 }
@@ -494,18 +485,22 @@ function Foot({ email }: { email: string }) {
 /** Settings, under the book. `/settings` lands here (#settings). */
 export function Settings() {
   const { user } = useAuth();
-  const { hash } = useLocation();
+  // `key` is new on every navigation, so choosing Settings again while the address already ends in #settings still
+  // brings it back into view.
+  const { hash, key } = useLocation();
   const heading = useRef<HTMLHeadingElement>(null);
+  const signedIn = Boolean(user);
 
   // Sent here for Settings: in view, with the keyboard at its heading.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: each navigation (key) is a fresh request for Settings.
   useEffect(() => {
-    if (hash !== "#settings" || !user) return;
+    if (hash !== "#settings" || !signedIn) return;
     const frame = requestAnimationFrame(() => {
       heading.current?.scrollIntoView({ block: "start" });
       heading.current?.focus({ preventScroll: true });
     });
     return () => cancelAnimationFrame(frame);
-  }, [hash, user]);
+  }, [hash, key, signedIn]);
 
   if (!user) return null;
   return (

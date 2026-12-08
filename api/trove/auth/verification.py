@@ -1,8 +1,7 @@
 """Proving an email address is the member's (docs/trove.md §9.2).
 
-Anyone can sign up with any address (2026-12-05). Without an invite they get a 6-digit code there; with a
-single-use invite from a verified member (see `invites.py`) they skip it. Accounts made before verification
-existed count as verified.
+Anyone can sign up with any address (2026-12-05) and gets a 6-digit code there. Accounts made before
+verification existed count as verified.
 """
 
 import hmac

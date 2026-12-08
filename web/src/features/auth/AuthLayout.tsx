@@ -16,7 +16,7 @@ import { AskHalf, type RequestedBook } from "./RequestedBook";
 
 // The signed-out pages (StartJoin, approved by Josef 2026-11-23): your unwritten book on one side and the form on the
 // other. The left half is the dot ground with a white book standing on a
-// shelf; joining letters the member's name onto its cover as they type it. An invite is a library card behind the book.
+// shelf; joining letters the member's name onto its cover as they type it.
 // On a phone the book stands on a short dot band above the form.
 
 // The field's label sits above it, under the held book.
@@ -27,7 +27,6 @@ export function AuthLayout({
   title,
   across,
   author,
-  invitedBy,
   requested,
   children,
 }: {
@@ -39,8 +38,6 @@ export function AuthLayout({
   across?: { to: string; label: string; state?: unknown } | null;
   /** The name on the white cover. Empty shows where it will go; leave it out for a book with no name yet. */
   author?: string;
-  /** Who sent the invite link this member came from. */
-  invitedBy?: string | null;
   /** The book a visitor asked to check out: it takes the place of the unwritten book. */
   requested?: RequestedBook | null;
   children: ReactNode;
@@ -111,14 +108,6 @@ export function AuthLayout({
         ) : (
           <section className="auth-l">
             <div className="auth-stage">
-              {invitedBy && (
-                <p className="auth-card">
-                  <span className="auth-card-k">Invited by</span>
-                  <span className="auth-card-v">{invitedBy}</span>
-                  <span className="auth-card-r" aria-hidden="true" />
-                  <span className="auth-card-r" aria-hidden="true" />
-                </p>
-              )}
               <span className="auth-book" aria-hidden="true">
                 {/* The blank book paints itself in watercolour, one cover after another (board StartPaint). */}
                 <span className="auth-cover">

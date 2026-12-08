@@ -7,7 +7,6 @@ from pymongo.asynchronous.database import AsyncDatabase
 from pymongo.errors import DuplicateKeyError
 from starlette.concurrency import run_in_threadpool
 
-from trove.auth.invites import claim_invite, release_invite
 from trove.auth.models import (
     ContactDetailsResponse,
     ContactDetailsUpdate,
@@ -63,8 +62,8 @@ async def signup(
     background_tasks: BackgroundTasks,
     database: AsyncDatabase = Depends(get_database),
 ) -> UserResponse:
-    """Create an account with any email address. Without an invite, a 6-digit code goes to that address, to
-    enter at POST /auth/verify; with one, the account is ready. Then sign in with POST /auth/login."""
+    """Create an account with any email address. A 6-digit code goes to that address, to enter at
+    POST /auth/verify. Then sign in with POST /auth/login."""
     await limit_attempts(request, database, "signup", limit=5, seconds=3600)
     now = datetime.now(UTC)
     password_hash = await run_in_threadpool(password_hasher.hash, data.password.get_secret_value())
@@ -78,15 +77,7 @@ async def signup(
         "created_at": now,
     }
     code = None
-    invite = data.invite if get_settings().verification_required else None
-    if invite:
-        inviter_id = await claim_invite(database, invite, user["_id"], now)
-        if inviter_id is None:
-            raise HTTPException(
-                status_code=422, detail="This invite link has already been used or has expired."
-            )
-        user |= {"verified": True, "invited_by": inviter_id}
-    elif get_settings().verification_required:
+    if get_settings().verification_required:
         code, record = new_verification(user["_id"], now)
         user |= {"verified": False, "verification": record}
     try:
@@ -94,8 +85,6 @@ async def signup(
     except DuplicateKeyError:
         # Someone who never entered their code can try again (or the address's real owner can sign up).
         if code is None:
-            if invite:
-                await release_invite(database, invite, user["_id"])
             raise HTTPException(
                 status_code=409, detail="An account with this email already exists."
             ) from None

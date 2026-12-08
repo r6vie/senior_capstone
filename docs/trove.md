@@ -279,16 +279,17 @@ record whether they are a current student, alumni, or both, or not part of CWRU,
 whether they are a founder. "Not part of CWRU" (Josef, 2026-12-05) is for people with no CWRU tie,
 now that anyone can sign up; it can't be combined with student or alumni. Existing members can supply or change the same context in Settings. It is not shown on the
 book and does not restrict or prioritize who may match with whom. The values are member-supplied;
-email and invite history never infer them.
+the email address never infers them.
 
 Joining (Josef, 2026-12-05, replacing the case.edu rule of 2026-11-16, A2, Daniel):
 
 - **Anyone can sign up with any email address.** No case.edu address and no invite is needed.
-- **Every sign-up without an invite confirms its email** with a 6-digit code sent to it, whatever the domain. Nothing about the member is inferred from the address.
+- **Every sign-up confirms its email** with a 6-digit code sent to it, whatever the domain. Nothing about the member is inferred from the address.
 - **Student, alum or not part of CWRU is self-declared** in "Your place in the CWRU community", as above.
-- **Invite links stay as they were:** a link from a verified member skips the code and shows "Invited by…".
-  - Each link works once and expires after 14 days; a member can have 5 open at a time; we record who invited whom.
-  - Still open for later: graduation-year review, an alumni-office partnership, and LinkedIn education data (needs partner access we don't have).
+- **An invite is just the sign-up link** (Josef, 2026-12-07: "not tagged to the user, just literally a link to the
+  site"). "Copy an invite link" in Settings copies the site's sign-up address: nothing is made, counted or expires,
+  it skips no step, and we don't record who invited whom. This replaces the single-use member links of 2026-12-05.
+- Still open for later: graduation-year review, an alumni-office partnership, and LinkedIn education data (needs partner access we don't have).
 - **Sign-in stays email and password.** The emailed code only proves the address belongs to the person.
 - Accounts that exist before this ships count as verified. Accounts that aren't verified can't sign in.
 

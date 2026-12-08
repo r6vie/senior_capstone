@@ -4,10 +4,11 @@
 
 .set {
   margin: 72px 6px 0;
-  scroll-margin-top: var(--s-5);
 }
+/* Settings is brought into view by its heading, so the room above it is the heading's (it landed flush on a phone). */
 .set-title {
   margin: 0 0 22px;
+  scroll-margin-top: var(--s-5);
   font: 600 40px / 1.05 var(--font-serif);
   letter-spacing: -0.01em;
 }
@@ -128,7 +129,19 @@
   white-space: nowrap;
 }
 
-/* The made link, when the clipboard refused it: a read-only field to copy by hand. */
+/* Copy: "Copy an invite link" and "✓ Copied" in one cell, so pressing it never changes its width. */
+.set-copy {
+  display: inline-grid;
+}
+.set-copy > span {
+  grid-area: 1 / 1;
+  visibility: hidden;
+}
+.set-copy > span[data-on] {
+  visibility: visible;
+}
+
+/* The link, when the clipboard refused it: a read-only field to copy by hand. */
 .set-link {
   box-sizing: border-box;
   width: 100%;

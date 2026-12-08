@@ -20,7 +20,6 @@ vi.mock("../../api/client", () => ({ api }));
 vi.mock("../auth/AuthProvider", () => ({ useAuth: () => auth }));
 
 const contact = { email: "maya@example.com", linkedin_url: null, phone: null };
-const invite = { id: "i1", created_at: "2026-12-02T10:00:00Z", expires_at: "2026-12-16T10:00:00Z" };
 
 beforeEach(() => {
   vi.resetAllMocks();
@@ -31,7 +30,7 @@ beforeEach(() => {
     affiliations: null,
     founder: null,
   };
-  api.GET.mockImplementation(async (path: string) => ({ data: path === "/auth/invites" ? [] : contact }));
+  api.GET.mockResolvedValue({ data: contact });
 });
 
 afterEach(() => {
@@ -50,12 +49,9 @@ const phone = () => screen.getByLabelText("Phone (optional)") as HTMLInputElemen
 
 describe("Settings", () => {
   it("has no Save buttons, and the sign-in email is a locked field, always shared", async () => {
-    api.GET.mockImplementation(async (path: string) => ({
-      data:
-        path === "/auth/invites"
-          ? []
-          : { ...contact, phone: "216-555-0142", linkedin_url: "https://www.linkedin.com/in/maya" },
-    }));
+    api.GET.mockResolvedValue({
+      data: { ...contact, phone: "216-555-0142", linkedin_url: "https://www.linkedin.com/in/maya" },
+    });
     show();
     expect(screen.getByRole("heading", { name: "Settings" })).toBeTruthy();
     expect(screen.getByText("Always shared")).toBeTruthy();
@@ -101,6 +97,55 @@ describe("Settings", () => {
     expect(phone().value).toBe("12");
   });
 
+  it("holds a refusal from a pause in typing until the field is left", async () => {
+    api.PUT.mockResolvedValue({ error: { detail: "Use the link to your LinkedIn profile." } });
+    show();
+    const linkedin = screen.getByLabelText("LinkedIn (optional)") as HTMLInputElement;
+    await waitFor(() => expect(linkedin.disabled).toBe(false));
+    vi.useFakeTimers();
+    fireEvent.change(linkedin, { target: { value: "linkedin.com/in/ma" } });
+    await act(async () => {
+      vi.advanceTimersByTime(1000);
+    });
+    expect(api.PUT).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("alert")).toBeNull();
+    vi.useRealTimers();
+    fireEvent.blur(linkedin);
+    expect((await screen.findByRole("alert")).textContent).toContain("LinkedIn profile");
+  });
+
+  it("shows the address as the API keeps it once the field is left", async () => {
+    api.PUT.mockResolvedValue({ data: { ...contact, linkedin_url: "https://www.linkedin.com/in/maya" } });
+    show();
+    const linkedin = screen.getByLabelText("LinkedIn (optional)") as HTMLInputElement;
+    await waitFor(() => expect(linkedin.disabled).toBe(false));
+    fireEvent.change(linkedin, { target: { value: "linkedin.com/in/maya" } });
+    fireEvent.blur(linkedin);
+    await waitFor(() => expect(linkedin.value).toBe("https://www.linkedin.com/in/maya"));
+  });
+
+  it("keeps ✓ Saved's words until its fade has ended", async () => {
+    api.PUT.mockResolvedValue({ data: { ...contact, phone: "216-555-0142" } });
+    show();
+    await waitFor(() => expect(phone().disabled).toBe(false));
+    vi.useFakeTimers();
+    fireEvent.change(phone(), { target: { value: "216-555-0142" } });
+    fireEvent.blur(phone());
+    await act(async () => {
+      await Promise.resolve();
+    });
+    const saved = screen.getByText("✓ Saved");
+    await act(async () => {
+      vi.advanceTimersByTime(2000);
+    });
+    expect(saved.hasAttribute("data-on")).toBe(false);
+    expect(saved.textContent).toBe("✓ Saved");
+    await act(async () => {
+      vi.advanceTimersByTime(400);
+    });
+    expect(saved.textContent).toBe("");
+  });
+
   it("says the connection dropped", async () => {
     api.PUT.mockRejectedValue(new TypeError("Failed to fetch"));
     show();
@@ -137,6 +182,29 @@ describe("Settings", () => {
     );
   });
 
+  it("keeps the last place ticked, as the server does", () => {
+    auth.user = { ...auth.user, affiliations: ["alumni"], founder: false };
+    show();
+    const alumni = screen.getByLabelText("Alumni") as HTMLInputElement;
+    fireEvent.click(alumni);
+    expect(alumni.checked).toBe(true);
+    expect(api.PUT).not.toHaveBeenCalled();
+  });
+
+  it("says founder saves with a place when the member has none yet, then saves both", async () => {
+    api.PUT.mockImplementation(async (_path: string, { body }: { body: unknown }) => ({ data: body }));
+    show();
+    fireEvent.click(screen.getByLabelText("I am a founder"));
+    expect((await screen.findByRole("alert")).textContent).toContain("Choose your place at CWRU");
+    fireEvent.click(screen.getByLabelText("Alumni"));
+    await waitFor(() =>
+      expect(api.PUT).toHaveBeenLastCalledWith("/auth/me/context", {
+        body: { affiliations: ["alumni"], founder: true },
+      }),
+    );
+    await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+  });
+
   it("lets a member say they are not part of CWRU, which clears student and alumni", async () => {
     api.PUT.mockImplementation(async (_path: string, { body }: { body: unknown }) => ({ data: body }));
     show();
@@ -153,65 +221,39 @@ describe("Settings", () => {
     );
   });
 
-  it("makes an invite link and copies it in one press, with nothing listed", async () => {
-    api.POST.mockResolvedValue({ data: { ...invite, link: "http://x/sign-up?invite=tok" } });
+  it("copies the plain sign-up link, as often as asked, with no API call", async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.assign(navigator, { clipboard: { writeText } });
     show();
-    expect(screen.getByText("Each link works once and lasts 14 days.")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Copy an invite link" }));
+    const copy = screen.getByRole("button", { name: "Copy an invite link" });
+    fireEvent.click(copy);
     expect(await screen.findByRole("button", { name: "✓ Copied" })).toBeTruthy();
-    expect(api.POST).toHaveBeenCalledWith("/auth/invites");
-    expect(writeText).toHaveBeenCalledWith("http://x/sign-up?invite=tok");
-    expect(screen.queryByLabelText("Your new link")).toBeNull();
-    expect(screen.queryByRole("button", { name: "Cancel" })).toBeNull();
+    fireEvent.click(copy);
+    await waitFor(() => expect(writeText).toHaveBeenCalledTimes(2));
+    expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/sign-up`);
+    expect(api.POST).not.toHaveBeenCalled();
+    expect(screen.queryByText(/14 days/)).toBeNull();
   });
 
-  it("hands the clipboard the request itself where it can, so Safari keeps the press", async () => {
-    api.POST.mockResolvedValue({ data: { ...invite, link: "http://x/sign-up?invite=tok" } });
-    const write = vi.fn(async (items: { types: string[]; getType: (t: string) => Promise<Blob> }[]) => {
-      const blob = await items[0]?.getType("text/plain");
-      expect(await blob?.text()).toBe("http://x/sign-up?invite=tok");
-    });
-    class FakeItem {
-      constructor(private parts: Record<string, Promise<Blob>>) {}
-      get types() {
-        return Object.keys(this.parts);
-      }
-      getType(type: string) {
-        return this.parts[type];
-      }
-    }
-    vi.stubGlobal("ClipboardItem", FakeItem);
-    Object.assign(navigator, { clipboard: { write, writeText: vi.fn() } });
+  it("keeps both labels in the button, so it keeps its width on ✓ Copied", async () => {
+    Object.assign(navigator, { clipboard: { writeText: vi.fn().mockResolvedValue(undefined) } });
     show();
-    fireEvent.click(screen.getByRole("button", { name: "Copy an invite link" }));
-    expect(await screen.findByRole("button", { name: "✓ Copied" })).toBeTruthy();
-    expect(write).toHaveBeenCalledTimes(1);
-    vi.unstubAllGlobals();
+    const copy = screen.getByRole("button", { name: "Copy an invite link" });
+    fireEvent.click(copy);
+    await screen.findByRole("button", { name: "✓ Copied" });
+    expect(copy.textContent).toContain("Copy an invite link");
   });
 
-  it("shows the made link to copy by hand when the clipboard refuses it, without asking to press again", async () => {
-    api.POST.mockResolvedValue({ data: { ...invite, link: "http://x/sign-up?invite=tok" } });
+  it("shows the link to copy by hand when the clipboard refuses it", async () => {
     Object.assign(navigator, {
       clipboard: { writeText: vi.fn().mockRejectedValue(new Error("NotAllowed")) },
     });
     show();
     fireEvent.click(screen.getByRole("button", { name: "Copy an invite link" }));
     const link = (await screen.findByLabelText("Your invite link")) as HTMLInputElement;
-    expect(link.value).toBe("http://x/sign-up?invite=tok");
+    expect(link.value).toBe(`${window.location.origin}/sign-up`);
     expect(link.readOnly).toBe(true);
     expect(screen.queryByRole("alert")).toBeNull();
-    expect(api.POST).toHaveBeenCalledTimes(1);
-  });
-
-  it("says why when the link can't be made, in the API's words", async () => {
-    api.POST.mockResolvedValue({ error: { detail: "You have 5 open invites. Cancel one or wait." } });
-    Object.assign(navigator, { clipboard: { writeText: vi.fn() } });
-    show();
-    fireEvent.click(screen.getByRole("button", { name: "Copy an invite link" }));
-    expect((await screen.findByRole("alert")).textContent).toContain("5 open invites");
-    expect(screen.getByRole("button", { name: "Copy an invite link" })).toBeTruthy();
   });
 
   it("signs out from the foot", () => {

@@ -151,40 +151,6 @@ video.auth-paint {
 }
 /* "Your name", where the name will go until a name field has text, takes the typed name's colour: over the painting
    cover, grey would be too faint (2.3:1 over winter), while ink, or the cover's light ink over dark paint, holds 4.5:1. */
-/* The invite: a library card tucked behind the book, tilted out from under it. */
-.auth-card {
-  position: absolute;
-  z-index: 0;
-  left: calc(50% + 24px);
-  bottom: 30%;
-  width: 150px;
-  margin: 0;
-  padding: var(--s-3) var(--s-3) 14px var(--s-7);
-  background: var(--white);
-  border: var(--line) solid var(--ink);
-  transform: rotate(5deg);
-  transform-origin: 0 100%;
-}
-.auth-card-k {
-  display: block;
-  margin-bottom: var(--s-2);
-  padding-bottom: 6px;
-  border-bottom: 1px solid var(--ink);
-  color: var(--ink-2);
-  font: 700 11px / 1 var(--font-display);
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-}
-.auth-card-v {
-  display: block;
-  font: 600 16px / 1.25 var(--font-serif);
-}
-.auth-card-r {
-  display: block;
-  height: 1px;
-  margin-top: var(--s-2);
-  background: var(--rule);
-}
 /* The shelf the book stands on, with hatching for its shade. */
 .auth-shelf {
   position: relative;
@@ -396,9 +362,6 @@ video.auth-paint {
     background: var(--paper);
     border-bottom: 0;
   }
-  .auth[data-naming] .auth-card {
-    display: none;
-  }
   .auth[data-naming] .auth-book {
     --w: 132px;
   }
@@ -434,18 +397,6 @@ video.auth-paint {
   }
   .auth-book {
     --w: min(351px, calc((100cqh - var(--s-6)) * 236 / 344));
-  }
-  .auth-card {
-    left: calc(50% + 96px);
-    bottom: 190px;
-    width: 250px;
-    padding: var(--s-4) 18px 18px 52px;
-  }
-  .auth-card-v {
-    font-size: 19px;
-  }
-  .auth-card-r {
-    margin-top: 10px;
   }
   /* The board's 72px under the shelf, giving way on a short window so the book keeps its
      size (each shrinks with the height under about 830px). */
