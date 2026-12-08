@@ -209,6 +209,9 @@ class InterviewResponse(BaseModel):
     # per interview; everything is saved. "Keep answering" is POST /interview/question, which asks on until
     # MIN_ANSWERS; the member can also leave and come back to this.
     at_limit: bool
+    # Past that pause, asking on to MIN_ANSWERS: the screen shows no question count (the count stops). Saved,
+    # so a reload shows the same.
+    past_limit: bool = False
     # True from a little before Shape until Shape: "Most of the way there." The client never counts.
     nearly_done: bool
     # What the Librarian said on ending the interview, to hold on screen during the title wait.
