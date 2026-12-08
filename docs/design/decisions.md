@@ -143,7 +143,8 @@ Decisions Josef has made about Trove's look and feel. Newest first.
 - **Motion (Josef).** The book bobs a few px, slowly, as it does elsewhere. Its cover plays the paint loop, and the
   floor eases to each watercolour's colour as it paints.
 - **Phone (Josef).** The book gets its own band at the top, apart from the form. Its dots are densest just above
-  "Join Trove." and fade up behind the book. The form below sits on plain paper.
+  "Join Trove." and fade up behind the book, which sits in the band's upper part. A heavy ink rule caps the band
+  and separates it from the form, which sits on plain paper.
 - **The header.** The manga wordmark and the one link to the other page.
 - **Shade.** No dot shadows on the fields, the code boxes or the button.
 - **Unchanged:** the copy, the fields and the flows. The invite card and the reset page are not drawn; they keep
