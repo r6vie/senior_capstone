@@ -76,19 +76,18 @@ def refused(error: CheckoutRefused) -> HTTPException:
 
 def reveals(checkout: dict) -> bool:
     """Whether contact details show on this checkout: accepted, a Past meet afterwards (C2, C4), or a meeting
-    either person cancelled, so the two can find another time (E3, E4; Josef 2026-12-07). A report or block
-    that closed it hides them for both. Never on a checkout that wasn't accepted.
+    either person cancelled, so the two can find another time (E3, E4; Josef 2026-12-07). Once it's over, a
+    report or block hides them for both (see Lookups.contact for a report made on its own). Never on a checkout
+    that wasn't accepted.
 
     Read fresh each time, so a change in Settings shows up, and nothing is copied onto the checkout.
     After the reading they stay for a Past meet (docs/trove.md §8), and go if the two didn't meet.
     """
-    if checkout["status"] == service.ACCEPTED or service.is_past_meet(checkout):
+    if checkout["status"] == service.ACCEPTED:
         return True
-    return (
-        service.ends.end_of(checkout) == "meeting_cancelled"
-        and not checkout.get("reported_by")
-        and not checkout.get("conversation_closed")
-    )
+    if checkout.get("reported_by") or checkout.get("conversation_closed"):
+        return False
+    return service.is_past_meet(checkout) or service.ends.end_of(checkout) == "meeting_cancelled"
 
 
 def meet_view(checkout: dict, user_id: str, due: datetime | None) -> DidYouMeet | None:
@@ -190,7 +189,10 @@ class Lookups:
         return self.starts.get(checkout["_id"]) if checkout["status"] == service.ACCEPTED else None
 
     def contact(self, checkout: dict, other_id: str) -> Contact | None:
-        details = self.contacts.get(other_id) if reveals(checkout) else None
+        # After the end, any report between the two hides contact for both (Josef, 2026-12-07); while a checkout
+        # is on, a report alone changes nothing visible.
+        hidden = checkout["status"] != service.ACCEPTED and other_id in self.reported
+        details = self.contacts.get(other_id) if reveals(checkout) and not hidden else None
         return Contact.model_validate(details.model_dump()) if details else None
 
     def book(self, other_id: str) -> ReaderBook | None:

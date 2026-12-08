@@ -279,8 +279,8 @@ The concept comes from Overdue, where every person *is* a book about themselves.
 
 ### Decided
 
-- **Past meets:** the last section of the Checkouts page, not a page or a nav item, covering both sides: the authors whose books you checked out and met, and the readers who checked out your book and met you (2026-12-07). Each shows the other person's book. There's no count. Show all opens a page with one shelf per month. A Past meet opens the checkout's own page, read only, and the contact details stay. Remove from Past meets hides one from your own list only.
-- **Contact details stay available after a meeting**, so people can keep talking through their usual channels.
+- **Past meets:** the last section of the Checkouts page, not a page or a nav item, covering both sides: the authors whose books you checked out and met, and the readers who checked out your book and met you (2026-12-07). Each shows the other person's book. There's no count. Show all opens a page with one shelf per month. A Past meet opens the checkout's own page, read only, and the contact details stay unless either person reported the other. Remove from Past meets hides one from your own list only.
+- **Contact details stay available after a meeting**, so people can keep talking through their usual channels. A report or block by either person hides them for both, on the Past meet too (decided 2026-12-07).
 - **A private "Did you meet?" check** returns the copy. It is also a quiet signal for spotting no-shows.
 - **How "Did you meet?" works** (decided 2026-11-18, C4):
   - It's asked once the confirmed meeting time has passed. If no time was confirmed, it's asked 14 days after the author said yes. It shows in the app (on the Checkouts page, and on Past meets for the person who hasn't answered yet); there is no email for now.

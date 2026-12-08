@@ -508,3 +508,25 @@ async def test_never_accepted_never_shows_contact_details(client, database, end)
     else:
         await client.post(f"/checkouts/{checkout_id}/cancel", headers=sam)
     assert await contacts(client, maya, sam, checkout_id) == (None, None)
+
+
+@pytest.mark.parametrize(
+    "report", [{"reason": "other"}, {"reason": "other", "cancel": True}, {"reason": "other", "block": True}]
+)
+async def test_a_report_or_block_after_a_past_meet_hides_contact_details_for_both(client, database, report):
+    (_, maya), (_, sam) = await pair(client, database)
+    checkout_id = await asked(client, sam)
+    await client.post(f"/checkouts/{checkout_id}/accept", headers=maya)
+    await over(database, checkout_id)
+    await answer(client, sam, checkout_id, "met")
+    author, reader = await contacts(client, maya, sam, checkout_id)
+    assert author is not None and reader is not None
+    reporter = maya if report.get("block") else sam
+    assert (
+        await client.post(f"/checkouts/{checkout_id}/report", json=report, headers=reporter)
+    ).status_code == 204
+    assert await contacts(client, maya, sam, checkout_id) == (None, None)
+    # Nor on the Past meets list.
+    for headers in (maya, sam):
+        meets = (await client.get("/checkouts/past-meets", headers=headers)).json()
+        assert [meet["contact"] for meet in meets] == [None]
