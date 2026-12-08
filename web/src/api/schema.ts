@@ -563,10 +563,10 @@ export interface paths {
         put?: never;
         /**
          * Notes
-         * @description The Librarian reads the answer as it's typed: marks to keep and add, and notebook entries to
-         *     keep, add, revise and erase. Call on a pause, a finished sentence or about 7 new words, never per
-         *     keystroke, and drop a reply once the member has moved to another question. It never fails for
-         *     want of AI: it just adds nothing. 409 if `question_id` isn't the question waiting.
+         * @description The Librarian reads the answer as it's typed: red-pencil marks to keep, add and erase.
+         *     Call on a pause, a finished sentence or about 7 new words, never per keystroke, and drop a reply
+         *     once the member has moved to another question. It never fails for want of AI: it just adds nothing.
+         *     409 if `question_id` isn't the question waiting.
          */
         post: operations["notes_interview_notes_post"];
         delete?: never;
@@ -635,7 +635,8 @@ export interface paths {
          * @description Choose one of the three titles (`titles[0]` is the Librarian's lead), and the cover design shown with it.
          *     There is one inside of the book, written while the titles are shown (`inside_ready`). When it's ready,
          *     the stage goes straight to `reviewing`. Otherwise it goes to `finishing` until it is (`step_status`); the
-         *     title never changes what's inside. After a failure, send this again.
+         *     title never changes what's inside. `custom_title`, the member's own, is used in place of `title` when sent.
+         *     After a failure, send this again.
          */
         post: operations["choose_title_interview_title_post"];
         delete?: never;
@@ -1598,6 +1599,11 @@ export interface components {
              * @description The cover design chosen at the reveal, set on the new book as it is saved. Omitted, the book's art comes from its id.
              */
             design?: ("watercolor/mesa" | "watercolor/hills" | "watercolor/lake" | "watercolor/winter" | "watercolor/city" | "watercolor/blossom" | "watercolor/autumn" | "watercolor/beach" | "watercolor/lighthouse-day" | "watercolor/prairie" | "watercolor/lighthouse-dusk" | "watercolor/umbrellas" | "watercolor/cranes" | "watercolor/bloom" | "watercolor/tulip" | "watercolor/rain" | "watercolor/flock" | "watercolor/thread" | "watercolor/fold" | "watercolor/ripple" | "watercolor/boat" | "watercolor/ink" | "watercolor/stars" | "watercolor/sprouts" | "watercolor/contour" | "watercolor/mountain-lake" | "watercolor/desert-arch" | "watercolor/sea-cliffs" | "watercolor/autumn-hills" | "watercolor/karst" | "watercolor/aurora" | "watercolor/long-fields" | "watercolor/lagoon" | "watercolor/lakefront" | "watercolor/forest" | "watercolor/cappadocia" | "watercolor/drift" | "watercolor/beneath" | "watercolor/sunflowers" | "watercolor/koi") | null;
+            /**
+             * Custom Title
+             * @description The member's own title, written at the reveal. Used in place of `title` when sent; checked like a title edit on the book.
+             */
+            custom_title?: string | null;
         };
         /** ConfirmRequest */
         ConfirmRequest: {
@@ -1709,39 +1715,6 @@ export interface components {
             decision: "answer" | "ask" | "nothing";
         };
         /**
-         * Entry
-         * @description One line in the notebook. `anchors` are the member's words it was built on; when those words
-         *     leave the answer, the entry is rubbed out. `source_turns` are interview turn numbers, 1 first.
-         */
-        Entry: {
-            /** Id */
-            id: string;
-            /**
-             * Kind
-             * @enum {string}
-             */
-            kind: "chapter" | "connection" | "saving" | "clip" | "note" | "bet";
-            /** Text */
-            text: string;
-            /** Anchors */
-            anchors: string[];
-            /** Source Turns */
-            source_turns: number[];
-            /**
-             * Status
-             * @default open
-             * @enum {string}
-             */
-            status: "open" | "circled" | "ticked" | "called" | "lost";
-            /**
-             * Struck
-             * @default []
-             */
-            struck: string[];
-            /** Outcome Note */
-            outcome_note?: string | null;
-        };
-        /**
          * ExamplesResponse
          * @description The search prompt's examples, in order, each one that finds a book.
          */
@@ -1759,7 +1732,6 @@ export interface components {
             /** Silent */
             silent: boolean;
             marks: components["schemas"]["MarksDelta"];
-            notebook: components["schemas"]["NotebookDelta"];
             /**
              * Status
              * @enum {string}
@@ -1976,8 +1948,6 @@ export interface components {
             current_marks: components["schemas"]["Mark"][];
             /** Current Silent */
             current_silent: boolean;
-            /** Notebook */
-            notebook: components["schemas"]["Entry"][];
         };
         /**
          * LibrariansPick
@@ -2029,17 +1999,19 @@ export interface components {
              * Move
              * @enum {string}
              */
-            move: "underline" | "strike" | "circle" | "note" | "back_cover";
+            move: "underline" | "strike" | "note";
             /** Anchor */
             anchor: string;
             /** Occurrence */
             occurrence: number;
             /** Note */
             note: string | null;
-            /** Count */
-            count?: number | null;
-            /** Struck Note */
-            struck_note?: string | null;
+            /**
+             * Tone
+             * @default tease
+             * @enum {string}
+             */
+            tone: "tease" | "praise";
         };
         /** MarksDelta */
         MarksDelta: {
@@ -2047,8 +2019,6 @@ export interface components {
             keep: string[];
             /** Add */
             add: components["schemas"]["Mark"][];
-            /** Revise */
-            revise: components["schemas"]["Mark"][];
             /** Erase */
             erase: string[];
         };
@@ -2213,17 +2183,6 @@ export interface components {
              */
             round_open: boolean;
         };
-        /** NotebookDelta */
-        NotebookDelta: {
-            /** Keep */
-            keep: string[];
-            /** Add */
-            add: components["schemas"]["Entry"][];
-            /** Revise */
-            revise: components["schemas"]["Entry"][];
-            /** Erase */
-            erase: string[];
-        };
         /**
          * NotesRequest
          * @description One look at the answer while the member types. Earlier turns are already on the server.
@@ -2253,7 +2212,7 @@ export interface components {
             pasted: boolean;
             /**
              * Shown
-             * @description Ids of the marks and entries on screen now.
+             * @description Ids of the marks on screen now.
              */
             shown?: string[];
         };
@@ -2267,7 +2226,6 @@ export interface components {
             /** Silent */
             silent: boolean;
             marks: components["schemas"]["MarksDelta"];
-            notebook: components["schemas"]["NotebookDelta"];
         };
         /**
          * NotificationSettingsUpdate
@@ -2377,8 +2335,6 @@ export interface components {
              * @enum {string}
              */
             phase: "sweep" | "dig" | "shape" | "adding" | "reading";
-            /** Builds On */
-            builds_on?: string | null;
         };
         /** QuestionEvent */
         QuestionEvent: {

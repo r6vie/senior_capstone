@@ -115,10 +115,10 @@ async def notes(
     database: AsyncDatabase = Depends(get_database),
     claude: Claude | None = Depends(optional_claude),
 ) -> NotesResponse:
-    """The Librarian reads the answer as it's typed: marks to keep and add, and notebook entries to
-    keep, add, revise and erase. Call on a pause, a finished sentence or about 7 new words, never per
-    keystroke, and drop a reply once the member has moved to another question. It never fails for
-    want of AI: it just adds nothing. 409 if `question_id` isn't the question waiting."""
+    """The Librarian reads the answer as it's typed: red-pencil marks to keep, add and erase.
+    Call on a pause, a finished sentence or about 7 new words, never per keystroke, and drop a reply
+    once the member has moved to another question. It never fails for want of AI: it just adds nothing.
+    409 if `question_id` isn't the question waiting."""
     return await service.notes(database, claude, user, data)
 
 
@@ -173,8 +173,11 @@ async def choose_title(
     """Choose one of the three titles (`titles[0]` is the Librarian's lead), and the cover design shown with it.
     There is one inside of the book, written while the titles are shown (`inside_ready`). When it's ready,
     the stage goes straight to `reviewing`. Otherwise it goes to `finishing` until it is (`step_status`); the
-    title never changes what's inside. After a failure, send this again."""
-    chosen = await service.choose_title(database, claude, user, data.title, background, design=data.design)
+    title never changes what's inside. `custom_title`, the member's own, is used in place of `title` when sent.
+    After a failure, send this again."""
+    chosen = await service.choose_title(
+        database, claude, user, data.title, background, design=data.design, custom_title=data.custom_title
+    )
     return await service.view_with_book(database, chosen)
 
 

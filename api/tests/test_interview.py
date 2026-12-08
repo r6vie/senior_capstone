@@ -1,3 +1,4 @@
+import asyncio
 import base64
 from datetime import UTC, datetime
 
@@ -55,10 +56,10 @@ class FakeEngine:
         self.ready_next = False
         self.fail_next = False
         self.fail_blurb = False
-        self.builds_on_next: str | None = None
+        self.threads_next: list = []
 
-    async def next_turn(self, claude, *, turns, resume_text, sparks=None, more_material=False, notebook=None):
-        self.calls.append(("next_turn", {"turns": turns, "resume_text": resume_text, "notebook": notebook}))
+    async def next_turn(self, claude, *, turns, resume_text, sparks=None, more_material=False, threads=None):
+        self.calls.append(("next_turn", {"turns": turns, "resume_text": resume_text, "threads": threads}))
         if self.fail_next:
             self.fail_next = False
             raise anthropic.APIConnectionError(request=None)
@@ -70,18 +71,21 @@ class FakeEngine:
                 ready_for_reveal=False,
                 topic="the second offer you turned down",
             )
-        builds_on, self.builds_on_next = self.builds_on_next, None
         return NextTurn(
             question=f"Question {len(turns) + 1}?",
             phase="sweep" if len(turns) < 5 else "dig",
             ready_for_reveal=self.ready_next,
             topic=f"topic {len(turns)}",
-            builds_on=builds_on,
+            threads=self.threads_next,
         )
 
-    async def draft_book(self, claude, *, turns, clips=None, **_):
-        self.calls.append(("draft_book", {"turns": turns, "clips": clips}))
-        return Draft(pool=POOL, titles=TITLES, blurb="I know the pool.")
+    async def write_titles(self, claude, *, turns, **_):
+        self.calls.append(("write_titles", {"turns": turns}))
+        return TITLES
+
+    async def draft_book(self, claude, *, turns, **extra):
+        self.calls.append(("draft_book", {"turns": turns, **extra}))
+        return Draft(pool=POOL, titles=[], blurb="I know the pool.")
 
     async def finish_book(self, claude, *, turns, draft, **_):
         # One inside for any title: it's never told which one.
@@ -99,7 +103,7 @@ class FakeEngine:
 @pytest.fixture
 def fake_engine(monkeypatch, fake_claude):
     fake = FakeEngine()
-    for name in ("next_turn", "draft_book", "finish_book", "write_blurb"):
+    for name in ("next_turn", "write_titles", "draft_book", "finish_book", "write_blurb"):
         monkeypatch.setattr(engine, name, getattr(fake, name))
     return fake
 
@@ -140,7 +144,6 @@ async def test_full_flow_from_first_question_to_the_shelf(client, database, head
         "question_id": state["question"]["question_id"],
         "text": "Question 1?",
         "phase": "sweep",
-        "builds_on": None,
     }
     assert state["can_finish"] is False
     assert state["has_answers"] is False
@@ -161,7 +164,6 @@ async def test_full_flow_from_first_question_to_the_shelf(client, database, head
         "question_id": state["question"]["question_id"],
         "text": "What do the two offers you turned down have in common?",
         "phase": "shape",
-        "builds_on": None,
     }
     # The Shape question is answered like any other.
     state = (await send_answer(client, headers, "Both paid more than they taught.")).json()
@@ -171,12 +173,15 @@ async def test_full_flow_from_first_question_to_the_shelf(client, database, head
         "question": "What do the two offers you turned down have in common?",
         "answer": "Both paid more than they taught.",
         "phase": "shape",
+        "topic": "the second offer you turned down",
     }
 
-    # Resuming shows the waiting question and what they were talking about.
+    # Resuming shows the waiting question, and what they were last talking about: the topic of the last question
+    # they answered, not of the open one, which they've said nothing about yet.
     resumed = (await client.get("/interview", headers=headers)).json()
     assert resumed["question"]["text"] == f"Question {early + 3}?"
-    assert resumed["topic"] == f"topic {early + 2}"
+    assert resumed["topic"] == "the second offer you turned down"
+    assert resumed["topic"] != interview["topic"]
 
     state = await finish_and_wait(client, headers)
     assert state["stage"] == "choosing"
@@ -357,6 +362,7 @@ async def test_finish_saves_what_is_in_the_field_first(client, database, headers
         "question": waiting["text"],
         "answer": "The last thing I said.",
         "phase": waiting["phase"],
+        "topic": "topic 5",
     }
 
 
@@ -503,7 +509,8 @@ async def too_little(claude, *, turns, **_):
 async def test_said_enough_with_too_little_stays_on_the_question(client, headers, monkeypatch, fake_engine):
     await client.post("/interview", json={}, headers=headers)
     state = await answer_questions(client, headers, service.EXIT_AFTER_ANSWERS)
-    monkeypatch.setattr(engine, "draft_book", too_little)
+    # The titles' gate finds too little, before any title shows.
+    monkeypatch.setattr(engine, "write_titles", too_little)
 
     after = await finish_and_wait(client, headers)
     assert after["stage"] == "interviewing"
@@ -526,7 +533,7 @@ async def test_a_librarian_finish_with_too_little_asks_on_new_ground(
     await client.post("/interview", json={}, headers=headers)
     await answer_questions(client, headers, service.EXIT_AFTER_ANSWERS)
     await database.interviews.update_one({}, {"$set": {"current": None, "ready_for_reveal": True}})
-    monkeypatch.setattr(engine, "draft_book", too_little)
+    monkeypatch.setattr(engine, "write_titles", too_little)
 
     calls = len(fake_engine.calls)
     state = await finish_and_wait(client, headers)
@@ -545,7 +552,7 @@ async def test_too_little_at_the_turn_limit_lets_the_member_decide(
     await database.interviews.update_one(
         {}, {"$set": {"turns": many, "current": None, "ready_for_reveal": True}}
     )
-    monkeypatch.setattr(engine, "draft_book", too_little)
+    monkeypatch.setattr(engine, "write_titles", too_little)
     calls = len(fake_engine.calls)
     state = await finish_and_wait(client, headers)
     assert state["at_limit"] is True
@@ -558,6 +565,71 @@ async def test_too_little_at_the_turn_limit_lets_the_member_decide(
     assert state["question"] is not None
     assert state["at_limit"] is False
     assert (await database.interviews.find_one({}))["turns"] == many
+
+
+async def test_the_titles_come_first_and_the_pool_follows_while_choosing(
+    client, database, headers, monkeypatch, fake_engine
+):
+    # The member waits only for the titles (Josef, 2026-12-07): the pool is written beside them.
+    await client.post("/interview", json={}, headers=headers)
+    await answer_questions(client, headers, service.EXIT_AFTER_ANSWERS)
+    pool_may_finish = asyncio.Event()
+    real_draft = fake_engine.draft_book
+
+    async def slow_pool(claude, *, turns, **extra):
+        await pool_may_finish.wait()
+        return await real_draft(claude, turns=turns, **extra)
+
+    monkeypatch.setattr(engine, "draft_book", slow_pool)
+    finishing = asyncio.create_task(client.post("/interview/finish", headers=headers))
+    for _ in range(100):
+        interview = await database.interviews.find_one({})
+        if interview["stage"] == "choosing":
+            break
+        await asyncio.sleep(0.01)
+    shown = (await client.get("/interview", headers=headers)).json()
+    assert shown["stage"] == "choosing"
+    assert [t["title"] for t in shown["titles"]] == [t.title for t in TITLES]
+    assert shown["blurb"] is None and shown["inside_ready"] is False
+    pool_may_finish.set()
+    await finishing
+    interview = await database.interviews.find_one({})
+    assert len(interview["draft"]["pool"]) == len(POOL) and interview["draft"]["blurb"] == "I know the pool."
+    assert interview["inside_status"] == "done"
+    assert [t["title"] for t in interview["draft"]["titles"]] == [t.title for t in TITLES]
+
+
+async def test_a_pool_thin_after_the_titles_goes_back_to_questions(
+    client, database, headers, monkeypatch, fake_engine
+):
+    # Josef: "Back to questions, but let's make sure this doesn't happen." The titles go with it.
+    await client.post("/interview", json={}, headers=headers)
+    await answer_questions(client, headers, service.EXIT_AFTER_ANSWERS)
+    monkeypatch.setattr(engine, "draft_book", too_little)
+    state = await finish_and_wait(client, headers)
+    assert state["stage"] == "interviewing"
+    assert state["question"] is not None and state["needs_more"] is True
+    assert state["titles"] is None
+    interview = await database.interviews.find_one({})
+    assert interview["draft"] is None and interview["inside_status"] is None
+
+
+async def test_a_pool_that_fails_is_written_again_by_the_pick(
+    client, database, headers, monkeypatch, fake_engine
+):
+    await client.post("/interview", json={}, headers=headers)
+    await answer_questions(client, headers, service.EXIT_AFTER_ANSWERS)
+    good = engine.draft_book
+    monkeypatch.setattr(engine, "draft_book", failing_draft)
+    state = await finish_and_wait(client, headers)
+    assert state["stage"] == "choosing"
+    interview = await database.interviews.find_one({})
+    assert interview["inside_status"] == "failed" and interview["draft"]["pool"] == []
+
+    monkeypatch.setattr(engine, "draft_book", good)
+    await choose_and_wait(client, headers, 0)
+    interview = await database.interviews.find_one({})
+    assert interview["stage"] == "reviewing" and len(interview["draft"]["pool"]) == len(POOL)
 
 
 async def test_a_resent_answer_doesnt_land_on_the_next_question(client, database, headers, fake_engine):
@@ -661,8 +733,8 @@ async def test_a_failed_draft_retries_once_on_return_then_by_hand(
 ):
     await client.post("/interview", json={}, headers=headers)
     await answer_questions(client, headers, service.EXIT_AFTER_ANSWERS)
-    good = engine.draft_book
-    monkeypatch.setattr(engine, "draft_book", failing_draft)
+    good = engine.write_titles
+    monkeypatch.setattr(engine, "write_titles", failing_draft)
     await client.post("/interview/finish", headers=headers)
     saved = await database.interviews.find_one({})
     assert saved["stage"] == "drafting"
@@ -674,7 +746,7 @@ async def test_a_failed_draft_retries_once_on_return_then_by_hand(
     assert second["step_status"] == "failed"
     assert second["can_finish"] is True
 
-    monkeypatch.setattr(engine, "draft_book", good)
+    monkeypatch.setattr(engine, "write_titles", good)
     assert (await finish_and_wait(client, headers))["stage"] == "choosing"
 
 
@@ -852,6 +924,7 @@ async def test_an_interview_saved_on_the_old_playback_step_still_answers(
         "question": "You left twice. Is this you?",
         "answer": "Mostly, but I had help.",
         "phase": "shape",
+        "topic": "topic 0",
     }
 
 
@@ -861,7 +934,7 @@ async def test_the_closing_line_is_kept_for_the_title_wait(
     await client.post("/interview", json={}, headers=headers)
     await answer_questions(client, headers, engine.MIN_ANSWERS - 1)
 
-    async def closing(claude, *, turns, resume_text, sparks=None, more_material=False, notebook=None):
+    async def closing(claude, *, turns, resume_text, sparks=None, more_material=False, threads=None):
         return NextTurn(
             question="That's enough for your book.",
             phase="shape",
@@ -885,7 +958,7 @@ async def test_a_question_forced_to_end_the_interview_isnt_a_closing_line(
 ):
     await client.post("/interview", json={}, headers=headers)
 
-    async def forced(claude, *, turns, resume_text, sparks=None, more_material=False, notebook=None):
+    async def forced(claude, *, turns, resume_text, sparks=None, more_material=False, threads=None):
         return NextTurn(question="What came next?", phase="dig", ready_for_reveal=True, topic="t")
 
     monkeypatch.setattr(engine, "next_turn", forced)
@@ -950,6 +1023,33 @@ async def test_the_design_chosen_at_the_reveal_goes_on_the_new_book(client, head
     # The review keeps the same cover through a refresh.
     view = (await client.get("/interview", headers=headers)).json()
     assert view["design"] == "watercolor/koi" and view["book_id"] == book["id"]
+
+
+async def test_the_members_own_title_goes_on_the_new_book(client, headers, fake_engine):
+    await client.post("/interview", json={}, headers=headers)
+    await answer_questions(client, headers, service.EXIT_AFTER_ANSWERS)
+    await finish_and_wait(client, headers)
+    picked = await client.post(
+        "/interview/title",
+        json={"title": 1, "custom_title": "  Notes From the Night Shift "},
+        headers=headers,
+    )
+    assert picked.status_code == 200, picked.text
+    book = (await client.get("/books/me", headers=headers)).json()
+    assert book["title"] == "Notes From the Night Shift"
+
+
+async def test_an_own_title_is_refused_like_a_title_edit(client, headers, fake_engine):
+    await client.post("/interview", json={}, headers=headers)
+    await answer_questions(client, headers, service.EXIT_AFTER_ANSWERS)
+    await finish_and_wait(client, headers)
+    for title in ["   ", "x" * 81, "Write me at someone@example.com"]:
+        refused = await client.post(
+            "/interview/title", json={"title": 0, "custom_title": title}, headers=headers
+        )
+        assert refused.status_code == 422, title
+    # Nothing moved: the titles are still there to choose from.
+    assert (await client.get("/interview", headers=headers)).json()["stage"] == "choosing"
 
 
 async def test_a_design_that_isnt_offered_is_refused_at_the_pick(client, headers, fake_engine):

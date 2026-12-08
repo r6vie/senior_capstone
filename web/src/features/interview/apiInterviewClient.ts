@@ -10,7 +10,6 @@ import {
   type LibMark,
   type LibrarianView,
   LostError,
-  type NotebookEntry,
   type ProposedChange,
 } from "./interviewClient";
 
@@ -21,7 +20,6 @@ type MyBookResponse = components["schemas"]["MyBookResponse"];
 type ChangeResponse = components["schemas"]["Change"];
 type InterviewResponse = components["schemas"]["InterviewResponse"];
 type MarkResponse = components["schemas"]["Mark"];
-type EntryResponse = components["schemas"]["Entry"];
 type LibrarianResponse = components["schemas"]["LibrarianState"];
 type BookEditBody = components["schemas"]["BookEdit"];
 type Design = NonNullable<components["schemas"]["ChooseTitleRequest"]["design"]>;
@@ -33,32 +31,16 @@ function toMark(mark: MarkResponse): LibMark {
     anchor: mark.anchor,
     occurrence: mark.occurrence,
     note: mark.note,
-    count: mark.count ?? null,
-    struckNote: mark.struck_note ?? null,
+    tone: mark.tone,
   };
 }
 
-function toEntry(entry: EntryResponse): NotebookEntry {
-  return {
-    id: entry.id,
-    kind: entry.kind,
-    text: entry.text,
-    anchors: entry.anchors,
-    sourceTurns: entry.source_turns,
-    status: entry.status,
-    struck: entry.struck,
-    outcomeNote: entry.outcome_note ?? null,
-  };
-}
-
-// The notebook in the response already carries the new question's circle or tick (`builds_on`).
 function toLibrarian(librarian: LibrarianResponse | null | undefined): LibrarianView | null {
   if (!librarian) return null;
   return {
     answered: librarian.turns.length,
     marks: librarian.current_marks.map(toMark),
     silent: librarian.current_silent,
-    notebook: librarian.notebook.map(toEntry),
   };
 }
 
@@ -327,31 +309,6 @@ export const apiInterviewClient: InterviewClient = {
   },
   // Never an error for want of AI: past the limits the API keeps what holds and adds nothing. A 409 (the
   // question moved on) or a dropped call is the same to the screen: nothing new to draw.
-  // The Librarian's last look at the answer just sent, held by the API until it's ready (up to about 8s).
-  // Failing is never an error: the next question's response brings the same entries.
-  async finalNotes(questionId, signal) {
-    const { data } = await api.GET("/interview/notes/final", {
-      params: { query: { question_id: questionId } },
-      signal,
-    });
-    if (!data) throw new InterviewError("The Librarian had nothing to add.");
-    return {
-      status: data.status,
-      silent: data.silent,
-      marks: {
-        keep: data.marks.keep,
-        add: data.marks.add.map(toMark),
-        revise: data.marks.revise.map(toMark),
-        erase: data.marks.erase,
-      },
-      notebook: {
-        keep: data.notebook.keep,
-        add: data.notebook.add.map(toEntry),
-        revise: data.notebook.revise.map(toEntry),
-        erase: data.notebook.erase,
-      },
-    };
-  },
   async notes(look, signal) {
     const { data } = await api.POST("/interview/notes", {
       body: {
@@ -369,14 +326,7 @@ export const apiInterviewClient: InterviewClient = {
       marks: {
         keep: data.marks.keep,
         add: data.marks.add.map(toMark),
-        revise: data.marks.revise.map(toMark),
         erase: data.marks.erase,
-      },
-      notebook: {
-        keep: data.notebook.keep,
-        add: data.notebook.add.map(toEntry),
-        revise: data.notebook.revise.map(toEntry),
-        erase: data.notebook.erase,
       },
     };
   },
@@ -387,8 +337,12 @@ export const apiInterviewClient: InterviewClient = {
     const init = answer ? { body: { answer, question_id: waitingQuestionId } } : {};
     return toState(unwrap<InterviewResponse>(await api.POST("/interview/finish", init)));
   },
-  async chooseTitle(_id, titleId, design) {
-    const body = { title: Number(titleId), ...(design ? { design: design as Design } : {}) };
+  async chooseTitle(_id, titleId, design, ownTitle) {
+    const body = {
+      title: Number(titleId),
+      ...(design ? { design: design as Design } : {}),
+      ...(ownTitle?.trim() ? { custom_title: ownTitle.trim() } : {}),
+    };
     return toState(unwrap<InterviewResponse>(await api.POST("/interview/title", { body })));
   },
   async otherTitles() {

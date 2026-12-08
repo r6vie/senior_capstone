@@ -494,28 +494,23 @@ describe("apiInterviewClient", () => {
     await expect(apiInterviewClient.putOnShelf("me")).rejects.toThrow("A book needs at least 3 chapters.");
   });
 
-  it("brings the Librarian's marks and notebook with the question, the circle already on its source", async () => {
+  it("brings the Librarian's marks with the question", async () => {
     vi.spyOn(api, "GET").mockResolvedValue(
       ok(
         interview({
           librarian: {
             turns: [{ question: "First?", answer: "The build broke.", marks: [], silent: false }],
             current_marks: [
-              { id: "m_1", move: "circle", anchor: "whiteboard", occurrence: 1, note: "tenure.", count: 3 },
-            ],
-            current_silent: false,
-            notebook: [
               {
-                id: "n_1",
-                kind: "bet",
-                text: "betting this ends in a spreadsheet.",
-                anchors: ["build"],
-                source_turns: [1],
-                status: "called",
-                struck: [],
-                outcome_note: "called it.",
+                id: "m_1",
+                move: "underline",
+                anchor: "whiteboard",
+                occurrence: 1,
+                note: "tenure.",
+                tone: "tease",
               },
             ],
+            current_silent: false,
           },
         }),
       ),
@@ -526,27 +521,14 @@ describe("apiInterviewClient", () => {
       marks: [
         {
           id: "m_1",
-          move: "circle",
+          move: "underline",
           anchor: "whiteboard",
           occurrence: 1,
           note: "tenure.",
-          count: 3,
-          struckNote: null,
+          tone: "tease",
         },
       ],
       silent: false,
-      notebook: [
-        {
-          id: "n_1",
-          kind: "bet",
-          text: "betting this ends in a spreadsheet.",
-          anchors: ["build"],
-          sourceTurns: [1],
-          status: "called",
-          struck: [],
-          outcomeNote: "called it.",
-        },
-      ],
     });
   });
 
@@ -556,20 +538,18 @@ describe("apiInterviewClient", () => {
         silent: false,
         marks: {
           keep: ["m_0"],
-          add: [],
-          revise: [
+          add: [
             {
               id: "m_1",
               move: "underline",
               anchor: "11 weeks",
               occurrence: 1,
-              note: "better.",
-              struck_note: "how long?",
+              note: "a number at last.",
+              tone: "praise",
             },
           ],
           erase: ["m_2"],
         },
-        notebook: { keep: [], add: [], revise: [], erase: ["n_3"] },
       }),
     );
     const reply = await apiInterviewClient.notes({
@@ -577,7 +557,7 @@ describe("apiInterviewClient", () => {
       text: "It took 11 weeks.",
       previousText: "It took a long time.",
       pasted: false,
-      shown: ["m_0", "m_1", "m_2", "n_3"],
+      shown: ["m_0", "m_1", "m_2"],
     });
     expect(post).toHaveBeenCalledWith("/interview/notes", {
       body: {
@@ -585,16 +565,14 @@ describe("apiInterviewClient", () => {
         text: "It took 11 weeks.",
         previous_text: "It took a long time.",
         pasted: false,
-        shown: ["m_0", "m_1", "m_2", "n_3"],
+        shown: ["m_0", "m_1", "m_2"],
       },
       signal: undefined,
     });
-    expect(reply.marks.revise[0]).toMatchObject({
+    expect(reply.marks.add[0]).toMatchObject({
       anchor: "11 weeks",
-      note: "better.",
-      struckNote: "how long?",
+      note: "a number at last.",
     });
     expect(reply.marks.erase).toEqual(["m_2"]);
-    expect(reply.notebook.erase).toEqual(["n_3"]);
   });
 });

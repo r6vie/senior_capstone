@@ -1,9 +1,12 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { api } from "../../api/client";
 import { errorMessage } from "../../api/errors";
 import { artFor, type BookArt } from "../../ui/art/bookArt";
 import { Button } from "../../ui/Button";
+import { type ExpressionName, LibrarianRig } from "../../ui/rig";
+import { ONCE } from "../../ui/rig/expressions";
+import { useNarrow } from "../../ui/useNarrow";
 import { usePageTitle } from "../../ui/usePageTitle";
 import type { Affiliation, MemberContext } from "../account/MemberContextFields";
 import { useAuth } from "../auth/AuthProvider";
@@ -11,6 +14,7 @@ import { AnswerPanel, clearDraft, draftKeyFor, keepDraft, takeOrphanDrafts } fro
 import { doneWithHandedAnswer, handedAnswer } from "./answerHandOff";
 import { apiInterviewClient } from "./apiInterviewClient";
 import { BookReveal } from "./BookReveal";
+import { END_HOLD_MS, EndOfInterview, markGlideFrom } from "./EndOfInterview";
 import {
   AskFrame,
   ErrorMessage,
@@ -20,7 +24,6 @@ import {
   WAIT_SHOWS_AFTER_MS,
   Waiting,
 } from "./InterviewFrame";
-import { IntroBook } from "./IntroBook";
 import {
   type BookEdit,
   type ChapterEdit,
@@ -39,14 +42,14 @@ import {
   STARTED_FOR_EARLIER,
   useSavedLine,
 } from "./LeftoverWords";
-import { Notebook } from "./librarian/Notebook";
 import { reducedMotion } from "./librarian/pen";
 import { useAnnouncer } from "./librarian/useAnnouncer";
-import { useNotebook } from "./librarian/useNotebook";
+import type { Reaction } from "./librarian/useLibrarian";
 import { ChangesScreen, WaitBox } from "./ProposedChanges";
 import { type OpeningFrom, ReviewBook, WritingBook } from "./RevealParts";
 import { type LandingBook, ShelfLanding } from "./ShelfLanding";
 import { UndoChanges } from "./UndoChanges";
+import { Welcome, WelcomeBack } from "./Welcome";
 
 // The interview, direction A (docs/design/shelf/project/InterviewA.dc.html, trove.md §4), with the band
 // replaced by the Librarian's line across the top (StartReveal); the member acts below it.
@@ -61,9 +64,26 @@ const LOST_DEFAULT = "That didn't reach the Librarian. Try again.";
 const LOST_ANSWER = "That didn't reach the Librarian. Your answer is still here.";
 // How often to look while changes are written in the background.
 const LOOK_AGAIN_MS = 4000;
+// While the titles show, how often to ask whether the inside is written: sooner, so Open my book rarely holds.
+const INSIDE_LOOK_MS = 2000;
+/** Nothing typed for this long, and the Librarian rests (LibrarianExpressions). */
+const REST_AFTER_MS = 15_000;
+
+/** What the spectacles play, and what follows a one-shot. `reaction`: a mark landing set it (useLibrarian's
+ * reactionTo), so typing doesn't cut it short. */
+type Mood = { expression: ExpressionName; next?: ExpressionName; reaction?: boolean };
+/** What a reaction may take over, besides a one-shot already on its way back to listening (hello, wake) and another
+ * reaction: listening, resting, the tilt at a new question. Never a nod, a turn away or a read. */
+const REACTS_OVER = new Set<ExpressionName>(["listen", "wake", "rest", "curious"]);
+/** Below 32px wide only these read; anything else stays listening (LibrarianExpressions). A mark's reaction plays at
+ * any size (Josef, 2026-12-07). */
+const SMALL_MOODS = new Set<ExpressionName>(["listen", "read", "nod", "wake"]);
 // For the first moments of a wait the book is usually nearly ready: look this often until then.
 const LOOK_FAST_MS = 300;
 const LOOK_FAST_FOR_MS = 5000;
+// The end's wait (InterviewEnd) shows only until the titles land, so it keeps asking this often the whole time: at
+// LOOK_AGAIN_MS the book rose up to 4 s after they were ready (QC 12-07).
+const END_LOOK_MS = 1000;
 
 class TimedOut extends Error {}
 
@@ -158,18 +178,23 @@ export function InterviewPage({
   // three titles, so it opens into the review rather than the screen changing under it.
   const [revealOpened, setRevealOpened] = useState(false);
   const [revealTitles, setRevealTitles] = useState<TitleOption[]>([]);
-  const openBook = (interviewId: string, titles: TitleOption[]) => (titleId: string, design: string) => {
-    const title = titles.find((option) => option.id === titleId)?.title ?? null;
-    setRevealTitles(titles);
-    setRevealOpened(true);
-    setChosenTitle(title);
-    try {
-      if (title) sessionStorage.setItem(`trove_chosen:${interviewId}`, title);
-    } catch {
-      // Without storage the waiting book shows the lead title after a refresh.
-    }
-    void run("The Librarian is writing your book…", () => client.chooseTitle(interviewId, titleId, design));
-  };
+  const openBook =
+    (interviewId: string, titles: TitleOption[]) => (titleId: string, design: string, own?: string) => {
+      const title = own ?? titles.find((option) => option.id === titleId)?.title ?? null;
+      setRevealTitles(titles);
+      setRevealOpened(true);
+      setChosenTitle(title);
+      try {
+        if (title) sessionStorage.setItem(`trove_chosen:${interviewId}`, title);
+      } catch {
+        // Without storage the waiting book shows the lead title after a refresh.
+      }
+      void run("The Librarian is writing your book…", () =>
+        own
+          ? client.chooseTitle(interviewId, titleId, design, own)
+          : client.chooseTitle(interviewId, titleId, design),
+      );
+    };
   const [leftAsIs, setLeftAsIs] = useState(false);
   // What the last send tried to save, when the reply never came, so nobody can tell if it arrived.
   const unsure = useRef<string | null>(null);
@@ -208,19 +233,37 @@ export function InterviewPage({
       leaveWords(userId, NOT_SAVED_ANOTHER_SCREEN, words);
     }
   };
-  // The opening (StartOpen): an interview started on this visit opens with the Librarian's welcome
-  // written in its notebook, then the first question typing in. One already under way skips it.
-  const [opening, setOpening] = useState<{ place: string | null; writing: boolean } | null>(null);
-  // Josef, 2026-11-23 (option A): the welcome is only the hello; the question types in at once beside it.
-  const welcomeLines = useMemo(
-    () => [`hello, ${(user?.first_name ?? "").toLowerCase()}.`],
-    [user?.first_name],
-  );
+  // The spectacles at the head of the question are the Librarian (InterviewA, LibrarianExpressions): quiet by
+  // default, and moved only by what the member does.
+  const [mood, setMood] = useState<Mood>({ expression: "hello" });
+  // A mark landing: one reaction, then listening again. Once it has played the mood goes back to plain listening, so
+  // the next one plays from the start even when it's the same.
+  const reactionDone = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const reactToMarks = useCallback((reaction: Reaction) => {
+    if (reducedMotion()) return;
+    setMood((now) =>
+      now.reaction || now.next === "listen" || REACTS_OVER.has(now.expression)
+        ? { expression: reaction, next: "listen", reaction: true }
+        : now,
+    );
+    clearTimeout(reactionDone.current);
+    reactionDone.current = setTimeout(
+      () => setMood((now) => (now.reaction ? { expression: "listen" } : now)),
+      (ONCE[reaction]?.end ?? 0) * 1000,
+    );
+  }, []);
+  useEffect(() => () => clearTimeout(reactionDone.current), []);
+  const narrow = useNarrow();
+  // Pressing Start: a wink, then the first question types in.
+  const started = useRef(false);
+  // The end (InterviewEnd): the question and the box sink away, the wait holds at least END_HOLD_MS, and the reveal
+  // that follows it starts from the same centred spectacles.
+  const [leaving, setLeaving] = useState(false);
+  const holdUntil = useRef(0);
+  const [fromEnd, setFromEnd] = useState(false);
   const [hasSparks, setHasSparks] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
-  // The Librarian's notebook lives for the whole interview, so the next question can circle an entry.
   const announcer = useAnnouncer();
-  const notebook = useNotebook(state?.stage === "asking" ? state.librarian : undefined, announcer.say);
   const savedLine = useSavedLine();
 
   // An answer sent from My book on its way: the usual wait shows here until it is saved.
@@ -307,12 +350,14 @@ export function InterviewPage({
             .current()
             .then((now) => {
               if (!live) return;
-              if (now && placeOf(now) !== place) setState(now);
-              else look();
+              if (!now || placeOf(now) === place) return look();
+              const hold = holdUntil.current - Date.now();
+              if (hold <= 0) return setState(now);
+              timer = setTimeout(() => live && setState(now), hold);
             })
             .catch(() => live && look());
         },
-        soon ? LOOK_FAST_MS : LOOK_AGAIN_MS,
+        soon ? LOOK_FAST_MS : place === "drafting" ? END_LOOK_MS : LOOK_AGAIN_MS,
       );
     };
     look();
@@ -336,7 +381,7 @@ export function InterviewPage({
           setState((was) => (was?.stage === "choosing" ? { ...was, insideReady: true } : was));
         })
         .catch(() => undefined);
-    }, LOOK_AGAIN_MS);
+    }, INSIDE_LOOK_MS);
     return () => {
       live = false;
       clearInterval(timer);
@@ -359,19 +404,64 @@ export function InterviewPage({
     }
   }, [busy]);
 
-  // The opening's first question gets its place as soon as it arrives; after that it is fixed.
+  // Every question types in at reading speed (InterviewA), once: the box waits empty until it is whole. Set before
+  // paint, so a new question never flashes whole first. Read by the focus below through the ref, without re-running
+  // it when the typing ends: TypedQuestion's onDone moves the keyboard then.
+  const [typing, setTyping] = useState<string | null>(null);
+  const typingNow = useRef<string | null>(null);
+  const typedPlaces = useRef(new Set<string>());
+  const arrived = useRef(false);
+  useLayoutEffect(() => {
+    if (!place.startsWith("asking:") || typedPlaces.current.has(place)) return;
+    typedPlaces.current.add(place);
+    // Coming back to a question already asked, it is simply there, and the Librarian says hello.
+    const returning = !arrived.current && !started.current;
+    arrived.current = true;
+    if (returning) {
+      setMood({ expression: "hello", next: "listen" });
+      return;
+    }
+    if (reducedMotion()) return;
+    typingNow.current = place;
+    setTyping(place);
+    setMood(started.current ? { expression: "wink", next: "curious" } : { expression: "curious" });
+    started.current = false;
+  }, [place]);
+  const typingHere = typing !== null && typing === place && !busy;
+  // A new question (another round) clears the end's sinking.
   useEffect(() => {
-    if (opening && opening.place === null && place.startsWith("asking:"))
-      setOpening({ place, writing: opening.writing });
-  }, [opening, place]);
-  const openingWrites = Boolean(opening?.writing && opening.place === place);
-  // The typed question stays in place once typed, so the heading's words don't change and aren't read twice.
-  const openingHere = Boolean(opening && opening.place === place);
+    if (place.startsWith("asking:")) setLeaving(false);
+  }, [place]);
 
-  // Whether the opening is about to write or is writing, read by the focus below without re-running it when
-  // the opening ends: by then the member may be somewhere else, and TypedQuestion's onDone moves the keyboard.
-  const openingPending = useRef(false);
-  openingPending.current = Boolean(opening?.writing && (opening.place === null || opening.place === place));
+  // Left alone for a while the Librarian rests; a key, the microphone or a click wakes it. The first keystroke ends
+  // its curious look at a new question.
+  const askingNow = place.startsWith("asking:") && !busy && !typingHere;
+  useEffect(() => {
+    if (!askingNow) return;
+    let timer: ReturnType<typeof setTimeout>;
+    const arm = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => setMood({ expression: "rest" }), REST_AFTER_MS);
+    };
+    const stir = () => {
+      setMood((now) =>
+        now.expression === "rest"
+          ? { expression: "wake", next: "listen" }
+          : now.expression === "curious" && !now.reaction
+            ? { expression: "listen" }
+            : now,
+      );
+      arm();
+    };
+    arm();
+    document.addEventListener("keydown", stir, true);
+    document.addEventListener("pointerdown", stir, true);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("keydown", stir, true);
+      document.removeEventListener("pointerdown", stir, true);
+    };
+  }, [askingNow]);
 
   // A new question or screen starts at the top with the Librarian's words in view. Where there's a real
   // keyboard the member can start typing at once; on a phone that would cover the question.
@@ -379,7 +469,7 @@ export function InterviewPage({
     if (!loaded || loadFailed) return;
     document.documentElement.scrollTop = 0;
     // While the opening writes, the keyboard waits at the question; it moves to the answer once typed.
-    const asking = place.startsWith("asking:") && !welcomedBack && !openingPending.current;
+    const asking = place.startsWith("asking:") && !welcomedBack && typingNow.current !== place;
     const hasKeyboard = window.matchMedia?.("(hover: hover)").matches;
     const field =
       asking && hasKeyboard
@@ -389,13 +479,6 @@ export function InterviewPage({
   }, [place, loaded, loadFailed, welcomedBack]);
 
   const calling = useRef(false);
-  const mounted = useRef(true);
-  useEffect(() => {
-    mounted.current = true;
-    return () => {
-      mounted.current = false;
-    };
-  }, []);
   // Runs one call with a calm waiting line at the top; the screen stays put until it answers.
   const run = useCallback(
     async (
@@ -413,6 +496,8 @@ export function InterviewPage({
         /** The member's own button is the retry, so what's in the field now is what gets sent. */
         noRetry?: boolean;
         onLost?: () => void;
+        /** The call already ends in its own motion (the interview's end), so the waiting line's minimum doesn't apply. */
+        noHold?: boolean;
       } = {},
     ) => {
       // A second press while the first is on its way (a double click, Enter twice) does nothing.
@@ -438,7 +523,7 @@ export function InterviewPage({
         const now = await Promise.race([call(), giveUpAfter(GIVE_UP_AFTER_MS)]);
         // A waiting line that did appear stays long enough to be read, rather than flickering away.
         const shownFor = Date.now() - began - WAIT_SHOWS_AFTER_MS;
-        if (shownFor > 0 && shownFor < WAIT_MIN_SHOWN_MS)
+        if (!options.noHold && shownFor > 0 && shownFor < WAIT_MIN_SHOWN_MS)
           await new Promise((done) => setTimeout(done, WAIT_MIN_SHOWN_MS - shownFor));
         arrive(now);
         return true;
@@ -561,6 +646,7 @@ export function InterviewPage({
         });
       return (
         <StartScreen
+          userId={userId}
           busy={busy}
           error={error}
           started={Boolean(retry)}
@@ -582,7 +668,9 @@ export function InterviewPage({
               {
                 // A 502 here means the interview exists but its first question failed.
                 retryWith: () => client.askAgain(""),
-                onSuccess: () => setOpening({ place: null, writing: !reducedMotion() }),
+                onSuccess: () => {
+                  started.current = true;
+                },
               },
             )
           }
@@ -597,20 +685,8 @@ export function InterviewPage({
         const draftKey = draftKeyFor(userId, state.questionId ?? state.question);
         const inAdding = state.round === "adding";
         const phase = inAdding ? undefined : state.phase;
-        if (welcomedBack && state.lastTopic) {
-          return (
-            <Frame
-              phase={phase}
-              busy={Boolean(busy)}
-              say={say(`Welcome back. Last time you were telling me about ${state.lastTopic}.`)}
-            >
-              <ErrorMessage message={error} />
-              <div className="iv-row">
-                <Button onClick={() => setWelcomedBack(false)}>Back to the question</Button>
-              </div>
-              <p className="iv-note">Everything you've said so far is saved.</p>
-            </Frame>
-          );
+        if (welcomedBack) {
+          return <WelcomeBack topic={state.lastTopic} error={error} onBack={() => setWelcomedBack(false)} />;
         }
         const moveOn = (
           kind: "answer" | "skip",
@@ -618,18 +694,9 @@ export function InterviewPage({
           call: () => Promise<InterviewState>,
         ) => {
           if (calling.current) return Promise.resolve(false);
-          // While the next question is prepared, the Librarian's last look at this answer is written into
-          // the notebook, so the wait shows it reading what was sent. Anything missed comes with the question.
-          // A reply that lands once the next question is here, or after leaving, is dropped: the next
-          // question's own notebook already carries it.
-          const sentAt = placeOf(state);
-          client
-            .finalNotes(state.questionId ?? state.question)
-            .then((reply) => {
-              if (reply.status !== "done" || !mounted.current || placeOf(latest.current) !== sentAt) return;
-              notebook.apply(reply.notebook);
-            })
-            .catch(() => undefined);
+          setMood(
+            kind === "answer" ? { expression: "nod", next: "read" } : { expression: "away", next: "read" },
+          );
           return run("The Librarian is thinking…", () => lookThenSend(words, call), {
             lost: kind === "answer" ? LOST_ANSWER : LOST_DEFAULT,
             noRetry: true,
@@ -673,17 +740,54 @@ export function InterviewPage({
             </Frame>
           );
         }
-        const welcome = opening && !inAdding ? { lines: welcomeLines, writing: openingWrites } : undefined;
+        const number = state.librarian ? state.librarian.answered + 1 : null;
+        const finishNow = (words: string | undefined) => {
+          setMood({ expression: "wink", next: "read" });
+          return run(
+            inAdding ? "The Librarian is writing the changes…" : "The Librarian is gathering what you said…",
+            () =>
+              lookThenSend(words, () => client.finish(state.id, words)).then(async (now) => {
+                if (inAdding || now.stage === "asking") return now;
+                // The question and the box sink and fade, then the wait takes their place.
+                markGlideFrom();
+                setLeaving(true);
+                await new Promise((done) => setTimeout(done, reducedMotion() ? 0 : 400));
+                return now;
+              }),
+            {
+              lost: words ? LOST_ANSWER : LOST_DEFAULT,
+              noRetry: Boolean(words),
+              onLost: () => {
+                if (words) unsure.current = words;
+              },
+              onSuccess: () => {
+                unsure.current = null;
+                clearDraft(draftKey);
+              },
+              onMoved: onMoved(words),
+              noHold: !inAdding,
+              // After a 502 the words are already saved, so a second try sends none.
+              retryWith: () => client.finish(state.id),
+            },
+          );
+        };
+        const shownMood =
+          narrow && !SMALL_MOODS.has(mood.expression) && !mood.reaction
+            ? { expression: "listen" as const }
+            : mood;
         return (
           <AskFrame
-            eyebrow={inAdding ? "Adding to your book" : "Question"}
+            eyebrow={inAdding ? "Adding to your book" : number ? `Question ${number}` : "Question"}
+            mark={<LibrarianRig expression={shownMood.expression} then={shownMood.next} />}
+            sent={Boolean(busy)}
             question={
-              openingHere && !busy ? (
+              typingHere ? (
                 <TypedQuestion
                   text={state.question}
                   after={0}
                   onDone={() => {
-                    setOpening((now) => (now ? { ...now, writing: false } : now));
+                    typingNow.current = null;
+                    setTyping(null);
                     // Only if the member hasn't gone somewhere themselves in the meantime.
                     const focused = document.activeElement;
                     if (focused && focused !== document.body && !focused.classList.contains("iv-say")) return;
@@ -694,13 +798,18 @@ export function InterviewPage({
                   }}
                 />
               ) : (
-                say(state.question)
+                // Sent, the question stays where it is, a shade lighter, while the Librarian reads (InterviewA).
+                state.question
               )
             }
-            typing={openingWrites}
-            busy={Boolean(busy)}
-            aside={<Notebook entries={notebook.entries} welcome={welcome} />}
+            typing={typingHere}
+            busy={Boolean(busy) && !leaving}
+            leaving={leaving}
           >
+            <p className="iv-visually-hidden" role="status">
+              {/* A reply that comes back at once says nothing. */}
+              {busy && <Waiting holding=" ">{busy}</Waiting>}
+            </p>
             <ErrorMessage message={error} />
             {notice && (
               <p className="iv-note" role="status">
@@ -726,27 +835,7 @@ export function InterviewPage({
                       labelWithWords: inAdding
                         ? "Send this, then write the changes"
                         : "Send this, then show me my book",
-                      onFinish: (words) =>
-                        run(
-                          inAdding
-                            ? "The Librarian is writing the changes…"
-                            : "The Librarian is gathering what you said…",
-                          () => lookThenSend(words, () => client.finish(state.id, words)),
-                          {
-                            lost: words ? LOST_ANSWER : LOST_DEFAULT,
-                            noRetry: Boolean(words),
-                            onLost: () => {
-                              if (words) unsure.current = words;
-                            },
-                            onSuccess: () => {
-                              unsure.current = null;
-                              clearDraft(draftKey);
-                            },
-                            onMoved: onMoved(words),
-                            // After a 502 the words are already saved, so a second try sends none.
-                            retryWith: () => client.finish(state.id),
-                          },
-                        ),
+                      onFinish: finishNow,
                     }
                   : undefined
               }
@@ -755,8 +844,8 @@ export function InterviewPage({
                 interviewId: state.id,
                 questionId: state.questionId ?? state.question,
                 view: state.librarian,
-                notebook,
                 say: announcer.say,
+                react: reactToMarks,
               }}
             />
             {announcer.region}
@@ -771,6 +860,7 @@ export function InterviewPage({
             stage="choosing"
             titles={state.titles}
             insideReady={state.insideReady}
+            fromEnd={fromEnd}
             author={authorName}
             error={error}
             onOpen={openBook(state.id, state.titles)}
@@ -899,24 +989,16 @@ export function InterviewPage({
               review={() => null}
             />
           );
+        if (state.about === "titles")
+          return <EndWait onShown={() => setFromEnd(true)} holdUntil={holdUntil} />;
         return (
-          <Frame
-            busy
-            // The end of the interview waits only for the three titles, and with no waiting line (Josef, 2026-12-07):
-            // the Librarian's closing line if there is one, otherwise no words; the motion carries the wait.
-            line={state.about === "book" || Boolean(state.closingLine)}
-            slowAfter={state.about === "titles" ? Number.POSITIVE_INFINITY : undefined}
-            stillLine="Still working."
-            say={state.closingLine ?? <Waiting>The Librarian is writing your book…</Waiting>}
-          >
+          <Frame busy stillLine="Still working." say={<Waiting>The Librarian is writing your book…</Waiting>}>
             {/* While the book is written, the chosen book is open on screen, its contents still blank. */}
-            {state.about === "book" && (
-              <WritingBook
-                title={chosenTitle ?? storedTitle(state.id)}
-                author={authorName}
-                opening={bookOpens}
-              />
-            )}
+            <WritingBook
+              title={chosenTitle ?? storedTitle(state.id)}
+              author={authorName}
+              opening={bookOpens}
+            />
             <p className="iv-note iv-note-big rv-saved">{savedLine}</p>
           </Frame>
         );
@@ -1062,6 +1144,7 @@ const START_SAY =
   "I'll ask you one question at a time, to find the book you haven't written yet. Nobody sees it until you put it on the shelf.";
 
 function StartScreen({
+  userId,
   busy,
   error,
   started,
@@ -1069,6 +1152,7 @@ function StartScreen({
   initialFounder,
   onStart,
 }: {
+  userId: string;
   busy: string | null;
   error: string | null;
   /** The interview exists and only its first question failed, so Try again is the one way on. */
@@ -1093,7 +1177,8 @@ function StartScreen({
   }
 
   return (
-    <IntroBook
+    <Welcome
+      userId={userId}
       error={error}
       busy={busy}
       initialAffiliations={initialAffiliations}
@@ -1104,6 +1189,16 @@ function StartScreen({
 }
 
 // ---------- The reveal ----------
+
+/** The wait for the titles: held at least END_HOLD_MS after its glide, however quickly they come. */
+function EndWait({ onShown, holdUntil }: { onShown: () => void; holdUntil: { current: number } }) {
+  // biome-ignore lint/correctness/useExhaustiveDependencies: once, as the wait appears
+  useEffect(() => {
+    holdUntil.current = Date.now() + (reducedMotion() ? 0 : 600) + END_HOLD_MS;
+    onShown();
+  }, []);
+  return <EndOfInterview />;
+}
 
 // The reader's open (BookReader.css --open-time).
 const OPEN_MS = 850;

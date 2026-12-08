@@ -1317,7 +1317,7 @@
           "Interview"
         ],
         "summary": "Notes",
-        "description": "The Librarian reads the answer as it's typed: marks to keep and add, and notebook entries to\nkeep, add, revise and erase. Call on a pause, a finished sentence or about 7 new words, never per\nkeystroke, and drop a reply once the member has moved to another question. It never fails for\nwant of AI: it just adds nothing. 409 if `question_id` isn't the question waiting.",
+        "description": "The Librarian reads the answer as it's typed: red-pencil marks to keep, add and erase.\nCall on a pause, a finished sentence or about 7 new words, never per keystroke, and drop a reply\nonce the member has moved to another question. It never fails for want of AI: it just adds nothing.\n409 if `question_id` isn't the question waiting.",
         "operationId": "notes_interview_notes_post",
         "requestBody": {
           "content": {
@@ -1476,7 +1476,7 @@
           "Interview"
         ],
         "summary": "Choose Title",
-        "description": "Choose one of the three titles (`titles[0]` is the Librarian's lead), and the cover design shown with it.\nThere is one inside of the book, written while the titles are shown (`inside_ready`). When it's ready,\nthe stage goes straight to `reviewing`. Otherwise it goes to `finishing` until it is (`step_status`); the\ntitle never changes what's inside. After a failure, send this again.",
+        "description": "Choose one of the three titles (`titles[0]` is the Librarian's lead), and the cover design shown with it.\nThere is one inside of the book, written while the titles are shown (`inside_ready`). When it's ready,\nthe stage goes straight to `reviewing`. Otherwise it goes to `finishing` until it is (`step_status`); the\ntitle never changes what's inside. `custom_title`, the member's own, is used in place of `title` when sent.\nAfter a failure, send this again.",
         "operationId": "choose_title_interview_title_post",
         "requestBody": {
           "content": {
@@ -3883,6 +3883,20 @@
             ],
             "title": "Design",
             "description": "The cover design chosen at the reveal, set on the new book as it is saved. Omitted, the book's art comes from its id."
+          },
+          "custom_title": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Custom Title",
+            "description": "The member's own title, written at the reveal. Used in place of `title` when sent; checked like a title edit on the book."
           }
         },
         "additionalProperties": false,
@@ -4160,85 +4174,6 @@
         "title": "DoneEvent",
         "description": "The last event: the decision as it turned out. Settle on this, not on `decision`."
       },
-      "Entry": {
-        "properties": {
-          "id": {
-            "type": "string",
-            "title": "Id"
-          },
-          "kind": {
-            "type": "string",
-            "enum": [
-              "chapter",
-              "connection",
-              "saving",
-              "clip",
-              "note",
-              "bet"
-            ],
-            "title": "Kind"
-          },
-          "text": {
-            "type": "string",
-            "title": "Text"
-          },
-          "anchors": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Anchors"
-          },
-          "source_turns": {
-            "items": {
-              "type": "integer"
-            },
-            "type": "array",
-            "title": "Source Turns"
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "open",
-              "circled",
-              "ticked",
-              "called",
-              "lost"
-            ],
-            "title": "Status",
-            "default": "open"
-          },
-          "struck": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Struck",
-            "default": []
-          },
-          "outcome_note": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Outcome Note"
-          }
-        },
-        "type": "object",
-        "required": [
-          "id",
-          "kind",
-          "text",
-          "anchors",
-          "source_turns"
-        ],
-        "title": "Entry",
-        "description": "One line in the notebook. `anchors` are the member's words it was built on; when those words\nleave the answer, the entry is rubbed out. `source_turns` are interview turn numbers, 1 first."
-      },
       "ExamplesResponse": {
         "properties": {
           "examples": {
@@ -4265,9 +4200,6 @@
           "marks": {
             "$ref": "#/components/schemas/MarksDelta"
           },
-          "notebook": {
-            "$ref": "#/components/schemas/NotebookDelta"
-          },
           "status": {
             "type": "string",
             "enum": [
@@ -4282,7 +4214,6 @@
         "required": [
           "silent",
           "marks",
-          "notebook",
           "status"
         ],
         "title": "FinalNotesResponse",
@@ -5029,21 +4960,13 @@
           "current_silent": {
             "type": "boolean",
             "title": "Current Silent"
-          },
-          "notebook": {
-            "items": {
-              "$ref": "#/components/schemas/Entry"
-            },
-            "type": "array",
-            "title": "Notebook"
           }
         },
         "type": "object",
         "required": [
           "turns",
           "current_marks",
-          "current_silent",
-          "notebook"
+          "current_silent"
         ],
         "title": "LibrarianState",
         "description": "Everything the Librarian left so far, so going back and resuming show exactly what was there.\nOnly while interviewing or adding: it's hidden after the reveal, never deleted."
@@ -5146,9 +5069,7 @@
             "enum": [
               "underline",
               "strike",
-              "circle",
-              "note",
-              "back_cover"
+              "note"
             ],
             "title": "Move"
           },
@@ -5171,27 +5092,14 @@
             ],
             "title": "Note"
           },
-          "count": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
+          "tone": {
+            "type": "string",
+            "enum": [
+              "tease",
+              "praise"
             ],
-            "title": "Count"
-          },
-          "struck_note": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Struck Note"
+            "title": "Tone",
+            "default": "tease"
           }
         },
         "type": "object",
@@ -5221,13 +5129,6 @@
             "type": "array",
             "title": "Add"
           },
-          "revise": {
-            "items": {
-              "$ref": "#/components/schemas/Mark"
-            },
-            "type": "array",
-            "title": "Revise"
-          },
           "erase": {
             "items": {
               "type": "string"
@@ -5240,7 +5141,6 @@
         "required": [
           "keep",
           "add",
-          "revise",
           "erase"
         ],
         "title": "MarksDelta"
@@ -5718,46 +5618,6 @@
         "title": "NextQuestionResponse",
         "description": "The question My book shows with a page to answer it on. Answer it with POST /interview/answers and\nthis `question_id`: that opens the round when it isn't open yet."
       },
-      "NotebookDelta": {
-        "properties": {
-          "keep": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Keep"
-          },
-          "add": {
-            "items": {
-              "$ref": "#/components/schemas/Entry"
-            },
-            "type": "array",
-            "title": "Add"
-          },
-          "revise": {
-            "items": {
-              "$ref": "#/components/schemas/Entry"
-            },
-            "type": "array",
-            "title": "Revise"
-          },
-          "erase": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Erase"
-          }
-        },
-        "type": "object",
-        "required": [
-          "keep",
-          "add",
-          "revise",
-          "erase"
-        ],
-        "title": "NotebookDelta"
-      },
       "NotesRequest": {
         "properties": {
           "question_id": {
@@ -5791,7 +5651,7 @@
             "type": "array",
             "maxItems": 200,
             "title": "Shown",
-            "description": "Ids of the marks and entries on screen now."
+            "description": "Ids of the marks on screen now."
           }
         },
         "additionalProperties": false,
@@ -5811,16 +5671,12 @@
           },
           "marks": {
             "$ref": "#/components/schemas/MarksDelta"
-          },
-          "notebook": {
-            "$ref": "#/components/schemas/NotebookDelta"
           }
         },
         "type": "object",
         "required": [
           "silent",
-          "marks",
-          "notebook"
+          "marks"
         ],
         "title": "NotesResponse",
         "description": "What the Librarian does now. Place a mark only while its anchor and occurrence still match the\ntext: a late reply is then harmless. On `silent`, rub everything from this answer out and write\nnothing more on it."
@@ -6121,17 +5977,6 @@
               "reading"
             ],
             "title": "Phase"
-          },
-          "builds_on": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Builds On"
           }
         },
         "type": "object",

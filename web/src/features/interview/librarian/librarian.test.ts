@@ -2,6 +2,7 @@ import { fold, occurrencesOf, place } from "./anchors";
 import { rubDuration, strokes } from "./pen";
 import { hasContactDetails, mashing, resumeSentences } from "./scripted";
 import { isSilent } from "./silence";
+import { type DrawnMark, reactionTo, touchedBy } from "./useLibrarian";
 
 describe("the pen", () => {
   it("writes the same line with the same rhythm every time", () => {
@@ -87,5 +88,53 @@ describe("instant moves", () => {
     expect(hasContactDetails("call 216 555 0199")).toBe(true);
     expect(hasContactDetails("find me @samwrites")).toBe(true);
     expect(hasContactDetails("I found it in 11 weeks")).toBe(false);
+  });
+});
+
+describe("the spectacles' reaction to marks", () => {
+  const mark = (extra: Partial<DrawnMark>): DrawnMark => ({
+    id: "m",
+    move: "underline",
+    anchor: "it",
+    occurrence: 1,
+    note: "hm.",
+    ...extra,
+  });
+
+  it("tilts at a tease, and lifts and blinks at praise", () => {
+    expect(reactionTo([mark({ move: "strike", tone: "tease" })])).toBe("curious");
+    expect(reactionTo([mark({ tone: "praise" })])).toBe("surprise");
+  });
+
+  it("reacts once to a batch, the stronger winning", () => {
+    expect(reactionTo([mark({ id: "a", tone: "tease" }), mark({ id: "b", tone: "praise" })])).toBe(
+      "surprise",
+    );
+  });
+
+  it("doesn't react to nothing, or to the instant moves made with no AI", () => {
+    expect(reactionTo([])).toBeNull();
+    expect(reactionTo([mark({ move: "highlight", note: null, scripted: true })])).toBeNull();
+  });
+});
+
+describe("an edit inside a mark", () => {
+  const text = "I leveraged my skills to fix the build.";
+  // "leveraged" is 2..11, "the build" 29..38.
+  const placed = [
+    { item: { id: "a" }, start: 2, end: 11 },
+    { item: { id: "b" }, start: 29, end: 38 },
+  ];
+
+  it("rubs out the mark whose words it changes, and only that one", () => {
+    expect(touchedBy(text, "I leverage my skills to fix the build.", placed)).toEqual(["a"]);
+    expect(touchedBy(text, "I levXeraged my skills to fix the build.", placed)).toEqual(["a"]);
+    expect(touchedBy(text, "I leveraged my skills to fix the whole build.", placed)).toEqual(["b"]);
+  });
+
+  it("leaves marks alone when typing beside them", () => {
+    expect(touchedBy(text, "So I leveraged my skills to fix the build.", placed)).toEqual([]);
+    expect(touchedBy(text, "I leveraged all my skills to fix the build.", placed)).toEqual([]);
+    expect(touchedBy(text, `${text} Twice.`, placed)).toEqual([]);
   });
 });

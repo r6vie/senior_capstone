@@ -2,12 +2,13 @@ import { useEffect, useRef, useState } from "react";
 import { ArtImage } from "../../../ui/art/ArtImage";
 import { BOOK_ARTS, type BookArt, coverInk, randomArt } from "../../../ui/art/bookArt";
 import { Button } from "../../../ui/Button";
+import { Floor } from "../../../ui/Floor";
 import { reducedMotion } from "../../interview/librarian/pen";
 import { Book3D } from "./Book3D";
 import "./DesignStudio.css";
 
 // The Design studio (StartStudio, approved by Josef 2026-12-07): one studio, opened from the reveal (Edit design) and
-// from My book (the pen). The book stands on its halo; beside it every watercolour design, each as the member's own
+// from My book (the pen). The book stands on the floor of dots in its cover's colour; beside it every watercolour design, each as the member's own
 // cover, the one being tried at full colour and stepped forward. Nothing is kept until Use this design.
 
 function Cover({ art, title, author }: { art: BookArt; title: string; author: string }) {
@@ -124,8 +125,8 @@ export function StudioPanel({
   );
 }
 
-/** The studio on its own page, from My book's pen: the book on its halo beside the panel. Use this design changes the
- *  cover on the shelf at once. */
+/** The studio on its own page, from My book's pen: the book on the floor beside the panel. Trying a design recolours
+ *  the floor. Use this design changes the cover on the shelf at once. */
 export function DesignStudio({
   current,
   title,
@@ -146,6 +147,7 @@ export function DesignStudio({
   const [trying, setTrying] = useState(current);
   return (
     <div className="ds-studio ds-own">
+      <Floor halo={trying.halo} />
       <div className="ds-stage">
         <Book3D art={trying} title={title} author={author} place="studio" />
       </div>

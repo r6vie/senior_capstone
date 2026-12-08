@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { InterviewClient, LibMark, LibrarianView, MarkMove } from "../interviewClient";
+import type { InterviewClient, LibMark, LibrarianView, MarkMove, MarkTone } from "../interviewClient";
 import { type Placed, place } from "./anchors";
 import { type Life, rubTime, writeTime } from "./Hand";
 import { reducedMotion } from "./pen";
@@ -13,7 +13,6 @@ import {
   resumeSentences,
 } from "./scripted";
 import { isSilent } from "./silence";
-import type { Notebook } from "./useNotebook";
 
 // The Librarian reading one answer as it's typed: when to look (LIBRARIAN_SPEC.md §14), what it marks,
 // the instant moves with no AI (§8), going quiet (§4), and the line when the member goes quiet (§9).
@@ -26,12 +25,21 @@ export interface DrawnMark {
   anchor: string;
   occurrence: number;
   note: string | null;
-  /** The running bit's count, drawn before the note. */
-  count?: number | null;
-  /** Its own earlier note, struck through, under the one that credits an edit. */
-  struckNote?: string | null;
+  /** A tease or praise; the instant moves made here carry none. */
+  tone?: MarkTone;
   /** An instant move, made here rather than by the API. */
   scripted?: boolean;
+}
+
+/** How the spectacles take marks landing: a tease, a curious tilt; praise, a lift and blink. */
+export type Reaction = "curious" | "surprise";
+
+/** One reaction for a batch of marks, the stronger: praise, then a tease. The instant moves, made here with no tone,
+ * get none. */
+export function reactionTo(marks: DrawnMark[]): Reaction | null {
+  if (marks.some((mark) => mark.tone === "praise")) return "surprise";
+  if (marks.some((mark) => mark.tone === "tease")) return "curious";
+  return null;
 }
 
 export interface ShownMark {
@@ -137,10 +145,9 @@ function scriptedMarks(text: string, pastes: string[]): DrawnMark[] {
   return marks;
 }
 
-/** The note as written: the running bit carries its count ("×3. the whiteboard has tenure."). */
+/** The note as written. */
 export function noteOf(mark: DrawnMark): string | null {
-  if (!mark.note) return null;
-  return mark.count ? `×${mark.count}. ${mark.note}` : mark.note;
+  return mark.note || null;
 }
 
 function drawTime(mark: DrawnMark): number {
@@ -155,17 +162,39 @@ function eraseTime(mark: DrawnMark): number {
   return rubTime(mark.anchor) + (note ? 0.12 + rubTime(note) : 0);
 }
 
+/** The marks whose words an edit from `before` to `after` changed: the edit's span overlaps theirs, or it inserts
+ * strictly inside them. Typing next to a mark leaves it. */
+export function touchedBy(before: string, after: string, placed: Placed<{ id: string }>[]): string[] {
+  if (before === after) return [];
+  let start = 0;
+  while (start < before.length && start < after.length && before[start] === after[start]) start++;
+  let tail = 0;
+  while (
+    tail < before.length - start &&
+    tail < after.length - start &&
+    before[before.length - 1 - tail] === after[after.length - 1 - tail]
+  )
+    tail++;
+  const end = before.length - tail;
+  return placed
+    .filter((p) => (end > start ? start < p.end && p.start < end : p.start < start && start < p.end))
+    .map((p) => p.item.id);
+}
+
 interface Options {
   client: InterviewClient;
   interviewId: string;
   questionId: string;
   view: LibrarianView | null | undefined;
-  notebook: Notebook;
   text: string;
   say: (line: string) => void;
+  /** Called once per batch of marks from the API that lands, with how the spectacles take it. */
+  react?: (reaction: Reaction) => void;
 }
 
-export function useLibrarian({ client, interviewId, questionId, view, notebook, text, say }: Options) {
+export function useLibrarian({ client, interviewId, questionId, view, text, say, react }: Options) {
+  const reacting = useRef(react);
+  reacting.current = react;
   const [marks, setMarks] = useState<ShownMark[]>(() =>
     view?.silent ? [] : (view?.marks ?? []).map((mark) => ({ mark, life: "resting" as Life })),
   );
@@ -216,11 +245,10 @@ export function useLibrarian({ client, interviewId, questionId, view, notebook, 
   );
 
   const draw = useCallback(
-    (added: DrawnMark[], again = false) => {
+    (added: DrawnMark[]) => {
       const have = new Set(current.current.filter((s) => s.life !== "erasing").map((s) => s.mark.id));
-      // A revised mark has the same id: it's drawn again, in place of the old one.
-      const fresh = again ? added : added.filter((mark) => !have.has(mark.id));
-      if (!fresh.length) return;
+      const fresh = added.filter((mark) => !have.has(mark.id));
+      if (!fresh.length) return fresh;
       setMarks((all) => [
         ...all.filter((shown) => !fresh.some((mark) => mark.id === shown.mark.id)),
         ...fresh.map((mark) => ({ mark, life: "writing" as Life })),
@@ -229,14 +257,13 @@ export function useLibrarian({ client, interviewId, questionId, view, notebook, 
         const note = noteOf(mark);
         if (note)
           say(
-            mark.struckNote
-              ? `Librarian crossed out its note ${mark.struckNote}, wrote ${note}`
-              : mark.move === "strike"
-                ? `Librarian crossed out ${mark.anchor}, wrote ${note}`
-                : `Librarian: ${note}`,
+            mark.move === "strike"
+              ? `Librarian crossed out ${mark.anchor}, wrote ${note}`
+              : `Librarian: ${note}`,
           );
         settle(mark.id, "resting", drawTime(mark));
       }
+      return fresh;
     },
     [say, settle],
   );
@@ -262,10 +289,18 @@ export function useLibrarian({ client, interviewId, questionId, view, notebook, 
       ),
     [text, marks],
   );
+  // An edit inside a mark's words rubs it out at once, with no call: the next look judges the new words afresh. The
+  // anchor alone isn't enough, since the same words may still be found elsewhere in the answer.
+  const lastPlaced = useRef({ text, placed });
+  useEffect(() => {
+    const before = lastPlaced.current;
+    lastPlaced.current = { text, placed };
+    const touched = touchedBy(before.text, text, before.placed);
+    if (touched.length) rub(touched);
+  }, [text, placed, rub]);
   useEffect(() => {
     if (silent) {
       rub(current.current.map((shown) => shown.mark.id));
-      notebook.silence();
       return;
     }
     const here = new Set(placed.map((p) => p.item.id));
@@ -274,8 +309,7 @@ export function useLibrarian({ client, interviewId, questionId, view, notebook, 
     const wanted = new Set(scripted.map((mark) => mark.id));
     rub(current.current.filter((s) => s.mark.scripted && !wanted.has(s.mark.id)).map((s) => s.mark.id));
     draw(scripted);
-    notebook.hold(text);
-  }, [text, pastes, silent, placed, rub, draw, notebook.hold, notebook.silence]);
+  }, [text, pastes, silent, placed, rub, draw]);
 
   // ---------- Looking: when to call, and the gates on every call ----------
   const look = useRef({ text: view?.marks.length ? text : "", at: 0, calls: 0, pasted: false });
@@ -310,10 +344,9 @@ export function useLibrarian({ client, interviewId, questionId, view, notebook, 
           text: now,
           previousText: previous,
           pasted: state.pasted,
-          shown: [
-            ...current.current.filter((s) => !s.mark.scripted && s.life !== "erasing").map((s) => s.mark.id),
-            ...notebook.shown(),
-          ],
+          shown: current.current
+            .filter((s) => !s.mark.scripted && s.life !== "erasing")
+            .map((s) => s.mark.id),
         },
         controller.signal,
       );
@@ -323,17 +356,17 @@ export function useLibrarian({ client, interviewId, questionId, view, notebook, 
         setServerSilent(true);
         return;
       }
-      const { keep, add, revise, erase } = reply.marks;
-      const staying = new Set([...keep, ...add.map((mark) => mark.id), ...revise.map((mark) => mark.id)]);
+      const { keep, add, erase } = reply.marks;
+      const staying = new Set([...keep, ...add.map((mark) => mark.id)]);
       rub([
         ...erase,
         ...current.current.filter((s) => !s.mark.scripted && !staying.has(s.mark.id)).map((s) => s.mark.id),
       ]);
       // Placed only while the anchor still matches what's in the field now.
       const fits = (marks: LibMark[]) => place(latestText.current, marks).map((p: Placed<LibMark>) => p.item);
-      draw(fits(add));
-      draw(fits(revise), true);
-      notebook.apply(reply.notebook);
+      const landed = draw(fits(add));
+      const reaction = reactionTo(landed);
+      if (reaction) reacting.current?.(reaction);
     } catch {
       // The Librarian failing to be funny is never an error: the answer just stays plain.
     } finally {
@@ -341,7 +374,7 @@ export function useLibrarian({ client, interviewId, questionId, view, notebook, 
       timers.current.delete(timeout);
       if (inflight.current === controller) inflight.current = null;
     }
-  }, [client, questionId, silent, later, rub, draw, notebook]);
+  }, [client, questionId, silent, later, rub, draw]);
 
   const lastTyped = useRef(text);
   useEffect(() => {

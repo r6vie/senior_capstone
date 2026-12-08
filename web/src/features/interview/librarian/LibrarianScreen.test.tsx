@@ -9,25 +9,14 @@ import type {
   InterviewClient,
   InterviewState,
   LibrarianView,
-  NotebookEntry,
   NotesLook,
   NotesReply,
 } from "../interviewClient";
 
 const QUIET: NotesReply = {
   silent: false,
-  marks: { keep: [], add: [], revise: [], erase: [] },
-  notebook: { keep: [], add: [], revise: [], erase: [] },
+  marks: { keep: [], add: [], erase: [] },
 };
-
-function entry(
-  id: string,
-  kind: NotebookEntry["kind"],
-  text: string,
-  extra: Partial<NotebookEntry> = {},
-): NotebookEntry {
-  return { id, kind, text, anchors: [], sourceTurns: [1], status: "open", struck: [], ...extra };
-}
 
 function asking(librarian: LibrarianView, questionId = "q2"): InterviewState {
   return {
@@ -43,7 +32,7 @@ function asking(librarian: LibrarianView, questionId = "q2"): InterviewState {
   };
 }
 
-const SECOND: LibrarianView = { answered: 1, marks: [], silent: false, notebook: [] };
+const SECOND: LibrarianView = { answered: 1, marks: [], silent: false };
 
 function client(overrides: Partial<InterviewClient> = {}, state: InterviewState = asking(SECOND)) {
   const base = createFakeInterviewClient("Hana", 0);
@@ -61,39 +50,33 @@ function renderWith(interview: InterviewClient) {
 }
 
 const field = () => screen.findByLabelText("Your answer");
+const spectacles = () => document.querySelector(".iv-qmark svg")?.getAttribute("data-expression");
 const spoken = () => document.querySelector('[aria-live="polite"].iv-visually-hidden')?.textContent ?? "";
 
 describe("the Librarian", () => {
   beforeEach(() => {
     resetFakeInterview();
     localStorage.clear();
+    // Here a moment ago: straight to the question, with no welcome back.
+    localStorage.setItem("trove_interview_seen:anon", String(Date.now() - 60_000));
     sessionStorage.clear();
   });
   afterEach(() => {
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
     vi.useRealTimers();
     session.clear();
   });
 
-  it("marks the answer and writes in its notebook once a sentence is finished", async () => {
+  it("marks the answer once a sentence is finished", async () => {
     const notes = vi.fn(
       async (_look: NotesLook): Promise<NotesReply> => ({
         silent: false,
         marks: {
           keep: [],
-          add: [{ id: "m1", move: "strike", anchor: "leveraged", occurrence: 1, note: "used." }],
-          revise: [],
-          erase: [],
-        },
-        notebook: {
-          keep: [],
           add: [
-            entry("e1", "chapter", "ch. ? the night the build broke", {
-              anchors: ["build"],
-              sourceTurns: [2],
-            }),
+            { id: "m1", move: "strike", tone: "tease", anchor: "leveraged", occurrence: 1, note: "used." },
           ],
-          revise: [],
           erase: [],
         },
       }),
@@ -107,32 +90,30 @@ describe("the Librarian", () => {
     });
     await waitFor(() => expect(document.querySelector('.lib-mark[data-move="strike"]')).toBeTruthy());
     expect(spoken()).toContain("Librarian crossed out leveraged, wrote used.");
-    expect(spoken()).toContain("ch. ? the night the build broke");
     // The handwriting is ink only; the words reach screen readers once, through the live region.
     expect(document.querySelector(".lib-ink")?.getAttribute("aria-hidden")).toBe("true");
-    expect(screen.getByRole("region", { name: "The Librarian’s notebook" }).textContent).toContain(
-      "ch. ? the night the build broke",
-    );
     // Its line opens for the note; the member's words are untouched.
     expect(document.querySelector('span[data-mk="m1"]')?.textContent).toBe("leveraged");
     expect(answerOf(await field())).toBe("I leveraged my skills to fix the build.");
   });
 
-  it("rubs a mark out, and the entry built on those words, when the words go", async () => {
+  it("rubs a mark out when the words go", async () => {
     const notes = vi.fn(
       async (_look: NotesLook): Promise<NotesReply> => ({
         ...QUIET,
         marks: {
           keep: [],
-          add: [{ id: "m1", move: "underline", anchor: "Everyone", occurrence: 1, note: "says who?" }],
-          revise: [],
-          erase: [],
-        },
-        notebook: {
-          ...QUIET.notebook,
           add: [
-            entry("e1", "saving", "ask: what did everyone say?", { anchors: ["Everyone"], sourceTurns: [2] }),
+            {
+              id: "m1",
+              move: "underline",
+              tone: "tease",
+              anchor: "Everyone",
+              occurrence: 1,
+              note: "says who?",
+            },
           ],
+          erase: [],
         },
       }),
     );
@@ -145,7 +126,6 @@ describe("the Librarian", () => {
         "erasing",
       ),
     );
-    expect(document.querySelector('.lib-en[data-kind="saving"]')?.getAttribute("data-life")).toBe("erasing");
     await waitFor(() => expect(document.querySelector(".lib-mark")).toBeNull());
   });
 
@@ -212,111 +192,73 @@ describe("the Librarian", () => {
     expect(document.querySelector(".lib-margin")).toBeNull();
   });
 
-  it("circles the entry the next question was built on, and ticks a saving", async () => {
-    const before = [
-      entry("c1", "chapter", "ch. ? the night the build broke"),
-      entry("s1", "saving", "ask: what did the PI say?"),
-    ];
-    let state = asking({ ...SECOND, notebook: before });
-    const answer = vi.fn(async () => {
-      state = asking(
-        {
-          answered: 2,
-          marks: [],
-          silent: false,
-          notebook: [before[0] as NotebookEntry, { ...(before[1] as NotebookEntry), status: "ticked" }],
-        },
-        "q3",
-      );
-      return state;
-    });
-    renderWith(client({ answer, notes: async () => QUIET, current: async () => state }));
-    setAnswer(await field(), "It took eleven weeks");
-    fireEvent.click(screen.getByRole("button", { name: "Send answer" }));
-    await waitFor(() => expect(document.querySelector('.lib-en[data-status="ticked"]')).toBeTruthy());
-    expect(document.querySelector('.lib-en[data-status="ticked"]')?.hasAttribute("data-marking")).toBe(true);
-    expect(spoken()).toContain("Librarian ticked off: ask: what did the PI say?");
-  });
-
-  it("credits an edit: its old note struck in place, the credit written above", async () => {
-    let look = 0;
+  it("rubs a mark out as soon as its words are edited, without waiting for a look", async () => {
+    let looks = 0;
     const notes = vi.fn(async (_look: NotesLook): Promise<NotesReply> => {
-      look++;
-      const mark = {
-        id: "m1",
-        move: "underline" as const,
-        anchor: "a long time",
-        occurrence: 1,
-        note: "how long?",
-      };
-      return look === 1
-        ? { ...QUIET, marks: { ...QUIET.marks, add: [mark] } }
-        : {
+      looks++;
+      return looks === 1
+        ? {
             ...QUIET,
             marks: {
               ...QUIET.marks,
-              revise: [{ ...mark, anchor: "11 weeks", note: "there it is.", struckNote: "how long?" }],
+              add: [
+                { id: "m1", move: "underline", tone: "tease", anchor: "fix", occurrence: 1, note: "how?" },
+              ],
             },
-          };
+          }
+        : new Promise(() => undefined);
     });
     renderWith(client({ notes }));
-    setAnswer(await field(), "It took a long time to find.");
-    await waitFor(() => expect(spoken()).toContain("Librarian: how long?"));
-    setAnswer(await field(), "It took 11 weeks to find.");
-    await waitFor(
-      () => expect(spoken()).toContain("Librarian crossed out its note how long?, wrote there it is."),
-      {
-        timeout: 4000,
-      },
-    );
-    expect(document.querySelector('span[data-mk="m1"]')?.textContent).toBe("11 weeks");
+    setAnswer(await field(), "I had to fix it. Then fix it again.");
+    await waitFor(() => expect(document.querySelector('span[data-mk="m1"]')).toBeTruthy());
+    // The first "fix" becomes "patch"; the second "fix" still matches the anchor, but the mark goes all the same.
+    setAnswer(await field(), "I had to patch it. Then fix it again.");
+    // Any later look never answers, so only the edit can rub it out.
+    await waitFor(() => expect(document.querySelector('.lib-mark[data-life="erasing"]')).toBeTruthy());
   });
 
-  it("draws the running bit with its count, and the back-cover line as a double underline", async () => {
+  it("reacts once to a batch of marks, the strongest, then listens again", async () => {
     const notes = vi.fn(
       async (_look: NotesLook): Promise<NotesReply> => ({
         ...QUIET,
         marks: {
           ...QUIET.marks,
           add: [
+            { id: "m1", move: "strike", tone: "tease", anchor: "leveraged", occurrence: 1, note: "used." },
             {
-              id: "m1",
-              move: "circle",
-              anchor: "whiteboard",
+              id: "m2",
+              move: "underline",
+              tone: "praise",
+              anchor: "11 weeks",
               occurrence: 1,
-              note: "the whiteboard has tenure.",
-              count: 3,
+              note: "there it is.",
             },
-            { id: "m2", move: "back_cover", anchor: "Nobody reads the README.", occurrence: 1, note: null },
           ],
         },
       }),
     );
     renderWith(client({ notes }));
-    setAnswer(await field(), "The whiteboard again. Nobody reads the README.");
-    await waitFor(() => expect(spoken()).toContain("Librarian: ×3. the whiteboard has tenure."));
-    expect(document.querySelector('.lib-mark[data-move="back_cover"]')).toBeTruthy();
+    setAnswer(await field(), "I leveraged my skills for 11 weeks.");
+    await waitFor(() => expect(spectacles()).toBe("surprise"));
+    await waitFor(() => expect(spectacles()).toBe("listen"), { timeout: 4000 });
   });
 
-  it("settles a bet from an earlier answer: called and ticked, or lost and struck", async () => {
-    const bet = entry("b1", "bet", "betting this ends in a spreadsheet.", { anchors: ["tests"] });
+  it("keeps the spectacles still when the member asks for less motion", async () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({ matches: query.includes("reduce"), media: query }));
     const notes = vi.fn(
       async (_look: NotesLook): Promise<NotesReply> => ({
         ...QUIET,
-        notebook: {
-          ...QUIET.notebook,
-          keep: ["b1"],
-          revise: [{ ...bet, status: "called", outcomeNote: "called it." }],
+        marks: {
+          ...QUIET.marks,
+          add: [
+            { id: "m1", move: "underline", tone: "praise", anchor: "11 weeks", occurrence: 1, note: "yes." },
+          ],
         },
       }),
     );
-    renderWith(client({ notes }, asking({ ...SECOND, notebook: [bet] })));
-    setAnswer(await field(), "So I built a spreadsheet of every failure.");
-    await waitFor(() => expect(document.querySelector('.lib-en[data-status="called"]')).toBeTruthy());
-    expect(document.querySelector('.lib-en[data-status="called"] .lib-tick')).toBeTruthy();
-    expect(spoken()).toContain("Librarian's bet, betting this ends in a spreadsheet.: called it.");
-    expect(screen.getByRole("region", { name: "The Librarian’s notebook" }).textContent).toContain(
-      "called it.",
-    );
+    renderWith(client({ notes }));
+    setAnswer(await field(), "It took 11 weeks.");
+    await waitFor(() => expect(spoken()).toContain("Librarian: yes."));
+    expect(spectacles()).not.toBe("surprise");
   });
 });

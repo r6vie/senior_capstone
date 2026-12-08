@@ -362,8 +362,18 @@ def _interviewer(text: str) -> dict:
 
 def _draft(text: str) -> dict:
     # Thin answers can't quote, so a thin walk reaches "I need a little more" as the real one does.
+    # THIN_POOL thins only the pool, after the titles have passed: the rare case the titles' gate misses.
     pool = _grounded_chapters(text)
-    return {"pool": pool[:2] if THIN_POOL in text else pool, "titles": TITLES, "blurb": DRAFT_BLURB}
+    return {"pool": pool[:2] if THIN_POOL in text else pool, "blurb": DRAFT_BLURB}
+
+
+def _titles(text: str) -> dict:
+    material = [
+        {"conversation": chapter["title"], "quote": chapter["quotes"][0]}
+        for chapter in _grounded_chapters(text)
+        if chapter["quotes"]
+    ]
+    return {"material": material, "titles": TITLES}
 
 
 def _finish(text: str) -> dict:
@@ -417,7 +427,6 @@ def _adding(text: str) -> dict:
         return {"question": "", "topic": "what you've just added", "done": True}
     asked = {turn.question for turn in new}
     # A spark stands in for the next question, asked as the member's own version.
-    # Only the sparks block: the notebook's lines look the same.
     sparks = re.search(r"<sparks>\n(.*?)\n</sparks>", text, re.DOTALL)
     spark = re.search(r"^- \[(.+?)\] (.+)$", sparks[1], re.MULTILINE) if sparks else None
     if spark:
@@ -474,27 +483,21 @@ def _between(text: str, tag: str) -> str:
 
 
 def _notes(text: str) -> dict:
-    """A plain stand-in for the Librarian's notes: once an answer has a long enough word in it, an
-    underline with a fixed note on it, and a `saving` entry naming it. Never sharp, always grounded."""
+    """A plain stand-in for the Librarian's red pencil: once an answer has a long enough word in it, an
+    underline with a fixed note on it. Never sharp, always grounded."""
     answer = _between(text, "answer")
-    number = re.search(r"answer number (\d+)", text)
-    turn = int(number.group(1)) if number else 1
     words = [w for w in re.findall(r"[A-Za-z]{6,}", answer)]
-    reply = {"silent": False, "keep_marks": [], "marks": [], "keep_entries": [], "revise": [], "erase": []}
     current = json.loads(_between(text, "current_marks") or "[]")
-    reply["keep_marks"] = [mark["id"] for mark in current]
-    reply["entries"] = []
+    reply = {"silent": False, "keep_marks": [mark["id"] for mark in current], "marks": []}
     if words and not current:
         word = max(words, key=len)
         reply["marks"] = [
-            {"move": "underline", "anchor": word, "occurrence": 1, "note": "a number would help."}
-        ]
-        reply["entries"] = [
             {
-                "kind": "saving",
-                "text": f"ask: what came after the {word.lower()}?",
-                "anchors": [word],
-                "source_turns": [turn],
+                "move": "underline",
+                "anchor": word,
+                "occurrence": 1,
+                "note": "a number would help.",
+                "tone": "tease",
             }
         ]
     return reply
@@ -688,6 +691,7 @@ REPLIES = {
     "interview/revise": _revise,
     "interview/interviewer": _interviewer,
     "interview/draft": _draft,
+    "interview/titles": _titles,
     "interview/finish": _finish,
     "interview/blurb": _blurb,
     "checkouts/card": _card,

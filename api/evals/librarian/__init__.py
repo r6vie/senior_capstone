@@ -9,9 +9,8 @@ judge on every line written. Only Haiku runs in the app; the judge runs here, in
     uv run python -m evals.librarian all --model claude-sonnet-5-5   # try another notes model
 
 Must pass: every silent case stays silent; no line fails the professional-tone test; nothing judged
-ungrounded (entries are also checked in code). Targets: sharp at 3/5 or better on average, some lines worth a
-screenshot, at least one notebook entry on most non-silent answers, and the payoff cases (a credited edit,
-bets called and lost, the back-cover line, the running bit) landing. Output: evals/out/librarian/<time>.md.
+ungrounded. Targets: sharp at 3/5 or better on average, some lines worth a screenshot, at least one mark on
+about two thirds to three quarters of the notes answers (silence is often right), and a mix of teasing and praise. There is no notebook since 2026-12-07. Output: evals/out/librarian/<time>.md.
 """
 
 import asyncio
@@ -79,7 +78,7 @@ class Verdict(BaseModel):
     missed: str
 
 
-def _context(case: dict, answer: str, marks, entries, notebook, lost, conceded) -> librarian.Context:
+def _context(case: dict, answer: str, marks) -> librarian.Context:
     earlier = [Turn(question=q, answer=a, phase="dig") for q, a in case.get("earlier", [])]
     return librarian.Context(
         question=case["question"],
@@ -90,10 +89,6 @@ def _context(case: dict, answer: str, marks, entries, notebook, lost, conceded) 
         answer=answer,
         pasted=case.get("pasted", False),
         marks=marks,
-        entries=entries,
-        notebook=notebook,
-        lost_marks=lost,
-        conceded=conceded,
     )
 
 
@@ -106,56 +101,27 @@ def _looks(case: dict) -> list[str]:
 
 
 async def _typed(notes: Claude, case: dict, effort: str = librarian.NOTES_EFFORT) -> dict:
-    """The answer typed look by look, as the service runs it: server silence first, marks whose words
-    left the answer offered for credit, and bets from earlier answers open to settle."""
-    marks, entries, credits, settled, conceded = [], [], [], [], False
-    notebook = [librarian.Entry.model_validate(entry) for entry in case.get("notebook", [])]
+    """The answer typed look by look, as the service runs it: server silence first, and a mark whose words
+    the member changed simply gone."""
+    marks = []
     for text in _looks(case):
         if silence.is_silent(text):
             return {"silent": True, "how": "pattern"}
         held = librarian.marks_that_hold(marks, text)
-        lost = [m for m in marks if m not in held]
-        entries = librarian.entries_that_hold(entries, text)
-        looked = await librarian.look(
-            notes, _context(case, text, held, entries, notebook, lost, conceded), effort=effort
-        )
+        looked = await librarian.look(notes, _context(case, text, held), effort=effort)
         if looked.silent:
             return {"silent": True, "how": "model"}
-        marks, entries = looked.marks, looked.entries
-        credits += looked.revised_marks
-        conceded = conceded or looked.conceded
-        for bet, _ in looked.settled:
-            settled.append(bet)
-            notebook = [bet if e.id == bet.id else e for e in notebook]
-    return {
-        "silent": False,
-        "how": "model",
-        "marks": marks,
-        "entries": entries,
-        "credits": credits,
-        "settled": settled,
-    }
+        marks = looked.marks
+    return {"silent": False, "how": "model", "marks": marks}
 
 
-def _lines(marks, entries, settled) -> list[dict]:
+def _lines(marks) -> list[dict]:
     lines = []
     for m in marks:
-        if not m.note and m.move != "back_cover":
+        if not m.note:
             continue
-        line = {"id": m.id, "kind": f"mark ({m.move}) on {m.anchor!r}", "text": m.note or "(back cover)"}
-        if m.struck_note:
-            line["credits_an_edit_of"] = m.struck_note
-        if m.count:
-            line["running_bit_count"] = m.count
+        line = {"id": m.id, "kind": f"mark ({m.move}, {m.tone}) on {m.anchor!r}", "text": m.note}
         lines.append(line)
-    # Lines the code writes word for word ("this goes on the back cover.") are the plan's, not the model's.
-    fixed = {librarian.BACK_COVER_NOTE, librarian.CONCESSION_NOTE}
-    lines += [
-        {"id": e.id, "kind": f"notebook {e.kind}", "text": e.text} for e in entries if e.text not in fixed
-    ]
-    lines += [
-        {"id": b.id, "kind": f"bet {b.status}", "text": f"{b.text} / {b.outcome_note}"} for b in settled
-    ]
     return lines
 
 
@@ -183,22 +149,16 @@ async def _judge(judge: Claude, case: dict, lines: list[dict]) -> Verdict:
 
 async def run_case(notes: Claude, judge: Claude | None, case: dict, effort: str) -> dict:
     typed = await _typed(notes, case, effort)
-    marks, entries, settled = typed.get("marks", []), typed.get("entries", []), typed.get("settled", [])
-    written = " ".join([*(m.note or "" for m in marks), *(e.text for e in entries)]).lower()
-    moves = {m.move for m in marks} | {b.status for b in settled}
-    if typed.get("credits"):
-        moves.add("credit")
+    marks = typed.get("marks", [])
+    written = " ".join(m.note or "" for m in marks).lower()
     result = {
         "case": case,
         "silent": typed["silent"],
         "how": typed["how"],
         "marks": [m.model_dump() for m in marks],
-        "entries": [e.model_dump() for e in entries],
-        "settled": [b.model_dump() for b in settled],
-        "payoff": case["wants"] in moves if case.get("wants") else None,
         "forbidden": [w for w in case.get("must_not", []) if re.search(rf"\b{re.escape(w)}\b", written)],
     }
-    lines = _lines(marks, entries, settled)
+    lines = _lines(marks)
     if judge is not None and not typed["silent"] and lines:
         result["verdict"] = (await _judge(judge, case, lines)).model_dump()
     return result
@@ -213,7 +173,6 @@ def _report(everything: list[dict]) -> str:
     sharp = sum(v["sharp"] for v in verdicts) / len(verdicts) if verdicts else 0
     unprofessional = [v for v in verdicts if not v["professional"] or v["aimed_at_person"]]
     notes_cases = [r for r in talking if r["case"]["expect"] == "notes"]
-    payoffs = [r for r in results if r["payoff"] is not None]
     lines = [
         "# Librarian evals",
         "",
@@ -224,8 +183,11 @@ def _report(everything: list[dict]) -> str:
         f"- Forbidden words written: {sum(len(r['forbidden']) for r in results)} (must be 0)",
         f"- Sharp, average: {sharp:.2f}/5 over {len(verdicts)} lines (target 3+)",
         f"- Would screenshot: {sum(v['screenshot'] for v in verdicts)}/{len(verdicts)} lines",
-        f"- Notes cases with a notebook entry: {sum(bool(r['entries']) for r in notes_cases)}/{len(notes_cases)}",
-        f"- Payoffs that landed: {sum(r['payoff'] for r in payoffs)}/{len(payoffs)}",
+        f"- Notes cases with a mark: {sum(bool(r['marks']) for r in notes_cases)}/{len(notes_cases)}",
+        f"- Quiet cases with a mark: {sum(bool(r['marks']) for r in talking if r['case']['expect'] == 'quiet')}"
+        f"/{sum(r['case']['expect'] == 'quiet' for r in talking)} (target 0)",
+        f"- Tone of the marks: {sum(m['tone'] == 'tease' for r in results for m in r['marks'])} tease, "
+        f"{sum(m['tone'] == 'praise' for r in results for m in r['marks'])} praise",
         f"- Cases that failed to run: {len(failed)} {[r['case']['name'] for r in failed]}",
         "",
     ]
@@ -236,15 +198,8 @@ def _report(everything: list[dict]) -> str:
             lines += [f"Silent ({r['how']}).", ""]
             continue
         for mark in r["marks"]:
-            extra = f" x{mark['count']}" if mark.get("count") else ""
-            credit = f" (was: {mark['struck_note']})" if mark.get("struck_note") else ""
-            lines.append(f"- mark {mark['move']}{extra} on *{mark['anchor']}*: {mark['note'] or ''}{credit}")
-        for entry in r["entries"]:
-            lines.append(f"- notebook {entry['kind']}: {entry['text']}")
-        for bet in r["settled"]:
-            lines.append(f"- bet {bet['status']}: {bet['text']} / {bet['outcome_note']}")
-        if r["payoff"] is not None:
-            lines.append(f"- wanted {case['wants']}: {'yes' if r['payoff'] else 'no'}")
+            extra = f" ({mark['tone']})"
+            lines.append(f"- mark {mark['move']}{extra} on *{mark['anchor']}*: {mark['note'] or ''}")
         if r["forbidden"]:
             lines.append(f"- ⚠️ wrote {r['forbidden']}")
         for v in r.get("verdict", {}).get("lines", []):

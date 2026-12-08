@@ -24,7 +24,11 @@ from trove.interview import engine
 async def replay(claude: Claude, fixture: dict, *, title_index: int = 0) -> dict:
     """The fixture's interview with a freshly written book, in the same shape as a saved run."""
     turns = turns_of(fixture)
-    draft = await engine.draft_book(claude, turns=turns)
+    # As the app does: the titles from their own call, beside the pool.
+    titles, draft = await asyncio.gather(
+        engine.write_titles(claude, turns=turns), engine.draft_book(claude, turns=turns)
+    )
+    draft = draft.model_copy(update={"titles": titles})
     title = draft.titles[title_index].title
     finished = await engine.finish_book(claude, turns=turns, draft=draft)
     after_removal = await engine.write_blurb(claude, turns=turns, chapters=finished.chapters[1:])

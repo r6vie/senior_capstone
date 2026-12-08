@@ -1,19 +1,11 @@
-import {
-  type CSSProperties,
-  forwardRef,
-  useEffect,
-  useImperativeHandle,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from "react";
+import { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
 import { ArtImage } from "../../../ui/art/ArtImage";
 import { type BookArt, coverInk } from "../../../ui/art/bookArt";
 import { reducedMotion } from "../../interview/librarian/pen";
 import "./Book3D.css";
 
 // The one book of the reveal and the Design studio (StartRevealOne and StartStudio, approved by Josef 2026-12-07): a
-// watercolour book in 3D on a dot halo in its cover's colour. It is one element the whole way: it arrives, floats,
+// watercolour book in 3D, standing on the page's floor of dots (ui/Floor.tsx). It is one element the whole way: it arrives, floats,
 // changes title and design in place, moves between places (`place`) by easing there, and comes to rest facing front
 // before the open book takes over from it in the same place and size (`settle`).
 
@@ -51,12 +43,17 @@ export const Book3D = forwardRef<
     place: string;
     /** Plays the arrival once, on mount. */
     arrive?: boolean;
+    /** Whether a changed title crossfades (the default) or simply changes, as while it's being typed. */
+    fadeTitle?: boolean;
     /** Whether a new design paints itself in with its clip (else it simply fades in). */
     paint?: boolean;
     /** Called when the arrival is over (at once without one, or with reduced motion). */
     onArrived?: () => void;
   }
->(function Book3D({ art, title, author, place, arrive = false, paint = true, onArrived }, ref) {
+>(function Book3D(
+  { art, title, author, place, arrive = false, paint = true, fadeTitle = true, onArrived },
+  ref,
+) {
   const arriving = arrive && !reducedMotion();
   const slot = useRef<HTMLDivElement>(null);
   const mover = useRef<HTMLDivElement>(null);
@@ -152,11 +149,14 @@ export const Book3D = forwardRef<
 
   // ---------- The title: a new one crossfades on the same cover ----------
   const [titles, setTitles] = useState([{ text: title, key: 0 }]);
+  const fading = useRef(fadeTitle);
+  fading.current = fadeTitle;
   useEffect(() => {
     setTitles((now) => {
       const last = now[now.length - 1];
       if (!last || last.text === title) return now;
-      return [...now.slice(-1), { text: title, key: last.key + 1 }];
+      const next = { text: title, key: last.key + 1 };
+      return fading.current ? [...now.slice(-1), next] : [next];
     });
     const settleTitles = setTimeout(() => setTitles((now) => now.slice(-1)), TITLE_SWAP_MS);
     return () => clearTimeout(settleTitles);
@@ -230,11 +230,9 @@ export const Book3D = forwardRef<
       data-phase={phase}
       data-cut={cut || undefined}
       data-type={typeShown ? undefined : "hidden"}
-      style={{ "--halo": art.halo } as CSSProperties}
       aria-hidden="true"
     >
       <div ref={mover} className="b3-move">
-        <span className="b3-halo" />
         <div ref={float} className="b3-float">
           <div className="b3-scene">
             <div ref={book} className="b3-book">
