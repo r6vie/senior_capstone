@@ -44,13 +44,37 @@ describe("LoadingGate", () => {
     expect(screen.queryByRole("status")).toBeNull();
   });
 
-  it("shows a still placeholder once a page is slow, and removes it when the page is ready", async () => {
+  it("shows the Librarian fetching once a page is slow, and lets it go when the page is ready", async () => {
     render(<Harness />);
     await act(async () => vi.advanceTimersByTime(250));
-    expect(screen.getByRole("status").textContent).toBe("Loading");
+    expect(screen.getByRole("status", { name: "Loading" })).toBeTruthy();
+    expect(document.querySelector("[data-expression]")?.getAttribute("data-expression")).toBe("fetch");
+    await act(async () => vi.advanceTimersByTime(600));
     await act(async () => finish());
-    expect(screen.queryByRole("status")).toBeNull();
     expect(root().dataset.hidden).toBeUndefined();
+    await act(async () => vi.advanceTimersByTime(200));
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("keeps the Librarian up at least 600ms, so it never flashes", async () => {
+    render(<Harness />);
+    await act(async () => vi.advanceTimersByTime(250));
+    await act(async () => finish());
+    await act(async () => vi.advanceTimersByTime(100));
+    expect(root().dataset.hidden).toBe("true");
+    expect(screen.getByRole("status", { name: "Loading" })).toBeTruthy();
+    await act(async () => vi.advanceTimersByTime(600));
+    expect(root().dataset.hidden).toBeUndefined();
+  });
+
+  it("turns curious once at 6s into the wait", async () => {
+    render(<Harness />);
+    await act(async () => vi.advanceTimersByTime(250));
+    await act(async () => vi.advanceTimersByTime(5_500));
+    expect(document.querySelector("[data-expression]")?.getAttribute("data-expression")).toBe("fetch");
+    await act(async () => vi.advanceTimersByTime(300));
+    const glasses = document.querySelector("[data-expression]");
+    expect(glasses?.getAttribute("data-expression")).toBe("curious");
   });
 
   it("never hides the page for good", async () => {

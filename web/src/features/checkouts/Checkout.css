@@ -995,43 +995,6 @@
   gap: var(--s-4);
 }
 
-/* Loading: flat sunk-grey shapes, no shimmer (G4) */
-.sk {
-  display: block;
-  border-radius: var(--r);
-  background: var(--paper-sunk);
-}
-.sk-back {
-  width: 140px;
-  height: 20px;
-}
-.sk-card {
-  height: 140px;
-}
-.sk-bar {
-  height: 60px;
-  border-radius: 0;
-}
-.sk-msg {
-  width: 55%;
-  height: 72px;
-  margin: 24px 28px 0;
-}
-.sk-mine {
-  align-self: flex-end;
-}
-.sk-h {
-  width: 240px;
-  height: 44px;
-}
-.sk-hero {
-  height: 300px;
-  margin-top: var(--s-6);
-}
-.sk-block {
-  height: 150px;
-}
-
 /* ===== Starting a checkout (S) ===== */
 .st {
   flex: 1;

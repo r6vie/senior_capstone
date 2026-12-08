@@ -5,6 +5,7 @@ import { type PageErrorKind, pageErrorKind, requestRef } from "../../api/errors"
 import type { components } from "../../api/schema";
 import { artFor } from "../../ui/art/bookArt";
 import { ErrorPage } from "../../ui/ErrorPage";
+import { PageLoading } from "../../ui/Loading";
 import { usePageTitle } from "../../ui/usePageTitle";
 import { useAuth } from "../auth/AuthProvider";
 import { BookObject } from "../discovery/BookObject";
@@ -148,20 +149,9 @@ export function CheckoutsPage() {
   );
 }
 
+// Waits like any page: hidden, with the Librarian fetching if it's slow (ui/Loading.tsx).
 function IndexLoading() {
-  return (
-    <div className="shell-page ix" aria-busy="true">
-      <p className="rp-hidden" role="status">
-        Loading
-      </p>
-      <span className="sk sk-h" />
-      <span className="sk sk-hero" />
-      <div className="ix-blocks">
-        <span className="sk sk-block" />
-        <span className="sk sk-block" />
-      </div>
-    </div>
-  );
+  return <PageLoading />;
 }
 
 function rank(checkout: Checkout): number {

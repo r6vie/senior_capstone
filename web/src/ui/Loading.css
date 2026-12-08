@@ -7,30 +7,95 @@
   visibility: visible;
 }
 
-/* The still placeholder for a slow load: the lettered T over one word, in the middle of the page. */
+/* The page fades in whole after a slow wait, as the Librarian fades out. */
+.loading-root[data-arriving] {
+  animation: loading-in 200ms ease-out;
+}
+@keyframes loading-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* The slow wait (system.md, "Build handoff: loading"): the Librarian fetching. First screen: 160 wide (120 on a
+   phone), centred at 44% of the screen. A later page: 96 (80), centred in the space under the top bar. */
 .loading-screen {
+  --fetch-w: 160px;
   position: fixed;
   inset: 0;
   z-index: 1;
   display: grid;
-  place-items: center;
+  grid-template-rows: 44fr auto 56fr;
+  justify-items: center;
   pointer-events: none;
+  animation: loading-in 150ms ease-out;
 }
-.loading-say {
-  display: inline-flex;
+.loading-fetch {
+  grid-row: 2;
+  display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--s-3);
-  margin: 0;
-  font: 700 15px / 1 var(--font-display);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--ink-2);
+  /* The 44% is the glyph's middle, not its top. */
+  transform: translateY(-50%);
+  color: var(--ink);
 }
-/* The mark's full treatment (depth and tone) needs 60px or more (system.md, the brand). */
-.loading-say::before {
-  content: "";
-  width: 60px;
-  height: 60px;
-  background: url("./brand/mark.svg") center / contain no-repeat;
+.loading-screen[data-page] {
+  --fetch-w: 96px;
+  top: 80px;
+  grid-template-rows: 1fr auto 1fr;
+}
+.loading-screen[data-page] .loading-fetch {
+  transform: none;
+}
+.loading-screen[data-leaving] {
+  opacity: 0;
+  transition: opacity 120ms ease-in;
+  animation: none;
+}
+.loading-glasses {
+  display: block;
+  width: var(--fetch-w);
+}
+/* Its shadow is the paper's own dots in a soft ellipse, narrowing as the spectacles hop (once a 3.2s loop). */
+.loading-shadow {
+  display: block;
+  width: calc(var(--fetch-w) * 0.9);
+  height: max(8px, calc(var(--fetch-w) * 0.13));
+  margin-top: calc(var(--fetch-w) * 0.12);
+  background: radial-gradient(circle, var(--ink) 1.1px, transparent 1.5px) 0 0 / 5px 5px;
+  -webkit-mask-image: radial-gradient(closest-side, #000 40%, transparent);
+  mask-image: radial-gradient(closest-side, #000 40%, transparent);
+  animation: loading-shadow 3.2s infinite;
+}
+@keyframes loading-shadow {
+  0%,
+  74% {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+  80% {
+    transform: scaleX(0.82);
+    opacity: 0.7;
+  }
+  90%,
+  100% {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+}
+@media (max-width: 719px) {
+  .loading-screen {
+    --fetch-w: 120px;
+  }
+  .loading-screen[data-page] {
+    --fetch-w: 80px;
+    top: 56px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .loading-root[data-arriving],
+  .loading-screen,
+  .loading-shadow {
+    animation: none;
+  }
 }

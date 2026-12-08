@@ -5,9 +5,11 @@ import {
   useContext,
   useEffect,
   useLayoutEffect,
+  useRef,
   useState,
 } from "react";
 import "./Loading.css";
+import { LibrarianRig } from "./rig";
 
 // Pages appear whole, not piece by piece (docs/design/system.md, Additions, "Loading").
 //
@@ -16,10 +18,17 @@ import "./Loading.css";
 // only) and shows everything at once. If that takes longer than SLOW_MS, a quiet still placeholder shows in the
 // meantime, so a fast page never flashes one. After GIVE_UP_MS the screen shows anyway, so nothing can hide it
 // for good. The top bar waits with the first page, then stays up while later pages load under it.
+//
+// The slow wait is the Librarian fetching (system.md, "Build handoff: loading"). Once it shows it stays at least
+// MIN_SHOWN_MS, so it never flashes; then it fades out as the page fades in whole.
 
 const SLOW_MS = 200;
 const GIVE_UP_MS = 10_000;
 const FONTS_MS = 1_000;
+const MIN_SHOWN_MS = 600;
+const LEAVE_MS = 120;
+// Curious at 6s into the wait: the Librarian itself appears at SLOW_MS.
+const CURIOUS_MS = 6_000 - SLOW_MS;
 
 const Register = createContext<() => () => void>(() => () => undefined);
 
@@ -63,8 +72,11 @@ export function LoadingGate({ children }: { children: ReactNode }) {
   const [pending, setPending] = useState(0);
   const [shown, setShown] = useState(false);
   const [slow, setSlow] = useState(false);
+  // The Librarian fading out after a slow wait, while the page fades in.
+  const [leaving, setLeaving] = useState(false);
   // After the first screen, the top bar stays up while later pages load under it.
   const [settled, setSettled] = useState(false);
+  const slowSince = useRef<number | null>(null);
 
   const register = useCallback(() => {
     setPending((count) => count + 1);
@@ -73,30 +85,42 @@ export function LoadingGate({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let live = true;
-    if (pending > 0) {
-      setShown(false);
-      const slowTimer = setTimeout(() => live && setSlow(true), SLOW_MS);
-      const giveUp = setTimeout(() => {
-        if (!live) return;
-        setShown(true);
-        setSettled(true);
-        firstScreenShown();
-      }, GIVE_UP_MS);
-      return () => {
-        live = false;
-        clearTimeout(slowTimer);
-        clearTimeout(giveUp);
-      };
-    }
-    fontsReady().then(() => {
-      if (!live) return;
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    const reveal = () => {
+      const wasSlow = slowSince.current !== null;
+      slowSince.current = null;
       setShown(true);
       setSlow(false);
       setSettled(true);
       firstScreenShown();
-    });
+      if (wasSlow) {
+        setLeaving(true);
+        timers.push(setTimeout(() => live && setLeaving(false), LEAVE_MS));
+      }
+    };
+    if (pending > 0) {
+      setShown(false);
+      timers.push(
+        setTimeout(() => {
+          if (!live) return;
+          slowSince.current = Date.now();
+          setSlow(true);
+          setLeaving(false);
+        }, SLOW_MS),
+      );
+      timers.push(setTimeout(() => live && reveal(), GIVE_UP_MS));
+    } else {
+      fontsReady().then(() => {
+        if (!live) return;
+        const since = slowSince.current;
+        const wait = since === null ? 0 : Math.max(0, MIN_SHOWN_MS - (Date.now() - since));
+        if (wait === 0) reveal();
+        else timers.push(setTimeout(() => live && reveal(), wait));
+      });
+    }
     return () => {
       live = false;
+      for (const timer of timers) clearTimeout(timer);
     };
   }, [pending]);
 
@@ -106,10 +130,11 @@ export function LoadingGate({ children }: { children: ReactNode }) {
         className="loading-root"
         data-hidden={shown ? undefined : "true"}
         data-settled={settled ? "true" : undefined}
+        data-arriving={leaving || undefined}
       >
         {children}
       </div>
-      {slow && !shown && <LoadingScreen />}
+      {((slow && !shown) || leaving) && <LoadingScreen page={settled} leaving={leaving} />}
     </Register.Provider>
   );
 }
@@ -122,13 +147,25 @@ export function PageLoading() {
   return null;
 }
 
-// Still, not a spinner: nothing animates on load or loops (docs/design/system.md).
-function LoadingScreen() {
+/** The slow wait: the Librarian fetching, alone on the paper. On the first screen it's large, in the middle of the
+ *  screen; under the header (a later page) it's a size down, in the middle of the page's space. A wait past 6s gets
+ *  one Curious, then back to fetching. */
+function LoadingScreen({ page, leaving }: { page: boolean; leaving: boolean }) {
+  const [curious, setCurious] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setCurious(true), CURIOUS_MS);
+    return () => clearTimeout(timer);
+  }, []);
   return (
-    <div className="loading-screen">
-      <p role="status" className="loading-say">
-        Loading
-      </p>
+    <div className="loading-screen" data-page={page || undefined} data-leaving={leaving || undefined}>
+      <div role="status" aria-label="Loading" className="loading-fetch">
+        <LibrarianRig
+          className="loading-glasses"
+          expression={curious ? "curious" : "fetch"}
+          then={curious ? "fetch" : undefined}
+        />
+        <span className="loading-shadow" aria-hidden="true" />
+      </div>
     </div>
   );
 }
