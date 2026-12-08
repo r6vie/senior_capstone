@@ -1,0 +1,30 @@
+{
+  "key": "rosa-delgado",
+  "full_name": "Rosa Delgado",
+  "email": "rosa.delgado@example.com",
+  "title": "Building the Lab Before the Product",
+  "blurb": "An invented founder on prototyping hardware in a dorm room, finding the first ten customers, and learning which advice to ignore.",
+  "design": "watercolor/lake",
+  "chapters": [
+    {
+      "title": "The prototype that lived under my bed",
+      "text": "My first prototype was a shoebox of wires that I kept under my bed because my roommate asked me to. I rebuilt it eleven times in one semester, and each version taught me one thing the last one hid. By spring I had stopped trying to make it pretty and started making it fail faster, which is when it finally began to work.",
+      "quotes": ["I rebuilt it eleven times, and every version taught me one thing the last one hid."]
+    },
+    {
+      "title": "Finding the first ten customers",
+      "text": "I thought customers would come once the product was good. They did not. I spent a month walking into small machine shops with a clipboard and asking what broke most often on their floor. Three of them let me install the device for free. Seven more heard about it from those three. None of them came from anything I posted online.",
+      "quotes": ["None of my first ten customers came from anything I posted online."]
+    },
+    {
+      "title": "Advice I learned to ignore",
+      "text": "Everyone told me to raise money early. I tried, and the meetings pulled me away from the shops where I was actually learning. When I stopped pitching for a season and went back to the floor, the product got better and the next round of meetings went differently. Some advice is right for someone else's company.",
+      "quotes": ["When I stopped pitching and went back to the floor, the product got better."]
+    }
+  ],
+  "source": {
+    "note": "Invented example. Real files hold what we know about the person and where their interview material came from.",
+    "material": ["example interview notes, 2026"],
+    "interests": ["hardware", "manufacturing", "first customers"]
+  }
+}

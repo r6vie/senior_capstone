@@ -549,7 +549,12 @@ export function PhoneReader({
         My book
       </Link>
     ) : (
-      <AskButton bookId={book.id} onNavigate={onNavigate} onJoin={() => setJoining(true)} />
+      <AskButton
+        bookId={book.id}
+        unclaimed={book.unclaimed}
+        onNavigate={onNavigate}
+        onJoin={() => setJoining(true)}
+      />
     );
 
   const state = missing ? (

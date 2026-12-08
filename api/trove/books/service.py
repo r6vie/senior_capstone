@@ -41,6 +41,8 @@ PUBLIC_FIELDS = {
     "chapters.body": 1,
     "copies": 1,
     "published_at": 1,
+    # A book made for someone who hasn't joined yet (unclaimed.py). Its `author_id` is a placeholder, not a member.
+    "unclaimed": 1,
 }
 SHELF_SORT = [("published_at", DESCENDING), ("_id", DESCENDING)]
 
