@@ -5,7 +5,10 @@ each step cost. Prices are dollars per million tokens (input, output, cache read
 costs 1.25 times input.
 """
 
+import asyncio
 import copy
+
+import anthropic
 
 from trove.ai.client import Claude
 
@@ -77,3 +80,28 @@ class CountingClaude(Claude):
             f"{self.model}: {self.calls} calls, {self.input_tokens + self.written_tokens:,} input + "
             f"{self.cached_tokens:,} cached, {self.output_tokens:,} output, ${self.dollars():.3f}"
         )
+
+
+class Gated(Claude):
+    """Passes calls through a few at a time, and waits out a rate limit instead of failing: runs share the
+    organization's limit on concurrent requests with everyone else's sessions."""
+
+    def __init__(self, inner: Claude, at_once: int = 4, tries: int = 6):
+        self.model = inner.model
+        self.inner = inner
+        self.gate = asyncio.Semaphore(at_once)
+        self.tries = tries
+
+    async def create(self, **params):
+        if self.inner.model != self.model:
+            # Moved to another model by on_model; the gate (shared by every copy) stays the same.
+            self.inner = on_model(self.inner, self.model)
+        for attempt in range(self.tries):
+            async with self.gate:
+                try:
+                    return await self.inner.create(**params)
+                except anthropic.RateLimitError:
+                    if attempt == self.tries - 1:
+                        raise
+            await asyncio.sleep(2 * 2**attempt)
+        raise AssertionError("unreachable")
