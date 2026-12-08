@@ -284,7 +284,7 @@ async def check_out(
     database: AsyncDatabase = Depends(get_database),
 ) -> ReadingCheckout:
     """Check out a book with a reader card: who you are and what you're trying to figure out. Your own book
-    must be on the shelf first: without it, 409 with `code` "needs_own_book". You can have 3 open checkouts at
+    must be finished first (on the shelf, or taken down since): without it, 409 with `code` "needs_own_book". You can have 3 open checkouts at
     a time."""
     await limit_attempts(request, database, f"check-out:{user['_id']}", limit=10, seconds=3600)
     try:
@@ -421,7 +421,7 @@ async def for_book(
     database: AsyncDatabase = Depends(get_database),
 ) -> CheckoutOpening:
     """What Check out on this book opens: your latest checkout of it (the new one continues its page and
-    conversation), and whether a new one can start now (no book of your own on the shelf, S5 three open, S6 not
+    conversation), and whether a new one can start now (no finished book of your own, S5 three open, S6 not
     available). Nothing is saved."""
     try:
         latest, refusal = await service.opening(database, user["_id"], book_id)

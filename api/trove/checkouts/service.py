@@ -16,7 +16,7 @@ from trove.ai.client import Claude, ClaudeRefused, text_of
 from trove.ai.prompts import load_prompt
 from trove.ai.scripted import ScriptedClaude
 from trove.auth.service import first_name_of, full_names_of, on_account_deleted
-from trove.books.service import can_be_checked_out, get_public_book, has_book_on_shelf
+from trove.books.service import can_be_checked_out, get_public_book, has_finished_book
 from trove.checkouts import ends
 from trove.checkouts.ends import ACCOUNT_DELETED, REPORTED
 
@@ -51,10 +51,10 @@ FINAL_ANSWERS = (MET, DIDNT)
 CANT_CHECK_OUT = "This book can\u2019t be checked out."
 # Shown for every refusal that would otherwise tell the reader about copies, declines or expiries.
 UNAVAILABLE = "This book isn\u2019t available right now."
-# A reader puts their own book on the shelf before checking one out (Josef, 2026-12-08, reversing 2026-12-06);
-# browsing needs no book. A draft doesn't count. Only new checkouts are refused: one already made stays as it is
-# if the reader's book later leaves the shelf.
-NEEDS_OWN_BOOK = "Put your own book on the shelf before you check one out."
+# A reader finishes their own book before checking one out (Josef, 2026-12-08, reversing 2026-12-06); browsing
+# needs no book. Finished means put on the shelf: a book taken down since still counts, a draft doesn't. Only new
+# checkouts are refused: one already made stays as it is if the reader's book is later deleted.
+NEEDS_OWN_BOOK = "Finish your own book before you check one out."
 NEEDS_OWN_BOOK_CODE = "needs_own_book"
 NEWEST_FIRST = [("created_at", DESCENDING), ("_id", DESCENDING)]
 LIST_LIMIT = 100
@@ -291,7 +291,7 @@ async def _refusal(
     """Why this reader can't check out this book now (no book of their own, S5 or S6), or None. Open checkouts
     of it are the caller's."""
     # First, as the one reason the reader can do something about right away.
-    if not await has_book_on_shelf(database, reader_id):
+    if not await has_finished_book(database, reader_id):
         return NEEDS_OWN_BOOK
     # The ends table (ends.py) says when each earlier checkout lets the reader back. A blocked reader, or one
     # of two people with a report between them, sees what any turned-away reader sees, and is never told why.

@@ -72,9 +72,13 @@ async def get_book_of(database: AsyncDatabase, user_id: str) -> dict | None:
     return await _named(database, await database.books.find_one({"author_id": user_id}))
 
 
-async def has_book_on_shelf(database: AsyncDatabase, user_id: str) -> bool:
-    """Contract: whether that member's own book is on the shelf (a draft doesn't count)."""
-    return await database.books.count_documents({"author_id": user_id, "status": ON_SHELF}, limit=1) > 0
+async def has_finished_book(database: AsyncDatabase, user_id: str) -> bool:
+    """Contract: whether that member has finished their book: on the shelf, or taken down since. A draft doesn't
+    count, nor a deleted book."""
+    found = await database.books.count_documents(
+        {"author_id": user_id, "status": {"$in": PUBLISHED}}, limit=1
+    )
+    return found > 0
 
 
 async def shelf_books_of(database: AsyncDatabase, author_ids: list[str]) -> dict[str, dict]:

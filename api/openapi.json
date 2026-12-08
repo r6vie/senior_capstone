@@ -2119,7 +2119,7 @@
           "Checkouts"
         ],
         "summary": "Check Out",
-        "description": "Check out a book with a reader card: who you are and what you're trying to figure out. Your own book\nmust be on the shelf first: without it, 409 with `code` \"needs_own_book\". You can have 3 open checkouts at\na time.",
+        "description": "Check out a book with a reader card: who you are and what you're trying to figure out. Your own book\nmust be finished first (on the shelf, or taken down since): without it, 409 with `code` \"needs_own_book\". You can have 3 open checkouts at\na time.",
         "operationId": "check_out_checkouts_post",
         "requestBody": {
           "content": {
@@ -2213,7 +2213,7 @@
           "Checkouts"
         ],
         "summary": "For Book",
-        "description": "What Check out on this book opens: your latest checkout of it (the new one continues its page and\nconversation), and whether a new one can start now (no book of your own on the shelf, S5 three open, S6 not\navailable). Nothing is saved.",
+        "description": "What Check out on this book opens: your latest checkout of it (the new one continues its page and\nconversation), and whether a new one can start now (no finished book of your own, S5 three open, S6 not\navailable). Nothing is saved.",
         "operationId": "for_book_checkouts_for_book__book_id__get",
         "security": [
           {

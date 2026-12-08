@@ -279,8 +279,8 @@ class CheckoutOpening(BaseModel):
     checkout_id: str | None
     # Whether that one is still open (then there's nothing to start; open its page).
     open: bool = False
-    # Why a new checkout can't start now: "needs_own_book" (the reader's own book isn't on the shelf; Josef
-    # 2026-12-08), S5 "too_many" (three open), S6 "unavailable". Null if it can.
+    # Why a new checkout can't start now: "needs_own_book" (the reader has no finished book: none, or a
+    # draft; Josef 2026-12-08), S5 "too_many" (three open), S6 "unavailable". Null if it can.
     refused: Literal["needs_own_book", "too_many", "unavailable"] | None = None
 
 

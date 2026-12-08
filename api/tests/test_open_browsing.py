@@ -249,7 +249,7 @@ async def test_without_a_book_a_member_browses_but_can_t_check_out(client, datab
 
     opening = await client.get("/checkouts/for-book/book-of-maya", headers=sam)
     assert opening.json() == {"checkout_id": None, "open": False, "refused": "needs_own_book"}
-    refusal = {"detail": "Put your own book on the shelf before you check one out.", "code": "needs_own_book"}
+    refusal = {"detail": "Finish your own book before you check one out.", "code": "needs_own_book"}
     for response in (
         await check_out(client, sam, "book-of-maya"),
         await client.post("/checkouts/start-note", json={"book_id": "book-of-maya"}, headers=sam),
@@ -265,22 +265,32 @@ async def test_without_a_book_a_member_browses_but_can_t_check_out(client, datab
     assert (await check_out(client, sam, "book-of-maya")).status_code == 201
 
 
-async def test_a_book_leaving_the_shelf_blocks_only_new_checkouts(client, database):
+async def test_a_finished_book_taken_down_still_lets_its_author_check_out(client, database):
+    # Josef, 2026-12-08: taking a finished book down doesn't undo having written it.
+    await member(client, database, "Maya")
+    sam_id, sam = await member(client, database, "Sam")
+    await database.books.update_one({"author_id": sam_id}, {"$set": {"status": "off_shelf"}})
+    opening = (await client.get("/checkouts/for-book/book-of-maya", headers=sam)).json()
+    assert opening == {"checkout_id": None, "open": False, "refused": None}
+    assert (await check_out(client, sam, "book-of-maya")).status_code == 201
+
+
+async def test_a_deleted_book_blocks_only_new_checkouts(client, database):
     for name in ("Maya", "Ana"):
         await member(client, database, name)
     sam_id, sam = await member(client, database, "Sam")
     checkout = (await check_out(client, sam, "book-of-maya")).json()
-    await database.books.update_one({"author_id": sam_id}, {"$set": {"status": "off_shelf"}})
+    await database.books.delete_one({"author_id": sam_id})
 
     # The checkout made before stays open, and its page still opens.
     assert (await client.get(f"/checkouts/{checkout['id']}", headers=sam)).status_code == 200
     opening = (await client.get("/checkouts/for-book/book-of-maya", headers=sam)).json()
     assert opening == {"checkout_id": checkout["id"], "open": True, "refused": None}
-    # A new one is refused, and so is one after the book is deleted.
-    assert (await check_out(client, sam, "book-of-ana")).json()["code"] == "needs_own_book"
-    await database.books.delete_one({"author_id": sam_id})
-    assert (await check_out(client, sam, "book-of-ana")).json()["code"] == "needs_own_book"
     assert (await database.checkouts.find_one({"_id": checkout["id"]}))["open"] is True
+    # A new one is refused.
+    refused = (await client.get("/checkouts/for-book/book-of-ana", headers=sam)).json()
+    assert refused["refused"] == "needs_own_book"
+    assert (await check_out(client, sam, "book-of-ana")).json()["code"] == "needs_own_book"
 
 
 @pytest.mark.parametrize(
