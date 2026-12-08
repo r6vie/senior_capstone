@@ -132,11 +132,31 @@ function VisitorSearch({
               type="search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
+              onKeyDown={(event) => {
+                // Esc clears the words first, then closes (UI Design 2026-12-08).
+                if (event.key === "Escape" && query) {
+                  event.preventDefault();
+                  setQuery("");
+                }
+              }}
               placeholder="Search books and people"
               autoComplete="off"
               autoCapitalize="none"
               autoCorrect="off"
             />
+            {query && (
+              <button
+                type="button"
+                className="search-overlay-clear"
+                aria-label="Clear search"
+                onClick={() => {
+                  setQuery("");
+                  field.current?.focus();
+                }}
+              >
+                <span aria-hidden="true">×</span>
+              </button>
+            )}
           </div>
         </form>
         <section className="search-join" aria-labelledby="search-join-line">

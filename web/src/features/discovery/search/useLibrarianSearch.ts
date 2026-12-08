@@ -60,6 +60,9 @@ export type SearchState = {
   /** What's typed may still be on its way to asking something (its last word unfinished, or a common word like
    * "to"), so a match of nothing is no answer yet: the wheel keeps its books (QC 2026-12-07). */
   open: boolean;
+  /** A word match for what's typed now is on its way: until it lands the wheel keeps the books it has, so Enter
+   * never opens the question over an empty wheel (UI Design 2026-12-08, drift 4). */
+  pending: boolean;
   /** Books a chosen answer brings forward first. */
   favoured: string[];
   question: Question | null;
@@ -77,6 +80,7 @@ const START: SearchState = {
   matched: [],
   threads: [],
   open: false,
+  pending: false,
   favoured: [],
   question: null,
   picks: [],
@@ -179,7 +183,7 @@ export function useLibrarianSearch({
         const message = raw as LibrarianEvent;
         switch (message.event) {
           case "words":
-            setState((now) => ({ ...now, matched: message.data.book_ids }));
+            setState((now) => ({ ...now, matched: message.data.book_ids, pending: false }));
             break;
           case "question":
             clearTimeout(lookTimer.current);
@@ -246,7 +250,7 @@ export function useLibrarianSearch({
       matching.current?.abort();
       const threads = threadIds(kept);
       if (!need.trim() && !threads.length) {
-        setState((now) => ({ ...now, matched: [], threads: [], open: false }));
+        setState((now) => ({ ...now, matched: [], threads: [], open: false, pending: false }));
         return;
       }
       // A last word with no space after it is still being typed, and the API matches it as the start of a word; a
@@ -257,8 +261,8 @@ export function useLibrarianSearch({
         setState((now) => {
           const open = found.open ?? !/\s$/.test(need);
           return open && !found.book_ids.length && now.matched.length
-            ? { ...now, open }
-            : { ...now, matched: found.book_ids, threads: found.threads, open };
+            ? { ...now, open, pending: false }
+            : { ...now, matched: found.book_ids, threads: found.threads, open, pending: false };
         });
       const key = wordsKey(need, kept);
       const remember = (found: WordsResponse) => {
@@ -270,6 +274,7 @@ export function useLibrarianSearch({
         remember(known);
         return;
       }
+      setState((now) => (now.pending ? now : { ...now, pending: true }));
       wordsTimer.current = setTimeout(() => {
         const controller = new AbortController();
         matching.current = controller;
@@ -278,7 +283,10 @@ export function useLibrarianSearch({
             cache.current.set(key, found);
             if (!controller.signal.aborted) remember(found);
           })
-          .catch(() => undefined);
+          // A failed match holds nothing up: the wheel keeps what it has.
+          .catch(() => {
+            if (!controller.signal.aborted) setState((now) => ({ ...now, pending: false }));
+          });
       }, WORDS_AFTER_MS);
     },
     [words],

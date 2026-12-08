@@ -275,8 +275,12 @@ For the Veale demo, the live model is better than the script and costs a fractio
 
 The search's `done` event carries `failed: true` when the Librarian couldn't answer: away (the ai-away contract's
 budget, outage, billing or breaker), a broken stream, or a call past its cap. The member then sees the word match's
-best book up with no line, the rest in the row, and the spectacles dozing at the field's end, with no sentence. With
-no match either, the dozing spectacles alone. The search asks again once `GET /status` says the Librarian is back,
+best book up with no line, the rest in the row, and the spectacles dozing at the field's end, with no sentence. The
+best is the search's own (the books the member's answer promised, then the word match), never the wheel's front book,
+which an unfinished word may have kept. With no match either, the dozing spectacles and, under them, up to three of the
+prompt's example searches as chips, each one the server checked finds a book, with no line (Josef, 2026-12-08); with
+no such example, the dozing spectacles alone. Known to be away before Enter, the spectacles stay dozing in the field
+through the whole search. The search asks again once `GET /status` says the Librarian is back,
 or on the next query. A dropped connection reads the same way. Only the Librarian's own "nothing" says nothing fits.
 
 ## Large shelves

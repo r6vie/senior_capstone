@@ -725,7 +725,7 @@ def _concepts(text: str) -> dict:
 
 def _fallback(_text: str) -> dict:
     """The look over the whole shelf when no word matched: the demo says nothing fits."""
-    return {"decision": "nothing", "chapter": "", "about": "", "why": "", "heading": ""}
+    return {"decision": "nothing", "chapter": "", "fit": "close", "about": "", "why": "", "heading": ""}
 
 
 REPLIES = {

@@ -11,7 +11,8 @@ backfill writes new ones.
 
 Kept fresh as books change: publishing, an edit, a revision or an undo calls `refresh` in the background. Autosave
 saves often, so a book expanded less than QUIET_SECONDS ago is only marked (`edited_at`), and `sweep`, run by
-searches, expands it once its edits have been quiet that long. Until then search ignores the edited chapters' old
+searches, expands it once its edits have been quiet that long. An expansion is claimed in the book's document
+(`expanding_at`), so two API workers never expand the same book at once. Until then search ignores the edited chapters' old
 concepts (their hash no longer matches) and finds them by their own words.
 
 Stored in `search_concepts`, one document per book: {chapter_id: {"hash", "concepts", "cites"}}, where `cites`
@@ -29,6 +30,7 @@ from datetime import UTC, datetime, timedelta
 from anthropic import APIError, transform_schema
 from pydantic import BaseModel, Field, ValidationError
 from pymongo.asynchronous.database import AsyncDatabase
+from pymongo.errors import DuplicateKeyError
 
 from trove.ai.client import AIAway, Claude, ClaudeRefused, text_of
 from trove.ai.prompts import load_prompt
@@ -37,7 +39,7 @@ from trove.discovery.sentences import sentences
 
 CONCEPTS_MODEL = "claude-haiku-5-5"
 # Bumped with any change to the prompt that changes what it writes.
-PROMPT_VERSION = 1
+PROMPT_VERSION = 2
 MAX_CONCEPTS = 15
 MAX_WORDS = 4
 MAX_CHARS = 48
@@ -46,6 +48,8 @@ QUIET_SECONDS = 60
 # A search starts a sweep at most this often, and a sweep expands at most this many books.
 SWEEP_SECONDS = 30
 SWEEP_BOOKS = 3
+# A claim on a book's expansion lapses after this long, in case the worker that made it died mid-call.
+CLAIM_SECONDS = 120
 # Off only in tests that don't expect the extra call.
 ON_EDIT = True
 
@@ -209,7 +213,6 @@ async def forget(database: AsyncDatabase, book_ids: list[str]) -> None:
 
 # Keeping them fresh.
 
-_expanding: set[str] = set()
 _swept_at = 0.0
 _sweeps: set[asyncio.Task] = set()
 
@@ -220,6 +223,25 @@ async def _mark_edited(database: AsyncDatabase, book: dict, now: datetime) -> No
         {"$set": {"edited_at": now}, "$setOnInsert": {"author_id": book["author_id"]}},
         upsert=True,
     )
+
+
+async def _claim(database: AsyncDatabase, book: dict, now: datetime) -> bool:
+    """Claim the book's expansion, in the database so that every API worker sees it: false when another call
+    holds a claim that hasn't lapsed."""
+    lapsed = now - timedelta(seconds=CLAIM_SECONDS)
+    try:
+        await database.search_concepts.update_one(
+            {
+                "_id": book["_id"],
+                "$or": [{"expanding_at": {"$exists": False}}, {"expanding_at": {"$lt": lapsed}}],
+            },
+            {"$set": {"expanding_at": now}, "$setOnInsert": {"author_id": book["author_id"]}},
+            upsert=True,
+        )
+    except DuplicateKeyError:
+        # The document exists with a live claim, so the upsert tried to insert a second one.
+        return False
+    return True
 
 
 async def refresh(database: AsyncDatabase, claude, book_id: str, *, waited: bool = False) -> bool:
@@ -240,18 +262,16 @@ async def refresh(database: AsyncDatabase, claude, book_id: str, *, waited: bool
         now = datetime.now(UTC)
         made = (stored or {}).get("made_at")
         recent = made is not None and now - made < timedelta(seconds=QUIET_SECONDS)
-        if book_id in _expanding or (recent and not waited):
+        if (recent and not waited) or not await _claim(database, book, now):
             await _mark_edited(database, book, now)
             return False
-        _expanding.add(book_id)
-        try:
-            found = await expand_book(on_concepts_model(claude), book)
-        finally:
-            _expanding.discard(book_id)
+        found = await expand_book(on_concepts_model(claude), book)
         if found is None:
-            await _mark_edited(database, book, now)
+            await database.search_concepts.update_one(
+                {"_id": book_id}, {"$set": {"edited_at": now}, "$unset": {"expanding_at": ""}}
+            )
             return False
-        # A fresh document: no `edited_at`, so the sweep leaves it.
+        # A fresh document: no `edited_at` and no claim, so the sweep leaves it.
         await save(database, document(book, found, model=getattr(claude, "model", CONCEPTS_MODEL)))
         return True
     except Exception:
