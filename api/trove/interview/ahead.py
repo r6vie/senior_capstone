@@ -33,9 +33,12 @@ class Opener(NamedTuple):
 _SECTION = re.compile(r"^## (\w+)\n(.*?)(?=^## |\Z)", re.MULTILINE | re.DOTALL)
 
 
+# The bank's simpler question, asked after all three fixed first questions were skipped.
+FALLBACK = "fallback"
+
+
 @cache
-def openers() -> dict[str, Opener]:
-    """The fixed first questions, from the prompt-side bank (prompts/interview/first_questions.md)."""
+def _bank() -> dict[str, Opener]:
     found = {}
     for key, body in _SECTION.findall(load_prompt("interview/first_questions")):
         fields = dict(line.split(": ", 1) for line in body.strip().splitlines() if ": " in line)
@@ -43,8 +46,27 @@ def openers() -> dict[str, Opener]:
     return found
 
 
+def openers() -> dict[str, Opener]:
+    """The fixed first questions, from the prompt-side bank (prompts/interview/first_questions.md)."""
+    return {key: opener for key, opener in _bank().items() if key != FALLBACK}
+
+
+def fixed(key: str | None) -> Opener | None:
+    """Any question of the bank, the fallback included."""
+    return _bank().get(key or "")
+
+
 def pick() -> Opener:
     return random.choice(list(openers().values()))
+
+
+def after_skip(shown: list[str]) -> Opener | None:
+    """The fixed question asked when the member skips one, `shown` being those asked so far: another first
+    question not yet shown, then the fallback. None once the fallback is shown too: the interviewer takes over."""
+    left = [opener for key, opener in openers().items() if key not in shown]
+    if left:
+        return random.choice(left)
+    return None if FALLBACK in shown else fixed(FALLBACK)
 
 
 class _Fit(BaseModel):

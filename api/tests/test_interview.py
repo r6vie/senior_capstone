@@ -77,6 +77,7 @@ class FakeEngine:
         threads=None,
         asking=None,
         opened=None,
+        skipped=None,
     ):
         self.calls.append(
             (
@@ -88,6 +89,7 @@ class FakeEngine:
                     "more_material": more_material,
                     "asking": asking,
                     "opened": opened,
+                    "skipped": skipped,
                 },
             )
         )

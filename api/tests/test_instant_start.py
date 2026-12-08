@@ -15,6 +15,7 @@ from trove.interview import service as interview_service
 from trove.interview.engine import Turn
 
 REAL_PICK = ahead.pick
+REAL_AFTER_SKIP = ahead.after_skip
 LONG_ANSWER = (
     "I taught myself to fix the bakery's old oven after the repair man stopped coming out on Sundays."
 )
@@ -39,6 +40,7 @@ async def headers(client):
 @pytest.fixture
 def real_openers(monkeypatch):
     monkeypatch.setattr(ahead, "pick", REAL_PICK)
+    monkeypatch.setattr(ahead, "after_skip", REAL_AFTER_SKIP)
 
 
 def question_calls(fake: FakeEngine) -> list[dict]:
@@ -62,6 +64,15 @@ def test_the_bank_holds_the_three_approved_first_questions():
         # Each continues "Last time you were telling me about…": second person, starting in lowercase.
         assert opener.topic[0].islower() and opener.topic.split()[0] in ("something", "a")
         assert opener.area
+
+
+def test_the_bank_holds_a_simple_fallback_kept_apart_from_the_first_questions():
+    fallback = ahead.fixed(ahead.FALLBACK)
+    assert fallback.question == (
+        "What's something you spent a lot of your time on this past year, at school, at work, or on your own?"
+    )
+    assert fallback.topic.startswith("something") and fallback.area
+    assert ahead.FALLBACK not in ahead.openers()
 
 
 # The first question.
@@ -166,6 +177,76 @@ async def test_a_skip_keeps_the_written_ahead_question(client, headers, fake_eng
     state = (await send_skip(client, headers)).json()
     assert state["question"]["text"] == "Question 2?"
     assert len(question_calls(fake_engine)) == 2  # the second ahead, the third ahead: no fresh write
+
+
+# Skips on the bank's questions (Josef, 2026-12-08).
+
+
+async def test_skips_go_through_the_bank_then_the_fallback_then_the_written_ahead_question(
+    client, database, headers, fake_engine, real_openers
+):
+    first = (await client.post("/interview", json={}, headers=headers)).json()["question"]["text"]
+    bank = [o.question for o in ahead.openers().values()]
+    shown = [first]
+    for _ in range(2):
+        shown.append((await send_skip(client, headers)).json()["question"]["text"])
+    # The other two first questions, each once, with no question written for either.
+    assert sorted(shown) == sorted(bank)
+    fallback = (await send_skip(client, headers)).json()["question"]["text"]
+    assert fallback == ahead.fixed(ahead.FALLBACK).question
+    assert len(question_calls(fake_engine)) == 1, "only the write ahead from the start"
+    interview = await database.interviews.find_one({})
+    assert interview["topic"] == ahead.fixed(ahead.FALLBACK).topic
+    # Every skip is a turn, so skips count toward the limits as before.
+    assert [t["answer"] for t in interview["turns"]] == ["", "", ""]
+    assert interview["ahead"]["asking"] == fallback and interview["ahead"]["status"] == "ready"
+
+    # A skip on the fallback asks the question written ahead since the start.
+    fourth = (await send_skip(client, headers)).json()
+    assert fourth["question"]["text"] == "Question 2?"
+    assert [name for name, _ in fake_engine.calls] == ["next_turn", "still_fits"]
+    assert len((await database.interviews.find_one({}))["turns"]) == 4
+
+    # Then the interviewer, told which fixed questions were skipped.
+    await send_skip(client, headers)
+    later = question_calls(fake_engine)[-1]
+    areas = {o.question: o.area for o in [*ahead.openers().values(), ahead.fixed(ahead.FALLBACK)]}
+    assert later["skipped"] == [areas[q] for q in [*shown, fallback]]
+
+
+async def test_an_answer_after_one_skip_leaves_the_bank(client, database, headers, fake_engine, real_openers):
+    await client.post("/interview", json={}, headers=headers)
+    second = (await send_skip(client, headers)).json()["question"]["text"]
+    assert second in [o.question for o in ahead.openers().values()]
+    after = (await send_answer(client, headers, LONG_ANSWER)).json()
+    # The written-ahead question, checked against the bank question actually answered.
+    assert after["question"]["text"] == "Question 2?"
+    [check] = [call for name, call in fake_engine.calls if name == "still_fits"]
+    assert check["asked"] == second and check["answer"] == LONG_ANSWER
+    # Off the bank: a skip now goes to the interviewer as usual, which hears of the first, skipped question.
+    calls = len(question_calls(fake_engine))
+    await send_skip(client, headers)
+    interview = await database.interviews.find_one({})
+    assert interview["current"].get("fixed") is None
+    assert len(question_calls(fake_engine)) > calls
+    first = ahead.fixed(interview["fixed_shown"][0])
+    assert question_calls(fake_engine)[-1]["skipped"] == [first.area]
+
+
+async def test_a_skip_on_a_bank_question_already_moved_past_is_stale(
+    client, headers, fake_engine, real_openers
+):
+    await client.post("/interview", json={}, headers=headers)
+    old_id = (await client.get("/interview", headers=headers)).json()["question"]["question_id"]
+    await send_skip(client, headers)
+    again = await client.post("/interview/skip", json={"question_id": old_id}, headers=headers)
+    assert again.status_code == 409 and again.json()["already_saved"] is True
+
+
+def test_the_interviewer_is_told_which_fixed_questions_were_skipped():
+    turns = [Turn(question="Q1?", answer="", phase="sweep")]
+    text = engine._status(turns, skipped=["a skill of their own"])
+    assert "skipped fixed questions (not yours) on: a skill of their own." in text
 
 
 async def test_an_answer_that_arrives_first_waits_for_the_write_ahead(client, database, headers, fake_engine):

@@ -484,6 +484,7 @@ async def write_question(
             or (needs_more_material(interview) and answered_count(interview) < engine.MIN_ANSWERS),
             threads=[engine.Thread.model_validate(t) for t in interview.get("threads") or []],
             opened=opened_area(interview),
+            skipped=skipped_fixed(interview),
         )
     )
     ready = turn.ready_for_reveal
@@ -620,7 +621,7 @@ async def start(
     now = datetime.now(UTC)
     interview_id = str(uuid4())
     opener = ahead.pick()
-    question = {"question": opener.question, "phase": "sweep", "question_id": str(uuid4())}
+    question = _fixed_question(opener)
     interview = {
         "_id": interview_id,
         "user_id": user["_id"],
@@ -630,6 +631,8 @@ async def start(
         "current": question,
         "topic": opener.topic,
         "opener": opener.key,
+        # The bank's questions asked so far, in order: a skip on one asks the next (`skip_to_fixed`).
+        "fixed_shown": [opener.key],
         "ready_for_reveal": False,
         "draft": None,
         "created_at": now,
@@ -646,10 +649,26 @@ async def start(
     return await plan_ahead(database, claude, interview, background)
 
 
+def _fixed_question(opener: ahead.Opener) -> dict:
+    # `fixed` marks a question of the bank, so a skip on it asks the bank's next one.
+    return {"question": opener.question, "phase": "sweep", "question_id": str(uuid4()), "fixed": opener.key}
+
+
 def opened_area(interview: dict) -> str | None:
     """The area of life the fixed first question opened, for the interviewer's Sweep."""
     opener = ahead.openers().get(interview.get("opener") or "")
     return opener.area if opener else None
+
+
+def skipped_fixed(interview: dict) -> list[str]:
+    """The areas of the bank's questions the member skipped, so the interviewer doesn't ask them again in the
+    same words. The bank's questions are always the first turns, in the order shown."""
+    turns = interview.get("turns") or []
+    return [
+        opener.area
+        for key, turn in zip(interview.get("fixed_shown") or [], turns, strict=False)
+        if not turn["answer"].strip() and (opener := ahead.fixed(key))
+    ]
 
 
 # An answer that arrives while its next question is still being written ahead waits this long for it, at most:
@@ -711,6 +730,7 @@ async def write_ahead(database: AsyncDatabase, claude: Claude, interview_id: str
             threads=[engine.Thread.model_validate(t) for t in interview.get("threads") or []],
             asking=pending["asking"],
             opened=opened_area(interview),
+            skipped=skipped_fixed(interview),
         )
     except Exception as error:  # The answer then waits for a fresh question, as without writing ahead.
         logger.info("Writing ahead failed for interview %s: %s", interview_id, type(error).__name__)
@@ -941,7 +961,46 @@ async def skip(
     interview = await get_interview(database, user["_id"])
     if interview["stage"] == "interviewing" and len(interview["turns"]) >= engine.MAX_TURNS_EVER:
         raise conflict("This one needs an answer.")
+    asked = await skip_to_fixed(database, interview, question_id)
+    if asked is not None:
+        return asked
     return await answer(database, claude, user, "", question_id=question_id, background=background)
+
+
+async def skip_to_fixed(database: AsyncDatabase, interview: dict, question_id: str) -> dict | None:
+    """A skip on one of the bank's questions asks the bank's next one at once, with no AI call: the other two
+    first questions, then the simple fallback (Josef, 2026-12-08). The question written ahead since the start
+    stays, now behind the new one. None once the bank is used up, or off the bank: the usual skip then."""
+    current = interview["current"]
+    if interview["stage"] != "interviewing" or current is None or current.get("fixed") is None:
+        return None
+    check_question(interview, question_id, "")
+    shown = interview.get("fixed_shown") or [current["fixed"]]
+    following = ahead.after_skip(shown)
+    if following is None:
+        return None
+    question = _fixed_question(following)
+    now = datetime.now(UTC)
+    fields = {
+        "current": question,
+        "topic": following.topic,
+        "fixed_shown": [*shown, following.key],
+        "last_question_id": current.get("question_id"),
+        "final_look": {"question_id": current.get("question_id"), "status": "none", "at": now},
+        "updated_at": now,
+    }
+    if interview.get("ahead"):
+        # Checked against what the member answers next, it must be the question they answer.
+        fields |= {"ahead.after": question["question_id"], "ahead.asking": following.question}
+    saved = await database.interviews.find_one_and_update(
+        {"_id": interview["_id"], "stage": "interviewing", "current": current},
+        {"$push": {"turns": final_notes(interview, "")}, "$set": fields},
+        return_document=ReturnDocument.AFTER,
+    )
+    if saved is None:
+        latest = await get_interview(database, interview["user_id"])
+        raise StaleQuestion(latest, already_saved=_already_saved(latest, question_id, ""))
+    return saved
 
 
 async def save_last_answer(database: AsyncDatabase, interview: dict, text: str) -> dict:

@@ -66,6 +66,8 @@ def numbered_first_question(monkeypatch):
     # The interview opens on one of a few fixed questions, at random. Tests number their questions, so here it is
     # always "Question 1?"; the tests of the openers themselves (test_instant_start.py) put the real ones back.
     monkeypatch.setattr(ahead, "pick", lambda: ahead.Opener("t", "Question 1?", "topic 0", "a test area"))
+    # A skip on it goes to the interviewer, as on any question; test_instant_start.py tests the bank's own skips.
+    monkeypatch.setattr(ahead, "after_skip", lambda shown: None)
 
 
 @pytest.fixture(autouse=True)

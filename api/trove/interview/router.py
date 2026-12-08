@@ -110,7 +110,8 @@ async def skip(
     database: AsyncDatabase = Depends(get_database),
     claude: Claude = Depends(get_claude),
 ) -> InterviewResponse:
-    """Skip the waiting question and get the next one. Not on the Shape step (409)."""
+    """Skip the waiting question and get the next one. Not on the Shape step (409). A skip on one of the fixed
+    first questions asks another fixed one at once."""
     try:
         return interview_view(await service.skip(database, claude, user, data.question_id, background))
     except service.StaleQuestion as error:

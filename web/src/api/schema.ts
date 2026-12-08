@@ -507,7 +507,8 @@ export interface paths {
         put?: never;
         /**
          * Skip
-         * @description Skip the waiting question and get the next one. Not on the Shape step (409).
+         * @description Skip the waiting question and get the next one. Not on the Shape step (409). A skip on one of the fixed
+         *     first questions asks another fixed one at once.
          */
         post: operations["skip_interview_skip_post"];
         delete?: never;

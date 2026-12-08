@@ -425,12 +425,14 @@ async def next_turn(
     threads: list[Thread] | None = None,
     asking: str | None = None,
     opened: str | None = None,
+    skipped: list[str] | None = None,
 ) -> NextTurn:
     """The Librarian's next question, given every turn so far. `more_material` means a draft has just
     found too little, so the interview carries on past its usual limits. `threads` is the ranking the
     last question was chosen by: the question call keeps its own state, with no second pass beside it.
     `asking` is a question the member is answering right now: the question is then written ahead, to follow
-    it whatever they say. `opened` is the area of life the fixed first question opened."""
+    it whatever they say. `opened` is the area of life the fixed first question opened, `skipped` those of the
+    fixed questions the member skipped."""
     plan = await plan_turn(
         claude,
         turns=turns,
@@ -440,6 +442,7 @@ async def next_turn(
         threads=threads,
         asking=asking,
         opened=opened,
+        skipped=skipped,
     )
     return NextTurn(
         question=plan.question,
@@ -461,9 +464,10 @@ async def plan_turn(
     threads: list[Thread] | None = None,
     asking: str | None = None,
     opened: str | None = None,
+    skipped: list[str] | None = None,
 ) -> TurnPlan:
     """next_turn plus the private thread ranking, which the evals read."""
-    blocks = _turn_blocks(turns, resume_text, sparks, more_material, threads, asking, opened)
+    blocks = _turn_blocks(turns, resume_text, sparks, more_material, threads, asking, opened, skipped)
     plan = await _ask(claude, "interview/interviewer", blocks, TurnPlan, QUESTION_EFFORT)
     answered = sum(1 for turn in turns if turn.answer.strip())
     stop = at_stop(turns)
@@ -1073,6 +1077,7 @@ def _turn_blocks(
     threads: list[Thread] | None = None,
     asking: str | None = None,
     opened: str | None = None,
+    skipped: list[str] | None = None,
 ) -> list[dict]:
     """The transcript as one content block per turn, with a cache breakpoint on the newest turn.
     Each request then extends the previous one's prefix, so the interview so far is read from
@@ -1090,7 +1095,9 @@ def _turn_blocks(
                 "text": f"Q{len(turns) + 1} [sweep]: {asking}\nA{len(turns) + 1}: {BEING_ANSWERED}\n",
             }
         )
-    status = _status(turns, more_material, threads, asking=asking, opened=opened, resume=bool(resume_text))
+    status = _status(
+        turns, more_material, threads, asking=asking, opened=opened, skipped=skipped, resume=bool(resume_text)
+    )
     blocks.append(
         {
             "type": "text",
@@ -1107,6 +1114,7 @@ def _status(
     *,
     asking: str | None = None,
     opened: str | None = None,
+    skipped: list[str] | None = None,
     resume: bool = False,
 ) -> str:
     if more_material:
@@ -1132,6 +1140,12 @@ def _status(
         notes.append(
             f"The first question was fixed, not yours: it opened {opened}. Open a different area, and don't reuse "
             "its wording."
+        )
+    if skipped:
+        notes.append(
+            "The member skipped fixed questions (not yours) on: "
+            + "; ".join(skipped)
+            + ". Don't come back to those areas in the same words."
         )
     if resume and len(turns) + (asking is not None) == 1:
         notes.append("There's a résumé: this is the question drawn from a pattern in it (see Sweep).")

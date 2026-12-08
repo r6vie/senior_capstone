@@ -1169,7 +1169,7 @@
           "Interview"
         ],
         "summary": "Skip",
-        "description": "Skip the waiting question and get the next one. Not on the Shape step (409).",
+        "description": "Skip the waiting question and get the next one. Not on the Shape step (409). A skip on one of the fixed\nfirst questions asks another fixed one at once.",
         "operationId": "skip_interview_skip_post",
         "requestBody": {
           "content": {
