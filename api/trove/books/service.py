@@ -12,6 +12,7 @@ from pymongo.asynchronous.database import AsyncDatabase
 from pymongo.errors import DuplicateKeyError
 
 from trove.auth.service import full_names_of, on_account_deleted
+from trove.books import tombstones
 from trove.books.models import DEFAULT_COPIES, MyBookResponse
 
 ON_SHELF = "on_shelf"
@@ -41,6 +42,8 @@ PUBLIC_FIELDS = {
     "chapters.body": 1,
     "copies": 1,
     "published_at": 1,
+    # A book made for someone who hasn't joined yet (unclaimed.py). Its `author_id` is a placeholder, not a member.
+    "unclaimed": 1,
 }
 SHELF_SORT = [("published_at", DESCENDING), ("_id", DESCENDING)]
 
@@ -521,5 +524,8 @@ async def put_back_on_shelf(database: AsyncDatabase, author_id: str) -> dict | N
 
 @on_account_deleted
 async def delete_books_of(database: AsyncDatabase, user_id: str) -> None:
-    """Account deletion: the member's book goes, shelf and all. Safe to run twice."""
+    """Account deletion: the member's book goes, shelf and all. Safe to run twice. A book they claimed from the
+    seeder is remembered as deleted, so a reseed never puts it back."""
+    claimed = database.books.find({"author_id": user_id, "unclaimed_key": {"$exists": True}}, {"_id": 1})
+    await tombstones.bury(database, [book["_id"] async for book in claimed], "deleted")
     await database.books.delete_many({"author_id": user_id})

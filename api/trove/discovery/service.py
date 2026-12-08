@@ -162,6 +162,18 @@ async def remove_discovery_data_of(database: AsyncDatabase, user_id: str) -> Non
     await database.match_profiles.delete_many({"author_id": user_id})
 
 
+async def forget_books(database: AsyncDatabase, book_ids: list[str]) -> None:
+    """Drop the Librarian's tags and weekly picks for books that are being deleted (books/unclaimed.py)."""
+    await database.catalogue.delete_many({"book_id": {"$in": book_ids}})
+    await database.weekly_picks.delete_many({"book_id": {"$in": book_ids}})
+
+
+async def forget_chapters(database: AsyncDatabase, chapter_ids: list[str]) -> None:
+    """Drop the Librarian's tags for chapters whose text was replaced outside the editor (books/unclaimed.py), so
+    search doesn't match a chapter on words it no longer has. The chapter is untagged until it's tagged again."""
+    await database.catalogue.delete_many({"_id": {"$in": chapter_ids}})
+
+
 def _story(book: dict, *, candidate: bool = False) -> dict:
     """Only public story fields may shape a recommendation or be sent to Claude."""
     story = {
@@ -260,7 +272,7 @@ async def _cached(
     book = await get_public_book(database, cache.get("book_id", ""))
     if book is None or cache.get("book_fingerprint") != _fingerprint(book, candidate=True):
         return None
-    if book["author_id"] == user_id or await fully_checked_out(database, [book]):
+    if book["author_id"] == user_id or book.get("unclaimed") or await fully_checked_out(database, [book]):
         return None
     return book
 
@@ -292,8 +304,12 @@ async def librarian_recommendation(
 
         # list_shelf excludes hidden and fully checked-out books. An off-shelf book may still privately
         # shape its owner's recommendation, but it can never appear among these candidates.
+        # Recommendations only choose books that can be checked out, so never one whose author hasn't joined
+        # (Josef, 2026-12-07). Search still finds those.
         candidates = [
-            book for book in await list_shelf(database, limit=CANDIDATE_LIMIT) if book["author_id"] != user_id
+            book
+            for book in await list_shelf(database, limit=CANDIDATE_LIMIT)
+            if book["author_id"] != user_id and not book.get("unclaimed")
         ]
         if not candidates:
             return LibrarianRecommendation(state="empty_shelf")
@@ -387,10 +403,11 @@ def week_of(moment: datetime) -> str:
     return f"{year}-W{week:02d}"
 
 
-async def _still_on_shelf(database: AsyncDatabase, book_id: str) -> dict | None:
-    """The book if readers can still find it on the shelf: published, not hidden, and a copy free."""
+async def _still_pickable(database: AsyncDatabase, book_id: str) -> dict | None:
+    """The book if it can still be the pick: on the shelf, a copy free, and its author has joined (the pick leads
+    to Ask to check out; Josef, 2026-12-07). A stored pick that fails this is chosen again."""
     book = await get_public_book(database, book_id)
-    if book is None or await fully_checked_out(database, [book]):
+    if book is None or book.get("unclaimed") or await fully_checked_out(database, [book]):
         return None
     return book
 
@@ -429,7 +446,7 @@ async def _weekly_pick(
     from the shelf (never a book by `skip_author`). Returns the pick and its book."""
     stored = await database.weekly_picks.find_one({"_id": key})
     if stored is not None:
-        book = await _still_on_shelf(database, stored["book_id"])
+        book = await _still_pickable(database, stored["book_id"])
         if (
             book is not None
             and book["author_id"] != skip_author
@@ -441,7 +458,7 @@ async def _weekly_pick(
             return pick, book
 
     for book in await random_shelf_books(database, PICK_SAMPLE):
-        if book["author_id"] == skip_author or not (quoted := book_quote(book)):
+        if book["author_id"] == skip_author or book.get("unclaimed") or not (quoted := book_quote(book)):
             continue
         quote, chapter_title = quoted
         chosen = {

@@ -12,6 +12,7 @@ from pymongo import ReturnDocument
 from pymongo.asynchronous.database import AsyncDatabase
 from pymongo.errors import DuplicateKeyError
 
+from trove.auth.claims import ensure_claim_indexes
 from trove.auth.models import ContactDetailsResponse, ContactDetailsUpdate, MemberContextUpdate, UserResponse
 from trove.core.config import get_settings
 from trove.core.database import get_database
@@ -52,6 +53,7 @@ async def ensure_indexes(database: AsyncDatabase) -> None:
     await database.sessions.create_index("token_hash", unique=True, name="sessions_token_unique")
     await database.sessions.create_index("expires_at", expireAfterSeconds=0, name="sessions_expiry")
     await database.auth_attempts.create_index("expires_at", expireAfterSeconds=0, name="attempts_expiry")
+    await ensure_claim_indexes(database)
 
 
 def token_digest(token: str) -> str:
@@ -272,6 +274,12 @@ async def full_names_of(database: AsyncDatabase, user_ids: list[str]) -> dict[st
         {"_id": {"$in": user_ids}, "is_active": True}, {"first_name": 1, "last_name": 1}
     )
     return {user["_id"]: full_name(user) async for user in users}
+
+
+async def active_member_names(database: AsyncDatabase) -> list[str]:
+    """Every active member's full name, for the unclaimed-book seeder's dry run to warn about a likely match."""
+    users = database.users.find({"is_active": True}, {"first_name": 1, "last_name": 1})
+    return [full_name(user) async for user in users]
 
 
 async def user_id_by_email(database: AsyncDatabase, email: str) -> str | None:

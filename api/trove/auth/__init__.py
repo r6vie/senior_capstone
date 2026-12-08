@@ -4,7 +4,7 @@ Also the member's settings: their student/alumni and founder context, the contac
 on a yes (`contact_details_of`), the email switch, and deleting the account (other features clean
 up through `on_account_deleted`).
 
-Owns the `users`, `sessions` and `auth_attempts` collections. Other features get the signed-in
+Owns the `users`, `sessions`, `auth_attempts` and `book_claims` collections. Other features get the signed-in
 user with `Depends(get_current_user)` from `trove.auth.service`; they never read these
 collections directly.
 
@@ -14,4 +14,7 @@ Membership (docs/trove.md §9.2): anyone can sign up with any email and confirms
 
 A forgotten password is reset with the same kind of emailed code (`verification.py`); a reset
 signs the member out everywhere.
+
+`claims.py` keeps the private claim records of books made for people who haven't joined yet (the person's
+email and source notes). No route returns them.
 """

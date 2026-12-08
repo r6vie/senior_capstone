@@ -3337,6 +3337,11 @@
               }
             ],
             "title": "Blurb"
+          },
+          "unclaimed": {
+            "type": "boolean",
+            "title": "Unclaimed",
+            "default": false
           }
         },
         "type": "object",
@@ -5714,6 +5719,11 @@
               }
             ],
             "title": "Blurb"
+          },
+          "unclaimed": {
+            "type": "boolean",
+            "title": "Unclaimed",
+            "default": false
           },
           "chapters": {
             "items": {
