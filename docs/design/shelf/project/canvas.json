@@ -27,9 +27,10 @@
    "y": 0
   },
   "BookHover.dc.html": {
-   "h": 2340,
+   "h": 2799,
+   "is_interactive": true,
    "page": "hover",
-   "title": "A book answers the pointer · smooth lift, the cover opening",
+   "title": "A book answers the pointer · how far the cover opens",
    "w": 1760,
    "x": 0,
    "y": 0
