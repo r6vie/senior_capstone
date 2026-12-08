@@ -825,9 +825,9 @@ def _named(found: list[tuple[dict, bool]]) -> Iterator[dict]:
     if len(picks) > 1:
         heading = "Books by that name."
     elif picks[0]["match"] == "exact":
-        heading = f"{first['author_name']}'s book."
+        heading = f"{first['author_name']}\u2019s book."
     else:
-        heading = f"{first['author_name']}'s book, if that's who you meant."
+        heading = f"{first['author_name']}\u2019s book, if that\u2019s who you meant."
     yield {"type": "heading", "heading": heading}
     yield {"type": "done", "decision": "answer", "rejected": 0, "failed": False}
 

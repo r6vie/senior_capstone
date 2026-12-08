@@ -64,10 +64,10 @@ const GIVE_UP_AFTER_MS = 120_000;
 const WELCOME_BACK_AFTER_MS = 60 * 60 * 1000;
 // Once a waiting line shows, it stays at least this long, so it can be read.
 const WAIT_MIN_SHOWN_MS = 500;
-const LOST_DEFAULT = "That didn't reach the Librarian. Try again.";
+const LOST_DEFAULT = "That didn’t reach the Librarian. Try again.";
 /** Ending an adding round didn't go through (AddingEnough). */
-const FINISH_LOST = "I couldn't write the changes. Your answers are kept.";
-const LOST_ANSWER = "That didn't reach the Librarian. Your answer is still here.";
+const FINISH_LOST = "I couldn’t write the changes. Your answers are kept.";
+const LOST_ANSWER = "That didn’t reach the Librarian. Your answer is still here.";
 // How often to look while changes are written in the background.
 const LOOK_AGAIN_MS = 4000;
 // While the titles show, how often to ask whether the inside is written: sooner, so Open my book rarely holds.
@@ -265,7 +265,7 @@ export function InterviewPage({
     } else if (now.stage === "asking") {
       keepDraft(draftKeyFor(userId, now.questionId ?? now.question), words);
       setNotice(
-        "You'd already moved past that question on another screen. Your words are still here. Send them if they fit.",
+        "You’d already moved past that question on another screen. Your words are still here. Send them if they fit.",
       );
     } else {
       leaveWords(userId, NOT_SAVED_ANOTHER_SCREEN, words);
@@ -295,7 +295,6 @@ export function InterviewPage({
   const [leaving, setLeaving] = useState(false);
   const holdUntil = useRef(0);
   const [fromEnd, setFromEnd] = useState(false);
-  const [hasSparks, setHasSparks] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const announcer = useAnnouncer();
   const savedLine = useSavedLine();
@@ -362,18 +361,6 @@ export function InterviewPage({
     for (const text of takeOrphanDrafts(userId, placeForDrafts))
       leaveWords(userId, STARTED_FOR_EARLIER, text);
   }, [loaded, placeForDrafts, userId]);
-
-  // Sparks shape the questions, so the start screens mention them when there are any. Never a number.
-  useEffect(() => {
-    let live = true;
-    client
-      .sparks()
-      .then((sparks) => live && setHasSparks(sparks.length > 0))
-      .catch(() => undefined);
-    return () => {
-      live = false;
-    };
-  }, [client]);
 
   // The writing happens in the background, so the screen moves on by itself when it's done.
   const stage = state?.stage;
@@ -678,7 +665,7 @@ export function InterviewPage({
     // Not the start screen: this member may well have an interview we just couldn't read.
     if (loadFailed) {
       return (
-        <Frame say="I couldn't find your place just now. Nothing you've said is lost.">
+        <Frame say="I couldn’t find your place just now. Nothing you’ve said is lost.">
           {loadProblem && <p className="iv-note">{loadProblem}</p>}
           <div className="iv-row">
             <Button
@@ -715,17 +702,13 @@ export function InterviewPage({
 
     // Reopening: from My book, on a book that's on the shelf. Nothing is open until they press Start.
     if (adding && (!state || state.stage === "done" || state.stage === "nothing")) {
-      const say = "A few more questions, about what isn't in your book yet. You can finish after any answer.";
+      const say = "A few more questions, about what isn’t in your book yet. You can finish after any answer.";
       return (
         <Frame
           canLeave={false}
           busy={Boolean(busy)}
           say={busy ? <Waiting holding={say}>{busy}</Waiting> : say}
         >
-          <p className="iv-note iv-note-big">
-            Nothing changes on the shelf until you approve it.
-            {hasSparks && ' Chapters you marked "I have one like this" will shape some of the questions.'}
-          </p>
           <ErrorMessage message={error} />
           <div className="iv-row">
             <Button
@@ -826,7 +809,7 @@ export function InterviewPage({
             onSavedButStuck: () => {
               clearDraft(draftKey);
               unsure.current = null;
-              if (interrupted) setNotice("That didn't work either. Try again in a moment.");
+              if (interrupted) setNotice("That didn’t work either. Try again in a moment.");
               setInterrupted(kind);
             },
           });
@@ -837,7 +820,7 @@ export function InterviewPage({
               <ErrorMessage message={error} />
               <p className="iv-stuck" role="status">
                 {interrupted === "answer" && "Your answer is saved. "}
-                The next question didn't come through.
+                The next question didn’t come through.
               </p>
               {notice && (
                 <p className="iv-note" role="status">
@@ -966,7 +949,7 @@ export function InterviewPage({
               exit={
                 inAdding && state.canFinish
                   ? {
-                      label: "That's enough. Write the changes",
+                      label: "That’s enough. Write the changes",
                       labelWithWords: "Send this, then write the changes",
                       onFinish: finishNow,
                       busy: finishing,
@@ -1098,7 +1081,7 @@ export function InterviewPage({
         if (state.failed) {
           const about = state.about === "titles" ? "your titles" : "your book";
           return (
-            <Frame busy={Boolean(busy)} say={say(`I couldn't finish writing ${about}.`)}>
+            <Frame busy={Boolean(busy)} say={say(`I couldn’t finish writing ${about}.`)}>
               <p className="iv-note iv-note-big">{savedLine}</p>
               <ErrorMessage message={error} />
               <div className="iv-row">
@@ -1157,7 +1140,7 @@ export function InterviewPage({
         );
       case "writing":
         return (
-          <Frame canLeave={false} say="I'm writing the changes.">
+          <Frame canLeave={false} say="I’m writing the changes.">
             {fromLostReading && (
               <p className="iv-note" role="status">
                 Your answer was saved.
@@ -1168,12 +1151,12 @@ export function InterviewPage({
         );
       case "writeFailed":
         return (
-          <Frame canLeave={false} busy={Boolean(busy)} say={say("I couldn't write the changes.")}>
+          <Frame canLeave={false} busy={Boolean(busy)} say={say("I couldn’t write the changes.")}>
             <p className="iv-note iv-note-big">Your answers are saved.</p>
             <div className="iv-row">
               <Button
                 aria-busy={Boolean(busy)}
-                onClick={() => run("I'm writing the changes.", () => client.retryWriting(state.id))}
+                onClick={() => run("I’m writing the changes.", () => client.retryWriting(state.id))}
               >
                 Try again
               </Button>
@@ -1234,7 +1217,7 @@ export function InterviewPage({
 
   return (
     <RetryContext.Provider value={retry}>
-      <div className="iv-root" data-back={handover ? "" : undefined}>
+      <div className="iv-root" data-back={handover ? "" : undefined} data-carry={handover?.pair || undefined}>
         {screen}
         {handover && <Handover key={handover.at} pair={handover.pair} onDone={() => setHandover(null)} />}
       </div>
@@ -1261,14 +1244,14 @@ export function bookFields(book: DraftBook) {
 export function chapterFields(chapter: DraftChapter) {
   return [
     { key: "title", label: "Chapter title", value: chapter.title, max: MAX_CHAPTER_TITLE },
-    { key: "text", label: "What it's about", value: chapter.text, max: MAX_CHAPTER_TEXT, multiline: true },
+    { key: "text", label: "What it’s about", value: chapter.text, max: MAX_CHAPTER_TEXT, multiline: true },
   ];
 }
 
 export function droppedSentence(words: string[] | undefined): string {
   return words?.length
-    ? `I left this out because it named someone or somewhere: ${words.join(", ")}. Change those and I'll try again.`
-    : "I left this out because it named someone or somewhere. Say it without the name and I'll try again.";
+    ? `I left this out because it named someone or somewhere: ${words.join(", ")}. Change those and I’ll try again.`
+    : "I left this out because it named someone or somewhere. Say it without the name and I’ll try again.";
 }
 
 /** An answer from My book that the interview had already moved past (Josef, 2026-12-07: rare, since an answer to the
@@ -1284,7 +1267,7 @@ function messageOf(reason: unknown): string {
 // ---------- Start ----------
 
 const START_SAY =
-  "I'll ask you one question at a time, to find the book you haven't written yet. Nobody sees it until you put it on the shelf.";
+  "I’ll ask you one question at a time, to find the book you haven’t written yet. Nobody sees it until you put it on the shelf.";
 
 function StartScreen({
   userId,
@@ -1668,27 +1651,60 @@ function AwayInPlace({ firstLookMs, prepareBack }: { firstLookMs: number | null;
 
 // How long the handover from away takes: the act comes in as the dozing pair goes.
 const HANDOVER_MS = 300;
+/** The woken pair's move into the head row: the same glide as the interview's end (EndOfInterview). */
+const CARRY_MS = 600;
 
-/** Back from away: the interview's own screen is in, and over it the woken pair, where the dozing one stood, fades as
- *  the head-row pair arrives (one pair on screen, never none). Without `pair` (from the full page) only the header
- *  and floor are held still. */
+/** Back from away: the interview's own screen is in, and over it the woken pair, where the dozing one stood, travels
+ *  into the head row's place and size while the box fades in under it (ErrorPages, "Wake then carry on"; QC
+ *  2026-12-07). The head-row pair waits hidden until it lands, so there is one pair on screen, never none or two.
+ *  With reduced motion, or no head-row pair to go to, the woken pair simply cross-fades. Without `pair` (from the
+ *  full page) only the header and floor are held still. */
 function Handover({ pair, onDone }: { pair: boolean; onDone: () => void }) {
   const [gone, setGone] = useState(false);
+  const [carrying, setCarrying] = useState(false);
+  const lib = useRef<HTMLDivElement>(null);
   const done = useRef(onDone);
   done.current = onDone;
-  useEffect(() => {
-    // A frame at full strength first, so the fade has somewhere to start.
-    const frame = requestAnimationFrame(() => setGone(true));
-    const timer = setTimeout(() => done.current(), reducedMotion() ? 0 : HANDOVER_MS);
+  useLayoutEffect(() => {
+    const element = lib.current;
+    const target = document.querySelector(".iv-qmark")?.getBoundingClientRect();
+    // On a phone the woken pair isn't drawn (the band fades with the words): nothing to carry.
+    const from = element?.getBoundingClientRect();
+    if (!pair || !element || !from?.width || !target?.width || reducedMotion()) {
+      // A frame at full strength first, so the fade has somewhere to start.
+      const frame = requestAnimationFrame(() => setGone(true));
+      const timer = setTimeout(() => done.current(), pair ? HANDOVER_MS : 0);
+      return () => {
+        cancelAnimationFrame(frame);
+        clearTimeout(timer);
+      };
+    }
+    setCarrying(true);
+    element.style.transformOrigin = "0 0";
+    element.style.transition = `transform ${CARRY_MS}ms cubic-bezier(0.2, 0.7, 0.2, 1)`;
+    // Measured, then moved on the next frame, so the transition runs from where it stands.
+    const frame = requestAnimationFrame(() => {
+      element.style.transform = `translate(${target.left - from.left}px, ${target.top - from.top}px) scale(${
+        target.width / from.width
+      })`;
+    });
+    const timer = setTimeout(() => done.current(), CARRY_MS);
     return () => {
       cancelAnimationFrame(frame);
       clearTimeout(timer);
     };
-  }, []);
+  }, [pair]);
   if (!pair) return null;
   return (
-    <div className="iv-away iv-away-ghost" aria-hidden="true" data-leaving={gone || undefined}>
-      <LibrarianRig className="iv-away-lib" expression="listen" />
+    <div
+      className="iv-away iv-away-ghost"
+      aria-hidden="true"
+      data-leaving={gone || undefined}
+      data-carrying={carrying || undefined}
+    >
+      <div ref={lib}>
+        <LibrarianRig className="iv-away-lib" expression="listen" />
+      </div>
     </div>
   );
 }

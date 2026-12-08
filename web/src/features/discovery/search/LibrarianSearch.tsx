@@ -8,7 +8,6 @@ import { reducedMotion } from "../../interview/librarian/pen";
 import type { BookCard, BookOrigin } from "../BookReader";
 import { BookReader } from "../BookReader";
 import { loadBook } from "../bookPreload";
-import { rememberSearchSeed } from "../searchSeed";
 import { Prompt } from "./Prompt";
 import { TRAVEL } from "./Stage";
 import { forgetCatalog, loadCatalog, useCatalog } from "./useCatalog";
@@ -331,7 +330,6 @@ export function LibrarianSearch({
             onOpen={(card, element, chapter) => {
               loadBook(card.id);
               loadArt(artFor(card.id, card.design));
-              rememberSearchSeed(card.id, search.text.trim());
               setOpened({ card, origin: originOf(element), chapter });
             }}
           />

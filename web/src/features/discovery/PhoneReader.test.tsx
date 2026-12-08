@@ -24,6 +24,7 @@ const book = {
     { id: "c1", title: "Handoffs are where things break", text: "Most mistakes begin between shifts." },
     { id: "c2", title: "Charge nurses run the hospital", text: "Who decides which bed a patient gets." },
   ],
+  can_check_out: true,
 };
 
 function response(data: unknown, status = 200) {
@@ -94,6 +95,21 @@ describe("The book on a phone", () => {
     expect(ask.getAttribute("href")).toBe(`/checkouts/new/${book.id}`);
     // The title page, the contents, two chapters and the back cover.
     expect(dialog.querySelectorAll(".pr-marks i")).toHaveLength(5);
+  });
+
+  it("offers a sample book's Ask to check out only disabled (QA 12-07, area 5)", async () => {
+    const sample = { ...book, unclaimed: false, can_check_out: false };
+    const original = api.GET.getMockImplementation();
+    api.GET.mockImplementation(async (path: string) =>
+      path === "/books/{book_id}" ? response(sample) : original?.(path),
+    );
+    renderAt(`/books/${book.id}`);
+    const dialog = await screen.findByRole("dialog", { name: book.title });
+    const ask = (await within(dialog).findByRole("button", {
+      name: "Ask to check out",
+    })) as HTMLButtonElement;
+    expect(ask.disabled).toBe(true);
+    expect(within(dialog).queryByRole("link", { name: "Ask to check out" })).toBeNull();
   });
 
   it("goes to a chapter from the contents, and on from its end to the next", async () => {

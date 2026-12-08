@@ -37,6 +37,8 @@ def no_real_email(monkeypatch):
     monkeypatch.setattr(get_settings(), "ai_mode", "real")
     # Most tests sign up with example.com addresses; the verification tests turn this back on.
     monkeypatch.setattr(get_settings(), "verification_required", False)
+    # A failed send is tried again after a pause; tests don't wait for it.
+    monkeypatch.setattr(notification_service, "RETRY_DELAYS", (0, 0))
     yield
     get_settings.cache_clear()
 
@@ -49,6 +51,7 @@ def librarian_in():
         breaker.reset()
         trove_main._status = None
         notification_service._last_ai_alert = None
+        notification_service._last_outbox_look = None
 
     clear()
     yield

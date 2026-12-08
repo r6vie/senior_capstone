@@ -299,7 +299,7 @@ describe("a member's search", () => {
     }, 15000);
 
     it("gives a heading that names a person to that person's book only", async () => {
-      await answer("Sam Ortiz's book, if that's who you meant.");
+      await answer("Sam Ortiz’s book, if that’s who you meant.");
       expect(line()?.textContent).toBe("Worked the night ward.");
       expect(line()?.hasAttribute("data-hold")).toBe(false);
     }, 15000);

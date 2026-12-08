@@ -354,13 +354,13 @@ function footLine(checkout: Checkout): string {
     case "asked":
       return `You asked on ${shortDay(at ?? checkout.createdAt)}.`;
     case "share_times":
-      return "Share when you're free";
+      return "Share when you’re free";
     case "waiting_for_times":
       return "";
     case "pick_time":
       return "Pick a time";
     case "shared_times":
-      return "You shared when you're free.";
+      return "You shared when you’re free.";
     case "scheduled":
       return at ? dayAt(at) : "";
     case "did_you_meet":
@@ -381,11 +381,11 @@ function endLine(checkout: Checkout): string {
       return `${by} cancelled the meeting.`;
     case "didnt_meet":
     case "unanswered":
-      return "You didn't meet.";
+      return "You didn’t meet.";
     case "closed":
       return checkout.youReported ? "You reported a problem." : "This conversation is closed.";
     default:
-      return "This book isn't available right now.";
+      return "This book isn’t available right now.";
   }
 }
 
@@ -491,15 +491,13 @@ export function PastRow({ past }: { past: PastMeet[] }) {
               <span className="pm-month" aria-hidden={!first || undefined}>
                 {first ? label : ""}
               </span>
-              {meet.other_book ? (
-                <BookObject
-                  id={meet.other_book.id}
-                  design={meet.other_book.design}
-                  book={{ title: meet.other_book.title, authorName: meet.other_name }}
-                />
-              ) : (
-                <span className="pm-plain" />
-              )}
+              {/* Everyone who checks out has a book of their own (12-08), so only a book deleted since the meet is
+                  missing: its place keeps a cover lettered with the person's name alone. */}
+              <BookObject
+                id={meet.other_book?.id ?? meet.checkout_id}
+                design={meet.other_book?.design}
+                book={{ title: meet.other_book?.title ?? "", authorName: meet.other_name }}
+              />
               <b>{meet.other_name}</b>
               <span>{label}</span>
             </Link>

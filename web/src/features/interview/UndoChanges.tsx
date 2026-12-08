@@ -43,7 +43,7 @@ export function UndoChanges({ onUndo, onDone }: { onUndo: () => Promise<void>; o
       <p>Undo these changes? Your book goes back to how it was.</p>
       {failed && (
         <p className="message" role="alert">
-          That didn't go through. Your book hasn't changed. Try again.
+          That didn’t go through. Your book hasn’t changed. Try again.
         </p>
       )}
       <div className="iv-row">

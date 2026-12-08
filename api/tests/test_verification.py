@@ -188,3 +188,11 @@ async def test_the_code_email_prints_when_email_is_not_configured(client, capsys
     await client.post("/auth/signup", json=STUDENT)
     await client.post("/auth/verify/resend", json={"email": STUDENT["email"]})
     assert "Your Trove code:" in capsys.readouterr().out
+
+
+async def test_an_email_with_sharp_s_keeps_its_own_mailbox(client, database, sent_codes):
+    # casefold() would turn "ß" into "ss" and send the code, and the account, to a different mailbox.
+    response = await client.post("/auth/signup", json={**STUDENT, "email": "Straße@example.com"})
+    assert response.status_code == 201
+    assert sent_codes[-1][0] == "straße@example.com"
+    assert await database.users.find_one({"email": "straße@example.com"}) is not None

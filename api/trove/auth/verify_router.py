@@ -35,7 +35,7 @@ async def verify(
     await limit_attempts(request, database, "verify", limit=10, seconds=900)
     user_id = await check_code(database, data.email, data.code, datetime.now(UTC))
     if user_id is None:
-        raise HTTPException(status_code=400, detail="That code isn't right, or it has expired.")
+        raise HTTPException(status_code=400, detail="That code isn\u2019t right, or it has expired.")
     user = await database.users.find_one({"_id": user_id}, {"first_name": 1})
     background_tasks.add_task(notify_welcome, database, user_id, user["first_name"])
     token = await create_session(database, user_id)

@@ -32,10 +32,10 @@ function write(userId: string, items: Leftover[]) {
 }
 
 export const NOT_SAVED_ANOTHER_SCREEN =
-  "Your last words weren't saved, because the questions had already ended on another screen. Here they are:";
+  "Your last words weren’t saved, because the questions had already ended on another screen. Here they are:";
 export const FIRST_VERSION_SAVED =
-  "Your first version was saved. Your changes couldn't be used. Here they are:";
-export const STARTED_FOR_EARLIER = "You'd started this for an earlier question. Here it is:";
+  "Your first version was saved. Your changes couldn’t be used. Here they are:";
+export const STARTED_FOR_EARLIER = "You’d started this for an earlier question. Here it is:";
 
 export function leaveWords(userId: string, message: string, text: string) {
   const items = read(userId);
@@ -60,7 +60,7 @@ export function useLeftovers() {
 /** "Everything you've said is saved" isn't true while words are showing here. */
 export function useSavedLine(): string {
   const { items } = useLeftovers();
-  return items.length ? "Everything else you've said is saved." : "Everything you've said is saved.";
+  return items.length ? "Everything else you’ve said is saved." : "Everything you’ve said is saved.";
 }
 
 export function LeftoverWords() {
@@ -82,7 +82,7 @@ export function LeftoverWords() {
               )
             }
           >
-            I've got them
+            I’ve got them
           </button>
         </section>
       ))}

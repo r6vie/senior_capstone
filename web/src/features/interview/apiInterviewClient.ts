@@ -47,7 +47,7 @@ function toLibrarian(librarian: LibrarianResponse | null | undefined): Librarian
 
 const ID = "me";
 
-const SOMETHING_WRONG = "Something's wrong on our side. Nothing you said is lost.";
+const SOMETHING_WRONG = "Something’s wrong on our side. Nothing you said is lost.";
 
 interface Result<T> {
   data?: T;
@@ -68,7 +68,7 @@ function unwrap<T>({ data, error, response }: Result<T>): T {
   }
   // A list here is a schema error, which names fields. A sentence is the API talking to the member.
   if (response?.status === 422 && typeof detail !== "string") {
-    throw new InterviewError("That didn't go through. Check it and try again.");
+    throw new InterviewError("That didn’t go through. Check it and try again.");
   }
   if (response?.status === 502) {
     // The API's own 502 says what happened, in `detail`: the Librarian failed, with the member's part
@@ -138,13 +138,13 @@ async function readBook(): Promise<MyBookResponse | null> {
 // For a step that only makes sense once the interview exists.
 async function openInterview(): Promise<InterviewResponse> {
   const now = await readInterview();
-  if (!now) throw new InterviewError("You haven't started your interview yet.");
+  if (!now) throw new InterviewError("You haven’t started your interview yet.");
   return now;
 }
 
 async function myBook(): Promise<InterviewState> {
   const book = await readBook();
-  if (!book) throw new InterviewError("You don't have a book yet.");
+  if (!book) throw new InterviewError("You don’t have a book yet.");
   return fromBook(book);
 }
 
@@ -218,7 +218,7 @@ async function toState(response: InterviewResponse, retried = false): Promise<In
           return toState(unwrap<InterviewResponse>(await api.POST("/interview/finish", {})));
         }
         if (retried) {
-          throw new InterviewError("The Librarian couldn't answer just now. Please try again.", true);
+          throw new InterviewError("The Librarian couldn’t answer just now. Please try again.", true);
         }
         return toState(unwrap<InterviewResponse>(await api.POST("/interview/question")), true);
       }
@@ -255,7 +255,7 @@ function removalOf(chapterId: string): Promise<string> {
     if (open) return open.id;
     const proposed = unwrap(await api.POST("/interview/removal", { body: { chapter_id: chapterId } }));
     const change = proposed.changes?.find((candidate) => candidate.kind === "remove");
-    if (!change) throw new InterviewError("That chapter can't be removed just now.");
+    if (!change) throw new InterviewError("That chapter can’t be removed just now.");
     return change.id;
   })();
   asking.catch(() => removals.delete(chapterId));
@@ -265,7 +265,7 @@ function removalOf(chapterId: string): Promise<string> {
 
 const BLURB_LOOK_MS = 1500;
 const BLURB_GIVE_UP_MS = 110_000;
-const COULD_NOT_WRITE_BLURB = "The back cover couldn't be written.";
+const COULD_NOT_WRITE_BLURB = "The back cover couldn’t be written.";
 
 // The back cover for a selection is written in the background. Saving the same choices keeps one that's
 // already written, so a member who left during the wait gets it on their return without another write.
@@ -292,7 +292,7 @@ function readBase64(file: File): Promise<string> {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result).replace(/^data:[^,]*,/, ""));
     reader.onerror = () =>
-      reject(new Error("That file couldn't be read. Choose it again, or start without it."));
+      reject(new Error("That file couldn’t be read. Choose it again, or start without it."));
     reader.readAsDataURL(file);
   });
 }

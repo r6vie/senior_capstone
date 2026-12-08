@@ -23,7 +23,7 @@ export function useRecommendation(wanted = true) {
       setRecommendation(data);
     } catch (failure) {
       if (request === generation.current) {
-        setError(failure instanceof Error ? failure.message : "The Librarian couldn't choose a book.");
+        setError(failure instanceof Error ? failure.message : "The Librarian couldn’t choose a book.");
       }
     } finally {
       if (request === generation.current) setBusy(false);

@@ -79,6 +79,17 @@ async def private_responses(request: Request, call_next):
     return response
 
 
+@app.middleware("http")
+async def email_outbox(request: Request, call_next):
+    """Requests keep failed emails moving: there is no scheduler, so each process looks at the outbox at most
+    once a minute, after a request, in the background (notifications.service.send_due_soon)."""
+    response = await call_next(request)
+    database = getattr(request.app.state, "database", None)
+    if database is not None and getattr(request.app.state, "database_ready", False):
+        notification_service.send_due_soon(database)
+    return response
+
+
 REQUEST_ID_HEADER = "X-Request-Id"
 # No 0/O or 1/I, so a member can read the last four aloud ("Ref. 7Q2X").
 REQUEST_ID_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"

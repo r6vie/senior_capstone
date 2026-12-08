@@ -41,8 +41,8 @@ export function speechSupported(): boolean {
 }
 
 const ERRORS: Record<string, string> = {
-  "not-allowed": "The browser didn't allow the microphone. You can type your answer instead.",
-  "service-not-allowed": "The browser didn't allow the microphone. You can type your answer instead.",
+  "not-allowed": "The browser didn’t allow the microphone. You can type your answer instead.",
+  "service-not-allowed": "The browser didn’t allow the microphone. You can type your answer instead.",
   "audio-capture": "No microphone was found. You can type your answer instead.",
   network: "Speech recognition needs a connection. You can type your answer instead.",
 };
@@ -161,6 +161,8 @@ export function useSpeech() {
     stopTimer.current = setTimeout(() => settle(current), STOP_GRACE_MS);
   }, [settle]);
 
+  const clearError = useCallback(() => setError(null), []);
+
   const cancel = useCallback(() => {
     wanted.current = false;
     clearTimeout(stopTimer.current);
@@ -177,5 +179,5 @@ export function useSpeech() {
     [],
   );
 
-  return { listening, transcript, dropped, error, start, stop, cancel };
+  return { listening, transcript, dropped, error, start, stop, cancel, clearError };
 }

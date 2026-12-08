@@ -1433,14 +1433,6 @@
   font: 400 14px / 1.2 var(--font-sans);
   color: var(--ink-2);
 }
-.pm-plain {
-  display: block;
-  width: 161px;
-  height: 235px;
-  border: var(--line) solid var(--ink);
-  border-radius: var(--r-book);
-  background: var(--white);
-}
 .pm-row .ledge {
   min-width: 100%;
   margin-top: -2px;

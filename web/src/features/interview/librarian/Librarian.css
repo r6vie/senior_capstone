@@ -702,12 +702,30 @@
     gap: 14px;
     padding: 12px 14px;
   }
+  /* Send keeps to the right by its own margin, so the spacer would only add a gap: Speak, Skip and Send fit on one
+     row down to 320 (QC 2026-12-07). */
+  .iv-ask .lib-afoot > .iv-grow {
+    display: none;
+  }
   .iv-ask .iv-exit {
     margin-top: -4px;
   }
   .iv-ask .iv-exit-go {
     width: 100%;
     font-size: 13px;
+  }
+}
+/* The narrowest phones (below 380): the foot's room is tighter still, so its gaps and the buttons' sides are too. */
+@media (max-width: 379px) {
+  .iv-ask .lib-afoot {
+    gap: 8px;
+    padding-inline: 12px;
+  }
+  .iv-ask .lib-afoot > .button {
+    padding-inline: 12px;
+  }
+  .iv-ask .lib-afoot > .button-quiet {
+    padding-inline: 6px;
   }
 }
 /* A phone with the keyboard up: no floor, a compact question, and the box down to the keys. */
@@ -808,6 +826,16 @@
 .iv-away-ghost[data-leaving] {
   opacity: 0;
 }
+/* Carried into the head row, above the box fading in under it; the head-row pair waits hidden until it lands. */
+.iv-away-ghost {
+  z-index: 3;
+}
+.iv-away-ghost[data-carrying] {
+  transition: none;
+}
+.iv-root[data-carry] .iv-qmark {
+  visibility: hidden;
+}
 .iv-ask:has(.iv-away[data-leaving]) .floor {
   --floor-ease: 300ms;
 }
@@ -828,13 +856,33 @@
   .iv-away-ghost {
     display: none;
   }
+  .iv-root[data-carry] .iv-qmark {
+    visibility: visible;
+  }
 }
+/* Reduced motion: no travel, a plain cross-fade of the woken pair and the box. */
 @media (prefers-reduced-motion: reduce) {
-  .iv-ask:has(.iv-away) .iv-act,
-  .iv-away {
-    transition: none;
+  /* Transitions are off under reduced motion (styles.css), so the fades are animations. */
+  .iv-away-ghost[data-leaving] {
+    animation: iv-fade-out 300ms ease both;
   }
   .iv-root[data-back] .iv-act {
-    animation: none;
+    animation: iv-fade-in 300ms ease both;
+  }
+  .iv-root[data-carry] .iv-qmark {
+    visibility: visible;
+  }
+}
+@keyframes iv-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes iv-fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
   }
 }

@@ -25,7 +25,7 @@ export function ReportDialog({
   const { user } = useAuth();
   const other = firstName(checkout.otherName);
   const reasons: [Reason, string][] = [
-    ["didnt_come", `${other} didn't come to the meeting`],
+    ["didnt_come", `${other} didn’t come to the meeting`],
     ["uncomfortable", `Something ${other} said or did made me uncomfortable`],
     ["selling", `${other} is selling something`],
     ["other", "Something else"],
@@ -84,7 +84,7 @@ export function ReportDialog({
               Thank you
             </h2>
             <p className="rp-sub">
-              We will review your report. If we need more, we'll write to you at {user?.email ?? "your email"}
+              We will review your report. If we need more, we’ll write to you at {user?.email ?? "your email"}
               .
             </p>
             <div className="rp-acts">
@@ -108,7 +108,7 @@ export function ReportDialog({
             </h2>
             <p className="rp-sub">Only the Trove team reads this.</p>
             <fieldset className="rp-reasons">
-              <legend className="rp-hidden">What's the problem?</legend>
+              <legend className="rp-hidden">What’s the problem?</legend>
               {reasons.map(([code, text]) => (
                 <label key={code} className="rp-radio">
                   <input
@@ -133,7 +133,7 @@ export function ReportDialog({
             {checkout.role === "author" && (
               <label className="rp-check">
                 <input type="checkbox" checked={block} onChange={(event) => setBlock(event.target.checked)} />
-                <span>Don't let {other} check out my book again</span>
+                <span>Don’t let {other} check out my book again</span>
               </label>
             )}
             {meeting && (

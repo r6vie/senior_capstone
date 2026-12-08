@@ -9,6 +9,7 @@ from fastapi import HTTPException
 
 from trove.books import unclaimed
 from trove.books.service import ensure_indexes as ensure_book_indexes
+from trove.books.unclaimed import plural
 from trove.core.config import get_settings
 from trove.core.database import connect
 
@@ -116,12 +117,12 @@ async def _remove(database, keys: list[str] | None, *, write: bool) -> int:
         print(f'remove {book["unclaimed_key"]}: {book["author_name"]}, "{book["title"]}"')
     if not write:
         print(
-            f"\nDry run: nothing removed. Add --write to remove {len(books)} books and their claim records. "
+            f"\nDry run: nothing removed. Add --write to remove {plural(len(books), 'book')} and their claim records. "
             "They stay gone: a later seed skips them unless you --unforget them."
         )
         return 0
     removed = await unclaimed.remove_seeded(database, keys)
-    print(f"\nRemoved {len(removed)} unclaimed books and their claim records.")
+    print(f"\nRemoved {plural(len(removed), 'unclaimed book')} and their claim records.")
     return 0
 
 
@@ -170,17 +171,22 @@ async def run(database, arguments: argparse.Namespace) -> int:
         for line in gone:
             print(f"- {line}")
     if not arguments.write:
-        count = len(loaded.people) - len(await unclaimed.forgotten(database, loaded.people))
-        print(f"\nDry run: nothing written. Add --write to seed {count} books.")
+        count = len(loaded.people) - len(await unclaimed.skipped(database, loaded.people))
+        print(f"\nDry run: nothing written. Add --write to seed {plural(count, 'book')}.")
         return 0
     await ensure_book_indexes(database)
     from trove.auth.claims import ensure_claim_indexes
 
     await ensure_claim_indexes(database)
+    passed_over = await unclaimed.skipped(database, loaded.people)
     books = await unclaimed.seed(database, loaded.people)
-    print(f"\nSeeded {len(books)} unclaimed books.")
-    if skipped := len(loaded.people) - len(books):
-        print(f"Skipped {skipped} deleted for good.")
+    print(f"\nSeeded {plural(len(books), 'unclaimed book')}.")
+    if claimed := sum(reason == "claimed" for reason in passed_over.values()):
+        print(
+            f"Skipped {plural(claimed, 'book')} claimed by {'its member' if claimed == 1 else 'their members'}."
+        )
+    if gone := len(passed_over) - claimed:
+        print(f"Skipped {gone} deleted for good.")
     if arguments.tag:
         print(f"Tagged {await _tag(database, books)} of them for search.")
     else:

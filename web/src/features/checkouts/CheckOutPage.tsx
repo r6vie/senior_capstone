@@ -10,7 +10,7 @@ import { usePageTitle } from "../../ui/usePageTitle";
 import { BookObject } from "../discovery/BookObject";
 import { BACK, CheckoutLoading } from "./CheckoutRoom";
 import { PERSON } from "./Rail";
-import { type Blocked, BlockedStart, Start } from "./Start";
+import { type Blocked, BlockedStart, refusal, refusedAs, Start } from "./Start";
 import "./Checkout.css";
 
 // Check out on a book (board CheckoutStart, S1–S8): the checkout's own page, before it exists. The record is made
@@ -18,6 +18,7 @@ import "./Checkout.css";
 // before, the new checkout continues that conversation on its page (F7).
 
 type Book = components["schemas"]["PublicBookResponse"];
+type BookState = components["schemas"]["MyBookState"]["state"];
 
 export function CheckOutPage() {
   const { bookId = "" } = useParams();
@@ -25,15 +26,18 @@ export function CheckOutPage() {
   const narrow = useNarrow();
   const [book, setBook] = useState<Book | null>(null);
   const [blocked, setBlocked] = useState<Blocked | null>(null);
+  const [own, setOwn] = useState<BookState | null>();
   const [failed, setFailed] = useState<{ kind: PageErrorKind; ref: string | null } | null>(null);
-  usePageTitle(book ? `Check out ${book.title}` : "Check out a book");
+  // A book that can't be checked out (S5, S6, the own-book gate) is named alone: the tab mustn't offer what the page refuses.
+  usePageTitle(book ? (blocked ? book.title : `Check out ${book.title}`) : "Check out a book");
 
   const load = useCallback(async () => {
     setFailed(null);
     try {
-      const [{ data, error, response }, opening] = await Promise.all([
+      const [{ data, error, response }, opening, mine] = await Promise.all([
         api.GET("/books/{book_id}", { params: { path: { book_id: bookId } } }),
         api.GET("/checkouts/for-book/{book_id}", { params: { path: { book_id: bookId } } }),
+        api.GET("/books/me/state"),
       ]);
       if (!data) return setFailed({ kind: pageErrorKind(error, response), ref: requestRef(response) });
       setBook(data);
@@ -41,15 +45,20 @@ export function CheckOutPage() {
       if (!data.can_check_out) return setBlocked("unavailable");
       const open = opening.data;
       if (!open) {
-        // Your own book.
-        if (opening.response.status === 409) return setBlocked("unavailable");
+        // Your own book, or (the API's backstop) no book of your own.
+        if (opening.response.status === 409) return setBlocked(refusal(opening.error) ?? "unavailable");
         return setFailed({
           kind: pageErrorKind(opening.error, opening.response),
           ref: requestRef(opening.response),
         });
       }
       if (open.checkout_id && open.open) return navigate(`/checkouts/${open.checkout_id}`, { replace: true });
-      if (open.refused) return setBlocked(open.refused);
+      // A book of your own on the shelf comes before a new checkout (Josef, 2026-12-08); an open one still opens.
+      // The API says so in `refused`; the state also says which way on the gate offers.
+      setOwn(mine.data?.state);
+      if (mine.data && mine.data.state !== "shelved") return setBlocked("own_book");
+      const refused = refusedAs(open.refused);
+      if (refused) return setBlocked(refused);
       // Checked out before: the new one starts on that page, under a New checkout rule.
       if (open.checkout_id) navigate(`/checkouts/${open.checkout_id}?again=1`, { replace: true });
     } catch {
@@ -66,14 +75,27 @@ export function CheckOutPage() {
 
   const art = artFor(book.id, book.design);
   const start = blocked ? (
-    <BlockedStart kind={blocked} name={book.author_name} />
+    <BlockedStart
+      kind={blocked}
+      name={book.author_name}
+      own={own}
+      onShelved={() => {
+        // Back on the shelf from the gate: straight into the start for this book.
+        setOwn("shelved");
+        setBlocked(null);
+      }}
+    />
   ) : (
     <Start
       bookId={book.id}
       authorName={book.author_name}
       narrow={narrow}
       onSent={(id) => navigate(`/checkouts/${id}`, { replace: true })}
-      onBlocked={setBlocked}
+      onBlocked={(kind) => {
+        // Refused for want of a book: read where it stands now, not at load.
+        if (kind === "own_book") setOwn(undefined);
+        setBlocked(kind);
+      }}
     />
   );
   if (narrow) {

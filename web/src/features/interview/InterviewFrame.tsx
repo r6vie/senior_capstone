@@ -1,5 +1,5 @@
 import { createContext, type ReactNode, useContext, useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, NavLink } from "react-router-dom";
 import { Button } from "../../ui/Button";
 import { useAuth } from "../auth/AuthProvider";
 import { finishingLater, markFinishLater } from "../auth/joinReturn";
@@ -7,6 +7,7 @@ import type { Phase } from "./interviewClient";
 import { LeftoverWords } from "./LeftoverWords";
 import { reducedMotion } from "./librarian/pen";
 import "./InterviewPage.css";
+import "../../ui/AppShell.css";
 import { Floor } from "../../ui/Floor";
 import { Wordmark } from "../../ui/Wordmark";
 
@@ -46,8 +47,11 @@ export function Frame({
   stillLine = "Still working. Your answers are saved.",
   line = true,
   plainTop = false,
+  appTop = false,
   children,
 }: {
+  /** The app's own top bar, the wordmark and the avatar and nothing else: the review, the way out before shelving. */
+  appTop?: boolean;
   /** The question screens' top bar (IvTop) in place of this one, for a wait that ends on a question, so the bar
    *  doesn't change when the question lands. */
   plainTop?: boolean;
@@ -86,8 +90,10 @@ export function Frame({
 
   return (
     <div className="interview">
-      {plainTop ? (
-        <IvTop />
+      {appTop ? (
+        <AppTop />
+      ) : plainTop ? (
+        <IvTop links={canLeave ? "shown" : "off"} />
       ) : (
         <header className="iv-top">
           <Wordmark />
@@ -141,30 +147,54 @@ export function Frame({
 }
 
 /** The plain top bar of the question screens and the intro book: the wordmark, Leave for now, the avatar. */
-export function IvTop() {
+/** The links' state: shown; fading with the question as the interview ends (400ms); or off, through the end and the
+ *  reveal (UI Design, 2026-12-08). Faded or off, they keep their place, so the wordmark never moves. */
+type TopLinks = "shown" | "fading" | "off";
+
+export function IvTop({ links = "shown" }: { links?: TopLinks }) {
   const { user } = useAuth();
   // Someone who came from Join can finish later, back on the shelf (open browsing, Josef 2026-12-06).
   const later = finishingLater();
+  const gone = links !== "shown";
   return (
     <header className="iv-top iv-top-plain">
       <Wordmark />
       <span className="iv-grow" />
-      {later ? (
-        <Link to="/" className="button button-quiet" onClick={() => markFinishLater(false)}>
-          Finish later
-        </Link>
-      ) : (
-        <Link to="/my-book" className="button button-quiet">
-          {/* Whole words in each, so the button's underline runs unbroken. */}
-          <span className="iv-wide-only">Leave for now</span>
-          <span className="iv-narrow-only">Leave</span>
-        </Link>
-      )}
+      <span className="iv-top-links" data-links={links} inert={gone} aria-hidden={gone || undefined}>
+        {later ? (
+          <Link to="/" className="button button-quiet" onClick={() => markFinishLater(false)}>
+            Finish later
+          </Link>
+        ) : (
+          <Link to="/my-book" className="button button-quiet">
+            {/* Whole words in each, so the button's underline runs unbroken. */}
+            <span className="iv-wide-only">Leave for now</span>
+            <span className="iv-narrow-only">Leave</span>
+          </Link>
+        )}
+        {user && (
+          <Link to="/my-book" className="avatar" aria-label="My book">
+            {user.first_name.charAt(0)}
+            {user.last_name?.charAt(0)}
+          </Link>
+        )}
+      </span>
+    </header>
+  );
+}
+
+/** The app's top bar as every other page has it (AppShell), with only the wordmark and the avatar. */
+function AppTop() {
+  const { user } = useAuth();
+  return (
+    <header className="top-bar">
+      <Wordmark />
       {user && (
-        <Link to="/my-book" className="avatar" aria-label="My book">
-          {user.first_name.charAt(0)}
-          {user.last_name?.charAt(0)}
-        </Link>
+        <div className="top-bar-end">
+          <NavLink to="/my-book" className="avatar" aria-label="My book">
+            {user.first_name.charAt(0)}
+          </NavLink>
+        </div>
       )}
     </header>
   );
@@ -216,7 +246,7 @@ export function AskFrame({
 
   return (
     <div className="interview iv-ask" data-keys={keys || undefined}>
-      <IvTop />
+      <IvTop links={leaving ? "fading" : "shown"} />
       <Floor halo={floor} />
       {aside}
       {/* Outside the part that goes inert during a wait: these words have to stay selectable. */}

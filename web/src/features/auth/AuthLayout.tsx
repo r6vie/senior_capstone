@@ -1,6 +1,7 @@
 import {
   type CSSProperties,
   type ReactNode,
+  useCallback,
   useEffect,
   useId,
   useLayoutEffect,
@@ -13,6 +14,7 @@ import { Button } from "../../ui/Button";
 import { Wordmark } from "../../ui/Wordmark";
 import { AuthBook } from "./AuthBook";
 import { JOINING_NAME_KEY } from "./joinReturn";
+import { hexToOklch, nearHue, type Oklch } from "./oklch";
 import type { RequestedBook } from "./RequestedBook";
 
 // The signed-out pages (AuthUp, approved by Josef 2026-12-07; docs/design/system.md, Additions, "Build handoff: sign
@@ -44,9 +46,27 @@ export function AuthLayout({
   children: ReactNode;
 }) {
   // The floor takes the colour on the cover; while the cover is paper between two paintings it holds the last one.
-  const [colour, setColour] = useState<string | null>(null);
+  // It eases there in OKLCH, the short way round the hue wheel, so blue to orange never passes through grey (QC).
+  const [floor, setFloor] = useState<Oklch | null>(null);
+  const setColour = useCallback((colour: string | null) => {
+    const next = colour ? hexToOklch(colour) : null;
+    if (next) setFloor((now) => nearHue(now, next));
+  }, []);
   const naming = useNaming();
   const page = useRef<HTMLDivElement>(null);
+  const column = useRef<HTMLElement>(null);
+  // A message box hangs below the column rather than re-centring the group, so the title never jumps (QC): its
+  // height, and the form's gap above it, are taken back off the column's foot (Auth.css, desktop).
+  useLayoutEffect(() => {
+    const box = column.current;
+    if (!box) return;
+    const form = box.querySelector(".auth-form");
+    const gap = form ? Number.parseFloat(getComputedStyle(form).rowGap) || 0 : 0;
+    let hanging = 0;
+    for (const message of box.querySelectorAll(".auth-form > .auth-m"))
+      hanging += message.getBoundingClientRect().height + gap;
+    box.style.setProperty("--auth-msgs", `${hanging}px`);
+  });
   const navigationType = useNavigationType();
   const { pathname } = useLocation();
   // A new step starts at its top, as AppShell's pages do: Safari scrolls Join up to keep the password field in view,
@@ -98,7 +118,12 @@ export function AuthLayout({
       className="auth"
       ref={page}
       data-naming={(naming && author !== undefined) || undefined}
-      style={colour ? ({ "--auth-floor": colour } as CSSProperties) : undefined}
+      data-floor={floor ? "" : undefined}
+      style={
+        floor
+          ? ({ "--auth-l": floor.l, "--auth-c": floor.c, "--auth-h": floor.h } as CSSProperties)
+          : undefined
+      }
     >
       <header className="auth-top">
         <Wordmark />
@@ -125,7 +150,7 @@ export function AuthLayout({
         <div className="auth-stand">
           <AuthBook author={author} requested={requested} onColour={setColour} />
         </div>
-        <main className="auth-form-col">
+        <main className="auth-form-col" ref={column}>
           <h1 className="auth-title">{title}</h1>
           {line && <p className="auth-line">{line}</p>}
           {children}
@@ -340,7 +365,10 @@ export function CodeField({
   const at = Math.min(value.length, DIGITS - 1);
   return (
     <div className="field">
-      <label htmlFor={id}>Code</label>
+      {/* The six boxes say what they're for; the word is for screen readers (AuthUp). */}
+      <label htmlFor={id} className="visually-hidden">
+        Code
+      </label>
       <span className="auth-code">
         <input
           id={id}

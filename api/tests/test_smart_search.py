@@ -690,7 +690,7 @@ async def test_a_name_is_answered_in_code_with_no_topic_books(books):
     assert [(p["book_id"], p["match"]) for p in picks] == [(book_id(books, "Arguing for a Living"), "near")]
     _, chapter_found = chapter(books, "Arguing for a Living", picks[0]["chapter_title"])
     assert picks[0]["sentence"] in ask.sentences(chapter_found["text"])
-    assert of(found, "heading")[0]["heading"] == "Hannah Brennan's book, if that's who you meant."
+    assert of(found, "heading")[0]["heading"] == "Hannah Brennan\u2019s book, if that\u2019s who you meant."
     assert found[-1]["decision"] == "answer"
     assert claude.requests == []
 

@@ -24,6 +24,8 @@ function value(user: User | null) {
   return {
     user,
     loading: false,
+    unreachable: null,
+    retry: () => Promise.resolve(),
     sessionEnded: false,
     signIn: reject,
     signUp: reject,
