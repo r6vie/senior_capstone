@@ -51,7 +51,7 @@ export function PastMeetsAll() {
       {past && !past.length && <p className="ix-fail">Nobody yet.</p>}
       {months.map(([key, meets]) => (
         <section key={key} className="pm pm-month-shelf" aria-label={key}>
-          <PastRow past={meets} />
+          <PastRow past={meets} stacked />
         </section>
       ))}
     </div>

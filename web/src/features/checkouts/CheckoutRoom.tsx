@@ -291,7 +291,9 @@ function Room({
   const was = checkout.meetingWas ? `It was ${longDay(checkout.meetingWas)}` : null;
   const endedOn = monthDay(checkout.endedAt ?? checkout.createdAt);
   let status: ReactNode = null;
-  if (ended === "checkout_cancelled") {
+  // A7: a reader's cancel before any meeting leaves the author's rail as it was; the line in the thread says it.
+  if (ended === "checkout_cancelled" && !reader) status = null;
+  else if (ended === "checkout_cancelled") {
     const by = checkout.cancelledBy === "them" ? `${other} cancelled` : "You cancelled";
     status = <StatusCard eyebrow={by} line={endedOn} foot={againButton} />;
   } else if (ended === "unavailable") {
