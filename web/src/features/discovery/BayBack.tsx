@@ -1,4 +1,4 @@
-import { type RefObject, useLayoutEffect, useRef, useState } from "react";
+import { type RefObject, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { bayGrid, bookShade, risenBookShade } from "../../ui/shade";
 import { pageColours, Tone, type ToneGroup } from "../../ui/Tone";
 
@@ -21,6 +21,10 @@ export function BayBack({ row, books }: { row: RefObject<HTMLDivElement | null>;
   // children's effects), so on a first render that never repeats it would be null and the bay never drawn. A marker
   // of our own is attached in time, and its parent is the row.
   const marker = useRef<HTMLSpanElement>(null);
+  // What the bay was last drawn from: a measure that finds the same books in the same places keeps it, so taking a
+  // book out (data-out) or the shelf page drawing again redraws none of its thousands of dots. Opening a book used to
+  // spend a few hundred milliseconds here before the book screen could draw (Josef, 2026-12-08).
+  const drawnFrom = useRef("");
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: measured again whenever the books change
   useLayoutEffect(() => {
@@ -29,6 +33,7 @@ export function BayBack({ row, books }: { row: RefObject<HTMLDivElement | null>;
     const measure = () => {
       const shelved = [...element.querySelectorAll<HTMLElement>(":scope > .book")];
       if (!shelved.length) {
+        drawnFrom.current = "";
         setBay(null);
         return;
       }
@@ -39,6 +44,10 @@ export function BayBack({ row, books }: { row: RefObject<HTMLDivElement | null>;
         w: book.offsetWidth,
         h: book.offsetHeight,
       }));
+      const rises = shelved.map((book) => book.classList.contains("book-rise"));
+      const from = JSON.stringify([element.scrollWidth, boxes, rises]);
+      if (from === drawnFrom.current) return;
+      drawnFrom.current = from;
       const top = Math.min(...boxes.map((box) => box.y)) - ABOVE;
       const foot = Math.max(...boxes.map((box) => box.y + box.h));
       const height = foot - top;
@@ -50,9 +59,7 @@ export function BayBack({ row, books }: { row: RefObject<HTMLDivElement | null>;
         groups: boxes.map((box, index) => ({
           key: String(index),
           cells: bookShade(grid, box.x, box.y - top, box.w, box.h),
-          risenCells: shelved[index]?.classList.contains("book-rise")
-            ? risenBookShade(grid, box.x, box.y - top, box.w, box.h)
-            : undefined,
+          risenCells: rises[index] ? risenBookShade(grid, box.x, box.y - top, box.w, box.h) : undefined,
         })),
       });
     };
@@ -110,7 +117,8 @@ export function BayBack({ row, books }: { row: RefObject<HTMLDivElement | null>;
     };
   }, [row, books, page]);
 
-  if (!bay) return <span ref={marker} className="bay-marker" hidden />;
+  const grid = useMemo(() => (bay ? bayGrid(bay.height, page) : null), [bay, page]);
+  if (!bay || !grid) return <span ref={marker} className="bay-marker" hidden />;
   const box = { top: `${bay.top}px`, width: `${bay.width}px`, height: `${bay.height}px` };
   return (
     <>
@@ -118,7 +126,7 @@ export function BayBack({ row, books }: { row: RefObject<HTMLDivElement | null>;
       <span className="bay-back" style={box} aria-hidden="true" />
       <Tone
         className="bay-tone"
-        grid={bayGrid(bay.height, page)}
+        grid={grid}
         groups={bay.groups.map((group, index) => (index === risen ? { ...group, risen: true } : group))}
         style={box}
       />

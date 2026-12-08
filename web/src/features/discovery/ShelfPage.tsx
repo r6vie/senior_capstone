@@ -4,7 +4,7 @@ import { BUSY_LINE, pageErrorKind, requestRef } from "../../api/errors";
 import { artFor, loadArt } from "../../ui/art/bookArt";
 import { Button } from "../../ui/Button";
 import { type ErrorKind, ErrorPage } from "../../ui/ErrorPage";
-import { PageLoading } from "../../ui/Loading";
+import { afterFirstScreen, PageLoading } from "../../ui/Loading";
 import { useNarrow } from "../../ui/useNarrow";
 import { useAuth } from "../auth/AuthProvider";
 import { BayBack } from "./BayBack";
@@ -217,6 +217,9 @@ function useBookFailed(
   };
 }
 
+/** The book screen's faces the shelf itself may not have used yet. */
+const READER_FONTS = ['400 1em "Newsreader"', '600 1em "Barlow Condensed"', '600 1em "IBM Plex Sans"'];
+
 export function ShelfPage() {
   const shelf = useShelf();
   const { user, loading: signingIn, unsure, retry: retryAccount } = useAuth();
@@ -316,6 +319,24 @@ export function ShelfPage() {
       live = false;
     };
   }, [member]);
+
+  // The book screen's own type (its serif, the chapter numbers, the bold sans), fetched once the shelf is up and the
+  // browser is idle, so opening a book never waits on a font or swaps one in mid-flight.
+  useEffect(() => {
+    let live = true;
+    afterFirstScreen().then(() => {
+      const fonts = typeof document === "undefined" ? undefined : document.fonts;
+      if (!live || !fonts) return;
+      const load = () => {
+        for (const font of READER_FONTS) fonts.load(font).catch(() => undefined);
+      };
+      if (typeof requestIdleCallback === "function") requestIdleCallback(load, { timeout: 2_000 });
+      else setTimeout(load, 200);
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
 
   /** Pointed at or focused: fetch its contents and decode its art ahead of a likely opening. */
   function interest(id: string, design?: string | null) {

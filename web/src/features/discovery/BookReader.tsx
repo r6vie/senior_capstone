@@ -367,9 +367,10 @@ function SpreadReader({ bookId, card, origin, example, onDismiss, onNavigate, ch
     if (lines.title && lines.name) setPrinted({ title: lines.title, name: lines.name });
   }
 
-  // Whole: the contents and the right button are known (or there is nothing more coming).
-  const whole =
-    artLoaded && (Boolean(example) || missing || Boolean(error) || (book !== null && ownBook !== null));
+  // Ready to fly: its pictures are in, so the cover never flies blank. The contents and the right button need not be:
+  // they come in during the flight, under the cover, long before it has swung open far enough to show them (Josef,
+  // 2026-12-08: "it waits for at least a second before it opens").
+  const ready = artLoaded;
   useEffect(() => {
     let frame = 0;
     // The reader's first frame is slow to draw (its layers, its art). Played before that frame is up, the opening's
@@ -385,7 +386,7 @@ function SpreadReader({ bookId, card, origin, example, onDismiss, onNavigate, ch
         });
       });
     };
-    if (whole) {
+    if (ready) {
       go();
       return () => cancelAnimationFrame(frame);
     }
@@ -395,7 +396,7 @@ function SpreadReader({ bookId, card, origin, example, onDismiss, onNavigate, ch
       clearTimeout(timer);
       cancelAnimationFrame(frame);
     };
-  }, [whole]);
+  }, [ready]);
 
   // ---------- Closing: the opening backwards, so the book goes back to its place on the shelf and closes. ----------
   const leaving = useRef(false);
@@ -474,9 +475,8 @@ function SpreadReader({ bookId, card, origin, example, onDismiss, onNavigate, ch
     const pose = poseOf(document.querySelector(".book[data-out]"));
     if (element && origin && aim(element, origin, pose)) {
       element.dataset.arrive = "true";
-      // Its pages must be whole before they show: until the book's contents (and whether it is the member's own)
-      // are in, it waits closed in its place on the shelf, where it looks just like the book it replaced.
-      // Even when they are, it holds until its first frame is drawn (the effect on `whole` below starts it).
+      // Until its pictures are in, it waits closed in its place on the shelf, where it looks just like the book it
+      // replaced. Even when they are, it holds until its first frame is drawn (the effect on `ready` below starts it).
       for (const animation of animationsIn(modal)) animation.pause();
       if (!reduced()) {
         // The swing a closing lands on, and the one this opening starts from, matched to the shelf book's.
