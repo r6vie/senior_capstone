@@ -1088,6 +1088,14 @@
    "x": 3760,
    "y": 0
   },
+  "ShelfScale.dc.html": {
+   "h": 4804,
+   "page": "scale",
+   "title": "Bigger books on the shelf · today, an eighth, a quarter",
+   "w": 2000,
+   "x": 0,
+   "y": 0
+  },
   "ShelfShadow.dc.html": {
    "h": 4360,
    "page": "search",
@@ -2307,7 +2315,8 @@
   "LegalPage.dc.html",
   "LegalLinks.dc.html",
   "LoadingStates.dc.html",
-  "BookHover.dc.html"
+  "BookHover.dc.html",
+  "ShelfScale.dc.html"
  ],
  "pages": [
   {
@@ -2413,6 +2422,10 @@
   {
    "id": "hover",
    "name": "The shelf · hover"
+  },
+  {
+   "id": "scale",
+   "name": "The shelf · scale"
   }
  ],
  "title": "Trove Shelf"
