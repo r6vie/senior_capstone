@@ -14,6 +14,7 @@ import trove.main as trove_main
 from tests.fakes import FakeClaude
 from trove.ai.client import breaker, get_claude
 from trove.auth.service import CSRF_HEADER
+from trove.checkouts import service as checkouts_service
 from trove.core.config import get_settings
 from trove.core.database import connect, get_database, setup_indexes
 from trove.discovery import concepts
@@ -52,6 +53,7 @@ def librarian_in():
         trove_main._status = None
         notification_service._last_ai_alert = None
         notification_service._last_outbox_look = None
+        checkouts_service.forget_shelf_sweep()
 
     clear()
     yield

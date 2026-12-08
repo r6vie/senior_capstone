@@ -3,6 +3,7 @@
 import asyncio
 import json
 import logging
+import time
 from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
@@ -207,6 +208,29 @@ async def _refresh(database: AsyncDatabase, scope: dict) -> None:
     """Bring checkouts in `scope` up to date before reading them: expiries and overdue returns."""
     # Independent (unanswered vs accepted checkouts), so both go to the database at once.
     await asyncio.gather(close_expired(database), return_overdue(database, scope))
+
+
+# The shelf is the hottest read, so it brings checkouts up to date at most this often per process (speed pass,
+# 2026-12-08) rather than writing on every read. Its count of copies out doesn't wait for it: an expired request
+# never holds a copy (fully_checked_out). Every other read still brings its own checkouts up to date first.
+SHELF_SWEEP_SECONDS = 60
+_shelf_swept_at: float | None = None
+
+
+async def _sweep_for_shelf(database: AsyncDatabase) -> None:
+    global _shelf_swept_at
+    now = time.monotonic()
+    if _shelf_swept_at is not None and now - _shelf_swept_at < SHELF_SWEEP_SECONDS:
+        return
+    # Claimed before the writes, so shelf reads arriving meanwhile don't sweep again.
+    _shelf_swept_at = now
+    await _refresh(database, {})
+
+
+def forget_shelf_sweep() -> None:
+    """For tests: the next shelf read sweeps again."""
+    global _shelf_swept_at
+    _shelf_swept_at = None
 
 
 async def _open_count(database: AsyncDatabase, field: str, value: str) -> int:
@@ -778,12 +802,20 @@ async def fully_checked_out(database: AsyncDatabase, books: list[dict]) -> set[s
     For the shelf: a book with no copies left quietly leaves it (docs/trove.md §6). Never show the
     result to a reader as a label or a count.
     """
-    await _refresh(database, {"book_id": {"$in": [book["_id"] for book in books]}})
+    await _sweep_for_shelf(database)
+    # A request past its time is closed even if the sweep hasn't reached it yet.
+    expired = {"status": REQUESTED, "expires_at": {"$lte": datetime.now(UTC)}}
     counts = {
         row["_id"]: row["open"]
         async for row in await database.checkouts.aggregate(
             [
-                {"$match": {"book_id": {"$in": [book["_id"] for book in books]}, "open": True}},
+                {
+                    "$match": {
+                        "book_id": {"$in": [book["_id"] for book in books]},
+                        "open": True,
+                        "$nor": [expired],
+                    }
+                },
                 {"$group": {"_id": "$book_id", "open": {"$sum": 1}}},
             ]
         )
