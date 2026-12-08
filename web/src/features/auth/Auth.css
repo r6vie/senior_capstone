@@ -593,6 +593,19 @@ video.auth-paint {
     bottom: 0;
     height: 50%;
   }
+  /* The floor ends under the book: full strength there, fading over 160px to nothing 32px before the form, so no
+     line of the form sits on dots (UI Design). The form's left edge is 50% - 31px at every width: the 330px stand,
+     the 108px gap and the 500px column, centred. */
+  .auth-floor {
+    -webkit-mask-image:
+      linear-gradient(0deg, #000 0, #000 14%, transparent 100%),
+      linear-gradient(90deg, #000 calc(50% - 223px), transparent calc(50% - 63px));
+    mask-image:
+      linear-gradient(0deg, #000 0, #000 14%, transparent 100%),
+      linear-gradient(90deg, #000 calc(50% - 223px), transparent calc(50% - 63px));
+    -webkit-mask-composite: source-in;
+    mask-composite: intersect;
+  }
   .auth-group {
     display: flex;
     align-items: center;
