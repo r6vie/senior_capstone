@@ -89,11 +89,8 @@ function PlaceRow() {
   const saving = useRef(false);
 
   async function save(next: { affiliations: Affiliation[]; founder: boolean }) {
-    // A member always has a place, so founder alone can't be saved: it goes with the first place ticked.
-    if (next.affiliations.length === 0) {
-      setProblem("Choose your place at CWRU, and this saves with it.");
-      return;
-    }
+    // A member always has a place, so with none there's nothing to save (founder rests until one is ticked).
+    if (next.affiliations.length === 0) return;
     latest.current = next;
     if (saving.current) return;
     saving.current = true;
@@ -119,6 +116,7 @@ function PlaceRow() {
         <MemberContextFields
           affiliations={affiliations}
           founder={founder}
+          founderNeedsPlace
           onAffiliationsChange={(next) => {
             // The last place stays ticked: the server keeps one, so the boxes do too.
             if (next.length === 0) return;

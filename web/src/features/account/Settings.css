@@ -194,6 +194,29 @@
 .set-chips .choice input[type="checkbox"]:checked {
   background-size: 14px;
 }
+/* Founder before a place is ticked: the system's dimmed control (--ink-3 line, sunk paper, --ink-2), still
+   focusable. It comes back to full ink over 120ms when a place is ticked. */
+.set-chips .choice {
+  transition:
+    border-color 120ms ease,
+    background-color 120ms ease,
+    color 120ms ease;
+}
+.set-chips .choice[data-off] {
+  border-color: var(--ink-3);
+  background: var(--paper-sunk);
+  color: var(--ink-2);
+  cursor: not-allowed;
+}
+.set-chips .choice[data-off] input {
+  border-color: var(--ink-3);
+  cursor: not-allowed;
+}
+@media (prefers-reduced-motion: reduce) {
+  .set-chips .choice {
+    transition: none;
+  }
+}
 .set-chips .choice:has(input:focus-visible) {
   outline: var(--line-heavy) solid var(--ink);
   outline-offset: 3px;

@@ -191,18 +191,26 @@ describe("Settings", () => {
     expect(api.PUT).not.toHaveBeenCalled();
   });
 
-  it("says founder saves with a place when the member has none yet, then saves both", async () => {
+  it("rests founder, dimmed and silent, until a place is ticked, then saves it", async () => {
     api.PUT.mockImplementation(async (_path: string, { body }: { body: unknown }) => ({ data: body }));
     show();
-    fireEvent.click(screen.getByLabelText("I am a founder"));
-    expect((await screen.findByRole("alert")).textContent).toContain("Choose your place at CWRU");
+    const founder = screen.getByLabelText("I am a founder") as HTMLInputElement;
+    expect(founder.getAttribute("aria-disabled")).toBe("true");
+    expect(founder.disabled).toBe(false);
+    expect(screen.getByText("Choose your place at CWRU first").className).toBe("visually-hidden");
+    fireEvent.click(founder);
+    expect(founder.checked).toBe(false);
+    expect(api.PUT).not.toHaveBeenCalled();
+    expect(screen.queryByRole("alert")).toBeNull();
+
     fireEvent.click(screen.getByLabelText("Alumni"));
+    expect(founder.hasAttribute("aria-disabled")).toBe(false);
+    fireEvent.click(founder);
     await waitFor(() =>
       expect(api.PUT).toHaveBeenLastCalledWith("/auth/me/context", {
         body: { affiliations: ["alumni"], founder: true },
       }),
     );
-    await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
   });
 
   it("lets a member say they are not part of CWRU, which clears student and alumni", async () => {
