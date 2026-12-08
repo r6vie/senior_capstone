@@ -38,6 +38,10 @@ export interface AnswerExit {
   label: string;
   labelWithWords: string;
   onFinish: (words: string | undefined) => void;
+  /** Pressed and on its way: the button holds its width and shows the busy dots. */
+  busy?: boolean;
+  /** Why the last press didn't go through, shown under the answer. */
+  problem?: ReactNode;
 }
 
 interface Props {
@@ -289,17 +293,25 @@ export function AnswerPanel({ draftKey, busy, onSend, onSkip, note, aside, exit,
       {messages}
       {!librarian && buttons}
       {exit && (
+        // AddingEnough: the Speak button's kind, never red. Beside "Adding to your book" on a wide screen, full width
+        // under the box on a phone. The label cross-fades as words come and go.
         <div className="iv-exit">
-          <button
-            type="button"
-            className="iv-textlink"
+          <Button
+            variant="secondary"
+            className="iv-exit-go"
             disabled={tooLong}
-            onClick={() => exit.onFinish(empty ? undefined : text.trim())}
+            aria-busy={exit.busy || undefined}
+            onClick={() => {
+              if (!exit.busy) exit.onFinish(empty ? undefined : text.trim());
+            }}
           >
-            {empty ? exit.label : exit.labelWithWords}
-          </button>
+            <span key={empty ? "empty" : "words"} className="iv-exit-label">
+              {empty ? exit.label : exit.labelWithWords}
+            </span>
+          </Button>
         </div>
       )}
+      {exit?.problem}
     </>
   );
 }

@@ -315,6 +315,24 @@ describe("InterviewPage", () => {
       expect(finish).toHaveBeenCalledWith("me", "My last thought");
     });
 
+    it("adding to a book, a failed end says so under the answer, keeps the words, and a second press tries again", async () => {
+      const client = at({ ...asking, round: "adding", canFinish: true });
+      const finish = vi
+        .spyOn(client, "finish")
+        .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+        .mockResolvedValue(asking);
+      renderWith(client);
+      await type("One more thing");
+      fireEvent.click(await screen.findByRole("button", { name: "Send this, then write the changes" }));
+      expect((await screen.findByRole("alert")).textContent).toContain(
+        "I couldn't write the changes. Your answers are kept.",
+      );
+      expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+      expect(answerOf(screen.getByLabelText("Your answer"))).toBe("One more thing");
+      fireEvent.click(screen.getByRole("button", { name: "Send this, then write the changes" }));
+      await waitFor(() => expect(finish).toHaveBeenCalledTimes(2));
+    });
+
     it("asks for more, with the question still there, when a draft found too little", async () => {
       renderWith(at({ ...asking, needsMore: true }));
       expect(await screen.findByText(/I need a little more before I can write your book/)).toBeTruthy();

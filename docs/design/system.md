@@ -729,8 +729,9 @@ code boxes are 46 x 58 at 28px, 7px apart, 6px extra after the third. Top bar 60
 - **One screen:** the spectacles (46px; 30px on a phone) and a "Question n" eyebrow at the head of the serif question,
   the answer box standing on the floor, the red pencil only inside the box. No notebook, no quote of the member's
   words. The foot holds Speak, Skip and red Send answer; "Saved" appears quietly. No progress line and no way to
-  finish early: the interview ends when the Librarian has enough (Josef, 2026-12-07). Adding to a book keeps "That's
-  enough. Write the changes" under the box, from the API's `can_finish`.
+  finish early: the interview ends when the Librarian has enough (Josef, 2026-12-07). Adding to a book has "That's
+  enough. Write the changes" (AddingEnough; built 2026-12-07): the Speak button's kind, never red, at the right of the
+  head row on a wide screen and full width 12px under the box on a phone, from the API's `can_finish`.
 - **The floor (`Floor`):** ink dots (1.1px, 5px apart) rising from the foot of the window, solid for the first 18%,
   fading out by the top of its height (62%; 44% on the welcome). On a phone it stays at 40%, and the reveal's
   cover-coloured dots at 70%, so it never sits behind words or options (Josef, 2026-12-07). Fixed, behind everything. A `halo` colour turns it
