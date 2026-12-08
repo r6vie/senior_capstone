@@ -507,12 +507,16 @@
 
 /* ---------- A phone ---------- */
 @media (max-width: 719px) {
-  /* It stops short of the ×, fading out, rather than running under it. */
+  /* An overlay, not the input, so iOS's 16px rule doesn't bind it: at 13px a whole example fits, and the prompt
+     only rotates the ones that do (Prompt.tsx), so it is never cut off (UI Design 2026-12-08, drift 6). */
   .sh-prompt {
     right: 0;
     overflow: hidden;
-    font-size: 16px;
-    mask: linear-gradient(90deg, var(--ink) 82%, transparent);
+    font-size: 13px;
+  }
+  /* Empty, the spectacles' place in the field takes no room from the prompt. */
+  .search:has(.sh-prompt) .sh-field-mark:not([data-dozing]) {
+    width: 0;
   }
   /* Closed, the field is the header's 44px search button: what was typed and answered waits out of sight. */
   .search:not([data-open]) .sh-token,

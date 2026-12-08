@@ -325,8 +325,11 @@ async def test_a_question_with_no_answer_behind_it_is_nothing(books):
     options = [
         {"label": "Still an idea, and I hate pitching", "book_ids": [book_id(books, "The Quiet Founder")]}
     ]
-    # The question didn't hold, the answer-only call found nothing, and so did the look next door.
-    claude = FakeClaude([say("ask", question="Start what?", options=options), say("nothing"), say("nothing")])
+    # The question didn't hold, the answer-only call found nothing, and so did the look next door and the last
+    # look over the whole shelf.
+    claude = FakeClaude(
+        [say("ask", question="Start what?", options=options), say("nothing"), say("nothing"), looked()]
+    )
     found = await events(claude, books, "a company")
     assert of(found, "question") == [] and found[-1]["decision"] == "nothing"
 
@@ -344,7 +347,7 @@ async def test_option_counts_follow_the_kind_of_question(books):
     options = [{"label": label, "book_ids": [founder]} for label in labels]
     for kind, most in (("choose", 1), ("scale", 5), ("any", 5)):
         asked = say("ask", question="How far?", options=options, kind=kind, need_token="my company")
-        claude = FakeClaude([asked, say("nothing"), say("nothing")])
+        claude = FakeClaude([asked, say("nothing"), say("nothing"), looked()])
         found = await events(claude, books, "my company")
         shown = of(found, "question")
         if most < 2:
@@ -396,10 +399,19 @@ async def test_nothing_fits_says_so_plainly(books):
     assert found[0]["book_ids"] == [] and found[-1]["decision"] == "nothing"
 
 
-def looked(decision="nothing", chapter="", about="", why="", heading="") -> object:
+def looked(decision="nothing", chapter="", about="", why="", heading="", fit="close") -> object:
     """The fallback's reply: its one look over the whole shelf's index."""
     return text_message(
-        json.dumps({"decision": decision, "chapter": chapter, "about": about, "why": why, "heading": heading})
+        json.dumps(
+            {
+                "decision": decision,
+                "chapter": chapter,
+                "fit": fit,
+                "about": about,
+                "why": why,
+                "heading": heading,
+            }
+        )
     )
 
 
@@ -440,6 +452,49 @@ async def test_a_need_that_shares_no_word_gets_one_look_over_the_whole_shelf(boo
     assert ask.sentences(ask.chapter_text(wrong))[0] not in sent
 
 
+def code_of(books, index, book_title, chapter_title) -> tuple[str, dict]:
+    _, found = chapter(books, book_title, chapter_title)
+    _, codes = ask.compact_text(books, index)
+    return next(c for c, (_, ch) in codes.items() if ch["id"] == found["id"]), found
+
+
+async def test_a_stage_of_life_gets_the_author_who_lived_it_as_an_exact_pick(books):
+    # "After graduation" shares no word with the shelf; a concept names the moment the chapter is about.
+    _, parents = chapter(books, "From Pre-Med to Product", "Telling my parents")
+    index = instant.Index(books, concepts={parents["id"]: [("after graduation", 1), ("leaving premed", 1)]})
+    code, _ = code_of(books, index, "From Pre-Med to Product", "Telling my parents")
+    claude = FakeClaude(
+        [
+            looked(
+                "answer",
+                code,
+                "after graduation",
+                "Told their parents they were not applying to medical school.",
+                "This author changed course instead of applying to medical school.",
+                fit="exact",
+            )
+        ]
+    )
+    found = await events(claude, books, "卒業後に何をすればいいか分からない", index=index)
+    picked = of(found, "pick")[0]
+    assert picked["chapter_id"] == parents["id"] and picked["match"] == "exact"
+    assert picked["sentence"] == ask.sentences(ask.chapter_text(parents))[0]
+    assert of(found, "heading")[0]["heading"].startswith("This author changed course")
+
+
+async def test_a_look_over_the_shelf_whose_why_the_chapter_does_not_hold_is_dropped(books):
+    # Written without the text, a why line could invent an employer or an outcome: it is checked against the
+    # chapter's own words, its search concepts and the need.
+    index = cited_storms(books)
+    code, _ = code_of(books, index, "Weather Is a Business", "Being wrong in public")
+    invented = (
+        "Spent a decade at NOAA predicting Atlantic hurricane landfalls for Florida emergency managers."
+    )
+    claude = FakeClaude([looked("answer", code, "severe storms", invented, "Nothing on hurricanes yet.")])
+    found = await events(claude, books, "huracanes", index=index)
+    assert of(found, "pick") == [] and found[-1]["decision"] == "nothing" and found[-1]["rejected"] == 1
+
+
 async def test_the_look_over_the_shelf_may_find_nothing_and_never_invents_a_book(books):
     for reply in (
         looked(),
@@ -465,6 +520,23 @@ async def test_a_weak_shortlist_looks_next_door_over_the_whole_shelf(books):
     found = await events(claude, books, "zorbly quaxing flurbing glimpet forecast")
     assert found[-1]["decision"] == "nothing" and len(claude.requests) == 2
     assert ask.load_prompt("discovery/fallback") in claude.requests[1]["system"][0]["text"]
+
+
+async def test_when_the_shortlist_and_next_door_find_nothing_the_whole_shelf_gets_one_last_look(books):
+    # A strong shortlist can share every word of the need and none of its situation: before nothing stands, one
+    # look over the whole shelf, whose concepts name the moment of life.
+    index = storms(books)
+    read, strong = ask.stage_one(index, books, "hurricanes")
+    assert read and strong
+    code, found_chapter = code_of(books, index, "Weather Is a Business", "Being wrong in public")
+    last = looked(
+        "answer", code, "severe storms", "Forecasts severe storms for a living.", "Nothing on it yet."
+    )
+    claude = FakeClaude([say("nothing"), say("nothing"), last])
+    found = await events(claude, books, "hurricanes", index=index)
+    assert ask.load_prompt("discovery/fallback") in claude.requests[2]["system"][0]["text"]
+    assert [(p["chapter_id"], p["match"]) for p in of(found, "pick")] == [(found_chapter["id"], "near")]
+    assert found[-1]["decision"] == "answer"
 
 
 def test_the_shelf_index_stays_small_and_keeps_its_order(books):
@@ -528,11 +600,14 @@ async def test_a_reply_or_a_changed_shelf_asks_again(database, books):
 
 
 async def test_nothing_is_cached_but_a_failure_is_not(database, books):
-    # "nothing" takes two calls (the need, then a look next door), once: the second ask is cached.
-    claude = FakeClaude([say("nothing"), say("nothing"), text_message("not json"), text_message("not json")])
+    # "nothing" takes three calls (the need, a look next door, a last look over the shelf), once: the second ask
+    # is cached.
+    claude = FakeClaude(
+        [say("nothing"), say("nothing"), looked(), text_message("not json"), text_message("not json")]
+    )
     for need in ("deep sea grant", "deep sea grant", "flaky grant", "flaky grant"):
         [e async for e in ask.cached_librarian(database, claude, books, need)]
-    assert len(claude.requests) == 4
+    assert len(claude.requests) == 5
 
 
 # The scripted Librarian, for --scripted-ai.
@@ -685,3 +760,20 @@ async def test_after_nothing_a_book_next_door_is_looked_for_and_shown_as_near(bo
     ]
     assert of(found, "heading")[0]["heading"] == "Nothing on hurricanes yet, but forecasting is close."
     assert of(found, "try") == [] and found[-1]["decision"] == "answer"
+
+
+def test_books_whose_concepts_fit_a_vague_need_get_places_in_the_shortlist(books):
+    # "Lost" rules the word match (lost trials, lost money); the chapters about a career change say so only in
+    # their concepts, so a few places are kept for them.
+    teaching, leaving = chapter(books, "Teaching Kids Who Hate Math", "Leaving teaching, and coming back")
+    _, losing = chapter(books, "Arguing for a Living", "Losing and going back the next day")
+    index = instant.Index(
+        books,
+        concepts={
+            leaving["id"]: [("career change", 1), ("changing careers", 1), ("leaving a job", 1)],
+            losing["id"]: [("losing a case", 1)],
+        },
+    )
+    assert ask.by_concepts(index, "I'm lost about my career")[0] == teaching["_id"]
+    read, _ = ask.stage_one(index, books, "I'm lost about my career")
+    assert teaching["_id"] in [b["_id"] for b in read]

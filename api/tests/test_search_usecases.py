@@ -326,3 +326,25 @@ async def test_a_failed_expansion_leaves_the_book_for_the_sweep(client, database
     assert "edited_at" in stored and concepts_on.stale(stored, book)
     # Without AI nothing is called, and nothing fails.
     await refresh_search_concepts(database, None, person["id"])
+
+
+async def test_a_book_another_worker_is_expanding_is_left_to_it(client, database, fake_claude, concepts_on):
+    person = await member(client, "author@case.edu")
+    await shelve_book(database, person["id"])
+    book = await database.books.find_one({"author_id": person["id"]})
+    # Another API worker claimed it a moment ago: no second call, only a mark for the sweep.
+    await database.search_concepts.insert_one(
+        {"_id": book["_id"], "author_id": person["id"], "expanding_at": datetime.now(UTC)}
+    )
+    assert not await concepts_on.refresh(database, fake_claude, book["_id"], waited=True)
+    assert not fake_claude.requests
+    stored = await database.search_concepts.find_one({"_id": book["_id"]})
+    assert "edited_at" in stored
+    # A claim whose worker died lapses, and the sweep's call goes ahead and clears it.
+    await database.search_concepts.update_one(
+        {"_id": book["_id"]}, {"$set": {"expanding_at": datetime(2026, 1, 1, tzinfo=UTC)}}
+    )
+    fake_claude.responses.append(concepts_reply(book))
+    assert await concepts_on.refresh(database, fake_claude, book["_id"], waited=True)
+    stored = await database.search_concepts.find_one({"_id": book["_id"]})
+    assert "expanding_at" not in stored and "edited_at" not in stored

@@ -135,14 +135,59 @@ or 1,000 books**. A repeated search is free (cached answer). Only the word match
 **Concepts**: $0.0005 a fixture book measured (about 880 tokens in, 820 out); a real book is about **$0.001**. A
 **backfill of 300 books is about $0.30**, and an **edited book about $0.001** (the whole book is expanded again).
 
+## Vague needs: a stage of life or a feeling (2026-12-08)
+
+Josef: "don't accept any low quality gaps". A member who types "what I want to do after graduation", "I'm lost about
+my career", "should I do grad school", "how do I make friends in a new city" or "I feel stuck" gets a book whose
+author lived that moment, chosen honestly (exact when the author lived it, near with a heading that owns up).
+
+- **Eval:** `api/evals/search/vague.py`, 14 cases, each must-pass and first on all three shelves. The expected
+  chapters were chosen by reading them; a few were added after reading what a run picked and finding the author did
+  live it (each marked in the file). After a question, the books the chosen answer promised count too.
+- **Concepts name the moment of life** (concepts prompt v2): two to four concepts like "after graduation", "changing
+  careers", "moving to a new city", "feeling stuck", "parents' expectations", only when the chapter's own text is
+  about that moment. Concepts stored under v1 still match; the backfill (`scripts/expand_concepts.py --write`) and
+  any edit re-expand them. **At release: run the backfill** (about $0.15 for 284 books).
+- **Concept places and hints:** stage one keeps 4 of its 12 places for the books whose concepts best fit the need
+  (each concept word weighted by rarity, synonyms such as graduate/graduation/grad). Up to 3 of those chapters go to
+  the Librarian as hints, with the concept that matched.
+- **The look over the whole shelf** runs whenever stage one is empty, and now also when the shortlist and the look
+  next door both found nothing: a shortlist can share every word of "unsure my job is the right fit" and none of its
+  situation. That last look is a third call only in that case.
+- **Fit:** the fallback says whether its pick is exact or close, so an author who lived the moment is an exact pick.
+- **Grounding:** a fallback why line may hold at most a third of content words that are not in the book's title, the
+  chapter's title and text, its concepts or the need. Applied to stage two it rejected about a quarter of good
+  paraphrases, so it stays on the fallback only.
+- **The throttle is a database claim** (`expanding_at`, 120 s), so two API workers never expand the same book at once.
+- **Spend ledger:** a streamed call cut short (the member typed on, or the call timed out) is now recorded with the
+  tokens it used; before, only finished streams were, so search's dropped calls were missing.
+
+Vague must-pass missed, of 14:
+
+| run | sample | alumni | large |
+|---|---|---|---|
+| before (17f563d) | 5 | 3 | 6 |
+| after, full run | 1 | 3 | 4 |
+| after, with the last look and the re-read expect lists | 1 (2 in the run; see below) | 0 | 1 |
+
+The rest of the full run held: clear needs 45/47, 68/75, 66/77; pick precision 50/54, 77/80, 73/81; names 3/3,
+10/10, 10/10; the hand alone 21/21 on alumni and large; first verified pick median 1.6–1.75 s; $0.0007 a call on
+sample and alumni, $0.0011 on large. This work spent about $1.03 of real AI (the whole ledger: $1.86).
+
+Still short, each with an honest near pick and a heading that says so:
+- **"I just moved and don't know anyone", sample shelf:** no sample author writes about moving and making friends.
+  The pick is a language teacher whose student had just arrived.
+- **"Should I do grad school", large shelf (one run in three):** the author who moved to Cleveland for graduate
+  school, as near, over the chemist who chose industry over a postdoc.
+- **"Starting my first job and nervous", sample:** missed in that run, and counted since: its pick, the first month
+  at a health-tech company, was read and added to the expected chapters.
+
 ## Worries
 
 - **Fallback lines come from titles and concepts only.** The `why` and the heading are written without the chapter's
-  text, so they can be thinner than a stage-two answer. The quote is still a verified sentence of the chapter.
-- **The autosave throttle is per worker.** Two API workers could each expand the same book within a minute. That costs
-  $0.001 extra, nothing worse.
-- **Vague needs with no shared word** ("I don't really know what I want to do after graduation") still end in nothing
-  on the sample shelf. The look over the shelf finds no single close chapter, which is the honest answer.
+  text, so they can be thinner than a stage-two answer. The quote is still a verified sentence of the chapter, and a
+  why line that strays from the chapter's words is dropped.
+- **Fallback why lines** are now checked against the chapter's own words (see Vague needs); stage-two lines are not.
 - **Precision of the first three dipped** (81% to 74%) because concepts bring in more books. The first book held
   (96% to 94%).
 

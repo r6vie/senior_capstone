@@ -11,6 +11,7 @@ Up to 15 concepts, each 1 to 4 plain words, lowercase, the way a member would ty
 - **The narrower things it really contains**, when the chapter shows them: "a stall at games" → "selling at events".
 - **The field around it**: the wider field and its everyday sub-topics, as a member who doesn't know this chapter exists would name them: "weather forecasting" → "meteorology", "storms", "climate". These say where the chapter sits, never what the author did.
 - **What a member could want from it**: the goals and situations this chapter would help with, as short searches ("starting a business without a business degree", "selling to grocery stores", "running a company during a phd").
+- **The moment of life it is about**, when the chapter shows the author in it: the life stage or turning point, the way a member types it before they know what they're looking for. "graduating without a plan", "after graduation", "first job", "changing careers", "leaving a job", "grad school", "deciding on a phd", "applying to med school", "moving to a new city", "making friends", "feeling stuck", "starting over", "parents' expectations", "choosing a major". A chapter about telling their parents they weren't applying to medical school is about "parents' expectations", "leaving premed" and "after graduation", even though it never uses those words. Write two to four of these when the chapter has such a moment, and none when it doesn't: a chapter about a technique or a hobby usually has none.
 
 Each concept gives the number of the one sentence it comes from.
 
