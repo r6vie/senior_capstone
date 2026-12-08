@@ -3295,6 +3295,28 @@
           }
         }
       }
+    },
+    "/status": {
+      "get": {
+        "tags": [
+          "Health"
+        ],
+        "summary": "Status",
+        "description": "Public. Whether the Librarian (the AI) can answer: \"away\" while AI calls are held back after a\nfailure (credit, key, budget or an outage), or when no AI is set up. Cached for 5 seconds; never calls\nthe AI itself, so the first real call after a hold ends finds out whether it's back.",
+        "operationId": "status_status_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -4387,7 +4409,8 @@
                 "type": "string",
                 "enum": [
                   "writing",
-                  "failed"
+                  "failed",
+                  "away"
                 ]
               },
               {
@@ -4425,7 +4448,8 @@
                 "enum": [
                   "writing",
                   "ready",
-                  "failed"
+                  "failed",
+                  "away"
                 ]
               },
               {
@@ -6613,6 +6637,23 @@
         "additionalProperties": false,
         "type": "object",
         "title": "StartRequest"
+      },
+      "StatusResponse": {
+        "properties": {
+          "librarian": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "away"
+            ],
+            "title": "Librarian"
+          }
+        },
+        "type": "object",
+        "required": [
+          "librarian"
+        ],
+        "title": "StatusResponse"
       },
       "Thread": {
         "properties": {

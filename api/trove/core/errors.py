@@ -1,12 +1,31 @@
 """Error responses that never leak private details."""
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pymongo.errors import PyMongoError
 
+# The one code the web reads to show the Librarian away instead of an error.
+AI_UNAVAILABLE = "ai_unavailable"
+AI_AWAY_DETAIL = "The Librarian has stepped away for a little while. Nothing you've written is lost."
+
+
+class AIUnavailable(HTTPException):
+    """503 `{"detail", "code": "ai_unavailable"}`, with Retry-After when known: anything that can't work
+    without the AI says so this way. ai.client.AIAway is one; raise this directly for other reasons."""
+
+    def __init__(self, detail: str = AI_AWAY_DETAIL, retry_after: float | None = None):
+        headers = {"Retry-After": str(max(1, round(retry_after)))} if retry_after is not None else None
+        super().__init__(status_code=503, detail=detail, headers=headers)
+
 
 def register_error_handlers(app: FastAPI) -> None:
+    @app.exception_handler(AIUnavailable)
+    async def ai_unavailable(request: Request, error: AIUnavailable) -> JSONResponse:
+        return JSONResponse(
+            status_code=503, content={"detail": error.detail, "code": AI_UNAVAILABLE}, headers=error.headers
+        )
+
     @app.exception_handler(PyMongoError)
     async def database_error(request: Request, error: PyMongoError) -> JSONResponse:
         return JSONResponse(
