@@ -100,14 +100,15 @@
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 20px;
 }
-/* The email: a field, locked. Sunk paper, a grey line, and "Always shared" inside it at the right. */
+/* The email: a field, locked. Sunk paper, a grey line, and "Always shared" inside it at the right. An address too
+   long for the room wraps onto a second line rather than being cut short (QC 2026-12-07). */
 .set-lock-in {
   display: flex;
   align-items: center;
   box-sizing: border-box;
-  height: 50px;
+  min-height: 50px;
   margin: 0;
-  padding: 0 16px;
+  padding: 12px 16px;
   border: var(--line) solid var(--ink-3);
   border-radius: var(--r);
   background: var(--paper-sunk);
@@ -115,9 +116,8 @@
 }
 .set-lock-in > :first-child {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
 }
 .set-lock-tag {
   margin-left: auto;
@@ -365,6 +365,17 @@
   font: 700 13px / 1 var(--font-sans);
 }
 
+/* ---------- Narrower than the two columns need: each row's label and line above its controls, in the same order ---------- */
+@media (max-width: 899px) {
+  .set-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .set-rh p {
+    max-width: 520px;
+  }
+}
+
 /* ---------- A phone: the rows stack ---------- */
 @media (max-width: 719px) {
   .set {
@@ -390,9 +401,11 @@
     gap: 14px;
   }
   .set-card .field input,
-  .set-link,
-  .set-lock-in {
+  .set-link {
     height: 48px;
+  }
+  .set-lock-in {
+    min-height: 48px;
   }
   .set-chips .choice {
     height: 42px;

@@ -152,7 +152,7 @@ describe("Settings", () => {
     await waitFor(() => expect(phone().disabled).toBe(false));
     fireEvent.change(phone(), { target: { value: "216-555-0142" } });
     fireEvent.blur(phone());
-    expect((await screen.findByRole("alert")).textContent).toContain("couldn't reach Trove");
+    expect((await screen.findByRole("alert")).textContent).toContain("couldn’t reach Trove");
   });
 
   it("turns email notifications off with the switch, at once", async () => {

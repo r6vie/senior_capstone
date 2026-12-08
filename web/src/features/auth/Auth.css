@@ -2,11 +2,22 @@
    in and join in the new language"): one paper page. The 3D book stands on a floor of dots in its cover's colour, the
    form beside it; the two are one group, centred. On a phone the book has its own band, capped by an ink rule. */
 
-/* The floor's colour eases to each cover's as it paints in, and back to grey as it washes off. */
-@property --auth-floor {
-  syntax: "<color>";
+/* The floor's colour eases to each cover's as it paints in, in OKLCH: lightness, chroma and hue each ease, the hue the
+   short way round (AuthLayout writes it so), so two far-apart colours never meet in grey on the way. */
+@property --auth-l {
+  syntax: "<number>";
   inherits: true;
-  initial-value: #8c8c89;
+  initial-value: 0.6;
+}
+@property --auth-c {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --auth-h {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
 }
 
 .auth {
@@ -16,7 +27,13 @@
   /* dvh, not vh: phones count their address bar in vh, so 100vh is taller than the screen you see. */
   min-height: 100dvh;
   background: var(--paper);
-  transition: --auth-floor 1200ms ease;
+  transition:
+    --auth-l 1200ms ease,
+    --auth-c 1200ms ease,
+    --auth-h 1200ms ease;
+}
+.auth[data-floor] {
+  --auth-floor: oklch(var(--auth-l) var(--auth-c) var(--auth-h));
 }
 .auth-top {
   position: relative;
@@ -106,12 +123,15 @@
   --w: var(--b3-w);
 }
 .auth-cover {
+  /* The cover inside its heavy line: the lettering is in proportion to this, not the whole front, so the line (the
+     same 3px at every size) doesn't crowd a small book into an extra line of title (UI Design). */
+  --wi: calc(var(--w) - 2 * var(--line-heavy));
   position: absolute;
   box-sizing: border-box;
   inset: 0;
   display: flex;
   flex-direction: column;
-  padding: calc(var(--w) * 0.13) calc(var(--w) * 0.09) 0 calc(var(--w) * 0.15);
+  padding: calc(var(--wi) * 0.132) calc(var(--wi) * 0.092) 0 calc(var(--wi) * 0.153);
   overflow: hidden;
   background: var(--white);
   border: var(--line-heavy) solid var(--ink);
@@ -152,7 +172,7 @@ video.auth-paint {
   position: relative;
   z-index: 3;
   color: var(--ink);
-  font: 800 calc(var(--w) * 0.165) / 0.92 var(--font-display);
+  font: 800 calc(var(--wi) * 0.168) / 0.92 var(--font-display);
   letter-spacing: 0.01em;
   text-transform: uppercase;
   text-wrap: balance;
@@ -162,18 +182,21 @@ video.auth-paint {
   position: relative;
   z-index: 3;
   align-self: flex-start;
-  margin: calc(var(--w) * 0.05) 0 0 -0.3em;
+  margin: calc(var(--wi) * 0.051) 0 0 -0.3em;
   padding: 0 0.3em 0.05em;
-  background-color: transparent;
-  overflow-wrap: anywhere;
-  font: 700 calc(var(--w) * 0.046) / 1.2 var(--font-display);
+  /* Names break between words; a word too long for the cover sets the whole name smaller (AuthBook, --fit) rather
+     than breaking mid-word. Past the smallest size it may break after all, rather than run off the cover. */
+  overflow-wrap: normal;
+  /* No wider than the cover, so a word too long for it shows as overflow, which AuthBook measures. */
+  min-width: 0;
+  max-width: 100%;
+  font: 700 calc(var(--wi) * 0.047 * var(--fit, 1)) / 1.2 var(--font-display);
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  transition: background-color 400ms ease;
+  transition: color 400ms ease;
 }
-/* Over a cover's dark paint the name sits on white, as on a Mosaic cover. */
-.auth-author[data-knockout] {
-  background-color: var(--white);
+.auth-author[data-squeezed] {
+  overflow-wrap: anywhere;
 }
 @media (prefers-reduced-motion: reduce) {
   .auth-booktitle,
@@ -196,7 +219,7 @@ video.auth-paint {
 /* The line: join's subtitle, or sign in's after the session ended. */
 .auth-line {
   margin: -10px 0 20px;
-  text-wrap: balance;
+  text-wrap: pretty;
   font: italic 400 19px / 1.3 var(--font-serif);
   color: var(--ink);
 }
@@ -236,13 +259,14 @@ video.auth-paint {
   display: grid;
   gap: var(--s-4);
 }
-/* The fields here are a little larger than elsewhere: label 500 15px, box 52px, text 17px. */
+/* The fields here are a little larger than elsewhere: label 500 15px, text 17px; the box is 48px on a phone and 52px
+   on a desktop. */
 .auth-form .field > label,
 .auth-form .field > span:not(.auth-pw, .auth-code) {
   font: 500 15px / 1.2 var(--font-sans);
 }
 .auth-form .field input:not(.auth-code-input) {
-  min-height: 52px;
+  min-height: 48px;
   font-size: 17px;
 }
 .auth-form .field .muted {
@@ -546,13 +570,29 @@ video.auth-paint {
       height 240ms ease,
       padding-top 240ms ease;
   }
+  /* The dots fade up the band as before, and are gone behind the header (UI Design, ruling 13), the iPhone's
+     status bar included. */
   .auth-stand::before {
     content: "";
     position: absolute;
     inset: 0;
     background: radial-gradient(circle, var(--auth-floor) 1.7px, transparent 2.1px) 0 0 / 7px 7px;
-    -webkit-mask-image: linear-gradient(0deg, #000 0, #000 14%, transparent 100%);
-    mask-image: linear-gradient(0deg, #000 0, #000 14%, transparent 100%);
+    -webkit-mask-image:
+      linear-gradient(0deg, #000 0, #000 14%, transparent 100%),
+      linear-gradient(
+        180deg,
+        transparent 0 calc(64px + env(safe-area-inset-top)),
+        #000 calc(140px + env(safe-area-inset-top))
+      );
+    mask-image:
+      linear-gradient(0deg, #000 0, #000 14%, transparent 100%),
+      linear-gradient(
+        180deg,
+        transparent 0 calc(64px + env(safe-area-inset-top)),
+        #000 calc(140px + env(safe-area-inset-top))
+      );
+    -webkit-mask-composite: source-in;
+    mask-composite: intersect;
   }
   .auth-stand > .auth-b3 {
     position: relative;
@@ -565,6 +605,9 @@ video.auth-paint {
   }
   .auth .auth-names {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .auth-foot {
+    text-align: center;
   }
   /* Typing a name: the band shrinks to the book alone, held under the top bar, so the name letters onto the cover
      above the keyboard. */
@@ -584,11 +627,34 @@ video.auth-paint {
   }
 }
 
+/* ---------- A tablet (768 up to the desktop switch): the phone's layout, bigger (UI Design, ruling 5). The band is
+   0–340 with the book 140 wide in its middle; the form is a 440 column, centred, its words still left-aligned. ---------- */
+@media (min-width: 768px) and (max-width: 959px) {
+  .auth-stand {
+    height: 340px;
+    padding-top: 0;
+    align-items: center;
+  }
+  .auth .auth-b3 {
+    --k: calc(140 / 340);
+  }
+  .auth-form-col {
+    box-sizing: content-box;
+    max-width: 440px;
+    margin-inline: auto;
+  }
+}
+
 /* ---------- A desktop: the book and the form side by side, one group centred under the header ---------- */
 @media (min-width: 960px) {
   .auth {
+    /* The book's width: 330, and 260 below 1200 (UI Design). The gap between book and form: 108px, giving way before
+       the group (book + gap + 500, and 44px each side) would run wider than the window. */
+    --auth-stand: 330px;
+    --auth-gap: clamp(64px, calc(100vw - 610px - var(--auth-stand)), 108px);
     display: grid;
     grid-template-rows: auto 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .auth-top {
     height: 80px;
@@ -605,15 +671,16 @@ video.auth-paint {
     height: 50%;
   }
   /* The floor ends under the book: full strength there, fading over 160px to nothing 32px before the form, so no
-     line of the form sits on dots (UI Design). The form's left edge is 50% - 31px at every width: the 330px stand,
-     the 108px gap and the 500px column, centred. */
+     line of the form sits on dots (UI Design). The form's left edge is half of (book + gap - 500) right of the middle
+     (50% - 31px with the 330 book and the full 108 gap): the book, the gap and the 500px column, centred. */
   .auth-floor {
+    --form-left: calc(50% + (var(--auth-stand) + var(--auth-gap) - 500px) / 2);
     -webkit-mask-image:
       linear-gradient(0deg, #000 0, #000 14%, transparent 100%),
-      linear-gradient(90deg, #000 calc(50% - 223px), transparent calc(50% - 63px));
+      linear-gradient(90deg, #000 calc(var(--form-left) - 192px), transparent calc(var(--form-left) - 32px));
     mask-image:
       linear-gradient(0deg, #000 0, #000 14%, transparent 100%),
-      linear-gradient(90deg, #000 calc(50% - 223px), transparent calc(50% - 63px));
+      linear-gradient(90deg, #000 calc(var(--form-left) - 192px), transparent calc(var(--form-left) - 32px));
     -webkit-mask-composite: source-in;
     mask-composite: intersect;
   }
@@ -621,7 +688,7 @@ video.auth-paint {
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 108px;
+    gap: var(--auth-gap);
     padding: 0 44px 0;
   }
   .auth-stand {
@@ -634,10 +701,21 @@ video.auth-paint {
   .auth-b3 .b3-book {
     transform: rotateY(24deg) rotateX(3deg);
   }
+  @media (max-width: 1199px) {
+    .auth {
+      --auth-stand: 260px;
+    }
+    .auth .auth-b3 {
+      --k: calc(260 / 340);
+    }
+  }
   .auth-form-col {
     flex: none;
     width: 500px;
     padding: var(--s-6) 0;
+    /* A message box, when one shows, hangs below instead of re-centring the group: the title never jumps
+       (AuthLayout measures it). */
+    margin-bottom: calc(-1 * var(--auth-msgs, 0px));
   }
   .auth-title {
     margin-bottom: 24px;

@@ -1,5 +1,6 @@
 import { type FormEvent, useState } from "react";
 import { type Location, useLocation, useNavigate } from "react-router-dom";
+import { authFormProblem } from "../../api/errors";
 import { PageLoading } from "../../ui/Loading";
 import { TextField } from "../../ui/TextField";
 import { usePageTitle } from "../../ui/usePageTitle";
@@ -50,6 +51,17 @@ export function AuthPage({ mode }: { mode: "sign-in" | "sign-up" }) {
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (busy) return;
+    // Said here, at once and in plain words, rather than after a round trip (the button stays red throughout).
+    const problem = authFormProblem({
+      ...(signingUp ? { firstName, lastName } : {}),
+      email,
+      password,
+      newPassword: signingUp,
+    });
+    if (problem) {
+      setError(problem);
+      return;
+    }
     setBusy(true);
     setError(null);
     try {

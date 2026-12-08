@@ -139,7 +139,7 @@ class MemberContextUpdate(RequestBody):
         if len(value) != len(set(value)):
             raise ValueError("Choose each affiliation only once.")
         if NOT_CWRU in value and len(value) > 1:
-            raise ValueError("Not part of CWRU can't be combined with student or alumni.")
+            raise ValueError("Not part of CWRU can\u2019t be combined with student or alumni.")
         return value
 
 

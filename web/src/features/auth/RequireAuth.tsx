@@ -1,5 +1,5 @@
-import type { ReactNode } from "react";
-import { Navigate, useLocation } from "react-router-dom";
+import { type ReactNode, useRef } from "react";
+import { type Location, Navigate, Outlet, useLocation } from "react-router-dom";
 import { PageLoading } from "../../ui/Loading";
 import { useAuth } from "./AuthProvider";
 
@@ -17,4 +17,21 @@ export function RequireAuth({ children }: { children: ReactNode }) {
       {children}
     </>
   );
+}
+
+/** The signed-out pages (sign in, join, confirm, reset). A member already signed in when one opens goes home, or back
+ *  to the page that sent them (`from`), instead of a form that could start a second account (QC 2026-12-07). Only as
+ *  the page opens: signing in on the page itself lands where the page sends them. */
+export function SignedOutOnly() {
+  const { user, loading } = useAuth();
+  const location = useLocation();
+  // Decided once, the first time the account check is back.
+  const signedInOnArrival = useRef<boolean | null>(null);
+  if (!loading && signedInOnArrival.current === null) signedInOnArrival.current = Boolean(user);
+  if (loading && signedInOnArrival.current === null) return <PageLoading />;
+  if (signedInOnArrival.current && user) {
+    const from = (location.state as { from?: Location } | null)?.from;
+    return <Navigate to={from ? `${from.pathname}${from.search}${from.hash}` : "/"} replace />;
+  }
+  return <Outlet />;
 }
