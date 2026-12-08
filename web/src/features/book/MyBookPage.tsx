@@ -1,16 +1,17 @@
-import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { type CSSProperties, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { artFor } from "../../ui/art/bookArt";
 import { Button } from "../../ui/Button";
 import { PageLoading } from "../../ui/Loading";
+import { LibrarianRig } from "../../ui/rig";
 import { usePageTitle } from "../../ui/usePageTitle";
+import { Settings } from "../account/Settings";
 import { forgetOwnBook, loadOwnBook } from "../discovery/bookPreload";
 import { handOverAnswer } from "../interview/answerHandOff";
 import { apiInterviewClient } from "../interview/apiInterviewClient";
 import { droppedSentence } from "../interview/InterviewPage";
 import type { BookStage, InterviewClient, LastRound, MyBook } from "../interview/interviewClient";
 import { LeftoverWords } from "../interview/LeftoverWords";
-import { LibrarianSpectacles } from "./LibrarianSpectacles";
 import { OwnBook } from "./OwnBook";
 import { DesignStudio } from "./studio/DesignStudio";
 import "./MyBookPage.css";
@@ -166,8 +167,9 @@ function AnswerPad({ ask, pad }: { ask: Ask; pad: Pad }) {
   );
 }
 
-/** The Librarian, one paper block under the book (LibrarianMarkPlaces I, approved by Josef 2026-12-07): its
- *  spectacles, and either its next question with a page to answer on, or what comes next and the way to it. */
+/** The Librarian, one paper block under the book (LibrarianMarkPlaces I, approved by Josef 2026-12-07; its spectacles
+ *  and colour from "your book and settings, one page"): the interview's spectacles, the cover's colour rising in dots
+ *  from the foot, and either its next question with a page to answer on, or what comes next and the way to it. */
 function Librarian({
   line,
   ask,
@@ -182,7 +184,8 @@ function Librarian({
   return (
     <section className="mb-lib" data-asks={ask ? true : undefined} aria-label="The Librarian">
       <span className="mb-lib-tone" aria-hidden="true" />
-      <LibrarianSpectacles className="mb-lib-mark" />
+      {/* The interview's Librarian, alive on its listening loop; still under reduced motion. */}
+      <LibrarianRig className="mb-lib-mark" expression="listen" />
       <div className="mb-lib-words">
         <span className="mb-lib-eyebrow">{ask ? "The Librarian asks" : "The Librarian"}</span>
         {ask ? (
@@ -396,9 +399,11 @@ export function MyBookPage({ client = apiInterviewClient }: { client?: Interview
   const arrived = Boolean(stage);
   // Back from an answer that didn't go, it starts at the pad instead (AnswerPad).
   const backWithWords = Boolean(arrival?.unsent);
+  // Sent for Settings (/settings), the keyboard starts there instead (Settings).
+  const forSettings = useLocation().hash === "#settings";
   useEffect(() => {
-    if (arrived && !backWithWords) heading.current?.focus({ preventScroll: true });
-  }, [arrived, backWithWords]);
+    if (arrived && !backWithWords && !forSettings) heading.current?.focus({ preventScroll: true });
+  }, [arrived, backWithWords, forSettings]);
 
   async function attempt(call: () => Promise<unknown>, after: () => void) {
     setProblem(null);
@@ -430,6 +435,7 @@ export function MyBookPage({ client = apiInterviewClient }: { client?: Interview
             <Button onClick={load}>Try again</Button>
           </div>
         </div>
+        <Settings />
       </main>
     );
   }
@@ -457,6 +463,7 @@ export function MyBookPage({ client = apiInterviewClient }: { client?: Interview
             </p>
           )}
         </div>
+        <Settings />
       </main>
     );
   }
@@ -474,7 +481,7 @@ export function MyBookPage({ client = apiInterviewClient }: { client?: Interview
   };
 
   return (
-    <main className="mb-page mb-d2">
+    <main className="mb-page mb-d2" style={art ? ({ "--lib-floor": art.halo } as CSSProperties) : undefined}>
       <LeftoverWords />
       <div className="mb-top">
         {title}
@@ -581,6 +588,7 @@ export function MyBookPage({ client = apiInterviewClient }: { client?: Interview
           {problem}
         </p>
       )}
+      <Settings />
     </main>
   );
 }

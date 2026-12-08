@@ -18,7 +18,17 @@ def _arguments(argv: list[str]) -> argparse.Namespace:
     parser.add_argument("folder", nargs="?", type=Path, help="a folder of one .json file per person")
     parser.add_argument("--write", action="store_true", help="write; without it, print what would be written")
     parser.add_argument(
-        "--remove", action="store_true", help="delete every book this seeder added, and its claim"
+        "--remove",
+        nargs="*",
+        metavar="KEY",
+        help="delete these people's books and claim records (their files' keys), or every one with --all",
+    )
+    parser.add_argument("--all", action="store_true", help="with --remove: every book this seeder added")
+    parser.add_argument(
+        "--unforget",
+        nargs="+",
+        metavar="KEY",
+        help="let these people be seeded again after their book was removed or deleted (it stays gone otherwise)",
     )
     parser.add_argument(
         "--tag", action="store_true", help="with --write: tag the books for search (one AI call each)"
@@ -27,8 +37,19 @@ def _arguments(argv: list[str]) -> argparse.Namespace:
         "--live", action="store_true", help="the live site: needs MONGODB_DATABASE=trove_prod"
     )
     arguments = parser.parse_args(argv)
-    if not arguments.remove and arguments.folder is None:
-        parser.error("give the folder of people, or --remove")
+    removing = arguments.remove is not None
+    if arguments.unforget is not None:
+        if removing or arguments.folder is not None or arguments.tag:
+            parser.error("--unforget takes only keys (and --write)")
+        return arguments
+    if removing and arguments.folder is not None:
+        parser.error("--remove takes keys, not a folder")
+    if not removing and arguments.folder is None:
+        parser.error("give the folder of people, or --remove KEY")
+    if removing and bool(arguments.remove) == arguments.all:
+        parser.error("--remove needs the keys to remove, or --all (not both)")
+    if arguments.all and not removing:
+        parser.error("--all goes with --remove")
     if arguments.tag and not arguments.write:
         parser.error("--tag needs --write")
     return arguments
@@ -78,14 +99,57 @@ async def _tag(database, books: list[dict]) -> int:
     return tagged
 
 
-async def run(database, arguments: argparse.Namespace) -> int:
-    if arguments.remove:
-        if not arguments.write:
-            count = len(await unclaimed.seeded_book_ids(database))
-            print(f"Would remove {count} unclaimed books and their claim records (dry run; --write removes).")
-            return 0
-        print(f"Removed {await unclaimed.remove_seeded(database)} unclaimed books and their claim records.")
+async def _remove(database, keys: list[str] | None, *, write: bool) -> int:
+    """Remove some people's books (by key), or every seeded book when `keys` is None."""
+    books = [
+        book
+        for book in await unclaimed.seeded_books(database)
+        if keys is None or book["unclaimed_key"] in keys
+    ]
+    unknown = sorted(set(keys or []) - {book["unclaimed_key"] for book in books})
+    for key in unknown:
+        print(f"No unclaimed book has the key {key}.", file=sys.stderr)
+    if unknown:
+        print("Nothing removed.", file=sys.stderr)
+        return 1
+    for book in sorted(books, key=lambda book: book["unclaimed_key"]):
+        print(f'remove {book["unclaimed_key"]}: {book["author_name"]}, "{book["title"]}"')
+    if not write:
+        print(
+            f"\nDry run: nothing removed. Add --write to remove {len(books)} books and their claim records. "
+            "They stay gone: a later seed skips them unless you --unforget them."
+        )
         return 0
+    removed = await unclaimed.remove_seeded(database, keys)
+    print(f"\nRemoved {len(removed)} unclaimed books and their claim records.")
+    return 0
+
+
+async def _unforget(database, keys: list[str], *, write: bool) -> int:
+    """Lift the tombstones of these people, so a later seed can add their books again."""
+    stones = await unclaimed.tombstones.buried(database, [unclaimed.book_id_of(key) for key in keys])
+    gone = {key for key in keys if unclaimed.book_id_of(key) in stones}
+    unknown = sorted(set(keys) - gone)
+    for key in unknown:
+        print(f"{key} was never removed or deleted; nothing to unforget.", file=sys.stderr)
+    if unknown:
+        print("Nothing changed.", file=sys.stderr)
+        return 1
+    for key in sorted(gone):
+        print(f"unforget {key}: the next seed with its file adds its book again")
+    if not write:
+        print(f"\nDry run: nothing changed. Add --write to unforget {len(gone)}.")
+        return 0
+    lifted = await unclaimed.unforget(database, sorted(gone))
+    print(f"\nUnforgot {len(lifted)}. Their books come back only when you seed their files again.")
+    return 0
+
+
+async def run(database, arguments: argparse.Namespace) -> int:
+    if getattr(arguments, "unforget", None) is not None:
+        return await _unforget(database, arguments.unforget, write=arguments.write)
+    if arguments.remove is not None:
+        return await _remove(database, None if arguments.all else arguments.remove, write=arguments.write)
 
     loaded = unclaimed.load_folder(arguments.folder)
     problems = loaded.problems + (await unclaimed.check_against_database(database, loaded.people))
@@ -96,8 +160,18 @@ async def run(database, arguments: argparse.Namespace) -> int:
         return 1
     for line in await unclaimed.plan(database, loaded.people):
         print(line)
+    # Neither stops the run: a namesake is possible, and a book without a file may be meant to stay.
+    if warnings := await unclaimed.name_warnings(database, loaded.people):
+        print("\nCheck these names: the same person may already be on Trove.")
+        for warning in warnings:
+            print(f"- {warning}")
+    if gone := await unclaimed.without_files(database, loaded.people):
+        print("\nOn the shelf from an earlier seed, with no file here (left as they are):")
+        for line in gone:
+            print(f"- {line}")
     if not arguments.write:
-        print(f"\nDry run: nothing written. Add --write to seed {len(loaded.people)} books.")
+        count = len(loaded.people) - len(await unclaimed.forgotten(database, loaded.people))
+        print(f"\nDry run: nothing written. Add --write to seed {count} books.")
         return 0
     await ensure_book_indexes(database)
     from trove.auth.claims import ensure_claim_indexes
@@ -105,6 +179,8 @@ async def run(database, arguments: argparse.Namespace) -> int:
     await ensure_claim_indexes(database)
     books = await unclaimed.seed(database, loaded.people)
     print(f"\nSeeded {len(books)} unclaimed books.")
+    if skipped := len(loaded.people) - len(books):
+        print(f"Skipped {skipped} deleted for good.")
     if arguments.tag:
         print(f"Tagged {await _tag(database, books)} of them for search.")
     else:

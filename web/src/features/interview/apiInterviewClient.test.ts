@@ -1,7 +1,7 @@
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import { apiInterviewClient } from "./apiInterviewClient";
-import { LostError } from "./interviewClient";
+import { AwayError, LostError } from "./interviewClient";
 
 type InterviewResponse = components["schemas"]["InterviewResponse"];
 
@@ -68,6 +68,43 @@ describe("apiInterviewClient", () => {
       await expect(apiInterviewClient.start(null)).rejects.toThrow(
         "Something's wrong on our side. Nothing you said is lost.",
       );
+    });
+  });
+
+  describe("the Librarian away (503 ai_unavailable)", () => {
+    const away = (retryAfter?: string) =>
+      ({
+        data: undefined,
+        error: { detail: "The Librarian has stepped away for a little while.", code: "ai_unavailable" },
+        response: new Response(null, {
+          status: 503,
+          headers: retryAfter ? { "Retry-After": retryAfter } : {},
+        }),
+      }) as never;
+
+    it("is its own error, with when to look again, never a message", async () => {
+      vi.spyOn(api, "POST").mockResolvedValue(away("60"));
+      const failure = await apiInterviewClient.start(null).catch((reason: unknown) => reason);
+      expect(failure).toBeInstanceOf(AwayError);
+      expect((failure as AwayError).retryAfterMs).toBe(60_000);
+    });
+
+    it("waits up to ten minutes when the API asks", async () => {
+      vi.spyOn(api, "POST").mockResolvedValue(away("600"));
+      const failure = await apiInterviewClient.askAgain("me").catch((reason: unknown) => reason);
+      expect((failure as AwayError).retryAfterMs).toBe(600_000);
+    });
+
+    it("reads writing that stopped for want of the Librarian as away", async () => {
+      vi.spyOn(api, "GET")
+        .mockResolvedValueOnce(
+          ok({ ...interview({ question: null }), stage: "drafting", step_status: "away" }),
+        )
+        .mockResolvedValueOnce(
+          ok({ ...interview({ question: null }), stage: "revising", changes: null, revision_status: "away" }),
+        );
+      await expect(apiInterviewClient.current()).resolves.toMatchObject({ stage: "drafting", away: true });
+      await expect(apiInterviewClient.current()).resolves.toMatchObject({ stage: "writing", away: true });
     });
   });
 

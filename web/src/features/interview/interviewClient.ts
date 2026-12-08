@@ -97,7 +97,7 @@ export type InterviewState =
       question: string;
       /** Tells a repeated question from the one before. */
       questionId?: string;
-      /** True once the member has answered enough to stop early ("I've said enough"). */
+      /** Adding to a book: "That's enough. Write the changes" may be offered. Always false in the first interview. */
       canFinish: boolean;
       /** True when there are answers from an earlier visit. */
       hasAnswers: boolean;
@@ -121,14 +121,16 @@ export type InterviewState =
       book: DraftBook;
     }
   | { id: string; stage: "done"; book: DraftBook }
-  /** The changes are being written in the background. */
-  | { id: string; stage: "writing" }
+  /** The changes are being written in the background; `away`, they wait for the Librarian to come back. */
+  | { id: string; stage: "writing"; away?: boolean }
   /** The first book's titles or chapters are being written, and the page was refreshed or left. */
   | {
       id: string;
       stage: "drafting";
       about: "titles" | "book";
       failed?: boolean;
+      /** The writing stopped because the Librarian is away; it carries on once they're back and the page looks. */
+      away?: boolean;
       retryTitle?: string;
       /** While the book is written: the three titles and the design chosen at the reveal, for the waiting book. */
       titles?: TitleOption[];
@@ -136,7 +138,8 @@ export type InterviewState =
       /** The Librarian's last line, held at the top during the wait. */
       closingLine?: string;
     }
-  /** Not enough yet for three chapters. Never a dead end: the Librarian keeps asking (decision 14). */
+  /** Paused at the turn limit with too few answers for a book, everything saved. Keep answering asks on until
+   *  there are enough (the hard stop, Josef 2026-12-07). */
   | { id: string; stage: "notEnough" }
   | { id: string; stage: "writeFailed" }
   | {
@@ -233,6 +236,16 @@ export class InterviewError extends Error {
 /** The call may never have reached the API, or its reply never came back: nobody knows what was saved. */
 export class LostError extends Error {}
 
+/** The Librarian (the AI) is away: the API's 503 `ai_unavailable`. Whatever the member sent was saved first. */
+export class AwayError extends InterviewError {
+  constructor(
+    /** When to look again, from the 503's Retry-After; null when it gave none. */
+    readonly retryAfterMs: number | null = null,
+  ) {
+    super("The Librarian has stepped away for a little while.");
+  }
+}
+
 export interface InterviewClient {
   /** The member's interview in progress, or null if they haven't started one. */
   current(): Promise<InterviewState | null>;
@@ -244,7 +257,7 @@ export interface InterviewClient {
   notes(look: NotesLook, signal?: AbortSignal): Promise<NotesReply>;
   /** Write the waiting question again, after an answer was saved but the next question failed. */
   askAgain(id: string): Promise<InterviewState>;
-  /** "I've said enough. Show me my book." Words still in the field are saved first. */
+  /** Adding to a book: "That's enough. Write the changes." Words still in the field are saved first. */
   finish(id: string, answer?: string): Promise<InterviewState>;
   /** The title, and the cover design chosen with it at the reveal (set on the new book as it is saved). `ownTitle`, the
    * member's own words, takes the place of the chosen title when given. */

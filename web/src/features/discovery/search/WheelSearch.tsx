@@ -218,11 +218,14 @@ export function WheelSearch({
   catalog,
   fieldMark,
   onOpen,
+  away = false,
   phone = false,
   keyboard = 0,
 }: {
   search: Search;
   catalog: BookCard[];
+  /** `GET /status` says the Librarian is away: before and while typing, the spectacles doze at the field's end. */
+  away?: boolean;
   /** A phone (below 720px): the same flow at the phone's sizes, the book's words under it, and swipes. */
   phone?: boolean;
   /** How far a phone's on-screen keyboard covers the bottom of the window. */
@@ -309,13 +312,21 @@ export function WheelSearch({
   const specsMoved = useRef(0);
   const lean = useRef(0);
   const stillTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  // The Librarian away (ErrorPages): the one pair of spectacles dozes at the field's end instead of greeting or
+  // reading along. The word match still turns the wheel. Once a search is up, the away phase takes over.
+  const awayRef = useRef(away);
+  awayRef.current = away;
+  const asleep = () => awayRef.current && ["opening", "hello", "typing"].includes(scene.current);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: asleep reads refs only; fieldMark is a ref
   const go = useCallback((next: Spot, how: Approach = { kind: "move" }) => {
     setApproach(how);
-    setSpot(next);
+    setSpot(asleep() ? { kind: "mark", mark: fieldMark } : next);
     specsMoved.current = performance.now();
   }, []);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: asleep reads refs only
   const play = useCallback(
-    (name: ExpressionName, then?: ExpressionName) => setExpression({ name, then }),
+    (name: ExpressionName, then?: ExpressionName) =>
+      setExpression(asleep() ? { name: "rest" } : { name, then }),
     [],
   );
 
@@ -561,6 +572,18 @@ export function WheelSearch({
     if (scene.current === "hello") go(placesRef.current.hello);
     else if (scene.current === "typing") go(placesRef.current.typing);
   }, [Math.round(lift)]);
+
+  // The Librarian went away or came back while the member was at the wheel: the spectacles doze, or wake.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only when the Librarian's state changes
+  useEffect(() => {
+    if (scene.current === "hello") {
+      go(placesRef.current.hello);
+      play("listen");
+    } else if (scene.current === "typing") {
+      go(placesRef.current.typing);
+      play("read");
+    }
+  }, [away]);
 
   // ---------- 3. Typing turns the wheel ----------
   // biome-ignore lint/correctness/useExhaustiveDependencies: follows the words and the target only

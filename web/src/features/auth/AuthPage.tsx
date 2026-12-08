@@ -1,7 +1,5 @@
-import { type FormEvent, useEffect, useState } from "react";
-import { type Location, useLocation, useNavigate, useSearchParams } from "react-router-dom";
-import { api } from "../../api/client";
-import { errorMessage } from "../../api/errors";
+import { type FormEvent, useState } from "react";
+import { type Location, useLocation, useNavigate } from "react-router-dom";
 import { PageLoading } from "../../ui/Loading";
 import { TextField } from "../../ui/TextField";
 import { usePageTitle } from "../../ui/usePageTitle";
@@ -9,9 +7,6 @@ import { AuthLayout, AuthMessage, AuthSubmit, keepJoiningName, PasswordField, Qu
 import { NeedsVerification, useAuth } from "./AuthProvider";
 import { forgetJoin, joinReturn, markFinishLater, takeJoinReturn } from "./joinReturn";
 import { useRequestedBook } from "./RequestedBook";
-
-// A good invite has no state of its own (AuthUp): only a problem with it is shown.
-type Invite = { problem: string } | null;
 
 export function AuthPage({ mode }: { mode: "sign-in" | "sign-up" }) {
   usePageTitle(mode === "sign-up" ? "Join" : "Sign in");
@@ -25,15 +20,12 @@ export function AuthPage({ mode }: { mode: "sign-in" | "sign-up" }) {
     sessionEnded?: boolean;
   } | null;
   const back = arrival?.from ? `${arrival.from.pathname}${arrival.from.search}${arrival.from.hash}` : "/";
-  const [params] = useSearchParams();
-  const invite = params.get("invite");
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [inviteCheck, setInviteCheck] = useState<Invite>(null);
   const signingUp = mode === "sign-up";
   // Only joining uses the kept return; a plain sign-in never lands on an abandoned join's book (QC 2026-12-06).
   const joining = signingUp || Boolean(arrival?.joining);
@@ -55,19 +47,6 @@ export function AuthPage({ mode }: { mode: "sign-in" | "sign-up" }) {
     navigate("/interview");
   }
 
-  // Say why the link won't work, before the person fills anything in.
-  useEffect(() => {
-    if (!signingUp || !invite) return;
-    let stale = false;
-    api.POST("/auth/invites/check", { body: { invite } }).then(({ data, error: problem }) => {
-      if (stale) return;
-      setInviteCheck(data ? null : { problem: errorMessage(problem) });
-    });
-    return () => {
-      stale = true;
-    };
-  }, [signingUp, invite]);
-
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (busy) return;
@@ -75,7 +54,7 @@ export function AuthPage({ mode }: { mode: "sign-in" | "sign-up" }) {
     setError(null);
     try {
       let next = "signed-in";
-      if (signingUp) next = await signUp(firstName, lastName, email, password, invite ?? undefined);
+      if (signingUp) next = await signUp(firstName, lastName, email, password);
       else await signIn(email, password);
       // The confirm page keeps the name on the book: it travels in the navigation and this tab's storage, not the
       // address.
@@ -118,7 +97,6 @@ export function AuthPage({ mode }: { mode: "sign-in" | "sign-up" }) {
       }
       author={signingUp ? `${firstName.trim()} ${lastName.trim()}`.trim() : undefined}
     >
-      {signingUp && inviteCheck && <AuthMessage>{inviteCheck.problem}</AuthMessage>}
       <form onSubmit={submit} className="auth-form">
         {signingUp && (
           <div className="auth-names">

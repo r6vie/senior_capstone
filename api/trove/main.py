@@ -69,8 +69,10 @@ logger = logging.getLogger("trove")
 @app.middleware("http")
 async def private_responses(request: Request, call_next):
     response = await call_next(request)
-    # Almost every response is about a signed-in member, so nothing is cached by default.
-    if request.url.path not in {"/docs", "/openapi.json", "/redoc", "/status"}:
+    # Almost every response is about a signed-in member, so nothing is cached by default. In production the
+    # API is mounted under /api, so the path is compared without the mount.
+    path = request.url.path.removeprefix(request.scope.get("root_path", ""))
+    if path not in {"/docs", "/openapi.json", "/redoc", "/status"}:
         response.headers["Cache-Control"] = "no-store"
     return response
 

@@ -105,12 +105,14 @@ class Breaker:
         return True
 
     def trip(self, reason: str) -> None:
-        first = self.reason is None
+        changed = reason != self.reason
         self.reason, self.until, self.probing = reason, time.monotonic() + HOLD_SECONDS[reason], False
-        if first:
+        if changed:
             logger.error(
                 "The Librarian is away (%s): holding AI calls for %.0f s.", reason, HOLD_SECONDS[reason]
             )
+            # On every change into such a reason, not only from closed: an outage's probe can find the credit
+            # gone, and that still needs a person.
             if reason in NEEDS_A_PERSON:
                 _alert(reason)
 

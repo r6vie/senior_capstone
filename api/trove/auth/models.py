@@ -33,8 +33,6 @@ NOT_CWRU = "not_cwru"
 class SignupRequest(LoginRequest):
     first_name: Name
     last_name: Name
-    # The token from an invite link. Signing up with one skips the emailed code.
-    invite: Annotated[str, Field(min_length=1, max_length=100)] | None = None
     password: SecretStr = Field(min_length=12, max_length=128)
 
     @field_validator("password")
@@ -56,7 +54,8 @@ class NameUpdate(RequestBody):
         return self
 
 
-LINKEDIN_PROFILE = re.compile(r"^https://(?:www\.)?linkedin\.com/in/[A-Za-z0-9%_\-]{2,100}/?$")
+# A profile address as people write it: with or without https:// and www. Stored in one form.
+LINKEDIN_PROFILE = re.compile(r"^(?:https?://)?(?:www\.)?linkedin\.com/in/([A-Za-z0-9%_\-]{2,100}/?)$")
 PHONE_CHARACTERS = re.compile(r"^\+?[0-9 ()\-.]+$")
 
 
@@ -81,11 +80,12 @@ class ContactDetailsUpdate(RequestBody):
     @field_validator("linkedin_url")
     @classmethod
     def check_linkedin(cls, value: str | None) -> str | None:
-        if value is not None and not LINKEDIN_PROFILE.match(value):
-            raise ValueError(
-                "Use the link to your LinkedIn profile, like https://www.linkedin.com/in/your-name."
-            )
-        return value
+        if value is None:
+            return None
+        profile = LINKEDIN_PROFILE.match(value)
+        if not profile:
+            raise ValueError("Use the link to your LinkedIn profile, like linkedin.com/in/your-name.")
+        return f"https://www.linkedin.com/in/{profile.group(1)}"
 
     @field_validator("phone")
     @classmethod
@@ -178,25 +178,6 @@ class ResendRequest(RequestBody):
     @classmethod
     def normalize_email(cls, value: str) -> str:
         return value.casefold()
-
-
-class InviteView(BaseModel):
-    id: str
-    created_at: datetime
-    expires_at: datetime
-
-
-class InviteCreated(InviteView):
-    # Shown once: only a hash of the token is stored.
-    link: str
-
-
-class InviteCheckRequest(RequestBody):
-    invite: Annotated[str, Field(min_length=1, max_length=100)]
-
-
-class InviteCheckResponse(BaseModel):
-    inviter_name: str
 
 
 class PasswordForgotRequest(ResendRequest):

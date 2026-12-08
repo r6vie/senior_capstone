@@ -363,6 +363,12 @@
   outline: var(--line-heavy) solid var(--ink);
   outline-offset: 2px;
 }
+/* The serif titles: Newsreader leaves far more room under the baseline than above the capitals, so the even padding
+   left them high in the box. This puts the capitals in its middle, at the same height (UI Design, 2026-12-07). */
+.rv-booktitle .rv-fld,
+.rv-ct .rv-fld {
+  padding: 12px 12px 4px;
+}
 .rv-ct {
   margin-top: 14px;
   font: 600 38px / 1.08 var(--font-serif);

@@ -1,5 +1,6 @@
 import { type RefObject, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { useLibrarianAway } from "../../../api/status";
 import { artFor, loadArt } from "../../../ui/art/bookArt";
 import { Spectacles } from "../../../ui/Spectacles";
 import { useNarrow } from "../../../ui/useNarrow";
@@ -58,6 +59,7 @@ export function LibrarianSearch({
   const search = useLibrarianSearch({ askAfter: ROUND_2_ASK_MS });
   const fieldMark = useRef<HTMLSpanElement>(null);
   const catalog = useCatalog(open);
+  const librarianAway = useLibrarianAway(open);
   const field = useRef<HTMLLabelElement>(null);
   const from = useRef<DOMRect | null>(null);
   const [keyboard, setKeyboard] = useState(0);
@@ -273,7 +275,16 @@ export function LibrarianSearch({
         })}
       </span>
       {/* Round 2: where the one pair of spectacles waits while a book without the Librarian's note is up. */}
-      {open && <span className="sh-field-mark" ref={fieldMark} aria-hidden="true" />}
+      {/* The one pair of spectacles waits here while a book without the Librarian's note is up, and dozes here,
+          40px wide, while the Librarian is away (ErrorPages, Josef 2026-12-07). */}
+      {open && (
+        <span
+          className="sh-field-mark"
+          ref={fieldMark}
+          aria-hidden="true"
+          data-dozing={librarianAway || search.phase === "away" || undefined}
+        />
+      )}
       {open ? (
         <>
           <span className="search-key search-key-esc" aria-hidden="true">
@@ -312,6 +323,7 @@ export function LibrarianSearch({
             search={search}
             catalog={catalog}
             fieldMark={fieldMark}
+            away={librarianAway}
             phone={narrow}
             keyboard={keyboard}
             onOpen={(card, element, chapter) => {

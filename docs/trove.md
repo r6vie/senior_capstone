@@ -107,12 +107,13 @@ The concept comes from Overdue, where every person *is* a book about themselves.
   - **Contrast questions** surface knowledge people take for granted: what people get wrong, what you learned the hard way, what people come to you for.
   - **Three phases:** Sweep (wide and light across school, work, turning points, side pursuits), Dig (the 2–3 strongest threads, in depth), Shape (the last 1–2 questions: when two threads from different parts of their life look like the same move, the Librarian asks the member about the link, then closes). Shape never plays back what the member said and never asks them to confirm it ("Is this you?"). Josef removed that step on 2026-11-23: the member knows what they told the Librarian, so asking them to confirm it adds nothing. Hedges, refusals and credit given to others anywhere in the interview still bind the book. Internally the interviewer keeps a light ranking of threads to decide where to dig. It is not shown.
   - **Reader lens, built into the question generator:** every next question is chosen with "what would a CWRU reader give 30 minutes for?" in mind. There is no separate critic pass.
-  - **Length:** about 8 questions (Josef, 2026-11-23; it was 15–25): Sweep 2–3, Dig 4–5, Shape 0–1. A quiet member gets a few more, never past 11. The Librarian decides when it has enough. After 6 answers, the member may also say "I've said enough. Show me my book." The time to quote on screen is waiting on Josef's confirmation.
+  - **Length:** about 8 questions (Josef, 2026-11-23; it was 15–25): Sweep 2–3, Dig 4–5, Shape 0–1. A quiet member gets a few more. The Librarian alone decides when it has enough, and only once its threads hold a book: at least three with a specific moment, each on the member's own words. There is no finishing early and no progress line (Josef, 2026-12-07): leaving and coming back is always open and the site works without a book, so the interview waits for answers good enough for a good book. The time to quote on screen is waiting on Josef's confirmation.
+  - **Limits** (Josef, 2026-12-07, a hard stop): no book before 6 answers; the Librarian starts to wrap up at 8. At 12 answered questions, or 16 questions in all counting skips, the interview always ends, with no "Keep answering" and no questions past it. With 6 or more answers the book is then written from what's there: a normal book if the threads hold three grounded chapters, otherwise a shorter book of 1–2 grounded chapters, which rounds of adding grow later. A shorter book has no label or note on screen; it simply has fewer chapters. If writing finds too little, it is tried once more, then the shorter book is written; the member never hits a dead end. At 16 questions with fewer than 6 answers, the interview pauses once with everything saved ("come back later"); from there the member keeps answering until 6, and far past the limit a question can only be answered, not skipped. The question count on screen stops at 12. Rounds of adding keep their own limits (5 answers, 9 questions).
   - **Saved after every answer, silently.** The member can leave and resume at any time ("Last time you were telling me about…").
   - **Voice:** the browser's built-in speech recognition (no new service). An editable transcript before sending. Where it isn't supported, the member types.
   - **Résumé:** optional PDF at the start. Its text is extracted, used only to shape questions, and deleted when the interview ends. The file is never stored.
   - **Grounding, kept light:** each chapter keeps the quotes it came from (B1). Nothing more elaborate for now.
-  - **Chapters:** 3–5 per book.
+  - **Chapters:** 3–5 per book; a first book thin at the hard stop has 1–2 (see Limits).
   - **The reveal:** three titles appear one at a time, each with one line on why it's you. Covers stay white until a cover direction is chosen. The member picks one, and the book is finished to match.
   - **Blurb:** 2–4 sentences, first person, written with the draft, shown in review and on the book. Grounded like the chapters: only the member's own answers, never the résumé. Rewritten when a chapter is removed.
   - **Review before the shelf:** the member edits the title, the chapters and the back cover in their own words, can remove a chapter, then "Put it on the shelf". Josef, 2026-11-23: no "Rewrite chapter" or "Rewrite back cover"; the Librarian doesn't rewrite on request, the member edits.
@@ -279,16 +280,17 @@ record whether they are a current student, alumni, or both, or not part of CWRU,
 whether they are a founder. "Not part of CWRU" (Josef, 2026-12-05) is for people with no CWRU tie,
 now that anyone can sign up; it can't be combined with student or alumni. Existing members can supply or change the same context in Settings. It is not shown on the
 book and does not restrict or prioritize who may match with whom. The values are member-supplied;
-email and invite history never infer them.
+the email address never infers them.
 
 Joining (Josef, 2026-12-05, replacing the case.edu rule of 2026-11-16, A2, Daniel):
 
 - **Anyone can sign up with any email address.** No case.edu address and no invite is needed.
-- **Every sign-up without an invite confirms its email** with a 6-digit code sent to it, whatever the domain. Nothing about the member is inferred from the address.
+- **Every sign-up confirms its email** with a 6-digit code sent to it, whatever the domain. Nothing about the member is inferred from the address.
 - **Student, alum or not part of CWRU is self-declared** in "Your place in the CWRU community", as above.
-- **Invite links stay as they were:** a link from a verified member skips the code and shows "Invited by…".
-  - Each link works once and expires after 14 days; a member can have 5 open at a time; we record who invited whom.
-  - Still open for later: graduation-year review, an alumni-office partnership, and LinkedIn education data (needs partner access we don't have).
+- **An invite is just the sign-up link** (Josef, 2026-12-07: "not tagged to the user, just literally a link to the
+  site"). "Copy an invite link" in Settings copies the site's sign-up address: nothing is made, counted or expires,
+  it skips no step, and we don't record who invited whom. This replaces the single-use member links of 2026-12-05.
+- Still open for later: graduation-year review, an alumni-office partnership, and LinkedIn education data (needs partner access we don't have).
 - **Sign-in stays email and password.** The emailed code only proves the address belongs to the person.
 - Accounts that exist before this ships count as verified. Accounts that aren't verified can't sign in.
 

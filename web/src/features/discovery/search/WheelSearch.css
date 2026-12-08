@@ -337,6 +337,11 @@
   width: 34px;
   height: 14px;
 }
+/* The Librarian away: the same spectacles doze here at Rest's 40px (ErrorPages, Josef 2026-12-07). */
+.sh-field-mark[data-dozing] {
+  width: 40px;
+  height: 15px;
+}
 
 /* Under the field: past the hour's Librarian calls, the resting line; and the threads that narrow the books. */
 .sw-under-field {

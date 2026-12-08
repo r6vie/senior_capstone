@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 from tests.fakes import text_message
-from tests.test_checkouts import check_out, member
+from tests.test_checkouts import PASSWORD, check_out, member
 from trove.ai.scripted import ScriptedClaude
 from trove.books import seed_unclaimed, unclaimed
 from trove.core.config import get_settings
@@ -66,7 +66,16 @@ async def seed_people(database, tmp_path: Path, *people: dict) -> list[dict]:
 
 def args(folder: Path | None = None, **flags) -> argparse.Namespace:
     return argparse.Namespace(
-        **{"folder": folder, "write": False, "remove": False, "tag": False, "live": False, **flags}
+        **{
+            "folder": folder,
+            "write": False,
+            "remove": None,
+            "all": False,
+            "tag": False,
+            "live": False,
+            "unforget": None,
+            **flags,
+        }
     )
 
 
@@ -214,14 +223,116 @@ async def test_remove_takes_only_what_the_seeder_added(client, database, tmp_pat
     await database.weekly_picks.insert_one({"_id": "2026-W50", "book_id": BOOK_ID})
     before = await database.books.count_documents({})
 
-    assert await seed_unclaimed.run(database, args(remove=True)) == 0
+    assert await seed_unclaimed.run(database, args(remove=[], all=True)) == 0
     assert await database.books.count_documents({}) == before
-    assert await seed_unclaimed.run(database, args(remove=True, write=True)) == 0
+    assert await seed_unclaimed.run(database, args(remove=[], all=True, write=True)) == 0
     assert await database.books.count_documents({}) == samples + 1
     assert await database.books.count_documents({"unclaimed": True}) == 0
     assert await database.book_claims.count_documents({}) == 0
     assert await database.catalogue.count_documents({}) == 0
     assert await database.weekly_picks.count_documents({}) == 0
+
+
+async def test_remove_by_key_takes_only_that_persons_book_and_claim(database, tmp_path, capsys):
+    await seed_people(database, tmp_path, PERSON, OTHER)
+    await database.catalogue.insert_one({"_id": f"{BOOK_ID}-1", "book_id": BOOK_ID, "author_id": "x"})
+
+    assert await seed_unclaimed.run(database, args(remove=["ines-varga"])) == 0
+    assert 'remove ines-varga: Ines Varga, "Keeping a Small Press Alive"' in capsys.readouterr().out
+    assert await database.books.count_documents({}) == 2
+    assert await seed_unclaimed.run(database, args(remove=["ines-varga"], write=True)) == 0
+    assert [book["unclaimed_key"] async for book in database.books.find({})] == ["tomas-reyes"]
+    assert [claim["key"] async for claim in database.book_claims.find({})] == ["tomas-reyes"]
+    assert await database.catalogue.count_documents({}) == 0
+
+
+async def test_remove_with_an_unknown_key_removes_nothing(database, tmp_path, capsys):
+    await seed_people(database, tmp_path, PERSON, OTHER)
+    assert await seed_unclaimed.run(database, args(remove=["ines-varga", "ines-vraga"], write=True)) == 1
+    assert "ines-vraga" in capsys.readouterr().err
+    assert await database.books.count_documents({}) == 2
+
+
+@pytest.mark.parametrize(
+    "argv", [["--remove"], ["--remove", "--all", "ines-varga"], ["--all"], ["folder", "--remove", "x"], []]
+)
+def test_remove_needs_keys_or_all(argv):
+    with pytest.raises(SystemExit):
+        seed_unclaimed._arguments(argv)
+
+
+async def test_the_dry_run_lists_seeded_books_whose_file_is_gone(database, tmp_path, capsys):
+    await seed_people(database, tmp_path, PERSON, OTHER)
+    (tmp_path / "tomas-reyes.json").unlink()
+    assert await seed_unclaimed.run(database, args(tmp_path)) == 0
+    printed = capsys.readouterr().out
+    assert "tomas-reyes: Tomas Reyes" in printed and "--remove tomas-reyes" in printed
+    assert printed.count("has no file") == 1
+    assert await database.books.count_documents({}) == 2
+
+
+async def test_a_name_already_on_trove_is_warned_about_but_not_refused(client, database, tmp_path, capsys):
+    # The seed file has the alum's personal address; they joined with another one (edge report P1-8).
+    await client.post(
+        "/auth/signup",
+        json={"first_name": "Inés", "last_name": "VARGA", "email": "ixv12@case.edu", "password": PASSWORD},
+    )
+    await database.users.update_many({}, {"$set": {"is_active": True}})
+    namesake = {**copy.deepcopy(OTHER), "full_name": "Tomas  Reyes"}
+    await seed_people(database, tmp_path, OTHER)
+    (tmp_path / "tomas-reyes.json").unlink()
+    loaded = unclaimed.load_folder(
+        folder_of(tmp_path, PERSON, {**namesake, "key": "tomas-reyes-2", "email": "t@example.com"})
+    )
+    warnings = await unclaimed.name_warnings(database, loaded.people)
+    assert warnings == [
+        "ines-varga: a member is already called Ines Varga",
+        "tomas-reyes-2: a book on Trove is already by Tomas  Reyes",
+    ]
+    assert await unclaimed.check_against_database(database, loaded.people) == []
+    assert await seed_unclaimed.run(database, args(tmp_path)) == 0
+    assert "Check these names" in capsys.readouterr().out
+
+
+async def test_reseeding_the_same_person_is_not_a_name_match(database, tmp_path):
+    await seed_people(database, tmp_path, PERSON)
+    assert await unclaimed.name_warnings(database, unclaimed.load_folder(tmp_path).people) == []
+
+
+async def tag_every_chapter(database, book_id: str, count: int) -> None:
+    # As --tag or scripts/tag_books.py --write saves them: one catalogue document per chapter, keyed by chapter id.
+    for n in range(1, count + 1):
+        await database.catalogue.insert_one({"_id": f"{book_id}-{n}", "book_id": book_id, "author_id": "x"})
+
+
+async def tagged_chapters(database) -> list[str]:
+    return sorted([document["_id"] async for document in database.catalogue.find({})])
+
+
+async def test_reseeding_with_fewer_chapters_drops_the_removed_chapters_tags(database, tmp_path):
+    four = copy.deepcopy(PERSON)
+    four["chapters"].append(
+        {
+            "title": "Selling at readings",
+            "text": "Readings were where the books found their people.",
+            "quotes": ["q"],
+        }
+    )
+    await seed_people(database, tmp_path, four)
+    await tag_every_chapter(database, BOOK_ID, 4)
+    await seed_people(database, tmp_path, PERSON)
+    assert await tagged_chapters(database) == [f"{BOOK_ID}-1", f"{BOOK_ID}-2", f"{BOOK_ID}-3"]
+
+
+async def test_reseeding_a_rewritten_or_moved_chapter_drops_its_tags(database, tmp_path):
+    await seed_people(database, tmp_path, PERSON)
+    await tag_every_chapter(database, BOOK_ID, 3)
+    changed = copy.deepcopy(PERSON)
+    changed["chapters"][0], changed["chapters"][1] = changed["chapters"][1], changed["chapters"][0]
+    await seed_people(database, tmp_path, changed)
+    assert await tagged_chapters(database) == [f"{BOOK_ID}-3"]
+    await seed_people(database, tmp_path, changed)
+    assert await tagged_chapters(database) == [f"{BOOK_ID}-3"]
 
 
 async def test_samples_removal_never_touches_unclaimed_books(database, tmp_path):
@@ -278,9 +389,7 @@ async def test_visitors_see_it_with_the_full_name_and_the_unclaimed_flag(client,
     assert card["author_name"] == "Ines Varga" and card["unclaimed"] is True
     opened = await client.get(f"/books/{BOOK_ID}")
     assert opened.json()["unclaimed"] is True and opened.json()["title"] == "Keeping a Small Press Alive"
-    pick = await client.get("/discovery/pick")
-    assert pick.json()["book"]["unclaimed"] is True
-    assert_private(shelf.text + opened.text + pick.text)
+    assert_private(shelf.text + opened.text)
 
 
 async def test_a_members_book_is_not_marked_unclaimed(client, database, seeded):
@@ -333,28 +442,43 @@ async def test_deleting_an_account_leaves_unclaimed_books_and_claims(client, dat
     assert await database.book_claims.count_documents({"_id": BOOK_ID}) == 1
 
 
-async def test_it_can_be_recommended_without_its_private_details(client, database, seeded, fake_claude):
+async def test_it_is_never_recommended(client, database, seeded, fake_claude):
+    # Recommendations only choose books that can be checked out (Josef, 2026-12-07).
     sam_id, sam = await member(client, database, "Sam")
+    await member(client, database, "Maya")
     await database.books.update_one(
         {"author_id": sam_id}, {"$set": {"blurb": "Printing poetry in a garage, and selling it at readings."}}
     )
-    fake_claude.responses.append(
-        text_message(
-            json.dumps(
-                {
-                    "book_id": BOOK_ID,
-                    "own_evidence": "selling it at readings",
-                    "candidate_evidence": "sold them at readings",
-                    "reason": "You both sell books at readings, so you could compare notes.",
-                }
-            )
-        )
-    )
-    response = await client.get("/discovery/recommendation", headers=sam)
-    assert response.json()["book"]["id"] == BOOK_ID and response.json()["book"]["unclaimed"] is True
+    fake_claude.responses.append(text_message("{}"))
+    await client.get("/discovery/recommendation", headers=sam)
     sent = json.dumps(fake_claude.requests[0]["messages"])
-    assert_private(response.text + sent)
-    assert "unclaimed-" not in sent
+    assert BOOK_ID not in sent and "Keeping a Small Press Alive" not in sent
+    assert_private(sent)
+
+
+async def test_a_stored_recommendation_of_it_is_dropped(client, database, seeded, fake_claude):
+    from trove.discovery import service as discovery
+
+    sam_id, sam = await member(client, database, "Sam")
+    own = await database.books.find_one({"author_id": sam_id})
+    book = await database.books.find_one({"_id": BOOK_ID})
+    now = discovery.datetime.now(discovery.UTC)
+    await database.recommendations.insert_one(
+        {
+            "user_id": sam_id,
+            "book_id": BOOK_ID,
+            "reason": "Stored before the rule.",
+            "version": discovery.RECOMMENDATION_VERSION,
+            "source_fingerprint": discovery._fingerprint(own),
+            "book_fingerprint": discovery._fingerprint(book, candidate=True),
+            "created_at": now,
+            "expires_at": now + discovery.timedelta(days=1),
+        }
+    )
+    # Nothing else on the shelf to recommend, so the stored one isn't reused and there's no paid call.
+    response = await client.get("/discovery/recommendation", headers=sam)
+    assert response.json()["state"] == "empty_shelf"
+    assert fake_claude.requests == []
 
 
 async def test_search_finds_it_by_its_author_s_name(client, database, seeded):
@@ -364,14 +488,61 @@ async def test_search_finds_it_by_its_author_s_name(client, database, seeded):
     assert_private(response.text)
 
 
-async def test_the_weekly_pick_can_be_unclaimed_and_its_author_never_matches_a_reader(
-    client, database, seeded
-):
+async def test_search_s_best_match_can_be_unclaimed(client, database, seeded, fake_claude):
+    # Unclaimed books stay in search, for the hand and the Librarian's answer (Josef, 2026-12-07).
+    from tests.test_librarian_search import answer, events
+    from trove.discovery import search
+
+    search.forget_shelf()
     _, sam = await member(client, database, "Sam", with_book=False)
-    pick = await client.get("/discovery/pick", headers=sam)
-    assert pick.json()["book"]["id"] == BOOK_ID
-    assert (await database.weekly_picks.find_one({}))["book_id"] == BOOK_ID
-    assert_private(pick.text)
+    hand = (await client.get("/discovery/words", params={"q": "poetry"}, headers=sam)).json()
+    assert hand["book_ids"][0] == BOOK_ID
+    books = await database.books.find().to_list()
+    fake_claude.responses.append(
+        text_message(answer(books, "Keeping a Small Press Alive", "The first print run"))
+    )
+    response = await client.post("/discovery/librarian", json={"need": "start a small press"}, headers=sam)
+    [best] = [event for event in events(response) if event["type"] == "pick"]
+    assert best["book_id"] == BOOK_ID
+    search.forget_shelf()
+
+
+async def test_it_is_never_the_weekly_pick(client, database, seeded):
+    # The pick leads to Ask to check out, so it only chooses books that can be (Josef, 2026-12-07).
+    maya_id, _ = await member(client, database, "Maya")
+    await database.books.update_one(
+        {"author_id": maya_id},
+        {"$set": {"chapters.0.text": "Short. Pick the lab for the people, not the project."}},
+    )
+    from trove.discovery.service import week_of
+
+    week = week_of(discovery_now())
+    # A pick and a runner-up stored before the rule are chosen again.
+    for key in (week, f"{week}-runner-up"):
+        await database.weekly_picks.insert_one(
+            {
+                "_id": key,
+                "book_id": BOOK_ID,
+                "quote": "We sold every copy out of a canvas bag at readings.",
+                "chapter_title": "The first print run",
+            }
+        )
+    client.cookies.clear()
+    pick = (await client.get("/discovery/pick")).json()
+    assert pick["book"]["id"] != BOOK_ID and pick["book"]["unclaimed"] is False
+    assert (await database.weekly_picks.find_one({"_id": week}))["book_id"] != BOOK_ID
+    # Maya's own book is the pick, so she gets the runner-up, which is never the unclaimed one either: here
+    # there's no other book, so none.
+    from trove.discovery.service import librarians_pick
+
+    assert pick["book"]["id"] == (await database.books.find_one({"author_id": maya_id}))["_id"]
+    assert (await librarians_pick(database, reader_id=maya_id)).book is None
+
+
+def discovery_now():
+    from datetime import UTC, datetime
+
+    return datetime.now(UTC)
 
 
 async def test_the_claim_collection_has_its_indexes(database, tmp_path):
@@ -380,3 +551,118 @@ async def test_the_claim_collection_has_its_indexes(database, tmp_path):
     await ensure_indexes(database)
     indexes = await database.book_claims.index_information()
     assert indexes["book_claims_email_unique"]["unique"] is True
+
+
+# Deleted books stay gone for good (Josef, 2026-12-07): a reseed never brings one back, until --unforget.
+
+
+async def keys_on_shelf(database) -> list[str]:
+    return sorted(
+        [book["unclaimed_key"] async for book in database.books.find({"unclaimed_key": {"$exists": True}})]
+    )
+
+
+async def test_a_person_removed_by_key_is_skipped_by_every_later_seed(database, tmp_path, capsys):
+    await seed_people(database, tmp_path, PERSON, OTHER)
+    assert await seed_unclaimed.run(database, args(remove=["ines-varga"], write=True)) == 0
+    capsys.readouterr()
+
+    assert await seed_unclaimed.run(database, args(tmp_path)) == 0
+    out = capsys.readouterr().out
+    assert (
+        "skip   ines-varga: Ines Varga was removed with --remove and stays gone (--unforget ines-varga allows it again)"
+        in out
+    )
+    assert "Add --write to seed 1 books." in out
+    assert await seed_unclaimed.run(database, args(tmp_path, write=True)) == 0
+    assert "Skipped 1 deleted for good." in capsys.readouterr().out
+    assert await keys_on_shelf(database) == ["tomas-reyes"]
+    assert await database.book_claims.count_documents({"_id": BOOK_ID}) == 0
+    # Seeding through the library call, not just the script, skips them too.
+    alone = tmp_path / "alone"
+    alone.mkdir()
+    assert [book["unclaimed_key"] for book in await seed_people(database, alone, PERSON)] == []
+
+
+async def test_remove_all_keeps_everyone_it_removed_gone(database, tmp_path):
+    await seed_people(database, tmp_path, PERSON, OTHER)
+    assert await seed_unclaimed.run(database, args(remove=[], all=True, write=True)) == 0
+    assert await seed_unclaimed.run(database, args(tmp_path, write=True)) == 0
+    assert await keys_on_shelf(database) == []
+
+
+async def test_a_dry_run_remove_leaves_no_tombstone(database, tmp_path):
+    await seed_people(database, tmp_path, PERSON)
+    assert await seed_unclaimed.run(database, args(remove=["ines-varga"])) == 0
+    assert await database.unclaimed_tombstones.count_documents({}) == 0
+
+
+async def test_a_claimed_book_deleted_with_its_account_is_never_reseeded(client, database, tmp_path, capsys):
+    await seed_people(database, tmp_path, PERSON)
+    sam_id, sam = await member(client, database, "Sam", with_book=False)
+    # What a claim will do (the flow isn't built yet): the book becomes the member's, and keeps its key.
+    await database.books.update_one({"_id": BOOK_ID}, {"$set": {"unclaimed": False, "author_id": sam_id}})
+    deleted = await client.request("DELETE", "/auth/me", json={"email": "sam@example.com"}, headers=sam)
+    assert deleted.status_code == 204
+    assert await database.books.count_documents({"_id": BOOK_ID}) == 0
+
+    assert await seed_unclaimed.run(database, args(tmp_path, write=True)) == 0
+    assert "Ines Varga was deleted with its member's account and stays gone" in capsys.readouterr().out
+    assert await keys_on_shelf(database) == []
+
+
+async def test_deleting_an_ordinary_members_account_leaves_no_tombstone(client, database):
+    _, sam = await member(client, database, "Sam")
+    await client.request("DELETE", "/auth/me", json={"email": "sam@example.com"}, headers=sam)
+    assert await database.unclaimed_tombstones.count_documents({}) == 0
+
+
+async def test_the_tombstone_keeps_no_name(database, tmp_path):
+    await seed_people(database, tmp_path, PERSON)
+    await unclaimed.remove_seeded(database, ["ines-varga"])
+    [stone] = await database.unclaimed_tombstones.find({}).to_list()
+    assert stone["_id"] == BOOK_ID and stone["reason"] == "removed"
+    assert "ines" not in str(stone).lower()
+
+
+async def test_unforget_lets_a_removed_person_be_seeded_again(database, tmp_path, capsys):
+    await seed_people(database, tmp_path, PERSON)
+    await unclaimed.remove_seeded(database, ["ines-varga"])
+    capsys.readouterr()
+
+    assert await seed_unclaimed.run(database, args(unforget=["ines-varga"])) == 0
+    assert "unforget ines-varga" in capsys.readouterr().out
+    assert await database.unclaimed_tombstones.count_documents({}) == 1
+    assert await seed_unclaimed.run(database, args(unforget=["ines-varga"], write=True)) == 0
+    assert await database.unclaimed_tombstones.count_documents({}) == 0
+    # Unforgetting adds nothing by itself; the next seed does.
+    assert await keys_on_shelf(database) == []
+    assert await seed_unclaimed.run(database, args(tmp_path, write=True)) == 0
+    assert await keys_on_shelf(database) == ["ines-varga"]
+
+
+async def test_unforget_with_a_key_that_was_never_removed_changes_nothing(database, tmp_path, capsys):
+    await seed_people(database, tmp_path, PERSON, OTHER)
+    await unclaimed.remove_seeded(database, ["ines-varga"])
+    assert await seed_unclaimed.run(database, args(unforget=["ines-varga", "tomas-reyes"], write=True)) == 1
+    assert "tomas-reyes was never removed or deleted" in capsys.readouterr().err
+    assert await database.unclaimed_tombstones.count_documents({}) == 1
+
+
+@pytest.mark.parametrize(
+    "argv",
+    [
+        ["--unforget"],
+        ["folder", "--unforget", "x"],
+        ["--remove", "x", "--unforget", "y"],
+        ["--unforget", "x", "--tag"],
+    ],
+)
+def test_unforget_takes_only_keys(argv):
+    with pytest.raises(SystemExit):
+        seed_unclaimed._arguments(argv)
+
+
+def test_unforget_parses_its_keys():
+    arguments = seed_unclaimed._arguments(["--unforget", "ines-varga", "tomas-reyes", "--write"])
+    assert arguments.unforget == ["ines-varga", "tomas-reyes"] and arguments.write

@@ -401,6 +401,8 @@ describe("MyBookPage", () => {
     );
     expect(await screen.findByText("What did your PI say?")).toBeTruthy();
     expect(screen.getByText("The Librarian asks")).toBeTruthy();
+    // The interview's own Librarian, alive, not a still mark.
+    expect(document.querySelector('.mb-lib svg[data-expression="listen"]')).toBeTruthy();
     const pad = screen.getByLabelText("Your answer") as HTMLTextAreaElement;
     expect(pad.placeholder).toBe("Start typing your answer");
     // Nothing typed: Answer puts the keyboard in the pad, and sends nothing.

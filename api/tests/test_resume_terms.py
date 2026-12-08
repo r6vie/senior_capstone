@@ -59,3 +59,10 @@ def test_a_first_word_set_apart_by_punctuation_is_a_term():
     only = resume_terms.only_in_resume(terms_found, [], SALT)
     assert resume_terms.mentions("Brindle taught me.", only, SALT)
     assert not resume_terms.mentions("Built it myself.", only, SALT)
+
+
+def test_a_resume_only_name_with_a_non_ascii_first_letter_is_still_kept_out_of_the_book():
+    salt = "interview-1"
+    terms = set(resume_terms.resume_terms("Intern, Ørsted, Copenhagen 2024\nŠkoda Auto, Prague\n", salt))
+    assert resume_terms.mentions("My summer at Ørsted taught me patience.", terms, salt)
+    assert "Škoda" not in resume_terms.redact("What did Škoda teach you?", terms, salt)

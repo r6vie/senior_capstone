@@ -25,14 +25,20 @@ Phase = Literal["sweep", "dig", "shape"]
 TurnPhase = Literal["sweep", "dig", "shape", "adding", "reading"]
 
 # The interview is about 8 questions (Josef, 2026-11-23). From SHAPE_BY the Librarian is told to
-# wrap up; at MAX_QUESTIONS the reveal is forced, a few past 8 so a quiet member gets more. Before
-# MIN_ANSWERS a reveal is never offered.
+# wrap up. Before MIN_ANSWERS a book is never written. There is no finishing early (Josef, 2026-12-07): the
+# engine alone ends the interview. Before the stop it ends only once its threads hold a book (material_holds).
+# At the stop, MAX_QUESTIONS answered or MAX_TURNS in all, it always ends (Josef, 2026-12-07, a hard stop):
+# the book is written from what's there, a shorter book of 1 or 2 grounded chapters if that's all it holds
+# (MIN_SHORT_CHAPTERS), which rounds of adding grow later.
 MIN_ANSWERS = 6
 SHAPE_BY = 8
-MAX_QUESTIONS = 11
-# Skipped questions don't count toward MAX_QUESTIONS (skips are never counted, §4), so a hard
-# limit on all questions keeps an interview from running forever.
-MAX_TURNS = 18
+MAX_QUESTIONS = 12
+# Skipped questions don't count toward MAX_QUESTIONS (skips are never counted, §4), so a limit on all
+# questions keeps an interview from running forever. Reached with fewer than MIN_ANSWERS, the interview
+# pauses once (`at_limit`, everything saved); after that the member answers on until MIN_ANSWERS.
+MAX_TURNS = 16
+# Past the pause a skip still costs a question, so past this many turns a question can only be answered.
+MAX_TURNS_EVER = 30
 # Sweep covers at least this many questions before Dig, whatever the first answer offers.
 MIN_SWEEP = 2
 # Answers run thin (docs/trove.md §4, §9.9) when this many of the last few are short or unsure.
@@ -40,6 +46,9 @@ MIN_SWEEP = 2
 THIN_WINDOW, THIN_SWITCH = 3, 2
 SHORT_ANSWER_WORDS, UNSURE_ANSWER_WORDS = 10, 15
 MIN_CHAPTERS, MAX_CHAPTERS = 3, 5
+# A first book is never refused for being thin (Josef, 2026-12-07): with fewer than MIN_CHAPTERS grounded
+# chapters it has as many as there are, down to this. Every one still stands on a real quote.
+MIN_SHORT_CHAPTERS = 1
 # A quote shorter than this can't show a chapter is theirs ("I made it.").
 MIN_QUOTE_WORDS = 5
 # A book may grow past its first version, to this many chapters (docs/review/decisions.md, row 1).
@@ -215,6 +224,11 @@ class Thread(BaseModel):
     thread: str = Field(description="A few words naming the thread.")
     has_moment: bool = Field(description="Whether the member gave a specific moment or method for it.")
     missing: str = Field(description="One line on what this thread still needs.")
+    quote: str = Field(
+        "",
+        description="The member's own words that best ground this thread, copied exactly from one answer "
+        "(a sentence or a phrase of at least five words). Empty if they haven't said one yet.",
+    )
 
 
 class NextTurn(BaseModel):
@@ -442,19 +456,49 @@ async def plan_turn(
     """next_turn plus the private thread ranking, which the evals read."""
     blocks = _turn_blocks(turns, resume_text, sparks, more_material, threads)
     plan = await _ask(claude, "interview/interviewer", blocks, TurnPlan, QUESTION_EFFORT)
-
     answered = sum(1 for turn in turns if turn.answer.strip())
+    stop = at_stop(turns)
+    may_close = answered >= MIN_ANSWERS and (stop or not more_material)
+    if may_close and not stop and plan.ready_for_reveal and not material_holds(plan.threads, turns):
+        # It wanted to close on too little before the stop: its closing line can't stand in for a question,
+        # so ask once more. Rare: the status already says not yet while the threads don't hold.
+        blocks[-1] = {**blocks[-1], "text": blocks[-1]["text"] + NOT_YET}
+        plan = await _ask(claude, "interview/interviewer", blocks, TurnPlan, QUESTION_EFFORT)
+
     if not turns:
         plan.phase = "sweep"
-    if _questions_asked(turns) >= MAX_QUESTIONS or len(turns) >= MAX_TURNS:
-        plan.ready_for_reveal = True
-    # The floor wins over the limits: a book is never drafted from fewer answers than this.
-    if answered < MIN_ANSWERS:
-        plan.ready_for_reveal = False
+    if stop:
+        # The hard stop: with MIN_ANSWERS the book is written from what's there, whatever the threads hold.
+        plan.ready_for_reveal = may_close
+    else:
+        # Before it, the interview ends only on material that can carry a whole book.
+        plan.ready_for_reveal = plan.ready_for_reveal and may_close and material_holds(plan.threads, turns)
     if more_material:
-        plan.ready_for_reveal = False
         plan.phase = "dig"
     return plan
+
+
+NOT_YET = (
+    "\n\nNot yet: your threads don't hold a book. Closing needs at least three threads with a specific "
+    "moment, each with the member's own words in `quote`. Set ready_for_reveal to false and ask the question "
+    "that gets the next one, on ground not yet covered if the open threads are spent."
+)
+
+
+def at_stop(turns: list[Turn]) -> bool:
+    """Whether the first interview has reached its hard stop. With fewer than MIN_ANSWERS it goes on past it."""
+    return _questions_asked(turns) >= MAX_QUESTIONS or len(turns) >= MAX_TURNS
+
+
+def material_holds(threads: list[Thread], turns: list[Turn]) -> bool:
+    """Whether the interviewer's own threads can carry a book: MIN_CHAPTERS with a moment, each on a passage
+    of the member's that is checked here and grounds no other thread, the same test the titles call makes."""
+    used: set[str] = set()
+    for thread in threads:
+        if thread.has_moment:
+            quotes = _unused(grounded_quotes([thread.quote], turns), used)
+            used |= {_normalize(quote) for quote in quotes}
+    return len(used) >= MIN_CHAPTERS
 
 
 def _never(_text: str) -> bool:
@@ -466,11 +510,14 @@ async def write_titles(
     *,
     turns: list[Turn],
     leaks: Callable[[str], bool] = _never,
+    min_chapters: int = MIN_CHAPTERS,
 ) -> list[TitleOption]:
     """Three titles that read the member's material differently (§9.4), from the interview alone, so they
     come before the pool. The call first names the distinct conversations the answers hold, each on a passage
-    of theirs checked here: fewer than MIN_CHAPTERS raises NotEnoughMaterial before any title is shown, the
-    gate that keeps a thin pool from turning up after the titles. One retry for a leak or a short list."""
+    of theirs checked here: fewer than MIN_CHAPTERS is asked again once, then fewer than `min_chapters` raises
+    NotEnoughMaterial before any title is shown, the gate that keeps a thin pool from turning up after the
+    titles. A first book passes MIN_SHORT_CHAPTERS, so it is never refused. One retry for a leak or a short
+    list."""
     content = f"{_transcript(turns)}\n\nName the material, then write the three titles."
     grounded = 0
     for attempt in range(2):
@@ -487,7 +534,10 @@ async def write_titles(
         if attempt == 0 and len(raw.material) < MIN_CHAPTERS and len(titles) >= 3:
             # The model itself found too little: asking again can't add answers.
             break
-    if grounded < MIN_CHAPTERS:
+    if grounded >= min_chapters and len(titles) >= 3:
+        # A shorter book: the titles read what's there.
+        return [t.model_copy(update={"title": _sentence_case(t.title, turns)}) for t in titles[:3]]
+    if grounded < min_chapters:
         raise NotEnoughMaterial("The answers don't yet hold enough distinct chapters.")
     raise ValueError("The titles weren't usable.")
 
@@ -499,12 +549,13 @@ async def draft_book(
     leaks: Callable[[str], bool] = _never,
     spark_titles: list[str] | None = None,
     titles: list[TitleOption] | None = None,
+    min_chapters: int = MIN_CHAPTERS,
 ) -> Draft:
     """One shared pool of grounded chapters and a back-cover blurb; `titles` (from write_titles) are kept on
     it. A chapter that fails a check (`leaks`, a term from outside the member's answers; a number they never
     said; talk of the book or the call) is dropped. The call is asked again once only if fewer than
-    MIN_CHAPTERS survive or the blurb fails. Raises NotEnoughMaterial if too few chapters survive, because
-    then only more answers can help."""
+    MIN_CHAPTERS survive or the blurb fails; then a pool of `min_chapters` or more is kept (a first book's
+    shorter book). Raises NotEnoughMaterial if fewer survive, because then only more answers can help."""
     content = f"{_transcript(turns)}\n\nDraft the pool of chapters and the blurb."
     pool: list[DraftChapter] = []
     for _ in range(2):
@@ -530,7 +581,9 @@ async def draft_book(
             blurb = None
         if len(pool) >= MIN_CHAPTERS and blurb:
             return Draft(pool=pool, titles=titles or [], blurb=blurb)
-    if len(pool) < MIN_CHAPTERS:
+    if len(pool) >= min_chapters and blurb:
+        return Draft(pool=pool, titles=titles or [], blurb=blurb)
+    if len(pool) < min_chapters:
         raise NotEnoughMaterial("The draft didn't have enough grounded chapters.")
     raise ValueError("The draft didn't have a blurb.")
 
@@ -543,7 +596,8 @@ async def finish_book(
     leaks: Callable[[str], bool] = _never,
     spark_titles: list[str] | None = None,
 ) -> FinishedBook:
-    """The one inside of the book (Josef, 2026-12-07): 3 to 5 chapters from the pool, in reading order, and
+    """The one inside of the book (Josef, 2026-12-07): 3 to 5 chapters from the pool (every one, from a pool
+    shorter than 3), in reading order, and
     the blurb rewritten for them. Written once, while the member chooses among the three titles, so it reads
     right under any of them; a title only ever swaps the cover's words. Anything that fails a check falls
     back to the pool's own text."""
@@ -584,7 +638,8 @@ async def finish_book(
                 if unusable
                 else DraftChapter(id=source.id, title=chosen.title, text=chosen.text, quotes=source.quotes)
             )
-    # A short or garbled pick still yields a usable book: top up from the pool, in pool order.
+    # A short or garbled pick still yields a usable book: top up from the pool, in pool order. A pool of
+    # fewer than MIN_CHAPTERS (a shorter book) gives all it has.
     for source in draft.pool:
         if len(chapters) >= MIN_CHAPTERS:
             break
@@ -848,7 +903,9 @@ def _threads_block(threads: list[Thread] | None) -> str:
     if not threads:
         return ""
     listed = "\n".join(
-        f"- {t.thread} ({'has a moment' if t.has_moment else 'no moment yet'}): {t.missing}" for t in threads
+        f"- {t.thread} ({'has a moment' if t.has_moment else 'no moment yet'}): {t.missing}"
+        + (f' Their words: "{t.quote}"' if t.quote else "")
+        for t in threads
     )
     return f"\n\n<your_threads>\n{listed}\n</your_threads>"
 
@@ -1006,14 +1063,14 @@ def _turn_blocks(
     blocks.append(
         {
             "type": "text",
-            "text": f"</interview>\n\n{_status(turns, more_material)}{_sparks_block(sparks)}"
+            "text": f"</interview>\n\n{_status(turns, more_material, threads)}{_sparks_block(sparks)}"
             f"{_threads_block(threads)}",
         }
     )
     return blocks
 
 
-def _status(turns: list[Turn], more_material: bool = False) -> str:
+def _status(turns: list[Turn], more_material: bool = False, threads: list[Thread] | None = None) -> str:
     if more_material:
         return "The material can't yet make three distinct chapters. Open an area not yet covered."
     asked = _questions_asked(turns)
@@ -1043,14 +1100,20 @@ def _status(turns: list[Turn], more_material: bool = False) -> str:
             f"Sweep questions so far: {swept}. Stay in Sweep and open a different area of their life "
             "before you dig, however promising the last answer was."
         )
-    if asked >= MAX_QUESTIONS or len(turns) >= MAX_TURNS:
+    holds = material_holds(threads or [], turns)
+    if answered < MIN_ANSWERS:
+        notes.append("It's too early for the reveal.")
+    elif at_stop(turns):
         notes.append("That is the limit: set ready_for_reveal to true and close.")
-    elif asked >= SHAPE_BY:
+    elif asked >= SHAPE_BY and holds:
         notes.append(
             "Move to Shape now if two threads link; if none do, set ready_for_reveal to true and close."
         )
-    elif answered < MIN_ANSWERS:
-        notes.append("It's too early for the reveal.")
+    elif asked >= SHAPE_BY:
+        notes.append(
+            "Wrap up, but don't close yet: your threads don't hold three with a moment and the member's own "
+            "words. Ask for the one that's missing, on new ground if need be."
+        )
     return " ".join(notes)
 
 

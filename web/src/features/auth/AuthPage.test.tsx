@@ -149,13 +149,7 @@ describe("AuthPage", () => {
     renderPage("sign-up");
     fillIn("sam@case.edu");
     expect(await screen.findByText("at /verify?email=sam%40case.edu")).toBeTruthy();
-    expect(auth.signUp).toHaveBeenCalledWith(
-      "Sam",
-      "Lee",
-      "sam@case.edu",
-      "a long test passphrase",
-      undefined,
-    );
+    expect(auth.signUp).toHaveBeenCalledWith("Sam", "Lee", "sam@case.edu", "a long test passphrase");
   });
 
   it("goes back to the page the member was on after the session ended", async () => {
@@ -178,35 +172,6 @@ describe("AuthPage", () => {
     fireEvent.change(screen.getByLabelText(/^Password/), { target: { value: "a long test passphrase" } });
     fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
     expect(await screen.findByText("at /verify?email=sam%40case.edu")).toBeTruthy();
-  });
-
-  it("sends a good invite along without a word about it", async () => {
-    api.POST.mockResolvedValue({ data: { inviter_name: "Maya Lee" } });
-    auth.signUp.mockResolvedValue("signed-in");
-    renderPage("sign-up", "/?invite=abc123");
-    await waitFor(() => expect(api.POST).toHaveBeenCalled());
-    expect(screen.queryByText("Maya Lee")).toBeNull();
-    expect(screen.queryByRole("alert")).toBeNull();
-    fillIn("ada@gmail.com");
-    await screen.findByRole("button", { name: "Create account" });
-    expect(auth.signUp).toHaveBeenCalledWith(
-      "Sam",
-      "Lee",
-      "ada@gmail.com",
-      "a long test passphrase",
-      "abc123",
-    );
-  });
-
-  it("explains a used or expired invite and still lets a student join", async () => {
-    api.POST.mockResolvedValue({
-      error: { detail: "This invite link has already been used or has expired." },
-    });
-    renderPage("sign-up", "/?invite=old");
-    const alert = await screen.findByRole("alert");
-    expect(alert.textContent).toContain("already been used or has expired");
-    expect(alert.textContent).not.toContain("without it");
-    expect(screen.getByRole("button", { name: "Create account" })).toBeTruthy();
   });
 
   it("shows the reason when sign-up is refused", async () => {

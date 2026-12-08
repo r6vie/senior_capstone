@@ -403,7 +403,7 @@ async def test_the_next_question_reads_the_last_questions_own_threads(
     await send_answer(client, headers, "The intake form had nine pages nobody read.")
     interview = await database.interviews.find_one({})
     assert interview["threads"] == [
-        {"thread": "the intake form", "has_moment": True, "missing": "who signed it off"}
+        {"thread": "the intake form", "has_moment": True, "missing": "who signed it off", "quote": ""}
     ]
     await send_answer(client, headers, "I cut it to one page.")
     assert librarian_engine.calls[-1][1]["threads"] == [
@@ -421,8 +421,11 @@ async def test_nothing_from_the_librarian_goes_to_the_draft_or_under_the_title(
     fake_claude.notes.append(text_message(notes_reply(marks=[GOOD])))
     await post_notes(client, headers, state, "The intake form had nine pages nobody read.")
     await send_answer(client, headers, "The intake form had nine pages nobody read.")
-    for n in range(9):
+    for n in range(8):
         await send_answer(client, headers, f"Answer {n}.")
+    # The Librarian closes: the only way the interview ends.
+    librarian_engine.ready_next = True
+    await send_answer(client, headers, "Answer 8.")
     await finish_and_wait(client, headers)
     drafted = next(call for name, call in librarian_engine.calls if name == "draft_book")
     assert "clips" not in drafted
