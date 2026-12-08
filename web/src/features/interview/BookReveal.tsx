@@ -1,4 +1,4 @@
-import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from "react";
+import { type CSSProperties, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { BOOK_ARTS, type BookArt, randomArt } from "../../ui/art/bookArt";
 import { Floor } from "../../ui/Floor";
 import { LibrarianRig } from "../../ui/rig";
@@ -156,6 +156,8 @@ export function BookReveal({
   const [own, setOwn] = useState(keptOwn);
   const [before, setBefore] = useState(titleId === OWN ? (titles[0]?.id ?? "0") : titleId);
   const ownField = useRef<HTMLInputElement>(null);
+  // Typing their own, the cover's title changes at once; a fade per key overlapped two titles (QC 12-07).
+  const [typing, setTyping] = useState(false);
   const titleOf = (id: string) => titles.find((option) => option.id === id)?.title ?? titles[0]?.title ?? "";
   const ownChosen = titleId === OWN && own.trim() !== "";
   const title = titleId === OWN ? own.trim() || titleOf(before) : titleOf(titleId);
@@ -259,6 +261,7 @@ export function BookReveal({
       {lookingOn && !arrived && (
         <div className="br1-looking">
           <EndSpectacles expression="watch" line="out" />
+          <LandOverSpectacles />
         </div>
       )}
       <div className="br1" data-place={place} data-leaving={leaving || undefined}>
@@ -272,6 +275,7 @@ export function BookReveal({
             // Only a new design paints itself in; going back to the one the book wore just shows it.
             paint={Boolean(studio)}
             arrive={arrive}
+            fadeTitle={!typing}
             onArrived={() => {
               keep(interviewId, { revealed: true });
               setArrived(true);
@@ -305,6 +309,7 @@ export function BookReveal({
                     value={option.id}
                     checked={option.id === titleId}
                     onChange={() => {
+                      setTyping(false);
                       setTitleId(option.id);
                       setBefore(option.id);
                       keep(interviewId, { title: option.title });
@@ -337,7 +342,14 @@ export function BookReveal({
                   maxLength={OWN_TITLE_MAX}
                   value={own}
                   onFocus={() => titleId !== OWN && chooseOwn()}
+                  // Left empty, the tick goes back to the title chosen before, the one the cover shows (QC 12-07).
+                  onBlur={() => {
+                    if (titleId !== OWN || own.trim()) return;
+                    setTitleId(before);
+                    keep(interviewId, { title: titleOf(before) });
+                  }}
                   onChange={(event) => {
+                    setTyping(true);
                     setOwn(event.target.value);
                     keep(interviewId, {
                       own: event.target.value,
@@ -398,4 +410,24 @@ export function BookReveal({
       </div>
     </Frame>
   );
+}
+
+/** The book lands centred on the spectacles, wherever the page puts its stage: on a phone the stage sits high and the
+ * spectacles lower, and the lenses showed under the landing book (QC 12-07). Rendered before the stage, so the shift
+ * is in place before the book first measures where it stands; gone with the spectacles, so the book then eases from
+ * the shifted place to its own. */
+function LandOverSpectacles() {
+  useLayoutEffect(() => {
+    // Found in the page, not by ref: the stage comes later in the tree, and its ref isn't attached yet.
+    const element = document.querySelector<HTMLElement>(".br1-stage");
+    const mark = document.querySelector(".br1-looking .end-mark")?.getBoundingClientRect();
+    if (!element || !mark || reducedMotion()) return;
+    const box = element.getBoundingClientRect();
+    const lift = mark.top + mark.height / 2 - (box.top + box.height / 2);
+    element.style.transform = `translateY(${Math.round(lift)}px)`;
+    return () => {
+      element.style.transform = "";
+    };
+  }, []);
+  return null;
 }

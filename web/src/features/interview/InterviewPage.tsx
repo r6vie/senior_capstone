@@ -80,6 +80,9 @@ const SMALL_MOODS = new Set<ExpressionName>(["listen", "read", "nod", "wake"]);
 // For the first moments of a wait the book is usually nearly ready: look this often until then.
 const LOOK_FAST_MS = 300;
 const LOOK_FAST_FOR_MS = 5000;
+// The end's wait (InterviewEnd) shows only until the titles land, so it keeps asking this often the whole time: at
+// LOOK_AGAIN_MS the book rose up to 4 s after they were ready (QC 12-07).
+const END_LOOK_MS = 1000;
 
 class TimedOut extends Error {}
 
@@ -353,7 +356,7 @@ export function InterviewPage({
             })
             .catch(() => live && look());
         },
-        soon ? LOOK_FAST_MS : LOOK_AGAIN_MS,
+        soon ? LOOK_FAST_MS : place === "drafting" ? END_LOOK_MS : LOOK_AGAIN_MS,
       );
     };
     look();

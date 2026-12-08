@@ -43,12 +43,17 @@ export const Book3D = forwardRef<
     place: string;
     /** Plays the arrival once, on mount. */
     arrive?: boolean;
+    /** Whether a changed title crossfades (the default) or simply changes, as while it's being typed. */
+    fadeTitle?: boolean;
     /** Whether a new design paints itself in with its clip (else it simply fades in). */
     paint?: boolean;
     /** Called when the arrival is over (at once without one, or with reduced motion). */
     onArrived?: () => void;
   }
->(function Book3D({ art, title, author, place, arrive = false, paint = true, onArrived }, ref) {
+>(function Book3D(
+  { art, title, author, place, arrive = false, paint = true, fadeTitle = true, onArrived },
+  ref,
+) {
   const arriving = arrive && !reducedMotion();
   const slot = useRef<HTMLDivElement>(null);
   const mover = useRef<HTMLDivElement>(null);
@@ -144,11 +149,14 @@ export const Book3D = forwardRef<
 
   // ---------- The title: a new one crossfades on the same cover ----------
   const [titles, setTitles] = useState([{ text: title, key: 0 }]);
+  const fading = useRef(fadeTitle);
+  fading.current = fadeTitle;
   useEffect(() => {
     setTitles((now) => {
       const last = now[now.length - 1];
       if (!last || last.text === title) return now;
-      return [...now.slice(-1), { text: title, key: last.key + 1 }];
+      const next = { text: title, key: last.key + 1 };
+      return fading.current ? [...now.slice(-1), next] : [next];
     });
     const settleTitles = setTimeout(() => setTitles((now) => now.slice(-1)), TITLE_SWAP_MS);
     return () => clearTimeout(settleTitles);

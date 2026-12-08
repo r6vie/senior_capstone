@@ -288,6 +288,14 @@
     padding-inline: 12px;
   }
 }
+/* A short phone (Safari's bars showing): the stage is at its 250px floor, so a smaller book keeps clear of the
+   wordmark above it (QC 12-07). */
+@media (max-width: 719px) and (max-height: 810px) {
+  .br1 .b3,
+  .br1[data-place="studio"] .b3 {
+    --k: 0.46;
+  }
+}
 
 /* Handing over to the review: the page beside and the halo fade as the book comes to rest; on a stacked page, where
    the review fades in rather than opening from the book, the book fades with them. */

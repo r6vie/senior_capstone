@@ -850,6 +850,23 @@ describe("InterviewPage", () => {
       );
     });
 
+    it("moves the tick back to the title before when the member's own is left empty", async () => {
+      stillMotion();
+      sessionStorage.clear();
+      renderWith(at({ id: "own", stage: "choosing", titles }));
+      const field = await screen.findByLabelText("My own title");
+      fireEvent.focus(field);
+      fireEvent.change(field, { target: { value: "Notes" } });
+      // Typed, the title changes at once rather than crossfading under every key.
+      expect(document.querySelectorAll(".b3 .book-title")).toHaveLength(1);
+      fireEvent.change(field, { target: { value: "" } });
+      fireEvent.blur(field);
+      expect((screen.getByRole("radio", { name: titles[0]?.title ?? "" }) as HTMLInputElement).checked).toBe(
+        true,
+      );
+      expect(document.querySelector(".b3 .book-title:not([data-out])")?.textContent).toBe(titles[0]?.title);
+    });
+
     it("sends the chosen title with the design the book wears", async () => {
       stillMotion();
       const client = at({ id: "me", stage: "choosing", titles });
