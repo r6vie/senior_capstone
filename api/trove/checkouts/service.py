@@ -6,7 +6,7 @@ import logging
 from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
-from anthropic import APIError
+from anthropic import APIError, transform_schema
 from pydantic import BaseModel, ValidationError
 from pymongo import DESCENDING, ReturnDocument
 from pymongo.asynchronous.database import AsyncDatabase
@@ -16,16 +16,20 @@ from trove.ai.client import Claude, ClaudeRefused, text_of
 from trove.ai.prompts import load_prompt
 from trove.ai.scripted import ScriptedClaude
 from trove.auth.service import first_name_of, full_names_of, on_account_deleted
-from trove.books.service import get_public_book
+from trove.books.service import can_be_checked_out, get_public_book
+from trove.checkouts import ends
+from trove.checkouts.ends import ACCOUNT_DELETED, REPORTED
 from trove.checkouts.models import MAX_CARD
 
 logger = logging.getLogger(__name__)
 
 OPEN_LIMIT = 3  # open checkouts per reader
 ANSWER_DAYS = 7  # an unanswered checkout closes quietly after this
-RETRY_DAYS = 30  # after a decline or expiry, the same reader can try the same book again after this
 ASK_DAYS_WITHOUT_TIME = 14  # "Did you meet?" is asked this long after the yes if no time was confirmed
-RETURN_DAYS = 14  # an unanswered "Did you meet?" returns the copy this long after it was asked
+RETURN_DAYS = (
+    7  # an unanswered "Did you meet?" returns the copy this long after the meeting (Josef, 2026-12-07)
+)
+NOTICE_DAYS = 14  # "this checkout was closed" stays on the index until dismissed, or this long at most
 
 REQUESTED = "requested"
 ACCEPTED = "accepted"
@@ -39,6 +43,9 @@ MET = "met"
 NOT_YET = "not_yet"
 DIDNT = "no"
 FINAL_ANSWERS = (MET, DIDNT)
+
+# Why a checkout closed, when it wasn't the usual way (`closed_reason`; absent means the status says it all):
+# ends.ACCOUNT_DELETED, the other person deleted their account; ends.REPORTED, a report cancelled it or a block.
 
 # A book made for someone who hasn't joined Trove yet can be read but not checked out (Josef, 2026-12-07).
 NOT_JOINED = "This book's author hasn't joined Trove yet, so it can't be checked out."
@@ -71,6 +78,11 @@ async def ensure_indexes(database: AsyncDatabase) -> None:
     await database.checkouts.create_index([("book_id", 1), ("open", 1)], name="checkouts_book_open")
     await database.checkouts.create_index([("status", 1), ("expires_at", 1)], name="checkouts_expiry")
     await database.checkouts.create_index([("status", 1), ("answered_at", 1)], name="checkouts_readings")
+    # An author's block on a reader: one per pair (Report a problem, docs/trove.md §6).
+    await database.checkout_blocks.create_index(
+        [("author_id", 1), ("reader_id", 1)], unique=True, name="checkout_blocks_pair"
+    )
+    await database.checkout_reports.create_index("checkout_id", name="checkout_reports_checkout")
 
 
 async def close_expired(database: AsyncDatabase) -> None:
@@ -121,14 +133,12 @@ async def question_due_at(database: AsyncDatabase, checkout: dict) -> datetime:
 
 
 async def meetings_of(database: AsyncDatabase, checkouts: list[dict]) -> dict[str, dict]:
-    """The meeting of each answered checkout that has one, by checkout id (`start` only), in at most one trip."""
+    """The meeting of each answered checkout that has one, by checkout id (`start`, `times`, `stretches`), in at most one
+    trip."""
+    from trove.meetings.service import meetings_by_checkout
+
     ids = [checkout["_id"] for checkout in checkouts if checkout.get("answered_at")]
-    if not ids:
-        return {}
-    return {
-        meeting["_id"]: meeting
-        async for meeting in database.meetings.find({"_id": {"$in": ids}}, {"start": 1})
-    }
+    return await meetings_by_checkout(database, ids) if ids else {}
 
 
 def due_times(checkouts: list[dict], meetings: dict[str, dict]) -> dict[str, datetime]:
@@ -201,7 +211,7 @@ async def check_out(database: AsyncDatabase, *, reader_id: str, book_id: str, ca
         raise CheckoutRefused(404, UNAVAILABLE)
     if book["author_id"] == reader_id:
         raise CheckoutRefused(409, "This is your own book.")
-    if book.get("unclaimed"):
+    if not can_be_checked_out(book):
         raise CheckoutRefused(409, NOT_JOINED)
     if await database.checkouts.find_one(
         {"reader_id": reader_id, "book_id": book_id, "open": True}, {"_id": 1}
@@ -209,21 +219,10 @@ async def check_out(database: AsyncDatabase, *, reader_id: str, book_id: str, ca
         raise CheckoutRefused(409, "You've already checked out this book.")
 
     now = datetime.now(UTC)
-    turned_away = await database.checkouts.find_one(
-        {
-            "reader_id": reader_id,
-            "book_id": book_id,
-            "status": {"$in": [DECLINED, EXPIRED]},
-            "closed_at": {"$gt": now - timedelta(days=RETRY_DAYS)},
-        },
-        {"_id": 1},
-    )
-    if turned_away:
-        raise CheckoutRefused(409, UNAVAILABLE)
-    if await _open_count(database, "reader_id", reader_id) >= OPEN_LIMIT:
-        raise CheckoutRefused(409, too_many_message())
-    if await _open_count(database, "book_id", book_id) >= book["copies"]:
-        raise CheckoutRefused(409, UNAVAILABLE)
+    before = await _earlier(database, reader_id, book_id)
+    refusal = await _refusal(database, reader_id, book, before, now)
+    if refusal:
+        raise CheckoutRefused(409, refusal)
 
     checkout = {
         "_id": str(uuid4()),
@@ -241,6 +240,10 @@ async def check_out(database: AsyncDatabase, *, reader_id: str, book_id: str, ca
         "updated_at": now,
         "expires_at": now + timedelta(days=ANSWER_DAYS),
     }
+    if before:
+        # Check out again: the same page and conversation, under a "New checkout" rule (board F7).
+        checkout["thread_id"] = thread_of(before[0])
+        checkout["previous_id"] = before[0]["_id"]
     try:
         await database.checkouts.insert_one(checkout)
     except DuplicateKeyError:
@@ -252,15 +255,113 @@ async def check_out(database: AsyncDatabase, *, reader_id: str, book_id: str, ca
     over_copies = await _open_count(database, "book_id", book_id) > book["copies"]
     if over_reader or over_copies:
         await database.checkouts.delete_one({"_id": checkout["_id"]})
-        raise CheckoutRefused(409, too_many_message() if over_reader else UNAVAILABLE)
+        raise CheckoutRefused(409, TOO_MANY if over_reader else UNAVAILABLE)
+    if before:
+        await database.checkouts.update_one(
+            {"_id": before[0]["_id"]}, {"$set": {"superseded_by": checkout["_id"]}}
+        )
     return checkout
 
 
-def too_many_message() -> str:
+async def _earlier(database: AsyncDatabase, reader_id: str, book_id: str) -> list[dict]:
+    """This reader's earlier checkouts of this book, newest first."""
     return (
-        f"You can have {OPEN_LIMIT} open checkouts at a time. "
-        "Cancel one that hasn't been answered, or wait until one is returned."
+        await database.checkouts.find(
+            {"reader_id": reader_id, "book_id": book_id, "closed_reason": {"$ne": ACCOUNT_DELETED}}
+        )
+        .sort(NEWEST_FIRST)
+        .to_list(LIST_LIMIT)
     )
+
+
+async def _refusal(
+    database: AsyncDatabase, reader_id: str, book: dict, before: list[dict], now: datetime
+) -> str | None:
+    """Why this reader can't check out this book now (S5 or S6), or None. Open checkouts of it are the caller's."""
+    # The ends table (ends.py) says when each earlier checkout lets the reader back. A blocked reader, or one
+    # of two people with a report between them, sees what any turned-away reader sees, and is never told why.
+    turned_away = any((ends.check_out_again_from(old) or now) > now for old in before)
+    if (
+        turned_away
+        or await is_blocked(database, author_id=book["author_id"], reader_id=reader_id)
+        or await reported_between(database, reader_id, book["author_id"])
+    ):
+        return UNAVAILABLE
+    if await _open_count(database, "reader_id", reader_id) >= OPEN_LIMIT:
+        return TOO_MANY
+    if await _open_count(database, "book_id", book["_id"]) >= book["copies"]:
+        return UNAVAILABLE
+    return None
+
+
+async def opening(database: AsyncDatabase, reader_id: str, book_id: str) -> tuple[dict | None, str | None]:
+    """What pressing Check out on this book opens: (this reader's latest checkout of it, so its page and
+    conversation continue, or None; why a new one can't start now, or None). Raises CheckoutRefused for a
+    book that can never be checked out by them."""
+    await _refresh(database, {"$or": [{"reader_id": reader_id}, {"book_id": book_id}]})
+    book, _ = await card_book(database, book_id, reader_id)
+    before = await _earlier(database, reader_id, book_id)
+    latest = before[0] if before else None
+    if latest and latest.get("open"):
+        return latest, None
+    return latest, await _refusal(database, reader_id, book, before, datetime.now(UTC))
+
+
+def thread_of(checkout: dict) -> str:
+    """The conversation this checkout belongs to: its own, or, after Check out again, the first checkout's."""
+    return checkout.get("thread_id") or checkout["_id"]
+
+
+async def thread_checkouts(database: AsyncDatabase, thread_id: str) -> list[dict]:
+    """Contract: every checkout in one conversation, oldest first. For messaging's thread and the start note."""
+    found = database.checkouts.find({"$or": [{"_id": thread_id}, {"thread_id": thread_id}]})
+    return sorted(await found.to_list(LIST_LIMIT), key=lambda c: (as_utc(c["created_at"]), c["_id"]))
+
+
+async def newest_of(database: AsyncDatabase, checkout_id: str, user_id: str) -> dict | None:
+    """For one checkout's page: the newest checkout of its conversation, if this member is on it and it isn't
+    gone with an account. None otherwise."""
+    checkout = await get_checkout_for(database, checkout_id, user_id)
+    if checkout is None or checkout.get("closed_reason") == ACCOUNT_DELETED:
+        return None
+    if checkout.get("superseded_by"):
+        newest = (await thread_checkouts(database, thread_of(checkout)))[-1]
+        checkout = await get_checkout_for(database, newest["_id"], user_id) or checkout
+    return checkout
+
+
+async def latest_checkout_of_book(database: AsyncDatabase, reader_id: str, book_id: str) -> dict | None:
+    """This reader's latest checkout of this book, if any, so Check out on the book opens its page."""
+    await _refresh(database, {"reader_id": reader_id, "book_id": book_id})
+    return await database.checkouts.find_one(
+        {"reader_id": reader_id, "book_id": book_id, "closed_reason": {"$ne": ACCOUNT_DELETED}},
+        sort=NEWEST_FIRST,
+    )
+
+
+def check_out_again_from(checkout: dict) -> datetime | None:
+    """For the reader's end card: when Check out again appears (None while open; ends.NEVER for never). A
+    report between the two isn't counted here: `again_view` adds it."""
+    return ends.check_out_again_from(checkout)
+
+
+async def reported_between(database: AsyncDatabase, one: str, other: str) -> bool:
+    """Whether either of these two members ever reported the other. Then neither can check out the other's
+    book again (Josef, 2026-12-07), unless the author lifted hers with an unblock (`unblock`)."""
+    return (
+        await database.checkout_reports.find_one(
+            {
+                "$or": [{"reporter_id": one, "other_id": other}, {"reporter_id": other, "other_id": one}],
+                "lifted_at": None,
+            },
+            {"_id": 1},
+        )
+        is not None
+    )
+
+
+# Board S5: "You have three checkouts open."
+TOO_MANY = "You have three checkouts open."
 
 
 async def get_checkout(database: AsyncDatabase, checkout_id: str) -> dict | None:
@@ -324,8 +425,286 @@ async def cancel(database: AsyncDatabase, checkout_id: str, reader_id: str) -> d
         database,
         checkout_id,
         {"reader_id": reader_id},
-        {"status": CANCELLED, "open": False, "closed_at": now, "expires_at": None},
+        {"status": CANCELLED, "open": False, "closed_at": now, "expires_at": None, "cancelled_by": reader_id},
     )
+
+
+async def cancel_any(database: AsyncDatabase, checkout_id: str, user_id: str) -> dict:
+    """Cancel this checkout for one of its two people: before the yes only the reader can (`cancel`); after
+    it, either can, which ends the checkout and returns the copy (Josef, 2026-12-07)."""
+    checkout = await get_checkout_for(database, checkout_id, user_id)
+    if checkout is None or checkout.get("closed_reason") == ACCOUNT_DELETED:
+        raise CheckoutRefused(404, "We couldn't find that checkout.")
+    if checkout["status"] == REQUESTED:
+        if checkout["reader_id"] != user_id:
+            raise CheckoutRefused(409, "Decline it instead.")
+        return await cancel(database, checkout_id, user_id)
+    now = datetime.now(UTC)
+    updated = await database.checkouts.find_one_and_update(
+        {"_id": checkout_id, "status": ACCEPTED},
+        {
+            "$set": {
+                "status": CANCELLED,
+                "open": False,
+                "closed_at": now,
+                "cancelled_by": user_id,
+                "updated_at": now,
+            }
+        },
+        return_document=ReturnDocument.AFTER,
+    )
+    if updated is None:
+        raise CheckoutRefused(409, "This checkout has already ended.")
+    return updated
+
+
+# The conversation's rules, all here so they're easy to change (docs/trove.md §6, §9; the ends table in ends.py):
+#   - it starts with the checkout: the reader's note is its first message (Josef, 2026-12-07, board CheckoutStart);
+#   - before the yes only the reader writes, and the author reads it with the request;
+#   - from the yes both write; after an end that follows the yes, for 7 more days, then it reads only;
+#   - a cancel before the yes, a decline or a lapse closes it at once, and so does a report that closed it or a block;
+#   - Check out again continues the same conversation (`thread_of`);
+#   - a checkout closed by an account deletion has none (the departed member's messages went with them).
+
+
+def thread_kept(checkout: dict) -> bool:
+    """Whether this checkout has a conversation to read. For messaging."""
+    return checkout.get("closed_reason") != ACCOUNT_DELETED
+
+
+def conversation_open_until(checkout: dict) -> datetime | None:
+    """Until when the two can still write after an end that follows the yes (ends.py). For messaging."""
+    return ends.conversation_open_until(checkout)
+
+
+def conversation_open(checkout: dict, user_id: str | None = None, now: datetime | None = None) -> bool:
+    """Whether `user_id` can write in it now; with no user, whether anyone can (for the app's notes)."""
+    if checkout.get("closed_reason") in (REPORTED, ACCOUNT_DELETED) or checkout.get("conversation_closed"):
+        return False
+    if checkout["status"] == REQUESTED:
+        return user_id is not None and user_id == checkout["reader_id"]
+    if checkout["status"] == ACCEPTED:
+        return True
+    until = conversation_open_until(checkout)
+    return until is not None and (now or datetime.now(UTC)) < until
+
+
+async def is_blocked(database: AsyncDatabase, *, author_id: str, reader_id: str) -> bool:
+    return (
+        await database.checkout_blocks.find_one({"author_id": author_id, "reader_id": reader_id}) is not None
+    )
+
+
+def can_unblock(checkout: dict, user_id: str) -> bool:
+    """Whether this member blocked this checkout's reader from her book, and can still undo it."""
+    return (
+        checkout["author_id"] == user_id
+        and bool(checkout.get("blocked"))
+        and checkout.get("reported_by") == user_id
+        and not checkout.get("unblocked_at")
+    )
+
+
+async def unblock(database: AsyncDatabase, checkout_id: str, user_id: str) -> None:
+    """Undo an author's block on a reader (Josef, 2026-12-07). The usual rules apply again: the reader can check
+    out her book 30 days after the blocked checkout closed, as after a decline. Her own reports on that reader
+    stop counting too, since they came with the block; the reader's on her still count. The conversation stays
+    closed."""
+    checkout = await get_checkout_for(database, checkout_id, user_id)
+    if (
+        checkout is None
+        or checkout["author_id"] != user_id
+        or checkout.get("closed_reason") == ACCOUNT_DELETED
+    ):
+        raise CheckoutRefused(404, "We couldn't find that checkout.")
+    reader = checkout["reader_id"]
+    removed = await database.checkout_blocks.delete_one({"author_id": user_id, "reader_id": reader})
+    if removed.deleted_count == 0:
+        raise CheckoutRefused(409, "This reader isn't blocked.")
+    now = datetime.now(UTC)
+    await database.checkouts.update_many(
+        {"author_id": user_id, "reader_id": reader, "blocked": True, "unblocked_at": None},
+        {"$set": {"unblocked_at": now, "updated_at": now}},
+    )
+    await database.checkout_reports.update_many(
+        {"reporter_id": user_id, "other_id": reader, "lifted_at": None}, {"$set": {"lifted_at": now}}
+    )
+
+
+async def _store_report(
+    database: AsyncDatabase,
+    checkout: dict,
+    user_id: str,
+    role: str,
+    other: str,
+    reason: str,
+    details: str | None,
+    cancel: bool,
+    block: bool,
+    now: datetime,
+) -> None:
+    await database.checkout_reports.insert_one(
+        {
+            "_id": str(uuid4()),
+            "checkout_id": checkout["_id"],
+            "reporter_id": user_id,
+            "reporter_role": role,
+            "other_id": other,
+            "book_id": checkout["book_id"],
+            "status_then": checkout["status"],
+            "reason": reason,
+            "details": details,
+            "cancelled": cancel,
+            "blocked": block,
+            "created_at": now,
+        }
+    )
+
+
+async def report(
+    database: AsyncDatabase,
+    checkout: dict,
+    user_id: str,
+    *,
+    reason: str,
+    details: str | None,
+    cancel: bool,
+    block: bool,
+) -> dict:
+    """Store a report for the Trove team (nobody else ever sees it), and close the checkout if asked to.
+
+    With Also cancel the meeting, or an author's block, the checkout closes for both at once and the copy returns
+    (board E8). After any report, neither person can check out the other's book again (`reported_between`).
+    What the team does with a report isn't designed yet (docs/design/decisions.md, 12-07); for now it's kept.
+    Returns the checkout as it is now.
+    """
+    if block and checkout["author_id"] != user_id:
+        raise CheckoutRefused(422, "Only the author can stop a reader from checking out their book.")
+    now = datetime.now(UTC)
+    role = "author" if checkout["author_id"] == user_id else "reader"
+    other = checkout["reader_id"] if role == "author" else checkout["author_id"]
+    # A double press stores one report.
+    repeat = await database.checkout_reports.find_one(
+        {
+            "checkout_id": checkout["_id"],
+            "reporter_id": user_id,
+            "reason": reason,
+            "created_at": {"$gte": now - timedelta(minutes=5)},
+        },
+        {"_id": 1},
+    )
+    if repeat is None:
+        await _store_report(database, checkout, user_id, role, other, reason, details, cancel, block, now)
+    if block and other:
+        await database.checkout_blocks.update_one(
+            {"author_id": user_id, "reader_id": other},
+            {"$setOnInsert": {"_id": str(uuid4()), "checkout_id": checkout["_id"], "created_at": now}},
+            upsert=True,
+        )
+    if not (cancel or block):
+        return checkout
+    closing = {"reported_by": user_id, "blocked": block, "updated_at": now}
+    if checkout["status"] in (REQUESTED, ACCEPTED):
+        closing |= {
+            "status": CANCELLED,
+            "open": False,
+            "closed_reason": REPORTED,
+            "closed_at": now,
+            "expires_at": None,
+        }
+        query = {"_id": checkout["_id"], "status": checkout["status"]}
+    else:
+        # Already over (a Past meet, say): it keeps its end, and its conversation closes at once.
+        closing["conversation_closed"] = True
+        query = {"_id": checkout["_id"]}
+    updated = await database.checkouts.find_one_and_update(
+        query, {"$set": closing}, return_document=ReturnDocument.AFTER
+    )
+    if updated is None:  # it moved on a moment ago; close what it is now
+        return await report_closing(database, checkout["_id"], user_id, block)
+    return updated
+
+
+async def report_closing(database: AsyncDatabase, checkout_id: str, user_id: str, block: bool) -> dict:
+    """Close a checkout that changed while a report was being sent: whatever it is now, its conversation closes."""
+    now = datetime.now(UTC)
+    updated = await database.checkouts.find_one_and_update(
+        {"_id": checkout_id},
+        {"$set": {"reported_by": user_id, "blocked": block, "conversation_closed": True, "updated_at": now}},
+        return_document=ReturnDocument.AFTER,
+    )
+    if updated is None:
+        raise CheckoutRefused(404, "We couldn't find that checkout.")
+    return updated
+
+
+def view_of_end(checkout: dict, user_id: str, *, reported: bool = False, now: datetime | None = None) -> dict:
+    """How this checkout ended, for this member's rail card: `ended`, `ended_at`, `you_reported`, and for the
+    reader `can_check_out_again` (Check out again shows only once allowed, with no countdown; never after a
+    report between the two, which `reported` says)."""
+    now = now or datetime.now(UTC)
+    end = ends.end_for(checkout, user_id)
+    again = False
+    if end and checkout["reader_id"] == user_id and not reported and not checkout.get("superseded_by"):
+        from_when = ends.check_out_again_from(checkout)
+        again = from_when is not None and from_when <= now
+    return {
+        "ended": end,
+        "ended_at": ends.ended_at(checkout) if end else None,
+        "you_reported": bool(end)
+        and checkout.get("reported_by") == user_id
+        and bool(checkout.get("closed_reason") == REPORTED or checkout.get("conversation_closed")),
+        "can_check_out_again": again,
+    }
+
+
+async def reported_pairs(database: AsyncDatabase, user_id: str, others: list[str]) -> set[str]:
+    """Which of `others` this member has a report with, either way (`reported_between`, for many at once)."""
+    if not others:
+        return set()
+    found = database.checkout_reports.find(
+        {
+            "$or": [
+                {"reporter_id": user_id, "other_id": {"$in": others}},
+                {"other_id": user_id, "reporter_id": {"$in": others}},
+            ],
+            "lifted_at": None,
+        },
+        {"reporter_id": 1, "other_id": 1},
+    )
+    return {
+        report["other_id"] if report["reporter_id"] == user_id else report["reporter_id"]
+        async for report in found
+    }
+
+
+async def hide(database: AsyncDatabase, checkout_id: str, user_id: str) -> None:
+    """Take a closed checkout or a Past meet off this member's own index. The other person still sees theirs."""
+    checkout = await get_checkout_for(database, checkout_id, user_id)
+    if checkout is None:
+        raise CheckoutRefused(404, "We couldn't find that checkout.")
+    if checkout.get("open"):
+        raise CheckoutRefused(409, "Only a closed checkout can be removed.")
+    if checkout.get("closed_reason") == ACCOUNT_DELETED:
+        # Nothing of it is worth keeping once the member has seen the line.
+        await database.checkouts.delete_one({"_id": checkout_id})
+        return
+    await database.checkouts.update_one({"_id": checkout_id}, {"$addToSet": {"hidden_by": user_id}})
+
+
+async def closed_notices(database: AsyncDatabase, user_id: str) -> list[dict]:
+    """Checkouts closed because the other person deleted their account, for the index's one line each.
+
+    Each stays until the member dismisses it (`hide`) or NOTICE_DAYS after it closed, whichever comes first, so
+    a member who isn't online for a while still learns of it. Then it's deleted.
+    """
+    now = datetime.now(UTC)
+    mine = {
+        "closed_reason": ACCOUNT_DELETED,
+        "$or": [{"reader_id": user_id}, {"author_id": user_id}],
+    }
+    await database.checkouts.delete_many({**mine, "closed_at": {"$lte": now - timedelta(days=NOTICE_DAYS)}})
+    return await database.checkouts.find(mine).sort(NEWEST_FIRST).limit(LIST_LIMIT).to_list()
 
 
 async def checkouts_of_reader(database: AsyncDatabase, reader_id: str) -> list[dict]:
@@ -343,12 +722,36 @@ async def open_checkouts_of_author(database: AsyncDatabase, author_id: str) -> l
 
 
 async def checkouts_page_of(database: AsyncDatabase, user_id: str) -> tuple[list[dict], list[dict]]:
-    """`checkouts_of_reader` and `open_checkouts_of_author` together, for the Checkouts page: one refresh,
-    then both lists read at once."""
+    """The Checkouts page's two lists, after one refresh, read at once. Leaves out what this member removed
+    and checkouts closed by an account deletion (those are `closed_notices`).
+
+    Reading: every checkout this member made. Lending: open checkouts of their book, and ones the reader
+    cancelled, cancelled after the yes, closed by a report, or a reading that wasn't a Past meet, shown closed
+    until removed. Either way, only the newest checkout of each conversation (Check out again).
+    """
     await _refresh(database, {"$or": [{"reader_id": user_id}, {"author_id": user_id}]})
-    reading = database.checkouts.find({"reader_id": user_id}).sort(NEWEST_FIRST).limit(LIST_LIMIT)
+    # After Check out again, only the newest checkout of a conversation is on the index.
+    shown = {
+        "hidden_by": {"$ne": user_id},
+        "closed_reason": {"$ne": ACCOUNT_DELETED},
+        "superseded_by": None,
+    }
+    reading = database.checkouts.find({"reader_id": user_id, **shown}).sort(NEWEST_FIRST).limit(LIST_LIMIT)
     lending = (
-        database.checkouts.find({"author_id": user_id, "open": True}).sort(NEWEST_FIRST).limit(LIST_LIMIT)
+        database.checkouts.find(
+            {
+                "author_id": user_id,
+                **shown,
+                # Not declines or lapses: those were hers. Past meets have their own section.
+                "$or": [
+                    {"open": True},
+                    {"status": CANCELLED},
+                    {"status": RETURNED, "met": {"$ne": True}},
+                ],
+            }
+        )
+        .sort(NEWEST_FIRST)
+        .limit(LIST_LIMIT)
     )
     reading_list, lending_list = await asyncio.gather(reading.to_list(), lending.to_list())
     return reading_list, lending_list
@@ -451,16 +854,83 @@ async def recompute_met(database: AsyncDatabase, checkout_id: str) -> None:
     )
 
 
+def turn_of(
+    checkout: dict, user_id: str, *, due: datetime | None, meeting: dict | None, now: datetime
+) -> tuple[str | None, str, datetime | None]:
+    """Whose move it is on this checkout, for this member: (turn, step, step_at), as in checkouts.models.Step.
+
+    Private: it only ever describes this member's own checkouts. `due` is when "Did you meet?" is asked and
+    `meeting` the checkout's meeting (from `meetings_of`).
+    """
+    from trove.meetings.service import offered_ahead
+
+    status = checkout["status"]
+    author = checkout["author_id"] == user_id
+    if status == REQUESTED:
+        if author:
+            return "yours", "answer", as_utc(checkout["expires_at"]) if checkout.get("expires_at") else None
+        return "theirs", "asked", as_utc(checkout["created_at"])
+    if status != ACCEPTED:
+        return None, ("past_meet" if is_past_meet(checkout) else "closed"), None
+    start = as_utc(meeting["start"]) if meeting and meeting.get("start") else None
+    if is_asking(checkout, user_id, due, now):
+        return "yours", "did_you_meet", due + timedelta(days=RETURN_DAYS) if due else None
+    if start and (due is None or now < due):
+        return None, "scheduled", start
+    # Choosing a time (again, after "Not yet").
+    other = checkout["reader_id"] if author else checkout["author_id"]
+    if offered_ahead(meeting, other, now):
+        return "yours", "pick_time", None
+    if offered_ahead(meeting, user_id, now):
+        return "theirs", "shared_times", None
+    return ("yours", "share_times", None) if author else ("theirs", "waiting_for_times", None)
+
+
+def answer_line(checkout: dict, user_id: str, answer: str) -> dict:
+    """The conversation's line for an answer to "Did you meet?" (board F): private to the one who answered,
+    except "You both said you met." once both have. For `messaging.service.post_line`."""
+    from trove.messaging.service import event
+
+    others = [
+        entry["answer"] for person, entry in (checkout.get("answers") or {}).items() if person != user_id
+    ]
+    if answer == MET and MET in others:
+        return {"text": "You both said you met.", "event": event("both_met", user_id)}
+    text, kind = {
+        MET: ("You said you met.", "said_met"),
+        NOT_YET: ("You said you haven't met yet.", "said_not_yet"),
+        DIDNT: ("You said you didn't meet.", "said_didnt_meet"),
+    }[answer]
+    return {"text": text, "event": event(kind, user_id), "only_for": user_id}
+
+
+def is_asking(checkout: dict, user_id: str, due: datetime | None, now: datetime) -> bool:
+    """Whether "Did you meet?" is up for this member on an accepted checkout: its time (`due`) has come, and
+    they haven't said "Not yet" since. After "Not yet" they pick a new time (board F2), and it's asked again
+    once that one is over."""
+    if checkout["status"] != ACCEPTED or due is None or now < due:
+        return False
+    mine = (checkout.get("answers") or {}).get(user_id) or {}
+    return not (mine.get("answer") == NOT_YET and as_utc(mine["at"]) >= due)
+
+
 def my_answer(checkout: dict, user_id: str) -> str | None:
     """This member's own answer to "Did you meet?", if any. Never show it to the other person."""
     return ((checkout.get("answers") or {}).get(user_id) or {}).get("answer")
 
 
-async def past_meet_checkouts(database: AsyncDatabase, user_id: str) -> list[dict]:
-    """The returned checkouts that are Past meets for this member, as reader or author, newest first."""
+async def past_meet_checkouts(
+    database: AsyncDatabase, user_id: str, *, include_hidden: bool = False
+) -> list[dict]:
+    """The returned checkouts that are Past meets for this member, as reader or author, newest first.
+
+    Ones this member removed from their list are left out unless `include_hidden` (removing hides it from
+    your own list only; it's still a Past meet).
+    """
     mine = {"$or": [{"reader_id": user_id}, {"author_id": user_id}]}
     await _refresh(database, mine)
-    cursor = database.checkouts.find({**mine, "status": RETURNED, "met": True}).sort(
+    hidden = {} if include_hidden else {"hidden_by": {"$ne": user_id}}
+    cursor = database.checkouts.find({**mine, **hidden, "status": RETURNED, "met": True}).sort(
         [("returned_at", DESCENDING), ("_id", DESCENDING)]
     )
     return await cursor.limit(LIST_LIMIT).to_list()
@@ -472,7 +942,7 @@ async def past_meets(database: AsyncDatabase, user_id: str) -> list[dict]:
     Each is `{"checkout_id", "other_id", "other_name", "book_id"}`, where `book_id` is the book that was
     checked out. For discovery (D4: recommend a book to someone you've met).
     """
-    checkouts = await past_meet_checkouts(database, user_id)
+    checkouts = await past_meet_checkouts(database, user_id, include_hidden=True)
     others = [c["author_id"] if c["reader_id"] == user_id else c["reader_id"] for c in checkouts]
     names = await full_names_of(database, list(set(others)))
     return [
@@ -488,15 +958,74 @@ async def past_meets(database: AsyncDatabase, user_id: str) -> list[dict]:
 
 @on_account_deleted
 async def remove_checkouts_of(database: AsyncDatabase, user_id: str) -> None:
-    """When a member deletes their account, their checkouts go too, both ways. That frees the copies
-    they had taken, and their requests disappear from authors' lists."""
+    """When a member deletes their account, their checkouts go, both ways, and the copies they held return.
+
+    An open checkout closes instead, for the other person: one line on their index says so, once
+    (`closed_notices`): "A checkout with <name> was closed." What's left of it is only what that line needs:
+    their own id, the book's id and title, and the departed member's full name (board CheckoutsPast, Josef
+    2026-12-07). The departed member's id and card go. Their blocks and reports go too.
+    """
+    now = datetime.now(UTC)
+    name = (await full_names_of(database, [user_id])).get(user_id, "")
+    for role, other_role in (("reader_id", "author_id"), ("author_id", "reader_id")):
+        await database.checkouts.update_many(
+            {role: user_id, "open": True, other_role: {"$ne": None}},
+            {
+                "$set": {
+                    "status": CANCELLED,
+                    "open": False,
+                    "closed_reason": ACCOUNT_DELETED,
+                    "closed_at": now,
+                    "updated_at": now,
+                    "expires_at": None,
+                    role: None,
+                    "other_name": name,
+                    "message": "",
+                    "author_name": "",
+                    "answers": {},
+                }
+            },
+        )
     await database.checkouts.delete_many({"$or": [{"reader_id": user_id}, {"author_id": user_id}]})
+    await database.checkout_blocks.delete_many({"$or": [{"reader_id": user_id}, {"author_id": user_id}]})
+    await database.checkout_reports.delete_many({"$or": [{"reporter_id": user_id}, {"other_id": user_id}]})
+
+
+# No second "requested" email to the author for the same reader and book within a day.
+REQUEST_EMAIL_HOURS = 24
+
+
+async def asked_again_soon(database: AsyncDatabase, checkout: dict) -> bool:
+    """Whether this reader checked out this book once before in the last REQUEST_EMAIL_HOURS."""
+    since = checkout["created_at"] - timedelta(hours=REQUEST_EMAIL_HOURS)
+    earlier = await database.checkouts.find_one(
+        {
+            "_id": {"$ne": checkout["_id"]},
+            "reader_id": checkout["reader_id"],
+            "book_id": checkout["book_id"],
+            "created_at": {"$gte": since},
+        },
+        {"_id": 1},
+    )
+    return earlier is not None
+
+
+async def still_accepted(database: AsyncDatabase, checkout_ids: list[str]) -> set[str]:
+    """Which of these checkouts are still accepted. For meetings: a confirmed time only counts while its
+    checkout is on."""
+    await _refresh(database, {"_id": {"$in": checkout_ids}})
+    found = database.checkouts.find({"_id": {"$in": checkout_ids}, "status": ACCEPTED}, {"_id": 1})
+    return {checkout["_id"] async for checkout in found}
 
 
 # "Help me write it" (docs/design/system.md, "Open browsing"): one question, then a draft of the card from the
 # reader's answer alone.
 CARD_QUESTION = "What are you studying, and what made you pick {first_name}'s book?"
 CARD_DRAFT_TIMEOUT_SECONDS = 30
+# Room for adaptive thinking before the reply: at 600 tokens the thinking could use it all and cut the JSON off.
+CARD_MAX_TOKENS = 4000
+# A short card the reader is waiting for.
+CARD_EFFORT = "low"
 
 
 def card_of(checkout: dict) -> str:
@@ -512,11 +1041,20 @@ async def card_book(database: AsyncDatabase, book_id: str, reader_id: str) -> tu
         raise CheckoutRefused(404, UNAVAILABLE)
     if book["author_id"] == reader_id:
         raise CheckoutRefused(409, "This is your own book.")
-    if book.get("unclaimed"):
+    if not can_be_checked_out(book):
         raise CheckoutRefused(409, NOT_JOINED)
     # Sample books have no account behind them; their stored name still gives a first name.
     first_name = await first_name_of(database, book["author_id"]) or book["author_name"].split(" ")[0]
     return book, first_name
+
+
+async def card_book_to_check_out(database: AsyncDatabase, book_id: str, reader_id: str) -> tuple[dict, str]:
+    """As card_book, and also refused (S5, S6) when a new checkout couldn't start now, so no Librarian call is
+    spent on a card or start that can't be sent."""
+    _, refusal = await opening(database, reader_id, book_id)
+    if refusal:
+        raise CheckoutRefused(409, refusal)
+    return await card_book(database, book_id, reader_id)
 
 
 class CardNotWritten(Exception):
@@ -544,7 +1082,12 @@ async def draft_card(
         async with asyncio.timeout(CARD_DRAFT_TIMEOUT_SECONDS):
             response = await claude.create(
                 system=load_prompt("checkouts/card"),
-                max_tokens=600,
+                max_tokens=CARD_MAX_TOKENS,
+                thinking={"type": "adaptive"},
+                output_config={
+                    "effort": CARD_EFFORT,
+                    "format": {"type": "json_schema", "schema": transform_schema(_CardReply)},
+                },
                 messages=[{"role": "user", "content": json.dumps(payload, ensure_ascii=False)}],
             )
         card = _CardReply.model_validate_json(_json_object(text_of(response))).card.strip()
@@ -561,6 +1104,86 @@ async def draft_card(
 
 class _CardReply(BaseModel):
     card: str
+
+
+# The Librarian's start for a checkout note (board CheckoutStart, Josef 2026-12-07): drawn only from the reader's
+# own book, when it's on the shelf, and the author's chapters.
+START_TIMEOUT_SECONDS = 30
+MAX_START = 600
+MAX_LAST_TIME = 40  # messages from earlier checkouts sent with a Check out again start; the latest are kept
+# Room for adaptive thinking before the reply: at 600 tokens the thinking used the budget and cut the JSON off.
+START_MAX_TOKENS = 4000
+# A short note the reader is waiting for.
+START_EFFORT = "low"
+
+
+class _StartReply(BaseModel):
+    note: str
+    chapter_id: str | None = None
+
+
+def _chapters(book: dict) -> list[dict]:
+    # Titles and text only: never the grounding quotes or anything else stored with a chapter.
+    return [
+        {"id": chapter["id"], "title": chapter["title"], "text": chapter["text"]}
+        for chapter in book.get("chapters", [])
+    ]
+
+
+async def write_start(
+    claude: Claude | ScriptedClaude,
+    *,
+    book: dict,
+    first_name: str,
+    reader_book: dict | None,
+    last_time: list[dict] | None = None,
+    avoid: list[str] | None = None,
+) -> tuple[str, str | None]:
+    """A start for the checkout note, and the title of the author's chapter it draws on. Raises CardNotWritten.
+
+    `last_time` is what the two said in their earlier checkouts of this book (Check out again, board F7): each
+    `{"by": "reader" | "author", "text"}`, oldest first, the latest kept if it's long. `avoid` holds the starts
+    already offered when the reader asks for one again."""
+    chapters = _chapters(book)
+    payload: dict = {
+        "author_first_name": first_name,
+        "book_title": book["title"],
+        "author_chapters": chapters,
+    }
+    if reader_book:
+        payload["reader_book"] = {
+            "title": reader_book["title"],
+            "chapters": [{"title": c["title"], "text": c["text"]} for c in _chapters(reader_book)],
+        }
+    if last_time:
+        payload["last_time"] = last_time[-MAX_LAST_TIME:]
+    if avoid:
+        payload["avoid"] = avoid
+    try:
+        async with asyncio.timeout(START_TIMEOUT_SECONDS):
+            response = await claude.create(
+                system=load_prompt("checkouts/start"),
+                max_tokens=START_MAX_TOKENS,
+                thinking={"type": "adaptive"},
+                output_config={
+                    "effort": START_EFFORT,
+                    "format": {"type": "json_schema", "schema": transform_schema(_StartReply)},
+                },
+                messages=[{"role": "user", "content": json.dumps(payload, ensure_ascii=False)}],
+            )
+        reply = _StartReply.model_validate_json(_json_object(text_of(response)))
+    except (APIError, ClaudeRefused, TimeoutError, ValidationError, ValueError) as error:
+        logger.warning("Start note failed: %s", type(error).__name__)
+        raise CardNotWritten() from None
+    note = reply.note.strip()
+    if not note:
+        raise CardNotWritten(empty=True)
+    if len(note) > MAX_START:
+        logger.warning("Start note failed: too long")
+        raise CardNotWritten()
+    # Only a chapter that's really in the book is named; an unknown id names none.
+    title = next((c["title"] for c in chapters if c["id"] == reply.chapter_id), None)
+    return note, title
 
 
 def _json_object(text: str) -> str:

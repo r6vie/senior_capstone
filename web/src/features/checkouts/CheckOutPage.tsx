@@ -1,192 +1,133 @@
-import { type FormEvent, useCallback, useEffect, useId, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { type CSSProperties, useCallback, useEffect, useState } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { api } from "../../api/client";
-import { errorMessage, NO_CONNECTION } from "../../api/errors";
+import { type PageErrorKind, pageErrorKind, requestRef } from "../../api/errors";
 import type { components } from "../../api/schema";
-import { ArtImage } from "../../ui/art/ArtImage";
-import { artFor, coverInk } from "../../ui/art/bookArt";
-import { Button } from "../../ui/Button";
-import { PageLoading } from "../../ui/Loading";
-import { useAuth } from "../auth/AuthProvider";
-import { BookObject } from "../discovery/BookObject";
-import { searchSeed } from "../discovery/searchSeed";
-import { MAX_CARD, ReaderCardEditor, ReaderCardView } from "./ReaderCard";
-import "./Checkouts.css";
+import { artFor } from "../../ui/art/bookArt";
+import { ErrorPage } from "../../ui/ErrorPage";
+import { useNarrow } from "../../ui/useNarrow";
 import { usePageTitle } from "../../ui/usePageTitle";
+import { BookObject } from "../discovery/BookObject";
+import { BACK, CheckoutLoading } from "./CheckoutRoom";
+import { PERSON } from "./Rail";
+import { type Blocked, BlockedStart, Start } from "./Start";
+import "./Checkout.css";
 
-// Checking out a book (plan item C1, docs/trove.md §6): the reader card is the note to the author (open browsing,
-// Josef 2026-12-06), then one red button. The book page (D1) links here with the book's id; a visitor who joined to ask
-// lands here too. Once sent, the card stays on the page as the author will see it.
+// Check out on a book (board CheckoutStart, S1–S8): the checkout's own page, before it exists. The record is made
+// only by Ask to check out, so nothing reaches the author before that. If the reader has checked this book out
+// before, the new checkout continues that conversation on its page (F7).
 
 type Book = components["schemas"]["PublicBookResponse"];
 
 export function CheckOutPage() {
   const { bookId = "" } = useParams();
-  const hintId = useId();
-  const { user } = useAuth();
+  const navigate = useNavigate();
+  const narrow = useNarrow();
   const [book, setBook] = useState<Book | null>(null);
+  const [blocked, setBlocked] = useState<Blocked | null>(null);
+  const [failed, setFailed] = useState<{ kind: PageErrorKind; ref: string | null } | null>(null);
   usePageTitle(book ? `Check out ${book.title}` : "Check out a book");
-  const [missing, setMissing] = useState(false);
-  const [failed, setFailed] = useState(false);
-  const [note, setNote] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [sent, setSent] = useState(false);
-  // The Librarian's question is open or drafting: Ask waits for the card (QC 2026-12-06).
-  const [helping, setHelping] = useState(false);
-  const onHelping = useCallback((open: boolean) => {
-    setHelping(open);
-    // A stale "write your card" line has no place under the Librarian's question.
-    if (open) setError(null);
-  }, []);
 
-  const load = useCallback(() => {
-    let stale = false;
-    setFailed(false);
-    api
-      .GET("/books/{book_id}", { params: { path: { book_id: bookId } } })
-      .then(({ data, response }) => {
-        if (stale) return;
-        if (data) setBook(data);
-        // Only a real "not found" means the book isn't there; anything else is worth another try.
-        else if (response.status === 404) setMissing(true);
-        else setFailed(true);
-      })
-      .catch(() => {
-        if (!stale) setFailed(true);
-      });
-    return () => {
-      stale = true;
-    };
-  }, [bookId]);
+  const load = useCallback(async () => {
+    setFailed(null);
+    try {
+      const [{ data, error, response }, opening] = await Promise.all([
+        api.GET("/books/{book_id}", { params: { path: { book_id: bookId } } }),
+        api.GET("/checkouts/for-book/{book_id}", { params: { path: { book_id: bookId } } }),
+      ]);
+      if (!data) return setFailed({ kind: pageErrorKind(error, response), ref: requestRef(response) });
+      setBook(data);
+      // Unclaimed and sample books have no member to meet (S6).
+      if (!data.can_check_out) return setBlocked("unavailable");
+      const open = opening.data;
+      if (!open) {
+        // Your own book.
+        if (opening.response.status === 409) return setBlocked("unavailable");
+        return setFailed({
+          kind: pageErrorKind(opening.error, opening.response),
+          ref: requestRef(opening.response),
+        });
+      }
+      if (open.checkout_id && open.open) return navigate(`/checkouts/${open.checkout_id}`, { replace: true });
+      if (open.refused) return setBlocked(open.refused);
+      // Checked out before: the new one starts on that page, under a New checkout rule.
+      if (open.checkout_id) navigate(`/checkouts/${open.checkout_id}?again=1`, { replace: true });
+    } catch {
+      setFailed({ kind: "offline", ref: null });
+    }
+  }, [bookId, navigate]);
 
-  useEffect(() => load(), [load]);
+  useEffect(() => {
+    void load();
+  }, [load]);
 
-  async function submit(event: FormEvent) {
-    event.preventDefault();
-    if (!note.trim() || note.length > MAX_CARD || helping) return;
-    setBusy(true);
-    setError(null);
-    const { data, error: failure } = await api
-      .POST("/checkouts", { body: { book_id: bookId, card: note.trim() } })
-      .catch(() => ({ data: undefined, error: NO_CONNECTION }));
-    setBusy(false);
-    if (!data) return setError(errorMessage(failure));
-    setNote(data.card);
-    setSent(true);
-  }
+  if (failed) return <ErrorPage kind={failed.kind} refId={failed.ref} onRetry={() => void load()} />;
+  if (!book) return <CheckoutLoading />;
 
-  if (failed && !book) {
+  const art = artFor(book.id, book.design);
+  const start = blocked ? (
+    <BlockedStart kind={blocked} name={book.author_name} />
+  ) : (
+    <Start
+      bookId={book.id}
+      authorName={book.author_name}
+      narrow={narrow}
+      onSent={(id) => navigate(`/checkouts/${id}`, { replace: true })}
+      onBlocked={setBlocked}
+    />
+  );
+  if (narrow) {
     return (
-      <main className="shell-page checkouts-page">
-        <h1 className="page-title">Check out a book</h1>
-        <p role="alert" className="message message-error">
-          <span>!</span>
-          <span>
-            We couldn't load this book.{" "}
-            <Button variant="quiet" onClick={() => load()}>
-              Try again
-            </Button>
+      <div className="cp cp-phone">
+        <div className="cp-ph" style={{ "--fc": art.halo } as CSSProperties}>
+          <Link
+            className="cp-ph-back"
+            to={`/books/${encodeURIComponent(book.id)}`}
+            aria-label="Back to the book"
+          >
+            {BACK}
+          </Link>
+          <span className="cp-ph-t">
+            <b>{book.title}</b>
+            <span>{book.author_name}</span>
           </span>
-        </p>
-      </main>
-    );
-  }
-  // A book whose author hasn't joined can't be checked out (Josef, 2026-12-07): say so before a card is written,
-  // not with a refusal after it is sent.
-  if (missing || book?.unclaimed) {
-    return (
-      <main className="shell-page checkouts-page">
-        <h1 className="page-title">Check out a book</h1>
-        <div className="empty">
-          <h3>This book isn't available right now.</h3>
-          <p>
-            <Link to="/">Back to the shelf</Link>
-          </p>
         </div>
-      </main>
+        <div className="cp-r">{start}</div>
+      </div>
     );
   }
-
-  if (!book) {
-    return (
-      <main className="shell-page checkouts-page" aria-busy="true">
-        <PageLoading />
-      </main>
-    );
-  }
-
-  // The author's first name, upright in the card's placeholder; the member's own name heads the card.
-  const authorFirst = book.author_name.split(" ")[0] ?? book.author_name;
-  const name = user ? `${user.first_name} ${user.last_name}`.trim() : "";
   return (
-    <main className="shell-page page-rail checkouts-page">
-      {/* On a wide screen the head holds the left rail, with the book itself under it (docs/design/system.md
-          Additions, "Wide pages"). */}
-      <header className="page-rail-head">
-        <span className="book book-xs checkout-mini" aria-hidden="true">
-          <span className="book-cover" style={coverInk(artFor(book.id, book.design))}>
-            <ArtImage className="book-art" src={artFor(book.id, book.design).cover} />
+    <div className="cp">
+      <div className="cp-l">
+        <Link className="cp-back" to="/checkouts">
+          {BACK}
+          Checkouts
+        </Link>
+        <div className="cd cd-title">
+          <h1 className="cd-t">{book.title}</h1>
+          <p className="cd-n">
+            {PERSON}
+            {book.author_name}
+          </p>
+        </div>
+        <div className="rl-book" style={{ "--fc": art.halo } as CSSProperties}>
+          <span className="rl-floor" aria-hidden="true" />
+          <span className="rl-stand">
+            <BookObject
+              id={book.id}
+              design={book.design}
+              book={{ title: book.title, authorName: book.author_name }}
+            />
           </span>
-        </span>
-        <span className="caption">Check out</span>
-        <h1 className="page-title checkout-book-title">{book.title}</h1>
-        <p className="checkout-byline">by {book.author_name}</p>
-        {book.blurb && <p className="voice checkout-blurb">{book.blurb}</p>}
-        <div className="checkout-book">
-          <BookObject
-            id={book.id}
-            design={book.design}
-            book={{ title: book.title, authorName: book.author_name }}
-          />
         </div>
-      </header>
-
-      {sent ? (
-        <div className="stack checkout-form checkout-sent">
-          <ReaderCardView text={note} name={name} />
-          <p className="voice checkout-sent-line" role="status">
-            Sent. {authorFirst} has a week to answer.
-          </p>
-          <p>
-            <Link to="/" className="button button-quiet">
-              Back to the shelf
-            </Link>
-          </p>
+      </div>
+      <div className="cp-r">
+        <div className="th-hd">
+          <b>Messages</b>
+          <span className="th-who">{book.author_name}</span>
         </div>
-      ) : (
-        <form onSubmit={submit} className="stack checkout-form">
-          <ReaderCardEditor
-            bookId={book.id}
-            authorFirst={authorFirst}
-            name={name}
-            value={note}
-            seed={searchSeed(book.id)}
-            invalid={Boolean(error)}
-            describedBy={error ? hintId : undefined}
-            onChange={(value) => {
-              setNote(value);
-              setError(null);
-            }}
-            onHelping={onHelping}
-          />
-          {error && (
-            <p id={hintId} role="alert" className="message message-error">
-              <span>!</span>
-              <span>{error}</span>
-            </p>
-          )}
-          <div className="checkout-submit">
-            <Button
-              type="submit"
-              disabled={busy || helping || !note.trim() || note.length > MAX_CARD}
-              aria-busy={busy}
-            >
-              Ask to check out
-            </Button>
-          </div>
-        </form>
-      )}
-    </main>
+        {start}
+      </div>
+    </div>
   );
 }

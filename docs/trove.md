@@ -73,7 +73,7 @@ The concept comes from Overdue, where every person *is* a book about themselves.
   - A book is a draft or on the shelf. Only books on the shelf are visible to readers, newest first.
   - Covers are plain white for now. Each book stores a cover style so covers can differ later.
   - Every book page and the shelf need sign-in.
-- **Sample books** (B1): about 20 invented books, seeded only into a developer's own database. They're marked as samples in the database so the seed can remove them, but readers don't see a "sample" label for now.
+- **Sample books** (B1): about 20 invented books, seeded only into a developer's own database. They're marked as samples in the database so the seed can remove them, but readers don't see a "sample" label for now. Like a book whose author hasn't joined, a sample stays on the shelf and in search but can't be checked out, and is never the weekly pick or a recommendation (decided 2026-12-07).
 
 ### Open
 
@@ -200,8 +200,9 @@ The concept comes from Overdue, where every person *is* a book about themselves.
 
 ### Decided
 
-- **You need a book of your own to check one out.**
-- **Checking out is one step** (§9.6): the reader presses "Check out" and writes a short message. The author accepts or declines. On accept, contact details are revealed and the two arrange the reading.
+- **Checking out needs only an account** (decided 2026-12-06): a reader needn't have a book of their own.
+- **Checking out is one step** (§9.6): the reader presses "Check out" and writes a short note. The author accepts or declines. On accept, contact details are revealed and the two arrange the reading.
+  - Pressing Check out opens the checkout's own page, `/checkouts/<id>`, which holds its whole life: the note, the answer, the time, the conversation and how it ended (decided 2026-12-07). There the Librarian offers a start for the note, drawn only from the author's chapters and, if the reader has one on the shelf, the reader's own book. The reader edits it or writes their own. On Check out again, the start may also draw on what the two wrote last time. A book whose author hasn't joined yet can't be checked out, so it gets no start either.
 - **A checkout is for the whole book.** It isn't tied to a chapter, because a reader may be interested in several.
 - **A checkout ends.** It is one reading; afterwards the book is returned. Nothing stays behind as a permanent connection, only a Past meet.
 - **No rule or check blocks asking for a job or a referral.** It isn't the ideal use of Trove, but we won't police it.
@@ -212,37 +213,62 @@ The concept comes from Overdue, where every person *is* a book about themselves.
 - **Checkout limits** (decided 2026-11-07, C1):
   - A reader can have at most **3 open checkouts** at once. Open means waiting for an answer or accepted, and not yet returned.
   - Both kinds of open checkout use one of the author's copies. A copy is taken the moment someone checks the book out, so an author never has more open checkouts than copies.
-  - After a checkout is declined or expires, the same reader can check out that book again after **30 days**. Declines and expiries are treated the same, so the reader can't tell which it was.
   - A reader can **cancel** a checkout the author hasn't answered yet, which frees the copy and the reader's slot right away.
-  - The checkout message is required, up to 1,000 characters.
-  - The author gets an email for each new checkout (unless they turned email off), with the reader's full name and message.
-  - The reader's own book must be **on the shelf**; a draft doesn't count.
-  - The author sees the reader's full name, their message and their book, to decide.
+- **How a checkout ends** (decided 2026-12-07, the ends table on the CheckoutsReview board). Each end leaves at most one line in the conversation and sets how long it stays open and when the reader can check the book out again:
+
+  | How it ended | Line in the conversation | Messages | Check out again (reader) |
+  |---|---|---|---|
+  | The reader cancels before the yes | "You cancelled the checkout." | close at once | at once |
+  | Declined, or no answer in 7 days | none | close at once | after 30 days |
+  | Either person cancels the meeting | "[Name] cancelled the meeting." | open 7 days, then read only | at once |
+  | Did you meet? No | "You said you didn't meet." (private) | open 7 days, then read only | at once |
+  | Both met | "You both said you met." | open 7 days, then read only | after 30 days |
+  | Reported and cancelled, or blocked | only the reporter's own line | close at once, for both | never |
+  | An account is deleted | the checkout is gone | gone | never |
+
+  - A declined and a lapsed checkout read the same to the reader: "this book isn't available right now". The reader can't tell which it was.
+  - Nobody answering "Did you meet?" is treated like No: open 7 days, and Check out again at once. It isn't a Past meet.
+  - **Check out again** continues the same page and conversation under a "New checkout" rule, with the same guards as any checkout.
+- **Either person can cancel after the yes** (decided 2026-12-07). It ends the checkout and returns the copy. The canceller can add a note, which follows the line in the conversation, and the other person gets an email.
+- **Report a problem** (decided 2026-12-07). Either person can report a checkout to the Trove team, at any stage, with one reason ("didn't come to the meeting", "made me uncomfortable", "is selling something", "something else") and what happened. Only the team sees it: the other person is never told why, and the conversation never shows it.
+  - **Also cancel the meeting** closes the checkout for both at once and returns the copy. Only the reporter gets a line ("You reported a problem. The conversation is closed."); the other person sees the conversation closed and gets an email saying so, never why.
+  - An author can also **block** the reader from checking out her book again, which closes the checkout the same way. The blocked reader sees "this book isn't available right now", as for any refusal, and gets no email.
+  - After any report, even one that cancelled nothing, neither person can check out the other's book again.
+  - What the team does with a report isn't designed yet; reports are stored for now.
+- **When the other person deletes their account** (decided 2026-12-07), an open checkout closes and its copy returns. One plain line on the Checkouts page says "A checkout with <name> was closed.", until the member dismisses it or for 14 days at most. Only the book title, the remaining member and the departed member's full name stay on it. Their closed checkouts, reports and blocks go too.
+- **Removing from your own index** (decided 2026-12-07). A closed checkout or a Past meet can be removed from your own Checkouts page. The other person keeps theirs, and a removed Past meet still counts as one for the 30-day rule.
+  - The checkout note is required, up to 1,000 characters.
+  - The author gets an email for each new checkout (unless they turned email off), with the reader's full name and note. A reader who checks the same book out again within a day (after cancelling, say) doesn't send a second one: the new checkout waits on her Checkouts page.
+  - The author sees the reader's full name, their note and, if they have one on the shelf, their book, to decide.
 - **Messaging lives in the app.** The thread is where you check out a book, coordinate the meeting and share the video link. A member can choose to get communications by email instead.
 - **"Did you meet?" matters:** answering it returns the copy, which frees it for the next reader.
 - **Messaging is a small thread inside each checkout** (§9.8). Messages exist only inside a checkout, so there are no cold DMs.
 - **How messages work** (decided 2026-11-18, C3):
-  - The thread opens when the author accepts. While a checkout waits, the reader's note is the whole ask, so nobody can nudge an author who hasn't decided. The note is the thread's first message.
-  - After the reading ("Did you meet?", C4), the thread stays in Past meets as read-only history.
-  - A message is up to 2,000 characters. Each person can send at most 30 messages an hour in a thread.
+  - The thread starts with the checkout: the reader's note is its first message (decided 2026-12-07, replacing "opens when the author accepts"). While it waits, the reader can keep writing and the author reads it all with the request, but she can't write until she says yes. No new-message emails go to her before her answer, since the new-checkout email already told her.
+  - After any end that follows a yes (a cancelled meeting, No, no answer, a Past meet), the two can still write for **7 days**, and then it reads only (decided 2026-12-07). The box says until when ("Write to Ingrid until December 17"), with no countdown. A cancel before the yes, a decline or a lapse closes it at once, and so does a report that cancelled or a block, for both. The thread stays as history either way.
+  - **Lines record actions only** (decided 2026-12-07): said yes and shared free time, confirmed or moved a time, changed free time, cancelled, and the answers to "Did you meet?" (the answerer's own are private). Reminders, links, places and reports never get a line; reminders are email only.
+  - **Your turn / Their turn** (confirmed 2026-12-07). Each checkout on your Checkouts page says whose move it is, and the heading shows your own counts of each. These figures are private and only ever count your own checkouts. They're the one allowed exception to "no counts".
+  - A message is up to 1,000 characters; the box shows a count from 900. Each person can send at most 30 messages an hour in a thread.
   - The new-message email says who wrote and links to the thread; no message text is copied into it. At most one every 10 minutes per thread, for each person, and it respects the email switch.
-  - The thread has its own page, `/checkouts/<id>/messages`, linked from each accepted checkout.
+  - The thread lives on the checkout's own page, `/checkouts/<id>`. Every email about a checkout links there.
   - The app can post short notes into a thread (for example a confirmed meeting time) through the messaging feature. Notes look different from people's messages. Each feature decides whether to post them.
   - A private "New message" marker on your Checkouts page shows a thread you haven't read since the last message. The other person never learns whether you've read anything, and it is a label, never a count.
 
 ### Open
 
-- _None for now._ (How soon a copy returns if nobody answers "Did you meet?" was decided in C4, §8.)
+- _None for now._ (How soon a copy returns if nobody answers "Did you meet?" was decided on 2026-12-07, §8.)
 
 ## 7. The reading
 
 ### Decided
 
 - **A video call by default, or in person when both people are nearby.**
-- **Contact details are revealed when the author accepts.** Both people see each other's on the Checkouts page, and both get an email that only links to Trove: contact details are never copied into emails (C2).
+- **Contact details are revealed when the author accepts.** Both people see each other's on the Checkouts page, and both get an email that only links to Trove: contact details are never copied into emails (C2). They stay after either person cancels the meeting, so the two can find another time, but a report or block that closes the checkout hides them for both (decided 2026-12-07, E3/E4).
 - **The meeting is arranged in the app, and kept light** (§9.7):
-  - Each side shares a few times that work, and the app suggests overlaps.
-  - A calendar invite with one click, a field for the video link, a reminder on the day, and "Did you meet?" afterwards.
+  - **Free time** (decided 2026-12-07, replacing "each side shares up to five times and the app suggests overlaps"). The author paints her free time on a week as she says yes. It's hers, not one checkout's: the same free time shows in all her checkouts. The reader picks any half-hour inside it, from 2 hours ahead up to 3 weeks out; you confirm the other person's time, never your own. If none work, the reader paints their own free time and it's the author's turn. Either person can move the meeting to another half-hour inside the other's free time with no second yes. If the author changes her free time so it no longer holds the confirmed half-hour, that time is off and the reader picks again. Every step is a line in the conversation. Each person sees times in their own time zone, never the other person's.
+  - **Time zones.** The web stores the browser's time zone on the member's profile automatically, with no visible setting. Emails with meeting times use it, or Cleveland time (America/New_York) until it's known (decided 2026-12-07). Times are stored in UTC.
+  - A calendar invite with one click (Add to my calendar becomes Update my calendar after a change, until the new invite is downloaded), a video link or In person with a place, Join the call from 10 minutes before, a reminder email on the day, and "Did you meet?" afterwards.
+  - **A confirmed half-hour is taken** (decided 2026-12-07). It leaves the author's free time in her other checkouts, and it can't be confirmed in another of her checkouts ("That time was just taken"). The reader's confirmed half-hours are treated the same way. It's free again if that checkout is cancelled.
   - No video built into Trove. People can move to their own channels whenever they want.
 - **Both people get some preparation** (a short brief). It must be fully thought through, not a tacked-on AI feature. Details to be decided.
 
@@ -254,15 +280,17 @@ The concept comes from Overdue, where every person *is* a book about themselves.
 
 ### Decided
 
-- **Past meets:** a section listing the books whose authors you've met, with a bookmark on each.
+- **Past meets:** the last section of the Checkouts page, not a page or a nav item, covering both sides: the authors whose books you checked out and met, and the readers who checked out your book and met you (2026-12-07). Each shows the other person's book. There's no count. Show all opens a page with one shelf per month. A Past meet opens the checkout's own page, read only, and the contact details stay. Remove from Past meets hides one from your own list only.
 - **Contact details stay available after a meeting**, so people can keep talking through their usual channels.
 - **A private "Did you meet?" check** returns the copy. It is also a quiet signal for spotting no-shows.
 - **How "Did you meet?" works** (decided 2026-11-18, C4):
   - It's asked once the confirmed meeting time has passed. If no time was confirmed, it's asked 14 days after the author said yes. It shows in the app (on the Checkouts page, and on Past meets for the person who hasn't answered yet); there is no email for now.
-  - Each person answers "Yes, we met", "Not yet" or "No". "Not yet" keeps the checkout open to reschedule. The first Yes or No from either person returns the copy, and the book comes back on the shelf if it was fully lent. The other person can still answer afterwards.
+  - Each person answers "Yes, we met", "Not yet" or "No". "Not yet" keeps the checkout open: the reader picks a new half-hour. The first Yes or No from either person returns the copy, and the book comes back on the shelf if it was fully lent. The other person can still answer afterwards.
   - It's a Past meet when someone said Yes and nobody said No. If the answers disagree, it isn't one. Answers are kept privately as a possible no-show signal; nobody is ever shown them.
-  - If nobody answers, the copy returns 14 days after the question is asked, and it isn't a Past meet.
-  - Both people get the Past meet: each sees the other's full name and book, their contact details, and a link to the conversation, which is now read-only history.
+  - If nobody answers, the copy returns **7 days after the meeting** (decided 2026-12-07; before, 14 days after the question). Without a confirmed time, the question comes 14 days after the yes, so the copy returns 21 days after the yes. It isn't a Past meet.
+  - "Not yet" reopens the time: a new half-hour is picked, and the question comes again after it.
+  - Both people get the Past meet: each sees the other's full name and book, their contact details, and a link to the conversation. It stays open 7 days for thanks, then reads only (§6).
+  - The same author's book can be checked out again 30 days after a Past meet, and at once after a No (§6).
 
 ## 9. Reasoning behind decisions
 
@@ -342,7 +370,7 @@ Joining (Josef, 2026-12-05, replacing the case.edu rule of 2026-11-16, A2, Danie
 - No group chats, attachments, read receipts, typing indicators or real-time sockets. Checking for new messages periodically is enough.
 - No reply-by-email for now. Email notifications link back to the thread.
 
-**After the meeting:** the thread stays in Past meets as history. Contact details are revealed by then, so people naturally move to their own channels.
+**After the meeting:** the thread stays open 7 days, then as read-only history on the checkout's page. Contact details are revealed by then, so people naturally move to their own channels.
 
 ### 9.9 Helping members who don't know their story (decided 2026-11-07)
 
@@ -425,7 +453,7 @@ Joining (Josef, 2026-12-05, replacing the case.edu rule of 2026-11-16, A2, Danie
 - **2026-11-16, arranging the meeting (M1, Daniel):**
   - A meeting belongs to one accepted checkout, and only the two people on it can see it. Before the author says yes there is nothing to arrange.
   - Each person offers up to 5 start times, each 30 minutes. The app shows which ones both offered; either person can confirm any offered time that is still ahead, and can change it later.
-  - Times are shown in each person's own time zone. The reminder email shows UTC until we decide how to know a member's zone.
+  - Times are shown in each person's own time zone. Emails use the zone the browser reports, or Cleveland time until it has.
   - The video link must start with `https://`. A place to meet is an optional short note for people who are both nearby.
   - The calendar invite (.ics) is a download for each person. Nobody is emailed when a time is confirmed; that waits on messages (C3).
   - Deleting an account removes the member's meetings, for both people, through `auth.on_account_deleted`.
@@ -440,3 +468,16 @@ Joining (Josef, 2026-12-05, replacing the case.edu rule of 2026-11-16, A2, Danie
 - **2026-11-18, "Did you meet?" and Past meets (C4, Ellie):**
   - Asked after the confirmed meeting time (or 14 days after the yes); Yes / Not yet / No; the first Yes or No returns the copy; unanswered copies return after 14 days (closing that open question in §6).
   - A Past meet needs a Yes and no No, and both people get it, with name, book, contacts and the read-only conversation. In the app only for now (§8).
+- **2026-12-07, checkouts v2 (Josef, from the checkout edge-case boards):**
+  - Free time replaces offered slots; the reader picks a half-hour inside the author's stretches (§7).
+  - Check out opens the checkout's page with the Librarian's start; the reader can write before the yes (§6).
+  - Either person can cancel after the yes; Report a problem goes to the Trove team only, and authors can block a reader from their book (§6).
+  - A confirmed half-hour is taken in the author's other checkouts (§7).
+  - An unanswered "Did you meet?" returns the copy 7 days after the meeting. After a Past meet, the conversation stays open 7 days, then reads only. The same author can be checked out again after a reading, under the 30-day rule (§6, §8).
+  - When the other person deletes their account, the checkout closes with one line on the index. Past meets covers both sides. Your turn / Their turn stay as private figures (§6, §8).
+- **2026-12-07, every checkout board approved for build (Josef):**
+  - The ends table: what each end leaves in the conversation, how long it stays open, and when the reader can check out again. The conversation stays open 7 days after any end that follows the yes (§6).
+  - A report with cancel, or a block, closes the conversation at once for both; after any report neither person can check out the other's book (§6).
+  - Check out again continues the same page and conversation under a New checkout rule (§6).
+  - Lines record actions only; reminders are email only. Messages are up to 1,000 characters (§6).
+  - The author's free time is hers across her checkouts, painted as she says yes (§7). Past meets is a section with Show all, not a page (§8).

@@ -253,7 +253,7 @@ async def test_three_open_checkouts_without_a_book(client, database):
         assert (await check_out(client, sam, f"book-of-{name}")).status_code == 201
     refused = await check_out(client, sam, "book-of-cy")
     assert refused.status_code == 409
-    assert "3 open checkouts" in refused.json()["detail"]
+    assert refused.json()["detail"] == "You have three checkouts open."
 
 
 # "Help me write it"
@@ -340,7 +340,7 @@ async def test_a_failed_draft_leaves_the_card_to_the_reader(client, database, fa
     response = await client.post(
         "/checkouts/card/draft", json={"book_id": "book-of-maya", "answer": "I study art."}, headers=sam
     )
-    assert response.status_code == 503
+    assert response.status_code == 502
     assert "write it yourself" in response.json()["detail"]
 
 

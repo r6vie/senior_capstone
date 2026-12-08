@@ -20,6 +20,8 @@ function page<K extends string>(load: () => Promise<{ [key in K]: ComponentType 
 const MyBookPage = page(() => import("../features/book/MyBookPage"), "MyBookPage");
 const CheckOutPage = page(() => import("../features/checkouts/CheckOutPage"), "CheckOutPage");
 const CheckoutsPage = page(() => import("../features/checkouts/CheckoutsPage"), "CheckoutsPage");
+const CheckoutRoom = page(() => import("../features/checkouts/CheckoutRoom"), "CheckoutRoom");
+const PastMeetsAll = page(() => import("../features/checkouts/PastMeetsPage"), "PastMeetsAll");
 const PastMeetsPage = page(() => import("../features/checkouts/PastMeetsPage"), "PastMeetsPage");
 const ShelfPage = page(() => import("../features/discovery/ShelfPage"), "ShelfPage");
 const InterviewPage = page(() => import("../features/interview/InterviewPage"), "InterviewPage");
@@ -66,6 +68,8 @@ export function App() {
                 >
                   <Route path="/my-book" element={<MyBookPage />} />
                   <Route path="/checkouts" element={<CheckoutsPage />} />
+                  <Route path="/checkouts/past-meets" element={<PastMeetsAll />} />
+                  <Route path="/checkouts/:checkoutId" element={<CheckoutRoom />} />
                   <Route path="/checkouts/new/:bookId" element={<CheckOutPage />} />
                   <Route path="/checkouts/:checkoutId/meeting" element={<MeetingPage />} />
                   <Route path="/checkouts/:checkoutId/messages" element={<MessagesPage />} />

@@ -156,6 +156,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/me/time-zone": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Update My Time Zone
+         * @description The browser's time zone (an IANA name such as America/New_York). The web sends it on load when it has
+         *     changed; emails show meeting times in it. Times are always stored and served in UTC.
+         */
+        put: operations["update_my_time_zone_auth_me_time_zone_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/me/context": {
         parameters: {
             query?: never;
@@ -920,7 +941,8 @@ export interface paths {
         };
         /**
          * My Checkouts
-         * @description Books you've checked out, and open checkouts of your book.
+         * @description Books you've checked out, and checkouts of your book, each with whose turn it is; your private turn
+         *     figures; and checkouts closed because the other person left Trove (until dismissed, 14 days at most).
          */
         get: operations["my_checkouts_checkouts_get"];
         put?: never;
@@ -968,10 +990,54 @@ export interface paths {
         /**
          * Card Draft
          * @description "Help me write it", step two: a draft of the card written only from your answer, for you to edit.
-         *     Nothing is saved or sent. 422 when the answer gave nothing to write from; 503 when the Librarian
+         *     Nothing is saved or sent. 422 when the answer gave nothing to write from; 502 when the Librarian
          *     couldn't write just now (the reader can write the card themselves).
          */
         post: operations["card_draft_checkouts_card_draft_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/checkouts/start-note": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Note
+         * @description The Librarian's start for your checkout note, written only from your own book (if it's on the shelf)
+         *     and the author's chapters, and on Check out again from what the two of you said last time. Nothing is
+         *     saved or sent. When the reader asks for a start again ("Ask the Librarian for a start"), pass the starts
+         *     already offered in `avoid` to get a different one. 502 when the Librarian couldn't write one just now.
+         */
+        post: operations["start_note_checkouts_start_note_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/checkouts/for-book/{book_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * For Book
+         * @description What Check out on this book opens: your latest checkout of it (the new one continues its page and
+         *     conversation), and whether a new one can start now (S5 three open, S6 not available). Nothing is saved.
+         */
+        get: operations["for_book_checkouts_for_book__book_id__get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -989,9 +1055,74 @@ export interface paths {
         put?: never;
         /**
          * Cancel
-         * @description Withdraw a checkout the author hasn't answered yet.
+         * @description Cancel a checkout. Before the yes, the reader withdraws it, and the conversation closes. After the yes,
+         *     either of you can: it ends, the copy returns, the conversation gets a line saying so and your optional
+         *     note, and stays open 7 days, then reads only.
          */
         post: operations["cancel_checkouts__checkout_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/checkouts/{checkout_id}/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Report
+         * @description Report a problem to the Trove team. Only the team sees it. With `cancel`, or an author's `block`, the
+         *     checkout closes for both at once and the copy returns; only you get a line saying so. After any report,
+         *     neither of you can check out the other's book again.
+         */
+        post: operations["report_checkouts__checkout_id__report_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/checkouts/{checkout_id}/unblock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Unblock
+         * @description Undo your block on this checkout's reader. The usual rules apply again: they can check out your book 30
+         *     days after this checkout closed. The conversation stays closed. 409 if they aren't blocked.
+         */
+        post: operations["unblock_checkouts__checkout_id__unblock_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/checkouts/{checkout_id}/hide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Hide
+         * @description Remove a closed checkout or a Past meet from your own index. The other person keeps theirs.
+         */
+        post: operations["hide_checkouts__checkout_id__hide_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1009,7 +1140,9 @@ export interface paths {
         put?: never;
         /**
          * Accept
-         * @description Say yes to a checkout of your book. Both of you now see each other's contact details.
+         * @description Say yes to a checkout of your book, with the free time you painted ("Say yes and send these"). Your free
+         *     time is yours, so it's the same in all your checkouts. Both of you now see each other's contact details,
+         *     and the conversation says you said yes.
          */
         post: operations["accept_checkouts__checkout_id__accept_post"];
         delete?: never;
@@ -1078,6 +1211,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/checkouts/{checkout_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Checkout Page
+         * @description One checkout's page, from either side. Any checkout of a conversation opens its newest (Check out again);
+         *     a closed one or a Past meet opens read-only. 404 if it isn't yours or is gone.
+         */
+        get: operations["checkout_page_checkouts__checkout_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/meetings/{checkout_id}": {
         parameters: {
             query?: never;
@@ -1098,6 +1252,52 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/meetings/{checkout_id}/free-time": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Share Free Time
+         * @description Share when you're free, as stretches of time; it replaces what you shared before. The other person
+         *     picks a half-hour inside it. An author's free time is hers, so it's the same in all her checkouts.
+         *
+         *     If you leave out a half-hour already picked from your free time, it's off, and they pick again. This
+         *     conversation gets a line, and so does any other whose time this put off.
+         */
+        put: operations["share_free_time_meetings__checkout_id__free_time_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/meetings/{checkout_id}/pick": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Pick
+         * @description Confirm a half-hour inside the other person's free time, from 2 hours ahead to 3 weeks out, or move the
+         *     confirmed one: no second yes. 409 "That time was just taken." when it was confirmed in another checkout of
+         *     either of you a moment ago. The conversation gets a note.
+         */
+        put: operations["pick_meetings__checkout_id__pick_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/meetings/{checkout_id}/times": {
         parameters: {
             query?: never;
@@ -1108,7 +1308,8 @@ export interface paths {
         get?: never;
         /**
          * Offer Times
-         * @description Replace the times you offer (up to five, 30 minutes each). Send none to take them back.
+         * @deprecated
+         * @description Deprecated: use PUT /free-time. Replace the times you offer (up to five, 30 minutes each).
          */
         put: operations["offer_times_meetings__checkout_id__times_put"];
         post?: never;
@@ -1128,7 +1329,8 @@ export interface paths {
         get?: never;
         /**
          * Confirm
-         * @description Settle on one of the offered times. Either of you can.
+         * @deprecated
+         * @description Deprecated: use PUT /pick. Settle on one of the offered times. Either of you can.
          */
         put: operations["confirm_meetings__checkout_id__confirm_put"];
         post?: never;
@@ -1167,7 +1369,7 @@ export interface paths {
         };
         /**
          * Invite
-         * @description A calendar file for the confirmed meeting.
+         * @description A calendar file for the confirmed meeting. Downloading it turns Update my calendar back into Add.
          */
         get: operations["invite_meetings__checkout_id__invite_ics_get"];
         put?: never;
@@ -1187,7 +1389,8 @@ export interface paths {
         };
         /**
          * Thread
-         * @description The conversation on an accepted checkout, oldest first, starting with the reader's checkout note.
+         * @description The whole conversation of a checkout, oldest first: every checkout of the same book between the two
+         *     (Check out again continues it), each starting with its note. `checkout_id` comes back as the newest.
          */
         get: operations["thread_messages__checkout_id__get"];
         put?: never;
@@ -1396,6 +1599,11 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AcceptRequest */
+        AcceptRequest: {
+            /** Stretches */
+            stretches?: components["schemas"]["StretchIn"][];
+        };
         /** AnswerRequest */
         AnswerRequest: {
             /** Answer */
@@ -1456,6 +1664,11 @@ export interface components {
              * @default false
              */
             unclaimed: boolean;
+            /**
+             * Can Check Out
+             * @default true
+             */
+            can_check_out: boolean;
         };
         /**
          * BookEdit
@@ -1468,6 +1681,11 @@ export interface components {
             blurb?: string | null;
             /** Design */
             design?: ("watercolor/mesa" | "watercolor/hills" | "watercolor/lake" | "watercolor/winter" | "watercolor/city" | "watercolor/blossom" | "watercolor/autumn" | "watercolor/beach" | "watercolor/lighthouse-day" | "watercolor/prairie" | "watercolor/lighthouse-dusk" | "watercolor/umbrellas" | "watercolor/cranes" | "watercolor/bloom" | "watercolor/tulip" | "watercolor/rain" | "watercolor/flock" | "watercolor/thread" | "watercolor/fold" | "watercolor/ripple" | "watercolor/boat" | "watercolor/ink" | "watercolor/stars" | "watercolor/sprouts" | "watercolor/contour" | "watercolor/mountain-lake" | "watercolor/desert-arch" | "watercolor/sea-cliffs" | "watercolor/autumn-hills" | "watercolor/karst" | "watercolor/aurora" | "watercolor/long-fields" | "watercolor/lagoon" | "watercolor/lakefront" | "watercolor/forest" | "watercolor/cappadocia" | "watercolor/drift" | "watercolor/beneath" | "watercolor/sunflowers" | "watercolor/koi") | null;
+        };
+        /** CancelRequest */
+        CancelRequest: {
+            /** Note */
+            note?: string | null;
         };
         /**
          * CardDraft
@@ -1546,6 +1764,35 @@ export interface components {
             /** Text */
             text?: string | null;
         };
+        /**
+         * CheckoutOpening
+         * @description What pressing Check out on a book opens (board S).
+         */
+        CheckoutOpening: {
+            /** Checkout Id */
+            checkout_id: string | null;
+            /**
+             * Open
+             * @default false
+             */
+            open: boolean;
+            /** Refused */
+            refused?: ("too_many" | "unavailable") | null;
+        };
+        /**
+         * CheckoutPage
+         * @description One checkout's page (/checkouts/:id), for either side. After Check out again it's the newest checkout
+         *     of the conversation, whichever of its ids was asked for.
+         */
+        CheckoutPage: {
+            /**
+             * You Are
+             * @enum {string}
+             */
+            you_are: "reader" | "author";
+            reading?: components["schemas"]["ReadingCheckout"] | null;
+            lending?: components["schemas"]["LendingCheckout"] | null;
+        };
         /** CheckoutRequest */
         CheckoutRequest: {
             /** Book Id */
@@ -1570,6 +1817,32 @@ export interface components {
              * @description The member's own title, written at the reveal. Used in place of `title` when sent; checked like a title edit on the book.
              */
             custom_title?: string | null;
+        };
+        /**
+         * ClosedNotice
+         * @description A checkout that closed because the other person deleted their account. The index shows one line for
+         *     each: "A checkout with <other_name> was closed."
+         */
+        ClosedNotice: {
+            /** Id */
+            id: string;
+            /** Book Title */
+            book_title: string;
+            /**
+             * Other Name
+             * @default
+             */
+            other_name: string;
+            /**
+             * You Were
+             * @enum {string}
+             */
+            you_were: "reader" | "author";
+            /**
+             * Closed At
+             * Format: date-time
+             */
+            closed_at: string;
         };
         /** ConfirmRequest */
         ConfirmRequest: {
@@ -1717,6 +1990,11 @@ export interface components {
              */
             question_id?: string | null;
         };
+        /** FreeTimeUpdate */
+        FreeTimeUpdate: {
+            /** Stretches */
+            stretches: components["schemas"]["StretchIn"][];
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -1819,7 +2097,7 @@ export interface components {
              * Status
              * @enum {string}
              */
-            status: "waiting" | "accepted";
+            status: "waiting" | "accepted" | "closed";
             /**
              * Created At
              * Format: date-time
@@ -1836,6 +2114,43 @@ export interface components {
             /** Meeting Start */
             meeting_start?: string | null;
             did_you_meet?: components["schemas"]["DidYouMeet"] | null;
+            /** Turn */
+            turn?: ("yours" | "theirs") | null;
+            /**
+             * Step
+             * @default closed
+             * @enum {string}
+             */
+            step: "answer" | "asked" | "share_times" | "waiting_for_times" | "pick_time" | "shared_times" | "scheduled" | "did_you_meet" | "past_meet" | "closed";
+            /** Step At */
+            step_at?: string | null;
+            /** Cancelled By */
+            cancelled_by?: ("you" | "them") | null;
+            /**
+             * Can Unblock
+             * @default false
+             */
+            can_unblock: boolean;
+            /** Ended */
+            ended?: ("checkout_cancelled" | "unavailable" | "meeting_cancelled" | "didnt_meet" | "unanswered" | "met" | "closed" | "account_deleted") | null;
+            /** Ended At */
+            ended_at?: string | null;
+            /**
+             * You Reported
+             * @default false
+             */
+            you_reported: boolean;
+            /** Meeting Link */
+            meeting_link?: string | null;
+            /** Meeting Place */
+            meeting_place?: string | null;
+            /**
+             * Calendar Stale
+             * @default false
+             */
+            calendar_stale: boolean;
+            /** Meeting Was */
+            meeting_was?: string | null;
         };
         /**
          * LibrarianRecommendation
@@ -1984,6 +2299,32 @@ export interface components {
             video_link: string | null;
             /** Place Note */
             place_note: string | null;
+            /**
+             * My Free Time
+             * @default []
+             */
+            my_free_time: components["schemas"]["Stretch"][];
+            /**
+             * Their Free Time
+             * @default []
+             */
+            their_free_time: components["schemas"]["Stretch"][];
+            /**
+             * Their Free Time Passed
+             * @default false
+             */
+            their_free_time_passed: boolean;
+            /** Picks From */
+            picks_from?: string | null;
+            /** Picks Until */
+            picks_until?: string | null;
+            /** Picked By */
+            picked_by?: ("you" | "them") | null;
+            /**
+             * Calendar Stale
+             * @default false
+             */
+            calendar_stale: boolean;
         };
         /**
          * MemberContextUpdate
@@ -2004,7 +2345,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "checkout_note" | "message" | "note";
+            kind: "checkout_note" | "new_checkout" | "message" | "note";
             /** From Me */
             from_me: boolean;
             /** Sender Name */
@@ -2016,6 +2357,7 @@ export interface components {
              * Format: date-time
              */
             sent_at: string;
+            event?: components["schemas"]["NoteEvent"] | null;
         };
         /** MessageRequest */
         MessageRequest: {
@@ -2085,6 +2427,23 @@ export interface components {
             reading: components["schemas"]["ReadingCheckout"][];
             /** Lending */
             lending: components["schemas"]["LendingCheckout"][];
+            /**
+             * Your Turn
+             * @default 0
+             */
+            your_turn: number;
+            /**
+             * Their Turn
+             * @default 0
+             */
+            their_turn: number;
+            /**
+             * Closed
+             * @default []
+             */
+            closed: components["schemas"]["ClosedNotice"][];
+            /** Next Reading */
+            next_reading?: string | null;
         };
         /**
          * NameUpdate
@@ -2111,6 +2470,18 @@ export interface components {
              * @description True when a round is already open and this is its waiting question; false when it was drawn ahead for the next round, which opens when it's answered.
              */
             round_open: boolean;
+        };
+        /** NoteEvent */
+        NoteEvent: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "said_yes" | "checkout_cancelled" | "meeting_cancelled" | "free_time_shared" | "free_time_changed" | "time_confirmed" | "time_moved" | "said_not_yet" | "said_didnt_meet" | "said_met" | "both_met" | "reported";
+            /** By Me */
+            by_me: boolean;
+            /** At */
+            at?: string | null;
         };
         /**
          * NotesRequest
@@ -2230,6 +2601,14 @@ export interface components {
             /** Why */
             why: string;
         };
+        /** PickRequest */
+        PickRequest: {
+            /**
+             * Start
+             * Format: date-time
+             */
+            start: string;
+        };
         /**
          * PublicBookResponse
          * @description A book as readers see it: the author's full name, but no contacts, copy counts or grounding quotes.
@@ -2255,6 +2634,11 @@ export interface components {
              * @default false
              */
             unclaimed: boolean;
+            /**
+             * Can Check Out
+             * @default true
+             */
+            can_check_out: boolean;
             /** Chapters */
             chapters: components["schemas"]["Chapter"][];
         };
@@ -2356,6 +2740,43 @@ export interface components {
             /** Meeting Start */
             meeting_start?: string | null;
             did_you_meet?: components["schemas"]["DidYouMeet"] | null;
+            /** Turn */
+            turn?: ("yours" | "theirs") | null;
+            /**
+             * Step
+             * @default closed
+             * @enum {string}
+             */
+            step: "answer" | "asked" | "share_times" | "waiting_for_times" | "pick_time" | "shared_times" | "scheduled" | "did_you_meet" | "past_meet" | "closed";
+            /** Step At */
+            step_at?: string | null;
+            /** Cancelled By */
+            cancelled_by?: ("you" | "them") | null;
+            /** Ended */
+            ended?: ("checkout_cancelled" | "unavailable" | "meeting_cancelled" | "didnt_meet" | "unanswered" | "met" | "closed" | "account_deleted") | null;
+            /** Ended At */
+            ended_at?: string | null;
+            /**
+             * You Reported
+             * @default false
+             */
+            you_reported: boolean;
+            /** Meeting Link */
+            meeting_link?: string | null;
+            /** Meeting Place */
+            meeting_place?: string | null;
+            /**
+             * Calendar Stale
+             * @default false
+             */
+            calendar_stale: boolean;
+            /** Meeting Was */
+            meeting_was?: string | null;
+            /**
+             * Can Check Out Again
+             * @default false
+             */
+            can_check_out_again: boolean;
         };
         /**
          * ReadingQuestionResponse
@@ -2378,6 +2799,29 @@ export interface components {
         RemovalRequest: {
             /** Chapter Id */
             chapter_id: string;
+        };
+        /**
+         * ReportRequest
+         * @description Report a problem to the Trove team. Nobody else ever sees it, the other person included.
+         */
+        ReportRequest: {
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "didnt_come" | "uncomfortable" | "selling" | "other";
+            /** Details */
+            details?: string | null;
+            /**
+             * Cancel
+             * @default false
+             */
+            cancel: boolean;
+            /**
+             * Block
+             * @default false
+             */
+            block: boolean;
         };
         /** ResendRequest */
         ResendRequest: {
@@ -2501,6 +2945,30 @@ export interface components {
             /** Already Saved */
             already_saved: boolean;
         };
+        /**
+         * StartNote
+         * @description The Librarian's start for the checkout note, for the reader to edit. Nothing is saved.
+         */
+        StartNote: {
+            /** Note */
+            note: string;
+            /** Chapter Title */
+            chapter_title: string | null;
+            /** From Your Book */
+            from_your_book: boolean;
+            /**
+             * From Last Time
+             * @default false
+             */
+            from_last_time: boolean;
+        };
+        /** StartNoteRequest */
+        StartNoteRequest: {
+            /** Book Id */
+            book_id: string;
+            /** Avoid */
+            avoid?: string[];
+        };
         /** StartRequest */
         StartRequest: {
             /**
@@ -2517,6 +2985,35 @@ export interface components {
              */
             librarian: "ok" | "away";
         };
+        /** Stretch */
+        Stretch: {
+            /**
+             * Start
+             * Format: date-time
+             */
+            start: string;
+            /**
+             * End
+             * Format: date-time
+             */
+            end: string;
+        };
+        /**
+         * StretchIn
+         * @description A stretch of free time, on the hour or the half hour at both ends.
+         */
+        StretchIn: {
+            /**
+             * Start
+             * Format: date-time
+             */
+            start: string;
+            /**
+             * End
+             * Format: date-time
+             */
+            end: string;
+        };
         /** Thread */
         Thread: {
             /** Checkout Id */
@@ -2527,8 +3024,18 @@ export interface components {
             other_name: string;
             /** Can Write */
             can_write: boolean;
+            /** Open Until */
+            open_until?: string | null;
             /** Messages */
             messages: components["schemas"]["Message"][];
+        };
+        /**
+         * TimeZoneUpdate
+         * @description The browser's IANA time zone, sent by the web when it changes. Not a visible setting (Josef, 2026-12-07).
+         */
+        TimeZoneUpdate: {
+            /** Time Zone */
+            time_zone: string;
         };
         /** TimesUpdate */
         TimesUpdate: {
@@ -2586,6 +3093,8 @@ export interface components {
             founder: boolean | null;
             /** Verified */
             verified: boolean;
+            /** Time Zone */
+            time_zone?: string | null;
             /**
              * Created At
              * Format: date-time
@@ -2919,6 +3428,39 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["NotificationSettingsUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_my_time_zone_auth_me_time_zone_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TimeZoneUpdate"];
             };
         };
         responses: {
@@ -4204,12 +4746,45 @@ export interface operations {
             };
         };
     };
-    cancel_checkouts__checkout_id__cancel_post: {
+    start_note_checkouts_start_note_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartNoteRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StartNote"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    for_book_checkouts_for_book__book_id__get: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                checkout_id: string;
+                book_id: string;
             };
             cookie?: never;
         };
@@ -4221,8 +4796,132 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ReadingCheckout"];
+                    "application/json": components["schemas"]["CheckoutOpening"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_checkouts__checkout_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                checkout_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["CancelRequest"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    report_checkouts__checkout_id__report_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                checkout_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unblock_checkouts__checkout_id__unblock_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                checkout_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hide_checkouts__checkout_id__hide_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                checkout_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -4244,7 +4943,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["AcceptRequest"] | null;
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -4350,6 +5053,37 @@ export interface operations {
             };
         };
     };
+    checkout_page_checkouts__checkout_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                checkout_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CheckoutPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_meeting_meetings__checkout_id__get: {
         parameters: {
             query?: never;
@@ -4360,6 +5094,76 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeetingView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    share_free_time_meetings__checkout_id__free_time_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                checkout_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FreeTimeUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeetingView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pick_meetings__checkout_id__pick_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                checkout_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PickRequest"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

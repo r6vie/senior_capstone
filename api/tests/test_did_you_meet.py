@@ -50,7 +50,9 @@ async def test_not_asked_before_the_meeting_time(client, database):
 
 async def test_asked_once_the_confirmed_meeting_is_over(client, database):
     checkout_id, _, (_, sam) = await reading(client, database, accepted_days_ago=1)
-    await database.meetings.insert_one({"_id": checkout_id, "start": NOW + timedelta(hours=2)})
+    await database.meetings.update_one(
+        {"_id": checkout_id}, {"$set": {"start": NOW + timedelta(hours=2)}}, upsert=True
+    )
     assert (await mine(client, sam))[0]["did_you_meet"] is None
     await database.meetings.update_one({"_id": checkout_id}, {"$set": {"start": NOW - timedelta(hours=1)}})
     assert (await mine(client, sam))[0]["did_you_meet"] == {"can_answer": True, "my_answer": None}
@@ -59,7 +61,9 @@ async def test_asked_once_the_confirmed_meeting_is_over(client, database):
 async def test_a_later_meeting_time_moves_the_question_and_the_return(client, database):
     # Accepted long ago, but a time was confirmed for later: nothing is asked or returned yet.
     checkout_id, _, (_, sam) = await reading(client, database, accepted_days_ago=40)
-    await database.meetings.insert_one({"_id": checkout_id, "start": NOW + timedelta(days=1)})
+    await database.meetings.update_one(
+        {"_id": checkout_id}, {"$set": {"start": NOW + timedelta(days=1)}}, upsert=True
+    )
     item = (await mine(client, sam))[0]
     assert (item["status"], item["did_you_meet"]) == ("accepted", None)
 
@@ -105,9 +109,20 @@ async def test_met_returns_the_copy_and_makes_a_past_meet_for_both(client, datab
         await database.reading_questions.count_documents({"checkout_id": checkout_id, "author_id": maya_id})
         == 1
     )
-    # The conversation is read-only history now.
+    # The conversation stays open a week for thanks, then reads only.
+    thread = (await client.get(f"/messages/{checkout_id}", headers=sam)).json()
+    assert thread["can_write"] is True
+    until = datetime.fromisoformat(thread["open_until"])
+    assert abs(until - (datetime.now(UTC) + timedelta(days=7))) < timedelta(minutes=1)
+    assert (
+        await client.post(f"/messages/{checkout_id}", json={"text": "Thank you!"}, headers=sam)
+    ).status_code == 201
+    await database.checkouts.update_one(
+        {"_id": checkout_id}, {"$set": {"returned_at": datetime.now(UTC) - timedelta(days=7, minutes=1)}}
+    )
     thread = await client.get(f"/messages/{checkout_id}", headers=sam)
-    assert thread.status_code == 200 and thread.json()["can_write"] is False
+    assert thread.status_code == 200
+    assert (thread.json()["can_write"], thread.json()["open_until"]) == (False, None)
     assert (
         await client.post(f"/messages/{checkout_id}", json={"text": "Hi"}, headers=sam)
     ).status_code == 409
@@ -120,7 +135,8 @@ async def test_met_returns_the_copy_and_makes_a_past_meet_for_both(client, datab
 async def test_not_yet_keeps_the_checkout_open(client, database):
     checkout_id, _, (_, sam) = await reading(client, database, copies=1)
     response = await answer(client, sam, checkout_id, "not_yet")
-    assert response.json() == {"can_answer": True, "my_answer": "not_yet"}
+    # Not yet reopens the time (board F2): the question waits until the new time is over.
+    assert response.json() == {"can_answer": False, "my_answer": "not_yet"}
     assert (await mine(client, sam))[0]["status"] == "accepted"
     assert await fully_checked_out(database, [{"_id": "book-of-maya", "copies": 1}]) == {"book-of-maya"}
     assert (await answer(client, sam, checkout_id, "met")).status_code == 200
@@ -154,14 +170,15 @@ async def test_one_final_answer_each(client, database):
     assert (await answer(client, maya, checkout_id, "met")).status_code == 409
 
 
-async def test_unanswered_copies_return_14_days_after_the_question(client, database):
-    checkout_id, _, (sam_id, sam) = await reading(client, database, accepted_days_ago=27.9, copies=1)
-    assert (await mine(client, sam))[0]["status"] == "accepted"  # asked 13.9 days ago
-    await database.checkouts.update_many({}, {"$set": {"answered_at": NOW - timedelta(days=28, minutes=1)}})
+async def test_unanswered_copies_return_7_days_after_the_meeting(client, database):
+    # With no confirmed time the question is asked 14 days after the yes, so the copy returns at 21.
+    checkout_id, _, (sam_id, sam) = await reading(client, database, accepted_days_ago=20.9, copies=1)
+    assert (await mine(client, sam))[0]["status"] == "accepted"  # asked 6.9 days ago
+    await database.checkouts.update_many({}, {"$set": {"answered_at": NOW - timedelta(days=21, minutes=1)}})
     assert await fully_checked_out(database, [{"_id": "book-of-maya", "copies": 1}]) == set()
     saved = await database.checkouts.find_one({"_id": checkout_id})
     assert (saved["status"], saved["returned_by"], saved["met"]) == ("returned", "no_answer", False)
-    # Returned on time (28 days after the yes), not when someone next looked.
+    # Returned on time (21 days after the yes), not when someone next looked.
     returned_at = saved["returned_at"].replace(tzinfo=UTC)
     assert abs(returned_at - (NOW - timedelta(minutes=1))) < timedelta(minutes=2)
     assert await past_meets(database, sam_id) == []
@@ -211,7 +228,7 @@ async def test_both_see_the_confirmed_meeting_time_only_while_accepted(client, d
     checkout_id, (_, maya), (_, sam) = await reading(client, database, accepted_days_ago=1)
     assert (await mine(client, sam))[0]["meeting_start"] is None
     start = (NOW + timedelta(days=2)).replace(microsecond=0)
-    await database.meetings.insert_one({"_id": checkout_id, "start": start})
+    await database.meetings.update_one({"_id": checkout_id}, {"$set": {"start": start}}, upsert=True)
     seen = (await mine(client, sam))[0]["meeting_start"]
     assert seen.startswith(start.strftime("%Y-%m-%dT%H:%M")) and (
         seen.endswith("Z") or seen.endswith("+00:00")

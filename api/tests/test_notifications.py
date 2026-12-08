@@ -119,3 +119,20 @@ async def test_new_message_emails_respect_the_email_switch(database, capsys):
     )
     assert status == "skipped"
     assert "u1" not in capsys.readouterr().out
+
+
+def test_cancelled_meeting_and_closed_checkout_emails_link_to_the_checkout_page():
+    from trove.notifications.templates import checkout_closed, meeting_cancelled
+
+    subject, text, _ = meeting_cancelled("Maya Lee", "My book", "http://app/checkouts/c1").render("http://u")
+    assert subject == "Maya Lee cancelled the meeting"
+    assert "http://app/checkouts/c1" in text
+    subject, text, _ = checkout_closed("My book", "http://app/checkouts/c1").render("http://u")
+    # Never why: a report is for the Trove team only.
+    assert "report" not in text.lower() and "http://app/checkouts/c1" in text
+
+
+async def test_checkout_emails_link_to_the_checkout_s_own_page():
+    from trove.notifications.service import checkout_url
+
+    assert checkout_url("c1").endswith("/checkouts/c1")

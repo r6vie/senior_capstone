@@ -3,6 +3,7 @@ import { api, SESSION_ENDED, session } from "../../api/client";
 import { errorMessage } from "../../api/errors";
 import type { components } from "../../api/schema";
 import { clearAllDrafts } from "../interview/AnswerPanel";
+import { useTimeZone } from "./useTimeZone";
 
 type User = components["schemas"]["UserResponse"];
 
@@ -64,6 +65,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .catch(() => setUser(null))
       .finally(() => setLoading(false));
   }, [loadUser]);
+
+  // The browser's zone is the member's: sent whenever the account holds another (reminder emails read in it).
+  useTimeZone(user?.id, user?.time_zone);
 
   const signIn = useCallback(
     async (email: string, password: string) => {

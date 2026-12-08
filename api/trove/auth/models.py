@@ -2,7 +2,7 @@ import re
 from datetime import datetime
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, EmailStr, Field, SecretStr, field_validator, model_validator
+from pydantic import AfterValidator, BaseModel, EmailStr, Field, SecretStr, field_validator, model_validator
 
 from trove.core.models import NonEmptyText, RequestBody
 
@@ -110,6 +110,22 @@ class NotificationSettingsUpdate(RequestBody):
     email_notifications: bool
 
 
+def _known_zone(value: str) -> str:
+    from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+    try:
+        ZoneInfo(value)
+    except (ZoneInfoNotFoundError, ValueError):
+        raise ValueError("Unknown time zone.") from None
+    return value
+
+
+class TimeZoneUpdate(RequestBody):
+    """The browser's IANA time zone, sent by the web when it changes. Not a visible setting (Josef, 2026-12-07)."""
+
+    time_zone: Annotated[str, Field(min_length=1, max_length=64), AfterValidator(_known_zone)]
+
+
 class MemberContextUpdate(RequestBody):
     """How the member relates to CWRU (student, alumni, both, or not part of CWRU), plus founder status.
     Neither limits who they can meet."""
@@ -152,6 +168,8 @@ class UserResponse(BaseModel):
     founder: bool | None
     # False until the member enters the code sent to their email.
     verified: bool
+    # The browser's IANA zone, last sent by the web; null until then (emails then use UTC).
+    time_zone: str | None = None
     created_at: datetime
 
 

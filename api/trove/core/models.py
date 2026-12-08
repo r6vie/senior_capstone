@@ -1,10 +1,21 @@
 """Pydantic building blocks shared by every feature's request and response models."""
 
+import unicodedata
 from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, StringConstraints
+from pydantic import AfterValidator, BaseModel, ConfigDict, StringConstraints
 
-NonEmptyText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+
+def _visible(value: str) -> str:
+    # Zero-width and other format characters aren't stripped as whitespace, so text of only those would pass.
+    if all(unicodedata.category(c) == "Cf" or c.isspace() for c in value):
+        raise ValueError("Write something.")
+    return value
+
+
+NonEmptyText = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1), AfterValidator(_visible)
+]
 
 
 class RequestBody(BaseModel):

@@ -4,6 +4,7 @@ import hashlib
 import secrets
 from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime, timedelta
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from fastapi import Depends, HTTPException, Request, Response, Security
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
@@ -41,6 +42,7 @@ USER_FIELDS = {
     "last_name": 1,
     "email": 1,
     "email_notifications": 1,
+    "time_zone": 1,
     "affiliations": 1,
     "founder": 1,
     "created_at": 1,
@@ -80,6 +82,7 @@ def public_user(user: dict) -> UserResponse:
         founder=user.get("founder"),
         verified=user.get("verified", True),
         created_at=user["created_at"],
+        time_zone=user.get("time_zone"),
     )
 
 
@@ -297,6 +300,23 @@ async def email_recipient(database: AsyncDatabase, user_id: str) -> dict | None:
 
 async def set_email_notifications(database: AsyncDatabase, user_id: str, enabled: bool) -> None:
     await database.users.update_one({"_id": user_id}, {"$set": {"email_notifications": enabled}})
+
+
+async def set_time_zone(database: AsyncDatabase, user_id: str, time_zone: str) -> None:
+    await database.users.update_one({"_id": user_id}, {"$set": {"time_zone": time_zone}})
+
+
+DEFAULT_TIME_ZONE = "America/New_York"
+
+
+async def time_zone_of(database: AsyncDatabase, user_id: str) -> ZoneInfo:
+    """Contract: the zone to show this member times in anything rendered on the server, such as emails.
+    Cleveland time (DEFAULT_TIME_ZONE, Josef 2026-12-07) until the web has sent their browser's zone."""
+    user = await database.users.find_one({"_id": user_id}, {"time_zone": 1})
+    try:
+        return ZoneInfo((user or {}).get("time_zone") or DEFAULT_TIME_ZONE)
+    except (ZoneInfoNotFoundError, ValueError):
+        return ZoneInfo(DEFAULT_TIME_ZONE)
 
 
 async def set_member_context(database: AsyncDatabase, user_id: str, context: MemberContextUpdate) -> dict:

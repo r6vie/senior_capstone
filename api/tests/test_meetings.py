@@ -1,9 +1,10 @@
 from datetime import UTC, datetime, timedelta
+from zoneinfo import ZoneInfo
 
 from tests.test_checkouts import check_out, member
 from trove.meetings import router as meetings_router
 from trove.meetings.service import calendar_invite
-from trove.notifications.service import notify_meeting_reminder
+from trove.notifications.service import local_time, notify_meeting_reminder
 
 
 def slot(days: int, hour: int = 15, minute: int = 0) -> datetime:
@@ -247,15 +248,46 @@ async def test_a_reminder_email_names_the_meeting(client, database, capsys):
         user_id=maya_id,
         other_name="Sam Lee",
         book_title="Maya's book",
-        start=slot(1, 15, 30),
+        start=(start := slot(1, 15, 30)),
         video_link="https://meet.example.com/abc",
         place_note=None,
     )
     assert result == "logged"  # no SMTP in tests, so it is printed instead of sent
     printed = capsys.readouterr().out
     assert "Sam Lee" in printed
-    assert "15:30 UTC" in printed
+    # No zone known yet: Cleveland time (Josef, 2026-12-07).
+    assert local_time(start, ZoneInfo("America/New_York")) in printed
     assert "https://meet.example.com/abc" in printed
+
+
+async def test_a_reminder_email_uses_the_member_s_own_zone(client, database, capsys):
+    checkout_id, maya, _ = await accepted_pair(client, database)
+    maya_id = await _id(database, "Maya")
+    zone = await client.put("/auth/me/time-zone", json={"time_zone": "America/New_York"}, headers=maya)
+    assert (zone.status_code, zone.json()["time_zone"]) == (200, "America/New_York")
+    # /auth/me reads it back, so the app can tell when the browser's zone has changed.
+    assert (await client.get("/auth/me", headers=maya)).json()["time_zone"] == "America/New_York"
+    start = datetime(2027, 1, 14, 21, 0, tzinfo=UTC)  # 4:00 PM in New York, in winter
+    await notify_meeting_reminder(
+        database,
+        checkout_id=checkout_id,
+        user_id=maya_id,
+        other_name="Sam Lee",
+        book_title="Maya's book",
+        start=start,
+        video_link=None,
+        place_note=None,
+    )
+    assert "Thursday, January 14 at 4:00 PM EST" in capsys.readouterr().out
+
+
+async def test_only_real_time_zones_are_kept(client, database):
+    _, maya, _ = await accepted_pair(client, database)
+    for bad in ("Mars/Olympus", "", "../etc", "x" * 65):
+        assert (
+            await client.put("/auth/me/time-zone", json={"time_zone": bad}, headers=maya)
+        ).status_code == 422
+    assert (await client.get("/auth/me", headers=maya)).json()["time_zone"] is None
 
 
 async def test_deleting_an_account_removes_its_meetings(client, database):
