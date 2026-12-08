@@ -142,13 +142,18 @@ async def notify_checkout_requested(
     answer_days: int,
 ) -> str:
     """Tell an author someone checked out their book. Sample books have no account, so nothing is sent."""
-    checkouts_url = f"{get_settings().frontend_url.rstrip('/')}/checkouts"
+    checkouts_url = checkout_url(checkout_id)
     return await notify_once(
         database,
         f"checkout-requested:{checkout_id}",
         author_id,
         templates.checkout_requested(reader_name, book_title, message, checkouts_url, answer_days).render,
     )
+
+
+def checkout_url(checkout_id: str) -> str:
+    """A checkout's own page, which holds its whole life: the request, the time, the conversation (brief §3)."""
+    return f"{get_settings().frontend_url.rstrip('/')}/checkouts/{checkout_id}"
 
 
 def local_time(moment: datetime, zone) -> str:
@@ -170,7 +175,7 @@ async def notify_meeting_reminder(
     place_note: str | None,
 ) -> str:
     """Remind one member of a confirmed meeting. A new time earns a new reminder."""
-    meeting_url = f"{get_settings().frontend_url.rstrip('/')}/checkouts/{checkout_id}/meeting"
+    meeting_url = checkout_url(checkout_id)
     when = local_time(start, await time_zone_of(database, user_id))
     return await notify_once(
         database,
@@ -191,7 +196,7 @@ async def notify_checkout_accepted(
     book_title: str,
 ) -> None:
     """Tell both people the author said yes. Each respects their own email setting."""
-    checkouts_url = f"{get_settings().frontend_url.rstrip('/')}/checkouts"
+    checkouts_url = checkout_url(checkout_id)
     await notify_once(
         database,
         f"checkout-accepted-reader:{checkout_id}",
@@ -216,12 +221,37 @@ async def notify_new_message(
     book_title: str,
 ) -> str:
     """Tell one member there's something new in a checkout's thread. Messaging decides when (10-minute gap)."""
-    thread_url = f"{get_settings().frontend_url.rstrip('/')}/checkouts/{checkout_id}/messages"
+    thread_url = checkout_url(checkout_id)
     return await notify_once(
         database,
         f"new-message:{message_id}:{recipient_id}",
         recipient_id,
         templates.new_message(sender_name, book_title, thread_url).render,
+    )
+
+
+async def notify_meeting_cancelled(
+    database: AsyncDatabase, *, checkout_id: str, recipient_id: str, canceller_name: str, book_title: str
+) -> str:
+    """Tell the other person a meeting was cancelled after the yes (instead of the new-message email)."""
+    return await notify_once(
+        database,
+        f"meeting-cancelled:{checkout_id}:{recipient_id}",
+        recipient_id,
+        templates.meeting_cancelled(canceller_name, book_title, checkout_url(checkout_id)).render,
+    )
+
+
+async def notify_checkout_closed(
+    database: AsyncDatabase, *, checkout_id: str, recipient_id: str, book_title: str
+) -> str:
+    """Tell the other person a checkout closed after a report, never why. Not sent to a blocked reader: they're
+    told nothing, as after a decline."""
+    return await notify_once(
+        database,
+        f"checkout-closed:{checkout_id}:{recipient_id}",
+        recipient_id,
+        templates.checkout_closed(book_title, checkout_url(checkout_id)).render,
     )
 
 

@@ -29,6 +29,9 @@ async def view(database: AsyncDatabase, checkout: dict, meeting: dict | None, us
     other = service.other_person(checkout, user_id)
     name = (await full_names_of(database, [other])).get(other) or "a former member"
     now = datetime.now(UTC)
+    if meeting:
+        # Every write hands back the stored meeting; the author's own free time goes on it here.
+        await service.with_free_time(database, [meeting])
     return MeetingView(
         checkout_id=checkout["_id"],
         book_title=checkout["book_title"],
@@ -91,8 +94,10 @@ async def share_free_time(
     database: AsyncDatabase = Depends(get_database),
 ) -> MeetingView:
     """Share when you're free, as stretches of time; it replaces what you shared before. The other person
-    picks a half-hour inside it. If you leave out the half-hour already picked from your free time, it's off,
-    and they pick again. The conversation gets a note."""
+    picks a half-hour inside it. An author's free time is hers, so it's the same in all her checkouts.
+
+    If you leave out a half-hour already picked from your free time, it's off, and they pick again. This
+    conversation gets a line, and so does any other whose time this put off."""
     now = datetime.now(UTC)
     try:
         checkout = await service.accepted_checkout(database, checkout_id, user["_id"])
@@ -106,9 +111,11 @@ async def share_free_time(
         await post_note(
             database, checkout_id, f"{name} shared when they're free.", event("free_time_shared", user["_id"])
         )
-    else:
-        line = f"{name} changed their free time." + (" The time you'd picked is off." if off else "")
-        await post_note(database, checkout_id, line, event("free_time_changed", user["_id"], off))
+    for changed in {checkout_id, *off} if had else set(off):
+        line = f"{name} changed their free time." + (
+            " The time you'd picked is off." if changed in off else ""
+        )
+        await post_note(database, changed, line, event("free_time_changed", user["_id"], off.get(changed)))
     return await view(database, checkout, meeting, user["_id"])
 
 
@@ -182,17 +189,12 @@ async def set_details(
     """The video link and, if you're both nearby, a place to meet."""
     try:
         checkout = await service.accepted_checkout(database, checkout_id, user["_id"])
-        before = await service.get_meeting(database, checkout_id)
         meeting = await service.set_details(
             database, checkout, data.video_link, data.place_note, datetime.now(UTC)
         )
     except MeetingRefused as error:
         raise refused(error) from None
-    if data.video_link and not (before or {}).get("video_link"):
-        name = await name_of(database, user)
-        await post_note(
-            database, checkout_id, f"{name} added a video link.", event("link_added", user["_id"])
-        )
+    # No line in the conversation: the rail shows the link or the place (board D).
     return await view(database, checkout, meeting, user["_id"])
 
 
@@ -202,7 +204,7 @@ async def invite(
     user: dict = Depends(get_current_user),
     database: AsyncDatabase = Depends(get_database),
 ) -> Response:
-    """A calendar file for the confirmed meeting."""
+    """A calendar file for the confirmed meeting. Downloading it turns Update my calendar back into Add."""
     try:
         checkout = await service.accepted_checkout(database, checkout_id, user["_id"])
     except MeetingRefused as error:
@@ -211,6 +213,7 @@ async def invite(
     if not meeting or not meeting.get("start"):
         raise HTTPException(status_code=404, detail="No time has been confirmed yet.")
     name = (await view(database, checkout, meeting, user["_id"])).other_name
+    await service.calendar_downloaded(database, checkout_id, user["_id"], meeting["start"])
     return Response(
         service.calendar_invite(checkout, meeting, name),
         media_type="text/calendar",

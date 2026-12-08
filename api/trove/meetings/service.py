@@ -1,8 +1,10 @@
-"""Arranging one meeting per accepted checkout (docs/trove.md §9.7).
+"""Arranging one meeting per accepted checkout (docs/trove.md §7).
 
-Each person offers a few start times; the app shows where they overlap; either person confirms one.
-Only the two people on the checkout can see or change anything. The meeting is kept in the
-`meetings` collection, one document per checkout (its `_id` is the checkout id).
+The author paints when she's free; the reader picks a half-hour inside it, or paints theirs if none works.
+Only the two people on the checkout can see or change anything. The meeting is kept in the `meetings`
+collection, one document per checkout (its `_id` is the checkout id). An author's free time is hers, not one
+checkout's: it's kept in `free_time`, one document per member (`_id` is the member id), and shared across her
+checkouts (brief §5). A reader's painted free time stays on the one checkout.
 """
 
 from datetime import UTC, datetime, timedelta
@@ -86,25 +88,94 @@ def view_parts(
         "start": _utc(meeting["start"]) if meeting and meeting.get("start") else None,
         "video_link": (meeting or {}).get("video_link"),
         "place_note": (meeting or {}).get("place_note"),
+        "calendar_stale": calendar_stale(meeting, user_id),
         **free_time,
     }
 
 
 @on_account_deleted
 async def remove_meetings_of(database: AsyncDatabase, user_id: str) -> None:
-    """When a member deletes their account, the times they offered, the link and the meeting go too."""
+    """When a member deletes their account, the times they offered, the link and the meeting go too, and so
+    does their free time."""
     await database.meetings.delete_many({"$or": [{"reader_id": user_id}, {"author_id": user_id}]})
+    await database.free_time.delete_one({"_id": user_id})
 
 
 async def get_meeting(database: AsyncDatabase, checkout_id: str) -> dict | None:
-    return await database.meetings.find_one({"_id": checkout_id})
+    meeting = await database.meetings.find_one({"_id": checkout_id})
+    if meeting:
+        await with_free_time(database, [meeting])
+    return meeting
 
 
 async def meetings_by_checkout(database: AsyncDatabase, checkout_ids: list[str]) -> dict[str, dict]:
     """Contract: the meeting of each of these checkouts that has one, by checkout id, with `start` (the
-    confirmed time, if any) and `times` (what each person offered). For checkouts' index and "Did you meet?"."""
-    found = database.meetings.find({"_id": {"$in": checkout_ids}}, {"start": 1, "times": 1, "stretches": 1})
-    return {meeting["_id"]: meeting async for meeting in found}
+    confirmed time, if any), `times` and `stretches` (what each person offered), `video_link`, `place_note`
+    and `calendar`. For checkouts' index and "Did you meet?"."""
+    found = await database.meetings.find(
+        {"_id": {"$in": checkout_ids}},
+        {
+            "start": 1,
+            "times": 1,
+            "stretches": 1,
+            "author_id": 1,
+            "video_link": 1,
+            "place_note": 1,
+            "calendar": 1,
+        },
+    ).to_list()
+    await with_free_time(database, found)
+    return {meeting["_id"]: meeting for meeting in found}
+
+
+async def open_meeting(database: AsyncDatabase, checkout: dict) -> dict:
+    """Contract: the meeting of a checkout the author just said yes to, so her free time shows on it at once."""
+    return await _ensure(database, checkout, datetime.now(UTC))
+
+
+async def _ensure(database: AsyncDatabase, checkout: dict, now: datetime) -> dict:
+    meeting = await database.meetings.find_one_and_update(
+        {"_id": checkout["_id"]},
+        {
+            "$setOnInsert": {
+                "created_at": now,
+                "updated_at": now,
+                "reader_id": checkout["reader_id"],
+                "author_id": checkout["author_id"],
+                "book_title": checkout["book_title"],
+                "times": {},
+            }
+        },
+        upsert=True,
+        return_document=True,
+    )
+    await with_free_time(database, [meeting])
+    return meeting
+
+
+async def free_time_of(
+    database: AsyncDatabase, user_ids: list[str]
+) -> dict[str, list[tuple[datetime, datetime]]]:
+    """Each of these members' own free time, for those who have shared one."""
+    found = database.free_time.find({"_id": {"$in": user_ids}})
+    return {
+        doc["_id"]: [(_utc(stretch["start"]), _utc(stretch["end"])) for stretch in doc.get("stretches", [])]
+        async for doc in found
+    }
+
+
+async def with_free_time(database: AsyncDatabase, meetings: list[dict]) -> None:
+    """Put each author's own free time on her meetings (`stretches.<author id>`), where she has shared one, so
+    everything that reads a meeting sees it. Meetings from before it was hers keep what they stored."""
+    authors = list({meeting["author_id"] for meeting in meetings if meeting.get("author_id")})
+    shared = await free_time_of(database, authors) if authors else {}
+    for meeting in meetings:
+        author = meeting.get("author_id")
+        if author in shared:
+            meeting["stretches"] = {
+                **(meeting.get("stretches") or {}),
+                author: [{"start": start, "end": end} for start, end in shared[author]],
+            }
 
 
 def offered_ahead(meeting: dict | None, user_id: str, now: datetime) -> bool:
@@ -177,43 +248,44 @@ async def share_free_time(
     user_id: str,
     stretches: list[tuple[datetime, datetime]],
     now: datetime,
-) -> tuple[dict, datetime | None, bool]:
-    """Replace this person's free time on this checkout. Returns (the meeting, the confirmed start this put
-    off if any, whether they had shared free time before).
+) -> tuple[dict, dict[str, datetime], bool]:
+    """Replace this person's free time: the author's own (all her checkouts), or the reader's on this checkout.
+    Returns (this checkout's meeting; the confirmed starts this put off, by checkout id; whether they had
+    shared free time before).
 
     A confirmed half-hour picked from their old free time is off once the new free time no longer holds it
-    (board "Ingrid changed her free time"). Stretches already over are dropped.
+    (board C4, "Ingrid changed her free time"). Stretches already over are dropped.
     """
+    from trove.checkouts.service import still_accepted
+
     _, latest = pick_window(now)
     if any(start > latest for start, _ in stretches):
         raise MeetingRefused(422, f"Share times up to {PICK_DAYS // 7} weeks ahead.")
     kept = merged([(start, end) for start, end in stretches if end > now])
-    before = await get_meeting(database, checkout["_id"])
-    had = bool(stretches_of(before, user_id))
-    off = None
-    if before and before.get("start") and before.get("picked_from") == user_id:
-        start = _utc(before["start"])
-        if start > now and not can_pick(kept, start):
-            off = start
-    update: dict = {
-        "$set": {
-            f"stretches.{user_id}": [{"start": start, "end": end} for start, end in kept],
-            "updated_at": now,
-        },
-        "$setOnInsert": {
-            "created_at": now,
-            "reader_id": checkout["reader_id"],
-            "author_id": checkout["author_id"],
-            "book_title": checkout["book_title"],
-            "times": {},
-        },
+    stored = [{"start": start, "end": end} for start, end in kept]
+    meeting = await _ensure(database, checkout, now)
+    had = bool(stretches_of(meeting, user_id))
+    if user_id == checkout["author_id"]:
+        await database.free_time.update_one(
+            {"_id": user_id}, {"$set": {"stretches": stored, "updated_at": now}}, upsert=True
+        )
+        # Her free time is in every checkout of hers.
+        scope = {"author_id": user_id}
+    else:
+        await database.meetings.update_one(
+            {"_id": checkout["_id"]}, {"$set": {f"stretches.{user_id}": stored, "updated_at": now}}
+        )
+        scope = {"_id": checkout["_id"]}
+    picked = await database.meetings.find(
+        {**scope, "picked_from": user_id, "start": {"$gt": now}}, {"start": 1}
+    ).to_list()
+    on = await still_accepted(database, [m["_id"] for m in picked]) if picked else set()
+    off = {
+        m["_id"]: _utc(m["start"]) for m in picked if m["_id"] in on and not can_pick(kept, _utc(m["start"]))
     }
-    if off:
-        update["$unset"] = UNPICKED
-    meeting = await database.meetings.find_one_and_update(
-        {"_id": checkout["_id"]}, update, upsert=True, return_document=True
-    )
-    return meeting, off, had
+    for checkout_id, start in off.items():
+        await database.meetings.update_one({"_id": checkout_id, "start": start}, {"$unset": UNPICKED})
+    return await get_meeting(database, checkout["_id"]) or meeting, off, had
 
 
 async def pick(
@@ -343,6 +415,20 @@ async def confirm(
         {"$set": {"start": start, "confirmed_by": user_id, "updated_at": now}},
         return_document=True,
     )
+
+
+async def calendar_downloaded(
+    database: AsyncDatabase, checkout_id: str, user_id: str, start: datetime
+) -> None:
+    """Remember which time this member's calendar has, so the rail asks to update it after a change (board C2)."""
+    await database.meetings.update_one({"_id": checkout_id}, {"$set": {f"calendar.{user_id}": start}})
+
+
+def calendar_stale(meeting: dict | None, user_id: str) -> bool:
+    """Whether this member downloaded the invite for a time that has since changed ("Update my calendar")."""
+    had = ((meeting or {}).get("calendar") or {}).get(user_id)
+    start = (meeting or {}).get("start")
+    return bool(had and start and _utc(had) != _utc(start))
 
 
 async def set_details(

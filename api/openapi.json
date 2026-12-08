@@ -2398,7 +2398,7 @@
           "Checkouts"
         ],
         "summary": "Start Note",
-        "description": "The Librarian's start for your checkout note, written only from your own book (if it's on the shelf)\nand the author's chapters. Nothing is saved or sent. Pass the starts you've seen in `avoid` to get a\ndifferent one (\"Try another\"). 503 when the Librarian couldn't write one just now.",
+        "description": "The Librarian's start for your checkout note, written only from your own book (if it's on the shelf)\nand the author's chapters, and on Check out again from what the two of you said last time. Nothing is\nsaved or sent. 503 when the Librarian couldn't write one just now.",
         "operationId": "start_note_checkouts_start_note_post",
         "requestBody": {
           "content": {
@@ -2439,13 +2439,61 @@
         ]
       }
     },
+    "/checkouts/for-book/{book_id}": {
+      "get": {
+        "tags": [
+          "Checkouts"
+        ],
+        "summary": "For Book",
+        "description": "What Check out on this book opens: your latest checkout of it (the new one continues its page and\nconversation), and whether a new one can start now (S5 three open, S6 not available). Nothing is saved.",
+        "operationId": "for_book_checkouts_for_book__book_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "book_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Book Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutOpening"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/checkouts/{checkout_id}/cancel": {
       "post": {
         "tags": [
           "Checkouts"
         ],
         "summary": "Cancel",
-        "description": "Cancel a checkout. Before the yes, the reader withdraws it. After the yes, either of you can: it ends,\nthe copy returns, and the conversation keeps your optional note and a line saying so, then reads only.",
+        "description": "Cancel a checkout. Before the yes, the reader withdraws it, and the conversation closes. After the yes,\neither of you can: it ends, the copy returns, the conversation gets a line saying so and your optional\nnote, and stays open 7 days, then reads only.",
         "operationId": "cancel_checkouts__checkout_id__cancel_post",
         "security": [
           {
@@ -2503,7 +2551,7 @@
           "Checkouts"
         ],
         "summary": "Report",
-        "description": "Report a problem to the Trove team. Only the team sees it. Authors can also stop this reader from\nchecking out their book again, and either of you can also cancel an accepted checkout.",
+        "description": "Report a problem to the Trove team. Only the team sees it. With `cancel`, or an author's `block`, the\ncheckout closes for both at once and the copy returns; only you get a line saying so. After any report,\nneither of you can check out the other's book again.",
         "operationId": "report_checkouts__checkout_id__report_post",
         "security": [
           {
@@ -2531,6 +2579,47 @@
             }
           }
         },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/checkouts/{checkout_id}/unblock": {
+      "post": {
+        "tags": [
+          "Checkouts"
+        ],
+        "summary": "Unblock",
+        "description": "Undo your block on this checkout's reader. The usual rules apply again: they can check out your book 30\ndays after this checkout closed. The conversation stays closed. 409 if they aren't blocked.",
+        "operationId": "unblock_checkouts__checkout_id__unblock_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "checkout_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Checkout Id"
+            }
+          }
+        ],
         "responses": {
           "204": {
             "description": "Successful Response"
@@ -2595,7 +2684,7 @@
           "Checkouts"
         ],
         "summary": "Accept",
-        "description": "Say yes to a checkout of your book. Both of you now see each other's contact details.",
+        "description": "Say yes to a checkout of your book, with the free time you painted (\"Say yes and send these\"). Your free\ntime is yours, so it's the same in all your checkouts. Both of you now see each other's contact details,\nand the conversation says you said yes.",
         "operationId": "accept_checkouts__checkout_id__accept_post",
         "security": [
           {
@@ -2613,6 +2702,23 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/AcceptRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Data"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -2767,6 +2873,54 @@
         ]
       }
     },
+    "/checkouts/{checkout_id}": {
+      "get": {
+        "tags": [
+          "Checkouts"
+        ],
+        "summary": "Checkout Page",
+        "description": "One checkout's page, from either side. Any checkout of a conversation opens its newest (Check out again);\na closed one or a Past meet opens read-only. 404 if it isn't yours or is gone.",
+        "operationId": "checkout_page_checkouts__checkout_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "checkout_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Checkout Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/meetings/{checkout_id}": {
       "get": {
         "tags": [
@@ -2821,7 +2975,7 @@
           "Meetings"
         ],
         "summary": "Share Free Time",
-        "description": "Share when you're free, as stretches of time; it replaces what you shared before. The other person\npicks a half-hour inside it. If you leave out the half-hour already picked from your free time, it's off,\nand they pick again. The conversation gets a note.",
+        "description": "Share when you're free, as stretches of time; it replaces what you shared before. The other person\npicks a half-hour inside it. An author's free time is hers, so it's the same in all her checkouts.\n\nIf you leave out a half-hour already picked from your free time, it's off, and they pick again. This\nconversation gets a line, and so does any other whose time this put off.",
         "operationId": "share_free_time_meetings__checkout_id__free_time_put",
         "security": [
           {
@@ -3113,7 +3267,7 @@
           "Meetings"
         ],
         "summary": "Invite",
-        "description": "A calendar file for the confirmed meeting.",
+        "description": "A calendar file for the confirmed meeting. Downloading it turns Update my calendar back into Add.",
         "operationId": "invite_meetings__checkout_id__invite_ics_get",
         "security": [
           {
@@ -3154,7 +3308,7 @@
           "Messages"
         ],
         "summary": "Thread",
-        "description": "The conversation on an accepted checkout, oldest first, starting with the reader's checkout note.",
+        "description": "The whole conversation of a checkout, oldest first: every checkout of the same book between the two\n(Check out again continues it), each starting with its note. `checkout_id` comes back as the newest.",
         "operationId": "thread_messages__checkout_id__get",
         "security": [
           {
@@ -3613,6 +3767,21 @@
   },
   "components": {
     "schemas": {
+      "AcceptRequest": {
+        "properties": {
+          "stretches": {
+            "items": {
+              "$ref": "#/components/schemas/StretchIn"
+            },
+            "type": "array",
+            "maxItems": 40,
+            "title": "Stretches"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "AcceptRequest"
+      },
       "AnswerRequest": {
         "properties": {
           "answer": {
@@ -3900,7 +4069,7 @@
             "anyOf": [
               {
                 "type": "string",
-                "maxLength": 2000
+                "maxLength": 1000
               },
               {
                 "type": "null"
@@ -4136,6 +4305,85 @@
         "title": "ChapterEdit",
         "description": "The member's own words for a chapter's title or text. Its quotes stay as they are."
       },
+      "CheckoutOpening": {
+        "properties": {
+          "checkout_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checkout Id"
+          },
+          "open": {
+            "type": "boolean",
+            "title": "Open",
+            "default": false
+          },
+          "refused": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "too_many",
+                  "unavailable"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refused"
+          }
+        },
+        "type": "object",
+        "required": [
+          "checkout_id"
+        ],
+        "title": "CheckoutOpening",
+        "description": "What pressing Check out on a book opens (board S)."
+      },
+      "CheckoutPage": {
+        "properties": {
+          "you_are": {
+            "type": "string",
+            "enum": [
+              "reader",
+              "author"
+            ],
+            "title": "You Are"
+          },
+          "reading": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReadingCheckout"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lending": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LendingCheckout"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "you_are"
+        ],
+        "title": "CheckoutPage",
+        "description": "One checkout's page (/checkouts/:id), for either side. After Check out again it's the newest checkout\nof the conversation, whichever of its ids was asked for."
+      },
       "CheckoutRequest": {
         "properties": {
           "book_id": {
@@ -4254,6 +4502,11 @@
             "type": "string",
             "title": "Book Title"
           },
+          "other_name": {
+            "type": "string",
+            "title": "Other Name",
+            "default": ""
+          },
           "you_were": {
             "type": "string",
             "enum": [
@@ -4276,7 +4529,7 @@
           "closed_at"
         ],
         "title": "ClosedNotice",
-        "description": "A checkout that closed because the other person deleted their account. The index shows one line for\neach, once; their name went with their account."
+        "description": "A checkout that closed because the other person deleted their account. The index shows one line for\neach: \"A checkout with <other_name> was closed.\" "
       },
       "ConfirmRequest": {
         "properties": {
@@ -5277,6 +5530,88 @@
               }
             ],
             "title": "Cancelled By"
+          },
+          "can_unblock": {
+            "type": "boolean",
+            "title": "Can Unblock",
+            "default": false
+          },
+          "ended": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "checkout_cancelled",
+                  "unavailable",
+                  "meeting_cancelled",
+                  "didnt_meet",
+                  "unanswered",
+                  "met",
+                  "closed",
+                  "account_deleted"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ended"
+          },
+          "ended_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ended At"
+          },
+          "you_reported": {
+            "type": "boolean",
+            "title": "You Reported",
+            "default": false
+          },
+          "meeting_link": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meeting Link"
+          },
+          "meeting_place": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meeting Place"
+          },
+          "calendar_stale": {
+            "type": "boolean",
+            "title": "Calendar Stale",
+            "default": false
+          },
+          "meeting_was": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meeting Was"
           }
         },
         "type": "object",
@@ -5750,6 +6085,11 @@
               }
             ],
             "title": "Picked By"
+          },
+          "calendar_stale": {
+            "type": "boolean",
+            "title": "Calendar Stale",
+            "default": false
           }
         },
         "type": "object",
@@ -5806,6 +6146,7 @@
             "type": "string",
             "enum": [
               "checkout_note",
+              "new_checkout",
               "message",
               "note"
             ],
@@ -5854,7 +6195,7 @@
         "properties": {
           "text": {
             "type": "string",
-            "maxLength": 2000,
+            "maxLength": 1000,
             "minLength": 1,
             "title": "Text"
           }
@@ -6088,6 +6429,17 @@
             "type": "array",
             "title": "Closed",
             "default": []
+          },
+          "next_reading": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Reading"
           }
         },
         "type": "object",
@@ -6161,12 +6513,18 @@
           "kind": {
             "type": "string",
             "enum": [
-              "cancelled",
+              "said_yes",
+              "checkout_cancelled",
+              "meeting_cancelled",
               "free_time_shared",
               "free_time_changed",
               "time_confirmed",
               "time_moved",
-              "link_added"
+              "said_not_yet",
+              "said_didnt_meet",
+              "said_met",
+              "both_met",
+              "reported"
             ],
             "title": "Kind"
           },
@@ -6898,6 +7256,88 @@
               }
             ],
             "title": "Cancelled By"
+          },
+          "ended": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "checkout_cancelled",
+                  "unavailable",
+                  "meeting_cancelled",
+                  "didnt_meet",
+                  "unanswered",
+                  "met",
+                  "closed",
+                  "account_deleted"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ended"
+          },
+          "ended_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ended At"
+          },
+          "you_reported": {
+            "type": "boolean",
+            "title": "You Reported",
+            "default": false
+          },
+          "meeting_link": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meeting Link"
+          },
+          "meeting_place": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meeting Place"
+          },
+          "calendar_stale": {
+            "type": "boolean",
+            "title": "Calendar Stale",
+            "default": false
+          },
+          "meeting_was": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meeting Was"
+          },
+          "can_check_out_again": {
+            "type": "boolean",
+            "title": "Can Check Out Again",
+            "default": false
           }
         },
         "type": "object",
@@ -6969,8 +7409,12 @@
         "properties": {
           "reason": {
             "type": "string",
-            "maxLength": 100,
-            "minLength": 1,
+            "enum": [
+              "didnt_come",
+              "uncomfortable",
+              "selling",
+              "other"
+            ],
             "title": "Reason"
           },
           "details": {
@@ -7308,6 +7752,11 @@
           "from_your_book": {
             "type": "boolean",
             "title": "From Your Book"
+          },
+          "from_last_time": {
+            "type": "boolean",
+            "title": "From Last Time",
+            "default": false
           }
         },
         "type": "object",
@@ -7326,15 +7775,6 @@
             "maxLength": 100,
             "minLength": 1,
             "title": "Book Id"
-          },
-          "avoid": {
-            "items": {
-              "type": "string",
-              "maxLength": 1000
-            },
-            "type": "array",
-            "maxItems": 3,
-            "title": "Avoid"
           }
         },
         "additionalProperties": false,

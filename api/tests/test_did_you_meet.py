@@ -50,7 +50,9 @@ async def test_not_asked_before_the_meeting_time(client, database):
 
 async def test_asked_once_the_confirmed_meeting_is_over(client, database):
     checkout_id, _, (_, sam) = await reading(client, database, accepted_days_ago=1)
-    await database.meetings.insert_one({"_id": checkout_id, "start": NOW + timedelta(hours=2)})
+    await database.meetings.update_one(
+        {"_id": checkout_id}, {"$set": {"start": NOW + timedelta(hours=2)}}, upsert=True
+    )
     assert (await mine(client, sam))[0]["did_you_meet"] is None
     await database.meetings.update_one({"_id": checkout_id}, {"$set": {"start": NOW - timedelta(hours=1)}})
     assert (await mine(client, sam))[0]["did_you_meet"] == {"can_answer": True, "my_answer": None}
@@ -59,7 +61,9 @@ async def test_asked_once_the_confirmed_meeting_is_over(client, database):
 async def test_a_later_meeting_time_moves_the_question_and_the_return(client, database):
     # Accepted long ago, but a time was confirmed for later: nothing is asked or returned yet.
     checkout_id, _, (_, sam) = await reading(client, database, accepted_days_ago=40)
-    await database.meetings.insert_one({"_id": checkout_id, "start": NOW + timedelta(days=1)})
+    await database.meetings.update_one(
+        {"_id": checkout_id}, {"$set": {"start": NOW + timedelta(days=1)}}, upsert=True
+    )
     item = (await mine(client, sam))[0]
     assert (item["status"], item["did_you_meet"]) == ("accepted", None)
 
@@ -131,7 +135,8 @@ async def test_met_returns_the_copy_and_makes_a_past_meet_for_both(client, datab
 async def test_not_yet_keeps_the_checkout_open(client, database):
     checkout_id, _, (_, sam) = await reading(client, database, copies=1)
     response = await answer(client, sam, checkout_id, "not_yet")
-    assert response.json() == {"can_answer": True, "my_answer": "not_yet"}
+    # Not yet reopens the time (board F2): the question waits until the new time is over.
+    assert response.json() == {"can_answer": False, "my_answer": "not_yet"}
     assert (await mine(client, sam))[0]["status"] == "accepted"
     assert await fully_checked_out(database, [{"_id": "book-of-maya", "copies": 1}]) == {"book-of-maya"}
     assert (await answer(client, sam, checkout_id, "met")).status_code == 200
@@ -223,7 +228,7 @@ async def test_both_see_the_confirmed_meeting_time_only_while_accepted(client, d
     checkout_id, (_, maya), (_, sam) = await reading(client, database, accepted_days_ago=1)
     assert (await mine(client, sam))[0]["meeting_start"] is None
     start = (NOW + timedelta(days=2)).replace(microsecond=0)
-    await database.meetings.insert_one({"_id": checkout_id, "start": start})
+    await database.meetings.update_one({"_id": checkout_id}, {"$set": {"start": start}}, upsert=True)
     seen = (await mine(client, sam))[0]["meeting_start"]
     assert seen.startswith(start.strftime("%Y-%m-%dT%H:%M")) and (
         seen.endswith("Z") or seen.endswith("+00:00")

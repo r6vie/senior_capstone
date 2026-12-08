@@ -121,3 +121,5 @@ class MeetingView(BaseModel):
     picks_until: datetime | None = None
     # Who picked the confirmed half-hour.
     picked_by: Literal["you", "them"] | None = None
+    # The time changed since you downloaded the invite: the button reads Update my calendar (board C2).
+    calendar_stale: bool = False

@@ -187,7 +187,7 @@ async def test_a_reader_can_have_three_open_checkouts(client, database, sent):
         assert (await check_out(client, reader, f"b{number}")).status_code == 201
     fourth = await check_out(client, reader, "b3")
     assert fourth.status_code == 409
-    assert "3 open checkouts" in fourth.json()["detail"]
+    assert fourth.json()["detail"] == "You have three checkouts open."
 
 
 async def test_a_book_leaves_the_shelf_when_every_copy_is_out(client, database, sent):

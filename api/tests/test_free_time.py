@@ -72,10 +72,11 @@ async def test_the_author_shares_free_time_and_the_reader_picks(client, database
 
     # Every step is a note, worded for each person on their own screen.
     assert await notes(client, sam, checkout_id) == [
+        ("said_yes", False, None),
         ("free_time_shared", False, None),
         ("time_confirmed", True, wednesday + timedelta(minutes=90)),
     ]
-    assert [by_me for _, by_me, _ in await notes(client, maya, checkout_id)] == [True, False]
+    assert [by_me for _, by_me, _ in await notes(client, maya, checkout_id)] == [True, True, False]
     # And the checkout says so.
     reading = (await client.get("/checkouts", headers=sam)).json()["reading"][0]
     assert (reading["step"], datetime.fromisoformat(reading["meeting_start"])) == (
@@ -196,11 +197,12 @@ async def test_their_times_have_passed(client, database):
     checkout_id, maya, sam = await accepted(client, database)
     start = slot(2, 10)
     await share(client, maya, checkout_id, stretch(start, 1))
-    await database.meetings.update_one(
-        {"_id": checkout_id},
+    # Her free time is hers, kept apart from the checkout (brief §5).
+    await database.free_time.update_one(
+        {"_id": (await client.get("/auth/me", headers=maya)).json()["id"]},
         {
             "$set": {
-                f"stretches.{(await client.get('/auth/me', headers=maya)).json()['id']}": [
+                "stretches": [
                     {
                         "start": datetime.now(UTC) - timedelta(days=1),
                         "end": datetime.now(UTC) - timedelta(hours=23),
@@ -266,12 +268,13 @@ async def test_two_picks_at_once_the_first_keeps_it(client, database):
     assert (await database.meetings.find_one({"_id": second})).get("start") is None
 
 
-async def test_a_video_link_is_a_note(client, database):
+async def test_a_video_link_posts_no_line(client, database):
     checkout_id, maya, sam = await accepted(client, database)
     url = f"/meetings/{checkout_id}/details"
     await client.put(url, json={"video_link": "https://meet.example.com/abc"}, headers=maya)
-    await client.put(url, json={"video_link": "https://meet.example.com/xyz"}, headers=maya)
-    assert await notes(client, sam, checkout_id) == [("link_added", False, None)]
+    await client.put(url, json={"place_note": "Thwing, by the window"}, headers=maya)
+    # The rail shows where; the conversation records actions only (board D1, D2).
+    assert await notes(client, sam, checkout_id) == [("said_yes", False, None)]
 
 
 async def test_the_old_slots_still_work(client, database):

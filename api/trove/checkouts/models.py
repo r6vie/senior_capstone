@@ -1,10 +1,12 @@
 from datetime import datetime
-from typing import Annotated, Literal
+from typing import Literal
 
 from pydantic import BaseModel, Field
 
 from trove.books.models import StoredDesign
+from trove.checkouts.ends import End
 from trove.core.models import NonEmptyText, RequestBody
+from trove.meetings.models import MAX_STRETCHES, StretchIn
 
 # What a reader sees. Declined and expired both show as "unavailable", so a reader can't tell a no
 # from no answer (docs/trove.md §6).
@@ -89,15 +91,8 @@ class CardDraftRequest(RequestBody):
     seed: NonEmptyText | None = Field(None, max_length=MAX_SEED)
 
 
-MAX_AVOID = 3
-
-
 class StartNoteRequest(RequestBody):
     book_id: NonEmptyText = Field(max_length=100)
-    # Starts already offered that the reader asked to replace ("Try another"), newest last.
-    avoid: list[Annotated[str, Field(max_length=MAX_CARD)]] = Field(
-        default_factory=list, max_length=MAX_AVOID
-    )
 
 
 class StartNote(BaseModel):
@@ -108,6 +103,9 @@ class StartNote(BaseModel):
     chapter_title: str | None
     # Whether it drew on the reader's own book too (they have one on the shelf).
     from_your_book: bool
+    # Whether it drew on an earlier checkout of this book between the two (Check out again, board F7: "I've
+    # started one from your last talk and her chapters.").
+    from_last_time: bool = False
 
 
 class CardDraft(BaseModel):
@@ -116,7 +114,13 @@ class CardDraft(BaseModel):
     card: str
 
 
-MAX_CLOSING_NOTE = 2000  # the same as a message
+class AcceptRequest(RequestBody):
+    # "Say yes and send these" (board A4): the author's free time, painted as she says yes. Optional, so a yes
+    # can still come before she paints it.
+    stretches: list[StretchIn] = Field(default_factory=list, max_length=MAX_STRETCHES)
+
+
+MAX_CLOSING_NOTE = 1000  # the same as a message
 
 
 class CancelRequest(RequestBody):
@@ -124,20 +128,26 @@ class CancelRequest(RequestBody):
     note: str | None = Field(None, max_length=MAX_CLOSING_NOTE)
 
 
-MAX_REPORT_REASON = 100
 MAX_REPORT_DETAILS = 2000
+
+# The report's reasons (boards E5, E6), worded on the screen with the other person's first name:
+#   didnt_come     "<Name> didn't come to the meeting"
+#   uncomfortable  "Something <Name> said or did made me uncomfortable"
+#   selling        "<Name> is selling something"
+#   other          "Something else"
+ReportReason = Literal["didnt_come", "uncomfortable", "selling", "other"]
 
 
 class ReportRequest(RequestBody):
     """Report a problem to the Trove team. Nobody else ever sees it, the other person included."""
 
-    # The reason the member picked. Its wording comes from the screen; reasons aren't designed yet.
-    reason: NonEmptyText = Field(max_length=MAX_REPORT_REASON)
+    reason: ReportReason
     # What happened, in their words.
     details: str | None = Field(None, max_length=MAX_REPORT_DETAILS)
-    # Also cancel the meeting (an accepted checkout only), as Cancel does.
+    # Also cancel the meeting: the checkout closes for both at once and the copy returns (board E8). On a
+    # checkout that's already over, its conversation closes.
     cancel: bool = False
-    # Authors only: stop this reader from checking out your book again.
+    # Authors only: stop this reader from checking out your book again. Closes the checkout as `cancel` does.
     block: bool = False
 
 
@@ -175,6 +185,22 @@ class ReadingCheckout(BaseModel):
     step_at: datetime | None = None
     # Who cancelled, if it was cancelled: you or the author.
     cancelled_by: Literal["you", "them"] | None = None
+    # How it ended, as you're shown it (the ends table, ends.py); null while it's open. A reader the author
+    # blocked sees "unavailable", like a decline.
+    ended: End | None = None
+    ended_at: datetime | None = None
+    # You closed it with a report ("Closed · You reported a problem"). The other person only sees it closed.
+    you_reported: bool = False
+    # The meeting's link and place, once a time is confirmed (the index's hero: "6:00 to 6:30 PM · Google Meet").
+    meeting_link: str | None = None
+    meeting_place: str | None = None
+    # "Update my calendar": the time changed since you last downloaded the invite (board C2).
+    calendar_stale: bool = False
+    # Once it ended: the time that had been confirmed, for the end card ("It was Thursday, December 10").
+    meeting_was: datetime | None = None
+    # Check out again shows on your end card (only once allowed: 30 days after a decline, a lapse or a Past
+    # meet; never after a report or a block; no countdown).
+    can_check_out_again: bool = False
 
 
 class ReaderBook(BaseModel):
@@ -211,14 +237,31 @@ class LendingCheckout(BaseModel):
     step_at: datetime | None = None
     # Who cancelled, if a checkout that was accepted was cancelled: you or the reader.
     cancelled_by: Literal["you", "them"] | None = None
+    # You blocked this reader from your book and can undo it (a quiet Unblock: POST /checkouts/{id}/unblock).
+    can_unblock: bool = False
+    # How it ended, as you're shown it (the ends table, ends.py); null while it's open. A reader the author
+    # blocked sees "unavailable", like a decline.
+    ended: End | None = None
+    ended_at: datetime | None = None
+    # You closed it with a report ("Closed · You reported a problem"). The other person only sees it closed.
+    you_reported: bool = False
+    # The meeting's link and place, once a time is confirmed (the index's hero: "6:00 to 6:30 PM · Google Meet").
+    meeting_link: str | None = None
+    meeting_place: str | None = None
+    # "Update my calendar": the time changed since you last downloaded the invite (board C2).
+    calendar_stale: bool = False
+    # Once it ended: the time that had been confirmed, for the end card ("It was Thursday, December 10").
+    meeting_was: datetime | None = None
 
 
 class ClosedNotice(BaseModel):
     """A checkout that closed because the other person deleted their account. The index shows one line for
-    each, once; their name went with their account."""
+    each: "A checkout with <other_name> was closed." """
 
     id: str
     book_title: str
+    # The full name of the person who left.
+    other_name: str = ""
     # Whether you were the reader of that book, or its author.
     you_were: Literal["reader", "author"]
     closed_at: datetime
@@ -235,6 +278,30 @@ class MyCheckouts(BaseModel):
     their_turn: int = 0
     # Checkouts closed by the other person deleting their account, until dismissed or for 14 days at most.
     closed: list[ClosedNotice] = []
+    # The index's hero, "Next reading": the id of the accepted checkout (in `reading` or `lending`) with the
+    # earliest confirmed time, so a reading just over (Did you meet?) leads until it's answered. Null if none.
+    next_reading: str | None = None
+
+
+class CheckoutPage(BaseModel):
+    """One checkout's page (/checkouts/:id), for either side. After Check out again it's the newest checkout
+    of the conversation, whichever of its ids was asked for."""
+
+    you_are: Literal["reader", "author"]
+    reading: ReadingCheckout | None = None
+    lending: LendingCheckout | None = None
+
+
+class CheckoutOpening(BaseModel):
+    """What pressing Check out on a book opens (board S)."""
+
+    # Your latest checkout of this book: its page is where the new one starts, under a New checkout rule, or
+    # it's still open. Null if you've never checked it out.
+    checkout_id: str | None
+    # Whether that one is still open (then there's nothing to start; open its page).
+    open: bool = False
+    # Why a new checkout can't start now: S5 "too_many" (three open), S6 "unavailable". Null if it can.
+    refused: Literal["too_many", "unavailable"] | None = None
 
 
 class PastMeet(BaseModel):
