@@ -50,6 +50,7 @@ function renderWith(interview: InterviewClient) {
 }
 
 const field = () => screen.findByLabelText("Your answer");
+const spectacles = () => document.querySelector(".iv-qmark svg")?.getAttribute("data-expression");
 const spoken = () => document.querySelector('[aria-live="polite"].iv-visually-hidden')?.textContent ?? "";
 
 describe("the Librarian", () => {
@@ -62,6 +63,7 @@ describe("the Librarian", () => {
   });
   afterEach(() => {
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
     vi.useRealTimers();
     session.clear();
   });
@@ -72,7 +74,9 @@ describe("the Librarian", () => {
         silent: false,
         marks: {
           keep: [],
-          add: [{ id: "m1", move: "strike", anchor: "leveraged", occurrence: 1, note: "used." }],
+          add: [
+            { id: "m1", move: "strike", tone: "tease", anchor: "leveraged", occurrence: 1, note: "used." },
+          ],
           revise: [],
           erase: [],
         },
@@ -100,7 +104,16 @@ describe("the Librarian", () => {
         ...QUIET,
         marks: {
           keep: [],
-          add: [{ id: "m1", move: "underline", anchor: "Everyone", occurrence: 1, note: "says who?" }],
+          add: [
+            {
+              id: "m1",
+              move: "underline",
+              tone: "tease",
+              anchor: "Everyone",
+              occurrence: 1,
+              note: "says who?",
+            },
+          ],
           revise: [],
           erase: [],
         },
@@ -188,6 +201,7 @@ describe("the Librarian", () => {
       const mark = {
         id: "m1",
         move: "underline" as const,
+        tone: "tease" as const,
         anchor: "a long time",
         occurrence: 1,
         note: "how long?",
@@ -198,7 +212,15 @@ describe("the Librarian", () => {
             ...QUIET,
             marks: {
               ...QUIET.marks,
-              revise: [{ ...mark, anchor: "11 weeks", note: "there it is.", struckNote: "how long?" }],
+              revise: [
+                {
+                  ...mark,
+                  tone: "praise",
+                  anchor: "11 weeks",
+                  note: "there it is.",
+                  struckNote: "how long?",
+                },
+              ],
             },
           };
     });
@@ -213,31 +235,51 @@ describe("the Librarian", () => {
       },
     );
     expect(document.querySelector('span[data-mk="m1"]')?.textContent).toBe("11 weeks");
+    expect(spectacles()).toBe("wink");
   });
 
-  it("draws the running bit with its count, and the back-cover line as a double underline", async () => {
+  it("reacts once to a batch of marks, the strongest, then listens again", async () => {
     const notes = vi.fn(
       async (_look: NotesLook): Promise<NotesReply> => ({
         ...QUIET,
         marks: {
           ...QUIET.marks,
           add: [
+            { id: "m1", move: "strike", tone: "tease", anchor: "leveraged", occurrence: 1, note: "used." },
             {
-              id: "m1",
-              move: "circle",
-              anchor: "whiteboard",
+              id: "m2",
+              move: "underline",
+              tone: "praise",
+              anchor: "11 weeks",
               occurrence: 1,
-              note: "the whiteboard has tenure.",
-              count: 3,
+              note: "there it is.",
             },
-            { id: "m2", move: "back_cover", anchor: "Nobody reads the README.", occurrence: 1, note: null },
           ],
         },
       }),
     );
     renderWith(client({ notes }));
-    setAnswer(await field(), "The whiteboard again. Nobody reads the README.");
-    await waitFor(() => expect(spoken()).toContain("Librarian: ×3. the whiteboard has tenure."));
-    expect(document.querySelector('.lib-mark[data-move="back_cover"]')).toBeTruthy();
+    setAnswer(await field(), "I leveraged my skills for 11 weeks.");
+    await waitFor(() => expect(spectacles()).toBe("surprise"));
+    await waitFor(() => expect(spectacles()).toBe("listen"), { timeout: 4000 });
+  });
+
+  it("keeps the spectacles still when the member asks for less motion", async () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({ matches: query.includes("reduce"), media: query }));
+    const notes = vi.fn(
+      async (_look: NotesLook): Promise<NotesReply> => ({
+        ...QUIET,
+        marks: {
+          ...QUIET.marks,
+          add: [
+            { id: "m1", move: "underline", tone: "praise", anchor: "11 weeks", occurrence: 1, note: "yes." },
+          ],
+        },
+      }),
+    );
+    renderWith(client({ notes }));
+    setAnswer(await field(), "It took 11 weeks.");
+    await waitFor(() => expect(spoken()).toContain("Librarian: yes."));
+    expect(spectacles()).not.toBe("surprise");
   });
 });

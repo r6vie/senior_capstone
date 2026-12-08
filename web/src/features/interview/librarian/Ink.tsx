@@ -10,14 +10,12 @@ import { NOTE_AFTER_S, noteOf, type ShownMark } from "./useLibrarian";
 // at pen pace after them, and rubbed out from the left, line first and then the note. A mark whose
 // words were deleted is rubbed out where they last were.
 
-const STROKED = new Set(["underline", "back_cover", "strike", "circle", "highlight"]);
+const STROKED = new Set(["underline", "strike", "highlight"]);
 
 // Each mark's own hand-drawn stroke, seeded from its id: never the same line twice, never a ruler.
-const SHAPE: Record<string, "under" | "double" | "strike" | "circle"> = {
+const SHAPE: Record<string, "under" | "strike"> = {
   underline: "under",
-  back_cover: "double",
   strike: "strike",
-  circle: "circle",
 };
 
 function wobble(id: string) {
@@ -32,7 +30,7 @@ export function Ink({ marks, rects }: { marks: ShownMark[]; rects: Map<string, R
   // width is read as it renders, which is after the field was measured.
   const layer = useRef<HTMLDivElement>(null);
   const room = layer.current?.clientWidth ?? Number.POSITIVE_INFINITY;
-  const fit = (left: number, note: string) => Math.max(2, Math.min(left, room - note.length * 9.6 - 6));
+  const onPage = (left: number, note: string) => Math.max(2, Math.min(left, room - note.length * 9.6 - 6));
   for (const [id, lines] of rects) if (lines.length) last.current.set(id, lines);
   for (const id of last.current.keys())
     if (!marks.some((shown) => shown.mark.id === id)) last.current.delete(id);
@@ -54,13 +52,11 @@ export function Ink({ marks, rects }: { marks: ShownMark[]; rects: Map<string, R
           ...(kind ? { "--shape": strokeOf(kind, mark.id) } : {}),
         } as CSSProperties;
         const strokes =
-          mark.move === "circle"
-            ? [boxOf(lines)]
-            : mark.move === "highlight" || mark.move === "underline" || mark.move === "back_cover"
-              ? lines
-              : mark.move === "strike"
-                ? [first]
-                : [];
+          mark.move === "highlight" || mark.move === "underline"
+            ? lines
+            : mark.move === "strike"
+              ? [first]
+              : [];
         return (
           <div key={mark.id} className="lib-mark" data-move={mark.move} data-life={life} style={style}>
             {STROKED.has(mark.move) &&
@@ -85,7 +81,7 @@ export function Ink({ marks, rects }: { marks: ShownMark[]; rects: Map<string, R
                 className="lib-note lib-note-struck"
                 style={
                   {
-                    left: fit(first.left + shape.nudge - 2, mark.struckNote),
+                    left: onPage(first.left + shape.nudge - 2, mark.struckNote),
                     top: first.top,
                     "--rot": `${shape.note.toFixed(2)}deg`,
                   } as CSSProperties
@@ -99,7 +95,7 @@ export function Ink({ marks, rects }: { marks: ShownMark[]; rects: Map<string, R
                 className={`lib-note${mark.struckNote ? " lib-note-above" : ""}`}
                 style={
                   {
-                    left: fit(first.left + shape.nudge - 2 + (mark.struckNote ? 10 : 0), note),
+                    left: onPage(first.left + shape.nudge - 2 + (mark.struckNote ? 10 : 0), note),
                     top: first.top,
                     "--rot": `${shape.note.toFixed(2)}deg`,
                   } as CSSProperties
@@ -113,12 +109,4 @@ export function Ink({ marks, rects }: { marks: ShownMark[]; rects: Map<string, R
       })}
     </div>
   );
-}
-
-function boxOf(lines: Rect[]): Rect {
-  const left = Math.min(...lines.map((line) => line.left));
-  const top = Math.min(...lines.map((line) => line.top));
-  const right = Math.max(...lines.map((line) => line.left + line.width));
-  const bottom = Math.max(...lines.map((line) => line.top + line.height));
-  return { left, top, width: right - left, height: bottom - top };
 }

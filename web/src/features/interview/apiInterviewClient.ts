@@ -31,8 +31,7 @@ function toMark(mark: MarkResponse): LibMark {
     anchor: mark.anchor,
     occurrence: mark.occurrence,
     note: mark.note,
-    // The running bit is gone from the API since 2026-12-07; null until the interview UI drops the count.
-    count: null,
+    tone: mark.tone,
     struckNote: mark.struck_note ?? null,
   };
 }

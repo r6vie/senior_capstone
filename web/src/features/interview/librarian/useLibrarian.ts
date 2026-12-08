@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { InterviewClient, LibMark, LibrarianView, MarkMove } from "../interviewClient";
+import type { InterviewClient, LibMark, LibrarianView, MarkMove, MarkTone } from "../interviewClient";
 import { type Placed, place } from "./anchors";
 import { type Life, rubTime, writeTime } from "./Hand";
 import { reducedMotion } from "./pen";
@@ -25,12 +25,24 @@ export interface DrawnMark {
   anchor: string;
   occurrence: number;
   note: string | null;
-  /** The running bit's count, drawn before the note. */
-  count?: number | null;
+  /** A tease or praise; the instant moves made here carry none. */
+  tone?: MarkTone;
   /** Its own earlier note, struck through, under the one that credits an edit. */
   struckNote?: string | null;
   /** An instant move, made here rather than by the API. */
   scripted?: boolean;
+}
+
+/** How the spectacles take marks landing: a tease, a curious tilt; praise, a lift and blink; a credit, a wink. */
+export type Reaction = "curious" | "surprise" | "wink";
+
+/** One reaction for a batch of marks, the strongest: a credit, then praise, then a tease. The instant moves, made here
+ * with no tone, get none. */
+export function reactionTo(marks: DrawnMark[]): Reaction | null {
+  if (marks.some((mark) => mark.tone === "praise" && mark.struckNote)) return "wink";
+  if (marks.some((mark) => mark.tone === "praise")) return "surprise";
+  if (marks.some((mark) => mark.tone === "tease")) return "curious";
+  return null;
 }
 
 export interface ShownMark {
@@ -136,10 +148,9 @@ function scriptedMarks(text: string, pastes: string[]): DrawnMark[] {
   return marks;
 }
 
-/** The note as written: the running bit carries its count ("×3. the whiteboard has tenure."). */
+/** The note as written. */
 export function noteOf(mark: DrawnMark): string | null {
-  if (!mark.note) return null;
-  return mark.count ? `×${mark.count}. ${mark.note}` : mark.note;
+  return mark.note || null;
 }
 
 function drawTime(mark: DrawnMark): number {
@@ -161,9 +172,13 @@ interface Options {
   view: LibrarianView | null | undefined;
   text: string;
   say: (line: string) => void;
+  /** Called once per batch of marks from the API that lands, with how the spectacles take it. */
+  react?: (reaction: Reaction) => void;
 }
 
-export function useLibrarian({ client, interviewId, questionId, view, text, say }: Options) {
+export function useLibrarian({ client, interviewId, questionId, view, text, say, react }: Options) {
+  const reacting = useRef(react);
+  reacting.current = react;
   const [marks, setMarks] = useState<ShownMark[]>(() =>
     view?.silent ? [] : (view?.marks ?? []).map((mark) => ({ mark, life: "resting" as Life })),
   );
@@ -218,7 +233,7 @@ export function useLibrarian({ client, interviewId, questionId, view, text, say 
       const have = new Set(current.current.filter((s) => s.life !== "erasing").map((s) => s.mark.id));
       // A revised mark has the same id: it's drawn again, in place of the old one.
       const fresh = again ? added : added.filter((mark) => !have.has(mark.id));
-      if (!fresh.length) return;
+      if (!fresh.length) return fresh;
       setMarks((all) => [
         ...all.filter((shown) => !fresh.some((mark) => mark.id === shown.mark.id)),
         ...fresh.map((mark) => ({ mark, life: "writing" as Life })),
@@ -235,6 +250,7 @@ export function useLibrarian({ client, interviewId, questionId, view, text, say 
           );
         settle(mark.id, "resting", drawTime(mark));
       }
+      return fresh;
     },
     [say, settle],
   );
@@ -326,8 +342,9 @@ export function useLibrarian({ client, interviewId, questionId, view, text, say 
       ]);
       // Placed only while the anchor still matches what's in the field now.
       const fits = (marks: LibMark[]) => place(latestText.current, marks).map((p: Placed<LibMark>) => p.item);
-      draw(fits(add));
-      draw(fits(revise), true);
+      const landed = [...draw(fits(add)), ...draw(fits(revise), true)];
+      const reaction = reactionTo(landed);
+      if (reaction) reacting.current?.(reaction);
     } catch {
       // The Librarian failing to be funny is never an error: the answer just stays plain.
     } finally {

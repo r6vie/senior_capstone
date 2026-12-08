@@ -44,9 +44,11 @@ export interface ProposedChange {
 
 // ---------- The Librarian (docs/librarian-plan.md) ----------
 
-/** What the Librarian draws on the answer. A strike's note is the better word. "circle" is the running bit,
- * with its count; "back_cover" is the one big double underline of the interview. */
-export type MarkMove = "underline" | "strike" | "circle" | "note" | "back_cover";
+/** What the Librarian draws on the answer. A strike's note is the better word. */
+export type MarkMove = "underline" | "strike" | "note";
+
+/** How a mark reads: a tease (always, for a strike) or praise. Praise with a struck note credits an edit. */
+export type MarkTone = "tease" | "praise";
 
 /** A mark on the member's exact words: whole words, `occurrence` 1 for the first. */
 export interface LibMark {
@@ -55,8 +57,7 @@ export interface LibMark {
   anchor: string;
   occurrence: number;
   note: string | null;
-  /** The running bit's count, 3 to 6: drawn as "×3." before the note. */
-  count?: number | null;
+  tone: MarkTone;
   /** Its own earlier note, struck through, when it credits an edit ("better." written above). */
   struckNote?: string | null;
 }

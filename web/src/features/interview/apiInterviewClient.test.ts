@@ -525,11 +525,40 @@ describe("apiInterviewClient", () => {
           anchor: "whiteboard",
           occurrence: 1,
           note: "tenure.",
-          count: null,
+          tone: "tease",
           struckNote: null,
         },
       ],
       silent: false,
+    });
+  });
+
+  it("brings a credit as praise, with the note it strikes", async () => {
+    vi.spyOn(api, "GET").mockResolvedValue(
+      ok(
+        interview({
+          librarian: {
+            turns: [{ question: "First?", answer: "It took 11 weeks.", marks: [], silent: false }],
+            current_marks: [
+              {
+                id: "m_1",
+                move: "underline",
+                anchor: "11 weeks",
+                occurrence: 1,
+                note: "there it is.",
+                tone: "praise",
+                struck_note: "how long?",
+              },
+            ],
+            current_silent: false,
+          },
+        }),
+      ),
+    );
+    const state = await apiInterviewClient.current();
+    expect(state?.stage === "asking" && state.librarian && state.librarian.marks[0]).toMatchObject({
+      tone: "praise",
+      struckNote: "how long?",
     });
   });
 

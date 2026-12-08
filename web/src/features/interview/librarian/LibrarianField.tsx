@@ -11,7 +11,7 @@ import type { InterviewClient, LibrarianView } from "../interviewClient";
 import { AnswerText, type AnswerTextHandle, type Rect } from "./AnswerText";
 import { Hand } from "./Hand";
 import { Ink } from "./Ink";
-import { useLibrarian } from "./useLibrarian";
+import { type Reaction, useLibrarian } from "./useLibrarian";
 import "./Librarian.css";
 
 // The answer field with the Librarian reading over the member's shoulder: the member's words, the
@@ -23,6 +23,7 @@ export interface LibrarianContext {
   questionId: string;
   view: LibrarianView | null | undefined;
   say: (line: string) => void;
+  react?: (reaction: Reaction) => void;
 }
 
 export interface LibrarianFieldHandle {
@@ -43,8 +44,8 @@ interface Props {
   handle?: Ref<LibrarianFieldHandle>;
 }
 
-// Notes need room above their words; a circle's note sits a little higher still.
-const OPENS = new Set(["underline", "back_cover", "strike", "circle", "note", "highlight"]);
+// Notes need room above their words.
+const OPENS = new Set(["underline", "strike", "note", "highlight"]);
 
 export function LibrarianField({
   id,

@@ -2,6 +2,7 @@ import { fold, occurrencesOf, place } from "./anchors";
 import { rubDuration, strokes } from "./pen";
 import { hasContactDetails, mashing, resumeSentences } from "./scripted";
 import { isSilent } from "./silence";
+import { type DrawnMark, reactionTo } from "./useLibrarian";
 
 describe("the pen", () => {
   it("writes the same line with the same rhythm every time", () => {
@@ -87,5 +88,35 @@ describe("instant moves", () => {
     expect(hasContactDetails("call 216 555 0199")).toBe(true);
     expect(hasContactDetails("find me @samwrites")).toBe(true);
     expect(hasContactDetails("I found it in 11 weeks")).toBe(false);
+  });
+});
+
+describe("the spectacles' reaction to marks", () => {
+  const mark = (extra: Partial<DrawnMark>): DrawnMark => ({
+    id: "m",
+    move: "underline",
+    anchor: "it",
+    occurrence: 1,
+    note: "hm.",
+    ...extra,
+  });
+
+  it("tilts at a tease, lifts and blinks at praise, and winks at a credit", () => {
+    expect(reactionTo([mark({ move: "strike", tone: "tease" })])).toBe("curious");
+    expect(reactionTo([mark({ tone: "praise" })])).toBe("surprise");
+    expect(reactionTo([mark({ tone: "praise", struckNote: "how long?" })])).toBe("wink");
+  });
+
+  it("reacts once to a batch, the strongest winning", () => {
+    const tease = mark({ id: "a", tone: "tease" });
+    const praise = mark({ id: "b", tone: "praise" });
+    const credit = mark({ id: "c", tone: "praise", struckNote: "says who?" });
+    expect(reactionTo([tease, praise])).toBe("surprise");
+    expect(reactionTo([praise, tease, credit])).toBe("wink");
+  });
+
+  it("doesn't react to nothing, or to the instant moves made with no AI", () => {
+    expect(reactionTo([])).toBeNull();
+    expect(reactionTo([mark({ move: "highlight", note: null, scripted: true })])).toBeNull();
   });
 });

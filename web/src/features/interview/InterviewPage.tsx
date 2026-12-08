@@ -5,6 +5,7 @@ import { errorMessage } from "../../api/errors";
 import { artFor, type BookArt } from "../../ui/art/bookArt";
 import { Button } from "../../ui/Button";
 import { type ExpressionName, LibrarianRig } from "../../ui/rig";
+import { ONCE } from "../../ui/rig/expressions";
 import { useNarrow } from "../../ui/useNarrow";
 import { usePageTitle } from "../../ui/usePageTitle";
 import type { Affiliation, MemberContext } from "../account/MemberContextFields";
@@ -43,6 +44,7 @@ import {
 } from "./LeftoverWords";
 import { reducedMotion } from "./librarian/pen";
 import { useAnnouncer } from "./librarian/useAnnouncer";
+import type { Reaction } from "./librarian/useLibrarian";
 import { ChangesScreen, WaitBox } from "./ProposedChanges";
 import { type OpeningFrom, ReviewBook, WritingBook } from "./RevealParts";
 import { type LandingBook, ShelfLanding } from "./ShelfLanding";
@@ -67,8 +69,12 @@ const INSIDE_LOOK_MS = 2000;
 /** Nothing typed for this long, and the Librarian rests (LibrarianExpressions). */
 const REST_AFTER_MS = 15_000;
 
-/** What the spectacles play, and what follows a one-shot. */
-type Mood = { expression: ExpressionName; next?: ExpressionName };
+/** What the spectacles play, and what follows a one-shot. `reaction`: a mark landing set it (useLibrarian's
+ * reactionTo), so typing doesn't cut it short. */
+type Mood = { expression: ExpressionName; next?: ExpressionName; reaction?: boolean };
+/** What a reaction may take over, besides a one-shot already on its way back to listening (hello, wake) and another
+ * reaction: listening, resting, the tilt at a new question. Never a nod, a turn away or a read. */
+const REACTS_OVER = new Set<ExpressionName>(["listen", "wake", "rest", "curious"]);
 /** Below 32px wide only these read; anything else stays listening (LibrarianExpressions). */
 const SMALL_MOODS = new Set<ExpressionName>(["listen", "read", "nod", "wake"]);
 // For the first moments of a wait the book is usually nearly ready: look this often until then.
@@ -226,6 +232,23 @@ export function InterviewPage({
   // The spectacles at the head of the question are the Librarian (InterviewA, LibrarianExpressions): quiet by
   // default, and moved only by what the member does.
   const [mood, setMood] = useState<Mood>({ expression: "hello" });
+  // A mark landing: one reaction, then listening again. Once it has played the mood goes back to plain listening, so
+  // the next one plays from the start even when it's the same.
+  const reactionDone = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const reactToMarks = useCallback((reaction: Reaction) => {
+    if (reducedMotion()) return;
+    setMood((now) =>
+      now.reaction || now.next === "listen" || REACTS_OVER.has(now.expression)
+        ? { expression: reaction, next: "listen", reaction: true }
+        : now,
+    );
+    clearTimeout(reactionDone.current);
+    reactionDone.current = setTimeout(
+      () => setMood((now) => (now.reaction ? { expression: "listen" } : now)),
+      (ONCE[reaction]?.end ?? 0) * 1000,
+    );
+  }, []);
+  useEffect(() => () => clearTimeout(reactionDone.current), []);
   const narrow = useNarrow();
   // Pressing Start: a wink, then the first question types in.
   const started = useRef(false);
@@ -420,7 +443,7 @@ export function InterviewPage({
       setMood((now) =>
         now.expression === "rest"
           ? { expression: "wake", next: "listen" }
-          : now.expression === "curious"
+          : now.expression === "curious" && !now.reaction
             ? { expression: "listen" }
             : now,
       );
@@ -816,6 +839,7 @@ export function InterviewPage({
                 questionId: state.questionId ?? state.question,
                 view: state.librarian,
                 say: announcer.say,
+                react: reactToMarks,
               }}
             />
             {announcer.region}
