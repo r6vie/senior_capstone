@@ -147,6 +147,10 @@
   border-radius: 0 0 var(--r) var(--r);
   background: var(--paper-sunk);
 }
+/* A quiet step alone in the foot sits at the left, as in the step cards (board I9, Unblock). */
+.cd-f > .button-quiet:only-child {
+  margin-right: auto;
+}
 /* On the day the two don't fit side by side in the rail: Join the call takes the full width, the calendar quiet
    under it. */
 .cd-f[data-split] {

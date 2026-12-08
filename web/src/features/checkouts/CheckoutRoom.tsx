@@ -282,6 +282,16 @@ function Room({
   else if (ended === "checkout_cancelled") {
     const by = checkout.cancelledBy === "them" ? `${other} cancelled` : "You cancelled";
     status = <StatusCard eyebrow={by} line={endedOn} foot={againButton} />;
+  } else if (ended === "unavailable" && checkout.unavailableBecause === "declined") {
+    // I7, I8: the author is told which; the reader's card below reads the same for both.
+    status = <StatusCard eyebrow="You declined" line={endedOn} />;
+  } else if (ended === "unavailable" && checkout.unavailableBecause === "expired") {
+    status = (
+      <StatusCard
+        eyebrow="Closed"
+        line={`No answer by ${monthDay(checkout.expiresAt ?? checkout.endedAt ?? checkout.createdAt)}`}
+      />
+    );
   } else if (ended === "unavailable") {
     status = <StatusCard eyebrow="Closed" line="This book isn’t available right now." foot={againButton} />;
   } else if (ended === "meeting_cancelled") {
@@ -305,6 +315,17 @@ function Room({
         foot={unblock}
       />
     );
+  } else if (!reader && accepted && !start && !step && !mode && checkout.turn === "theirs") {
+    // I1: her yes is sent and the reader picks next. The date is the yes's own line in the thread.
+    const yes = thread?.messages.find((message) => message.event?.kind === "said_yes")?.sent_at;
+    if (yes) {
+      status = (
+        <StatusCard
+          eyebrow={`Waiting for ${other}`}
+          line={`You said yes on ${monthDay(parseApiDate(yes))}`}
+        />
+      );
+    }
   } else if (reader && waiting) {
     status = (
       <StatusCard eyebrow="Waiting for an answer" line={`You asked on ${monthDay(checkout.createdAt)}`} />
@@ -506,8 +527,9 @@ function Room({
           Checkouts
         </Link>
         <TitleCard checkout={checkout} />
-        {author}
+        {/* Board I: Read their book sits under the status card. */}
         {status}
+        {author}
         <RailBook checkout={checkout} designs={designs} />
       </div>
       <div className="cp-r">{right}</div>

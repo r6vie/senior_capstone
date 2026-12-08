@@ -450,6 +450,67 @@ describe("the author's checkout", () => {
     );
   });
 
+  it("waits for the reader to pick once her yes and free time are sent (I1)", async () => {
+    setUp(
+      { lending: [lending({ status: "accepted", step: "pick_time", turn: "theirs" })] },
+      thread([
+        message({
+          kind: "note",
+          text: "You said yes.",
+          sent_at: "2026-12-06T15:00:00Z",
+          event: { kind: "said_yes", by_me: true, at: null },
+        }),
+      ]),
+      meeting({ my_free_time: [{ start: inDays(2, 14), end: inDays(2, 16) }] }),
+    );
+    open("c2");
+    expect(await screen.findByText("Waiting for Theo")).toBeTruthy();
+    expect(screen.getByText("You said yes on December 6")).toBeTruthy();
+  });
+
+  it("tells the author she declined (I7), not the reader's line about her own book", async () => {
+    setUp(
+      {
+        lending: [
+          lending({
+            status: "closed",
+            step: "closed",
+            turn: null,
+            ended: "unavailable",
+            ended_at: "2026-12-06T15:00:00Z",
+            unavailable_because: "declined",
+          }),
+        ],
+      },
+      thread([], { can_write: false }),
+    );
+    open("c2");
+    expect(await screen.findByText("You declined")).toBeTruthy();
+    expect(screen.getByText("December 6")).toBeTruthy();
+    expect(screen.queryByText("This book isn’t available right now.")).toBeNull();
+  });
+
+  it("says a request that lapsed had no answer by its day (I8)", async () => {
+    setUp(
+      {
+        lending: [
+          lending({
+            status: "closed",
+            step: "closed",
+            turn: null,
+            ended: "unavailable",
+            ended_at: "2026-12-12T15:00:00Z",
+            unavailable_because: "expired",
+          }),
+        ],
+      },
+      thread([], { can_write: false }),
+    );
+    open("c2");
+    expect(await screen.findByText("No answer by December 12")).toBeTruthy();
+    expect(screen.getByText("Closed")).toBeTruthy();
+  });
+
   it("reports a problem to the team, with block for authors", async () => {
     setUp(
       { lending: [lending({ status: "accepted", step: "shared_times", turn: "theirs" })] },
