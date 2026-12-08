@@ -270,6 +270,42 @@ Patterns added after v1. Each entry: name, the task it solves, date, owner, snip
   Cancel left and a red Stop right in the foot. No "Listening…" or "This is what I heard" lines; the microphone's own
   news (it stopped, or failed) sits inside the box over the foot.
 
+### Build handoff: My book before your book, the Librarian in a box (canvas page "My book", board `MyBookNoBook`; approved by Josef 2026-12-08; built 2026-12-08, `NoBookYet` in `web/src/features/book/MyBookPage.tsx`)
+
+Replaces the dashed `.empty` box in `NoBookYet` (`web/src/features/book/MyBookPage.tsx`) on every stage before there is
+a book. It is the checkout gate's form (`OwnBookGate` in `features/checkouts/Start.tsx`, the `st-blocked` block), set
+in a box like Settings' so the page doesn't look empty. Settings stay under it, as in the `Profile` handoff.
+
+**The box**
+- Same as Settings' card (`.pf-card` on the board): `--white` face, `--line-heavy` `--ink` border, `--r` radius, no
+  shadow, the same width as the Settings card, 40px under the "My book" title.
+- Inside, everything centred: padding 56px 40px 64px (phone 36px 20px 24px).
+- No "On the shelf" switch next to the title until there is a book.
+
+**Inside, top to bottom** (the checkout gate's sizes)
+- The spectacles, `LibrarianRig` with `floor`, 190px wide (phone 130px).
+- "The Librarian": `--font-display` 700 13px, .24em, uppercase, `--ink-2`, 4px under the spectacles.
+- The line: `--font-serif` 600 34px/1.12 (phone 26px), -.02em, `--ink`, balanced, max 600px, **28px** under
+  "The Librarian" (phone 22px). The old 16px was too tight.
+- The sentence: `--font-sans` 17px/1.45, `--ink-2`, balanced, max 460px, 12px under the line; 28px under
+  "The Librarian" when there is no line.
+- One `button button-primary`, 28px under; full width on a phone.
+- The words are the Librarian's, so the spectacles sit over them (they're its first-person lines).
+
+**Stages**
+
+| Stage | Spectacles | Line | Sentence | Button (to `/interview`) |
+|---|---|---|---|---|
+| Not started | `curious` | Your book isn't written yet. | About ten minutes with me. Nobody sees it until you put it on the shelf. | Start the interview |
+| `interviewing` | `curious` | Your interview is in progress. | Everything you've said so far is saved. | Continue the interview |
+| `titles` | `curious` | Your three titles are ready. | Pick one and I'll write your book. | See your titles |
+| `writingTitles` | `write` | none (Josef, 2026-12-07) | Everything you've said is saved. | none |
+| `writingBook` | `write` | I'm writing your book. | Everything you've said is saved. | none |
+
+- The busy stages keep `aria-busy="true"` on the box. Their spectacles are `write`, per "Not here" in the loading
+  handoff (the board's caption says "Reading"; `write` is right).
+- Only one pair of spectacles on screen: if the page's own Librarian block (`mb-lib`) would show before a book, hide it.
+
 ### Build handoff: the phone recommendation, a round dot glow (canvas page "The shelf · phone hero", board `HeroNoRays`, third phone; approved by Josef 2026-12-08; built 2026-12-08)
 
 Phone only (`@media (max-width: 719px)` in `features/discovery/ShelfPage.css`). **Desktop and tablet keep the streaks
