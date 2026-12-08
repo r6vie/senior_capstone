@@ -11,9 +11,11 @@ import pytest
 from evals.search import alumni
 from tests.fakes import FakeClaude, text_message
 from tests.test_discovery import sign_in
+from tests.test_growing_books import member, shelve_book
 from tests.test_librarian_search import events
 from trove.ai.prompts import load_prompt
-from trove.discovery import ask, instant, search
+from trove.discovery import ask, concepts, instant, search
+from trove.discovery.service import refresh_search_concepts
 
 
 @pytest.fixture(scope="module")
@@ -248,3 +250,79 @@ async def test_a_shelf_of_one_book(books):
     silent = FakeClaude([])
     found = await collect(ask.librarian(silent, [founder], "lassi", asker_id=founder["author_id"]))
     assert found[-1]["decision"] == "nothing" and not silent.requests
+
+
+# Search concepts follow a book's words: publish, edit, revision, undo (discovery/concepts.py).
+
+
+@pytest.fixture
+def concepts_on(monkeypatch):
+    monkeypatch.setattr(concepts, "ON_EDIT", True)
+    return concepts
+
+
+def concepts_reply(book: dict, words: str = "supply chain") -> object:
+    return text_message(
+        json.dumps(
+            {
+                "chapters": [
+                    {"chapter_id": c["id"], "concepts": [{"text": words, "sentence": 1}]}
+                    for c in book["chapters"]
+                ]
+            }
+        )
+    )
+
+
+async def test_an_edited_chapter_gets_new_concepts_and_autosave_waits(
+    client, database, fake_claude, concepts_on
+):
+    person = await member(client, "author@case.edu")
+    await shelve_book(database, person["id"])
+    book = await database.books.find_one({"author_id": person["id"]})
+    first = book["chapters"][0]["id"]
+    fake_claude.responses.append(concepts_reply(book))
+    edited = await client.patch(
+        f"/books/me/chapters/{first}",
+        json={"text": "I ran the schedule nobody else would touch."},
+        headers=person["headers"],
+    )
+    assert edited.status_code == 200
+    stored = await database.search_concepts.find_one({"_id": book["_id"]})
+    book = await database.books.find_one({"_id": book["_id"]})
+    assert concepts_on.current(stored, book)[first] == ["supply chain"]
+    assert stored["chapters"][first]["cites"] == [1] and "edited_at" not in stored
+
+    # Autosave a moment later: no call now. The chapter is marked, and its old concepts stop counting at once.
+    calls = len(fake_claude.requests)
+    await client.patch(
+        f"/books/me/chapters/{first}",
+        json={"text": "I ran the schedule nobody wanted."},
+        headers=person["headers"],
+    )
+    assert len(fake_claude.requests) == calls
+    stored = await database.search_concepts.find_one({"_id": book["_id"]})
+    book = await database.books.find_one({"_id": book["_id"]})
+    assert "edited_at" in stored and first not in concepts_on.current(stored, book)
+
+    # Not yet quiet: the sweep leaves it. Quiet a minute: the sweep writes it.
+    assert await concepts_on.sweep(database, fake_claude) == 0
+    await database.search_concepts.update_one(
+        {"_id": book["_id"]}, {"$set": {"edited_at": datetime(2026, 1, 1, tzinfo=UTC)}}
+    )
+    fake_claude.responses.append(concepts_reply(book, "scheduling"))
+    assert await concepts_on.sweep(database, fake_claude) == 1
+    stored = await database.search_concepts.find_one({"_id": book["_id"]})
+    assert concepts_on.current(stored, book)[first] == ["scheduling"] and "edited_at" not in stored
+
+
+async def test_a_failed_expansion_leaves_the_book_for_the_sweep(client, database, fake_claude, concepts_on):
+    person = await member(client, "author@case.edu")
+    await shelve_book(database, person["id"])
+    book = await database.books.find_one({"author_id": person["id"]})
+    fake_claude.responses.append(text_message("not json"))
+    assert not await concepts_on.refresh(database, fake_claude, book["_id"])
+    stored = await database.search_concepts.find_one({"_id": book["_id"]})
+    assert "edited_at" in stored and concepts_on.stale(stored, book)
+    # Without AI nothing is called, and nothing fails.
+    await refresh_search_concepts(database, None, person["id"])

@@ -9,14 +9,22 @@ Every concept cites one of its chapter's sentences, and code keeps only those th
 a hash of its chapter's title and text, so an edited chapter's old concepts stop counting at once; the next
 backfill writes new ones.
 
-Stored in `search_concepts`, one document per book: {chapter_id: {"hash", "concepts"}}.
+Kept fresh as books change: publishing, an edit, a revision or an undo calls `refresh` in the background. Autosave
+saves often, so a book expanded less than QUIET_SECONDS ago is only marked (`edited_at`), and `sweep`, run by
+searches, expands it once its edits have been quiet that long. Until then search ignores the edited chapters' old
+concepts (their hash no longer matches) and finds them by their own words.
+
+Stored in `search_concepts`, one document per book: {chapter_id: {"hash", "concepts", "cites"}}, where `cites`
+holds each concept's sentence number, so the Librarian's look over the whole shelf can quote the sentence a concept
+came from (ask.py, "The fallback").
 """
 
+import asyncio
 import copy
 import hashlib
 import logging
 import re
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 from anthropic import APIError, transform_schema
 from pydantic import BaseModel, Field, ValidationError
@@ -24,7 +32,7 @@ from pymongo.asynchronous.database import AsyncDatabase
 
 from trove.ai.client import AIAway, Claude, ClaudeRefused, text_of
 from trove.ai.prompts import load_prompt
-from trove.books.service import chapter_text
+from trove.books.service import chapter_text, get_public_book
 from trove.discovery.sentences import sentences
 
 CONCEPTS_MODEL = "claude-haiku-5-5"
@@ -33,6 +41,13 @@ PROMPT_VERSION = 1
 MAX_CONCEPTS = 15
 MAX_WORDS = 4
 MAX_CHARS = 48
+# Autosave: a book expanded this recently waits until its edits have been quiet this long.
+QUIET_SECONDS = 60
+# A search starts a sweep at most this often, and a sweep expands at most this many books.
+SWEEP_SECONDS = 30
+SWEEP_BOOKS = 3
+# Off only in tests that don't expect the extra call.
+ON_EDIT = True
 
 logger = logging.getLogger(__name__)
 
@@ -78,13 +93,17 @@ def _clean(text: str) -> str:
     return " ".join(re.sub(r"[^\w\s'&+-]", " ", text.casefold()).split())
 
 
-def check(raw: _Book, book: dict) -> dict[str, list[str]]:
+Concept = tuple[str, int]
+"""A concept's words and the number of the sentence it came from."""
+
+
+def check(raw: _Book, book: dict) -> dict[str, list[Concept]]:
     """{chapter_id: concepts} that hold: each cites a sentence its chapter has, is short, and is new."""
     given = {item.chapter_id: item for item in raw.chapters}
-    kept: dict[str, list[str]] = {}
+    kept: dict[str, list[Concept]] = {}
     for chapter in book.get("chapters", []):
         count = len(sentences(chapter_text(chapter)))
-        found: list[str] = []
+        found: list[Concept] = []
         for concept in given[chapter["id"]].concepts if chapter["id"] in given else []:
             text = _clean(concept.text)
             if (
@@ -92,16 +111,16 @@ def check(raw: _Book, book: dict) -> dict[str, list[str]]:
                 and len(text) <= MAX_CHARS
                 and len(text.split()) <= MAX_WORDS
                 and 1 <= concept.sentence <= count
-                and text not in found
+                and text not in {t for t, _ in found}
             ):
-                found.append(text)
+                found.append((text, concept.sentence))
             if len(found) >= MAX_CONCEPTS:
                 break
         kept[chapter["id"]] = found
     return kept
 
 
-async def expand_book(claude, book: dict) -> dict[str, list[str]] | None:
+async def expand_book(claude, book: dict) -> dict[str, list[Concept]] | None:
     """The concepts for every chapter of `book`, or None when the call fails. Never raises."""
     try:
         response = await claude.create(
@@ -126,14 +145,15 @@ async def expand_book(claude, book: dict) -> dict[str, list[str]] | None:
         return None
 
 
-def document(book: dict, concepts: dict[str, list[str]], *, model: str) -> dict:
+def document(book: dict, concepts: dict[str, list[Concept]], *, model: str) -> dict:
+    def chapter(c: dict) -> dict:
+        found = concepts.get(c["id"], [])
+        return {"hash": chapter_hash(c), "concepts": [t for t, _ in found], "cites": [n for _, n in found]}
+
     return {
         "_id": book["_id"],
         "author_id": book["author_id"],
-        "chapters": {
-            chapter["id"]: {"hash": chapter_hash(chapter), "concepts": concepts.get(chapter["id"], [])}
-            for chapter in book.get("chapters", [])
-        },
+        "chapters": {c["id"]: chapter(c) for c in book.get("chapters", [])},
         "version": PROMPT_VERSION,
         "model": model,
         "made_at": datetime.now(UTC),
@@ -156,6 +176,17 @@ def current(stored: dict | None, book: dict) -> dict[str, list[str]]:
     }
 
 
+def cited(stored: dict | None, book: dict) -> dict[str, list[Concept]]:
+    """`current`, each concept with its sentence number (0 when stored before cites were kept)."""
+    if not stored:
+        return {}
+    chapters = stored.get("chapters", {})
+    return {
+        chapter_id: list(zip(found, chapters[chapter_id].get("cites") or [0] * len(found), strict=False))
+        for chapter_id, found in current(stored, book).items()
+    }
+
+
 def stale(stored: dict | None, book: dict) -> bool:
     """Whether the book needs expanding: never expanded, an older prompt, or a chapter changed or added."""
     if not stored or stored.get("version") != PROMPT_VERSION:
@@ -163,14 +194,88 @@ def stale(stored: dict | None, book: dict) -> bool:
     return len(current(stored, book)) != len(book.get("chapters", []))
 
 
-async def load(database: AsyncDatabase, books: list[dict]) -> dict[str, list[str]]:
-    """{chapter_id: concepts} for the books given, only where still current."""
+async def load(database: AsyncDatabase, books: list[dict]) -> dict[str, list[Concept]]:
+    """{chapter_id: concepts with their sentence numbers} for the books given, only where still current."""
     by_id = {book["_id"]: book for book in books}
-    found: dict[str, list[str]] = {}
+    found: dict[str, list[Concept]] = {}
     async for stored in database.search_concepts.find({"_id": {"$in": list(by_id)}}):
-        found |= current(stored, by_id[stored["_id"]])
+        found |= cited(stored, by_id[stored["_id"]])
     return found
 
 
 async def forget(database: AsyncDatabase, book_ids: list[str]) -> None:
     await database.search_concepts.delete_many({"_id": {"$in": book_ids}})
+
+
+# Keeping them fresh.
+
+_expanding: set[str] = set()
+_swept_at = 0.0
+_sweeps: set[asyncio.Task] = set()
+
+
+async def _mark_edited(database: AsyncDatabase, book: dict, now: datetime) -> None:
+    await database.search_concepts.update_one(
+        {"_id": book["_id"]},
+        {"$set": {"edited_at": now}, "$setOnInsert": {"author_id": book["author_id"]}},
+        upsert=True,
+    )
+
+
+async def refresh(database: AsyncDatabase, claude, book_id: str, *, waited: bool = False) -> bool:
+    """Expand a shelved book whose concepts are stale, or mark it for the sweep when it was expanded within
+    QUIET_SECONDS (unless `waited`: the sweep's own call). Whether it expanded. Never raises: a book left stale is
+    found by its own words, and the next sweep tries again."""
+    if not ON_EDIT:
+        return False
+    try:
+        book = await get_public_book(database, book_id)
+        if book is None:
+            return False
+        stored = await database.search_concepts.find_one({"_id": book_id})
+        if not stale(stored, book):
+            if stored and "edited_at" in stored:
+                await database.search_concepts.update_one({"_id": book_id}, {"$unset": {"edited_at": ""}})
+            return False
+        now = datetime.now(UTC)
+        made = (stored or {}).get("made_at")
+        recent = made is not None and now - made < timedelta(seconds=QUIET_SECONDS)
+        if book_id in _expanding or (recent and not waited):
+            await _mark_edited(database, book, now)
+            return False
+        _expanding.add(book_id)
+        try:
+            found = await expand_book(on_concepts_model(claude), book)
+        finally:
+            _expanding.discard(book_id)
+        if found is None:
+            await _mark_edited(database, book, now)
+            return False
+        # A fresh document: no `edited_at`, so the sweep leaves it.
+        await save(database, document(book, found, model=getattr(claude, "model", CONCEPTS_MODEL)))
+        return True
+    except Exception:
+        logger.exception("Refreshing a book's search concepts failed")
+        return False
+
+
+async def sweep(database: AsyncDatabase, claude) -> int:
+    """Expand the books whose edits have been quiet for QUIET_SECONDS, a few at a time. How many it expanded."""
+    cutoff = datetime.now(UTC) - timedelta(seconds=QUIET_SECONDS)
+    waiting = database.search_concepts.find({"edited_at": {"$lte": cutoff}}, {"_id": 1}).limit(SWEEP_BOOKS)
+    done = 0
+    async for stored in waiting:
+        done += await refresh(database, claude, stored["_id"], waited=True)
+    return done
+
+
+def sweep_soon(database: AsyncDatabase, claude) -> None:
+    """Start a sweep in the background, at most once every SWEEP_SECONDS. For the search route, which runs often."""
+    global _swept_at
+    now = asyncio.get_running_loop().time()
+    if not ON_EDIT or claude is None or now - _swept_at < SWEEP_SECONDS:
+        return
+    _swept_at = now
+    task = asyncio.create_task(sweep(database, claude))
+    _sweeps.add(task)
+    task.add_done_callback(_sweeps.discard)

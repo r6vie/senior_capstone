@@ -704,8 +704,14 @@ def _concepts(text: str) -> dict:
     }
 
 
+def _fallback(_text: str) -> dict:
+    """The look over the whole shelf when no word matched: the demo says nothing fits."""
+    return {"decision": "nothing", "chapter": "", "about": "", "why": "", "heading": ""}
+
+
 REPLIES = {
     "discovery/ask": _librarian,
+    "discovery/fallback": _fallback,
     "discovery/concepts": _concepts,
     "discovery/tagging": _tagging,
     "interview/notes": _notes,

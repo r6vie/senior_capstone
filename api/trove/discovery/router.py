@@ -7,7 +7,7 @@ from pymongo.asynchronous.database import AsyncDatabase
 from trove.ai.client import optional_claude
 from trove.auth.service import get_current_user, get_reader
 from trove.core.database import get_database
-from trove.discovery import ask
+from trove.discovery import ask, concepts
 from trove.discovery import search as hand
 from trove.discovery.models import (
     ExamplesResponse,
@@ -103,6 +103,8 @@ async def librarian(
     labels = [hand.thread_label(t) for t in thread_ids]
     asked = {"asker_id": user["_id"], "question": body.question, "reply": reply, "threads": labels}
     claude = optional_claude(request)
+    # Books edited a minute ago and since quiet get their search concepts now, in the background.
+    concepts.sweep_soon(database, claude)
     shown = [b for b in snapshot.books if b["author_id"] != user["_id"]]
     # A name is answered in code, with no call to count or to need.
     named = not body.question and not labels and ask.name_search(shown, body.need) is not None

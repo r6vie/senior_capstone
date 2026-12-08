@@ -402,10 +402,10 @@
     padding: 0;
     font-size: 26px;
   }
-  /* The keyboard is still up: the whole group lifts so its chips stay 16px above it. */
+  /* The keyboard is still up: the group keeps its place, over the light part of the floor, and lifts only as far
+     as keeping its chips 16px above the keyboard needs. */
   .sw-nothing[data-keyboard] {
-    top: auto;
-    bottom: calc(var(--kb) + 16px);
+    top: min(calc(268px - 56px), calc(100% - var(--kb) - 16px - var(--nothing-h, 0px)));
   }
   .sw-try {
     flex-wrap: wrap;

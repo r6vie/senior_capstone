@@ -349,6 +349,13 @@ export function WheelSearch({
   // A phone's book up top has its words under it, so the page grows with them and scrolls when they are long.
   const words_ = useRef<HTMLElement>(null);
   const [wordsHeight, setWordsHeight] = useState(0);
+  // Nothing found with the keyboard up: the line keeps its place, and lifts only as far as the keyboard needs.
+  const nothingRef = useRef<HTMLDivElement>(null);
+  const [nothingH, setNothingH] = useState(0);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: measured when it shows, or its words change
+  useLayoutEffect(() => {
+    setNothingH(nothingRef.current?.offsetHeight ?? 0);
+  }, [nothing, search.heading, search.tries.length]);
   // One match: the book up top is all there is, so there is no row, ledge, empty place or chevrons; the floor runs
   // on to the bottom and the book stays where it is (UI Design, 2026-12-07).
   const lone = (up?.row.length ?? 0) < 2;
@@ -1219,7 +1226,12 @@ export function WheelSearch({
           <div
             className="sw-nothing"
             role="status"
-            style={covered ? ({ "--kb": `${covered}px` } as CSSProperties) : undefined}
+            ref={nothingRef}
+            style={
+              covered
+                ? ({ "--kb": `${covered}px`, "--nothing-h": `${nothingH}px` } as CSSProperties)
+                : undefined
+            }
             data-keyboard={covered > 0 || undefined}
           >
             <p className="sw-say">{search.heading || "Nothing on the shelf fits that yet."}</p>

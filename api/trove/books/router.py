@@ -1,6 +1,7 @@
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query
 from pymongo.asynchronous.database import AsyncDatabase
 
+from trove.ai.client import Claude, optional_claude
 from trove.auth.service import get_current_user, get_reader
 from trove.books import service as books
 from trove.books.models import (
@@ -14,6 +15,7 @@ from trove.books.models import (
 )
 from trove.books.service import get_book_of, get_public_book, list_shelf, my_book_view, shelf_cursor
 from trove.core.database import get_database
+from trove.discovery.service import refresh_search_concepts
 from trove.interview.service import changes_waiting, nothing_open
 
 router = APIRouter(prefix="/books", tags=["Books"])
@@ -81,8 +83,10 @@ async def _editable(database: AsyncDatabase, user_id: str) -> None:
 @router.patch("/me", response_model=MyBookResponse)
 async def edit_my_book(
     data: BookEdit,
+    background: BackgroundTasks,
     user: dict = Depends(get_current_user),
     database: AsyncDatabase = Depends(get_database),
+    claude: Claude | None = Depends(optional_claude),
 ) -> MyBookResponse:
     """Change the book's title or back cover, in the member's own words, or its cover design. On a
     published book it's live at once, and POST /interview/book/undo takes back words. 409 while proposed
@@ -95,6 +99,8 @@ async def edit_my_book(
         )
     except books.EditRefused as error:
         raise HTTPException(status_code=error.status_code, detail=error.detail) from None
+    # Search concepts follow the words (discovery/concepts.py).
+    background.add_task(refresh_search_concepts, database, claude, user["_id"])
     return await _own_view(database, book, user["_id"])
 
 
@@ -102,8 +108,10 @@ async def edit_my_book(
 async def edit_my_chapter(
     chapter_id: str,
     data: ChapterEdit,
+    background: BackgroundTasks,
     user: dict = Depends(get_current_user),
     database: AsyncDatabase = Depends(get_database),
+    claude: Claude | None = Depends(optional_claude),
 ) -> MyBookResponse:
     """Change a chapter's title or text. Its quotes stay. Text the member saves is theirs: a change of
     title never writes over it."""
@@ -112,6 +120,7 @@ async def edit_my_chapter(
         book = await books.edit_chapter(database, user["_id"], chapter_id, title=data.title, text=data.text)
     except books.EditRefused as error:
         raise HTTPException(status_code=error.status_code, detail=error.detail) from None
+    background.add_task(refresh_search_concepts, database, claude, user["_id"])
     return await _own_view(database, book, user["_id"])
 
 

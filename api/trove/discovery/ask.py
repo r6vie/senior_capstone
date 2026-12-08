@@ -9,6 +9,11 @@ A member writes a need. Search runs in two stages:
 2. One call to a fast model reads the shortlist in full and decides whether to answer, to ask one question, or to
    say nothing fits. An answer is the one best book, with a chapter, its sentence and one line on why.
 
+The fallback: when stage one finds nothing, or only books that share one stray word with the need, the words a
+member typed aren't the shelf's words (a vague need, another language, a topic next door). One call then reads the
+whole shelf as a compact index, each chapter's title and a few of its search concepts, and may give one near pick.
+Its quote is the sentence the chosen concept came from.
+
 The reply is streamed and read as it arrives, so the pick is checked and sent on the moment its last field closes.
 It is checked in code, the way the recommendation's evidence is: the chapter is on the shelf and isn't the
 member's own, the sentence it names by number is there (so the quote is the chapter's own, word for word), and the
@@ -74,6 +79,10 @@ CALL_SECONDS = 15.0
 NEAR_SECONDS = 25.0
 # Stage one asks a little less of a long need than the hand does: the Librarian reads what it finds and judges.
 SHORTLIST_COVERAGE = 0.25
+# The fallback's index: this many concepts a chapter, fewer when the whole shelf would pass COMPACT_CHARS (about
+# 100K tokens: 300 real books are about 60K at six).
+COMPACT_CONCEPTS = 6
+COMPACT_CHARS = 400_000
 # When that finds nothing, any book sharing any one word or concept with the need is read: the Librarian may find
 # one next door, or searches nearby that the shelf answers.
 ANY_WORD = 1e-6
@@ -384,18 +393,22 @@ def word_match(books: list[dict], need: str, limit: int = INSTANT_BOOKS) -> list
     return [r["book"]["_id"] for r in _index(books).search(need, limit)]
 
 
-def shortlist(index: instant.Index, books: list[dict], need: str) -> list[dict]:
-    """Stage one: the books the Librarian reads for a need, best first, at most `librarian_reads`. The word match
-    over each chapter's text, concepts and tags, a little looser than the hand's, and looser again when that finds
-    nothing. No AI."""
+def stage_one(index: instant.Index, books: list[dict], need: str) -> tuple[list[dict], bool]:
+    """Stage one: the books the Librarian reads for a need, best first, at most `librarian_reads`, and whether they
+    are strong. The word match over each chapter's text, concepts and tags, a little looser than the hand's, and
+    looser again when that finds nothing: books found only that way share a stray word, so they're weak. No AI."""
     allowed = {book["_id"]: book for book in books}
     size = search_settings()["librarian_reads"]
     limit = size + len(index.books) - len(books)
     for coverage in (SHORTLIST_COVERAGE, ANY_WORD):
         found = [r["book"]["_id"] for r in index.search(need, limit, coverage=coverage)]
         if read := [allowed[i] for i in found if i in allowed][:size]:
-            return read
-    return []
+            return read, coverage == SHORTLIST_COVERAGE
+    return [], False
+
+
+def shortlist(index: instant.Index, books: list[dict], need: str) -> list[dict]:
+    return stage_one(index, books, need)[0]
 
 
 def hints(books: list[dict], need: str, index: instant.Index | None = None) -> str:
@@ -501,6 +514,111 @@ async def _read(
                 reading.held = []
     if reading.decision is None:
         raise ValueError("The reply ended before its decision.")
+
+
+class _Fallback(BaseModel):
+    decision: Literal["answer", "nothing"]
+    chapter: str = Field(
+        description="The chapter's code from the index, such as C12; empty when nothing fits."
+    )
+    about: str = Field(description="The one search word of that chapter closest to the need, copied exactly.")
+    why: str = Field(
+        description="One short line on what the chapter is about, from its title and search words."
+    )
+    heading: str = Field(description="One honest line: nothing on the need itself, and what is close.")
+
+
+def compact_text(books: list[dict], index: instant.Index) -> tuple[str, dict[str, tuple[dict, dict]]]:
+    """The whole shelf as the fallback reads it, in a fixed order so it stays a cached prefix: each book's title and
+    each chapter's title with a few of its search concepts, under short codes (C1, C2, …). No text, no names."""
+    ordered = sorted(books, key=lambda b: b["_id"])
+    for keep in (COMPACT_CONCEPTS, 3, 0):
+        codes: dict[str, tuple[dict, dict]] = {}
+        lines = ["<index>"]
+        for book in ordered:
+            lines.append(book["title"])
+            for chapter in book.get("chapters", []):
+                code = f"C{len(codes) + 1}"
+                codes[code] = (book, chapter)
+                about = "; ".join(t for t, _ in index.concepts.get(chapter["id"], [])[:keep])
+                lines.append(f"  {code} {chapter['title']}" + (f" | about: {about}" if about else ""))
+        lines.append("</index>")
+        text = "\n".join(lines)
+        if len(text) <= COMPACT_CHARS:
+            break
+    return text, codes
+
+
+def _quote(chapter: dict, concept: tuple[str, int] | None, index: instant.Index) -> str:
+    """The sentence a fallback pick shows: the one its concept came from, else the one sharing most words with the
+    concept and the chapter's title, else the first."""
+    numbered = sentences(chapter_text(chapter))
+    if concept and 1 <= concept[1] <= len(numbered):
+        return numbered[concept[1] - 1]
+    wanted = set(instant.terms(f"{concept[0] if concept else ''} {chapter['title']}"))
+    best = max(numbered, key=lambda s: len(wanted & set(instant.terms(s))), default="")
+    return best
+
+
+async def _fallback(
+    claude, books: list[dict], need: str, index: instant.Index, reading: "_Reading"
+) -> AsyncIterator[dict]:
+    """The one look over the whole shelf, filling `reading` as `_read` does: at most one near pick."""
+    text, codes = compact_text(books, index)
+    params = {
+        "max_tokens": 600,
+        "system": [
+            {
+                "type": "text",
+                "text": load_prompt("discovery/fallback"),
+                "cache_control": {"type": "ephemeral"},
+            }
+        ],
+        "thinking": {"type": "disabled"},
+        "output_config": {
+            "effort": "low",
+            "format": {"type": "json_schema", "schema": transform_schema(_Fallback)},
+        },
+        "messages": [
+            {
+                "role": "user",
+                "content": [
+                    {"type": "text", "text": text, "cache_control": {"type": "ephemeral"}},
+                    {"type": "text", "text": f"<need>\n{need[:MAX_NEED]}\n</need>"},
+                ],
+            }
+        ],
+    }
+    reading.text = text_of(await claude.create(**params))
+    reply = _Fallback.model_validate_json(reading.text)
+    reading.closed = reading.finished = True
+    found = codes.get(reply.chapter.strip())
+    if reply.decision != "answer" or found is None:
+        reading.decision = "nothing"
+        yield {"type": "decision", "decision": "nothing"}
+        return
+    book, chapter = found
+    why = " ".join(reply.why.split())
+    if not why or len(why) > MAX_WHY or _guesses(why, chapter_text(chapter)):
+        reading.rejected += 1
+        reading.decision = "nothing"
+        yield {"type": "decision", "decision": "nothing"}
+        return
+    about = _clean_line(reply.about, MAX_WHY).casefold()
+    concept = next((c for c in index.concepts.get(chapter["id"], []) if c[0] == about), None)
+    reading.decision = "answer"
+    yield {"type": "decision", "decision": "answer"}
+    pick = {
+        "book_id": book["_id"],
+        "chapter_id": chapter["id"],
+        "chapter_title": chapter["title"],
+        "sentence": _quote(chapter, concept, index),
+        "why": why,
+        "match": "near",
+    }
+    reading.picks.append(pick)
+    reading.taken.add(book["_id"])
+    yield {"type": "pick", **pick}
 
 
 async def _timed(events: AsyncIterator[dict], seconds: float) -> AsyncIterator[dict]:
@@ -679,15 +797,23 @@ async def librarian(
         for event in _named(found):
             yield event
         return
-    read = shortlist(index, shown, searched)
-    if not read:
-        # Nothing on the shelf shares a word or a concept with the need: no book for the Librarian to read.
-        yield {"type": "done", "decision": "nothing", "rejected": 0, "failed": False}
+    read, strong = stage_one(index, shown, searched)
+    reading, failed, rejected = _Reading(), False, 0
+    try:
+        if not read:
+            # Nothing shares a word or a concept with the need: the one look over the whole shelf.
+            async for event in _timed(_fallback(claude, shown, searched, index, reading), CALL_SECONDS):
+                yield event
+            async for event in _close(reading, shown, need, rejected):
+                yield event
+            return
+    except _FAILURES as error:
+        logger.warning("The Librarian's look over the shelf failed: %s", type(error).__name__)
+        yield {"type": "done", "decision": "nothing", "rejected": 0, "failed": True}
         return
     shelf = _Shelf(read)
     shelf_text = catalog_text(read)
     found = hints(read, searched, index)
-    reading, failed, rejected = _Reading(), False, 0
     try:
         request = _request(shelf_text, need, question, reply, hints=found)
         async for event in _timed(_read(claude, request, shelf, reading), CALL_SECONDS):
@@ -703,12 +829,16 @@ async def librarian(
         if reading.decision == "nothing":
             # The first call decides before it weighs picks, so a book next door is looked for apart (Josef,
             # 2026-12-07: "some" loosely related books). The first call's nearby searches stay if none is found.
+            # A weak shortlist only shared a stray word, so the look next door is over the whole shelf instead.
             near = _Reading()
             near_request = _request(shelf_text, need, question, reply, near_only=True, hints=found)
+            looking = (
+                _timed(_read(claude, near_request, shelf, near, near_only=True), NEAR_SECONDS)
+                if strong
+                else _timed(_fallback(claude, shown, searched, index, near), CALL_SECONDS)
+            )
             try:
-                async for event in _timed(
-                    _read(claude, near_request, shelf, near, near_only=True), NEAR_SECONDS
-                ):
+                async for event in looking:
                     if event["type"] == "decision" and event["decision"] != "answer":
                         continue
                     yield event
@@ -720,6 +850,19 @@ async def librarian(
                 reading = near
             else:
                 rejected += near.rejected
+    # AIAway too: an away Librarian leaves the plain word matches, like any failure.
+    except _FAILURES as error:
+        logger.warning("Ask the Librarian failed: %s", type(error).__name__)
+        failed = True
+    async for event in _close(reading, shown, need, rejected, failed=failed):
+        yield event
+
+
+async def _close(
+    reading: _Reading, shown: list[dict], need: str, rejected: int, *, failed: bool = False
+) -> AsyncIterator[dict]:
+    """The end of a search: its heading when it's clean, nearby searches when nothing fits, and done."""
+    if not failed:
         heading = _clean_line(_string(reading.text, "heading"), MAX_HEADING)
         if len(heading) < MIN_HEADING:
             heading = ""
@@ -727,10 +870,6 @@ async def librarian(
             heading = _honest_heading(heading, reading.picks)
         if heading and reading.decision in ("answer", "nothing"):
             yield {"type": "heading", "heading": heading}
-    # AIAway too: an away Librarian leaves the plain word matches, like any failure.
-    except _FAILURES as error:
-        logger.warning("Ask the Librarian failed: %s", type(error).__name__)
-        failed = True
     decision = reading.decision
     if failed or (decision == "answer" and not reading.picks) or (decision == "ask" and not reading.closed):
         decision = "nothing"
@@ -745,7 +884,7 @@ async def librarian(
 
 
 # Bumped when the events change shape, so an answer stored in the old shape is asked again.
-EVENTS_VERSION = 4
+EVENTS_VERSION = 5
 
 
 def answer_key(
@@ -758,9 +897,12 @@ def answer_key(
     asked = "\n".join(
         _normalize(part) for part in (need, question or "", reply or "", "; ".join(sorted(threads or [])))
     )
-    read = ",".join(
-        b["_id"] for b in shortlist(index or _index(books), shown, " ".join(filter(None, [need, reply])))
-    )
+    index = index or _index(books)
+    found, strong = stage_one(index, shown, " ".join(filter(None, [need, reply])))
+    read = ",".join(b["_id"] for b in found)
+    if not strong:
+        # The fallback reads the whole shelf's concepts, so new concepts ask again.
+        read += "\n" + hashlib.sha256(compact_text(shown, index)[0].encode()).hexdigest()
     return hashlib.sha256(
         f"{EVENTS_VERSION}\n{asked}\n{catalog_fingerprint(shown)}\n{read}".encode()
     ).hexdigest()

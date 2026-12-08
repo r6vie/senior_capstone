@@ -76,7 +76,7 @@ def _literal(books: list[dict], query: str) -> list[tuple[str, str | None]]:
 HAND = 9
 
 
-async def search_concepts(books: list[dict]) -> dict[str, str]:
+async def search_concepts(books: list[dict]) -> dict[str, list[tuple[str, int]]]:
     """{chapter_id: concepts} for the word index, written by Haiku for chapters not yet in the cache file."""
     path = OUT_DIR / "search" / "concepts.json"
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -92,12 +92,15 @@ async def search_concepts(books: list[dict]) -> dict[str, str]:
                 found = await concepts.expand_book(claude, book)
             for chapter in book.get("chapters", []):
                 if found is not None:
-                    cached[concepts.chapter_hash(chapter)] = found.get(chapter["id"], [])
+                    cached[concepts.chapter_hash(chapter)] = [list(c) for c in found.get(chapter["id"], [])]
 
         await asyncio.gather(*(one(b) for b in todo))
         path.write_text(json.dumps(cached, ensure_ascii=False, indent=0), encoding="utf-8")
+    # Cached before cites were kept: a bare concept, sentence 0.
     return {
-        c["id"]: " ; ".join(cached.get(concepts.chapter_hash(c), []))
+        c["id"]: [
+            (x, 0) if isinstance(x, str) else (x[0], x[1]) for x in cached.get(concepts.chapter_hash(c), [])
+        ]
         for b in books
         for c in b.get("chapters", [])
     }

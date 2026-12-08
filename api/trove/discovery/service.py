@@ -26,10 +26,24 @@ from trove.books.service import (
     get_public_book,
     list_shelf,
     random_shelf_books,
+    shelf_books_of,
 )
 from trove.checkouts.service import fully_checked_out
+from trove.discovery import concepts
 from trove.discovery.models import LibrarianRecommendation, LibrariansPick, SearchResponse, SearchResult
 from trove.interview.service import has_open_interview
+
+
+async def refresh_search_concepts(database: AsyncDatabase, claude, author_id: str) -> None:
+    """After an author's book changed (published, edited, revised, undone): its search concepts are written again,
+    in the background, so an edited chapter is found by more than its own words. Without AI, nothing happens now;
+    a later edit or search tries again. Never raises."""
+    if claude is None:
+        return
+    book = (await shelf_books_of(database, [author_id])).get(author_id)
+    if book is not None:
+        await concepts.refresh(database, claude, book["_id"])
+
 
 RECOMMENDATION_DAYS = 7
 CANDIDATE_LIMIT = 30

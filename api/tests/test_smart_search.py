@@ -396,11 +396,83 @@ async def test_nothing_fits_says_so_plainly(books):
     assert found[0]["book_ids"] == [] and found[-1]["decision"] == "nothing"
 
 
-async def test_a_need_that_shares_nothing_with_the_shelf_makes_no_call(books):
-    claude = FakeClaude([])  # Never called: stage one has no book for the Librarian to read.
-    found = await events(claude, books, "deep sea diving certification")
-    assert [e["type"] for e in found] == ["words", "done"]
-    assert found[-1]["decision"] == "nothing" and not found[-1]["failed"] and not claude.requests
+def looked(decision="nothing", chapter="", about="", why="", heading="") -> object:
+    """The fallback's reply: its one look over the whole shelf's index."""
+    return text_message(
+        json.dumps({"decision": decision, "chapter": chapter, "about": about, "why": why, "heading": heading})
+    )
+
+
+def cited_storms(books) -> instant.Index:
+    """The forecasting chapter with a concept that cites its second sentence: a Spanish need shares no word."""
+    _, wrong = chapter(books, "Weather Is a Business", "Being wrong in public")
+    return instant.Index(books, concepts={wrong["id"]: [("severe storms", 2), ("meteorology", 1)]})
+
+
+async def test_a_need_that_shares_no_word_gets_one_look_over_the_whole_shelf(books):
+    index = cited_storms(books)
+    _, wrong = chapter(books, "Weather Is a Business", "Being wrong in public")
+    _, codes = ask.compact_text(books, index)
+    code = next(c for c, (_, ch) in codes.items() if ch["id"] == wrong["id"])
+    claude = FakeClaude(
+        [
+            looked(
+                "answer",
+                code,
+                "severe storms",
+                "Works on forecasts, storms included.",
+                "Nothing on hurricanes yet, but this book on weather forecasting is close.",
+            )
+        ]
+    )
+    found = await events(claude, books, "huracanes", index=index)
+    assert [e["type"] for e in found] == ["words", "decision", "pick", "heading", "done"]
+    picked = of(found, "pick")[0]
+    assert picked["chapter_id"] == wrong["id"] and picked["match"] == "near"
+    # The quote is the sentence the concept came from, word for word.
+    assert picked["sentence"] == ask.sentences(ask.chapter_text(wrong))[1]
+    assert of(found, "heading")[0]["heading"].startswith("Nothing on hurricanes yet")
+    assert found[-1]["decision"] == "answer" and not found[-1]["failed"]
+    # One call, over titles and concepts only: no chapter's text is sent.
+    assert len(claude.requests) == 1
+    sent = claude.requests[0]["messages"][0]["content"][0]["text"]
+    assert "Being wrong in public" in sent and "severe storms" in sent
+    assert ask.sentences(ask.chapter_text(wrong))[0] not in sent
+
+
+async def test_the_look_over_the_shelf_may_find_nothing_and_never_invents_a_book(books):
+    for reply in (
+        looked(),
+        looked("answer", "C9999", "x", "Works on something.", "Nothing on it, but close."),
+    ):
+        claude = FakeClaude([reply])
+        found = await events(claude, books, "deep sea diving certification")
+        assert of(found, "pick") == [] and len(claude.requests) == 1
+        assert found[-1]["decision"] == "nothing" and not found[-1]["failed"]
+
+
+async def test_a_failed_look_over_the_shelf_says_failed(books):
+    found = await events(FakeClaude([text_message("not json")]), books, "deep sea diving certification")
+    assert found[-1] == {"type": "done", "decision": "nothing", "rejected": 0, "failed": True}
+
+
+async def test_a_weak_shortlist_looks_next_door_over_the_whole_shelf(books):
+    # "forecast" is one word of five: the read over that shortlist says nothing, and the look next
+    # door is then the fallback over the whole shelf, not the same few books again.
+    read, strong = ask.stage_one(instant.Index(books), books, "zorbly quaxing flurbing glimpet forecast")
+    assert read and not strong
+    claude = FakeClaude([say(decision="nothing", picks=[]), looked()])
+    found = await events(claude, books, "zorbly quaxing flurbing glimpet forecast")
+    assert found[-1]["decision"] == "nothing" and len(claude.requests) == 2
+    assert ask.load_prompt("discovery/fallback") in claude.requests[1]["system"][0]["text"]
+
+
+def test_the_shelf_index_stays_small_and_keeps_its_order(books):
+    index = cited_storms(books)
+    text, codes = ask.compact_text(books, index)
+    assert text == ask.compact_text(list(reversed(books)), index)[0]
+    assert len(codes) == sum(len(b["chapters"]) for b in books)
+    assert not any(b.get("author_name", "") in text for b in books if b.get("author_name"))
 
 
 async def test_a_heading_that_guesses_a_pronoun_is_left_out(books):

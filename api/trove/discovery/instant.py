@@ -206,14 +206,28 @@ class Chapter:
 
 
 class Index:
-    """Every chapter of the books given, ready to search. Build one per catalog and reuse it. `concepts` and
-    `tags` are each {chapter_id: text} of words that find a chapter without being in it."""
+    """Every chapter of the books given, ready to search. Build one per catalog and reuse it. `tags` is
+    {chapter_id: text} of words that find a chapter without being in it; `concepts` the same, as text joined by
+    " ; " or as (concept, sentence number) pairs, kept in `self.concepts` for the Librarian's look over the whole
+    shelf."""
 
     def __init__(
-        self, books: list[dict], concepts: dict[str, str] | None = None, tags: dict[str, str] | None = None
+        self,
+        books: list[dict],
+        concepts: dict[str, str | list[tuple[str, int]]] | None = None,
+        tags: dict[str, str] | None = None,
     ):
         self.chapters: list[Chapter] = []
-        concepts, tags = concepts or {}, tags or {}
+        self.concepts: dict[str, list[tuple[str, int]]] = {
+            chapter_id: [(t.strip(), 0) for t in found.split(" ; ") if t.strip()]
+            if isinstance(found, str)
+            else [(t, n) for t, n in found]
+            for chapter_id, found in (concepts or {}).items()
+        }
+        concepts = {
+            chapter_id: " ; ".join(t for t, _ in found) for chapter_id, found in self.concepts.items()
+        }
+        tags = tags or {}
         for book in books:
             for chapter in book.get("chapters", []):
                 entry = Chapter(book=book, chapter=chapter, text=chapter_text(chapter))

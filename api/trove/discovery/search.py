@@ -49,13 +49,13 @@ class Shelf:
     tags: dict[str, list[dict]]
     read_at: float
     database: str
-    concepts: dict[str, list[str]] = field(default_factory=dict)
+    concepts: dict[str, list[tuple[str, int]]] = field(default_factory=dict)
     index: instant.Index = field(init=False)
 
     def __post_init__(self):
         self.index = instant.Index(
             self.books,
-            concepts={chapter_id: " ; ".join(found) for chapter_id, found in self.concepts.items()},
+            concepts=self.concepts,
             tags={c["_id"]: tag_words(c) for chapters in self.tags.values() for c in chapters},
         )
 

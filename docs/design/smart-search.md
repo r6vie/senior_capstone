@@ -35,10 +35,18 @@ the screens are in docs/design/system.md, "Build handoff: Librarian search"). Co
   company" or "fuel cells". One Haiku call per book writes up to 15 short concepts a chapter: other names, broader
   and narrower topics, the field around it, and the goals it serves, each citing one of its sentences. They count
   for less than the chapter's own words (field weight 0.6, tags 0.5) and are never shown. Each is kept with a hash
-  of its chapter, so an edited chapter's concepts stop counting until it's expanded again.
+  of its chapter, so an edited chapter's concepts stop counting until it's expanded again. Shelving and editing
+  expand the book again in the background, at most once a minute a book; a sweep on later searches catches up the
+  autosaves in between (`concepts.refresh`, `concepts.sweep`).
 - **Stage one, in code: the shortlist.** The word match's best books, at most `librarian_reads` (12, search.yaml),
   at a slightly lower coverage than the hand's, and looser again (any shared word or concept) when that finds
-  nothing. No AI call. A need that shares nothing with the shelf makes no call at all: nothing fits.
+  nothing. No AI call.
+- **The look over the shelf** (`ask._fallback`, `prompts/discovery/fallback.md`). When stage one finds nothing, or
+  only a weak shortlist the read decides nothing on, one Haiku call reads a compact index of the whole shelf: book
+  titles, chapter titles and up to six stored concepts each, no text, sorted so it stays cached (about 60K tokens at
+  300 books). It returns at most one near pick, quoting the sentence its concept cites, with an honest heading
+  ("Nothing on hurricanes yet, but this book on weather forecasting is close."), or nothing. Any language. Capped at
+  15 s.
 - **Stage two, one call decides.** Haiku 5.5 gets the shortlist as one block (book ids, titles, chapter titles,
   each chapter's sentences numbered) and the need after it, with the word match's best sentences as a lead. Its structured reply is streamed in this
   field order: `decision` (answer, ask or nothing), then the `question` and `options` or the `picks`, then a
@@ -163,10 +171,11 @@ from a cached prompt. The rest is the decision and the first pick's own tokens. 
 - **A search** is one Haiku call over stage one's shortlist (at most 12 books, `librarian_reads` in `search.yaml`),
   so its cost doesn't grow with the shelf: measured $0.0005 on the 44-book alumni fixture and $0.0010 on the 284-book
   one; about $0.003 with 12 real books of five full chapters. Asking adds a second call that reads the same shelf from
-  the cache. A cached answer is free; a need with no shared word makes no call.
+  the cache. A cached answer is free. A need with no shared word makes one call over the compact shelf index: about
+  $0.007 the first time after the shelf changes (a 60K-token cache write at 300 books), about $0.0006 after.
 - **Search concepts** are one Haiku call per book, at write time: about $0.001 a real book, so about $0.30 to backfill
   300 books and about $0.001 for each edited book.
-- **Spend:** the use-case work (docs/design/search-usecases.md) used 1,050 Haiku calls, $0.69 by the usage ledger.
+- **Spend:** the use-case work (docs/design/search-usecases.md) used 1,222 Haiku calls, $0.83 by the usage ledger.
 
 ## The API
 
