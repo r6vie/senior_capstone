@@ -16,7 +16,7 @@
   padding: var(--s-5) var(--gutter) 0;
 }
 /* The compact hero (DesktopFromPhone, approved by Josef 2026-12-05): 328px of black, reserved from the first frame, the words on the left, the pick's
-   150px cover centred in the right 440px, on a tunnel of rays that fades softly into a dark hole round the book and
+   190px cover (Josef, 2026-12-08: larger) centred in the right 440px, on a tunnel of rays that fades softly into a dark hole round the book and
    out again before the words. Its dot shadow sits below and right, as on every panel. */
 .feature {
   position: relative;
@@ -139,7 +139,7 @@
   margin: -36px 0 -32px;
 }
 .feature-book .book {
-  --bs: 0.852;
+  --bs: 1.08;
   position: relative;
   z-index: 1;
 }
