@@ -57,6 +57,7 @@ async def thread(
         book_title=checkout["book_title"],
         other_name=names.get(other) or (checkout["author_name"] if other == checkout["author_id"] else ""),
         can_write=service.can_write(checkout),
+        open_until=service.open_until(checkout),
         messages=[checkout_note, *(message_view(message, user["_id"], names) for message in messages)],
     )
 

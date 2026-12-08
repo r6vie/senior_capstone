@@ -13,7 +13,13 @@ from pymongo import ASCENDING, DESCENDING, ReturnDocument
 from pymongo.asynchronous.database import AsyncDatabase
 
 from trove.auth.service import full_names_of, on_account_deleted
-from trove.checkouts.service import ACCEPTED, RETURNED, get_checkout, get_checkout_for
+from trove.checkouts.service import (
+    conversation_open,
+    conversation_open_until,
+    get_checkout,
+    get_checkout_for,
+    thread_kept,
+)
 from trove.notifications.service import notify_new_message
 
 RATE_LIMIT = 30  # messages per person per thread...
@@ -22,10 +28,9 @@ EMAIL_GAP = timedelta(minutes=10)  # at most one new-message email per thread pe
 MAX_NOTE = 300
 THREAD_LIMIT = 500  # messages returned for one thread; threads are short in practice
 
-# A thread can be read while the checkout is in one of these states, and written to only while accepted.
-# After "Did you meet?" returns the copy, it's read-only history (docs/trove.md §6, §8).
-WRITABLE = {ACCEPTED}
-READABLE = {ACCEPTED, RETURNED}
+# A thread opens at the yes and is kept afterwards as history (`thread_kept`). It can be written to while the
+# checkout is accepted, and for a week of thanks after a Past meet (`conversation_open`); otherwise it reads
+# only (docs/trove.md §6, §8). Checkouts owns those rules, because they follow the checkout's life.
 
 
 class MessageRefused(Exception):
@@ -68,13 +73,19 @@ def other_person(checkout: dict, user_id: str) -> str:
 async def readable_checkout(database: AsyncDatabase, checkout_id: str, user_id: str) -> dict:
     """The checkout, if this member is on it and its thread is open or kept as history. Else 404."""
     checkout = await get_checkout_for(database, checkout_id, user_id)
-    if checkout is None or checkout["status"] not in READABLE:
+    if checkout is None or not thread_kept(checkout):
         raise NOT_FOUND
     return checkout
 
 
 def can_write(checkout: dict) -> bool:
-    return checkout["status"] in WRITABLE
+    return conversation_open(checkout)
+
+
+def open_until(checkout: dict) -> datetime | None:
+    """When writing stops, if it's on a clock (a Past meet's week of thanks)."""
+    until = conversation_open_until(checkout)
+    return until if until and can_write(checkout) else None
 
 
 async def messages_of(database: AsyncDatabase, checkout_id: str) -> list[dict]:
@@ -149,6 +160,23 @@ async def post_note(database: AsyncDatabase, checkout_id: str, text: str) -> dic
     if checkout is None or not can_write(checkout):
         return None
     return await _add(database, checkout, sender_id=None, text=text)
+
+
+async def post_closing(
+    database: AsyncDatabase, checkout: dict, *, sender_id: str, line: str, note: str | None
+) -> dict | None:
+    """When one person ends a checkout after the yes: their optional note to the other, then the app's line
+    saying it ended. Posted even though the thread now reads only, so the other person sees why.
+
+    Returns the last thing posted, for `email_new_message`, or None if there's no thread.
+    """
+    if not thread_kept(checkout):
+        return None
+    posted = None
+    if note and note.strip():
+        posted = await _add(database, checkout, sender_id=sender_id, text=note.strip())
+    line = " ".join(line.split())[:MAX_NOTE]
+    return await _add(database, checkout, sender_id=None, text=line) if line else posted
 
 
 async def email_new_message(database: AsyncDatabase, message: dict) -> None:

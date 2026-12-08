@@ -2185,7 +2185,7 @@
           "Checkouts"
         ],
         "summary": "My Checkouts",
-        "description": "Books you've checked out, and open checkouts of your book.",
+        "description": "Books you've checked out, and checkouts of your book, each with whose turn it is; your private turn\nfigures; and checkouts closed because the other person left Trove (shown once).",
         "operationId": "my_checkouts_checkouts_get",
         "responses": {
           "200": {
@@ -2351,7 +2351,7 @@
           "Checkouts"
         ],
         "summary": "Cancel",
-        "description": "Withdraw a checkout the author hasn't answered yet.",
+        "description": "Cancel a checkout. Before the yes, the reader withdraws it. After the yes, either of you can: it ends,\nthe copy returns, and the conversation keeps your optional note and a line saying so, then reads only.",
         "operationId": "cancel_checkouts__checkout_id__cancel_post",
         "security": [
           {
@@ -2369,16 +2369,118 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/CancelRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Data"
+              }
+            }
+          }
+        },
         "responses": {
-          "200": {
-            "description": "Successful Response",
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ReadingCheckout"
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/checkouts/{checkout_id}/report": {
+      "post": {
+        "tags": [
+          "Checkouts"
+        ],
+        "summary": "Report",
+        "description": "Report a problem to the Trove team. Only the team sees it. Authors can also stop this reader from\nchecking out their book again, and either of you can also cancel an accepted checkout.",
+        "operationId": "report_checkouts__checkout_id__report_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "checkout_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Checkout Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/checkouts/{checkout_id}/hide": {
+      "post": {
+        "tags": [
+          "Checkouts"
+        ],
+        "summary": "Hide",
+        "description": "Remove a closed checkout or a Past meet from your own index. The other person keeps theirs.",
+        "operationId": "hide_checkouts__checkout_id__hide_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "checkout_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Checkout Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
           },
           "422": {
             "description": "Validation Error",
@@ -3580,6 +3682,25 @@
         "title": "BookEdit",
         "description": "The member's own words for their book's title or back cover (plain text), or its cover design."
       },
+      "CancelRequest": {
+        "properties": {
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "CancelRequest"
+      },
       "CardDraft": {
         "properties": {
           "card": {
@@ -3910,6 +4031,40 @@
           "title"
         ],
         "title": "ChooseTitleRequest"
+      },
+      "ClosedNotice": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "book_title": {
+            "type": "string",
+            "title": "Book Title"
+          },
+          "you_were": {
+            "type": "string",
+            "enum": [
+              "reader",
+              "author"
+            ],
+            "title": "You Were"
+          },
+          "closed_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Closed At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "book_title",
+          "you_were",
+          "closed_at"
+        ],
+        "title": "ClosedNotice",
+        "description": "A checkout that closed because the other person deleted their account. The index shows one line for\neach, once; their name went with their account."
       },
       "ConfirmRequest": {
         "properties": {
@@ -4775,7 +4930,8 @@
             "type": "string",
             "enum": [
               "waiting",
-              "accepted"
+              "accepted",
+              "closed"
             ],
             "title": "Status"
           },
@@ -4832,6 +4988,65 @@
                 "type": "null"
               }
             ]
+          },
+          "turn": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "yours",
+                  "theirs"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Turn"
+          },
+          "step": {
+            "type": "string",
+            "enum": [
+              "answer",
+              "asked",
+              "share_times",
+              "waiting_for_times",
+              "pick_time",
+              "shared_times",
+              "scheduled",
+              "did_you_meet",
+              "past_meet",
+              "closed"
+            ],
+            "title": "Step",
+            "default": "closed"
+          },
+          "step_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Step At"
+          },
+          "cancelled_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "you",
+                  "them"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancelled By"
           }
         },
         "type": "object",
@@ -5555,6 +5770,24 @@
             },
             "type": "array",
             "title": "Lending"
+          },
+          "your_turn": {
+            "type": "integer",
+            "title": "Your Turn",
+            "default": 0
+          },
+          "their_turn": {
+            "type": "integer",
+            "title": "Their Turn",
+            "default": 0
+          },
+          "closed": {
+            "items": {
+              "$ref": "#/components/schemas/ClosedNotice"
+            },
+            "type": "array",
+            "title": "Closed",
+            "default": []
           }
         },
         "type": "object",
@@ -6253,6 +6486,65 @@
                 "type": "null"
               }
             ]
+          },
+          "turn": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "yours",
+                  "theirs"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Turn"
+          },
+          "step": {
+            "type": "string",
+            "enum": [
+              "answer",
+              "asked",
+              "share_times",
+              "waiting_for_times",
+              "pick_time",
+              "shared_times",
+              "scheduled",
+              "did_you_meet",
+              "past_meet",
+              "closed"
+            ],
+            "title": "Step",
+            "default": "closed"
+          },
+          "step_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Step At"
+          },
+          "cancelled_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "you",
+                  "them"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancelled By"
           }
         },
         "type": "object",
@@ -6319,6 +6611,45 @@
           "chapter_id"
         ],
         "title": "RemovalRequest"
+      },
+      "ReportRequest": {
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Reason"
+          },
+          "details": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Details"
+          },
+          "cancel": {
+            "type": "boolean",
+            "title": "Cancel",
+            "default": false
+          },
+          "block": {
+            "type": "boolean",
+            "title": "Block",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "title": "ReportRequest",
+        "description": "Report a problem to the Trove team. Nobody else ever sees it, the other person included."
       },
       "ResendRequest": {
         "properties": {
@@ -6641,6 +6972,18 @@
           "can_write": {
             "type": "boolean",
             "title": "Can Write"
+          },
+          "open_until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Open Until"
           },
           "messages": {
             "items": {

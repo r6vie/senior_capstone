@@ -981,7 +981,8 @@ export interface paths {
         };
         /**
          * My Checkouts
-         * @description Books you've checked out, and open checkouts of your book.
+         * @description Books you've checked out, and checkouts of your book, each with whose turn it is; your private turn
+         *     figures; and checkouts closed because the other person left Trove (shown once).
          */
         get: operations["my_checkouts_checkouts_get"];
         put?: never;
@@ -1050,9 +1051,51 @@ export interface paths {
         put?: never;
         /**
          * Cancel
-         * @description Withdraw a checkout the author hasn't answered yet.
+         * @description Cancel a checkout. Before the yes, the reader withdraws it. After the yes, either of you can: it ends,
+         *     the copy returns, and the conversation keeps your optional note and a line saying so, then reads only.
          */
         post: operations["cancel_checkouts__checkout_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/checkouts/{checkout_id}/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Report
+         * @description Report a problem to the Trove team. Only the team sees it. Authors can also stop this reader from
+         *     checking out their book again, and either of you can also cancel an accepted checkout.
+         */
+        post: operations["report_checkouts__checkout_id__report_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/checkouts/{checkout_id}/hide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Hide
+         * @description Remove a closed checkout or a Past meet from your own index. The other person keeps theirs.
+         */
+        post: operations["hide_checkouts__checkout_id__hide_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1508,6 +1551,11 @@ export interface components {
             /** Design */
             design?: ("watercolor/mesa" | "watercolor/hills" | "watercolor/lake" | "watercolor/winter" | "watercolor/city" | "watercolor/blossom" | "watercolor/autumn" | "watercolor/beach" | "watercolor/lighthouse-day" | "watercolor/prairie" | "watercolor/lighthouse-dusk" | "watercolor/umbrellas" | "watercolor/cranes" | "watercolor/bloom" | "watercolor/tulip" | "watercolor/rain" | "watercolor/flock" | "watercolor/thread" | "watercolor/fold" | "watercolor/ripple" | "watercolor/boat" | "watercolor/ink" | "watercolor/stars" | "watercolor/sprouts" | "watercolor/contour" | "watercolor/mountain-lake" | "watercolor/desert-arch" | "watercolor/sea-cliffs" | "watercolor/autumn-hills" | "watercolor/karst" | "watercolor/aurora" | "watercolor/long-fields" | "watercolor/lagoon" | "watercolor/lakefront" | "watercolor/forest" | "watercolor/cappadocia" | "watercolor/drift" | "watercolor/beneath" | "watercolor/sunflowers" | "watercolor/koi") | null;
         };
+        /** CancelRequest */
+        CancelRequest: {
+            /** Note */
+            note?: string | null;
+        };
         /**
          * CardDraft
          * @description A draft of the card for the reader to edit before sending. Nothing is saved.
@@ -1609,6 +1657,27 @@ export interface components {
              * @description The member's own title, written at the reveal. Used in place of `title` when sent; checked like a title edit on the book.
              */
             custom_title?: string | null;
+        };
+        /**
+         * ClosedNotice
+         * @description A checkout that closed because the other person deleted their account. The index shows one line for
+         *     each, once; their name went with their account.
+         */
+        ClosedNotice: {
+            /** Id */
+            id: string;
+            /** Book Title */
+            book_title: string;
+            /**
+             * You Were
+             * @enum {string}
+             */
+            you_were: "reader" | "author";
+            /**
+             * Closed At
+             * Format: date-time
+             */
+            closed_at: string;
         };
         /** ConfirmRequest */
         ConfirmRequest: {
@@ -1895,7 +1964,7 @@ export interface components {
              * Status
              * @enum {string}
              */
-            status: "waiting" | "accepted";
+            status: "waiting" | "accepted" | "closed";
             /**
              * Created At
              * Format: date-time
@@ -1912,6 +1981,18 @@ export interface components {
             /** Meeting Start */
             meeting_start?: string | null;
             did_you_meet?: components["schemas"]["DidYouMeet"] | null;
+            /** Turn */
+            turn?: ("yours" | "theirs") | null;
+            /**
+             * Step
+             * @default closed
+             * @enum {string}
+             */
+            step: "answer" | "asked" | "share_times" | "waiting_for_times" | "pick_time" | "shared_times" | "scheduled" | "did_you_meet" | "past_meet" | "closed";
+            /** Step At */
+            step_at?: string | null;
+            /** Cancelled By */
+            cancelled_by?: ("you" | "them") | null;
         };
         /**
          * LibrarianRecommendation
@@ -2161,6 +2242,21 @@ export interface components {
             reading: components["schemas"]["ReadingCheckout"][];
             /** Lending */
             lending: components["schemas"]["LendingCheckout"][];
+            /**
+             * Your Turn
+             * @default 0
+             */
+            your_turn: number;
+            /**
+             * Their Turn
+             * @default 0
+             */
+            their_turn: number;
+            /**
+             * Closed
+             * @default []
+             */
+            closed: components["schemas"]["ClosedNotice"][];
         };
         /**
          * NameUpdate
@@ -2432,6 +2528,18 @@ export interface components {
             /** Meeting Start */
             meeting_start?: string | null;
             did_you_meet?: components["schemas"]["DidYouMeet"] | null;
+            /** Turn */
+            turn?: ("yours" | "theirs") | null;
+            /**
+             * Step
+             * @default closed
+             * @enum {string}
+             */
+            step: "answer" | "asked" | "share_times" | "waiting_for_times" | "pick_time" | "shared_times" | "scheduled" | "did_you_meet" | "past_meet" | "closed";
+            /** Step At */
+            step_at?: string | null;
+            /** Cancelled By */
+            cancelled_by?: ("you" | "them") | null;
         };
         /**
          * ReadingQuestionResponse
@@ -2454,6 +2562,26 @@ export interface components {
         RemovalRequest: {
             /** Chapter Id */
             chapter_id: string;
+        };
+        /**
+         * ReportRequest
+         * @description Report a problem to the Trove team. Nobody else ever sees it, the other person included.
+         */
+        ReportRequest: {
+            /** Reason */
+            reason: string;
+            /** Details */
+            details?: string | null;
+            /**
+             * Cancel
+             * @default false
+             */
+            cancel: boolean;
+            /**
+             * Block
+             * @default false
+             */
+            block: boolean;
         };
         /** ResendRequest */
         ResendRequest: {
@@ -2597,6 +2725,8 @@ export interface components {
             other_name: string;
             /** Can Write */
             can_write: boolean;
+            /** Open Until */
+            open_until?: string | null;
             /** Messages */
             messages: components["schemas"]["Message"][];
         };
@@ -4385,16 +4515,80 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["CancelRequest"] | null;
+            };
+        };
         responses: {
             /** @description Successful Response */
-            200: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ReadingCheckout"];
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    report_checkouts__checkout_id__report_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                checkout_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hide_checkouts__checkout_id__hide_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                checkout_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

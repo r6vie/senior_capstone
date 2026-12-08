@@ -105,9 +105,20 @@ async def test_met_returns_the_copy_and_makes_a_past_meet_for_both(client, datab
         await database.reading_questions.count_documents({"checkout_id": checkout_id, "author_id": maya_id})
         == 1
     )
-    # The conversation is read-only history now.
+    # The conversation stays open a week for thanks, then reads only.
+    thread = (await client.get(f"/messages/{checkout_id}", headers=sam)).json()
+    assert thread["can_write"] is True
+    until = datetime.fromisoformat(thread["open_until"])
+    assert abs(until - (datetime.now(UTC) + timedelta(days=7))) < timedelta(minutes=1)
+    assert (
+        await client.post(f"/messages/{checkout_id}", json={"text": "Thank you!"}, headers=sam)
+    ).status_code == 201
+    await database.checkouts.update_one(
+        {"_id": checkout_id}, {"$set": {"returned_at": datetime.now(UTC) - timedelta(days=7, minutes=1)}}
+    )
     thread = await client.get(f"/messages/{checkout_id}", headers=sam)
-    assert thread.status_code == 200 and thread.json()["can_write"] is False
+    assert thread.status_code == 200
+    assert (thread.json()["can_write"], thread.json()["open_until"]) == (False, None)
     assert (
         await client.post(f"/messages/{checkout_id}", json={"text": "Hi"}, headers=sam)
     ).status_code == 409
@@ -154,14 +165,15 @@ async def test_one_final_answer_each(client, database):
     assert (await answer(client, maya, checkout_id, "met")).status_code == 409
 
 
-async def test_unanswered_copies_return_14_days_after_the_question(client, database):
-    checkout_id, _, (sam_id, sam) = await reading(client, database, accepted_days_ago=27.9, copies=1)
-    assert (await mine(client, sam))[0]["status"] == "accepted"  # asked 13.9 days ago
-    await database.checkouts.update_many({}, {"$set": {"answered_at": NOW - timedelta(days=28, minutes=1)}})
+async def test_unanswered_copies_return_7_days_after_the_meeting(client, database):
+    # With no confirmed time the question is asked 14 days after the yes, so the copy returns at 21.
+    checkout_id, _, (sam_id, sam) = await reading(client, database, accepted_days_ago=20.9, copies=1)
+    assert (await mine(client, sam))[0]["status"] == "accepted"  # asked 6.9 days ago
+    await database.checkouts.update_many({}, {"$set": {"answered_at": NOW - timedelta(days=21, minutes=1)}})
     assert await fully_checked_out(database, [{"_id": "book-of-maya", "copies": 1}]) == set()
     saved = await database.checkouts.find_one({"_id": checkout_id})
     assert (saved["status"], saved["returned_by"], saved["met"]) == ("returned", "no_answer", False)
-    # Returned on time (28 days after the yes), not when someone next looked.
+    # Returned on time (21 days after the yes), not when someone next looked.
     returned_at = saved["returned_at"].replace(tzinfo=UTC)
     assert abs(returned_at - (NOW - timedelta(minutes=1))) < timedelta(minutes=2)
     assert await past_meets(database, sam_id) == []

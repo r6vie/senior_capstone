@@ -47,4 +47,6 @@ class Thread(BaseModel):
     other_name: str
     # False once the thread is read-only history.
     can_write: bool
+    # After a Past meet the two can still write for a week of thanks; this is when that ends. Null otherwise.
+    open_until: datetime | None = None
     messages: list[Message]

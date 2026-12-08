@@ -9,8 +9,36 @@ from trove.core.models import NonEmptyText, RequestBody
 # What a reader sees. Declined and expired both show as "unavailable", so a reader can't tell a no
 # from no answer (docs/trove.md §6).
 ReaderStatus = Literal["waiting", "accepted", "cancelled", "unavailable", "returned"]
-# Authors see only their open checkouts.
-AuthorStatus = Literal["waiting", "accepted"]
+# Authors see their open checkouts, and ones that ended after the yes ("closed": cancelled by either person, or
+# a reading that wasn't a Past meet) until they remove them.
+AuthorStatus = Literal["waiting", "accepted", "closed"]
+
+# Whose move it is, for the index's private "Your turn" / "Their turn" chips and figures. None when nobody
+# owes a step: a time is set and coming up, or the checkout is over.
+Turn = Literal["yours", "theirs"]
+# The step behind the chip, for the block's foot line (docs/design/decisions.md, 12-07). `step_at` dates it.
+#   answer             the author answers a new checkout (step_at: when it closes on its own)
+#   asked              the reader waits for that answer (step_at: when they asked)
+#   share_times        the author shares when she's free; nobody has offered times yet
+#   waiting_for_times  the reader waits for that
+#   pick_time          the other person offered times; pick one
+#   shared_times       you offered times; they pick
+#   scheduled          a time is confirmed and still ahead or under way (step_at: the start)
+#   did_you_meet       answer "Did you meet?" (step_at: when the copy returns on its own if nobody does)
+#   past_meet          over, and a Past meet
+#   closed             over some other way
+Step = Literal[
+    "answer",
+    "asked",
+    "share_times",
+    "waiting_for_times",
+    "pick_time",
+    "shared_times",
+    "scheduled",
+    "did_you_meet",
+    "past_meet",
+    "closed",
+]
 
 
 # "Did you meet?" (docs/trove.md §8): "met" and "no" end the reading; "not_yet" keeps it open.
@@ -67,6 +95,31 @@ class CardDraft(BaseModel):
     card: str
 
 
+MAX_CLOSING_NOTE = 2000  # the same as a message
+
+
+class CancelRequest(RequestBody):
+    # After the yes: an optional note to the other person, posted in the conversation with the line.
+    note: str | None = Field(None, max_length=MAX_CLOSING_NOTE)
+
+
+MAX_REPORT_REASON = 100
+MAX_REPORT_DETAILS = 2000
+
+
+class ReportRequest(RequestBody):
+    """Report a problem to the Trove team. Nobody else ever sees it, the other person included."""
+
+    # The reason the member picked. Its wording comes from the screen; reasons aren't designed yet.
+    reason: NonEmptyText = Field(max_length=MAX_REPORT_REASON)
+    # What happened, in their words.
+    details: str | None = Field(None, max_length=MAX_REPORT_DETAILS)
+    # Also cancel the meeting (an accepted checkout only), as Cancel does.
+    cancel: bool = False
+    # Authors only: stop this reader from checking out your book again.
+    block: bool = False
+
+
 class Contact(BaseModel):
     """What the other member chose to share once the author said yes (docs/trove.md §9.1)."""
 
@@ -96,6 +149,11 @@ class ReadingCheckout(BaseModel):
     meeting_start: datetime | None = None
     # Set once "Did you meet?" is being asked (after the meeting time), and after the reading.
     did_you_meet: DidYouMeet | None = None
+    turn: Turn | None = None
+    step: Step = "closed"
+    step_at: datetime | None = None
+    # Who cancelled, if it was cancelled: you or the author.
+    cancelled_by: Literal["you", "them"] | None = None
 
 
 class ReaderBook(BaseModel):
@@ -127,13 +185,35 @@ class LendingCheckout(BaseModel):
     meeting_start: datetime | None = None
     # Set once "Did you meet?" is being asked (after the meeting time).
     did_you_meet: DidYouMeet | None = None
+    turn: Turn | None = None
+    step: Step = "closed"
+    step_at: datetime | None = None
+    # Who cancelled, if a checkout that was accepted was cancelled: you or the reader.
+    cancelled_by: Literal["you", "them"] | None = None
+
+
+class ClosedNotice(BaseModel):
+    """A checkout that closed because the other person deleted their account. The index shows one line for
+    each, once; their name went with their account."""
+
+    id: str
+    book_title: str
+    # Whether you were the reader of that book, or its author.
+    you_were: Literal["reader", "author"]
+    closed_at: datetime
 
 
 class MyCheckouts(BaseModel):
-    # Books you've checked out, newest first.
+    # Books you've checked out, newest first, without the ones you removed.
     reading: list[ReadingCheckout]
-    # Open checkouts of your book, newest first.
+    # Open checkouts of your book, then ones that ended after the yes, newest first, without the ones you removed.
     lending: list[LendingCheckout]
+    # The private figures on the heading line: your open checkouts on each side of the turn. Never shown to
+    # anyone else.
+    your_turn: int = 0
+    their_turn: int = 0
+    # Checkouts closed by the other person deleting their account, shown once.
+    closed: list[ClosedNotice] = []
 
 
 class PastMeet(BaseModel):

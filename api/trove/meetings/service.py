@@ -24,6 +24,8 @@ class MeetingRefused(Exception):
 
 
 NOT_FOUND = MeetingRefused(404, "Checkout not found.")
+# The board's "That time was just taken": confirmed in one of the two people's other checkouts.
+TAKEN = "That time was just taken."
 
 
 async def accepted_checkout(database: AsyncDatabase, checkout_id: str, user_id: str) -> dict:
@@ -47,9 +49,19 @@ def other_person(checkout: dict, user_id: str) -> str:
     return checkout["author_id"] if user_id == checkout["reader_id"] else checkout["reader_id"]
 
 
-def view_parts(meeting: dict | None, checkout: dict, user_id: str, now: datetime) -> dict:
-    mine = _offered(meeting, user_id)
-    theirs = _offered(meeting, other_person(checkout, user_id))
+def view_parts(
+    meeting: dict | None,
+    checkout: dict,
+    user_id: str,
+    now: datetime,
+    busy: dict[str, set[datetime]] | None = None,
+) -> dict:
+    """What the meeting page shows this member. A time either person has confirmed in another checkout is
+    taken, so it leaves their offered times here (`busy_times`)."""
+    busy = busy or {}
+    other = other_person(checkout, user_id)
+    mine = [t for t in _offered(meeting, user_id) if t not in busy.get(user_id, set())]
+    theirs = [t for t in _offered(meeting, other) if t not in busy.get(other, set())]
     return {
         "my_times": [t for t in mine if t > now],
         "their_times": [t for t in theirs if t > now],
@@ -68,6 +80,46 @@ async def remove_meetings_of(database: AsyncDatabase, user_id: str) -> None:
 
 async def get_meeting(database: AsyncDatabase, checkout_id: str) -> dict | None:
     return await database.meetings.find_one({"_id": checkout_id})
+
+
+async def meetings_by_checkout(database: AsyncDatabase, checkout_ids: list[str]) -> dict[str, dict]:
+    """Contract: the meeting of each of these checkouts that has one, by checkout id, with `start` (the
+    confirmed time, if any) and `times` (what each person offered). For checkouts' index and "Did you meet?"."""
+    found = database.meetings.find({"_id": {"$in": checkout_ids}}, {"start": 1, "times": 1})
+    return {meeting["_id"]: meeting async for meeting in found}
+
+
+def offered_ahead(meeting: dict | None, user_id: str, now: datetime) -> bool:
+    """Whether this person has offered a time that's still ahead."""
+    return any(t > now for t in _offered(meeting, user_id))
+
+
+async def busy_times(database: AsyncDatabase, checkout: dict, now: datetime) -> dict[str, set[datetime]]:
+    """The half-hours each of this checkout's two people has confirmed in their other checkouts, still ahead.
+
+    A confirmed half-hour leaves the author's free time in her other checkouts (Josef, 2026-12-07); the same
+    holds for the reader, since nobody can be in two readings at once. Only checkouts still on count.
+    """
+    from trove.checkouts.service import still_accepted
+
+    people = [checkout["reader_id"], checkout["author_id"]]
+    found = await database.meetings.find(
+        {
+            "_id": {"$ne": checkout["_id"]},
+            "start": {"$gt": now},
+            "$or": [{"reader_id": {"$in": people}}, {"author_id": {"$in": people}}],
+        },
+        {"start": 1, "reader_id": 1, "author_id": 1},
+    ).to_list()
+    on = await still_accepted(database, [meeting["_id"] for meeting in found]) if found else set()
+    busy: dict[str, set[datetime]] = {person: set() for person in people}
+    for meeting in found:
+        if meeting["_id"] not in on:
+            continue
+        for person in (meeting["reader_id"], meeting["author_id"]):
+            if person in busy:
+                busy[person].add(_utc(meeting["start"]))
+    return busy
 
 
 async def offer_times(
@@ -98,6 +150,9 @@ async def confirm(
     offered = set(_offered(meeting, checkout["reader_id"])) | set(_offered(meeting, checkout["author_id"]))
     if start <= now or start not in offered:
         raise MeetingRefused(422, "Choose one of the times you or they offered.")
+    busy = await busy_times(database, checkout, now)
+    if any(start in taken for taken in busy.values()):
+        raise MeetingRefused(409, TAKEN)
     return await database.meetings.find_one_and_update(
         {"_id": checkout["_id"]},
         {"$set": {"start": start, "confirmed_by": user_id, "updated_at": now}},

@@ -20,11 +20,14 @@ def refused(error: MeetingRefused) -> HTTPException:
 async def view(database: AsyncDatabase, checkout: dict, meeting: dict | None, user_id: str) -> MeetingView:
     other = service.other_person(checkout, user_id)
     name = (await full_names_of(database, [other])).get(other) or "a former member"
+    now = datetime.now(UTC)
     return MeetingView(
         checkout_id=checkout["_id"],
         book_title=checkout["book_title"],
         other_name=name,
-        **service.view_parts(meeting, checkout, user_id, datetime.now(UTC)),
+        **service.view_parts(
+            meeting, checkout, user_id, now, await service.busy_times(database, checkout, now)
+        ),
     )
 
 

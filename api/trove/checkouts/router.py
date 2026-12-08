@@ -16,11 +16,13 @@ from trove.auth.service import (
 from trove.books.service import shelf_books_of
 from trove.checkouts import service
 from trove.checkouts.models import (
+    CancelRequest,
     CardDraft,
     CardDraftRequest,
     CardQuestion,
     CardQuestionRequest,
     CheckoutRequest,
+    ClosedNotice,
     Contact,
     DidYouMeet,
     LendingCheckout,
@@ -29,11 +31,12 @@ from trove.checkouts.models import (
     PastMeet,
     ReaderBook,
     ReadingCheckout,
+    ReportRequest,
 )
 from trove.checkouts.service import CardNotWritten, CheckoutRefused
 from trove.core.database import get_database
 from trove.interview.service import ask_after_reading
-from trove.messaging.service import checkouts_with_new_messages
+from trove.messaging.service import checkouts_with_new_messages, email_new_message, post_closing
 from trove.notifications.service import notify_checkout_accepted, notify_checkout_requested
 
 router = APIRouter(prefix="/checkouts", tags=["Checkouts"])
@@ -81,6 +84,7 @@ class Lookups:
     books: dict[str, dict] = field(default_factory=dict)
     due: dict[str, datetime] = field(default_factory=dict)
     starts: dict[str, datetime] = field(default_factory=dict)
+    meetings: dict[str, dict] = field(default_factory=dict)
 
     @classmethod
     async def load(
@@ -113,7 +117,18 @@ class Lookups:
             books=shelf,
             due=service.due_times(checkouts, meetings),
             starts=starts,
+            meetings=meetings,
         )
+
+    def turn(self, checkout: dict, user_id: str, now: datetime) -> dict:
+        turn, step, step_at = service.turn_of(
+            checkout,
+            user_id,
+            due=self.due.get(checkout["_id"]),
+            meeting=self.meetings.get(checkout["_id"]),
+            now=now,
+        )
+        return {"turn": turn, "step": step, "step_at": step_at}
 
     def meeting_start(self, checkout: dict) -> datetime | None:
         """The confirmed time, only while the checkout is accepted: after the reading it's history."""
@@ -128,9 +143,16 @@ class Lookups:
         return ReaderBook(id=book["_id"], title=book["title"], design=book.get("design")) if book else None
 
 
+def cancelled_by(checkout: dict, user_id: str) -> str | None:
+    if checkout["status"] != service.CANCELLED or not checkout.get("cancelled_by"):
+        return None
+    return "you" if checkout["cancelled_by"] == user_id else "them"
+
+
 async def reading_views(database: AsyncDatabase, checkouts: list[dict]) -> list[ReadingCheckout]:
     authors = [checkout["author_id"] for checkout in checkouts]
     found = await Lookups.load(database, checkouts, authors)
+    now = datetime.now(UTC)
     return [
         ReadingCheckout(
             id=checkout["_id"],
@@ -145,14 +167,23 @@ async def reading_views(database: AsyncDatabase, checkouts: list[dict]) -> list[
             author_contact=found.contact(checkout, checkout["author_id"]),
             did_you_meet=meet_view(checkout, checkout["reader_id"], found.due.get(checkout["_id"])),
             meeting_start=found.meeting_start(checkout),
+            cancelled_by=cancelled_by(checkout, checkout["reader_id"]),
+            **found.turn(checkout, checkout["reader_id"], now),
         )
         for checkout in checkouts
     ]
 
 
+def author_status(checkout: dict) -> str:
+    if checkout["status"] == service.ACCEPTED:
+        return "accepted"
+    return "waiting" if checkout["status"] == service.REQUESTED else "closed"
+
+
 async def lending_views(database: AsyncDatabase, checkouts: list[dict]) -> list[LendingCheckout]:
     readers = [checkout["reader_id"] for checkout in checkouts]
     found = await Lookups.load(database, checkouts, readers, books=True)
+    now = datetime.now(UTC)
     return [
         LendingCheckout(
             id=checkout["_id"],
@@ -161,12 +192,14 @@ async def lending_views(database: AsyncDatabase, checkouts: list[dict]) -> list[
             reader_name=found.names.get(checkout["reader_id"], ""),
             reader_book=found.book(checkout["reader_id"]),
             card=service.card_of(checkout),
-            status="accepted" if checkout["status"] == service.ACCEPTED else "waiting",
+            status=author_status(checkout),
             created_at=checkout["created_at"],
             expires_at=checkout["expires_at"] if checkout["status"] == service.REQUESTED else None,
             reader_contact=found.contact(checkout, checkout["reader_id"]),
             did_you_meet=meet_view(checkout, checkout["author_id"], found.due.get(checkout["_id"])),
             meeting_start=found.meeting_start(checkout),
+            cancelled_by=cancelled_by(checkout, checkout["author_id"]),
+            **found.turn(checkout, checkout["author_id"], now),
         )
         for checkout in checkouts
     ]
@@ -255,33 +288,114 @@ async def my_checkouts(
     user: dict = Depends(get_current_user),
     database: AsyncDatabase = Depends(get_database),
 ) -> MyCheckouts:
-    """Books you've checked out, and open checkouts of your book."""
+    """Books you've checked out, and checkouts of your book, each with whose turn it is; your private turn
+    figures; and checkouts closed because the other person left Trove (shown once)."""
     reading, lending = await service.checkouts_page_of(database, user["_id"])
     ids = [checkout["_id"] for checkout in [*reading, *lending]]
-    reading_list, lending_list, unread = await asyncio.gather(
+    reading_list, lending_list, unread, notices = await asyncio.gather(
         reading_views(database, reading),
         lending_views(database, lending),
         checkouts_with_new_messages(database, user["_id"], ids),
+        service.closed_notices(database, user["_id"]),
     )
-    mine = MyCheckouts(reading=reading_list, lending=lending_list)
-    items = [*mine.reading, *mine.lending]
+    items = [*reading_list, *lending_list]
     for item in items:
         item.new_messages = item.id in unread
-    return mine
+    return MyCheckouts(
+        reading=reading_list,
+        lending=lending_list,
+        your_turn=sum(item.turn == "yours" for item in items),
+        their_turn=sum(item.turn == "theirs" for item in items),
+        closed=[
+            ClosedNotice(
+                id=notice["_id"],
+                book_title=notice["book_title"],
+                you_were="reader" if notice["reader_id"] == user["_id"] else "author",
+                closed_at=service.as_utc(notice["closed_at"]),
+            )
+            for notice in notices
+        ],
+    )
 
 
-@router.post("/{checkout_id}/cancel", response_model=ReadingCheckout)
+async def end_after_yes(
+    database: AsyncDatabase,
+    background_tasks: BackgroundTasks,
+    checkout_id: str,
+    user: dict,
+    note: str | None,
+) -> None:
+    """Cancel for either person; after the yes, the conversation gets their note and a line saying it ended,
+    and the other person is emailed about it like any new message."""
+    checkout = await service.cancel_any(database, checkout_id, user["_id"])
+    if not service.is_closed_after_yes(checkout):
+        return
+    name = (await full_names_of(database, [user["_id"]])).get(user["_id"]) or user["first_name"]
+    posted = await post_closing(
+        database, checkout, sender_id=user["_id"], line=f"{name} cancelled this checkout.", note=note
+    )
+    if posted:
+        background_tasks.add_task(email_new_message, database, posted)
+
+
+@router.post("/{checkout_id}/cancel", status_code=204, response_class=Response)
 async def cancel(
+    checkout_id: str,
+    background_tasks: BackgroundTasks,
+    data: CancelRequest | None = None,
+    user: dict = Depends(get_current_user),
+    database: AsyncDatabase = Depends(get_database),
+) -> Response:
+    """Cancel a checkout. Before the yes, the reader withdraws it. After the yes, either of you can: it ends,
+    the copy returns, and the conversation keeps your optional note and a line saying so, then reads only."""
+    try:
+        await end_after_yes(database, background_tasks, checkout_id, user, data.note if data else None)
+    except CheckoutRefused as error:
+        raise refused(error) from None
+    return Response(status_code=204)
+
+
+@router.post("/{checkout_id}/report", status_code=204, response_class=Response)
+async def report(
+    checkout_id: str,
+    data: ReportRequest,
+    request: Request,
+    background_tasks: BackgroundTasks,
+    user: dict = Depends(get_current_user),
+    database: AsyncDatabase = Depends(get_database),
+) -> Response:
+    """Report a problem to the Trove team. Only the team sees it. Authors can also stop this reader from
+    checking out their book again, and either of you can also cancel an accepted checkout."""
+    await limit_attempts(request, database, f"checkout-report:{user['_id']}", limit=10, seconds=86400)
+    checkout = await service.get_checkout_for(database, checkout_id, user["_id"])
+    if checkout is None:
+        raise HTTPException(status_code=404, detail="We couldn't find that checkout.")
+    if data.cancel and checkout["status"] != service.ACCEPTED:
+        raise HTTPException(status_code=409, detail="There's no meeting to cancel.")
+    try:
+        await service.report(
+            database, checkout, user["_id"], reason=data.reason, details=data.details, block=data.block
+        )
+        if data.cancel:
+            # The report stays private: the conversation gets only the line, never the report's words.
+            await end_after_yes(database, background_tasks, checkout_id, user, None)
+    except CheckoutRefused as error:
+        raise refused(error) from None
+    return Response(status_code=204)
+
+
+@router.post("/{checkout_id}/hide", status_code=204, response_class=Response)
+async def hide(
     checkout_id: str,
     user: dict = Depends(get_current_user),
     database: AsyncDatabase = Depends(get_database),
-) -> ReadingCheckout:
-    """Withdraw a checkout the author hasn't answered yet."""
+) -> Response:
+    """Remove a closed checkout or a Past meet from your own index. The other person keeps theirs."""
     try:
-        checkout = await service.cancel(database, checkout_id, user["_id"])
+        await service.hide(database, checkout_id, user["_id"])
     except CheckoutRefused as error:
         raise refused(error) from None
-    return (await reading_views(database, [checkout]))[0]
+    return Response(status_code=204)
 
 
 @router.post("/{checkout_id}/accept", response_model=LendingCheckout)
