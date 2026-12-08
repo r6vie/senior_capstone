@@ -373,6 +373,14 @@
 .top-bar .nav {
   transition: opacity 120ms ease;
 }
+/* Signed out, the white Join fades with the links, so search's red Join is the only one. */
+.top-bar .top-join {
+  transition:
+    opacity 120ms ease,
+    background var(--ease),
+    color var(--ease),
+    border-color var(--ease);
+}
 .top-bar[data-searching] {
   position: fixed;
   z-index: 90;
@@ -380,7 +388,8 @@
   border-bottom: 1px solid var(--rule);
   background: var(--paper);
 }
-.top-bar[data-searching] .nav {
+.top-bar[data-searching] .nav,
+.top-bar[data-searching] .top-join {
   opacity: 0;
   pointer-events: none;
 }
@@ -420,7 +429,8 @@
     display: none;
   }
   /* Searching, a phone's row is only T, the field and its ×: the avatar steps aside (UI Design 2026-12-08). */
-  .top-bar[data-searching] .avatar {
+  .top-bar[data-searching] .avatar,
+  .top-bar[data-searching] .top-join {
     display: none;
   }
   .top-bar[data-searching] .search {

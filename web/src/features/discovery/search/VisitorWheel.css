@@ -1,0 +1,68 @@
+/* Search for a visitor, the Librarian browses (system.md, "Build handoff: search for a visitor"; board SearchVisitorA).
+   The layer, the ink floor and the wheel are member search's (WheelSearch.css); these are the visitor's own: the
+   line, the red Join and the floor in the read book's colour. Tops are the page's, less the header. */
+
+.sv-say {
+  position: absolute;
+  z-index: 3;
+  left: 0;
+  right: 0;
+  top: calc(196px - 80px);
+  margin: 0;
+  padding: 0 var(--s-5);
+  text-align: center;
+  font: italic 400 44px / 1.2 var(--font-serif);
+  animation: sw-up 240ms ease both;
+}
+.sv-join.button {
+  position: absolute;
+  z-index: 3;
+  left: 0;
+  right: 0;
+  top: calc(274px - 80px);
+  width: max-content;
+  min-width: 160px;
+  height: 52px;
+  min-height: 52px;
+  margin: 0 auto;
+  padding: 0 40px;
+  font-size: 17px;
+  letter-spacing: 0.12em;
+  animation: sw-up 240ms ease both;
+}
+
+/* The read book's cover colour (the reveal's --halo), over the ink floor's ground, eased by the layer's --halo. */
+.sv-floor-colour {
+  background: radial-gradient(circle, var(--halo) 2.1px, transparent 2.5px) 0 0 / 7px 7px;
+}
+
+@media (max-width: 719px) {
+  .sv-say {
+    top: calc(268px - 56px);
+    padding: 0 31px;
+    font-size: 28px;
+    line-height: 1.2;
+    text-wrap: balance;
+  }
+  .sv-join.button {
+    top: calc(380px - 56px);
+    left: var(--s-5);
+    right: var(--s-5);
+    width: auto;
+    height: var(--control);
+    min-height: var(--control);
+  }
+  /* The keyboard is up: the floor fades with the wheel, so no strip of dots shows above the keys. */
+  .sv-layer[data-keyboard] .sw-floor,
+  .sv-layer[data-keyboard] .sw-books {
+    opacity: 0;
+    transition: opacity 150ms ease;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sv-say,
+  .sv-join.button {
+    animation-duration: 150ms;
+  }
+}

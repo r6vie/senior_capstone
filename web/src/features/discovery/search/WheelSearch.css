@@ -367,6 +367,9 @@
   width: 100%;
   height: auto;
   overflow: visible;
+  /* A visitor's Librarian leans toward the book it glides to (SearchVisitorA). */
+  rotate: var(--specs-tilt, 0deg);
+  transition: rotate 900ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 /* The end of the search field: where the spectacles wait while a book without the Librarian's note is up. */
 .sh-field-mark {

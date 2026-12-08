@@ -13,6 +13,7 @@ import { Prompt } from "./Prompt";
 import { TRAVEL } from "./Stage";
 import { forgetCatalog, loadCatalog, useCatalog } from "./useCatalog";
 import { MAX_NEED, useLibrarianSearch } from "./useLibrarianSearch";
+import { VisitorWheel } from "./VisitorWheel";
 import { WheelSearch } from "./WheelSearch";
 import "./LibrarianSearch.css";
 
@@ -48,18 +49,28 @@ export function LibrarianSearch({
   open,
   onOpenChange,
   startQuery,
+  visitor = false,
+  onJoin,
 }: {
   triggerRef: RefObject<HTMLInputElement | null>;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   startQuery?: string;
+  /** Signed out: the same opening, then the visitor's line and Join while the Librarian browses (VisitorWheel). The
+   *  words stay in the field only, for after joining: no search runs and the Librarian is never asked. */
+  visitor?: boolean;
+  /** A visitor's Join, or Enter: with the words typed so far. */
+  onJoin?: (words: string) => void;
 }) {
   const narrow = useNarrow();
   // Round 2 on a wide screen asks the Librarian on Enter or a 1s pause (system.md, round 2, 1.4).
   const search = useLibrarianSearch({ askAfter: ROUND_2_ASK_MS });
   const fieldMark = useRef<HTMLSpanElement>(null);
   const catalog = useCatalog(open);
-  const librarianAway = useLibrarianAway(open);
+  const librarianAway = useLibrarianAway(open && !visitor);
+  // A visitor's words: kept here, never given to the search.
+  const [visitorWords, setVisitorWords] = useState("");
+  const words = visitor ? visitorWords : search.text;
   const field = useRef<HTMLLabelElement>(null);
   const from = useRef<DOMRect | null>(null);
   const [keyboard, setKeyboard] = useState(0);
@@ -94,8 +105,15 @@ export function LibrarianSearch({
     triggerRef.current?.blur();
   }, [onOpenChange, triggerRef]);
 
+  function join() {
+    const kept = visitorWords;
+    close();
+    onJoin?.(kept);
+  }
+
   function openSearch() {
     if (open) return;
+    openedAt.current = performance.now();
     from.current = field.current?.getBoundingClientRect() ?? null;
     onOpenChange(true);
   }
@@ -116,6 +134,23 @@ export function LibrarianSearch({
       { duration: OPEN_MS, easing: TRAVEL },
     );
   }, [open]);
+
+  // A visitor's phone opens search without the keyboard, so the books and Join are in view; a tap on the field brings
+  // it up. The opening tap's click lands on the grown field's label, which would focus the field again: it doesn't.
+  const openedAt = useRef(0);
+  useEffect(() => {
+    const label = field.current;
+    if (!visitor || !narrow || !label) return;
+    const keepKeyboardDown = (event: MouseEvent) => {
+      if (event.target !== triggerRef.current && performance.now() - openedAt.current < 600)
+        event.preventDefault();
+    };
+    label.addEventListener("click", keepKeyboardDown);
+    return () => label.removeEventListener("click", keepKeyboardDown);
+  }, [visitor, narrow, triggerRef]);
+  useLayoutEffect(() => {
+    if (open && visitor && narrow) triggerRef.current?.blur();
+  }, [open, visitor, narrow, triggerRef]);
 
   // A phone's keyboard: the wheel rises so the front book stays whole above it.
   useEffect(() => {
@@ -221,7 +256,7 @@ export function LibrarianSearch({
       </div>
     ) : null;
 
-  const showPrompt = open && !search.text && !search.tokens.length;
+  const showPrompt = open && !words && !search.tokens.length;
   const fieldNode = (
     <label className="search" ref={field} data-open={open || undefined}>
       <Magnifier />
@@ -237,7 +272,7 @@ export function LibrarianSearch({
           type="search"
           // Closed, the field at rest reads only its placeholder; what was typed and answered waits for reopening
           // (UI Design 2026-12-08, drift 8).
-          value={open ? search.text : ""}
+          value={open ? words : ""}
           readOnly={!open}
           placeholder={open ? "" : "Search books and people"}
           aria-label={open ? "Ask anything" : "Search books and people"}
@@ -249,8 +284,13 @@ export function LibrarianSearch({
           enterKeyHint="search"
           onFocus={openSearch}
           onClick={openSearch}
-          onChange={(event) => search.setText(event.target.value)}
+          onChange={(event) => (visitor ? setVisitorWords : search.setText)(event.target.value)}
           onKeyDown={(event) => {
+            if (event.key === "Enter" && visitor) {
+              event.preventDefault();
+              join();
+              return;
+            }
             if (event.key === "Enter") {
               event.preventDefault();
               search.submit();
@@ -327,7 +367,16 @@ export function LibrarianSearch({
   return (
     <>
       {fieldNode}
-      {roundTwo && (
+      {roundTwo && visitor && (
+        <VisitorWheel
+          catalog={catalog}
+          phone={narrow}
+          keyboard={keyboard}
+          typed={Boolean(visitorWords)}
+          onJoin={join}
+        />
+      )}
+      {roundTwo && !visitor && (
         <>
           <WheelSearch
             search={search}
