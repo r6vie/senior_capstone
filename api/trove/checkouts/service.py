@@ -49,7 +49,7 @@ FINAL_ANSWERS = (MET, DIDNT)
 
 # An unclaimed or a sample book can be read but not checked out (books.models.can_be_checked_out). One answer that
 # fits both on every route: checking out, the card's question and draft, the start note and for-book.
-CANT_CHECK_OUT = "This book can’t be checked out."
+CANT_CHECK_OUT = "This book can\u2019t be checked out."
 # Shown for every refusal that would otherwise tell the reader about copies, declines or expiries.
 UNAVAILABLE = "This book isn\u2019t available right now."
 NEWEST_FIRST = [("created_at", DESCENDING), ("_id", DESCENDING)]

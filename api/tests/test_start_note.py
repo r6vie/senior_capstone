@@ -124,7 +124,7 @@ async def test_no_start_for_your_own_book_an_unclaimed_one_or_none(client, datab
         book(unclaimed, f"unclaimed-{unclaimed}", unclaimed=True, unclaimed_key="rosa", title="Rosa's book")
     )
     refused = await start(client, maya, unclaimed)
-    assert (refused.status_code, refused.json()["detail"]) == (409, "This book can’t be checked out.")
+    assert (refused.status_code, refused.json()["detail"]) == (409, "This book can\u2019t be checked out.")
     assert (await start(client, maya, "no-such-book")).status_code == 404
     assert fake_claude.requests == []
 
