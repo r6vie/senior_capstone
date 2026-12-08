@@ -709,6 +709,22 @@
    "x": 3760,
    "y": 0
   },
+  "LegalLinks.dc.html": {
+   "h": 2510,
+   "page": "legal",
+   "title": "Terms and Privacy · where the links live",
+   "w": 1760,
+   "x": 1880,
+   "y": 0
+  },
+  "LegalPage.dc.html": {
+   "h": 3962,
+   "page": "legal",
+   "title": "Terms and Privacy · the page",
+   "w": 1760,
+   "x": 0,
+   "y": 0
+  },
   "LibDesktop.dc.html": {
    "expand": "fill",
    "h": 4460,
@@ -776,6 +792,14 @@
    "title": "The spectacles beyond search · before and after",
    "w": 1760,
    "x": 9400,
+   "y": 0
+  },
+  "LoadingStates.dc.html": {
+   "h": 6335,
+   "page": "loading",
+   "title": "While Trove fetches · loading states",
+   "w": 1760,
+   "x": 0,
    "y": 0
   },
   "Main.dc.html": {
@@ -990,6 +1014,30 @@
    "title": "Ask the shelf · the hand",
    "w": 1760,
    "x": 0,
+   "y": 0
+  },
+  "SearchVisitorA.dc.html": {
+   "h": 2700,
+   "page": "search",
+   "title": "Search, for a visitor · A · the Librarian browses",
+   "w": 1760,
+   "x": 15040,
+   "y": 0
+  },
+  "SearchVisitorB.dc.html": {
+   "h": 2730,
+   "page": "search",
+   "title": "Search, for a visitor · B · your library card",
+   "w": 1760,
+   "x": 16920,
+   "y": 0
+  },
+  "SearchVisitorC.dc.html": {
+   "h": 2730,
+   "page": "search",
+   "title": "Search, for a visitor · C · a taste, then Join",
+   "w": 1760,
+   "x": 18800,
    "y": 0
   },
   "ShadowPhone.dc.html": {
@@ -1822,46 +1870,6 @@
    "w": 600,
    "x": 0,
    "y": 3600
-  },
-  "SearchVisitorA.dc.html": {
-   "page": "search",
-   "x": 15040,
-   "y": 0,
-   "w": 1760,
-   "h": 2700,
-   "title": "Search, for a visitor · A · the Librarian browses"
-  },
-  "SearchVisitorB.dc.html": {
-   "page": "search",
-   "x": 16920,
-   "y": 0,
-   "w": 1760,
-   "h": 2730,
-   "title": "Search, for a visitor · B · your library card"
-  },
-  "SearchVisitorC.dc.html": {
-   "page": "search",
-   "x": 18800,
-   "y": 0,
-   "w": 1760,
-   "h": 2730,
-   "title": "Search, for a visitor · C · a taste, then Join"
-  },
-  "LegalPage.dc.html": {
-   "page": "legal",
-   "x": 0,
-   "y": 0,
-   "w": 1760,
-   "h": 3962,
-   "title": "Terms and Privacy · the page"
-  },
-  "LegalLinks.dc.html": {
-   "page": "legal",
-   "x": 1880,
-   "y": 0,
-   "w": 1760,
-   "h": 2510,
-   "title": "Terms and Privacy · where the links live"
   }
  },
  "createdOnFiles": {
@@ -2279,7 +2287,8 @@
   "SearchVisitorB.dc.html",
   "SearchVisitorC.dc.html",
   "LegalPage.dc.html",
-  "LegalLinks.dc.html"
+  "LegalLinks.dc.html",
+  "LoadingStates.dc.html"
  ],
  "pages": [
   {
@@ -2377,6 +2386,10 @@
   {
    "id": "legal",
    "name": "Terms and Privacy"
+  },
+  {
+   "id": "loading",
+   "name": "While Trove fetches"
   }
  ],
  "title": "Trove Shelf"
