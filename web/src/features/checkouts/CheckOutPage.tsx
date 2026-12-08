@@ -19,6 +19,8 @@ import "./Checkout.css";
 
 type Book = components["schemas"]["PublicBookResponse"];
 type BookState = components["schemas"]["MyBookState"]["state"];
+/** Finished, for the own-book gate (Josef, 2026-12-08): on the shelf, or taken down since. */
+const FINISHED: BookState[] = ["shelved", "taken_down"];
 
 export function CheckOutPage() {
   const { bookId = "" } = useParams();
@@ -53,10 +55,10 @@ export function CheckOutPage() {
         });
       }
       if (open.checkout_id && open.open) return navigate(`/checkouts/${open.checkout_id}`, { replace: true });
-      // A book of your own on the shelf comes before a new checkout (Josef, 2026-12-08); an open one still opens.
+      // A finished book of your own comes before a new checkout (Josef, 2026-12-08); an open one still opens.
       // The API says so in `refused`; the state also says which way on the gate offers.
       setOwn(mine.data?.state);
-      if (mine.data && mine.data.state !== "shelved") return setBlocked("own_book");
+      if (mine.data && !FINISHED.includes(mine.data.state)) return setBlocked("own_book");
       const refused = refusedAs(open.refused);
       if (refused) return setBlocked(refused);
       // Checked out before: the new one starts on that page, under a New checkout rule.
@@ -79,11 +81,7 @@ export function CheckOutPage() {
       kind={blocked}
       name={book.author_name}
       own={own}
-      onShelved={() => {
-        // Back on the shelf from the gate: straight into the start for this book.
-        setOwn("shelved");
-        setBlocked(null);
-      }}
+      book={{ id: book.id, title: book.title }}
     />
   ) : (
     <Start

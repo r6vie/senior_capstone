@@ -1513,6 +1513,14 @@
   .st {
     padding: 20px 16px;
   }
+  /* "Ask the Librarian for a start" takes its own line, over Ask to check out. */
+  .st-foot {
+    flex-wrap: wrap;
+  }
+  .st-again {
+    flex-basis: 100%;
+    text-align: left;
+  }
   .rq-t,
   .st-say {
     font-size: 26px;

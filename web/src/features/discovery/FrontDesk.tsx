@@ -70,6 +70,16 @@ function useOwnBook(wanted: boolean): OwnBook | null | undefined {
 
 /** At the reveal there is no book record yet: the block names it by the title chosen, else the first one offered
  *  (none while the titles are still being written), in the chosen design, else one of its own from the member. */
+/** The design the book reveal is showing, kept for this tab under the interview's id ("me"). */
+function revealDesign(): string | undefined {
+  try {
+    const kept = JSON.parse(sessionStorage.getItem("trove_reveal:me") ?? "{}") as { design?: unknown };
+    return typeof kept.design === "string" ? kept.design : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 function useRevealBook(wanted: boolean): OwnBook | null | undefined {
   const { user } = useAuth();
   const [book, setBook] = useState<OwnBook | null | undefined>(undefined);
@@ -81,7 +91,8 @@ function useRevealBook(wanted: boolean): OwnBook | null | undefined {
       .then(({ data }) => {
         if (!live) return;
         const title = data?.chosen_title ?? data?.titles?.[0]?.title ?? "";
-        setBook({ id: user.id, design: data?.design, title, authorName: user.full_name });
+        // Before a design is saved the reveal keeps the one it's showing (BookReveal, this tab): the same cover.
+        setBook({ id: user.id, design: data?.design ?? revealDesign(), title, authorName: user.full_name });
       })
       .catch(() => live && setBook({ id: user.id, title: "", authorName: user.full_name }));
     return () => {
