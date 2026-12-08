@@ -289,8 +289,8 @@
   }
 }
 /* A short phone (Safari's bars showing): the stage is at its 250px floor, so a smaller book keeps clear of the
-   wordmark above it (QC 12-07). */
-@media (max-width: 719px) and (max-height: 810px) {
+   wordmark above it (QC 12-07). Up to 850px: at 811-844 the full book sat only about 10px under it (QC 30251d0). */
+@media (max-width: 719px) and (max-height: 850px) {
   .br1 .b3,
   .br1[data-place="studio"] .b3 {
     --k: 0.46;
