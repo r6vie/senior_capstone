@@ -6,7 +6,7 @@ import logging
 from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
-from anthropic import APIError
+from anthropic import APIError, transform_schema
 from pydantic import BaseModel, ValidationError
 from pymongo import DESCENDING, ReturnDocument
 from pymongo.asynchronous.database import AsyncDatabase
@@ -825,6 +825,10 @@ class _CardReply(BaseModel):
 # own book, when it's on the shelf, and the author's chapters.
 START_TIMEOUT_SECONDS = 30
 MAX_START = 600
+# Room for adaptive thinking before the reply: at 600 tokens the thinking used the budget and cut the JSON off.
+START_MAX_TOKENS = 4000
+# A short note the reader is waiting for.
+START_EFFORT = "low"
 
 
 class _StartReply(BaseModel):
@@ -866,7 +870,12 @@ async def write_start(
         async with asyncio.timeout(START_TIMEOUT_SECONDS):
             response = await claude.create(
                 system=load_prompt("checkouts/start"),
-                max_tokens=600,
+                max_tokens=START_MAX_TOKENS,
+                thinking={"type": "adaptive"},
+                output_config={
+                    "effort": START_EFFORT,
+                    "format": {"type": "json_schema", "schema": transform_schema(_StartReply)},
+                },
                 messages=[{"role": "user", "content": json.dumps(payload, ensure_ascii=False)}],
             )
         reply = _StartReply.model_validate_json(_json_object(text_of(response)))
