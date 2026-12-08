@@ -33,6 +33,7 @@ function setUp(opening: Partial<Opening> = {}, extra: Partial<typeof book> = {})
   api.routes.GET["/checkouts/for-book/{book_id}"] = {
     data: { checkout_id: null, open: false, refused: null, ...opening },
   };
+  api.routes.GET["/books/me/state"] = { data: { state: "shelved" } };
 }
 
 function renderPage() {
@@ -216,6 +217,75 @@ describe("Starting a checkout", () => {
     expect(
       await screen.findByRole("heading", { level: 1, name: "That page isn’t on the shelf." }),
     ).toBeTruthy();
+  });
+
+  it("asks for a book of your own first, and sends a reader with none to the interview", async () => {
+    setUp();
+    api.routes.GET["/books/me/state"] = { data: { state: "none" } };
+    renderPage();
+    expect(await screen.findByText("Ingrid will want to read your book too.")).toBeTruthy();
+    expect(screen.getByText("Write yours with the Librarian, then come back to Ingrid’s.")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Create your own book" }).getAttribute("href")).toBe(
+      "/interview",
+    );
+    expect(screen.queryByRole("button", { name: "Ask to check out" })).toBeNull();
+    // Nothing is asked of the Librarian, and the tab doesn't offer the checkout.
+    expect(api.POST).not.toHaveBeenCalled();
+    await waitFor(() => expect(document.title).toBe(`${book.title} · Trove`));
+  });
+
+  it("sends a reader whose book is written but not shelved to finish it", async () => {
+    setUp();
+    api.routes.GET["/books/me/state"] = { data: { state: "drafted" } };
+    renderPage();
+    expect(await screen.findByText("Put yours on the shelf, then come back to Ingrid’s.")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Finish and shelve" }).getAttribute("href")).toBe("/interview");
+  });
+
+  it("puts a taken-down book back in place, then starts the checkout", async () => {
+    setUp();
+    api.routes.GET["/books/me/state"] = { data: { state: "taken_down" } };
+    api.routes.POST["/books/me/put-back"] = { data: {} };
+    api.routes.POST["/checkouts/start-note"] = {
+      data: { note: "A start.", chapter_title: null, from_your_book: false, from_last_time: false },
+    };
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "Put it back" }));
+    expect(await screen.findByText("Tell Ingrid what you’d like to learn.")).toBeTruthy();
+    expect(api.POST).toHaveBeenCalledWith("/books/me/put-back");
+  });
+
+  it("still opens an open checkout for a reader whose book has left the shelf", async () => {
+    setUp({ checkout_id: "already", open: true });
+    api.routes.GET["/books/me/state"] = { data: { state: "taken_down" } };
+    renderPage();
+    expect(await screen.findByText("The checkout /checkouts/already")).toBeTruthy();
+  });
+
+  it("gates on the API's refused when the state can't be read", async () => {
+    setUp();
+    api.routes.GET["/checkouts/for-book/{book_id}"] = {
+      data: { checkout_id: null, open: false, refused: "needs_own_book" },
+    };
+    let reads = 0;
+    api.routes.GET["/books/me/state"] = () =>
+      reads++ ? { data: { state: "in_progress" } } : { status: 500, error: { detail: "Down" } };
+    renderPage();
+    expect(await screen.findByRole("link", { name: "Continue the interview" })).toBeTruthy();
+  });
+
+  it("shows the gate when the API refuses with needs_own_book", async () => {
+    setUp();
+    api.routes.POST["/checkouts/start-note"] = {
+      status: 409,
+      error: { detail: "Put your own book on the shelf before you check one out.", code: "needs_own_book" },
+    };
+    // Read as shelved at load; by the refusal it's back at the interview.
+    let reads = 0;
+    api.routes.GET["/books/me/state"] = () => ({ data: { state: reads++ ? "in_progress" : "shelved" } });
+    renderPage();
+    expect(await screen.findByText("Finish yours, then come back to Ingrid’s.")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Continue the interview" })).toBeTruthy();
   });
 
   it("goes to the open checkout of this book instead of starting another", async () => {

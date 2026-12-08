@@ -491,15 +491,13 @@ export function PastRow({ past }: { past: PastMeet[] }) {
               <span className="pm-month" aria-hidden={!first || undefined}>
                 {first ? label : ""}
               </span>
-              {meet.other_book ? (
-                <BookObject
-                  id={meet.other_book.id}
-                  design={meet.other_book.design}
-                  book={{ title: meet.other_book.title, authorName: meet.other_name }}
-                />
-              ) : (
-                <span className="pm-plain" />
-              )}
+              {/* Everyone who checks out has a book of their own (12-08), so only a book deleted since the meet is
+                  missing: its place keeps a cover lettered with the person's name alone. */}
+              <BookObject
+                id={meet.other_book?.id ?? meet.checkout_id}
+                design={meet.other_book?.design}
+                book={{ title: meet.other_book?.title ?? "", authorName: meet.other_name }}
+              />
               <b>{meet.other_name}</b>
               <span>{label}</span>
             </Link>

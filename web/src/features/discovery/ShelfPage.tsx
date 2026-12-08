@@ -15,7 +15,6 @@ import { FrontDesk } from "./FrontDesk";
 import { LibrarianMark } from "./LibrarianMark";
 import { fadeLeavingBook } from "./PhoneReader";
 import { useRaysClearOfWords } from "./raysClear";
-import { forgetSearchSeed } from "./searchSeed";
 import { useBookState, usePick } from "./usePick";
 import { useShelf } from "./useShelf";
 import "./ShelfPage.css";
@@ -325,7 +324,6 @@ export function ShelfPage() {
   function open(book: BookCard, element: HTMLButtonElement, place: string) {
     // On touch there was no pointing first: fetch now, while the book waits closed in its place.
     interest(book.id, book.design);
-    forgetSearchSeed(book.id);
     if (bookId) fadeLeavingBook();
     navigate(`/books/${encodeURIComponent(book.id)}`, {
       state: { card: book, origin: bounds(element), fromShelf: true, place },

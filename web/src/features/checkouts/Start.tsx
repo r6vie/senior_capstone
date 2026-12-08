@@ -2,9 +2,11 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../../api/client";
 import { errorMessage, isAway, NO_CONNECTION, retryAfterMs } from "../../api/errors";
+import type { components } from "../../api/schema";
 import { useWhenBack } from "../../api/status";
 import type { ExpressionName } from "../../ui/rig";
 import { LibrarianRig } from "../../ui/rig";
+import { forgetOwnBook } from "../discovery/bookPreload";
 
 // Starting a checkout (board CheckoutStart, S1–S8, and F7 on Check out again): the Librarian drops in, writes a start
 // from the author's chapters (the reader's own book and, on a later checkout, their last talk) and the reader makes it
@@ -19,10 +21,24 @@ const LANDED_MS = 3600;
 const WORDS_EVERY_MS = 70;
 
 type Phase = "writing" | "ready" | "failed" | "own";
-export type Blocked = "too_many" | "unavailable";
+export type Blocked = "too_many" | "unavailable" | "own_book";
 
-/** Which S state a 409 is: the API says it in words. */
-function refusal(text: string): Blocked | null {
+/** GET /checkouts/for-book's `refused`, as the page's blocked state. */
+export function refusedAs(refused: string | null | undefined): Blocked | null {
+  if (refused === NEEDS_OWN_BOOK) return "own_book";
+  return refused === "too_many" || refused === "unavailable" ? refused : null;
+}
+type BookState = components["schemas"]["MyBookState"]["state"];
+
+/** The API's word for a reader without a book of their own on the shelf (Josef, 2026-12-08): a 409 with this code,
+ *  and `refused` on GET /checkouts/for-book. */
+const NEEDS_OWN_BOOK = "needs_own_book";
+
+/** Which S state a 409 is: the own-book gate by its code, the rest in words. */
+export function refusal(error: unknown): Blocked | null {
+  if (error && typeof error === "object" && "code" in error && error.code === NEEDS_OWN_BOOK)
+    return "own_book";
+  const text = errorMessage(error);
   if (/three checkouts open/i.test(text)) return "too_many";
   if (/isn[’']t available|can[’']t be checked out/i.test(text)) return "unavailable";
   return null;
@@ -112,7 +128,7 @@ export function Start({
         window.clearTimeout(timer);
         // Refused before anything is written: three open, or not available (S5, S6).
         if (response.status === 409) {
-          const blocked = refusal(errorMessage(error));
+          const blocked = refusal(error);
           if (blocked) return onBlocked(blocked);
         }
         if (!data && response.status === 503 && isAway(error)) {
@@ -183,10 +199,9 @@ export function Start({
       const { data, error, response } = await api.POST("/checkouts", { body: { book_id: bookId, card } });
       setBusy(false);
       if (data) return onSent(data.id);
-      const text = errorMessage(error);
-      const blocked = response.status === 409 ? refusal(text) : null;
+      const blocked = response.status === 409 ? refusal(error) : null;
       if (blocked) return onBlocked(blocked);
-      setProblem(text);
+      setProblem(errorMessage(error));
     } catch {
       setBusy(false);
       setProblem(errorMessage(NO_CONNECTION));
@@ -308,10 +323,25 @@ export function Start({
   );
 }
 
-/** S5, S6: the Librarian says why there's no checkout to start. Centred where the start would be, no frame. */
-export function BlockedStart({ kind, name, page = false }: { kind: Blocked; name: string; page?: boolean }) {
+/** S5, S6 and the own-book gate: the Librarian says why there's no checkout to start. Centred where the start
+ *  would be, no frame. `own`: the reader's book state, for the gate; it's read here when not given. `onShelved`: the
+ *  reader's book went back on the shelf from here, so the start can begin. */
+export function BlockedStart({
+  kind,
+  name,
+  own,
+  onShelved,
+  page = false,
+}: {
+  kind: Blocked;
+  name: string;
+  own?: BookState | null;
+  onShelved?: () => void;
+  page?: boolean;
+}) {
   const first = name.trim().split(/\s+/)[0] ?? name;
   const Heading = page ? "h1" : "h2";
+  if (kind === "own_book") return <OwnBookGate first={first} own={own} onShelved={onShelved} page={page} />;
   return (
     <div className={page ? "shell-page st-blocked" : "st-blocked"}>
       <span className="st-mark">
@@ -336,4 +366,114 @@ export function BlockedStart({ kind, name, page = false }: { kind: Blocked; name
       )}
     </div>
   );
+}
+
+/** A book of your own on the shelf comes first (Josef, 2026-12-08). Laid out as S5, Curious since the reader can
+ *  fix it, and red because the way on is the reader's own next step. The words and ways match the shelf's block. */
+function OwnBookGate({
+  first,
+  own,
+  onShelved,
+  page,
+}: {
+  first: string;
+  own: BookState | null | undefined;
+  onShelved?: () => void;
+  page: boolean;
+}) {
+  const read = useOwnState(own === undefined);
+  const state = own === undefined ? read : own;
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const Heading = page ? "h1" : "h2";
+  // Nothing until the state is known, so the words don't change under the reader.
+  if (state === undefined) return <div className="st-blocked" aria-busy="true" />;
+
+  async function putBack() {
+    setBusy(true);
+    setProblem(null);
+    const { response, error } = await api
+      .POST("/books/me/put-back")
+      .catch(() => ({ response: undefined, error: NO_CONNECTION }));
+    setBusy(false);
+    if (!response?.ok) return setProblem(errorMessage(error));
+    forgetOwnBook();
+    onShelved?.();
+  }
+
+  const theirs = `${first}’s`;
+  const way = (() => {
+    switch (state) {
+      case "in_progress":
+        return { sub: `Finish yours, then come back to ${theirs}.`, action: "Continue the interview" };
+      case "at_reveal":
+      case "drafted":
+        return {
+          sub: `Put yours on the shelf, then come back to ${theirs}.`,
+          action: "Finish and shelve",
+          shelve: true,
+        };
+      case "taken_down":
+        return {
+          sub: `Put yours back on the shelf to check out ${theirs}.`,
+          action: "Put it back",
+          putBack: true,
+        };
+      default:
+        return {
+          sub: `Write yours with the Librarian, then come back to ${theirs}.`,
+          action: "Create your own book",
+        };
+    }
+  })();
+  return (
+    <div className={page ? "shell-page st-blocked" : "st-blocked"}>
+      <span className="st-mark">
+        <LibrarianRig expression="curious" label="The Librarian" floor />
+      </span>
+      <p className="st-name">The Librarian</p>
+      <Heading className="st-say">{first} will want to read your book too.</Heading>
+      <p className="st-why">{way.sub}</p>
+      {way.putBack ? (
+        <button
+          type="button"
+          className="button button-primary"
+          disabled={busy}
+          onClick={() => void putBack()}
+        >
+          {way.action}
+        </button>
+      ) : (
+        <Link
+          className="button button-primary"
+          to="/interview"
+          state={way.shelve ? { shelve: true } : undefined}
+        >
+          {way.action}
+        </Link>
+      )}
+      {problem && (
+        <p className="st-why" role="alert">
+          {problem}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** The reader's book state, read once when `wanted`: undefined until it comes, null if it couldn't be read. */
+function useOwnState(wanted: boolean): BookState | null | undefined {
+  const [state, setState] = useState<BookState | null>();
+  useEffect(() => {
+    if (!wanted) return;
+    let live = true;
+    api
+      .GET("/books/me/state")
+      .then(({ data }) => live && setState(data?.state ?? null))
+      .catch(() => live && setState(null));
+    return () => {
+      live = false;
+    };
+  }, [wanted]);
+  return state;
 }
