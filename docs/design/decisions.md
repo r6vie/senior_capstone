@@ -126,6 +126,21 @@ Decisions Josef has made about Trove's look and feel. Newest first.
   Josef then dropped the welcome's sans line ("I'll ask you one question at a time. About 10 minutes. Nobody sees
   it until you put it on the shelf."): the welcome is the spectacles, the one headline and the setup card.
 
+## 2026-12-07: sign in and join, in the new language (canvas page "Sign in and join", board AuthUp; waiting for Josef)
+
+- **Josef:** polish the login and signup screens to match the new designs.
+- **Drawn:** join (with the name filling the cover), sign in and confirm, on desktop and phone.
+- **One paper page.** The split, the white form panel and the full dot field go. In their place is the floor of
+  dots fading up from the bottom.
+- **The book.** It becomes the reveal's 3D book, with no shadow, on the floor in its cover's colour. The floor
+  recolours as the paint loop paints each watercolour.
+- **The Librarian.** The caption box goes. Its line is the Librarian speaking: the spectacles mark, then the line in
+  italic serif, under the title.
+- **The header.** The manga wordmark and the one link to the other page.
+- **Shade.** No dot shadows on the fields, the code boxes or the button.
+- **Unchanged:** the copy, the fields and the flows. The invite card and the reset page are not drawn; they keep
+  today's design, moved onto the new page.
+
 ## 2026-12-07: shelves and book shadows, for search and the library (Josef; waiting for his pick)
 
 - Josef picked **direction 1, tidied** for the search hero. It is not yet approved: he doesn't like the shelf under the
