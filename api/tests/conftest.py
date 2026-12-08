@@ -51,6 +51,7 @@ def librarian_in():
         breaker.reset()
         trove_main._status = None
         notification_service._last_ai_alert = None
+        notification_service._last_outbox_look = None
 
     clear()
     yield

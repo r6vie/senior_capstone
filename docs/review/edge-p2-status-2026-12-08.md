@@ -15,9 +15,9 @@ Checkouts, meetings and messaging belong to Trove API, and search belongs to tro
 | Auth | Login is limited per IP only | **Fixed, 42d9acf.** An account pauses after 20 wrong passwords in 15 minutes, from any address, with a 429 and Retry-After. A password reset lifts the pause, so a stranger can't lock the owner out. Test: `test_many_addresses_guessing_at_one_account_are_paused_until_a_reset`. |
 | Auth | Names accept control characters | **Fixed, 42d9acf.** Names, book titles, chapter titles and an own title refuse control characters (Cc), line and paragraph separators, and the bidi overrides and isolates. Other format characters (Cf) are still allowed, because ZWJ and ZWNJ are needed in Persian, Indic and emoji names. Tests: `test_names_are_one_line_of_plain_text`, plus new cases in the book-edit and own-title tests. |
 | Auth | Invite holes (3 items) | **Already fixed, 68e6142.** Invites were removed, and the proofs fail with KeyError `link`. |
-| Auth | **[Josef]** Sign-up answers 409 for an existing verified email | **Product question:** "Sign-up says 'an account with this email already exists' (409), so anyone can check whether an address is on Trove; forgot-password and resend never reveal that. Should sign-up answer the same as for a new address and email the owner 'you already have an account, sign in or reset your password' instead, or is the 409 fine?" |
+| Auth | **[Josef]** Sign-up answers 409 for an existing verified email | **Decided (Josef, 2026-12-08): keep the 409.** Sign-up keeps saying "an account with this email already exists". No change. |
 | Notifications | Notification records outlive the account | **Fixed, 42d9acf.** Notifications registers an `on_account_deleted` hook. Test: `test_deleting_an_account_leaves_no_notification_records`. |
-| Notifications | Event emails are never retried; a "pending" record blocks a retry | **Fixed, 42d9acf.** A send that fails for a passing reason (timeout, connection, 429, 5xx) is tried again in the same call after 2 s and then 10 s. A refusal is not retried. A record stuck "pending" for 10 minutes can be taken over. Tests are in `test_brevo_send.py`. Still not covered: an email that fails all 3 tries in a row is not tried again later. That would need the message stored and a scheduled job, and the app has neither. |
+| Notifications | Event emails are never retried; a "pending" record blocks a retry | **Fixed, 42d9acf.** A send that fails for a passing reason (timeout, connection, 429, 5xx) is tried again in the same call after 2 s and then 10 s. A refusal is not retried. A record stuck "pending" for 10 minutes can be taken over. **The rest is fixed on `josef/email-outbox` (see below):** an email that still fails goes to an outbox and is tried again after 1 min, 10 min, 1 h and 6 h, then given up on and logged. Tests are in `test_brevo_send.py`. |
 | Interview and AI | Slow question write lands after the member answered | **Already fixed, 4c3e393.** |
 | Interview and AI | Outage first means no alert email | **Already fixed, 4c3e393.** |
 | Interview and AI | Résumé redaction is ASCII-only | **Already fixed, 4c3e393.** |
@@ -38,10 +38,21 @@ Checkouts, meetings and messaging belong to Trove API, and search belongs to tro
 | Checkouts | Cancel after the meeting skips the 30-day rule | Skipped: Trove API owns it. The proof fails on 17f563d. |
 | Checkouts | Start note and card draft for a reader who'll be refused | Skipped: Trove API owns it. |
 | Checkouts | Start note and card draft give 503 without `code` | Skipped: Trove API owns it. |
-| Checkouts | **[Josef]** Conversation lines differ from the ends table | **Product question:** "The conversation has no line for a cancel before the yes, for the yes itself, or for met / not met; the meeting cancel says 'cancelled this checkout'; and a 'video link' line is posted, which the brief forbids. Should the server post the lines from the ends table, or should the web draw these moments from the checkout's status instead?" |
+| Checkouts | **[Josef]** Conversation lines differ from the ends table | **Already settled and fixed in checkouts v2.** Josef approved "system lines record actions only". Checked on c7abad9: the yes, a cancel before the yes ("cancelled the checkout"), a meeting cancel ("cancelled the meeting") and met / didn't meet each post their line, and no "video link" line is posted. The video link appears only in the calendar invite. |
 | Messaging | Own step marked new | Skipped: Trove API owns it. The proof fails on 17f563d. |
 | Messaging | A cancel email can be swallowed by the 10-minute gap | Skipped: Trove API owns it. |
 | Checkouts | Sample books can be checked out | Skipped: Trove API owns it. |
 | Checkouts | Notice duration | **Already fixed, eada41e.** |
 | Messaging | Invisible messages are accepted | Skipped: Trove API owns it (messaging; the shared `NonEmptyText` in `core/models.py` was left unchanged). |
-| Messaging | **[Josef]** Message length 2,000 vs 1,000 | **Product question:** "Messages allow 2,000 characters in the code and the plan, but the brief says 1,000. Which is right?" |
+| Messaging | **[Josef]** Message length 2,000 vs 1,000 | **Decided: 1,000**, per the approved board. Already done in checkouts v2. |
+
+## Follow-up: the email outbox (josef/email-outbox, 2026-12-08)
+
+An email that fails all three tries in the call is no longer lost.
+
+- **Storage.** It goes to `email_outbox`, which notifications owns. Each entry is keyed by its dedupe key and keeps the rendered subject, text and HTML.
+- **No secrets.** The unsubscribe link is stored as a placeholder and the real signed link is put back at send time. The address is looked up at each try. Verification and reset codes are never stored: a code lasts 15 minutes, and the member asks for a new one.
+- **Backoff.** It is tried again after 1 min, 10 min, 1 h and 6 h. After the fourth outbox try it is given up on and logged as an error (the member's id, never the address).
+- **No scheduler.** After a request, each process starts a background look at the outbox, at most once a minute. Each entry is leased for 5 minutes, so two processes never send it twice.
+- **Idempotent.** A try only takes a send still marked "failed" under its dedupe key. If a later call with the same key already sent it, the outbox entry is simply dropped.
+- **Respecting the member.** An account deleted or unsubscribed meanwhile gets nothing, and account deletion clears its outbox entries.
