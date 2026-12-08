@@ -26,6 +26,8 @@ export type StagedBook = {
   enterMs?: number;
   /** Not shown, and never fading: the book up top stands in its row place unseen (round 2, 5). */
   hidden?: boolean;
+  /** How long the sideways shift eases (a row snapping to a book); none follows at once. */
+  shiftMs?: number;
   /** Moves and shows at once, with no transition (round 2, 5: the book that was up is back in its place at once). */
   instant?: boolean;
   /** Sideways along a row that scrolls like a shelf (px); moves at once. */
@@ -129,12 +131,14 @@ export function Stage({
             : book.state === "leave"
               ? `transform ${LEAVE_MS}ms ${TRAVEL}, opacity ${LEAVE_MS}ms ease, --tone ${LEAVE_MS}ms ease`
               : `${arrive ?? `transform ${ENTER_MS}ms ${TRAVEL}`}, opacity ${ENTER_MS}ms ease`;
+        const shifting =
+          book.shiftMs && transition !== "none" ? `, translate ${book.shiftMs}ms ${TRAVEL}` : "";
         const style = {
           transform: transformOf(place),
           translate: book.shift ? `${book.shift}px 0` : undefined,
           zIndex: place.z,
           opacity: gone ? 0 : 1,
-          transition,
+          transition: transition + shifting,
           transitionDelay: book.state === "here" ? `${(book.delay ?? 0) + deal}ms` : "0ms",
           "--sh-bs": width / 176,
           "--tone": Math.min(1, place.tone),

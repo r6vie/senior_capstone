@@ -1,5 +1,6 @@
 import {
   type CSSProperties,
+  type PointerEvent as ReactPointerEvent,
   type RefObject,
   useCallback,
   useEffect,
@@ -16,10 +17,10 @@ import { bookShade, floorGrid, slotShade } from "../../../ui/shade";
 import { pageColours, Tone, type ToneGroup } from "../../../ui/Tone";
 import { reducedMotion } from "../../interview/librarian/pen";
 import type { BookCard } from "../BookReader";
+import { useChapterNumber } from "./chapterNumber";
 import { HERO_H, HERO_W, type HeroArrival, HeroBook } from "./HeroBook";
 import { BOOK_RATIO, type Place, standing } from "./hand";
 import { spring } from "./motion";
-import { useChapterNumber } from "./PickPage";
 import { QuestionPanel } from "./QuestionPanel";
 import { type Approach, Specs, type Spot } from "./Specs";
 import { Stage, type StagedBook, TRAVEL } from "./Stage";
@@ -47,7 +48,6 @@ type Search = ReturnType<typeof useLibrarianSearch>;
 
 /** The wheel's covers are drawn this wide; every place scales them. */
 const W = 300;
-const H2 = W * BOOK_RATIO;
 /** The header: the stage starts under it, and the spec's numbers are the page's. */
 const HEADER = 80;
 // The row (round 2, 2): library-size books, 196 apart from x 48, on a 16px ink ledge whose top is 28px off the bottom.
@@ -82,6 +82,51 @@ const AWAY_MS = 1200;
 const GATHER_MS = 90;
 const STILL_MS = 600;
 const STEP_REPEAT = 300;
+/** A horizontal swipe this long steps to the next book (a phone). */
+const SWIPE = 40;
+
+/** Every size that differs between a wide screen and a phone (round 2, "Phone": the wheel is the desktop's at
+ *  W 196, so its places scale by 196/300; the header is 56; the row is 120 wide books 132 apart from x 24 on a ledge
+ *  flush with the bottom; the floors cover the bottom 40% and 52%). */
+type Geometry = {
+  phone: boolean;
+  W: number;
+  header: number;
+  rowW: number;
+  rowStep: number;
+  rowX: number;
+  ledgeUp: number;
+  ink: number;
+  colour: number;
+};
+const DESK: Geometry = {
+  phone: false,
+  W,
+  header: HEADER,
+  rowW: ROW_W,
+  rowStep: ROW_STEP,
+  rowX: ROW_X,
+  ledgeUp: LEDGE_UP,
+  ink: 0.48,
+  colour: 0.62,
+};
+const PHONE: Geometry = {
+  phone: true,
+  W: 196,
+  header: 56,
+  rowW: 120,
+  rowStep: 132,
+  rowX: 24,
+  ledgeUp: 16,
+  ink: 0.4,
+  colour: 0.52,
+};
+// The book up top on a phone (round 2, "Phone", c): 150 wide, yawed 18°, centred, its top at 88 on the page; the
+// words stack under it from 24px below, inset 24px.
+const PHONE_BOOK_W = 150;
+const PHONE_BOOK_TOP = 88;
+const PHONE_YAW = 18;
+const PHONE_INSET = 24;
 
 type Size = { width: number; height: number };
 type Keyed = { card: BookCard; key: string };
@@ -114,11 +159,6 @@ const landing = (ms: number, delay = 0): Look => ({
   delay,
 });
 
-/** Below the stage's bottom edge, out of sight. */
-function under(place: Place): Place {
-  return { ...place, drop: place.drop + H2 * place.scale * 1.05, tone: place.tone };
-}
-
 /** Every number of the up-top layout, for a stage this size (round 2, 2). */
 export function heroLayout({ width, height }: Size) {
   const rowTop = height - LEDGE_UP - ROW_W * BOOK_RATIO;
@@ -144,20 +184,60 @@ export function heroLayout({ width, height }: Size) {
   };
 }
 
+/** The book up top on a phone, its words under it and the row under them: the page is as tall as all three need,
+ *  and at least the window, so the ledge sits on the bottom edge when everything fits. */
+function phoneHero({ width, height }: Size, wordsHeight: number) {
+  const bookW = PHONE_BOOK_W;
+  const bookH = (bookW * HERO_H) / HERO_W;
+  const bookTop = PHONE_BOOK_TOP - PHONE.header;
+  const wordsTop = bookTop + bookH + 24;
+  const rowH = PHONE.rowW * BOOK_RATIO;
+  const page = Math.max(height, wordsTop + wordsHeight + 24 + rowH + PHONE.ledgeUp);
+  return {
+    rowTop: page - PHONE.ledgeUp - rowH,
+    bookW,
+    bookH,
+    bookLeft: (width - bookW) / 2,
+    bookTop,
+    centre: bookTop + bookH / 2,
+    wordsLeft: PHONE_INSET,
+    wordsTop,
+    words: width - 2 * PHONE_INSET,
+    chevronLeft: 0,
+    chevronRight: 0,
+    page,
+  };
+}
+
 export function WheelSearch({
   search,
   catalog,
   fieldMark,
   onOpen,
+  phone = false,
+  keyboard = 0,
 }: {
   search: Search;
   catalog: BookCard[];
+  /** A phone (below 720px): the same flow at the phone's sizes, the book's words under it, and swipes. */
+  phone?: boolean;
+  /** How far a phone's on-screen keyboard covers the bottom of the window. */
+  keyboard?: number;
   /** The end of the search field, where the spectacles wait while another book is up. */
   fieldMark: RefObject<HTMLSpanElement | null>;
   onOpen: (card: BookCard, element: HTMLElement, chapter?: string) => void;
 }) {
   const layer = useRef<HTMLDivElement>(null);
   const heroFront = useRef<HTMLDivElement>(null);
+  const geo = phone ? PHONE : DESK;
+  // The same names as the desktop's, so every place below is drawn at this screen's sizes.
+  const { W, header: HEADER, rowW: ROW_W, rowStep: ROW_STEP, rowX: ROW_X, ledgeUp: LEDGE_UP } = geo;
+  const H2 = W * BOOK_RATIO;
+  /** Below the stage's bottom edge, out of sight. */
+  const under = useCallback(
+    (place: Place): Place => ({ ...place, drop: place.drop + H2 * place.scale * 1.05 }),
+    [H2],
+  );
   const [size, setSize] = useState<Size>({ width: 0, height: 0 });
   const [page] = useState(pageColours);
   const byId = useMemo(() => new Map(catalog.map((card) => [card.id, card])), [catalog]);
@@ -185,6 +265,10 @@ export function WheelSearch({
   const [risen, setRisen] = useState<string | null>(null);
   const [rowFormed, setRowFormed] = useState(false);
   const [rowShift, setRowShift] = useState(0);
+  // A phone's row under a finger (round 2, "Phone", d).
+  const drag = useRef<{ x: number; y: number; shift: number; row: boolean; moved: boolean } | null>(null);
+  const dragged = useRef(false);
+  const [dragging, setDragging] = useState(false);
   const [lifted, setLifted] = useState<Set<string>>(new Set());
   const [hushed, setHushed] = useState(false);
   const [words, setWords] = useState<Words>("hidden");
@@ -235,20 +319,39 @@ export function WheelSearch({
     const observer = new ResizeObserver(measure);
     observer.observe(element);
     return () => observer.disconnect();
-  }, []);
+  }, [HEADER]);
 
-  const hero = heroLayout(size);
-  const places = {
-    hello: { kind: "point", x: size.width / 2, y: 228, w: 150 } as Spot,
-    typing: {
-      kind: "point",
-      x: size.width / 2 + lean.current,
-      y: HEADER + size.height - 0.92 * H2 - 74,
-      w: 120,
-    } as Spot,
-    writing: { kind: "point", x: size.width / 2, y: 250, w: 170 } as Spot,
-    watching: { kind: "point", x: size.width / 2, y: 168, w: 110 } as Spot,
-  };
+  // A phone's book up top has its words under it, so the page grows with them and scrolls when they are long.
+  const words_ = useRef<HTMLElement>(null);
+  const [wordsHeight, setWordsHeight] = useState(0);
+  const hero = phone ? phoneHero(size, wordsHeight) : { ...heroLayout(size), wordsTop: 0, page: size.height };
+  const pageH = hero.page;
+  // A phone's keyboard: the wheel rises so the front book stays whole, its foot 12px above the keyboard.
+  const lift = phone && keyboard > 0 ? keyboard + 12 + 0.08 * H2 : 0;
+  const unit = W / 300;
+  const places = phone
+    ? {
+        hello: { kind: "point", x: size.width / 2, y: 150, w: 110 } as Spot,
+        typing: {
+          kind: "point",
+          x: size.width / 2 + lean.current * unit,
+          y: HEADER + size.height - lift - 0.92 * H2 - 74 * unit,
+          w: 84,
+        } as Spot,
+        writing: { kind: "point", x: size.width / 2, y: 170, w: 120 } as Spot,
+        watching: { kind: "point", x: size.width / 2, y: 92, w: 80 } as Spot,
+      }
+    : {
+        hello: { kind: "point", x: size.width / 2, y: 228, w: 150 } as Spot,
+        typing: {
+          kind: "point",
+          x: size.width / 2 + lean.current,
+          y: HEADER + size.height - 0.92 * H2 - 74,
+          w: 120,
+        } as Spot,
+        writing: { kind: "point", x: size.width / 2, y: 250, w: 170 } as Spot,
+        watching: { kind: "point", x: size.width / 2, y: 168, w: 110 } as Spot,
+      };
   const placesRef = useRef(places);
   placesRef.current = places;
 
@@ -352,7 +455,7 @@ export function WheelSearch({
       setWheel(list);
       return 260 + 4 * 40 + 80;
     },
-    [at, byId, freshKey],
+    [at, byId, freshKey, W],
   );
 
   // Keys closer together than 90ms are gathered into one target; a running move is never stopped dead (the CSS
@@ -396,7 +499,7 @@ export function WheelSearch({
       if (scene.current !== "opening") return;
       scene.current = "hello";
       // Up from behind the middle book.
-      go(placesRef.current.hello, { kind: "pop", edge: HEADER + size.height - 0.92 * H2 });
+      go(placesRef.current.hello, { kind: "pop", edge: HEADER + size.height - lift - 0.92 * H2 });
       play("hello", "listen");
       at(200, () => setHello("on"));
     });
@@ -810,7 +913,7 @@ export function WheelSearch({
     const foot = hero.centre + (hero.bookH * near) / 2;
     return standing(
       hero.bookLeft + hero.bookW / 2 - size.width / 2,
-      size.height - foot,
+      pageH - foot,
       (hero.bookW * near) / W,
       50,
     );
@@ -831,6 +934,7 @@ export function WheelSearch({
         hidden: isUp && !rising,
         instant: up.back === card.id || (isUp && up.landed),
         shift: rising ? 0 : rowShift,
+        shiftMs: phone && !dragging ? 260 : 0,
       };
     }
     const step = stepOf(rank, wheel.length);
@@ -842,8 +946,9 @@ export function WheelSearch({
   });
 
   // ---------- The floor and the row's shade (shadow 3) ----------
-  const floorTop = (size.height + HEADER) * 0.38 - HEADER;
-  const floorH = size.height - floorTop;
+  const floorTop = pageH - geo.colour * (size.height + HEADER);
+  const floorH = pageH - floorTop;
+  const inkTop = size.height - geo.ink * (size.height + HEADER);
   const upColour = floor.colour;
   const toneGroups: ToneGroup[] = [];
   if (mode === "up" && up && upColour && size.width) {
@@ -862,11 +967,59 @@ export function WheelSearch({
 
   // The row scrolls sideways like a shelf.
   const rowWidth = up ? ROW_X * 2 + up.row.length * ROW_STEP - (ROW_STEP - ROW_W) : 0;
+  const rowLeast = Math.min(0, size.width - rowWidth);
   const onWheel = (event: WheelEvent) => {
-    if (mode !== "up") return;
+    if (mode !== "up" || phone) return;
     const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
-    setRowShift((now) => Math.max(Math.min(0, size.width - rowWidth), Math.min(0, now - delta)));
+    setRowShift((now) => Math.max(rowLeast, Math.min(0, now - delta)));
   };
+
+  // A phone: the row is dragged sideways and snaps to a book; a swipe across the book up top or its words steps.
+  const onPointerDown = (event: ReactPointerEvent) => {
+    if (!phone || mode !== "up") return;
+    const row = Boolean((event.target as Element).closest(".sw-books"));
+    drag.current = { x: event.clientX, y: event.clientY, shift: rowShift, row, moved: false };
+    dragged.current = false;
+  };
+  const onPointerMove = (event: ReactPointerEvent) => {
+    const now = drag.current;
+    if (!now?.row) return;
+    const dx = event.clientX - now.x;
+    if (!now.moved && Math.abs(dx) < 6) return;
+    if (!now.moved && Math.abs(event.clientY - now.y) > Math.abs(dx)) {
+      drag.current = null;
+      return;
+    }
+    now.moved = true;
+    dragged.current = true;
+    setDragging(true);
+    setRowShift(Math.max(rowLeast - 40, Math.min(40, now.shift + dx)));
+  };
+  const onPointerUp = (event: ReactPointerEvent) => {
+    const now = drag.current;
+    drag.current = null;
+    if (!now) return;
+    const dx = event.clientX - now.x;
+    if (now.row) {
+      if (!now.moved) return;
+      setDragging(false);
+      // Snaps so a book's left edge meets the row's start.
+      setRowShift((shift) => Math.max(rowLeast, Math.min(0, Math.round(shift / ROW_STEP) * ROW_STEP)));
+      return;
+    }
+    if (Math.abs(dx) > SWIPE && Math.abs(dx) > Math.abs(event.clientY - now.y)) step(dx < 0 ? 1 : -1);
+  };
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: re-measured for each book up and each reveal
+  useLayoutEffect(() => {
+    const element = words_.current;
+    if (!phone || !element) return;
+    const measure = () => setWordsHeight(element.offsetHeight);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [phone, upId, up?.turn]);
 
   // ---------- The words beside the book ----------
   const pick = upCard ? search.picks.find((one) => one.book_id === upCard.id) : undefined;
@@ -882,148 +1035,174 @@ export function WheelSearch({
       className="sw-layer"
       ref={layer}
       data-mode={mode}
+      data-phone={phone || undefined}
       style={{ "--floor-ms": `${floor.ms}ms`, ...(upColour ? { "--halo": upColour } : {}) } as CSSProperties}
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={onPointerUp}
+      onPointerCancel={() => {
+        drag.current = null;
+        setDragging(false);
+      }}
     >
-      <div className="sw-floor sw-floor-ink" data-on={!upColour || undefined} />
-      <div
-        className="sw-floor sw-floor-colour"
-        data-on={Boolean(upColour) || undefined}
-        style={{ top: `${floorTop}px` }}
-      />
-      {toneGroups.length > 0 && upColour && (
-        <Tone
-          className="sw-tone"
-          grid={floorGrid(upColour, floorH, page)}
-          groups={toneGroups}
-          style={{ top: `${floorTop}px`, width: `${size.width}px`, height: `${floorH}px` }}
+      <div className="sw-page" style={{ height: `${pageH}px` }}>
+        <div
+          className="sw-floor sw-floor-ink"
+          data-on={!upColour || undefined}
+          style={{ top: `${inkTop}px` }}
         />
-      )}
-      {mode === "up" && <div className="sw-ledge" style={{ bottom: `${LEDGE_UP - 16}px` }} />}
-      {hello !== "off" && (
-        <p className="sw-say" data-out={hello === "out" || undefined}>
-          What are you trying to figure out?
-        </p>
-      )}
-      {nothing && (
-        <div className="sw-nothing" role="status">
-          <p className="sw-say">{search.heading || "Nothing on the shelf fits that yet."}</p>
-          {search.tries.length > 0 && (
-            <p className="sw-try">
-              {search.tries.slice(0, 3).map((word, index) => (
-                <button
-                  key={word}
-                  type="button"
-                  className="sw-chip"
-                  style={{ "--at": index } as CSSProperties}
-                  onClick={() => search.setText(word)}
-                >
-                  {word}
-                </button>
-              ))}
-            </p>
-          )}
-        </div>
-      )}
-      <section className="sw-books" aria-label="Books" onWheel={onWheel}>
-        <Stage
-          books={staged}
-          width={W}
-          label="Books"
-          onOpen={(card) => {
-            if (mode !== "up" || !up) return;
-            const index = up.row.findIndex((other) => other.id === card.id);
-            if (index >= 0) show(index);
-          }}
+        <div
+          className="sw-floor sw-floor-colour"
+          data-on={Boolean(upColour) || undefined}
+          style={{ top: `${floorTop}px` }}
         />
-      </section>
-      {mode === "up" && up && upCard && up.landed && (
-        <HeroBook
-          key={`book-${upCard.id}-${up.turn}`}
-          ref={heroFront}
-          card={upCard}
-          width={hero.bookW}
-          arrival={up.arrival}
-          style={heroStyle}
-        />
-      )}
-      {mode === "up" && up && upCard && (
-        <article
-          className="sw-words"
-          key={`words-${upCard.id}-${up.turn}`}
-          data-shown={words}
-          data-stepped={up.turn > 0 || undefined}
-          style={
-            {
-              left: `${hero.wordsLeft}px`,
-              top: `${hero.centre}px`,
-              width: `${hero.words}px`,
-            } as CSSProperties
-          }
-          aria-label={`${upCard.title}, by ${upCard.author_name}`}
+        {toneGroups.length > 0 && upColour && (
+          <Tone
+            className="sw-tone"
+            grid={floorGrid(upColour, floorH, page)}
+            groups={toneGroups}
+            style={{ top: `${floorTop}px`, width: `${size.width}px`, height: `${floorH}px` }}
+          />
+        )}
+        {mode === "up" && <div className="sw-ledge" style={{ bottom: `${LEDGE_UP - 16}px` }} />}
+        {hello !== "off" && (
+          <p className="sw-say" data-out={hello === "out" || undefined}>
+            What are you trying to figure out?
+          </p>
+        )}
+        {nothing && (
+          <div
+            className="sw-nothing"
+            role="status"
+            style={phone && keyboard ? ({ "--kb": `${keyboard}px` } as CSSProperties) : undefined}
+            data-keyboard={(phone && keyboard > 0) || undefined}
+          >
+            <p className="sw-say">{search.heading || "Nothing on the shelf fits that yet."}</p>
+            {search.tries.length > 0 && (
+              <p className="sw-try">
+                {search.tries.slice(0, 3).map((word, index) => (
+                  <button
+                    key={word}
+                    type="button"
+                    className="sw-chip"
+                    style={{ "--at": index } as CSSProperties}
+                    onClick={() => search.setText(word)}
+                  >
+                    {word}
+                  </button>
+                ))}
+              </p>
+            )}
+          </div>
+        )}
+        <section
+          className="sw-books"
+          aria-label="Books"
+          onWheel={onWheel}
+          style={lift ? { transform: `translateY(${-lift}px)` } : undefined}
         >
-          <HeroWords
-            card={upCard}
-            pick={pick ?? null}
-            note={withNote}
-            mark={(element) => {
-              heroMark.current = element;
-            }}
-            onOpen={() => {
-              // Before the 3D book lands, the risen flat book is the one that opens.
-              const front =
-                heroFront.current ??
-                [...(layer.current?.querySelectorAll<HTMLElement>(".sh-book") ?? [])].find(
-                  (element) => element.dataset.id === upCard.id,
-                );
-              if (front) onOpen(upCard, front, pick?.chapter_id);
+          <Stage
+            books={staged}
+            width={W}
+            label="Books"
+            onOpen={(card) => {
+              if (mode !== "up" || !up || dragged.current) return;
+              const index = up.row.findIndex((other) => other.id === card.id);
+              if (index >= 0) show(index);
             }}
           />
-        </article>
-      )}
-      {mode === "up" && up && (
-        <div
-          className="sw-chevrons"
-          data-shown={chevrons || undefined}
-          style={{ top: `${hero.centre - CHEVRON / 2}px` }}
-        >
-          <button
-            type="button"
-            className="sw-chevron"
-            style={{ left: `${hero.chevronLeft}px` }}
-            aria-label="The book before"
-            disabled={up.at === 0}
-            onPointerDown={() => hold(-1)}
-            onPointerUp={release}
-            onPointerLeave={release}
-            onKeyDown={(event) => {
-              if (event.key === "Enter" || event.key === " ") {
-                event.preventDefault();
-                step(-1);
-              }
-            }}
+        </section>
+        {mode === "up" && up && upCard && up.landed && (
+          <HeroBook
+            key={`book-${upCard.id}-${up.turn}`}
+            ref={heroFront}
+            card={upCard}
+            width={hero.bookW}
+            arrival={up.arrival}
+            yaw={phone ? PHONE_YAW : undefined}
+            style={heroStyle}
+          />
+        )}
+        {mode === "up" && up && upCard && (
+          <article
+            className="sw-words"
+            key={`words-${upCard.id}-${up.turn}`}
+            ref={words_}
+            data-shown={words}
+            data-stepped={up.turn > 0 || undefined}
+            style={
+              {
+                left: `${hero.wordsLeft}px`,
+                top: `${phone ? hero.wordsTop : hero.centre}px`,
+                width: `${hero.words}px`,
+              } as CSSProperties
+            }
+            aria-label={`${upCard.title}, by ${upCard.author_name}`}
           >
-            <Chevron back />
-          </button>
-          <button
-            type="button"
-            className="sw-chevron"
-            style={{ left: `${hero.chevronRight}px` }}
-            aria-label="The next book"
-            disabled={up.at >= up.row.length - 1}
-            onPointerDown={() => hold(1)}
-            onPointerUp={release}
-            onPointerLeave={release}
-            onKeyDown={(event) => {
-              if (event.key === "Enter" || event.key === " ") {
-                event.preventDefault();
-                step(1);
-              }
-            }}
+            <HeroWords
+              card={upCard}
+              pick={pick ?? null}
+              note={withNote}
+              mark={(element) => {
+                heroMark.current = element;
+              }}
+              onOpen={() => {
+                // Before the 3D book lands, the risen flat book is the one that opens.
+                const front =
+                  heroFront.current ??
+                  [...(layer.current?.querySelectorAll<HTMLElement>(".sh-book") ?? [])].find(
+                    (element) => element.dataset.id === upCard.id,
+                  );
+                if (front) onOpen(upCard, front, pick?.chapter_id);
+              }}
+            />
+          </article>
+        )}
+        {mode === "up" && up && !phone && (
+          <div
+            className="sw-chevrons"
+            data-shown={chevrons || undefined}
+            style={{ top: `${hero.centre - CHEVRON / 2}px` }}
           >
-            <Chevron />
-          </button>
-        </div>
-      )}
+            <button
+              type="button"
+              className="sw-chevron"
+              style={{ left: `${hero.chevronLeft}px` }}
+              aria-label="The book before"
+              disabled={up.at === 0}
+              onPointerDown={() => hold(-1)}
+              onPointerUp={release}
+              onPointerLeave={release}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" || event.key === " ") {
+                  event.preventDefault();
+                  step(-1);
+                }
+              }}
+            >
+              <Chevron back />
+            </button>
+            <button
+              type="button"
+              className="sw-chevron"
+              style={{ left: `${hero.chevronRight}px` }}
+              aria-label="The next book"
+              disabled={up.at >= up.row.length - 1}
+              onPointerDown={() => hold(1)}
+              onPointerUp={release}
+              onPointerLeave={release}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" || event.key === " ") {
+                  event.preventDefault();
+                  step(1);
+                }
+              }}
+            >
+              <Chevron />
+            </button>
+          </div>
+        )}
+      </div>
     </div>
   );
 

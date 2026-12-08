@@ -25,11 +25,11 @@ export type HeroArrival = { kind: "flat" } | { kind: "side"; from: 1 | -1 };
 
 export const HeroBook = forwardRef<
   HTMLDivElement,
-  { card: BookCard; width?: number; arrival: HeroArrival; style?: CSSProperties }
->(function HeroBook({ card, width = HERO_W, arrival, style }, front) {
+  { card: BookCard; width?: number; arrival: HeroArrival; yaw?: number; style?: CSSProperties }
+>(function HeroBook({ card, width = HERO_W, arrival, yaw: rest = REST_YAW, style }, front) {
   const turn = useRef<HTMLDivElement>(null);
   const art = artFor(card.id, card.design);
-  const start = arrival.kind === "flat" ? 0 : REST_YAW + 14 * arrival.from;
+  const start = arrival.kind === "flat" ? 0 : rest + 14 * arrival.from;
 
   // Mounted at its start, then eased to rest; a new book is a new element (keyed by its caller).
   // biome-ignore lint/correctness/useExhaustiveDependencies: plays once, as it arrives
@@ -37,7 +37,7 @@ export const HeroBook = forwardRef<
     const node = turn.current;
     if (!node || typeof node.animate !== "function" || reducedMotion()) return;
     const tilt = (yaw: number) => `rotateY(${yaw}deg) rotateX(${(3 * yaw) / REST_YAW}deg)`;
-    node.animate([{ transform: tilt(start) }, { transform: tilt(REST_YAW) }], {
+    node.animate([{ transform: tilt(start) }, { transform: tilt(rest) }], {
       duration: arrival.kind === "flat" ? LAND_MS : STEP_MS,
       easing: arrival.kind === "flat" ? "cubic-bezier(0.3, 0, 0.2, 1)" : TRAVEL,
     });
@@ -51,7 +51,11 @@ export const HeroBook = forwardRef<
     >
       <div className="b3-move">
         <div className="b3-scene">
-          <div ref={turn} className="b3-book" style={{ transform: `rotateY(${REST_YAW}deg) rotateX(3deg)` }}>
+          <div
+            ref={turn}
+            className="b3-book"
+            style={{ transform: `rotateY(${rest}deg) rotateX(${(3 * rest) / REST_YAW}deg)` }}
+          >
             <span className="b3-face b3-back" />
             <span className="b3-face b3-top" />
             <span className="b3-face b3-edge" />

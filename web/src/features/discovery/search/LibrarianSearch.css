@@ -109,31 +109,6 @@
     transform: translateY(18px) scale(0.96);
   }
 }
-.sh-reading {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 6px;
-  color: var(--ink);
-  font-size: 22px;
-}
-.sh-reading-dots {
-  display: flex;
-  gap: 4px;
-}
-.sh-reading-dots i {
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: var(--ink);
-  animation: sh-breathe 900ms ease-in-out infinite;
-}
-.sh-reading-dots i:nth-child(2) {
-  animation-delay: 150ms;
-}
-.sh-reading-dots i:nth-child(3) {
-  animation-delay: 300ms;
-}
 @keyframes sh-breathe {
   0%,
   100% {
@@ -176,24 +151,10 @@
   height: 0.62em;
   overflow: visible;
 }
-
-/* ---------- The layer under the header ---------- */
-.sh-layer {
-  position: fixed;
-  z-index: 80;
-  inset: 80px 0 0;
-  background: var(--paper);
-  animation: sh-layer-in 200ms ease both;
-}
 @keyframes sh-layer-in {
   from {
     background-color: transparent;
   }
-}
-.sh-hand {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
 }
 /* Books stand with their bottom centre at the stage's bottom centre; each place moves them from there. */
 .sh-stage {
@@ -241,21 +202,6 @@
   opacity: calc(var(--tone) * 2.2);
   pointer-events: none;
 }
-
-/* ---------- The pick's page ---------- */
-.sh-page-place {
-  position: absolute;
-  z-index: 35;
-  display: grid;
-  animation: sh-page-out 380ms 120ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
-}
-/* A swap: the old page fades once the new front book lands, and the new one slides out without waiting again. */
-.sh-page-place[data-leaving] {
-  animation: sh-page-fade 120ms ease both;
-}
-.sh-page-place[data-swapped] {
-  animation-delay: 0ms;
-}
 @keyframes sh-page-fade {
   to {
     opacity: 0;
@@ -270,133 +216,14 @@
     clip-path: inset(0 -20px -20px 0);
   }
 }
-.sh-page {
-  position: relative;
-  display: grid;
-  align-content: start;
-  gap: var(--s-4);
-  padding: var(--s-6) var(--s-6) var(--s-5) var(--s-7);
-  border: var(--line) solid var(--ink);
-  border-radius: 0 var(--r) var(--r) 0;
-  background: var(--white);
-}
-/* Book and page share one dot shadow, 10px down and right. */
-.sh-page::before {
-  position: absolute;
-  z-index: -1;
-  inset: 10px -10px -10px 10px;
-  background: var(--dots);
-  content: "";
-}
-.sh-page > * {
-  margin: 0;
-}
-.sh-page-why,
 .sh-question-line {
   display: flex;
   align-items: flex-start;
   gap: 0.4em;
   font: italic 400 26px / 1.25 var(--font-serif);
 }
-.sh-page-why .spectacles,
 .sh-question-line .spectacles {
   margin-top: calc((1lh - 0.62em) / 2);
-}
-.sh-page-title {
-  font: 600 26px / 1.15 var(--font-serif);
-}
-.sh-page hr {
-  width: 100%;
-  margin: 0;
-  border: 0;
-  border-top: 1px solid var(--ink);
-}
-.sh-page-quote {
-  font: 400 20px / 1.45 var(--font-serif);
-}
-.sh-page-blurb {
-  font: 400 18px / 1.5 var(--font-serif);
-}
-.sh-page-from {
-  color: var(--ink-2);
-  font: 600 11px / 1.3 var(--font-display);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-.sh-page-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--s-4);
-  margin-top: var(--s-2);
-}
-.sh-dots {
-  border: 0;
-  margin: 0;
-  padding: 0;
-  min-width: 0;
-  display: flex;
-  gap: var(--s-2);
-}
-.sh-dots button {
-  width: 10px;
-  height: 10px;
-  padding: 0;
-  border: var(--line) solid var(--ink);
-  border-radius: 50%;
-  background: var(--white);
-  cursor: pointer;
-}
-.sh-dots button[aria-current] {
-  background: var(--ink);
-}
-
-/* ---------- The shelf, under the pointer ---------- */
-.sh-ledge {
-  position: absolute;
-  z-index: 1;
-  left: 0;
-  right: 0;
-  height: 14px;
-  background: var(--ink);
-  animation: sh-fade 200ms ease both;
-}
-.sh-ledge::after {
-  position: absolute;
-  top: 14px;
-  left: 0;
-  right: 0;
-  height: 56px;
-  background: var(--hatch);
-  -webkit-mask-image: linear-gradient(var(--ink), transparent);
-  mask-image: linear-gradient(var(--ink), transparent);
-  content: "";
-}
-.sh-arrows {
-  position: absolute;
-  z-index: 36;
-  right: var(--s-8);
-  display: flex;
-  gap: var(--s-2);
-  animation: sh-fade 200ms ease both;
-}
-.sh-arrows button {
-  display: grid;
-  place-items: center;
-  width: var(--tap);
-  height: var(--tap);
-  padding: 0;
-  border: var(--line) solid var(--ink);
-  border-radius: var(--r);
-  background: var(--white);
-  color: var(--ink);
-  font: 400 24px / 1 var(--font-sans);
-  cursor: pointer;
-}
-.sh-arrows button:disabled {
-  border-color: var(--rule);
-  color: var(--rule);
-  cursor: default;
 }
 @keyframes sh-fade {
   from {
@@ -677,28 +504,9 @@
   border-color: var(--ink);
   color: var(--ink);
 }
-.sh-nearby {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--s-2);
-  margin: 0;
-}
-.sh-nearby .sh-threads-label {
-  font-size: 12px;
-}
-/* Nearby words are the Librarian's offer, so they stand in ink. */
-.sh-nearby .sh-thread {
-  border-color: var(--ink);
-  color: var(--ink);
-  font-size: 15px;
-}
 
 /* ---------- A phone ---------- */
 @media (max-width: 719px) {
-  .sh-layer {
-    inset: 56px 0 0;
-  }
   /* It stops short of the ×, fading out, rather than running under it. */
   .sh-prompt {
     right: 0;
@@ -738,17 +546,6 @@
     justify-content: flex-start;
     padding: var(--s-3) 14px;
     font-size: 19px;
-  }
-  /* A phone's dot tone: a paper wash at .7 with ink dots at .35 on the 4px grid, full at a faded neighbour (.3). */
-  .sh-layer[data-narrow] .sh-tone {
-    background-color: color-mix(in srgb, var(--paper) 70%, transparent);
-    background-image: radial-gradient(
-      circle,
-      color-mix(in srgb, var(--ink) 35%, transparent) 1.1px,
-      transparent 1.5px
-    );
-    background-size: 4px 4px;
-    opacity: min(1, calc(var(--tone) / 0.3));
   }
   .sh-question-place {
     top: 56px;
@@ -793,30 +590,6 @@
     width: 40px;
     height: 30px;
   }
-  .sh-page {
-    gap: var(--s-3);
-    padding: var(--s-4);
-    border-radius: var(--r);
-  }
-  .sh-page-why {
-    font-size: 21px;
-  }
-  .sh-page-quote {
-    font-size: 17px;
-  }
-  .sh-page-foot {
-    flex-direction: column;
-    align-items: stretch;
-  }
-  .sh-page-foot .button {
-    width: 100%;
-  }
-  .sh-dots {
-    justify-content: center;
-  }
-  .sh-page-place {
-    animation-name: sh-page-up;
-  }
   @keyframes sh-page-up {
     from {
       opacity: 0;
@@ -834,7 +607,6 @@
   .sh-prompt-example[data-leaving],
   .sh-token,
   .sh-resting,
-  .sh-page-place,
   .sh-question,
   .sh-choices > li {
     animation-name: sh-fade;
@@ -848,10 +620,6 @@
     to {
       opacity: 0;
     }
-  }
-  .sh-reading-dots i {
-    animation: none;
-    opacity: 0.6;
   }
   .sh-scale-fill,
   .sh-scale-thumb {

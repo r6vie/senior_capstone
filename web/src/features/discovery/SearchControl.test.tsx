@@ -188,3 +188,32 @@ describe("a member's search", () => {
     expect(screen.queryByRole("button", { name: "Night Shifts, by Maya Chen" })).toBeNull();
   });
 });
+
+describe("a member's search on a phone", () => {
+  it("runs round 2 at the phone's sizes: the pick comes up with its words under it, and Enter lets the keyboard down", async () => {
+    vi.stubGlobal(
+      "matchMedia",
+      (query: string) =>
+        ({
+          matches: query.includes("max-width: 719px"),
+          media: query,
+          addEventListener() {},
+          removeEventListener() {},
+        }) as unknown as MediaQueryList,
+    );
+    renderSearch(false);
+    fireEvent.focus(screen.getByRole("searchbox", { name: "Search books and people" }));
+    await screen.findByRole("button", { name: "Night Shifts, by Maya Chen" });
+    expect(document.querySelector(".sw-layer")?.hasAttribute("data-phone")).toBe(true);
+    const field = screen.getByRole("searchbox", { name: "Ask anything" });
+    field.focus();
+    fireEvent.change(field, { target: { value: "working nights" } });
+    fireEvent.keyDown(field, { key: "Enter" });
+    expect(document.activeElement).not.toBe(field);
+    expect(await screen.findByText("She worked nights for six years.", {}, { timeout: 6000 })).toBeTruthy();
+    // No chevrons on a phone: a swipe steps.
+    expect(screen.queryByRole("button", { name: "The next book" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Open" }));
+    expect(screen.getByRole("dialog", { name: "Open book: Night Shifts" })).toBeTruthy();
+  }, 10000);
+});

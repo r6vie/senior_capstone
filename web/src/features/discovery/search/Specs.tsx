@@ -144,7 +144,11 @@ export function Specs({
       setBox(next);
     };
     window.addEventListener("resize", follow);
-    return () => window.removeEventListener("resize", follow);
+    document.addEventListener("scroll", follow, true);
+    return () => {
+      window.removeEventListener("resize", follow);
+      document.removeEventListener("scroll", follow, true);
+    };
   }, [spot]);
 
   const style = {
