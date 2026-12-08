@@ -3,7 +3,7 @@ import { createRef } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { BookCard } from "../BookReader";
 import type { useLibrarianSearch } from "./useLibrarianSearch";
-import { WheelSearch } from "./WheelSearch";
+import { heroLayout, WheelSearch } from "./WheelSearch";
 
 type Search = ReturnType<typeof useLibrarianSearch>;
 
@@ -116,5 +116,36 @@ describe("search while the Librarian is away (Josef, 2026-12-08)", () => {
     await settle(3000);
     expect(screen.getByRole("article", { name: "The Matched Book, by Author b2" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "grant writing" })).toBeNull();
+  });
+});
+
+describe("the book up top on a short screen (UI Design, 2026-12-08)", () => {
+  const HEADER = 80;
+  // The tallest compact column: mark row, a two-line note, the rule, three lines of sentence, the byline and Open.
+  const column = 275;
+
+  it("fits the book in the band from 24px under the header to 40px above the row, with the words beside it", () => {
+    // As measured at 1024×700 with a two-line note: 247px.
+    const layout = heroLayout({ width: 1024, height: 700 - HEADER }, 247);
+    expect(layout.page).toBe(700 - HEADER);
+    expect(layout.bookTop).toBeCloseTo(24);
+    expect(layout.bookTop + layout.bookH).toBeCloseTo(layout.rowTop - 40);
+    expect(layout.bookW).toBeLessThanOrEqual(276);
+    // The column, centred beside the book, ends at least 24px above the row.
+    expect(layout.centre + 247 / 2).toBeLessThanOrEqual(layout.rowTop - 24);
+    expect(layout.chevronLeft).toBeGreaterThanOrEqual(0);
+  });
+
+  it("grows the page past a very short stage rather than put Open over the row", () => {
+    const stage = 560 - HEADER;
+    const layout = heroLayout({ width: 1024, height: stage }, column);
+    expect(layout.page).toBeGreaterThan(stage);
+    expect(layout.centre + column / 2).toBeLessThanOrEqual(layout.rowTop - 24);
+  });
+
+  it("keeps the usual layout from 760px tall", () => {
+    const layout = heroLayout({ width: 1440, height: 760 - HEADER }, column);
+    expect(layout.page).toBe(760 - HEADER);
+    expect(layout.bookTop + layout.bookH).toBeCloseTo(layout.rowTop - 76);
   });
 });

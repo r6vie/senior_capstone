@@ -169,18 +169,32 @@ const landing = (ms: number, delay = 0): Look => ({
   delay,
 });
 
-/** Every number of the up-top layout, for a stage this size (round 2, 2). */
-export function heroLayout({ width, height }: Size) {
-  const rowTop = height - LEDGE_UP - ROW_W * BOOK_RATIO;
-  const bookH = Math.max(220, Math.min(HERO_H, rowTop - FLOOR_GAP - 24));
+/** A window shorter than this is a short screen: the words take their compact sizes (WheelSearch.css) and the book
+ *  fits the band between the header and the row (UI Design, 2026-12-08). */
+export const SHORT_BELOW = 760;
+/** The free band on a short screen: from 24px under the header to 40px above the row's top. */
+const BAND_TOP = 24;
+const BAND_BOTTOM = 40;
+
+/** Every number of the up-top layout, for a stage this size (round 2, 2). On a short screen the book and its words
+ *  are centred in the free band, and when even the compact words don't fit there (under 620px), the page grows
+ *  past the stage and scrolls: Open never sits over the row. */
+export function heroLayout({ width, height }: Size, wordsHeight = 0) {
+  const short = height + HEADER < SHORT_BELOW;
+  const rowH = ROW_W * BOOK_RATIO;
+  const page = short ? Math.max(height, BAND_TOP + wordsHeight + BAND_BOTTOM + rowH + LEDGE_UP) : height;
+  const rowTop = page - LEDGE_UP - rowH;
+  const band = rowTop - BAND_BOTTOM - BAND_TOP;
+  const bookH = short ? Math.min(HERO_H, band) : Math.max(220, Math.min(HERO_H, rowTop - FLOOR_GAP - 24));
   const bookW = (bookH * HERO_W) / HERO_H;
-  const centre = rowTop - FLOOR_GAP - bookH / 2;
+  const centre = short ? BAND_TOP + band / 2 : rowTop - FLOOR_GAP - bookH / 2;
   let words = WORDS_W;
   const room = width - 2 * (CHEVRON + CHEVRON_OUT + 16) - (bookW + 40) - GAP;
   if (room < words) words = Math.max(340, room);
   const group = bookW + 40 + GAP + words;
   const left = (width - group) / 2;
   return {
+    page,
     rowTop,
     bookW,
     bookH,
@@ -374,7 +388,7 @@ export function WheelSearch({
   const lone = (up?.row.length ?? 0) < 2;
   const hero = phone
     ? phoneHero(size, wordsHeight, !lone)
-    : { ...heroLayout(size), wordsTop: 0, page: size.height };
+    : { ...heroLayout(size, mode === "up" ? wordsHeight : 0), wordsTop: 0 };
   const pageH = hero.page;
   // A phone's keyboard: the wheel rises so the front book stays whole, its foot 12px above the keyboard.
   // Measured against the layer's own bottom (iOS Safari: the layer ends above its toolbar, where the window's
@@ -1247,6 +1261,7 @@ export function WheelSearch({
       ref={layer}
       data-mode={mode}
       data-phone={phone || undefined}
+      data-scroll={(!phone && mode === "up" && pageH > size.height) || undefined}
       style={{ "--floor-ms": `${floor.ms}ms`, ...(upColour ? { "--halo": upColour } : {}) } as CSSProperties}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
