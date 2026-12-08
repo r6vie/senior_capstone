@@ -261,6 +261,13 @@ Patterns added after v1. Each entry: name, the task it solves, date, owner, snip
 
 - **Covers on the boards are lettered as in the app**: each watercolour cover in its art's `coverInk` (cream on
   city, mesa and lighthouse at dusk), its name on the paint with no knockout; strata covers in ink on a white knockout.
+- **Shorter labels on a phone** (2026-12-07, Josef): where a full label would wrap or crowd its row under 720px, the
+  control shows a shorter one that keeps the meaning (`<span class="label-wide">Send answer</span><span
+  class="label-phone">Send</span>`), and its `aria-label` keeps the full words. Desktop labels never change.
+- **No words on the interview's floor** (2026-12-07, UI Design): every answer state keeps its controls in the answer
+  box's sunk foot, which never moves. Listening happens inside the box (the ring and the words as they come), with
+  Cancel left and a red Stop right in the foot. No "Listening…" or "This is what I heard" lines; the microphone's own
+  news (it stopped, or failed) sits inside the box over the foot.
 
 ### Build handoff: the Trove brand, manga lettering (canvas page "Brand", board `Brand`; approved by Josef 2026-12-05; not built yet)
 
@@ -724,23 +731,26 @@ code boxes are 46 x 58 at 28px, 7px apart, 6px extra after the third. Top bar 60
 
 - **One screen:** the spectacles (46px; 30px on a phone) and a "Question n" eyebrow at the head of the serif question,
   the answer box standing on the floor, the red pencil only inside the box. No notebook, no quote of the member's
-  words. The foot holds Speak, Skip and red Send answer; "Saved" appears quietly. From the API's `can_finish`, "I've
-  said enough. Show me my book." sits beside the question's number on a wide screen and under the box on a phone.
+  words. The foot holds Speak, Skip and red Send answer; "Saved" appears quietly. No progress line and no way to
+  finish early: the interview ends when the Librarian has enough (Josef, 2026-12-07). Adding to a book has "That's
+  enough. Write the changes" (AddingEnough; built 2026-12-07): the Speak button's kind, never red, at the right of the
+  head row on a wide screen and full width 12px under the box on a phone, from the API's `can_finish`.
 - **The floor (`Floor`):** ink dots (1.1px, 5px apart) rising from the foot of the window, solid for the first 18%,
-  fading out by the top of its height (62%; 44% on the welcome). Fixed, behind everything. A `halo` colour turns it
+  fading out by the top of its height (62%; 44% on the welcome). On a phone it stays at 40%, and the reveal's
+  cover-coloured dots at 70%, so it never sits behind words or options (Josef, 2026-12-07). Fixed, behind everything. A `halo` colour turns it
   to the cover's colour (used by the reveal and the Design studio).
 - **The spectacles are the Librarian (`LibrarianRig`):** one inline SVG of three paths rebuilt each frame from
   springs (a port of `docs/design/librarian-motion/rig.py`). Solid ink, never red; at rest exactly the approved
   glyph. Quiet by default: hello then listening on arrival; a wink on Start; curious while a question types in and
   until the first key; listening afloat (a 4s bob, a blink every 6 to 10s); resting after 15s with nothing typed,
-  waking on a key or a click; noted then reading on Send; looking away on Skip; a wink then reading on "I've said
-  enough". Below 32px only listen, read, noted and wake play. A hidden tab stops it. Reduced motion: still.
+  waking on a key or a click; noted then reading on Send; looking away on Skip; a wink then reading on "That's
+  enough" (adding to a book). Below 32px only listen, read, noted and wake play. A hidden tab stops it. Reduced motion: still.
 - **Questions type in** at about 40 characters a second; the box waits empty until the question is whole. Sent, the
   question and the words go a shade lighter (`--ink-2`) and the foot shows three dots in place of its buttons.
 - **The answer box:** 18px top padding (12px on a phone), line height 1.6; only a marked word's line opens for a red
   pencil note. On a phone with the keyboard up, the floor goes and the screen packs above the keys.
-- **The welcome:** the spectacles (150px; 86px on a phone), "The Librarian" about 2px under their ink (the label tucks
-  up into the clear space the rig's drawing keeps under the frames), then 30px (18px) to the
+- **The welcome:** the spectacles (150px; 86px on a phone), "The Librarian" (13px; 11px on a phone) 2px under their
+  box, which keeps the rig's clear space under the frames, as on the board (Josef, 2026-12-07), then 30px (18px) to the
   one headline, "What you tell me becomes the chapters of your book.", then the setup card on the floor (your place
   at CWRU, a résumé, red Start in its foot). The entrance plays on the first visit only: the rig's `enter`, the words
   fading up from 0.6s over 400ms, the card 120ms later; Start is live at once. A return gets a hello.
@@ -748,7 +758,13 @@ code boxes are 46 x 58 at 28px, 7px apart, 6px extra after the third. Top bar 60
   card. The spectacles say hello in place (no entrance), "The Librarian" under them, one headline, "Welcome back.",
   then where they left off in the sans (19px; 16px on a phone), "Last time you were telling me about …", left out when
   there is no topic yet, then the one way back in, red "Back to the question". No "saved" note.
-- **The end:** after "I've said enough", the question and the box sink 12px and fade (400ms); the floor stays. The
+- **At the limit** (`at_limit`: 18 questions with too little for a book; UI Design, 2026-12-07): the ask screen with
+  no question waiting. The eyebrow reads "The interview"; the Librarian's line takes the question's place and types in
+  as a question does, the spectacles curious once and then listening: "I need a few more moments, in your own words,
+  before I can write your book." No box: 42px under the line (24px on a phone) one red "Keep answering" (full width on
+  a phone), three white dots in its label's place while the next question comes. The way out is the header's "Leave
+  for now". Coming back to it, the line is simply there.
+- **The end:** when the Librarian has enough, the question and the box sink 12px and fade (400ms); the floor stays. The
   spectacles glide to the centre and grow to 230px (0.6s ease-out) and write, with "That's enough for a book." (serif,
   50px) under them. The wait is only for the titles, held at least 1.2s. Then the line fades (200ms), the spectacles
   watch, and the book rises in front of them; they fade unseen while it paints in and the floor eases to the cover's

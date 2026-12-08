@@ -7,6 +7,7 @@ import { ResetPasswordPage } from "../features/auth/ResetPasswordPage";
 import { VerifyPage } from "../features/auth/VerifyPage";
 import { SparkPreviewPage } from "../features/book/SparkPreviewPage";
 import { AppShell } from "../ui/AppShell";
+import { ErrorPage } from "../ui/ErrorPage";
 import { LoadingGate, PageLoading } from "../ui/Loading";
 
 // Pages load their code when first opened, so the first screen downloads only what it needs; the rest
@@ -72,6 +73,9 @@ export function App() {
                   {/* Settings lives under the book now (docs/design/system.md, "your book and settings, one page"). */}
                   <Route path="/settings" element={<Navigate to="/my-book#settings" replace />} />
                 </Route>
+                {/* An address that isn't anything says so, under the header (ErrorPages, Josef 2026-12-07); it no
+                    longer drops you on the shelf. */}
+                <Route path="*" element={<ErrorPage kind="lost" />} />
               </Route>
               <Route
                 path="/interview"
@@ -91,7 +95,6 @@ export function App() {
               />
               {/* Dev only: SparkButton before the reader's book page mounts it. */}
               {import.meta.env.DEV && <Route path="/dev/spark" element={<SparkPreviewPage />} />}
-              <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </Suspense>
         </LoadingGate>

@@ -332,9 +332,20 @@ def _next_question(turns: list[ParsedTurn], thin: bool) -> Asked:
     return next((option for option in order if option.question not in asked), LAST_RESORT)
 
 
-def _plan(phase: str, question: str, topic: str, *, ready: bool = False) -> dict:
+def _threads(text: str, topic: str) -> list[dict]:
+    """Theo's chapters as threads, each on the member's own words, so the engine's check that the material
+    holds a book passes when the answers would make one, and only then."""
+    grounded = [
+        {"thread": chapter["title"], "has_moment": True, "missing": "Nothing.", "quote": chapter["quotes"][0]}
+        for chapter in _grounded_chapters(text)
+        if chapter["quotes"]
+    ]
+    return grounded or [{"thread": topic, "has_moment": False, "missing": "A specific moment.", "quote": ""}]
+
+
+def _plan(text: str, phase: str, question: str, topic: str, *, ready: bool = False) -> dict:
     return {
-        "threads": [{"thread": topic, "has_moment": False, "missing": "A specific moment."}],
+        "threads": _threads(text, topic),
         "phase": phase,
         "question": question,
         "topic": topic,
@@ -344,25 +355,24 @@ def _plan(phase: str, question: str, topic: str, *, ready: bool = False) -> dict
 
 def _interviewer(text: str) -> dict:
     turns = _turns(text)
-    if "can't yet make three distinct chapters" in text:
+    if "can't yet make three distinct chapters" in text or "Not yet: your threads" in text:
         question, topic = _next_question(turns, thin=True)
-        return _plan("dig", question, topic)
+        return _plan(text, "dig", question, topic)
     if turns and turns[-1].phase == "shape":
-        return _plan("shape", "Thanks, I have enough to start your book.", "your book", ready=True)
+        return _plan(text, "shape", "Thanks, I have enough to start your book.", "your book", ready=True)
     answers = _answers(turns)
     if len(answers) >= SHAPE_AFTER_ANSWERS:
         # Shape asks about a link between two threads, and never plays the answers back.
         link = THEO_LINK if "fry stand" in " ".join(answers).casefold() else LINK
-        return _plan("shape", link, "what links your stories")
+        return _plan(text, "shape", link, "what links your stories")
     # Answers ran thin, or the member is skipping: the next question comes from other ground.
     thin = "Answers are running thin" in text
     question, topic = _next_question(turns, thin)
-    return _plan("sweep" if len(turns) < SWEEP_QUESTIONS else "dig", question, topic)
+    return _plan(text, "sweep" if len(turns) < SWEEP_QUESTIONS else "dig", question, topic)
 
 
 def _draft(text: str) -> dict:
-    # Thin answers can't quote, so a thin walk reaches "I need a little more" as the real one does.
-    # THIN_POOL thins only the pool, after the titles have passed: the rare case the titles' gate misses.
+    # THIN_POOL thins only the pool, after the titles have passed: a shorter book of two chapters.
     pool = _grounded_chapters(text)
     return {"pool": pool[:2] if THIN_POOL in text else pool, "blurb": DRAFT_BLURB}
 
@@ -701,7 +711,7 @@ REPLIES = {
 # Answers that make the hard states walkable for free. Each is plain text in the transcript.
 FAIL_NEXT = "qc:fail-next"  # the next question fails once
 FAIL_BOOK = "qc:fail-book"  # each book step fails once
-THIN_POOL = "qc:thin-pool"  # the draft finds too little for three chapters
+THIN_POOL = "qc:thin-pool"  # the draft finds two chapters: a shorter book
 _failed_once: set[tuple[str, str]] = set()
 
 

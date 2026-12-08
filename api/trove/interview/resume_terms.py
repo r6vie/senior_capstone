@@ -21,7 +21,8 @@ COMMON = frozenset(
     "case western reserve university cwru cleveland ohio".split()
 )
 REDACTED = "that one"
-_WORD = re.compile(r"[A-Za-z][A-Za-z0-9&-]*|(?:19|20)\d\d")
+# Any letter, not only ASCII: Ørsted and Škoda are names too.
+_WORD = re.compile(r"[^\W\d_][\w&-]*|(?:19|20)\d\d")
 _YEAR = re.compile(r"(?:19|20)\d\d\Z")
 
 

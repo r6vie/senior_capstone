@@ -92,9 +92,12 @@ describe("AppShell", () => {
   it("keeps the top bar when a page breaks, and offers a way on", () => {
     const quiet = vi.spyOn(console, "error").mockImplementation(() => undefined);
     renderAt("/past-meets");
-    expect(screen.getByRole("alert").textContent).toContain("Something went wrong on this page");
+    // The sitewide "Something broke" page (ErrorPages), under the header.
+    expect(screen.getByRole("heading", { name: "Something went wrong on my side." })).toBeTruthy();
+    expect(screen.getByText("Something broke")).toBeTruthy();
     expect(screen.getByRole("navigation", { name: "Main" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Go to the shelf" }).getAttribute("href")).toBe("/");
+    expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Browse the shelf" }).getAttribute("href")).toBe("/");
     quiet.mockRestore();
   });
 
@@ -102,7 +105,7 @@ describe("AppShell", () => {
     const quiet = vi.spyOn(console, "error").mockImplementation(() => undefined);
     renderAt("/past-meets");
     fireEvent.click(screen.getByRole("link", { name: "Shelf" }));
-    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.queryByText("Something broke")).toBeNull();
     expect(screen.getByText("shelf page")).toBeTruthy();
     quiet.mockRestore();
   });

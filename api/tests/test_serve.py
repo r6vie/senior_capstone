@@ -64,3 +64,11 @@ async def test_the_api_docs_are_not_on_the_site_root(dist):
     # The root has no /docs of its own; under /api the API keeps its own.
     response = await get(build_site(dist), "/openapi.json")
     assert "openapi" not in response.text[:50]
+
+
+async def test_status_is_cacheable_where_it_is_served_in_production():
+    site = build_site(None)
+    async with AsyncClient(transport=ASGITransport(app=site), base_url="http://test") as http:
+        response = await http.get("/api/status")
+    assert response.status_code == 200
+    assert response.headers["Cache-Control"] == "public, max-age=5"

@@ -1,5 +1,3 @@
-import pytest
-
 SIGNUP = {
     "first_name": "Maya",
     "last_name": "Okafor",
@@ -314,7 +312,8 @@ async def test_a_failing_cleanup_keeps_the_account(client, monkeypatch):
 
     monkeypatch.setattr(service, "deletion_hooks", [fails])
     headers = auth(await sign_in(client))
-    with pytest.raises(RuntimeError):
-        await client.request("DELETE", "/auth/me", json={"email": SIGNUP["email"]}, headers=headers)
+    # An unhandled error is a 500 with a request id now, not a crash of the test client.
+    failed = await client.request("DELETE", "/auth/me", json={"email": SIGNUP["email"]}, headers=headers)
+    assert failed.status_code == 500 and failed.headers["X-Request-Id"]
     monkeypatch.setattr(service, "deletion_hooks", [])
     assert (await client.get("/auth/me", headers=headers)).status_code == 200

@@ -385,6 +385,10 @@ export class RigState {
 
   /** Whether the mark stays at or above its resting bottom line, whatever it plays (something sits just under it). */
   floor = false;
+  /** Every expression loops over its whole timeline, a one-shot included (the error pages' calm loops). */
+  loopAll = false;
+  /** How fast the timeline runs; the springs keep their own time, so a slower pace reads calmer, not sluggish. */
+  pace = 1;
   expression: ExpressionName = "listen";
   /** Seconds into the current expression's timeline. */
   t = 0;
@@ -444,13 +448,13 @@ export class RigState {
     for (let i = 0; i < n; i++) {
       this.advanceTimeline();
       const def = EX[this.expression];
-      const once = ONCE[this.expression];
+      const once = this.loopAll ? undefined : ONCE[this.expression];
       const tt = once ? Math.min(this.t, once.end) : this.t % def.T;
       for (const c of CHANNELS) {
         const keys = this.tracks[c];
         this.springs[c].step(keys ? track(keys, tt) : CH[c][0], h);
       }
-      this.t += h;
+      this.t += h * this.pace;
     }
     this.clock += dt;
     this.history.push({ at: this.clock, pose: this.pose() });
@@ -495,7 +499,7 @@ export class RigState {
 
   /** A one-shot that has run its course hands over; a loop re-rolls listening's blink each time round. */
   private advanceTimeline() {
-    const once = ONCE[this.expression];
+    const once = this.loopAll ? undefined : ONCE[this.expression];
     if (once) {
       if (this.t >= once.end && this.next !== "hold") this.play(this.next);
       return;

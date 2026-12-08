@@ -123,3 +123,26 @@ def meeting_reminder(
         button_text="See the details",
         button_url=meeting_url,
     )
+
+
+AI_AWAY_REASONS = {
+    "billing": "Anthropic says the account's credit balance is too low.",
+    "auth": "Anthropic refused the API key (401 or 403): it may have been revoked or lost its access.",
+    "budget": "Trove's own AI budget (AI_BUDGET_USD) is spent.",
+}
+
+
+def ai_away(reason: str, app_url: str) -> Email:
+    """To the team, never a member: the AI stopped for a reason a person has to fix."""
+    return Email(
+        subject="Trove: the Librarian is away",
+        heading="The AI has stopped answering",
+        paragraphs=[
+            AI_AWAY_REASONS.get(reason, reason),
+            "Members see that the Librarian is away, and nothing they wrote is lost. Trove tries again "
+            "every ten minutes and carries on by itself once it works.",
+        ],
+        button_text="Open Trove",
+        button_url=app_url,
+        show_unsubscribe=False,
+    )

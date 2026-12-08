@@ -547,11 +547,11 @@ export interface paths {
         put?: never;
         /**
          * Finish
-         * @description End the interview: stage goes to `drafting`, and the three titles are written in the background
-         *     (`step_status`). With too little material it says `needs_more` instead. In a round of adding, end
-         *     the round: the proposed changes are written in the background (`revision_status`). After a
-         *     failed write, try again.
-         *     `answer` is saved first as the answer to the waiting question, with no question after it.
+         * @description Once the Librarian is done (`ready_for_reveal`), start the book: stage goes to `drafting`, and the three
+         *     titles are written in the background (`step_status`). The first interview can't be ended before that (409).
+         *     With too little material it says `needs_more` instead. In a round of adding, end the round: the proposed
+         *     changes are written in the background (`revision_status`); `answer` is saved first as the answer to the
+         *     waiting question, with no question after it. After a failed write, try again.
          */
         post: operations["finish_interview_finish_post"];
         delete?: never;
@@ -1370,6 +1370,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Status
+         * @description Public. Whether the Librarian (the AI) can answer: "away" while AI calls are held back after a
+         *     failure (credit, key, budget or an outage), or when no AI is set up. Cached for 5 seconds; never calls
+         *     the AI itself, so the first real call after a hold ends finds out whether it's back.
+         */
+        get: operations["status_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1739,13 +1761,13 @@ export interface components {
             /** Blurb */
             blurb: string | null;
             /** Step Status */
-            step_status: ("writing" | "failed") | null;
+            step_status: ("writing" | "failed" | "away") | null;
             /** Chosen Title */
             chosen_title: string | null;
             /** Inside Ready */
             inside_ready?: boolean | null;
             /** Revision Status */
-            revision_status: ("writing" | "ready" | "failed") | null;
+            revision_status: ("writing" | "ready" | "failed" | "away") | null;
             /** Changes */
             changes: components["schemas"]["Change"][] | null;
             /** Proposed Blurb */
@@ -2481,6 +2503,14 @@ export interface components {
              * @description An optional résumé PDF, base64-encoded. The file isn't kept. Its text is deleted when the interview ends, or 30 days after the last activity, and nothing from it goes into the book.
              */
             resume_pdf?: string | null;
+        };
+        /** StatusResponse */
+        StatusResponse: {
+            /**
+             * Librarian
+             * @enum {string}
+             */
+            librarian: "ok" | "away";
         };
         /** Thread */
         Thread: {
@@ -4754,6 +4784,26 @@ export interface operations {
                     "application/json": {
                         [key: string]: boolean;
                     };
+                };
+            };
+        };
+    };
+    status_status_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatusResponse"];
                 };
             };
         };

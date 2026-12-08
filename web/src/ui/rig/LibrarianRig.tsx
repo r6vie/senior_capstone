@@ -24,6 +24,8 @@ export function LibrarianRig({
   className,
   label,
   floor = false,
+  loop = false,
+  pace = 1,
 }: {
   expression: ExpressionName;
   /** Who follows a one-shot expression; listening by default (curious holds its pose by default). */
@@ -32,6 +34,10 @@ export function LibrarianRig({
   label?: string;
   /** Keep every move at or above the resting bottom line, for a label set just under the spectacles. */
   floor?: boolean;
+  /** Loop the whole expression, a one-shot included. */
+  loop?: boolean;
+  /** The timeline's speed: below 1, each loop plays slower. */
+  pace?: number;
 }) {
   const [still] = useState(prefersReducedMotion);
   // The entrance starts hidden; without this it would show the rest pose for a frame before the drop.
@@ -39,6 +45,8 @@ export function LibrarianRig({
   // One rig for the component's life, so the springs carry on across expressions.
   const [rig] = useState(() => new RigState());
   rig.floor = floor;
+  rig.loopAll = loop;
+  rig.pace = pace;
   const groupRef = useRef<SVGGElement>(null);
   const leftRef = useRef<SVGPathElement>(null);
   const rightRef = useRef<SVGPathElement>(null);

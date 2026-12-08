@@ -179,7 +179,10 @@ export function AskFrame({
   busy,
   mark,
   sent = false,
+  finishing = false,
   leaving = false,
+  floor,
+  aside,
   children,
 }: {
   /** "Question 3", or "Adding to your book" in a round on a shelved book. */
@@ -192,8 +195,14 @@ export function AskFrame({
   mark?: ReactNode;
   /** An answer was sent: the words go a shade lighter while the Librarian reads them. */
   sent?: boolean;
+  /** Ending an adding round: Send goes quiet and Speak and Skip step away, in place of the foot's dots. */
+  finishing?: boolean;
   /** The interview is ending: the question and the box sink and fade, and the floor stays. */
   leaving?: boolean;
+  /** The floor's colour, where it isn't ink (the Librarian away: dusk blue). */
+  floor?: string;
+  /** What stands on the floor in the answer's place (the dozing Librarian), outside the question's column. */
+  aside?: ReactNode;
   children?: ReactNode;
 }) {
   const [slow, setSlow] = useState(false);
@@ -208,7 +217,8 @@ export function AskFrame({
   return (
     <div className="interview iv-ask" data-keys={keys || undefined}>
       <IvTop />
-      <Floor />
+      <Floor halo={floor} />
+      {aside}
       {/* Outside the part that goes inert during a wait: these words have to stay selectable. */}
       <LeftoverWords />
       <main
@@ -218,6 +228,7 @@ export function AskFrame({
         aria-busy={busy}
         data-typing={typing || undefined}
         data-sent={sent || undefined}
+        data-finishing={finishing || undefined}
         data-leaving={leaving || undefined}
       >
         <div className="iv-question">

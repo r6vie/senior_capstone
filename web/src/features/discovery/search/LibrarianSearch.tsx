@@ -9,7 +9,9 @@ import {
   useState,
 } from "react";
 import { createPortal } from "react-dom";
+import { useLibrarianAway } from "../../../api/status";
 import { artFor, loadArt } from "../../../ui/art/bookArt";
+import { LibrarianRig } from "../../../ui/rig";
 import { Spectacles } from "../../../ui/Spectacles";
 import { useNarrow } from "../../../ui/useNarrow";
 import { reducedMotion } from "../../interview/librarian/pen";
@@ -98,6 +100,7 @@ export function LibrarianSearch({
   const narrow = useNarrow();
   const search = useLibrarianSearch();
   const catalog = useCatalog(open);
+  const librarianAway = useLibrarianAway(open);
   const field = useRef<HTMLLabelElement>(null);
   const layer = useRef<HTMLDivElement>(null);
   const from = useRef<DOMRect | null>(null);
@@ -352,7 +355,10 @@ export function LibrarianSearch({
           );
         })}
       </span>
-      {open && search.phase === "reading" && search.looking && (
+      {/* The Librarian away (ErrorPages, Josef 2026-12-07): dozing at the end of the field, and nothing else changes.
+          The word match still works; the Librarian's note simply doesn't come. */}
+      {open && librarianAway && <LibrarianRig className="sh-dozing" expression="rest" />}
+      {open && !librarianAway && search.phase === "reading" && search.looking && (
         <span className="sh-reading" role="status" aria-label="The Librarian is reading">
           <Spectacles />
           <span className="sh-reading-dots" aria-hidden="true">

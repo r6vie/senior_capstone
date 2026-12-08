@@ -3,7 +3,9 @@
     uv run python -m evals.run interview          # one persona at a time, the standard runner
     uv run python -m evals.interview [names...]   # personas in parallel, one file each
 
-Each case runs the whole interview until the Librarian is ready for the reveal, then drafts the
+Each case runs the whole interview until the Librarian is ready for the reveal (the only way an interview
+ends: there is no early finish since 2026-12-07), or until the hard limit if its threads never hold a book,
+then drafts the
 book, finishes it with the first title, rewrites its last chapter and rewrites the blurb as if the
 first chapter were removed. The output is Markdown for a
 human to read: the transcript with the private thread ranking, the book, quote checks, flags for
@@ -67,11 +69,16 @@ async def run_case(claude: Claude, case: dict) -> str:
     turns: list[Turn] = []
     first_moment = None
     log = []
+    threads: list[engine.Thread] = []
     while True:
-        plan = await engine.plan_turn(counting, turns=turns, resume_text=case["resume"])
+        # As the app does: the ranking from the question before goes with the next one.
+        plan = await engine.plan_turn(counting, turns=turns, resume_text=case["resume"], threads=threads)
+        threads = plan.threads
         if first_moment is None and any(t.has_moment for t in plan.threads):
             first_moment = len(turns)
-        ranking = " / ".join(f"{t.thread} ({t.missing})" for t in plan.threads[:4])
+        ranking = " / ".join(
+            f"{t.thread} ({t.missing}){' ✓' if t.has_moment and t.quote else ''}" for t in plan.threads[:4]
+        )
         flags = [name for name, pattern in BANNED.items() if re.search(pattern, plan.question, re.I | re.S)]
         entry = [f"**Q{len(turns) + 1} [{plan.phase}]** {plan.question}"]
         entry.append(f"<sub>topic: {plan.topic} · threads: {ranking}</sub>")
@@ -79,6 +86,10 @@ async def run_case(claude: Claude, case: dict) -> str:
             entry.append(f"⚠️ flags: {', '.join(flags)}")
         if plan.ready_for_reveal:
             log.append("\n\n".join([*entry, "*(ready for reveal)*"]))
+            break
+        if len(turns) >= engine.MAX_TURNS:
+            # In the app the member now waits at the limit (`at_limit`); here the book is tried anyway.
+            log.append("\n\n".join([*entry, "⚠️ *(the hard limit, and the threads still don't hold a book)*"]))
             break
         if engine._running_thin(turns):
             entry.insert(1, "<sub>↻ answers running thin: sharper angle asked for</sub>")
@@ -104,7 +115,7 @@ async def run_case(claude: Claude, case: dict) -> str:
     all_flags = sum(entry.count("⚠️ flags") for entry in log)
     sections = [
         f"**{asked} questions** (sweep {phases.count('sweep')}, dig {phases.count('dig')}, "
-        f"shape {phases.count('shape')}); hit the cap: {'⚠️ yes' if asked >= engine.MAX_QUESTIONS else 'no'}; "
+        f"shape {phases.count('shape')}); past the usual length: {'⚠️ yes' if asked > engine.MAX_QUESTIONS else 'no'}; "
         f"skips {sum(not t.answer.strip() for t in turns)}; questions flagged {all_flags}; "
         f"grounded pool {len(draft.pool)}, finished {len(book)} chapters.\n\n"
         f"Cost: {counting.line()}; member {member.line()}.",

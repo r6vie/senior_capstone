@@ -5,7 +5,7 @@ import pytest
 
 from tests.fakes import text_message
 from trove.ai import usage
-from trove.ai.client import Claude, ClaudeRefused
+from trove.ai.client import AIAway, Claude, ClaudeRefused
 from trove.ai.prompts import load_prompt
 from trove.core.config import get_settings
 from trove.interview import service
@@ -111,8 +111,10 @@ async def test_calls_stop_before_spending_once_the_budget_is_reached(ledger):
     ledger.parent.mkdir(parents=True)
     ledger.write_text(json.dumps({"cost_usd": 0.6}) + "\n" + json.dumps({"cost_usd": 0.4}) + "\n")
     claude, messages = client_returning(priced({"input_tokens": 1}))
-    with pytest.raises(usage.BudgetExceeded):
+    # A spent budget is the Librarian away (budget), the shared 503.
+    with pytest.raises(AIAway) as away:
         await claude.create(system="x", max_tokens=10, messages=[])
+    assert away.value.reason == "budget" and away.value.status_code == 503
     assert messages.calls == 0
 
 
@@ -132,13 +134,13 @@ async def test_without_a_ledger_nothing_is_written_or_limited(tmp_path, monkeypa
     assert list(tmp_path.iterdir()) == []
 
 
-async def test_the_interview_turns_an_exhausted_budget_into_its_usual_502():
+async def test_the_interview_passes_an_away_librarian_through_as_the_shared_503():
     async def over_budget():
-        raise usage.BudgetExceeded("Spent it.")
+        raise AIAway("budget", 600)
 
-    with pytest.raises(Exception) as caught:
+    with pytest.raises(AIAway) as caught:
         await service.ask_engine(over_budget())
-    assert caught.value.status_code == 502
+    assert caught.value.status_code == 503
 
 
 def test_report_shows_the_total_and_a_breakdown():

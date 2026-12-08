@@ -27,9 +27,8 @@ from anthropic import APIError, transform_schema
 from pydantic import BaseModel, Field, ValidationError
 from pymongo.asynchronous.database import AsyncDatabase
 
-from trove.ai.client import Claude, ClaudeRefused, text_of
+from trove.ai.client import AIAway, Claude, ClaudeRefused, text_of
 from trove.ai.prompts import load_prompt
-from trove.ai.usage import BudgetExceeded
 from trove.books.service import chapter_text
 from trove.discovery import instant
 from trove.discovery.sentences import sentences
@@ -495,7 +494,8 @@ async def librarian(
         heading = _clean_line(_string(reading.text, "heading"), MAX_HEADING)
         if heading and reading.decision in ("answer", "nothing"):
             yield {"type": "heading", "heading": heading}
-    except (APIError, ClaudeRefused, BudgetExceeded, ValueError) as error:
+    # AIAway too: an away Librarian leaves the plain word matches, like any failure.
+    except (APIError, AIAway, ClaudeRefused, ValueError) as error:
         logger.warning("Ask the Librarian failed: %s", type(error).__name__)
         failed = True
     decision = reading.decision
