@@ -146,6 +146,9 @@ Decisions Josef has made about Trove's look and feel. Newest first.
   under it, because search already has its full-screen floor of dots. The search designs now use this. Flow frames 6
   and 7 now show the picked hero (direction 1, tidied) on a floor in the cover's colour, with the row on the bay's
   ledge. The book shadow is still open: the designs show contact (shadow 1) until Josef picks.
+- **Rejected designs removed (Josef).** ShelfShadow keeps only the bay and the two shadows: the plank, the floor
+  and today's block shadow are gone, and the shadow close-ups now stand in the bay. SearchAI drops direction 1 as
+  first drawn; only the tidied version is left.
 
 ## 2026-12-07: search at two speeds, two redesigns (Josef; waiting for his pick)
 
