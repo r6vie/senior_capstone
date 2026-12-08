@@ -219,7 +219,7 @@ function useBookFailed(
 
 export function ShelfPage() {
   const shelf = useShelf();
-  const { user, loading: signingIn } = useAuth();
+  const { user, loading: signingIn, unsure, retry: retryAccount } = useAuth();
   const member = Boolean(user);
   const bookState = useBookState(member);
   // The band always recommends a real book from the library (Josef, 2026-12-07). Once the member's book is on the
@@ -343,6 +343,22 @@ export function ShelfPage() {
   if (bookFailed?.own) return <Navigate to="/my-book" replace />;
   if (bookFailed)
     return <ErrorPage kind={bookFailed.kind} refId={bookFailed.ref} onRetry={bookFailed.retry} />;
+
+  // The shelf itself couldn't load (the API down, say): one error page with one Try again, never a band and a shelf
+  // each saying so (QC 2026-12-08). Busy has its own line in the hero.
+  if (shelf.failed && shelf.books.length === 0)
+    return (
+      <ErrorPage
+        kind={shelf.failed.kind}
+        refId={shelf.failed.ref}
+        onRetry={() => {
+          if (unsure) void retryAccount();
+          shelf.loadMore();
+          if (picking) picked.retry();
+          else if (shelved) void librarian.retry();
+        }}
+      />
+    );
 
   return (
     <div className="shelf-page">
