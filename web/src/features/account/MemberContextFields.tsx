@@ -1,3 +1,4 @@
+import { useId } from "react";
 import type { components } from "../../api/schema";
 import "./MemberContextFields.css";
 
@@ -17,12 +18,17 @@ export function MemberContextFields({
   founder,
   onAffiliationsChange,
   onFounderChange,
+  founderNeedsPlace = false,
 }: {
   affiliations: Affiliation[];
   founder: boolean;
   onAffiliationsChange: (affiliations: Affiliation[]) => void;
   onFounderChange: (founder: boolean) => void;
+  /** Settings saves founder with a place, so with none ticked it rests, dimmed (UI Design, 2026-12-07). */
+  founderNeedsPlace?: boolean;
 }) {
+  const founderOff = founderNeedsPlace && affiliations.length === 0;
+  const whyOff = useId();
   function change(value: Affiliation, checked: boolean) {
     onAffiliationsChange(
       AFFILIATIONS.map((option) => option.value).filter((option) => {
@@ -47,14 +53,25 @@ export function MemberContextFields({
             <span>{label}</span>
           </label>
         ))}
-        <label className="choice">
+        {/* Resting stays focusable, so a screen reader can hear why; only the words it reads are added. */}
+        <label className="choice" data-off={founderOff || undefined}>
           <input
             type="checkbox"
             checked={founder}
-            onChange={(event) => onFounderChange(event.target.checked)}
+            aria-disabled={founderOff || undefined}
+            aria-describedby={founderOff ? whyOff : undefined}
+            // Controlled: ignoring the change while resting is enough to keep the box as it was.
+            onChange={(event) => {
+              if (!founderOff) onFounderChange(event.target.checked);
+            }}
           />
           <span>I am a founder</span>
         </label>
+        {founderOff && (
+          <span id={whyOff} className="visually-hidden">
+            Choose your place at CWRU first
+          </span>
+        )}
       </div>
     </fieldset>
   );

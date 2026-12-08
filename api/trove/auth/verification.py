@@ -1,22 +1,25 @@
 """Proving an email address is the member's (docs/trove.md §9.2).
 
-Anyone can sign up with any address (2026-12-05). Without an invite they get a 6-digit code there; with a
-single-use invite from a verified member (see `invites.py`) they skip it. Accounts made before verification
-existed count as verified.
+Anyone can sign up with any address (2026-12-05) and gets a 6-digit code there. Accounts made before
+verification existed count as verified.
 """
 
 import hmac
 import secrets
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 
 from pymongo import ReturnDocument
 from pymongo.asynchronous.database import AsyncDatabase
+from starlette.concurrency import run_in_threadpool
 
-from trove.auth.service import token_digest
+from trove.auth.service import count_attempt, password_hasher, token_digest
 
 CODE_MINUTES = 15
 MAX_ATTEMPTS = 5
 RESEND_SECONDS = 60
+# However many addresses ask (sign-up again, or "send a new code"), one inbox gets at most this many codes an hour.
+CODES_PER_EMAIL = 5
+CODES_PER_EMAIL_SECONDS = 3600
 
 
 def is_verified(user: dict) -> bool:
@@ -45,8 +48,16 @@ async def resend_code(database: AsyncDatabase, email: str, now: datetime) -> tup
     Returns (user_id, code), or None when there is nothing to send. The caller answers the same
     either way, so nobody can use this to find out which emails have accounts.
     """
-    user = await database.users.find_one({"email": email, "verified": False, "is_active": True}, {"_id": 1})
+    user = await database.users.find_one(
+        {"email": email, "verified": False, "is_active": True}, {"_id": 1, "verification.sent_at": 1}
+    )
     if user is None:
+        return None
+    sent_at = (user.get("verification") or {}).get("sent_at")
+    if sent_at is not None and _aware(sent_at) > now - timedelta(seconds=RESEND_SECONDS):
+        return None
+    allowed, _ = await count_attempt(database, f"codes:{email}", CODES_PER_EMAIL, CODES_PER_EMAIL_SECONDS)
+    if not allowed:
         return None
     code, record = new_verification(user["_id"], now)
     sent = await database.users.update_one(
@@ -63,9 +74,39 @@ async def resend_code(database: AsyncDatabase, email: str, now: datetime) -> tup
     return (user["_id"], code) if sent.modified_count else None
 
 
+def _aware(moment: datetime) -> datetime:
+    return moment if moment.tzinfo else moment.replace(tzinfo=UTC)
+
+
+async def sign_up_again(
+    database: AsyncDatabase, email: str, password: str, now: datetime
+) -> tuple[str, str] | None:
+    """Someone signed up with the address of an account still waiting for its code. Nothing they sent is kept:
+    not the password, not the names. A new code goes to the address (as /auth/verify/resend would), and if
+    their password isn't the one the account was made with, the account is marked contested, so whoever proves
+    the address with the code must choose a new password (check_code). Returns (user_id, code) to send, or None.
+
+    Without that mark, whoever signed up first with someone else's address would keep their password on it
+    once the real owner verified it."""
+    user = await database.users.find_one(
+        {"email": email, "verified": False, "is_active": True}, {"_id": 1, "password_hash": 1}
+    )
+    if user is None:
+        return None
+    stored = user.get("password_hash")
+    same = bool(stored) and await run_in_threadpool(password_hasher.verify, password, stored)
+    if not same:
+        await database.users.update_one(
+            {"_id": user["_id"], "verified": False}, {"$set": {"contested": True}}
+        )
+    return await resend_code(database, email, now)
+
+
 async def check_code(database: AsyncDatabase, email: str, code: str, now: datetime) -> str | None:
     """Verify the account if the code is right. Every try counts; after 5 wrong ones the code is dead
-    until a new one is sent. Returns the user's id, or None."""
+    until a new one is sent. Returns the user's id, or None. The code is checked against the one account it
+    was sent for (its hash is bound to that account's id). On a contested account the password set at sign-up
+    is dropped: the person verifying is signed in, and sets their own password with a reset."""
     user = await database.users.find_one_and_update(
         {
             "email": email,
@@ -81,8 +122,9 @@ async def check_code(database: AsyncDatabase, email: str, code: str, now: dateti
         user["verification"]["code_hash"], code_digest(user["_id"], code)
     ):
         return None
+    dropped = {"password_hash": "", "contested": ""} if user.get("contested") else {"contested": ""}
     await database.users.update_one(
-        {"_id": user["_id"]}, {"$set": {"verified": True}, "$unset": {"verification": ""}}
+        {"_id": user["_id"]}, {"$set": {"verified": True}, "$unset": {"verification": "", **dropped}}
     )
     return user["_id"]
 

@@ -129,10 +129,17 @@ async def test_members_choose_and_clear_their_contact_details(client):
     assert response.json() == {"email": "maya@example.com", "linkedin_url": None, "phone": None}
 
 
+async def test_a_linkedin_address_is_taken_as_people_write_it_and_stored_in_one_form(client):
+    headers = auth(await sign_in(client))
+    for written in ("linkedin.com/in/maya", "www.linkedin.com/in/maya", "http://linkedin.com/in/maya"):
+        response = await client.put("/auth/me/contact", json={"linkedin_url": written}, headers=headers)
+        assert response.json()["linkedin_url"] == "https://www.linkedin.com/in/maya", written
+
+
 async def test_contact_details_are_checked(client):
     headers = auth(await sign_in(client))
     for bad in (
-        {"linkedin_url": "http://www.linkedin.com/in/maya"},
+        {"linkedin_url": "linkedin.com/maya"},
         {"linkedin_url": "https://evil.example/in/maya"},
         {"linkedin_url": "https://www.linkedin.com.evil.example/in/maya"},
         {"linkedin_url": "https://www.linkedin.com/in/maya/../admin"},
