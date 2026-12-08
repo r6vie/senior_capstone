@@ -47,12 +47,14 @@ def stale_question(error: service.StaleQuestion) -> JSONResponse:
 @router.post("", response_model=InterviewResponse, status_code=201)
 async def start(
     data: StartRequest,
+    background: BackgroundTasks,
     user: dict = Depends(get_current_user),
     database: AsyncDatabase = Depends(get_database),
     claude: Claude = Depends(get_claude),
 ) -> InterviewResponse:
-    """Start the interview and get the first question. A member with a book can't start again (409)."""
-    return interview_view(await service.start(database, claude, user, data.resume_pdf))
+    """Start the interview and get the first question, at once: it is one of a few fixed ones. The second is
+    written while the member answers it. A member with a book can't start again (409)."""
+    return interview_view(await service.start(database, user, data.resume_pdf, background, claude))
 
 
 @router.get("", response_model=InterviewResponse | None)
@@ -80,16 +82,21 @@ async def ask_again(
 @router.post("/answers", response_model=InterviewResponse, responses=STALE_QUESTION_RESPONSES)
 async def answer(
     data: AnswerRequest,
+    background: BackgroundTasks,
     user: dict = Depends(get_current_user),
     database: AsyncDatabase = Depends(get_database),
     claude: Claude = Depends(get_claude),
 ) -> InterviewResponse:
     """Answer the waiting question. The answer is saved first, then the next question is written. The
     question My book drew for the next round (GET /interview/next-question) counts as waiting: answering it
-    opens the round with that answer saved, and the Librarian's following question comes back."""
+    opens the round with that answer saved, and the Librarian's following question comes back. In the Sweep that
+    question was written while the member answered, so it comes back at once. The Librarian's last look at the
+    answer isn't waited for: GET /interview/notes/final has it."""
     try:
         return interview_view(
-            await service.answer(database, claude, user, data.answer, question_id=data.question_id)
+            await service.answer(
+                database, claude, user, data.answer, question_id=data.question_id, background=background
+            )
         )
     except service.StaleQuestion as error:
         return stale_question(error)
@@ -98,13 +105,14 @@ async def answer(
 @router.post("/skip", response_model=InterviewResponse, responses=STALE_QUESTION_RESPONSES)
 async def skip(
     data: SkipRequest,
+    background: BackgroundTasks,
     user: dict = Depends(get_current_user),
     database: AsyncDatabase = Depends(get_database),
     claude: Claude = Depends(get_claude),
 ) -> InterviewResponse:
     """Skip the waiting question and get the next one. Not on the Shape step (409)."""
     try:
-        return interview_view(await service.skip(database, claude, user, data.question_id))
+        return interview_view(await service.skip(database, claude, user, data.question_id, background))
     except service.StaleQuestion as error:
         return stale_question(error)
 

@@ -1162,7 +1162,19 @@ async def test_a_spark_title_stays_out_of_a_first_book(client, database, author,
             )
         )
     )
+    # The spark's question is the second, written while the first is answered; it still fits that answer, and
+    # the third is written ahead behind it.
     await client.post("/interview", json={}, headers=reader["headers"])
+    fake_claude.responses.append(text_message(json.dumps({"fits": True, "reason": "A full answer."})))
+    fake_claude.responses.append(
+        text_message(
+            json.dumps(
+                {"threads": [], "phase": "sweep", "question": "Q3?", "topic": "t", "ready_for_reveal": False}
+            )
+        )
+    )
+    asked = await send_answer(client, reader["headers"], OLD_ANSWER)
+    assert asked.json()["question"]["text"] == "You saved Chapter 0. Yours?"
     await database.interviews.update_one(
         {"user_id": reader["id"]},
         {
