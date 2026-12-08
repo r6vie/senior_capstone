@@ -2,6 +2,7 @@
 
 import json
 import logging
+from datetime import UTC, datetime, timedelta
 from io import BytesIO
 from urllib.error import HTTPError
 
@@ -86,7 +87,7 @@ async def test_a_failed_send_is_retried_by_the_next_call(database, brevo, monkey
 
     def flaky(request, timeout):
         calls.append(request)
-        if len(calls) == 1:
+        if len(calls) <= 1 + len(service.RETRY_DELAYS):
             raise TimeoutError
         return FakeResponse()
 
@@ -94,6 +95,54 @@ async def test_a_failed_send_is_retried_by_the_next_call(database, brevo, monkey
     user = await make_member(database)
     assert await notify_welcome(database, user, "Sam") == "failed"
     assert await notify_welcome(database, user, "Sam") == "sent"
+
+
+async def test_a_passing_failure_is_tried_again_in_the_same_call(database, brevo, monkeypatch):
+    calls = []
+
+    def flaky(request, timeout):
+        calls.append(request)
+        if len(calls) == 1:
+            raise TimeoutError
+        if len(calls) == 2:
+            raise HTTPError(request.full_url, 503, "Unavailable", {}, BytesIO(b"busy"))
+        return FakeResponse()
+
+    monkeypatch.setattr(service, "urlopen", flaky)
+    assert await notify_welcome(database, await make_member(database), "Sam") == "sent"
+    assert len(calls) == 3
+
+
+async def test_a_refusal_is_not_tried_again(database, brevo, monkeypatch):
+    calls = []
+
+    def refuse(request, timeout):
+        calls.append(request)
+        raise HTTPError(request.full_url, 400, "Bad Request", {}, BytesIO(b'{"message":"invalid email"}'))
+
+    monkeypatch.setattr(service, "urlopen", refuse)
+    assert await notify_welcome(database, await make_member(database), "Sam") == "failed"
+    assert len(calls) == 1
+
+
+async def test_a_send_stuck_pending_is_taken_over_after_a_while(database, brevo):
+    user = await make_member(database)
+    long_ago = datetime.now(UTC) - service.STUCK_AFTER - timedelta(minutes=1)
+    await database.notifications.insert_one(
+        {"_id": f"welcome:{user}", "user_id": user, "status": "pending", "created_at": long_ago}
+    )
+    assert await notify_welcome(database, user, "Sam") == "sent"
+    assert len(brevo) == 1
+
+
+async def test_a_send_still_in_flight_is_a_duplicate(database, brevo):
+    user = await make_member(database)
+    now = datetime.now(UTC)
+    await database.notifications.insert_one(
+        {"_id": f"welcome:{user}", "user_id": user, "status": "pending", "created_at": now, "claimed_at": now}
+    )
+    assert await notify_welcome(database, user, "Sam") == "duplicate"
+    assert brevo == []
 
 
 async def test_without_any_key_or_smtp_the_email_is_printed(database, capsys, monkeypatch):

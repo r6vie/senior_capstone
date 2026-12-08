@@ -1,15 +1,16 @@
 """Sending email. Features call the `notify_*` functions; nothing else sends mail."""
 
+import asyncio
 import json
 import logging
 import smtplib
 import ssl
 import time
 from collections.abc import Callable
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from email.message import EmailMessage
 from email.utils import parseaddr
-from urllib.error import HTTPError
+from urllib.error import HTTPError, URLError
 from urllib.parse import quote
 from urllib.request import Request, urlopen
 from uuid import uuid4
@@ -18,7 +19,7 @@ from pymongo.asynchronous.database import AsyncDatabase
 from pymongo.errors import DuplicateKeyError
 from starlette.concurrency import run_in_threadpool
 
-from trove.auth.service import email_recipient, time_zone_of
+from trove.auth.service import email_recipient, on_account_deleted, time_zone_of
 from trove.core.config import Settings, get_settings
 from trove.notifications import templates
 from trove.notifications.links import unsubscribe_url
@@ -30,9 +31,23 @@ BREVO_SEND_URL = "https://api.brevo.com/v3/smtp/email"
 # Builds (subject, text, html) from the recipient's unsubscribe link.
 MakeMessage = Callable[[str], tuple[str, str, str]]
 
+# Most event emails (a checkout request, an acceptance, a new message) are sent once, from a background
+# task, and nothing calls again with the same key. So a send that fails for a passing reason (a timeout,
+# the provider busy) is tried again here, after these pauses, before it counts as failed.
+RETRY_DELAYS: tuple[float, ...] = (2, 10)
+# A record left "pending" this long belongs to a send that never finished (the process stopped mid-way),
+# so the next call with its key may take it over instead of calling it a duplicate.
+STUCK_AFTER = timedelta(minutes=10)
+
 
 async def ensure_indexes(database: AsyncDatabase) -> None:
     await database.notifications.create_index("user_id", name="notifications_user")
+
+
+@on_account_deleted
+async def forget_member(database: AsyncDatabase, user_id: str) -> None:
+    """A deleted account leaves no record of the emails it was sent."""
+    await database.notifications.delete_many({"user_id": user_id})
 
 
 def clean_header(value: str) -> str:
@@ -86,6 +101,14 @@ def _why(error: Exception) -> str:
     return type(error).__name__
 
 
+def _passing(error: Exception) -> bool:
+    """Whether trying the same send again soon could work: a timeout, a dropped connection or a busy
+    provider, but not a refusal (a bad key or address fails the same way every time)."""
+    if isinstance(error, HTTPError):
+        return error.code == 429 or error.code >= 500
+    return isinstance(error, TimeoutError | URLError | ConnectionError | smtplib.SMTPServerDisconnected)
+
+
 async def notify_once(
     database: AsyncDatabase,
     dedupe_key: str,
@@ -96,8 +119,9 @@ async def notify_once(
     """Email one member at most once per dedupe_key.
 
     Returns "sent", "failed", "duplicate", "skipped" (inactive or unsubscribed) or "logged" (no
-    SMTP configured: the email is printed instead). A failed send is retried by the next call
-    with the same key. Transactional emails ignore the unsubscribe choice.
+    SMTP configured: the email is printed instead). A send that fails for a passing reason is tried
+    again after RETRY_DELAYS; one that still fails is retried by the next call with the same key, as is
+    one stuck "pending" for STUCK_AFTER. Transactional emails ignore the unsubscribe choice.
     """
     user = await email_recipient(database, user_id)
     if user is None or (not transactional and user.get("email_notifications", True) is False):
@@ -109,25 +133,49 @@ async def notify_once(
         print(f"[email not configured] To user {user_id}: {subject}\n{text}\n")
         return "logged"
 
-    record = {"_id": dedupe_key, "user_id": user_id, "status": "pending", "created_at": datetime.now(UTC)}
+    now = datetime.now(UTC)
+    record = {
+        "_id": dedupe_key,
+        "user_id": user_id,
+        "status": "pending",
+        "created_at": now,
+        "claimed_at": now,
+    }
     try:
         await database.notifications.insert_one(record)
     except DuplicateKeyError:
+        stuck = now - STUCK_AFTER
         retry = await database.notifications.find_one_and_update(
-            {"_id": dedupe_key, "status": "failed"},
-            {"$set": {"status": "pending"}},
+            {
+                "_id": dedupe_key,
+                "$or": [
+                    {"status": "failed"},
+                    {"status": "pending", "claimed_at": {"$lt": stuck}},
+                    # Records from before claimed_at was kept.
+                    {"status": "pending", "claimed_at": {"$exists": False}, "created_at": {"$lt": stuck}},
+                ],
+            },
+            {"$set": {"status": "pending", "claimed_at": now}},
         )
         if retry is None:
             return "duplicate"
 
+    status = "failed"
     try:
         subject, text, html = make_message(unsubscribe_url(user_id))
         send = _send_brevo_sync if settings.brevo_api_key else _send_sync
-        await run_in_threadpool(send, settings, user["email"], subject, text, html)
-        status = "sent"
+        for pause in (*RETRY_DELAYS, None):
+            try:
+                await run_in_threadpool(send, settings, user["email"], subject, text, html)
+                status = "sent"
+                break
+            except Exception as error:
+                if pause is None or not _passing(error):
+                    raise
+                logger.info("Email to user %s will be tried again: %s", user_id, _why(error))
+                await asyncio.sleep(pause)
     except Exception as error:  # Email trouble must never break the request that triggered it.
         logger.warning("Email to user %s failed: %s", user_id, _why(error))
-        status = "failed"
     await database.notifications.update_one({"_id": dedupe_key}, {"$set": {"status": status}})
     return status
 

@@ -8,8 +8,10 @@ import pytest
 
 from tests.fakes import FakeClaude, send_answer, send_skip, text_message
 from tests.test_interview import SIGNUP, FakeEngine
+from trove.ai.client import breaker
 from trove.ai.scripted import ScriptedClaude
 from trove.interview import engine, librarian, silence
+from trove.interview import service as interview_service
 from trove.interview.engine import Turn
 from trove.interview.librarian import Context, Mark, _NewMark
 
@@ -517,6 +519,37 @@ async def test_a_failed_final_look_never_fails_the_answer(
     assert response.json()["question"]["text"] == "Question 2?"
     assert (await final_notes(client, headers, state["question"]["question_id"]))["status"] == "none"
     assert "marks" not in (await database.interviews.find_one({}))["turns"][0]
+
+
+async def test_right_after_an_away_the_next_question_goes_before_the_final_look(
+    client, database, headers, fake_claude, librarian_engine, monkeypatch
+):
+    """After an away one call goes through as the probe and the rest are held back. If the look took it, the
+    question would fail although the Librarian is back, so the two don't run side by side then."""
+    state = await start(client, headers)
+    order = []
+    asking, looking = interview_service.ask_next_question, interview_service.final_look
+
+    async def ask(*args, **kwargs):
+        order.append("question starts")
+        await asyncio.sleep(0.02)
+        result = await asking(*args, **kwargs)
+        order.append("question done")
+        return result
+
+    async def look(*args, **kwargs):
+        order.append("look starts")
+        return await looking(*args, **kwargs)
+
+    monkeypatch.setattr(interview_service, "ask_next_question", ask)
+    monkeypatch.setattr(interview_service, "final_look", look)
+    breaker.trip("outage")
+    breaker.until = 0.0  # The hold is over: the next call through is the probe.
+    fake_claude.notes.append(text_message(notes_reply(marks=[GOOD])))
+    response = await send_answer(client, headers, "The intake form had nine pages nobody read.")
+    assert response.status_code == 200, response.text
+    assert order == ["question starts", "question done", "look starts"]
+    assert (await final_notes(client, headers, state["question"]["question_id"]))["status"] == "done"
 
 
 async def test_a_final_look_that_goes_silent_rubs_the_answer_out(

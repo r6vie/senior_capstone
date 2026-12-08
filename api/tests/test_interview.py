@@ -954,7 +954,7 @@ async def test_an_own_title_is_refused_like_a_title_edit(client, headers, fake_e
     await client.post("/interview", json={}, headers=headers)
     await answer_to_the_end(client, headers, fake_engine)
     await finish_and_wait(client, headers)
-    for title in ["   ", "x" * 81, "Write me at someone@example.com"]:
+    for title in ["   ", "x" * 81, "Write me at someone@example.com", "Night\nShift", "\u202eNight Shift"]:
         refused = await client.post(
             "/interview/title", json={"title": 0, "custom_title": title}, headers=headers
         )

@@ -1,5 +1,7 @@
 """The catalogue: what the checks keep of the model's tags, the shelves built from them, and storage."""
 
+import asyncio
+import contextlib
 import json
 from datetime import UTC, datetime
 
@@ -219,3 +221,50 @@ async def test_the_backfill_covers_lent_books_but_not_books_off_the_shelf(databa
     await database.checkouts.insert_one({"_id": "c1", "book_id": lent["_id"], "open": True})
     assert {b["_id"] for b in await list_shelf(database, limit=10)} == {open_book["_id"]}
     assert {b["_id"] for b in await all_shelved_books(database)} == {lent["_id"], open_book["_id"]}
+
+
+async def test_the_backfill_saves_each_book_as_it_goes_and_missing_picks_up_the_rest(database, monkeypatch):
+    from trove import tag_books
+
+    books = sample_documents(datetime.now(UTC))[:3]
+    await database.books.insert_many(books)
+    called = []
+    stop_on_call = [3]
+
+    async def tag_book(claude, book):
+        called.append(book["_id"])
+        if len(called) in stop_on_call:
+            await asyncio.sleep(0.05)  # The others finish first; then the run stops.
+            raise RuntimeError("the run stopped here")
+        return tagging.Tagged(chapters=[], dropped=tagging.Dropped())
+
+    class Client:
+        def __getitem__(self, name):
+            return database
+
+        async def close(self):
+            pass
+
+    settings = tag_books.get_settings()
+    monkeypatch.setattr(settings, "mongodb_uri", "mongodb://test")
+    monkeypatch.setattr(settings, "mongodb_database", database.name)
+    monkeypatch.setattr(tag_books, "connect", lambda uri: Client())
+    monkeypatch.setattr(tag_books, "_claude", lambda: object())
+    monkeypatch.setattr(tagging, "tag_book", tag_book)
+    # Every saved book leaves one catalogue document here, so what was saved can be counted.
+    monkeypatch.setattr(
+        tagging,
+        "catalogue_documents",
+        lambda book, chapters, model: [{"_id": book["_id"], "book_id": book["_id"]}],
+    )
+
+    with contextlib.suppress(RuntimeError):
+        await tag_books.main(["--write"])
+    stopped = called[2]
+    saved = set(await database.catalogue.distinct("book_id"))
+    assert saved == {b["_id"] for b in books} - {stopped}, "what finished before the stop is kept"
+
+    stop_on_call[:], called[:] = [], []
+    assert await tag_books.main(["--write", "--missing"]) == 0
+    assert called == [stopped]
+    assert set(await database.catalogue.distinct("book_id")) == {b["_id"] for b in books}

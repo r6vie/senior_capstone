@@ -136,3 +136,26 @@ async def test_checkout_emails_link_to_the_checkout_s_own_page():
     from trove.notifications.service import checkout_url
 
     assert checkout_url("c1").endswith("/checkouts/c1")
+
+
+async def test_deleting_an_account_leaves_no_notification_records(client, database):
+    await client.post(
+        "/auth/signup",
+        json={
+            "first_name": "Sam",
+            "last_name": "Lee",
+            "email": "sam@example.com",
+            "password": "a long passphrase",
+        },
+    )
+    login = await client.post(
+        "/auth/login", json={"email": "sam@example.com", "password": "a long passphrase"}
+    )
+    headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
+    me = (await client.get("/auth/me", headers=headers)).json()
+    await database.notifications.insert_one(
+        {"_id": f"welcome:{me['id']}", "user_id": me["id"], "status": "sent"}
+    )
+    deleted = await client.request("DELETE", "/auth/me", json={"email": me["email"]}, headers=headers)
+    assert deleted.status_code == 204
+    assert await database.notifications.count_documents({"user_id": me["id"]}) == 0
