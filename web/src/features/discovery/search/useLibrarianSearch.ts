@@ -50,6 +50,9 @@ export type SearchState = {
   matched: string[];
   /** Threads that would narrow the books on screen. */
   threads: Thread[];
+  /** What's typed may still be on its way to asking something (its last word unfinished, or a common word like
+   * "to"), so a match of nothing is no answer yet: the wheel keeps its books (QC 2026-12-07). */
+  open: boolean;
   /** Books a chosen answer brings forward first. */
   favoured: string[];
   question: Question | null;
@@ -66,6 +69,7 @@ const START: SearchState = {
   looking: false,
   matched: [],
   threads: [],
+  open: false,
   favoured: [],
   question: null,
   picks: [],
@@ -224,19 +228,20 @@ export function useLibrarianSearch({
       matching.current?.abort();
       const threads = threadIds(kept);
       if (!need.trim() && !threads.length) {
-        setState((now) => ({ ...now, matched: [], threads: [] }));
+        setState((now) => ({ ...now, matched: [], threads: [], open: false }));
         return;
       }
-      // A last word with no space after it is still being typed: the API matches it as the start of a word, and
-      // if even that finds nothing the wheel keeps the last books it had, rather than emptying at every key. Only
-      // a finished word that matches nothing empties it (QC 2026-12-07).
-      const unfinished = !/\s$/.test(need);
+      // A last word with no space after it is still being typed, and the API matches it as the start of a word; a
+      // last word too common to search on ("learning ", "how to ") asks for nothing yet. Either way the API says the
+      // query is open, and if it finds nothing the wheel keeps the last books it had rather than emptying at a key.
+      // Only a finished query that matches nothing empties it (QC 2026-12-07).
       const show = (found: WordsResponse) =>
-        setState((now) =>
-          unfinished && !found.book_ids.length && now.matched.length
-            ? now
-            : { ...now, matched: found.book_ids, threads: found.threads },
-        );
+        setState((now) => {
+          const open = found.open ?? !/\s$/.test(need);
+          return open && !found.book_ids.length && now.matched.length
+            ? { ...now, open }
+            : { ...now, matched: found.book_ids, threads: found.threads, open };
+        });
       const key = `${need.trimStart().replace(/\s+/g, " ").toLowerCase()}|${threads.join(",")}`;
       const known = cache.current.get(key);
       if (known) {

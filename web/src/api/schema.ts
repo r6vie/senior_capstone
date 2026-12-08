@@ -2702,6 +2702,8 @@ export interface components {
             threads: components["schemas"]["SearchThread"][];
             /** Near */
             near?: string[];
+            /** Open */
+            open?: boolean;
         };
     };
     responses: never;

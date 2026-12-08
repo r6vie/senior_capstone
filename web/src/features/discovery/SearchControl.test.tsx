@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { joinReturn } from "../auth/joinReturn";
 import { SearchControl } from "./SearchControl";
+import { BOOK_RATIO } from "./search/hand";
 import { clearCatalog } from "./search/useCatalog";
 
 const api = vi.hoisted(() => ({ GET: vi.fn() }));
@@ -218,5 +219,41 @@ describe("a member's search on a phone", () => {
     expect(screen.queryByRole("button", { name: "The next book" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Open" }));
     expect(screen.getByRole("dialog", { name: "Open book: Night Shifts" })).toBeTruthy();
+  }, 10000);
+
+  it("lifts the wheel over the keyboard, never under the header, and leaves the row of a book up where it is", async () => {
+    vi.stubGlobal(
+      "matchMedia",
+      (query: string) =>
+        ({
+          matches: query.includes("max-width: 719px"),
+          media: query,
+          addEventListener() {},
+          removeEventListener() {},
+        }) as unknown as MediaQueryList,
+    );
+    // The window is 768 tall; the layer under the 56px header is 712, and the front book is 196 wide.
+    const keyboard = { height: 468, offsetTop: 0, addEventListener() {}, removeEventListener() {} };
+    vi.stubGlobal("visualViewport", keyboard);
+    const lift = () => {
+      const moved = /translateY\((-?[\d.]+)px\)/.exec(
+        document.querySelector<HTMLElement>(".sw-books")?.style.transform ?? "",
+      );
+      return moved ? -Number(moved[1]) : 0;
+    };
+    const tall = 196 * BOOK_RATIO;
+    renderSearch(false);
+    fireEvent.focus(screen.getByRole("searchbox", { name: "Search books and people" }));
+    await screen.findByRole("button", { name: "Night Shifts, by Maya Chen" });
+    // The front book's foot 12px above a 300px keyboard.
+    expect(lift()).toBeCloseTo(300 + 12 + 0.08 * tall);
+    const field = screen.getByRole("searchbox", { name: "Ask anything" });
+    fireEvent.change(field, { target: { value: "working nights" } });
+    expect(await screen.findByText("She worked nights for six years.", {}, { timeout: 6000 })).toBeTruthy();
+    expect(lift()).toBe(0);
+    // A keyboard taller than the wheel has room for: the front book's top stops 8px under the header.
+    keyboard.height = 120;
+    fireEvent.change(field, { target: { value: "working nights at" } });
+    await waitFor(() => expect(lift()).toBeCloseTo(712 - 0.92 * tall - 8));
   }, 10000);
 });

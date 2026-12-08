@@ -6930,6 +6930,10 @@
             },
             "type": "array",
             "title": "Near"
+          },
+          "open": {
+            "type": "boolean",
+            "title": "Open"
           }
         },
         "type": "object",

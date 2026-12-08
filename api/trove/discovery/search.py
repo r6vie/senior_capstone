@@ -178,7 +178,23 @@ def words(snapshot: Shelf, query: str, chosen: list[str], *, asker_id: str) -> d
     ids = [i for i in ids if all(_has(snapshot.tags.get(i, []), t, loose=True) for t in chosen)]
     hand = ids[:HAND]
     offered = _threads(snapshot, hand, query, chosen) if hand and (query.strip() or chosen) else []
-    return {"book_ids": hand, "threads": offered, "near": [i for i in near if i in hand]}
+    return {
+        "book_ids": hand,
+        "threads": offered,
+        "near": [i for i in near if i in hand],
+        "open": _open(query),
+    }
+
+
+def _open(query: str) -> bool:
+    """Whether what's typed may still be on its way to asking something: its last word is unfinished, or too common
+    to search on, so a query of common words alone ("learning to ") is open too (QC 2026-12-07)."""
+    typed = instant.words(query)
+    if not typed:
+        return False
+    last = typed[-1]
+    unfinished = not query[-1:].isspace()
+    return unfinished or last in instant.STOP_WORDS or instant.stem(last) in instant.STOP_WORDS
 
 
 def examples(snapshot: Shelf, *, asker_id: str) -> list[str]:

@@ -113,8 +113,14 @@ export function LibrarianSearch({
     if (!open || !viewport) return;
     const update = () => setKeyboard(Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop));
     update();
+    // iOS shrinks the visual viewport and then pans it (a scroll, not a resize): both move the keyboard's edge, and
+    // a lift measured between them overshoots (QC 2026-12-07).
     viewport.addEventListener("resize", update);
-    return () => viewport.removeEventListener("resize", update);
+    viewport.addEventListener("scroll", update);
+    return () => {
+      viewport.removeEventListener("resize", update);
+      viewport.removeEventListener("scroll", update);
+    };
   }, [open]);
 
   // On a phone the page under the search must not scroll: its own height would carry the search's page on into

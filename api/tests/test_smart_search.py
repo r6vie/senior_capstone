@@ -10,6 +10,7 @@ from tests.fakes import FakeClaude, text_message
 from trove.ai.scripted import ScriptedClaude
 from trove.books.samples import sample_documents
 from trove.discovery import ask, instant
+from trove.discovery.search import _open
 
 
 @pytest.fixture(scope="module")
@@ -79,6 +80,14 @@ def test_a_finished_word_is_matched_whole_and_a_single_letter_waits(index):
     assert titles(index.search("startup f", typing=True)) == titles(index.search("startup"))
     # Searches that aren't typing (the Librarian's) never treat a word as unfinished.
     assert index.search("urban farmin") != index.search("urban farmin", typing=True)
+
+
+def test_a_query_still_on_its_way_says_so():
+    # Common words ask for nothing, so "learning " finds no book; the hand says it is open, and the wheel holds.
+    for typed in ("lea", "learning ", "learning to ", "how ", "how to ", "help ", "help with "):
+        assert _open(typed), typed
+    for typed in ("", "learning to code ", "start a company "):
+        assert not _open(typed), typed
 
 
 def test_each_book_appears_once_with_its_matching_sentence(index):

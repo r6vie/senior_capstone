@@ -355,7 +355,8 @@ export function WheelSearch({
       : phone
         ? keyboard
         : 0;
-  const lift = covered > 0 ? covered + 12 + 0.08 * H2 : 0;
+  // Never so far that the front book's top goes under the header.
+  const lift = covered > 0 ? Math.min(covered + 12 + 0.08 * H2, Math.max(0, size.height - 0.92 * H2 - 8)) : 0;
   const unit = W / 300;
   const places = phone
     ? {
@@ -384,8 +385,9 @@ export function WheelSearch({
   placesRef.current = places;
 
   // ---------- The wheel's target, and the moves to it (round 2, 3) ----------
-  // While the last word is unfinished, a match of nothing keeps the books the wheel had (the shelf, at the first
-  // key): only a finished word that matches nothing closes the fan (QC 2026-12-07).
+  // While the query is open (its last word unfinished or too common to search on), a match of nothing keeps the books
+  // the wheel had (the shelf, at the first key): only a finished query that matches nothing closes the fan (QC
+  // 2026-12-07).
   const held = useRef<BookCard[]>([]);
   const target = useMemo(() => {
     const typed = search.text.trim() || search.tokens.length;
@@ -399,11 +401,10 @@ export function WheelSearch({
       list.push(card);
       if (list.length === WHEEL_SIZE) break;
     }
-    const unfinished = Boolean(search.text.trim()) && !/\s$/.test(search.text);
-    if (!list.length && unfinished && held.current.length) return held.current;
+    if (!list.length && search.text.trim() && search.open && held.current.length) return held.current;
     if (list.length) held.current = list;
     return list;
-  }, [search.text, search.tokens.length, search.favoured, search.matched, catalog, byId]);
+  }, [search.text, search.tokens.length, search.favoured, search.matched, search.open, catalog, byId]);
 
   /** Shows a list on the wheel by the move its change calls for. Returns how long it takes. */
   const moveWheel = useCallback(
@@ -1140,7 +1141,9 @@ export function WheelSearch({
           className="sw-books"
           aria-label="Books"
           onWheel={onWheel}
-          style={lift ? { transform: `translateY(${-lift}px)` } : undefined}
+          // The lift is the wheel's alone: with a book up, the row stays on its ledge under the keyboard rather than
+          // riding over the book's words (QC 2026-12-07, iOS).
+          style={lift && mode !== "up" ? { transform: `translateY(${-lift}px)` } : undefined}
         >
           <Stage
             books={staged}

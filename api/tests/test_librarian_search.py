@@ -68,14 +68,17 @@ async def test_the_hand_follows_the_words_typed(client, shelf):
     hand = (await client.get("/discovery/words", params={"q": "premed"}, headers=headers)).json()
     assert hand["book_ids"][0] == book_id(shelf, "From Pre-Med to Product")
     assert len(hand["book_ids"]) <= 9
-    nothing = (await client.get("/discovery/words", params={"q": "deep sea diving"}, headers=headers)).json()
-    assert nothing == {"book_ids": [], "threads": [], "near": []}
+    # A finished query that finds nothing is an answer; one still being typed, or ending on a common word, is open.
+    nothing = (await client.get("/discovery/words", params={"q": "deep sea diving "}, headers=headers)).json()
+    assert nothing == {"book_ids": [], "threads": [], "near": [], "open": False}
+    for typed in ("deep sea diving", "learning to "):
+        assert (await client.get("/discovery/words", params={"q": typed}, headers=headers)).json()["open"]
 
 
 async def test_nothing_typed_deals_the_shelf_without_threads(client, shelf):
     _, headers = await sign_in(client)
     hand = (await client.get("/discovery/words", headers=headers)).json()
-    assert hand == {"book_ids": [b["_id"] for b in shelf[:9]], "threads": [], "near": []}
+    assert hand == {"book_ids": [b["_id"] for b in shelf[:9]], "threads": [], "near": [], "open": False}
 
 
 async def test_threads_come_from_the_catalogue_and_narrow_the_hand(client, database, shelf):

@@ -358,4 +358,29 @@ describe("useLibrarianSearch", () => {
     });
     expect(result.current.matched).toEqual([]);
   });
+
+  it('keeps the last books after a common word the API calls open, like the space in "learning "', async () => {
+    // "learning" and "to" are too common to search on: finished, they find nothing, but the query isn't done.
+    const words = vi.fn(async (need: string) =>
+      need === "learning"
+        ? { book_ids: ["b1", "b2"], threads: [], open: true }
+        : { book_ids: [], threads: [], open: need !== "learning to zzz " },
+    );
+    const { ask } = librarian([]);
+    const { result } = renderHook(() => useLibrarianSearch({ ask, words, askAfter: 60_000 }));
+    for (const typed of ["learning", "learning ", "learning to "]) {
+      act(() => result.current.setText(typed));
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(100);
+      });
+      expect(result.current.matched).toEqual(["b1", "b2"]);
+      expect(result.current.open).toBe(true);
+    }
+    act(() => result.current.setText("learning to zzz "));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(100);
+    });
+    expect(result.current.matched).toEqual([]);
+    expect(result.current.open).toBe(false);
+  });
 });
