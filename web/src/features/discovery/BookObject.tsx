@@ -60,18 +60,13 @@ export function BookObject({
     </span>
   );
   const className = ["book", size === "lg" && "book-lg", rise && "book-rise"].filter(Boolean).join(" ");
-  // A rising book is three layers on one lift: the first page behind, the cover (it swings on its hinge) and a still
+  // A rising book is three layers on one lift: the back cover behind (white inside), the cover (it swings on its hinge) and a still
   // copy of the cover's first 12.5px, the spine, which stays square to the shelf. The real cover comes first, so
   // whatever measures a book's cover finds it.
   const body = rise ? (
     <>
       <span className="book-lift">{cover}</span>
-      <span className="book-pages" aria-hidden="true">
-        <i className="book-page-text" />
-        <i className="book-page-shade" />
-        <i className="book-page-fore" />
-        <i className="book-page-foot" />
-      </span>
+      <span className="book-pages" aria-hidden="true" />
       <span className="book-spine" aria-hidden="true">
         {spine}
       </span>

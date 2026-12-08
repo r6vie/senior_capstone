@@ -757,7 +757,7 @@ a:has(> .book) {
   text-transform: uppercase;
   color: var(--ink-2);
 }
-/* A book rises and opens on hover (BookHover, row C; Josef 2026-12-08). The whole book lifts 6px (spine, pages and
+/* A book rises and opens on hover (BookHover, row C; Josef 2026-12-08). The whole book lifts 6px (spine, back cover and
    cover on one timing, by the translate property) while the board in front of the hinge swings 27deg (its own
    transform, so the two never share a transition). Its dot shadow stays on the grid: the dots shrink in place while
    the shadow widens. Lengths are the 150px board book's, in --u. Keys show the same, plus the focus ring; a press
@@ -777,8 +777,6 @@ a:has(> .book) {
   --swing-time: 250ms;
   --swing-ease: cubic-bezier(0.45, 0, 0.55, 1);
   --rise-wait: 0ms;
-  --shade-time: 200ms;
-  --shade-wait: 0ms;
   perspective: 1400px;
   perspective-origin: var(--hinge) 50%;
 }
@@ -793,8 +791,6 @@ a:has(> .book) {
   --swing-time: 380ms;
   --swing-ease: cubic-bezier(0.45, 0.05, 0.3, 1.06);
   --rise-wait: 60ms;
-  --shade-time: 300ms;
-  --shade-wait: 80ms;
 }
 @media (hover: hover) {
   .book-rise:not([data-out]:not([data-under])):hover,
@@ -805,8 +801,6 @@ a:has(> .book) {
     --swing-time: 380ms;
     --swing-ease: cubic-bezier(0.45, 0.05, 0.3, 1.06);
     --rise-wait: 60ms;
-    --shade-time: 300ms;
-    --shade-wait: 80ms;
   }
 }
 /* Landing back on the shelf under the pointer, the book is already risen: nothing replays. */
@@ -814,8 +808,6 @@ a:has(> .book) {
   --rise-time: 0ms;
   --swing-time: 0ms;
   --rise-wait: 0ms;
-  --shade-time: 0ms;
-  --shade-wait: 0ms;
 }
 .book-rise::before {
   --book-dot: calc(1.3px - 0.35px * var(--risen));
@@ -847,80 +839,23 @@ a:has(> .book) {
   position: absolute;
   inset: 0;
 }
-/* The first page, seen past the opening board: warm paper, fine fore-edge and foot, the line ends of its text, and
-   the cover's shade in dots beside the board's edge. Hidden at rest, so nothing shows round a flat book. */
+/* The back cover behind the swinging board: its inside plain white, the front cover's outline and corners (Josef,
+   2026-12-08: "white, no pretend pages"). Always there under the cover, so the book screen's opening, whose closed
+   book shows its back board from the first frame, takes over without anything appearing. */
 .book-rise > .book-pages {
   z-index: 0;
-  inset: calc(4 * var(--u)) var(--u) calc(3 * var(--u)) calc(4 * var(--u));
-  overflow: hidden;
   border: var(--line) solid var(--ink);
-  border-left: 0;
-  border-radius: 0 var(--r-book) var(--r-book) 0;
-  background: color-mix(in srgb, var(--paper) 88%, #d8c79c);
-  opacity: var(--risen);
-  transition:
-    translate var(--rise-time) var(--rise-ease) var(--rise-wait),
-    opacity 0ms var(--swing-time);
-}
-.book-pages > i {
-  position: absolute;
-}
-.book-page-text {
-  left: 74%;
-  right: calc(9 * var(--u));
-  top: 24%;
-  bottom: 14%;
-  background: repeating-linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--ink) 38%, transparent) 0 1.2px,
-    transparent 1.2px 6px
-  );
-  -webkit-mask-image: linear-gradient(90deg, #000 80%, rgba(0, 0, 0, 0.4));
-  mask-image: linear-gradient(90deg, #000 80%, rgba(0, 0, 0, 0.4));
-}
-.book-page-shade {
-  z-index: 1;
-  inset: 0 calc(7 * var(--u)) 0 0;
-  opacity: calc(0.42 * var(--risen));
-  background: radial-gradient(circle, var(--ink) 0.9px, transparent 1.3px) 0 0 / 4px 4px;
-  -webkit-mask-image: linear-gradient(90deg, transparent 62%, #000 72%, transparent 94%);
-  mask-image: linear-gradient(90deg, transparent 62%, #000 72%, transparent 94%);
-  transition: opacity var(--shade-time) ease-in-out var(--shade-wait);
-}
-.book-page-fore {
-  top: 0;
-  right: 0;
-  bottom: 0;
-  width: calc(7 * var(--u));
-  border-left: 1px solid color-mix(in srgb, var(--ink) 40%, transparent);
-  background: repeating-linear-gradient(
-    90deg,
-    var(--paper) 0 1px,
-    color-mix(in srgb, var(--ink) 30%, var(--paper)) 1px 1.6px
-  );
-}
-.book-page-foot {
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: calc(3 * var(--u));
-  background: repeating-linear-gradient(
-    180deg,
-    var(--paper) 0 1px,
-    color-mix(in srgb, var(--ink) 30%, var(--paper)) 1px 1.5px
-  );
+  border-radius: var(--r-book);
+  background: var(--white);
 }
 .book[data-out]:not([data-under]) .book-pages {
   visibility: hidden;
 }
-/* Reduced motion: no rise, no swing, no page; only the shadow's dots change, over 150ms. */
+/* Reduced motion: no rise, no swing; only the shadow's dots change, over 150ms. */
 @media (prefers-reduced-motion: reduce) {
   .book-rise > :is(.book-pages, .book-lift, .book-spine) {
     translate: none;
     transform: none;
-  }
-  .book-rise > .book-pages {
-    visibility: hidden;
   }
   .book-rise::before {
     transition:
