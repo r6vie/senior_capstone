@@ -687,23 +687,11 @@
   .auth-across {
     font-size: 15px;
   }
+  /* The floor runs the full width of the page, under the form too (the approved handoff: "over the lower 50% of the
+     page and fading up"); the fields are white and the error has no dot fill, so both read over it. */
   .auth-band {
     bottom: 0;
     height: 50%;
-  }
-  /* The floor ends under the book: full strength there, fading over 160px to nothing 32px before the form, so no
-     line of the form sits on dots (UI Design). The form's left edge is half of (book + gap - 500) right of the middle
-     (50% - 31px with the 330 book and the full 108 gap): the book, the gap and the 500px column, centred. */
-  .auth-floor {
-    --form-left: calc(50% + (var(--auth-stand) + var(--auth-gap) - 500px) / 2);
-    -webkit-mask-image:
-      linear-gradient(0deg, #000 0, #000 14%, transparent 100%),
-      linear-gradient(90deg, #000 calc(var(--form-left) - 192px), transparent calc(var(--form-left) - 32px));
-    mask-image:
-      linear-gradient(0deg, #000 0, #000 14%, transparent 100%),
-      linear-gradient(90deg, #000 calc(var(--form-left) - 192px), transparent calc(var(--form-left) - 32px));
-    -webkit-mask-composite: source-in;
-    mask-composite: intersect;
   }
   .auth-group {
     display: flex;
