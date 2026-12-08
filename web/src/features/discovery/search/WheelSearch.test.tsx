@@ -125,9 +125,10 @@ describe("the book up top on a short screen (UI Design, 2026-12-08)", () => {
   const column = 275;
 
   it("fits the book in the band from 24px under the header to 40px above the row, with the words beside it", () => {
-    // As measured at 1024×700 with a two-line note: 247px.
-    const layout = heroLayout({ width: 1024, height: 700 - HEADER }, 247);
-    expect(layout.page).toBe(700 - HEADER);
+    // A two-line note as measured at 1024×700: 247px. With the row an eighth bigger (ShelfScale, row A) that note
+    // fits the band from a 710px window; under it the page grows (next test).
+    const layout = heroLayout({ width: 1024, height: 720 - HEADER }, 247);
+    expect(layout.page).toBe(720 - HEADER);
     expect(layout.bookTop).toBeCloseTo(24);
     expect(layout.bookTop + layout.bookH).toBeCloseTo(layout.rowTop - 40);
     expect(layout.bookW).toBeLessThanOrEqual(276);
