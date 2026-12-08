@@ -48,12 +48,12 @@ class Grid:
         a = self.alpha(y)
         a2 = a + (1 - a) * .8 * s
         col = _mix(self.col, _rgb(INK), .38 * s)
-        r = self.r + (self.step * .46 - self.r) * s
+        r = self.r + (self.step * .39 - self.r) * s   # grows a little; the darkening does most of the work
         return r, _hex(_mix(_rgb(PAPER), col, a2))
 
 
-def patch(g, x0, y0, x1, y1, shade, z=25):
-    """An SVG of whole cells over the box: paper, then each cell's dot at shade(cx, cy). Cells where the shade is
+def patch(g, x0, y0, x1, y1, shade, z=19):
+    """Drawn under the shelf's ledge (z 20), so nothing of it ever shows on the ledge. An SVG of whole cells over the box: paper, then each cell's dot at shade(cx, cy). Cells where the shade is
     nothing are left out, so the backdrop shows through untouched."""
     s = g.step
     items = []
@@ -82,7 +82,7 @@ def _clamp(v):
     return max(0., min(1., v))
 
 
-def shadow(g, x, top, w, h, reach=34, z=25):
+def shadow(g, x, top, w, h, reach=34, z=19):
     """A book's shadow in the backdrop: beside its right edge, darkest at the edge and fading out over `reach`, coming
     in over the book's top 40px (the light falls from the upper left). Cells behind the book are drawn too; the book
     hides them."""
@@ -97,7 +97,7 @@ def shadow(g, x, top, w, h, reach=34, z=25):
     return patch(g, edge - 2 * g.step, top, edge + reach, top + h, shade, z)
 
 
-def slot(g, x, top, w, h, s=.6, z=20):
+def slot(g, x, top, w, h, s=.6, z=19):
     """An empty place: every whole cell inside it, darker."""
     return patch(g, x, top, x + w, top + h, lambda cx, cy: s, z)
 

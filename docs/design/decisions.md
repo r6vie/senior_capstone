@@ -168,6 +168,8 @@ Decisions Josef has made about Trove's look and feel. Newest first.
   whole cells only, so no dot is ever cut at its edge; the empty slot is the same, its cells inside the slot
   darker. Books with shadow 3 drop the old block shadow. Reference code: `docs/design/shelf/tone.py` (the cell maths
   for the search floor and the bay's back); the build can draw the same thing as an SVG or canvas per shelf.
+  Then (Josef): the shade clipped white paper onto the shelf, so it is now drawn under the ledge and never shows on
+  it; and the dots grow less (to 39% of a cell, was 46%), with the same darkening.
 - **Two more search states (Josef asked; waiting for him), on SearchAI:** *the Librarian asks* (after Enter, only
   when the matches fall into clear groups: the spectacles tilt, curious, then fly up into the bar as the question's
   mark; the wheel stays a shade lighter and hovering an answer lifts its books; the answer folds into a token and
