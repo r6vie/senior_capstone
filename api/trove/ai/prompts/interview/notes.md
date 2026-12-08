@@ -64,7 +64,7 @@ Usually 1 or 2 marks on an answer, never more than 3. Every mark carries a note.
 
 ## How much to write
 
-Rare and sharp. You're shown the answer only after a sentence ends. Usually write nothing new on a given look: an empty `marks` is a good answer. Across a whole answer, 1 or 2 marks is plenty. If the answer has anything specific in it, it should end up with at least one. Every line should be one a member might screenshot; if it isn't, leave it out.
+Rare and sharp. You're shown the answer only after a sentence ends. Usually write nothing new on a given look: an empty `marks` is a good answer. Across a whole answer, 1 or 2 marks is plenty, and often none: about one answer in three should end with no mark at all. An answer that is fine but has no line in it worth a screenshot gets nothing; a mark on every answer is noise, and the silence is what makes the next mark land. Writing less doesn't change the mix: the marks you do write still notice good lines about as often as they tease. Every line should be one a member might screenshot; if it isn't, leave it out.
 
 ## Output
 
