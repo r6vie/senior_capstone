@@ -17,8 +17,9 @@ export type Spot =
   | { kind: "point"; x: number; y: number; w: number }
   | { kind: "mark"; mark: RefObject<HTMLElement | null> };
 
-/** How they get there: a straight move, in from the left into a mark, or up from behind a book's top edge. */
-export type Approach = { kind: "move" } | { kind: "left" } | { kind: "pop"; edge: number };
+/** How they get there: a straight move (over `ms`, else by distance), in from the left into a mark, or up from behind
+ *  a book's top edge. */
+export type Approach = { kind: "move"; ms?: number } | { kind: "left" } | { kind: "pop"; edge: number };
 
 // The rig draws the glyph inside room for its moves: viewBox -16 -14 136 68, the glyph 106 x 40 at (0, 0).
 const VIEW_W = 136;
@@ -63,6 +64,7 @@ export function Specs({
   then,
   label,
   measure,
+  tilt = 0,
 }: {
   spot: Spot;
   approach?: Approach;
@@ -72,6 +74,8 @@ export function Specs({
   /** Changes when a mark may have moved on its page without the page itself moving (a step to another book whose
    *  words sit higher): the spectacles measure it again and glide there (QC 2026-12-07, 9ad8b08 must-fix 6). */
   measure?: number;
+  /** Leaning, in degrees (a visitor's Librarian leans toward the book it glides to). */
+  tilt?: number;
 }) {
   const element = useRef<HTMLDivElement>(null);
   const [box, setBox] = useState<Box | null>(null);
@@ -135,7 +139,8 @@ export function Specs({
     const scale = was.width / next.width;
     if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5 && Math.abs(scale - 1) < 0.01) return;
     const distance = Math.hypot(dx, dy);
-    const duration = Math.round(420 + Math.min(100, distance / 6));
+    const duration =
+      approach.kind === "move" && approach.ms ? approach.ms : Math.round(420 + Math.min(100, distance / 6));
     const from = `translate(${dx}px, ${dy}px) scale(${scale})`;
     // Just left of the mark, but never past the window's 12px margin (UI Design re-check 12-08: on a phone the hero
     // mark sits at x 21, and the pair went fully off-screen for a frame or two).
@@ -215,6 +220,7 @@ export function Specs({
     width: `${box?.width ?? 0}px`,
     visibility: box ? "visible" : "hidden",
     clipPath: box?.clip ? `inset(${box.clip}px 0 0 0)` : undefined,
+    "--specs-tilt": `${tilt}deg`,
   } as CSSProperties;
   const node = (
     <div className="sh-specs" ref={element} style={style} data-expression={expression}>
