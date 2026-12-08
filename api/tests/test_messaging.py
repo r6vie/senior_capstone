@@ -40,6 +40,14 @@ async def accepted_checkout(client, database):
     return checkout_id, (maya_id, maya), (sam_id, sam)
 
 
+async def unread(database, user_id, checkout_id):
+    checkout = await database.checkouts.find_one({"_id": checkout_id})
+    return await checkouts_with_new_messages(database, user_id, [checkout])
+
+
+SAID_YES = ("note", "", "The author said yes and shared when they're free.", False)
+
+
 async def send(client, headers, checkout_id, text):
     return await client.post(f"/messages/{checkout_id}", json={"text": text}, headers=headers)
 
@@ -106,6 +114,7 @@ async def test_both_people_write_and_read_in_order(client, database, emailed):
     messages = (await client.get(f"/messages/{checkout_id}", headers=maya)).json()["messages"]
     assert [(m["kind"], m["sender_name"], m["text"], m["from_me"]) for m in messages] == [
         ("checkout_note", "Sam Lee", "Hi Maya!", False),
+        SAID_YES,
         ("message", "Maya Lee", "Happy to talk!", True),
         ("message", "Sam Lee", "Great, thank you.", False),
     ]
@@ -119,7 +128,8 @@ async def test_nobody_else_can_see_or_write(client, database, emailed):
     assert (await send(client, ana, checkout_id, "Hello")).status_code == 404
     read = await client.post(f"/messages/{checkout_id}/read", json={"seen_up_to": NOW_ISO}, headers=ana)
     assert read.status_code == 404
-    assert await database.messages.count_documents({}) == 0
+    # Only the line for Maya's yes.
+    assert await database.messages.count_documents({}) == 1
 
 
 async def test_a_declined_checkout_reads_only(client, database, emailed):
@@ -134,11 +144,11 @@ async def test_a_declined_checkout_reads_only(client, database, emailed):
     assert await post_note(database, checkout_id, "Confirmed") is None
 
 
-async def test_messages_are_required_and_at_most_2000_characters(client, database, emailed):
+async def test_messages_are_required_and_at_most_1000_characters(client, database, emailed):
     checkout_id, (_, maya), _ = await accepted_checkout(client, database)
     assert (await send(client, maya, checkout_id, "   ")).status_code == 422
-    assert (await send(client, maya, checkout_id, "x" * 2001)).status_code == 422
-    assert (await send(client, maya, checkout_id, "x" * 2000)).status_code == 201
+    assert (await send(client, maya, checkout_id, "x" * 1001)).status_code == 422
+    assert (await send(client, maya, checkout_id, "x" * 1000)).status_code == 201
 
 
 async def test_at_most_30_messages_an_hour_per_person(client, database, emailed):
@@ -175,6 +185,10 @@ async def test_new_message_marker_is_private_to_each_person(client, database, em
     def marker(listing, key):
         return [item["new_messages"] for item in listing.json()[key]]
 
+    # Maya's yes is news to Sam, not to her.
+    assert marker(await client.get("/checkouts", headers=sam), "reading") == [True]
+    assert marker(await client.get("/checkouts", headers=maya), "lending") == [False]
+    await read_all(client, sam, checkout_id)
     assert marker(await client.get("/checkouts", headers=sam), "reading") == [False]
     await send(client, maya, checkout_id, "Hi Sam")
     assert marker(await client.get("/checkouts", headers=sam), "reading") == [True]
@@ -187,8 +201,8 @@ async def test_new_message_marker_is_private_to_each_person(client, database, em
     # An app note is new for both people.
     note = await post_note(database, checkout_id, "Ana confirmed\nTuesday at 3pm")
     assert note["text"] == "Ana confirmed Tuesday at 3pm"
-    assert await checkouts_with_new_messages(database, sam_id, [checkout_id]) == {checkout_id}
-    assert await checkouts_with_new_messages(database, maya_id, [checkout_id]) == {checkout_id}
+    assert await unread(database, sam_id, checkout_id) == {checkout_id}
+    assert await unread(database, maya_id, checkout_id) == {checkout_id}
     shown = (await client.get(f"/messages/{checkout_id}", headers=sam)).json()["messages"][-1]
     assert (shown["kind"], shown["sender_name"], shown["from_me"]) == ("note", "", False)
 
@@ -255,8 +269,8 @@ async def test_a_long_thread_keeps_its_newest_messages(client, database, emailed
         m["text"] for m in (await client.get(f"/messages/{checkout_id}", headers=maya)).json()["messages"]
     ]
     assert texts[0] == "Hi Maya!"  # the checkout note always comes first
-    assert texts[1] == "Message 5"  # the five oldest dropped
-    assert texts[-1] == f"Message {messaging_service.THREAD_LIMIT + 4}"
+    assert texts[1] == "Message 6"  # the six oldest dropped (the yes line is newer than all of them)
+    assert texts[-2] == f"Message {messaging_service.THREAD_LIMIT + 4}"
 
 
 async def test_marking_read_only_covers_what_was_shown(client, database, emailed):
@@ -266,14 +280,14 @@ async def test_marking_read_only_covers_what_was_shown(client, database, emailed
     # A second message arrives after Sam's page loaded but before it marks the thread read.
     await send(client, maya, checkout_id, "Second")
     await client.post(f"/messages/{checkout_id}/read", json={"seen_up_to": shown[-1]["sent_at"]}, headers=sam)
-    assert await checkouts_with_new_messages(database, sam_id, [checkout_id]) == {checkout_id}
+    assert await unread(database, sam_id, checkout_id) == {checkout_id}
 
     await read_all(client, sam, checkout_id)
-    assert await checkouts_with_new_messages(database, sam_id, [checkout_id]) == set()
+    assert await unread(database, sam_id, checkout_id) == set()
     # An older "seen up to" never un-reads, and writing doesn't mark the other person's messages read.
     old = (datetime.now(UTC) - timedelta(days=1)).isoformat()
     await client.post(f"/messages/{checkout_id}/read", json={"seen_up_to": old}, headers=sam)
-    assert await checkouts_with_new_messages(database, sam_id, [checkout_id]) == set()
+    assert await unread(database, sam_id, checkout_id) == set()
 
 
 async def test_seen_up_to_cant_reach_into_the_future(client, database, emailed):
@@ -282,7 +296,7 @@ async def test_seen_up_to_cant_reach_into_the_future(client, database, emailed):
     await send(client, maya, checkout_id, "Hi")
     await client.post(f"/messages/{checkout_id}/read", json={"seen_up_to": future}, headers=sam)
     await send(client, maya, checkout_id, "Still there?")
-    assert await checkouts_with_new_messages(database, sam_id, [checkout_id]) == {checkout_id}
+    assert await unread(database, sam_id, checkout_id) == {checkout_id}
 
 
 async def test_seen_up_to_needs_a_time_zone(client, database, emailed):

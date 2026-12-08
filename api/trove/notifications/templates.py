@@ -93,6 +93,31 @@ def new_message(sender_name: str, book_title: str, thread_url: str) -> Email:
     )
 
 
+def meeting_cancelled(canceller_name: str, book_title: str, checkout_url: str) -> Email:
+    # Who and a link only, like a new message: any note they left is in the conversation.
+    return Email(
+        subject=f"{canceller_name} cancelled the meeting",
+        heading="The meeting was cancelled",
+        paragraphs=[
+            f'{canceller_name} cancelled your meeting about "{book_title}".',
+            "Open Trove to read the conversation.",
+        ],
+        button_text="Open the checkout",
+        button_url=checkout_url,
+    )
+
+
+def checkout_closed(book_title: str, checkout_url: str) -> Email:
+    # Never why: a report is for the Trove team only (board E8).
+    return Email(
+        subject=f'Your checkout of "{book_title}" was closed',
+        heading="This checkout was closed",
+        paragraphs=[f'The checkout of "{book_title}" was closed, and so is its conversation.'],
+        button_text="Open the checkout",
+        button_url=checkout_url,
+    )
+
+
 def welcome(first_name: str, app_url: str) -> Email:
     return Email(
         subject="Welcome to Trove",

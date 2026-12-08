@@ -1,9 +1,11 @@
 """The message rules (docs/trove.md §6) and the contract functions other features call.
 
-`messages` holds what people wrote and the app's notes, one document each. `message_threads` holds one
-document per checkout (its `_id` is the checkout id) with what the thread needs to remember: who is
-on it, when each person last read it, the latest message each person hasn't written themselves, and
-when each was last emailed.
+`messages` holds what people wrote and the app's notes, one document each, under the checkout it was written
+in (`checkout_id`). One conversation can span several checkouts: Check out again continues it under a "New
+checkout" rule (board F7), so a thread is every checkout with the same `checkouts.service.thread_of`.
+`message_threads` holds one document per conversation (its `_id` is that thread id, the first checkout's id)
+with what it needs to remember: who is on it, when each person last read it, the latest message each person
+hasn't written themselves, and when each was last emailed.
 """
 
 from datetime import UTC, datetime, timedelta
@@ -19,7 +21,9 @@ from trove.checkouts.service import (
     conversation_open_until,
     get_checkout,
     get_checkout_for,
+    thread_checkouts,
     thread_kept,
+    thread_of,
 )
 from trove.notifications.service import notify_new_message
 
@@ -71,10 +75,16 @@ def other_person(checkout: dict, user_id: str) -> str:
 
 
 async def readable_checkout(database: AsyncDatabase, checkout_id: str, user_id: str) -> dict:
-    """The checkout, if this member is on it and its thread is open or kept as history. Else 404."""
+    """The newest checkout of this one's conversation, if this member is on it and its thread is open or kept
+    as history. Else 404. Any checkout of a conversation opens all of it, and writing goes to the newest."""
     checkout = await get_checkout_for(database, checkout_id, user_id)
     if checkout is None or not thread_kept(checkout):
         raise NOT_FOUND
+    if checkout.get("superseded_by"):
+        chain = await thread_checkouts(database, thread_of(checkout))
+        newest = await get_checkout_for(database, chain[-1]["_id"], user_id)
+        if newest is not None and thread_kept(newest):
+            return newest
     return checkout
 
 
@@ -83,21 +93,38 @@ def can_write(checkout: dict, user_id: str | None = None) -> bool:
 
 
 def open_until(checkout: dict) -> datetime | None:
-    """When writing stops, if it's on a clock (a Past meet's week of thanks)."""
+    """When writing stops, if it's on a clock: 7 days after an end that follows the yes."""
     until = conversation_open_until(checkout)
     return until if until and can_write(checkout) else None
 
 
-async def messages_of(database: AsyncDatabase, checkout_id: str) -> list[dict]:
-    """The thread's latest messages and notes (up to THREAD_LIMIT), oldest first.
+async def thread_of_checkout(database: AsyncDatabase, checkout: dict) -> tuple[list[dict], list[dict]]:
+    """A conversation as stored: (its checkouts, oldest first; its messages and notes, up to THREAD_LIMIT,
+    oldest first). The checkout notes aren't stored here; the router puts each in its place.
 
-    The checkout note isn't stored here. Fetched newest first, so a very long thread drops its oldest
-    messages rather than its newest.
+    Fetched newest first, so a very long thread drops its oldest messages rather than its newest.
     """
+    chain = await thread_checkouts(database, thread_of(checkout)) or [checkout]
+    cursor = database.messages.find({"checkout_id": {"$in": [c["_id"] for c in chain]}}).sort(
+        [("sent_at", DESCENDING), ("_id", DESCENDING)]
+    )
+    return chain, list(reversed(await cursor.limit(THREAD_LIMIT).to_list()))
+
+
+async def messages_of(database: AsyncDatabase, checkout_id: str) -> list[dict]:
+    """One checkout's own messages and notes, oldest first (not the rest of its conversation)."""
     cursor = database.messages.find({"checkout_id": checkout_id}).sort(
         [("sent_at", DESCENDING), ("_id", DESCENDING)]
     )
     return list(reversed(await cursor.limit(THREAD_LIMIT).to_list()))
+
+
+def shown_to(message: dict, user_id: str) -> bool:
+    """A private line ("You said you didn't meet.") is for its one person only; old link notes aren't shown
+    (the brief's thread holds actions only)."""
+    if message.get("only_for") and message["only_for"] != user_id:
+        return False
+    return (message.get("event") or {}).get("kind") != "link_added"
 
 
 def event(kind: str, by: str, at: datetime | None = None) -> dict:
@@ -108,9 +135,16 @@ def event(kind: str, by: str, at: datetime | None = None) -> dict:
 
 
 async def _add(
-    database: AsyncDatabase, checkout: dict, *, sender_id: str | None, text: str, event: dict | None = None
+    database: AsyncDatabase,
+    checkout: dict,
+    *,
+    sender_id: str | None,
+    text: str,
+    event: dict | None = None,
+    only_for: str | None = None,
 ) -> dict:
-    """Store a message (or, with no sender, an app note) and mark it new for whoever didn't write it."""
+    """Store a message (or, with no sender, an app note) and mark it new for whoever didn't write it or take
+    its step. A private line (`only_for`) is new for nobody: it records that member's own step."""
     now = datetime.now(UTC)
     participants = [checkout["reader_id"], checkout["author_id"]]
     message = {
@@ -123,11 +157,16 @@ async def _add(
     }
     if event:
         message["event"] = event
+    if only_for:
+        message["only_for"] = only_for
     await database.messages.insert_one(message)
+    # Your own step isn't news to you: a line about it is new only for the other person.
+    actor = sender_id or (event or {}).get("by")
+    new_for = [] if only_for else [person for person in participants if person != actor]
     await database.message_threads.update_one(
-        {"_id": checkout["_id"]},
+        {"_id": thread_of(checkout)},
         {
-            "$set": {f"incoming.{_key(person)}": now for person in participants if person != sender_id},
+            "$set": {f"incoming.{_key(person)}": now for person in new_for},
             "$setOnInsert": {"participants": participants},
         },
         upsert=True,
@@ -180,23 +219,41 @@ async def post_note(
     return await _add(database, checkout, sender_id=None, text=text, event=event)
 
 
-async def post_closing(
-    database: AsyncDatabase, checkout: dict, *, sender_id: str, line: str, note: str | None
+async def post_said_yes(database: AsyncDatabase, checkout: dict, author_id: str) -> dict | None:
+    """The line for the author's yes: "Ingrid said yes and shared when she's free." (board B1)."""
+    return await _add(
+        database,
+        checkout,
+        sender_id=None,
+        text="The author said yes and shared when they're free.",
+        event=event("said_yes", author_id),
+    )
+
+
+async def post_line(
+    database: AsyncDatabase, checkout: dict, *, text: str, event: dict, only_for: str | None = None
 ) -> dict | None:
-    """When one person ends a checkout after the yes: their optional note to the other, then the app's line
-    saying it ended. Posted even though the thread now reads only, so the other person sees why.
+    """Post a line for a step that ends or answers something (cancelled, met or didn't, a report), even when
+    the step just closed the conversation, so both see what happened. `only_for` makes it private to the
+    one who took it. Returns the line, or None if there's no thread."""
+    text = " ".join(text.split())[:MAX_NOTE]
+    if not text or not thread_kept(checkout):
+        return None
+    return await _add(database, checkout, sender_id=None, text=text, event=event, only_for=only_for)
+
+
+async def post_closing(
+    database: AsyncDatabase, checkout: dict, *, sender_id: str, line: str, kind: str, note: str | None
+) -> dict | None:
+    """When one person cancels: the app's line saying so, then their optional note to the other (board E3).
+    Posted even if the conversation now reads only, so the other person sees why.
 
     Returns the last thing posted, for `email_new_message`, or None if there's no thread.
     """
-    if not thread_kept(checkout):
-        return None
-    posted = None
-    if note and note.strip():
+    posted = await post_line(database, checkout, text=line, event=event(kind, sender_id))
+    if posted is not None and note and note.strip():
         posted = await _add(database, checkout, sender_id=sender_id, text=note.strip())
-    line = " ".join(line.split())[:MAX_NOTE]
-    if not line:
-        return posted
-    return await _add(database, checkout, sender_id=None, text=line, event=event("cancelled", sender_id))
+    return posted
 
 
 async def email_new_message(database: AsyncDatabase, message: dict) -> None:
@@ -206,12 +263,13 @@ async def email_new_message(database: AsyncDatabase, message: dict) -> None:
     """
     checkout = await get_checkout(database, message["checkout_id"])
     # Before the yes, the new-checkout email already told the author; more emails would nudge her to decide.
-    if checkout is None or checkout["status"] == REQUESTED:
+    # A private line is that member's own step, so nobody is told about it.
+    if checkout is None or checkout["status"] == REQUESTED or message.get("only_for"):
         return
     sender_id = message["sender_id"]
     sender_name = (await full_names_of(database, [sender_id])).get(sender_id, "") if sender_id else ""
     for person in (checkout["reader_id"], checkout["author_id"]):
-        if person == sender_id or not await claim_email_slot(database, checkout["_id"], person):
+        if person == sender_id or not await claim_email_slot(database, thread_of(checkout), person):
             continue
         await notify_new_message(
             database,
@@ -223,34 +281,35 @@ async def email_new_message(database: AsyncDatabase, message: dict) -> None:
         )
 
 
-async def mark_read(database: AsyncDatabase, checkout_id: str, user_id: str, seen_up_to: datetime) -> None:
-    """This member has seen the thread up to `seen_up_to` (the newest message the page showed).
+async def mark_read(database: AsyncDatabase, checkout: dict, user_id: str, seen_up_to: datetime) -> None:
+    """This member has seen the checkout's conversation up to `seen_up_to` (the newest message the page showed).
 
     Only ever moves forward, and never past now, so a late or odd request can't hide newer messages.
     """
     await database.message_threads.update_one(
-        {"_id": checkout_id, "participants": user_id},
+        {"_id": thread_of(checkout), "participants": user_id},
         {"$max": {f"read.{_key(user_id)}": min(as_utc(seen_up_to), datetime.now(UTC))}},
     )
 
 
 async def checkouts_with_new_messages(
-    database: AsyncDatabase, user_id: str, checkout_ids: list[str]
+    database: AsyncDatabase, user_id: str, checkouts: list[dict]
 ) -> set[str]:
-    """The checkouts among `checkout_ids` with a message or note this member hasn't read yet.
+    """The ids of the checkouts among these whose conversation has a message or note this member hasn't read.
 
     For the private "New message" marker on the Checkouts page. Never show it to the other person,
     and never as a count.
     """
+    threads_of = {thread_of(checkout): checkout["_id"] for checkout in checkouts}
     threads = database.message_threads.find(
-        {"_id": {"$in": checkout_ids}, "participants": user_id}, {"incoming": 1, "read": 1}
+        {"_id": {"$in": list(threads_of)}, "participants": user_id}, {"incoming": 1, "read": 1}
     )
     unread = set()
     async for thread in threads:
         incoming = (thread.get("incoming") or {}).get(user_id)
         read = (thread.get("read") or {}).get(user_id)
         if incoming and (read is None or as_utc(incoming) > as_utc(read)):
-            unread.add(thread["_id"])
+            unread.add(threads_of[thread["_id"]])
     return unread
 
 

@@ -1,7 +1,9 @@
 """The Librarian's start for a checkout note (board CheckoutStart, Josef 2026-12-07): drawn only from the reader's
-own book and the author's chapters, editable, Try another, and never for an unclaimed book."""
+own book and the author's chapters, and on Check out again from what the two said last time; never for an
+unclaimed book."""
 
 import json
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -29,6 +31,7 @@ async def test_the_start_comes_from_both_books_and_nothing_else(client, database
         "note": "Your chapter read like it was about my bake sale.",
         "chapter_title": "One thing",
         "from_your_book": True,
+        "from_last_time": False,
     }
     [request] = fake_claude.requests
     assert "Grounding" in request["system"] and "résumé" in request["system"]
@@ -56,14 +59,33 @@ async def test_without_a_book_on_the_shelf_only_the_author_s_chapters_go(client,
     assert "reader_book" not in json.loads(fake_claude.requests[0]["messages"][-1]["content"])
 
 
-async def test_try_another_sends_what_to_avoid(client, database, fake_claude):
-    await member(client, database, "Maya")
+async def test_check_out_again_starts_from_last_time(client, database, fake_claude):
+    _, maya = await member(client, database, "Maya")
     _, sam = await member(client, database, "Sam")
-    fake_claude.responses.append(text_message('{"note": "Another angle.", "chapter_id": "c1"}'))
-    response = await start(client, sam, avoid=["The first start."])
-    assert response.status_code == 200
-    assert json.loads(fake_claude.requests[0]["messages"][-1]["content"])["avoid"] == ["The first start."]
-    assert (await start(client, sam, avoid=["a", "b", "c", "d"])).status_code == 422
+    first = (
+        await client.post(
+            "/checkouts", json={"book_id": "book-of-maya", "card": "Our line backs up."}, headers=sam
+        )
+    ).json()["id"]
+    await client.post(f"/checkouts/{first}/accept", headers=maya)
+    await client.post(f"/messages/{first}", json={"text": "Bring a photo of the table."}, headers=maya)
+    await client.post(f"/messages/{first}", json={"text": "We tried the two-line table."}, headers=sam)
+    await database.checkouts.update_one(
+        {"_id": first}, {"$set": {"answered_at": datetime.now(UTC) - timedelta(days=15)}}
+    )
+    await client.post(f"/checkouts/{first}/met", json={"answer": "met"}, headers=sam)
+    fake_claude.responses.append(text_message('{"note": "Now the till.", "chapter_id": "c1"}'))
+    response = await start(client, sam)
+    assert response.json()["from_last_time"] is True
+    sent = json.loads(fake_claude.requests[0]["messages"][-1]["content"])
+    # Only the two people's own words, oldest first: never the app's lines.
+    assert sent["last_time"] == [
+        {"by": "reader", "text": "Our line backs up."},
+        {"by": "author", "text": "Bring a photo of the table."},
+        {"by": "reader", "text": "We tried the two-line table."},
+    ]
+    # Try another is gone (brief §1).
+    assert (await start(client, sam, avoid=["a"])).status_code == 422
 
 
 @pytest.mark.parametrize(
@@ -125,10 +147,10 @@ async def test_free_local_runs_write_a_start_from_the_titles_alone():
     )
     reply = json.loads(first.content[0].text)
     assert reply["chapter_id"] == "c1" and "Bake sales" in reply["note"]
-    payload["avoid"] = [reply["note"]]
+    payload["last_time"] = [{"by": "reader", "text": "Hi"}]
     second = await claude.create(
         system=load_prompt("checkouts/start"),
         max_tokens=600,
         messages=[{"role": "user", "content": json.dumps(payload)}],
     )
-    assert json.loads(second.content[0].text)["chapter_id"] == "c2"
+    assert json.loads(second.content[0].text)["note"].startswith("Since we last talked")

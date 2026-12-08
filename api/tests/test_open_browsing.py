@@ -253,7 +253,7 @@ async def test_three_open_checkouts_without_a_book(client, database):
         assert (await check_out(client, sam, f"book-of-{name}")).status_code == 201
     refused = await check_out(client, sam, "book-of-cy")
     assert refused.status_code == 409
-    assert "3 open checkouts" in refused.json()["detail"]
+    assert refused.json()["detail"] == "You have three checkouts open."
 
 
 # "Help me write it"

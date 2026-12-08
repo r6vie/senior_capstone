@@ -25,13 +25,17 @@ def quiet_checkout_emails(monkeypatch):
 
 @pytest.fixture
 def emailed(monkeypatch):
-    """The conversation messages the checkouts router asks to email about."""
+    """The cancelled-meeting and closed-checkout emails the checkouts router sends: (kind, recipient)."""
     calls = []
 
-    async def record(database, message):
-        calls.append(message)
+    async def cancelled(database, **details):
+        calls.append(("meeting_cancelled", details["recipient_id"]))
 
-    monkeypatch.setattr(checkouts_router, "email_new_message", record)
+    async def closed(database, **details):
+        calls.append(("closed", details["recipient_id"]))
+
+    monkeypatch.setattr(checkouts_router, "notify_meeting_cancelled", cancelled)
+    monkeypatch.setattr(checkouts_router, "notify_checkout_closed", closed)
     return calls
 
 
@@ -58,7 +62,7 @@ async def answer(client, headers, checkout_id, value):
 
 @pytest.mark.parametrize("who", ["reader", "author"])
 async def test_either_person_can_cancel_after_the_yes(client, database, emailed, who):
-    checkout_id, (_, maya), (_, sam) = await accepted(client, database)
+    checkout_id, (maya_id, maya), (sam_id, sam) = await accepted(client, database)
     canceller, other = (sam, maya) if who == "reader" else (maya, sam)
     assert await fully_checked_out(database, [{"_id": "book-of-maya", "copies": 1}]) == {"book-of-maya"}
 
@@ -75,22 +79,31 @@ async def test_either_person_can_cancel_after_the_yes(client, database, emailed,
         None,
         "closed",
     )
+    # Meeting cancelled (board E3, E4): Check out again at once.
+    assert (reading["ended"], reading["can_check_out_again"]) == ("meeting_cancelled", True)
     # The author sees it closed until she removes it.
     [lending] = (await page(client, maya))["lending"]
-    assert (lending["status"], lending["cancelled_by"]) == ("closed", "you" if who == "author" else "them")
+    assert (lending["status"], lending["cancelled_by"], lending["ended"]) == (
+        "closed",
+        "you" if who == "author" else "them",
+        "meeting_cancelled",
+    )
 
-    # The other person sees the note and the line; the conversation reads only.
+    # The line, then the note (board E3); the conversation stays open 7 days.
     thread = (await client.get(f"/messages/{checkout_id}", headers=other)).json()
-    assert [(m["kind"], m["text"]) for m in thread["messages"][1:]] == [
+    assert [(m["kind"], m["text"]) for m in thread["messages"][2:]] == [
+        ("note", f"{'Sam' if who == 'reader' else 'Maya'} Lee cancelled the meeting."),
         ("message", "Something came up, sorry."),
-        ("note", f"{'Sam' if who == 'reader' else 'Maya'} Lee cancelled this checkout."),
     ]
-    assert thread["can_write"] is False
+    assert thread["messages"][2]["event"]["kind"] == "meeting_cancelled"
+    assert thread["can_write"] is True
+    until = datetime.fromisoformat(thread["open_until"])
+    assert abs(until - (datetime.now(UTC) + timedelta(days=7))) < timedelta(minutes=1)
     assert (
-        await client.post(f"/messages/{checkout_id}", json={"text": "Hi"}, headers=other)
-    ).status_code == 409
-    # One email about it, as for any new message.
-    assert [(message["sender_id"], message["checkout_id"]) for message in emailed] == [(None, checkout_id)]
+        await client.post(f"/messages/{checkout_id}", json={"text": "No problem."}, headers=other)
+    ).status_code == 201
+    # The other person gets the cancelled-meeting email.
+    assert emailed == [("meeting_cancelled", maya_id if who == "reader" else sam_id)]
     # No meeting to arrange any more.
     assert (await client.get(f"/meetings/{checkout_id}", headers=other)).status_code == 404
     # Only once.
@@ -101,12 +114,12 @@ async def test_cancelling_needs_no_note(client, database, emailed):
     checkout_id, _, (_, sam) = await accepted(client, database)
     assert (await client.post(f"/checkouts/{checkout_id}/cancel", headers=sam)).status_code == 204
     thread = (await client.get(f"/messages/{checkout_id}", headers=sam)).json()
-    assert [m["kind"] for m in thread["messages"]] == ["checkout_note", "note"]
+    assert [m["kind"] for m in thread["messages"]] == ["checkout_note", "note", "note"]
 
 
 async def test_the_note_is_a_message_s_length(client, database, emailed):
     checkout_id, _, (_, sam) = await accepted(client, database)
-    long = await client.post(f"/checkouts/{checkout_id}/cancel", json={"note": "x" * 2001}, headers=sam)
+    long = await client.post(f"/checkouts/{checkout_id}/cancel", json={"note": "x" * 1001}, headers=sam)
     assert long.status_code == 422
 
 
@@ -116,20 +129,9 @@ async def test_only_its_two_people_can_cancel(client, database, emailed):
     assert (await client.post(f"/checkouts/{checkout_id}/cancel", headers=ana)).status_code == 404
 
 
-async def test_after_the_author_cancels_the_reader_waits_30_days(client, database, emailed):
+async def test_after_a_cancelled_meeting_the_reader_can_check_out_again_at_once(client, database, emailed):
     checkout_id, (_, maya), (_, sam) = await accepted(client, database)
     await client.post(f"/checkouts/{checkout_id}/cancel", headers=maya)
-    again = await check_out(client, sam, "book-of-maya")
-    assert (again.status_code, again.json()["detail"]) == (409, UNAVAILABLE)
-    await database.checkouts.update_one(
-        {"_id": checkout_id}, {"$set": {"closed_at": datetime.now(UTC) - timedelta(days=31)}}
-    )
-    assert (await check_out(client, sam, "book-of-maya")).status_code == 201
-
-
-async def test_after_the_reader_cancels_they_can_check_it_out_again(client, database, emailed):
-    checkout_id, _, (_, sam) = await accepted(client, database)
-    await client.post(f"/checkouts/{checkout_id}/cancel", headers=sam)
     assert (await check_out(client, sam, "book-of-maya")).status_code == 201
 
 
@@ -140,7 +142,7 @@ async def test_a_report_is_stored_for_the_team_only(client, database, emailed):
     checkout_id, (maya_id, maya), (sam_id, sam) = await accepted(client, database)
     response = await client.post(
         f"/checkouts/{checkout_id}/report",
-        json={"reason": "Made me uncomfortable", "details": "He kept asking for a job."},
+        json={"reason": "uncomfortable", "details": "He kept asking for a job."},
         headers=maya,
     )
     assert response.status_code == 204
@@ -149,90 +151,142 @@ async def test_a_report_is_stored_for_the_team_only(client, database, emailed):
         maya_id,
         "author",
         sam_id,
-        "Made me uncomfortable",
+        "uncomfortable",
     )
     assert saved["details"] == "He kept asking for a job." and saved["blocked"] is False
-    # Nothing changes for Sam, and he can't tell.
+    # A report alone leaves the meeting as it is, and Sam can't tell.
     [reading] = (await page(client, sam))["reading"]
-    assert reading["status"] == "accepted"
+    assert (reading["status"], reading["ended"]) == ("accepted", None)
     thread = (await client.get(f"/messages/{checkout_id}", headers=sam)).json()
-    assert len(thread["messages"]) == 1
+    assert [m["kind"] for m in thread["messages"]] == ["checkout_note", "note"]
+    assert thread["can_write"] is True
     assert emailed == []
 
 
-async def test_a_report_can_also_cancel_without_telling_why(client, database, emailed):
-    checkout_id, _, (_, sam) = await accepted(client, database)
+async def test_a_report_with_cancel_closes_it_for_both_at_once(client, database, emailed):
+    checkout_id, (maya_id, maya), (_, sam) = await accepted(client, database)
     response = await client.post(
         f"/checkouts/{checkout_id}/report",
-        json={"reason": "Didn't show up", "details": "Private words.", "cancel": True},
+        json={"reason": "didnt_come", "details": "Private words.", "cancel": True},
         headers=sam,
     )
     assert response.status_code == 204
-    assert (await page(client, sam))["reading"][0]["status"] == "cancelled"
-    thread = (await client.get(f"/messages/{checkout_id}", headers=sam)).json()
-    texts = " ".join(m["text"] for m in thread["messages"])
-    assert "Private words" not in texts and "Didn't show up" not in texts
-    assert thread["messages"][-1]["text"] == "Sam Lee cancelled this checkout."
+    assert await fully_checked_out(database, [{"_id": "book-of-maya", "copies": 1}]) == set()
+    # Board E8: Closed, and only the reporter sees why.
+    [reading] = (await page(client, sam))["reading"]
+    assert (reading["ended"], reading["you_reported"], reading["can_check_out_again"]) == (
+        "closed",
+        True,
+        False,
+    )
+    [lending] = (await page(client, maya))["lending"]
+    assert (lending["ended"], lending["you_reported"]) == ("closed", False)
+    sams = (await client.get(f"/messages/{checkout_id}", headers=sam)).json()
+    mayas = (await client.get(f"/messages/{checkout_id}", headers=maya)).json()
+    assert sams["messages"][-1]["text"] == "You reported a problem. The conversation is closed."
+    assert [m["kind"] for m in mayas["messages"]] == ["checkout_note", "note"]
+    texts = " ".join(m["text"] for m in [*sams["messages"], *mayas["messages"]])
+    assert "Private words" not in texts
+    assert (sams["can_write"], mayas["can_write"], mayas["open_until"]) == (False, False, None)
+    # Maya is told it closed, never why.
+    assert emailed == [("closed", maya_id)]
+    # Neither can check out the other's book again.
+    assert (await check_out(client, sam, "book-of-maya")).json()["detail"] == UNAVAILABLE
+    assert (await check_out(client, maya, "book-of-sam")).json()["detail"] == UNAVAILABLE
+
+
+async def test_after_a_report_alone_neither_can_check_out_the_other(client, database, emailed):
+    checkout_id, (_, maya), (_, sam) = await accepted(client, database)
+    await client.post(f"/checkouts/{checkout_id}/report", json={"reason": "selling"}, headers=maya)
+    await client.post(f"/checkouts/{checkout_id}/cancel", headers=sam)
+    # The cancelled meeting would allow it at once; the report doesn't, and Sam isn't offered it.
+    assert (await page(client, sam))["reading"][0]["can_check_out_again"] is False
+    assert (await check_out(client, sam, "book-of-maya")).json()["detail"] == UNAVAILABLE
+    assert (await check_out(client, maya, "book-of-sam")).json()["detail"] == UNAVAILABLE
 
 
 async def test_reporting_after_the_reading_and_bad_reports(client, database, emailed):
-    checkout_id, _, (_, sam) = await accepted(client, database)
+    checkout_id, (_, maya), (_, sam) = await accepted(client, database)
     await database.checkouts.update_one(
         {"_id": checkout_id}, {"$set": {"answered_at": datetime.now(UTC) - timedelta(days=15)}}
     )
     await answer(client, sam, checkout_id, "no")
-    # "No" closes it with a quiet Report a problem.
+    # "No" closes it with a quiet Report a problem; the conversation is open for 7 days.
     url = f"/checkouts/{checkout_id}/report"
-    assert (await client.post(url, json={"reason": "No-show"}, headers=sam)).status_code == 204
-    # Nothing left to cancel; a reason is needed; only the two of them.
+    assert (await client.post(url, json={"reason": "didnt_come"}, headers=sam)).status_code == 204
+    assert (await client.get(f"/messages/{checkout_id}", headers=maya)).json()["can_write"] is True
+    # With cancel, a reading that's over keeps its end, and its conversation closes at once.
     assert (
-        await client.post(url, json={"reason": "No-show", "cancel": True}, headers=sam)
-    ).status_code == 409
-    assert (await client.post(url, json={"reason": " "}, headers=sam)).status_code == 422
+        await client.post(url, json={"reason": "didnt_come", "cancel": True}, headers=sam)
+    ).status_code == 204
+    [reading] = (await page(client, sam))["reading"]
+    assert (reading["ended"], reading["you_reported"]) == ("didnt_meet", True)
+    assert (await client.get(f"/messages/{checkout_id}", headers=maya)).json()["can_write"] is False
+    # A reason from the list is needed; only the two of them.
+    assert (await client.post(url, json={"reason": "Rude"}, headers=sam)).status_code == 422
     _, ana = await member(client, database, "Ana")
-    assert (await client.post(url, json={"reason": "No-show"}, headers=ana)).status_code == 404
+    assert (await client.post(url, json={"reason": "other"}, headers=ana)).status_code == 404
 
 
 async def test_an_author_can_block_a_reader_from_her_book(client, database, emailed):
     checkout_id, (maya_id, maya), (sam_id, sam) = await accepted(client, database)
     # Readers can't block.
     by_reader = await client.post(
-        f"/checkouts/{checkout_id}/report", json={"reason": "Rude", "block": True}, headers=sam
+        f"/checkouts/{checkout_id}/report", json={"reason": "other", "block": True}, headers=sam
     )
     assert by_reader.status_code == 422
     assert await database.checkout_reports.count_documents({}) == 0
 
     response = await client.post(
-        f"/checkouts/{checkout_id}/report",
-        json={"reason": "Rude", "block": True, "cancel": True},
-        headers=maya,
+        f"/checkouts/{checkout_id}/report", json={"reason": "uncomfortable", "block": True}, headers=maya
     )
     assert response.status_code == 204
     assert await database.checkout_blocks.count_documents({"author_id": maya_id, "reader_id": sam_id}) == 1
-    # Sam sees what any turned-away reader sees, even after the 30 days.
+    # A block closes it at once, and Sam sees what any turned-away reader sees (board E8), with no email.
+    [reading] = (await page(client, sam))["reading"]
+    assert (reading["ended"], reading["you_reported"], reading["can_check_out_again"]) == (
+        "unavailable",
+        False,
+        False,
+    )
+    assert (await page(client, maya))["lending"][0]["ended"] == "closed"
+    assert emailed == []
     await database.checkouts.update_one(
         {"_id": checkout_id}, {"$set": {"closed_at": datetime.now(UTC) - timedelta(days=60)}}
     )
     again = await check_out(client, sam, "book-of-maya")
     assert (again.status_code, again.json()["detail"]) == (409, UNAVAILABLE)
-    # Only Maya's book: Sam can still check out others, and others can check out Maya's.
+    # Only between the two: Sam can still check out others, and others can check out Maya's.
     _, ana = await member(client, database, "Ana")
     assert (await check_out(client, sam, "book-of-ana")).status_code == 201
     assert (await check_out(client, ana, "book-of-maya")).status_code == 201
+
+
+async def test_an_author_can_block_from_the_request(client, database, emailed):
+    _, maya = await member(client, database, "Maya")
+    _, sam = await member(client, database, "Sam")
+    checkout_id = (await check_out(client, sam, "book-of-maya")).json()["id"]
+    response = await client.post(
+        f"/checkouts/{checkout_id}/report", json={"reason": "selling", "block": True}, headers=maya
+    )
+    assert response.status_code == 204
+    [reading] = (await page(client, sam))["reading"]
+    assert (reading["ended"], reading["status"]) == ("unavailable", "unavailable")
+    assert (await client.get(f"/messages/{checkout_id}", headers=sam)).json()["can_write"] is False
 
 
 async def test_reports_are_rate_limited(client, database, emailed):
     checkout_id, _, (_, sam) = await accepted(client, database)
     url = f"/checkouts/{checkout_id}/report"
     for _ in range(10):
-        assert (await client.post(url, json={"reason": "Spam"}, headers=sam)).status_code == 204
-    assert (await client.post(url, json={"reason": "Spam"}, headers=sam)).status_code == 429
+        assert (await client.post(url, json={"reason": "other"}, headers=sam)).status_code == 204
+    assert (await client.post(url, json={"reason": "other"}, headers=sam)).status_code == 429
 
 
 async def test_deleting_an_account_takes_its_reports_and_blocks(client, database, emailed):
     checkout_id, (_, maya), (_, sam) = await accepted(client, database)
     await client.post(
-        f"/checkouts/{checkout_id}/report", json={"reason": "Rude", "block": True}, headers=maya
+        f"/checkouts/{checkout_id}/report", json={"reason": "other", "block": True}, headers=maya
     )
     await client.request("DELETE", "/auth/me", json={"email": "sam@example.com"}, headers=sam)
     assert await database.checkout_reports.count_documents({}) == 0
@@ -306,7 +360,7 @@ async def test_an_unanswered_question_returns_the_copy_7_days_after_the_meeting(
     )
     # The half-hour ended 7 days less a minute ago.
     start = datetime.now(UTC).replace(microsecond=0) - timedelta(days=7, minutes=29)
-    await database.meetings.insert_one({"_id": checkout_id, "start": start})
+    await database.meetings.update_one({"_id": checkout_id}, {"$set": {"start": start}}, upsert=True)
     assert (await page(client, sam))["reading"][0]["status"] == "accepted"
     earlier = start - timedelta(minutes=2)
     await database.meetings.update_one({"_id": checkout_id}, {"$set": {"start": earlier}})
@@ -318,12 +372,17 @@ async def test_an_unanswered_question_returns_the_copy_7_days_after_the_meeting(
     assert abs(saved["returned_at"].replace(tzinfo=UTC) - expected) < timedelta(seconds=1)
 
 
-async def test_without_a_past_meet_the_conversation_reads_only_at_once(client, database):
+async def test_after_no_the_conversation_stays_open_7_days(client, database):
     checkout_id, (_, maya), (_, sam) = await accepted(client, database)
     await database.checkouts.update_one(
         {"_id": checkout_id}, {"$set": {"answered_at": datetime.now(UTC) - timedelta(days=15)}}
     )
     await answer(client, maya, checkout_id, "no")
+    thread = (await client.get(f"/messages/{checkout_id}", headers=sam)).json()
+    assert thread["can_write"] is True
+    await database.checkouts.update_one(
+        {"_id": checkout_id}, {"$set": {"returned_at": datetime.now(UTC) - timedelta(days=7, minutes=1)}}
+    )
     thread = (await client.get(f"/messages/{checkout_id}", headers=sam)).json()
     assert (thread["can_write"], thread["open_until"]) == (False, None)
 
@@ -400,14 +459,16 @@ async def test_whose_turn_it_is_through_a_checkout(client, database):
 async def test_declined_and_cancelled_are_closed(client, database):
     _, maya = await member(client, database, "Maya")
     _, sam = await member(client, database, "Sam")
-    await member(client, database, "Ana")
+    _, ana = await member(client, database, "Ana")
     declined = (await check_out(client, sam, "book-of-maya")).json()["id"]
     await client.post(f"/checkouts/{declined}/decline", headers=maya)
     cancelled = (await check_out(client, sam, "book-of-ana")).json()["id"]
     await client.post(f"/checkouts/{cancelled}/cancel", headers=sam)
     assert turns((await page(client, sam))["reading"]) == [(None, "closed"), (None, "closed")]
-    # Before the yes, the author doesn't keep closed checkouts.
+    # A decline isn't kept on the author's index; a reader's cancel is (board A7).
     assert (await page(client, maya))["lending"] == []
+    [cancelled_one] = (await page(client, ana))["lending"]
+    assert (cancelled_one["status"], cancelled_one["ended"]) == ("closed", "checkout_cancelled")
 
 
 # Removing from your own index.

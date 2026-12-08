@@ -1073,10 +1073,31 @@ export interface paths {
         /**
          * Start Note
          * @description The Librarian's start for your checkout note, written only from your own book (if it's on the shelf)
-         *     and the author's chapters. Nothing is saved or sent. Pass the starts you've seen in `avoid` to get a
-         *     different one ("Try another"). 503 when the Librarian couldn't write one just now.
+         *     and the author's chapters, and on Check out again from what the two of you said last time. Nothing is
+         *     saved or sent. 503 when the Librarian couldn't write one just now.
          */
         post: operations["start_note_checkouts_start_note_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/checkouts/for-book/{book_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * For Book
+         * @description What Check out on this book opens: your latest checkout of it (the new one continues its page and
+         *     conversation), and whether a new one can start now (S5 three open, S6 not available). Nothing is saved.
+         */
+        get: operations["for_book_checkouts_for_book__book_id__get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1094,8 +1115,9 @@ export interface paths {
         put?: never;
         /**
          * Cancel
-         * @description Cancel a checkout. Before the yes, the reader withdraws it. After the yes, either of you can: it ends,
-         *     the copy returns, and the conversation keeps your optional note and a line saying so, then reads only.
+         * @description Cancel a checkout. Before the yes, the reader withdraws it, and the conversation closes. After the yes,
+         *     either of you can: it ends, the copy returns, the conversation gets a line saying so and your optional
+         *     note, and stays open 7 days, then reads only.
          */
         post: operations["cancel_checkouts__checkout_id__cancel_post"];
         delete?: never;
@@ -1115,8 +1137,9 @@ export interface paths {
         put?: never;
         /**
          * Report
-         * @description Report a problem to the Trove team. Only the team sees it. Authors can also stop this reader from
-         *     checking out their book again, and either of you can also cancel an accepted checkout.
+         * @description Report a problem to the Trove team. Only the team sees it. With `cancel`, or an author's `block`, the
+         *     checkout closes for both at once and the copy returns; only you get a line saying so. After any report,
+         *     neither of you can check out the other's book again.
          */
         post: operations["report_checkouts__checkout_id__report_post"];
         delete?: never;
@@ -1156,7 +1179,9 @@ export interface paths {
         put?: never;
         /**
          * Accept
-         * @description Say yes to a checkout of your book. Both of you now see each other's contact details.
+         * @description Say yes to a checkout of your book, with the free time you painted ("Say yes and send these"). Your free
+         *     time is yours, so it's the same in all your checkouts. Both of you now see each other's contact details,
+         *     and the conversation says you said yes.
          */
         post: operations["accept_checkouts__checkout_id__accept_post"];
         delete?: never;
@@ -1225,6 +1250,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/checkouts/{checkout_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Checkout Page
+         * @description One checkout's page, from either side. Any checkout of a conversation opens its newest (Check out again);
+         *     a closed one or a Past meet opens read-only. 404 if it isn't yours or is gone.
+         */
+        get: operations["checkout_page_checkouts__checkout_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/meetings/{checkout_id}": {
         parameters: {
             query?: never;
@@ -1256,8 +1302,10 @@ export interface paths {
         /**
          * Share Free Time
          * @description Share when you're free, as stretches of time; it replaces what you shared before. The other person
-         *     picks a half-hour inside it. If you leave out the half-hour already picked from your free time, it's off,
-         *     and they pick again. The conversation gets a note.
+         *     picks a half-hour inside it. An author's free time is hers, so it's the same in all her checkouts.
+         *
+         *     If you leave out a half-hour already picked from your free time, it's off, and they pick again. This
+         *     conversation gets a line, and so does any other whose time this put off.
          */
         put: operations["share_free_time_meetings__checkout_id__free_time_put"];
         post?: never;
@@ -1360,7 +1408,7 @@ export interface paths {
         };
         /**
          * Invite
-         * @description A calendar file for the confirmed meeting.
+         * @description A calendar file for the confirmed meeting. Downloading it turns Update my calendar back into Add.
          */
         get: operations["invite_meetings__checkout_id__invite_ics_get"];
         put?: never;
@@ -1380,7 +1428,8 @@ export interface paths {
         };
         /**
          * Thread
-         * @description The conversation on an accepted checkout, oldest first, starting with the reader's checkout note.
+         * @description The whole conversation of a checkout, oldest first: every checkout of the same book between the two
+         *     (Check out again continues it), each starting with its note. `checkout_id` comes back as the newest.
          */
         get: operations["thread_messages__checkout_id__get"];
         put?: never;
@@ -1567,6 +1616,11 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AcceptRequest */
+        AcceptRequest: {
+            /** Stretches */
+            stretches?: components["schemas"]["StretchIn"][];
+        };
         /** AnswerRequest */
         AnswerRequest: {
             /** Answer */
@@ -1722,6 +1776,35 @@ export interface components {
             /** Text */
             text?: string | null;
         };
+        /**
+         * CheckoutOpening
+         * @description What pressing Check out on a book opens (board S).
+         */
+        CheckoutOpening: {
+            /** Checkout Id */
+            checkout_id: string | null;
+            /**
+             * Open
+             * @default false
+             */
+            open: boolean;
+            /** Refused */
+            refused?: ("too_many" | "unavailable") | null;
+        };
+        /**
+         * CheckoutPage
+         * @description One checkout's page (/checkouts/:id), for either side. After Check out again it's the newest checkout
+         *     of the conversation, whichever of its ids was asked for.
+         */
+        CheckoutPage: {
+            /**
+             * You Are
+             * @enum {string}
+             */
+            you_are: "reader" | "author";
+            reading?: components["schemas"]["ReadingCheckout"] | null;
+            lending?: components["schemas"]["LendingCheckout"] | null;
+        };
         /** CheckoutRequest */
         CheckoutRequest: {
             /** Book Id */
@@ -1750,13 +1833,18 @@ export interface components {
         /**
          * ClosedNotice
          * @description A checkout that closed because the other person deleted their account. The index shows one line for
-         *     each, once; their name went with their account.
+         *     each: "A checkout with <other_name> was closed."
          */
         ClosedNotice: {
             /** Id */
             id: string;
             /** Book Title */
             book_title: string;
+            /**
+             * Other Name
+             * @default
+             */
+            other_name: string;
             /**
              * You Were
              * @enum {string}
@@ -2087,6 +2175,26 @@ export interface components {
             step_at?: string | null;
             /** Cancelled By */
             cancelled_by?: ("you" | "them") | null;
+            /** Ended */
+            ended?: ("checkout_cancelled" | "unavailable" | "meeting_cancelled" | "didnt_meet" | "unanswered" | "met" | "closed" | "account_deleted") | null;
+            /** Ended At */
+            ended_at?: string | null;
+            /**
+             * You Reported
+             * @default false
+             */
+            you_reported: boolean;
+            /** Meeting Link */
+            meeting_link?: string | null;
+            /** Meeting Place */
+            meeting_place?: string | null;
+            /**
+             * Calendar Stale
+             * @default false
+             */
+            calendar_stale: boolean;
+            /** Meeting Was */
+            meeting_was?: string | null;
         };
         /**
          * LibrarianRecommendation
@@ -2256,6 +2364,11 @@ export interface components {
             picks_until?: string | null;
             /** Picked By */
             picked_by?: ("you" | "them") | null;
+            /**
+             * Calendar Stale
+             * @default false
+             */
+            calendar_stale: boolean;
         };
         /**
          * MemberContextUpdate
@@ -2276,7 +2389,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "checkout_note" | "message" | "note";
+            kind: "checkout_note" | "new_checkout" | "message" | "note";
             /** From Me */
             from_me: boolean;
             /** Sender Name */
@@ -2373,6 +2486,8 @@ export interface components {
              * @default []
              */
             closed: components["schemas"]["ClosedNotice"][];
+            /** Next Reading */
+            next_reading?: string | null;
         };
         /**
          * NameUpdate
@@ -2406,7 +2521,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "cancelled" | "free_time_shared" | "free_time_changed" | "time_confirmed" | "time_moved" | "link_added";
+            kind: "said_yes" | "checkout_cancelled" | "meeting_cancelled" | "free_time_shared" | "free_time_changed" | "time_confirmed" | "time_moved" | "said_not_yet" | "said_didnt_meet" | "said_met" | "both_met" | "reported";
             /** By Me */
             by_me: boolean;
             /** At */
@@ -2676,6 +2791,31 @@ export interface components {
             step_at?: string | null;
             /** Cancelled By */
             cancelled_by?: ("you" | "them") | null;
+            /** Ended */
+            ended?: ("checkout_cancelled" | "unavailable" | "meeting_cancelled" | "didnt_meet" | "unanswered" | "met" | "closed" | "account_deleted") | null;
+            /** Ended At */
+            ended_at?: string | null;
+            /**
+             * You Reported
+             * @default false
+             */
+            you_reported: boolean;
+            /** Meeting Link */
+            meeting_link?: string | null;
+            /** Meeting Place */
+            meeting_place?: string | null;
+            /**
+             * Calendar Stale
+             * @default false
+             */
+            calendar_stale: boolean;
+            /** Meeting Was */
+            meeting_was?: string | null;
+            /**
+             * Can Check Out Again
+             * @default false
+             */
+            can_check_out_again: boolean;
         };
         /**
          * ReadingQuestionResponse
@@ -2704,8 +2844,11 @@ export interface components {
          * @description Report a problem to the Trove team. Nobody else ever sees it, the other person included.
          */
         ReportRequest: {
-            /** Reason */
-            reason: string;
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "didnt_come" | "uncomfortable" | "selling" | "other";
             /** Details */
             details?: string | null;
             /**
@@ -2854,13 +2997,16 @@ export interface components {
             chapter_title: string | null;
             /** From Your Book */
             from_your_book: boolean;
+            /**
+             * From Last Time
+             * @default false
+             */
+            from_last_time: boolean;
         };
         /** StartNoteRequest */
         StartNoteRequest: {
             /** Book Id */
             book_id: string;
-            /** Avoid */
-            avoid?: string[];
         };
         /** StartRequest */
         StartRequest: {
@@ -4766,6 +4912,37 @@ export interface operations {
             };
         };
     };
+    for_book_checkouts_for_book__book_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                book_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CheckoutOpening"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     cancel_checkouts__checkout_id__cancel_post: {
         parameters: {
             query?: never;
@@ -4870,7 +5047,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["AcceptRequest"] | null;
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -4972,6 +5153,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PastMeet"][];
+                };
+            };
+        };
+    };
+    checkout_page_checkouts__checkout_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                checkout_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CheckoutPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

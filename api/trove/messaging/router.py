@@ -31,13 +31,49 @@ def message_view(message: dict, user_id: str, names: dict[str, str]) -> Message:
     )
 
 
+# Kinds stored before the final checkout design, read under their new names.
+OLD_KINDS = {"cancelled": "meeting_cancelled"}
+
+
 def note_event(stored: dict | None, user_id: str) -> NoteEvent | None:
     if not stored:
         return None
     at = stored.get("at")
     return NoteEvent(
-        kind=stored["kind"], by_me=stored.get("by") == user_id, at=service.as_utc(at) if at else None
+        kind=OLD_KINDS.get(stored["kind"], stored["kind"]),
+        by_me=stored.get("by") == user_id,
+        at=service.as_utc(at) if at else None,
     )
+
+
+def checkout_notes(chain: list[dict], user_id: str, names: dict[str, str]) -> list[Message]:
+    """Each checkout's note, the first message of its part of the conversation, with a "New checkout" rule
+    above every one after the first (Check out again, board F7)."""
+    out = []
+    for index, checkout in enumerate(chain):
+        at = service.as_utc(checkout["created_at"])
+        if index:
+            out.append(
+                Message(
+                    id=f"new-checkout-{checkout['_id']}",
+                    kind="new_checkout",
+                    from_me=False,
+                    sender_name="",
+                    text="New checkout",
+                    sent_at=at,
+                )
+            )
+        out.append(
+            Message(
+                id=f"checkout-note-{checkout['_id']}",
+                kind="checkout_note",
+                from_me=checkout["reader_id"] == user_id,
+                sender_name=names.get(checkout["reader_id"], ""),
+                text=checkout["message"],
+                sent_at=at,
+            )
+        )
+    return out
 
 
 @router.get("/{checkout_id}", response_model=Thread)
@@ -46,29 +82,36 @@ async def thread(
     user: dict = Depends(get_current_user),
     database: AsyncDatabase = Depends(get_database),
 ) -> Thread:
-    """The conversation on an accepted checkout, oldest first, starting with the reader's checkout note."""
+    """The whole conversation of a checkout, oldest first: every checkout of the same book between the two
+    (Check out again continues it), each starting with its note. `checkout_id` comes back as the newest."""
     try:
         checkout = await service.readable_checkout(database, checkout_id, user["_id"])
     except MessageRefused as error:
         raise refused(error) from None
     names = await full_names_of(database, [checkout["reader_id"], checkout["author_id"]])
     other = service.other_person(checkout, user["_id"])
-    checkout_note = Message(
-        id=f"checkout-note-{checkout['_id']}",
-        kind="checkout_note",
-        from_me=checkout["reader_id"] == user["_id"],
-        sender_name=names.get(checkout["reader_id"], ""),
-        text=checkout["message"],
-        sent_at=service.as_utc(checkout["created_at"]),
-    )
-    messages = await service.messages_of(database, checkout["_id"])
+    chain, stored = await service.thread_of_checkout(database, checkout)
+    # The first note always opens the conversation. Later checkouts' rules and notes interleave by time, before
+    # anything said at the same moment.
+    order = {"new_checkout": 0, "checkout_note": 1}
+    first, *later = checkout_notes(chain, user["_id"], names)
+    messages = [
+        first,
+        *sorted(
+            [
+                *later,
+                *(message_view(m, user["_id"], names) for m in stored if service.shown_to(m, user["_id"])),
+            ],
+            key=lambda message: (message.sent_at, order.get(message.kind, 2)),
+        ),
+    ]
     return Thread(
         checkout_id=checkout["_id"],
         book_title=checkout["book_title"],
         other_name=names.get(other) or (checkout["author_name"] if other == checkout["author_id"] else ""),
         can_write=service.can_write(checkout, user["_id"]),
         open_until=service.open_until(checkout),
-        messages=[checkout_note, *(message_view(message, user["_id"], names) for message in messages)],
+        messages=messages,
     )
 
 
@@ -103,5 +146,5 @@ async def mark_read(
         checkout = await service.readable_checkout(database, checkout_id, user["_id"])
     except MessageRefused as error:
         raise refused(error) from None
-    await service.mark_read(database, checkout["_id"], user["_id"], data.seen_up_to)
+    await service.mark_read(database, checkout, user["_id"], data.seen_up_to)
     return Response(status_code=204)
