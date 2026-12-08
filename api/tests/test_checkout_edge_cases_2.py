@@ -9,7 +9,7 @@ from tests.test_checkouts import check_out, member
 from tests.test_free_time import accepted, pick, share, stretch
 from tests.test_meetings import slot
 from trove.checkouts import router as checkouts_router
-from trove.meetings import router as meetings_router
+from trove.meetings import service as meetings_service
 
 
 @pytest.fixture
@@ -19,7 +19,7 @@ def reminders(monkeypatch):
     async def record(database, **details):
         sent.append(details)
 
-    monkeypatch.setattr(meetings_router, "notify_meeting_reminder", record)
+    monkeypatch.setattr(meetings_service, "notify_meeting_reminder", record)
     return sent
 
 
@@ -36,7 +36,7 @@ async def test_no_meeting_reminder_after_the_checkout_is_cancelled(client, datab
     assert (await client.post(f"/checkouts/{checkout_id}/cancel", headers=sam)).status_code == 204
 
     # Anyone opening any meeting page runs the reminders.
-    await meetings_router.send_reminders(database)
+    await meetings_service.send_reminders(database)
     assert reminders == [], "a cancelled meeting must not be reminded about"
 
 
@@ -58,7 +58,7 @@ async def test_no_meeting_reminder_after_a_report_that_cancels(client, database,
     await database.meetings.update_one(
         {"_id": checkout_id}, {"$set": {"start": datetime.now(UTC) + timedelta(hours=6)}}
     )
-    await meetings_router.send_reminders(database)
+    await meetings_service.send_reminders(database)
     assert reminders == [], "the reporter and the reported member must not get a reminder for it"
 
 

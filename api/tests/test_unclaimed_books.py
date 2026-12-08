@@ -422,16 +422,20 @@ async def test_nobody_can_check_it_out(client, database, seeded, monkeypatch, fa
     _, sam = await member(client, database, "Sam", with_book=False)
     response = await check_out(client, sam, BOOK_ID)
     assert response.status_code == 409
-    assert (
-        response.json()["detail"] == "This book's author hasn't joined Trove yet, so it can't be checked out."
-    )
+    assert response.json()["detail"] == "This book can't be checked out."
     assert sent == [] and await database.checkouts.count_documents({}) == 0
-    question = await client.post("/checkouts/card/question", json={"book_id": BOOK_ID}, headers=sam)
-    assert question.status_code == 409
-    draft = await client.post(
-        "/checkouts/card/draft", json={"book_id": BOOK_ID, "answer": "Poetry."}, headers=sam
-    )
-    assert draft.status_code == 409
+    # The same answer on every route, and the same as for a sample book.
+    for url, body in (
+        ("/checkouts/card/question", {"book_id": BOOK_ID}),
+        ("/checkouts/card/draft", {"book_id": BOOK_ID, "answer": "Poetry."}),
+        ("/checkouts/start-note", {"book_id": BOOK_ID}),
+    ):
+        refused = await client.post(url, json=body, headers=sam)
+        assert (refused.status_code, refused.json()["detail"]) == (409, "This book can't be checked out."), (
+            url
+        )
+    opening = await client.get(f"/checkouts/for-book/{BOOK_ID}", headers=sam)
+    assert (opening.status_code, opening.json()["detail"]) == (409, "This book can't be checked out.")
 
 
 async def test_a_member_is_never_its_author(client, database, seeded):

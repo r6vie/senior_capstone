@@ -23,7 +23,7 @@ export type Blocked = "too_many" | "unavailable";
 /** Which S state a 409 is: the API says it in words. */
 function refusal(text: string): Blocked | null {
   if (/three checkouts open/i.test(text)) return "too_many";
-  if (/isn't available|hasn't joined/i.test(text)) return "unavailable";
+  if (/isn't available|can't be checked out/i.test(text)) return "unavailable";
   return null;
 }
 
