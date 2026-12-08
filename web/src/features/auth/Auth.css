@@ -111,9 +111,20 @@
     transform: translateY(-4px);
   }
 }
-/* The spine wears the watercolour on the cover, fading in and out with its paint. */
+/* The spine wears the watercolour on the cover, fading in and out with its paint. It wears the paint of the cover's
+   margin, the strip outside the spine line, folded round: mirrored at the fold and widened to the spine's depth, at
+   the cover's own height, so the colour runs on unbroken at the corner. (The painting's own left strip, unfolded,
+   put a patch from deeper in the art against the fold.) 44 / (340 x 0.065) is the spine's depth over the margin. */
 .auth-b3 .b3-spine-art {
+  --art-h: calc(var(--b3-h) - 2 * var(--auth-art-in));
+  --art-w: calc(var(--art-h) * 384 / 560);
+  --fold: calc(44 / (340 * 0.065));
   opacity: 0;
+  transform: scaleX(-1);
+  background-size: calc(var(--art-w) * var(--fold)) var(--art-h);
+  /* The cover crops its painting's sides evenly (object-fit: cover); the fold starts where the cover's art does. */
+  background-position: calc((var(--b3-w) - 2 * var(--auth-art-in) - var(--art-w)) / 2 * var(--fold))
+    var(--auth-art-in);
   transition: opacity 1200ms ease;
 }
 .auth-b3[data-painted] .b3-spine-art {
@@ -131,28 +142,46 @@
   inset: 0;
   display: flex;
   flex-direction: column;
-  padding: calc(var(--wi) * 0.132) calc(var(--wi) * 0.092) 0 calc(var(--wi) * 0.153);
+  padding: calc(var(--line-heavy) + var(--wi) * 0.132) calc(var(--line-heavy) + var(--wi) * 0.092) 0
+    calc(var(--line-heavy) + var(--wi) * 0.153);
   overflow: hidden;
   background: var(--white);
-  border: var(--line-heavy) solid var(--ink);
+  /* Square where the cover meets the spine, so the two faces close at the corner. */
   border-radius: var(--r-book);
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
 }
-/* The painting fills the cover under the spine line and the name, as the cover art does. */
-.auth-paint {
+/* The ink outline is drawn over the painting rather than as the clipping box's border: clipped to a border, the art's
+   edge blended with the paper under it into a pale hairline along the foot. */
+.auth-cover::after {
+  z-index: 4;
+  content: "";
   position: absolute;
   inset: 0;
+  border: var(--line-heavy) solid var(--ink);
+  border-radius: inherit;
+  pointer-events: none;
+}
+/* The painting fills the cover under the spine line and the name, as the cover art does, running a pixel under the
+   outline so no edge of it lands on the outline's inner edge. */
+.auth-b3 {
+  --auth-art-in: calc(var(--line-heavy) - 1px);
+}
+.auth-paint {
+  position: absolute;
+  top: var(--auth-art-in);
+  left: var(--auth-art-in);
   z-index: 0;
   display: block;
-  width: 100%;
-  height: 100%;
+  width: calc(100% - 2 * var(--auth-art-in));
+  height: calc(100% - 2 * var(--auth-art-in));
   object-fit: cover;
 }
 /* Safari on iPhone draws a video whose height is a percentage short of its box, leaving paper at the foot; a height
    from the clip's own shape, held to at least the box, fills it everywhere. */
 video.auth-paint {
-  bottom: auto;
   height: auto;
-  min-height: 100%;
+  min-height: calc(100% - 2 * var(--auth-art-in));
 }
 .auth-paint-next {
   display: none;
@@ -161,7 +190,7 @@ video.auth-paint {
   z-index: 2;
   content: "";
   position: absolute;
-  left: calc(var(--w) * 0.065);
+  left: calc(var(--line-heavy) + var(--w) * 0.065);
   top: 0;
   bottom: 0;
   width: var(--line-heavy);
