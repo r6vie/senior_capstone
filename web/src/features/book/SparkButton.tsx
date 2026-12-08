@@ -73,14 +73,14 @@ export function SparkButton({
   if (status === "limit") {
     return (
       <span className="spk spk-said" role="status">
-        You've saved as many as I can hold. Remove one from My book to save this.
+        You’ve saved as many as I can hold. Remove one from My book to save this.
       </span>
     );
   }
   if (status === "failed") {
     return (
       <span className="spk" role="status">
-        <span className="spk-said">Couldn't save that.</span>
+        <span className="spk-said">Couldn’t save that.</span>
         <button
           type="button"
           className="spk-link"
@@ -105,7 +105,7 @@ export function SparkButton({
         I have one like this
       </button>
       <span className="spk-tip" role="tooltip">
-        Saves this chapter's title for {hasBook ? "your own next interview" : "your interview"}. Nothing else
+        Saves this chapter’s title for {hasBook ? "your own next interview" : "your interview"}. Nothing else
         is copied.
       </span>
     </span>

@@ -28,8 +28,8 @@ function NoBookYet({ stage }: { stage: BookStage }) {
     return (
       <div className="empty" aria-busy="true">
         {/* No Librarian line while the titles are found (Josef, 2026-12-07): only that the answers are safe. */}
-        {stage === "writingBook" && <h3>I'm writing your book.</h3>}
-        <p>Everything you've said is saved.</p>
+        {stage === "writingBook" && <h3>I’m writing your book.</h3>}
+        <p>Everything you’ve said is saved.</p>
       </div>
     );
   }
@@ -37,7 +37,7 @@ function NoBookYet({ stage }: { stage: BookStage }) {
     return (
       <div className="empty">
         <h3>Your three titles are ready.</h3>
-        <p>Pick one and I'll write your book.</p>
+        <p>Pick one and I’ll write your book.</p>
         <div className="mb-empty-act">
           <Link to="/interview" className="button button-primary">
             See your titles
@@ -50,7 +50,7 @@ function NoBookYet({ stage }: { stage: BookStage }) {
     return (
       <div className="empty">
         <h3>Your interview is in progress.</h3>
-        <p>Everything you've said so far is saved.</p>
+        <p>Everything you’ve said so far is saved.</p>
         <div className="mb-empty-act">
           <Link to="/interview" className="button button-primary">
             Continue your interview
@@ -61,7 +61,7 @@ function NoBookYet({ stage }: { stage: BookStage }) {
   }
   return (
     <div className="empty">
-      <h3>You haven't started your book yet.</h3>
+      <h3>You haven’t started your book yet.</h3>
       <p>
         About ten minutes. You can stop sooner, and leave and come back at any time. Nobody sees your book
         until you put it on the shelf.
@@ -233,7 +233,7 @@ function NextStep({
   switch (stage) {
     case "draft":
       return (
-        <Librarian line="Other members can't see it until you put it on the shelf.">
+        <Librarian line="Other members can’t see it until you put it on the shelf.">
           <Link to="/interview" className="button button-primary">
             Review your book
           </Link>
@@ -249,10 +249,10 @@ function NextStep({
         </Librarian>
       );
     case "writing":
-      return <Librarian line="I'm writing your changes. Your book on the shelf hasn't changed." />;
+      return <Librarian line="I’m writing your changes. Your book on the shelf hasn’t changed." />;
     case "writeFailed":
       return (
-        <Librarian line="Your changes couldn't be written. Your answers are saved.">
+        <Librarian line="Your changes couldn’t be written. Your answers are saved.">
           <Button onClick={onRetry} aria-busy={retrying}>
             Try again
           </Button>
@@ -272,7 +272,7 @@ function NextStep({
         );
       }
       return (
-        <Librarian line="Your book on the shelf hasn't changed. These changes go live only when you confirm.">
+        <Librarian line="Your book on the shelf hasn’t changed. These changes go live only when you confirm.">
           <Link to="/interview" className="button button-primary">
             Review the proposed changes
           </Link>
@@ -282,7 +282,7 @@ function NextStep({
       if (ask) return <Librarian ask={ask} pad={pad} />;
       // No round open, so no question yet: a fixed line in its place (Josef, 2026-11-24).
       return (
-        <Librarian line="There's more to your story.">
+        <Librarian line="There’s more to your story.">
           <Link to="/interview?add" className="button button-primary">
             Continue with the Librarian
           </Link>
@@ -414,7 +414,7 @@ export function MyBookPage({ client = apiInterviewClient }: { client?: Interview
     } catch {
       // Often the server has moved on and the page is what's out of date. Say so only if it isn't.
       await load();
-      if (stageNow.current === before) setProblem("That didn't go through. Try again.");
+      if (stageNow.current === before) setProblem("That didn’t go through. Try again.");
     }
   }
 
@@ -429,8 +429,8 @@ export function MyBookPage({ client = apiInterviewClient }: { client?: Interview
       <main className="mb-page">
         {title}
         <div className="empty">
-          <h3>I couldn't find your book just now.</h3>
-          <p>Nothing you've said is lost.</p>
+          <h3>I couldn’t find your book just now.</h3>
+          <p>Nothing you’ve said is lost.</p>
           <div className="mb-empty-act">
             <Button onClick={load}>Try again</Button>
           </div>
@@ -538,7 +538,7 @@ export function MyBookPage({ client = apiInterviewClient }: { client?: Interview
               backToPen.current = true;
               setDesigning(false);
             } catch (reason) {
-              setDesignProblem(reason instanceof Error ? reason.message : "That didn't save. Try again.");
+              setDesignProblem(reason instanceof Error ? reason.message : "That didn’t save. Try again.");
             } finally {
               setSavingDesign(false);
             }
@@ -578,7 +578,7 @@ export function MyBookPage({ client = apiInterviewClient }: { client?: Interview
             <p className="mb-note">
               {lastRound.droppedForNames
                 ? droppedSentence(lastRound.droppedWords)
-                : "Your last answers didn't change your book. They're saved, and the next questions can use them."}
+                : "Your last answers didn’t change your book. They’re saved, and the next questions can use them."}
             </p>
           )}
         </>

@@ -368,7 +368,7 @@ export function AutoField({
         if (live.current) setProblem(null);
       } catch (reason) {
         // Said here, or, once the field has gone (another tab), by the book.
-        const message = reason instanceof Error ? reason.message : "That didn't save. Try again.";
+        const message = reason instanceof Error ? reason.message : "That didn’t save. Try again.";
         if (live.current) setProblem(message);
         else throw reason;
       } finally {
@@ -514,7 +514,7 @@ export function ReviewBook({
   const track = (save: Promise<void>) => {
     pending.current.add(save);
     save
-      .catch((reason) => setLost(reason instanceof Error ? reason.message : "That didn't save. Try again."))
+      .catch((reason) => setLost(reason instanceof Error ? reason.message : "That didn’t save. Try again."))
       .finally(() => pending.current.delete(save));
   };
   const settled = () => Promise.allSettled([...pending.current]);

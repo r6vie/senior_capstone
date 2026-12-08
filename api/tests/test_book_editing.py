@@ -300,7 +300,7 @@ async def test_no_new_checkouts_of_a_book_off_the_shelf(client, database, author
         await checkouts.check_out(
             database, reader_id=reader["id"], book_id=author["book"]["_id"], card="Can we talk?"
         )
-    assert refused.value.detail == "This book isn't available right now."
+    assert refused.value.detail == "This book isn\u2019t available right now."
 
 
 @pytest.mark.parametrize("answer", ["accept", "decline"])

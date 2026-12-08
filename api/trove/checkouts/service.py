@@ -49,9 +49,9 @@ FINAL_ANSWERS = (MET, DIDNT)
 
 # An unclaimed or a sample book can be read but not checked out (books.models.can_be_checked_out). One answer that
 # fits both on every route: checking out, the card's question and draft, the start note and for-book.
-CANT_CHECK_OUT = "This book can't be checked out."
+CANT_CHECK_OUT = "This book can’t be checked out."
 # Shown for every refusal that would otherwise tell the reader about copies, declines or expiries.
-UNAVAILABLE = "This book isn't available right now."
+UNAVAILABLE = "This book isn\u2019t available right now."
 NEWEST_FIRST = [("created_at", DESCENDING), ("_id", DESCENDING)]
 LIST_LIMIT = 100
 
@@ -218,7 +218,7 @@ async def check_out(database: AsyncDatabase, *, reader_id: str, book_id: str, ca
     if await database.checkouts.find_one(
         {"reader_id": reader_id, "book_id": book_id, "open": True}, {"_id": 1}
     ):
-        raise CheckoutRefused(409, "You've already checked out this book.")
+        raise CheckoutRefused(409, "You\u2019ve already checked out this book.")
 
     now = datetime.now(UTC)
     before = await _earlier(database, reader_id, book_id)
@@ -249,7 +249,7 @@ async def check_out(database: AsyncDatabase, *, reader_id: str, book_id: str, ca
     try:
         await database.checkouts.insert_one(checkout)
     except DuplicateKeyError:
-        raise CheckoutRefused(409, "You've already checked out this book.") from None
+        raise CheckoutRefused(409, "You\u2019ve already checked out this book.") from None
 
     # Check the limits again now that it's saved, so two checkouts at the same moment can't both slip
     # past them. If both lose, the reader just tries again.
@@ -395,7 +395,7 @@ async def _close_requested(
     if updated is not None:
         return updated
     if await database.checkouts.find_one({"_id": checkout_id, **owner}, {"_id": 1}) is None:
-        raise CheckoutRefused(404, "We couldn't find that checkout.")
+        raise CheckoutRefused(404, "We couldn\u2019t find that checkout.")
     raise CheckoutRefused(409, "This checkout has already been answered or closed.")
 
 
@@ -436,7 +436,7 @@ async def cancel_any(database: AsyncDatabase, checkout_id: str, user_id: str) ->
     it, either can, which ends the checkout and returns the copy (Josef, 2026-12-07)."""
     checkout = await get_checkout_for(database, checkout_id, user_id)
     if checkout is None or checkout.get("closed_reason") == ACCOUNT_DELETED:
-        raise CheckoutRefused(404, "We couldn't find that checkout.")
+        raise CheckoutRefused(404, "We couldn\u2019t find that checkout.")
     if checkout["status"] == REQUESTED:
         if checkout["reader_id"] != user_id:
             raise CheckoutRefused(409, "Decline it instead.")
@@ -518,11 +518,11 @@ async def unblock(database: AsyncDatabase, checkout_id: str, user_id: str) -> No
         or checkout["author_id"] != user_id
         or checkout.get("closed_reason") == ACCOUNT_DELETED
     ):
-        raise CheckoutRefused(404, "We couldn't find that checkout.")
+        raise CheckoutRefused(404, "We couldn\u2019t find that checkout.")
     reader = checkout["reader_id"]
     removed = await database.checkout_blocks.delete_one({"author_id": user_id, "reader_id": reader})
     if removed.deleted_count == 0:
-        raise CheckoutRefused(409, "This reader isn't blocked.")
+        raise CheckoutRefused(409, "This reader isn\u2019t blocked.")
     now = datetime.now(UTC)
     await database.checkouts.update_many(
         {"author_id": user_id, "reader_id": reader, "blocked": True, "unblocked_at": None},
@@ -636,7 +636,7 @@ async def report_closing(database: AsyncDatabase, checkout_id: str, user_id: str
         return_document=ReturnDocument.AFTER,
     )
     if updated is None:
-        raise CheckoutRefused(404, "We couldn't find that checkout.")
+        raise CheckoutRefused(404, "We couldn\u2019t find that checkout.")
     return updated
 
 
@@ -684,7 +684,7 @@ async def hide(database: AsyncDatabase, checkout_id: str, user_id: str) -> None:
     """Take a closed checkout or a Past meet off this member's own index. The other person still sees theirs."""
     checkout = await get_checkout_for(database, checkout_id, user_id)
     if checkout is None:
-        raise CheckoutRefused(404, "We couldn't find that checkout.")
+        raise CheckoutRefused(404, "We couldn\u2019t find that checkout.")
     if checkout.get("open"):
         raise CheckoutRefused(409, "Only a closed checkout can be removed.")
     if checkout.get("closed_reason") == ACCOUNT_DELETED:
@@ -787,7 +787,7 @@ async def answer_did_you_meet(database: AsyncDatabase, checkout_id: str, user_id
     """
     checkout = await get_checkout_for(database, checkout_id, user_id)
     if checkout is None or checkout["status"] not in (ACCEPTED, RETURNED):
-        raise CheckoutRefused(404, "We couldn't find that checkout.")
+        raise CheckoutRefused(404, "We couldn\u2019t find that checkout.")
     now = datetime.now(UTC)
     if checkout["status"] == ACCEPTED and now < await question_due_at(database, checkout):
         raise CheckoutRefused(409, "You can answer once the meeting time has passed.")
@@ -808,7 +808,7 @@ async def answer_did_you_meet(database: AsyncDatabase, checkout_id: str, user_id
             return await answer_did_you_meet(database, checkout_id, user_id, answer)
     else:
         if answer == NOT_YET:
-            raise CheckoutRefused(409, "This reading is over, so there's nothing to reschedule.")
+            raise CheckoutRefused(409, "This reading is over, so there\u2019s nothing to reschedule.")
         # One final answer each after the return; "not yet" from before can still become final.
         updated = await database.checkouts.find_one_and_update(
             {"_id": checkout_id, "status": RETURNED, f"{key}.answer": {"$nin": list(FINAL_ANSWERS)}},
@@ -816,7 +816,7 @@ async def answer_did_you_meet(database: AsyncDatabase, checkout_id: str, user_id
             return_document=ReturnDocument.AFTER,
         )
         if updated is None:
-            raise CheckoutRefused(409, "You've already answered.")
+            raise CheckoutRefused(409, "You\u2019ve already answered.")
 
     if updated["status"] == RETURNED:
         await recompute_met(database, checkout_id)
@@ -900,8 +900,8 @@ def answer_line(checkout: dict, user_id: str, answer: str) -> dict:
         return {"text": "You both said you met.", "event": event("both_met", user_id)}
     text, kind = {
         MET: ("You said you met.", "said_met"),
-        NOT_YET: ("You said you haven't met yet.", "said_not_yet"),
-        DIDNT: ("You said you didn't meet.", "said_didnt_meet"),
+        NOT_YET: ("You said you haven\u2019t met yet.", "said_not_yet"),
+        DIDNT: ("You said you didn\u2019t meet.", "said_didnt_meet"),
     }[answer]
     return {"text": text, "event": event(kind, user_id), "only_for": user_id}
 

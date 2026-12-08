@@ -422,7 +422,7 @@ async def test_nobody_can_check_it_out(client, database, seeded, monkeypatch, fa
     _, sam = await member(client, database, "Sam", with_book=False)
     response = await check_out(client, sam, BOOK_ID)
     assert response.status_code == 409
-    assert response.json()["detail"] == "This book can't be checked out."
+    assert response.json()["detail"] == "This book can’t be checked out."
     assert sent == [] and await database.checkouts.count_documents({}) == 0
     # The same answer on every route, and the same as for a sample book.
     for url, body in (
@@ -431,11 +431,11 @@ async def test_nobody_can_check_it_out(client, database, seeded, monkeypatch, fa
         ("/checkouts/start-note", {"book_id": BOOK_ID}),
     ):
         refused = await client.post(url, json=body, headers=sam)
-        assert (refused.status_code, refused.json()["detail"]) == (409, "This book can't be checked out."), (
+        assert (refused.status_code, refused.json()["detail"]) == (409, "This book can’t be checked out."), (
             url
         )
     opening = await client.get(f"/checkouts/for-book/{BOOK_ID}", headers=sam)
-    assert (opening.status_code, opening.json()["detail"]) == (409, "This book can't be checked out.")
+    assert (opening.status_code, opening.json()["detail"]) == (409, "This book can’t be checked out.")
 
 
 async def test_a_member_is_never_its_author(client, database, seeded):

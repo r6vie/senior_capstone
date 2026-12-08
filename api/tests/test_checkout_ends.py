@@ -11,7 +11,7 @@ from tests.test_free_time import pick, share, spans, stretch
 from tests.test_meetings import slot
 from trove.checkouts import router as checkouts_router
 
-UNAVAILABLE = "This book isn't available right now."
+UNAVAILABLE = "This book isn\u2019t available right now."
 
 
 @pytest.fixture(autouse=True)
@@ -125,8 +125,11 @@ async def test_did_you_meet_no(client, database):
     await over(database, checkout_id)
     await answer(client, sam, checkout_id, "no")
     # A private line (board F3): Maya never sees Sam's answer.
-    assert (await lines(client, sam, checkout_id))[-1] == ("said_didnt_meet", "You said you didn't meet.")
-    assert ("said_didnt_meet", "You said you didn't meet.") not in await lines(client, maya, checkout_id)
+    assert (await lines(client, sam, checkout_id))[-1] == (
+        "said_didnt_meet",
+        "You said you didn\u2019t meet.",
+    )
+    assert ("said_didnt_meet", "You said you didn\u2019t meet.") not in await lines(client, maya, checkout_id)
     thread = await thread_of(client, maya, checkout_id)
     assert thread["can_write"] is True and thread["open_until"]
     reading = await reading_of(client, sam)
@@ -165,7 +168,10 @@ async def test_not_yet_is_private_and_reopens_the_time(client, database):
     )
     assert (await reading_of(client, sam))["step"] == "did_you_meet"
     await answer(client, sam, checkout_id, "not_yet")
-    assert (await lines(client, sam, checkout_id))[-1] == ("said_not_yet", "You said you haven't met yet.")
+    assert (await lines(client, sam, checkout_id))[-1] == (
+        "said_not_yet",
+        "You said you haven\u2019t met yet.",
+    )
     assert "said_not_yet" not in [kind for kind, _ in await lines(client, maya, checkout_id)]
     # Board F2: Sam picks a new time from Maya's free time; once that's over, he's asked again.
     reading = await reading_of(client, sam)

@@ -33,7 +33,7 @@ export class StreamError extends Error {
   readonly status: number;
   readonly retryAfter: number | null;
   constructor(status: number, retryAfter: number | null = null) {
-    super(`The stream couldn't start (${status}).`);
+    super(`The stream couldn’t start (${status}).`);
     this.status = status;
     this.retryAfter = retryAfter;
   }

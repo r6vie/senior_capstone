@@ -63,7 +63,7 @@ describe("Starting a checkout", () => {
     };
     api.routes.POST["/checkouts"] = { data: reading({ id: "new-one" }) };
     renderPage();
-    expect(await screen.findByText("Tell Ingrid what you'd like to learn.")).toBeTruthy();
+    expect(await screen.findByText("Tell Ingrid what you’d like to learn.")).toBeTruthy();
     // The start writes itself in, a few words at a time.
     const box = await screen.findByDisplayValue("Your queue chapter read like our bake sale.");
     expect(screen.queryByRole("button", { name: "Try another" })).toBeNull();
@@ -100,7 +100,7 @@ describe("Starting a checkout", () => {
     };
     renderPage();
     expect(
-      await screen.findByText("I've started one from your last talk and Ingrid's chapters."),
+      await screen.findByText("I’ve started one from your last talk and Ingrid’s chapters."),
     ).toBeTruthy();
   });
 
@@ -117,7 +117,7 @@ describe("Starting a checkout", () => {
     await act(async () => {
       await vi.advanceTimersByTimeAsync(START_WAIT_MS);
     });
-    expect(screen.getByText("I couldn't write a start just now.")).toBeTruthy();
+    expect(screen.getByText("I couldn’t write a start just now.")).toBeTruthy();
     expect(screen.getByRole("textbox", { name: "Your note to Ingrid" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Ask the Librarian for a start" })).toBeTruthy();
   });
@@ -134,14 +134,14 @@ describe("Starting a checkout", () => {
     api.routes.GET["/books/{book_id}"] = { data: { ...book, unclaimed: true, can_check_out: false } };
     api.routes.GET["/checkouts/for-book/{book_id}"] = { status: 409, error: { detail: "Not yet." } };
     renderPage();
-    expect(await screen.findByText("This book isn't available right now.")).toBeTruthy();
+    expect(await screen.findByText("This book isn’t available right now.")).toBeTruthy();
   });
 
   it("shows S6 when the start is refused because the book can't be checked out", async () => {
     setUp();
     api.routes.POST["/checkouts/start-note"] = {
       status: 409,
-      error: { detail: "This book can't be checked out." },
+      error: { detail: "This book can’t be checked out." },
     };
     renderPage();
     expect(await screen.findByText("This book isn't available right now.")).toBeTruthy();
@@ -154,7 +154,7 @@ describe("Starting a checkout", () => {
       data: { checkout_id: null, open: false, refused: null },
     };
     renderPage();
-    expect(await screen.findByText("This book isn't available right now.")).toBeTruthy();
+    expect(await screen.findByText("This book isn’t available right now.")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Ask to check out" })).toBeNull();
   });
 

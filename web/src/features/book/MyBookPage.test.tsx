@@ -17,7 +17,7 @@ vi.mock("../discovery/bookPreload", () => ({
 const book: MyBook = {
   title: "The Coil Was Never the Problem",
   authorName: "Nora Valdez",
-  blurb: "I've restored about thirty pinball machines.",
+  blurb: "I’ve restored about thirty pinball machines.",
   canUndo: false,
   status: "on_shelf",
   chapters: ["One", "Two", "Three", "Four"].map((title, index) => ({
@@ -136,7 +136,7 @@ describe("my book, open", () => {
     const { InterviewError } = await import("../interview/interviewClient");
     const refuse = vi.fn(async () => {
       throw new InterviewError(
-        "Contact details are shared only when you accept a checkout, so they can't go on your book.",
+        "Contact details are shared only when you accept a checkout, so they can’t go on your book.",
       );
     });
     show(client("shelf", { editChapter: refuse }));
@@ -261,7 +261,7 @@ describe("MyBookPage", () => {
 
   it("with no book, points to the interview and says nobody sees it", async () => {
     show(client("none"));
-    expect(await screen.findByText("You haven't started your book yet.")).toBeTruthy();
+    expect(await screen.findByText("You haven’t started your book yet.")).toBeTruthy();
     expect(screen.getByText(/Nobody sees your book until you put it on the shelf/)).toBeTruthy();
     expect(linkTo("Start the interview")).toBe("/interview");
   });
@@ -269,13 +269,13 @@ describe("MyBookPage", () => {
   it("never tells someone with saved answers they haven't started", async () => {
     show(client("interviewing"));
     expect(await screen.findByText("Your interview is in progress.")).toBeTruthy();
-    expect(screen.queryByText(/haven't started/)).toBeNull();
+    expect(screen.queryByText(/haven’t started/)).toBeNull();
     expect(linkTo("Continue your interview")).toBe("/interview");
   });
 
   it.each([
-    ["writingTitles", "Everything you've said is saved."],
-    ["writingBook", "I'm writing your book."],
+    ["writingTitles", "Everything you’ve said is saved."],
+    ["writingBook", "I’m writing your book."],
   ] as const)("while %s, says so and has nothing to press", async (stage, words) => {
     show(client(stage, { myBook: async () => null }));
     expect(await screen.findByText(words)).toBeTruthy();
@@ -293,7 +293,7 @@ describe("MyBookPage", () => {
     show(client("shelf"));
     expect(await screen.findByRole("region", { name: "The Librarian" })).toBeTruthy();
     expect(linkTo("Continue with the Librarian")).toBe("/interview?add");
-    expect(screen.getByText("There's more to your story.")).toBeTruthy();
+    expect(screen.getByText("There’s more to your story.")).toBeTruthy();
     expect(document.querySelectorAll(".button-primary")).toHaveLength(1);
   });
 
@@ -307,7 +307,7 @@ describe("MyBookPage", () => {
 
   it("says when the last round changed nothing", async () => {
     show(client("shelf", { lastRound: async () => ({ empty: true }) }));
-    expect(await screen.findByText(/Your last answers didn't change your book/)).toBeTruthy();
+    expect(await screen.findByText(/Your last answers didn’t change your book/)).toBeTruthy();
   });
 
   it("says which words were left out", async () => {
@@ -334,10 +334,10 @@ describe("MyBookPage", () => {
 
   it("shows words that couldn't be used, until the member says they've got them", async () => {
     localStorage.clear();
-    leaveWords("anon", "Your last words weren't saved. Here they are:", "My careful words");
+    leaveWords("anon", "Your last words weren’t saved. Here they are:", "My careful words");
     show(client("shelf"));
     expect(await screen.findByText("My careful words")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "I've got them" }));
+    fireEvent.click(screen.getByRole("button", { name: "I’ve got them" }));
     await waitFor(() => expect(screen.queryByText("My careful words")).toBeNull());
     expect(localStorage.getItem("trove_interview_draft:leftover:anon")).toBeNull();
   });
@@ -434,7 +434,7 @@ describe("MyBookPage", () => {
 
   it("with no question to ask, keeps the line and the way on", async () => {
     show(client("shelf", { nextQuestion: async () => null }));
-    expect(await screen.findByText("There's more to your story.")).toBeTruthy();
+    expect(await screen.findByText("There’s more to your story.")).toBeTruthy();
     expect(linkTo("Continue with the Librarian")).toBe("/interview?add");
     expect(screen.queryByLabelText("Your answer")).toBeNull();
   });
@@ -471,7 +471,7 @@ describe("MyBookPage", () => {
       client("adding", {
         nextQuestion: async () => ({ questionId: "q1", question: "What did your PI say?", roundOpen: true }),
         answerNext: async () => {
-          throw new Error("That didn't send. Try again.");
+          throw new Error("That didn’t send. Try again.");
         },
       }),
     );
@@ -479,7 +479,7 @@ describe("MyBookPage", () => {
     await screen.findByText("What did your PI say?");
     fireEvent.change(pad, { target: { value: "My words." } });
     fireEvent.click(screen.getByRole("button", { name: "Answer" }));
-    expect((await screen.findByRole("alert")).textContent).toMatch(/didn't send/);
+    expect((await screen.findByRole("alert")).textContent).toMatch(/didn’t send/);
     expect(((await screen.findByLabelText("Your answer")) as HTMLTextAreaElement).value).toBe("My words.");
   });
 
@@ -508,7 +508,7 @@ describe("MyBookPage", () => {
 
   it("while writing, has nothing to press", async () => {
     show(client("writing"));
-    expect(await screen.findByText(/I'm writing your changes/)).toBeTruthy();
+    expect(await screen.findByText(/I’m writing your changes/)).toBeTruthy();
     expect(document.querySelectorAll(".button-primary")).toHaveLength(0);
   });
 
@@ -516,7 +516,7 @@ describe("MyBookPage", () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const stages: BookStage[] = ["writing", "changesWaiting"];
     show(client("writing", { stage: async () => stages.shift() ?? "changesWaiting" }));
-    await screen.findByText(/I'm writing your changes/);
+    await screen.findByText(/I’m writing your changes/);
     await act(() => vi.advanceTimersByTimeAsync(5000));
     expect(screen.getByRole("link", { name: "Review the proposed changes" })).toBeTruthy();
   });
@@ -539,8 +539,8 @@ describe("MyBookPage", () => {
         },
       }),
     );
-    expect(await screen.findByText("I couldn't find your book just now.")).toBeTruthy();
-    expect(screen.queryByText(/haven't started/)).toBeNull();
+    expect(await screen.findByText("I couldn’t find your book just now.")).toBeTruthy();
+    expect(screen.queryByText(/haven’t started/)).toBeNull();
     fail = false;
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByRole("switch", { name: "On the shelf" })).toBeTruthy();

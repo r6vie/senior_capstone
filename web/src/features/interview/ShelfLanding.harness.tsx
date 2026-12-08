@@ -11,7 +11,7 @@ const NEIGHBOURS: LandingBook[] = [
   { id: "n-room", title: "Room to Grow", authorName: "Noah Bergstrom" },
   { id: "n-after", title: "After Hours", authorName: "Marcus Bell" },
   { id: "n-desert", title: "The High Desert", authorName: "Lucia Navarro" },
-  { id: "n-edge", title: "Notes From the Edge", authorName: "Callum O'Donnell" },
+  { id: "n-edge", title: "Notes From the Edge", authorName: "Callum O’Donnell" },
   { id: "n-field", title: "Long Days in the Field", authorName: "Priya Raman" },
 ];
 
