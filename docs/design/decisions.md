@@ -145,10 +145,14 @@ Decisions Josef has made about Trove's look and feel. Newest first.
 - **Phone (Josef).** The book gets its own band at the top, apart from the form. Its dots are densest just above
   "Join Trove." and fade up behind the book, which sits in the band's upper part. A heavy ink rule caps the band
   and separates it from the form, which sits on plain paper.
-- **Every state (Josef: "design the rest of the states").** Join from an invite, invite used or expired, wrong
+- **Every state (Josef: "design the rest of the states").** Invite used or expired, wrong
   password, session ended, wrong code, busy, and reset (ask, code and new password, new code sent), on desktop and
   phone.
-  - The invite card now stands upright on the floor, slipped behind the book, instead of tilted (no tilted badges).
+  - **No invite card (Josef).** "Invited by" is hidden, and a good invite has no state of its own: the page is
+    plain join.
+  - The wrong-code error is "That code isn't right, or it has expired." ("You can ask for a new one." is cut, Josef).
+  - **Room under the titles (Josef: too tight).** 24px under the title on desktop and 18px on a phone. The join line
+    stays closer, as the title's subtitle.
   - Errors are one white box with the heavy ink line, an ink disc with "!" and semibold text. There is no dot fill,
     because the box can lie over the floor's dots. News, such as a new code being sent, uses the light line and a
     plain ✓.
