@@ -260,6 +260,14 @@
    "x": 9400,
    "y": 0
   },
+  "Emails.dc.html": {
+   "h": 13124,
+   "page": "emails",
+   "title": "Emails · every email Trove sends, in the brand",
+   "w": 1760,
+   "x": 0,
+   "y": 0
+  },
   "ErrorPages.dc.html": {
    "h": 5134,
    "page": "errors",
@@ -817,6 +825,14 @@
    "title": "The spectacles beyond search · before and after",
    "w": 1760,
    "x": 9400,
+   "y": 0
+  },
+  "LibraryMore.dc.html": {
+   "h": 6599,
+   "page": "library",
+   "title": "A library worth walking through · in the chapters, on the desk, the end of the stacks",
+   "w": 2100,
+   "x": 0,
    "y": 0
   },
   "LoadingStates.dc.html": {
@@ -2325,7 +2341,9 @@
   "LoadingStates.dc.html",
   "BookHover.dc.html",
   "ShelfScale.dc.html",
-  "HeroNoRays.dc.html"
+  "HeroNoRays.dc.html",
+  "Emails.dc.html",
+  "LibraryMore.dc.html"
  ],
  "pages": [
   {
@@ -2439,6 +2457,14 @@
   {
    "id": "herorays",
    "name": "The shelf · phone hero"
+  },
+  {
+   "id": "library",
+   "name": "The library · more than shelves"
+  },
+  {
+   "id": "emails",
+   "name": "Emails"
   }
  ],
  "title": "Trove Shelf"
