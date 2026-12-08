@@ -107,6 +107,17 @@ class AuthorChapter(Chapter):
     quotes: list[str]
 
 
+def can_be_checked_out(book: dict) -> bool:
+    """Contract: whether anyone could check this book out. Unclaimed books (books/unclaimed.py) and sample books
+    (books/samples.py) have no member behind them: they read like any book on the shelf and in search, but
+    checking out, the card, the weekly pick and recommendations all skip them (Josef, 2026-12-07)."""
+    return not (book.get("unclaimed") or book.get("is_sample"))
+
+
+# can_be_checked_out as a query, so a list of books that can be checked out isn't crowded out by those that can't.
+CAN_CHECK_OUT = {"unclaimed": {"$ne": True}, "is_sample": {"$ne": True}}
+
+
 class BookCard(BaseModel):
     """A book as it appears on the shelf."""
 
@@ -119,6 +130,15 @@ class BookCard(BaseModel):
     blurb: str | None
     # Made for someone who hasn't joined yet (books/unclaimed.py). It reads like any book but can't be checked out.
     unclaimed: bool = False
+    # False for an unclaimed or a sample book (can_be_checked_out): disable Ask to check out on this one field.
+    can_check_out: bool = True
+
+    @model_validator(mode="before")
+    @classmethod
+    def _can_check_out(cls, data):
+        if isinstance(data, dict) and "can_check_out" not in data:
+            data = {**data, "can_check_out": can_be_checked_out(data)}
+        return data
 
 
 class PublicBookResponse(BookCard):

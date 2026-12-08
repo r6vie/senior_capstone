@@ -73,7 +73,7 @@ The concept comes from Overdue, where every person *is* a book about themselves.
   - A book is a draft or on the shelf. Only books on the shelf are visible to readers, newest first.
   - Covers are plain white for now. Each book stores a cover style so covers can differ later.
   - Every book page and the shelf need sign-in.
-- **Sample books** (B1): about 20 invented books, seeded only into a developer's own database. They're marked as samples in the database so the seed can remove them, but readers don't see a "sample" label for now.
+- **Sample books** (B1): about 20 invented books, seeded only into a developer's own database. They're marked as samples in the database so the seed can remove them, but readers don't see a "sample" label for now. Like a book whose author hasn't joined, a sample stays on the shelf and in search but can't be checked out, and is never the weekly pick or a recommendation (decided 2026-12-07).
 
 ### Open
 

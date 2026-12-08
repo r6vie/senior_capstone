@@ -3963,6 +3963,11 @@
             "type": "boolean",
             "title": "Unclaimed",
             "default": false
+          },
+          "can_check_out": {
+            "type": "boolean",
+            "title": "Can Check Out",
+            "default": true
           }
         },
         "type": "object",
@@ -6890,6 +6895,11 @@
             "type": "boolean",
             "title": "Unclaimed",
             "default": false
+          },
+          "can_check_out": {
+            "type": "boolean",
+            "title": "Can Check Out",
+            "default": true
           },
           "chapters": {
             "items": {

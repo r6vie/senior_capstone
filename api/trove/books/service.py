@@ -12,7 +12,7 @@ from pymongo.asynchronous.database import AsyncDatabase
 from pymongo.errors import DuplicateKeyError
 
 from trove.auth.service import full_names_of, on_account_deleted
-from trove.books.models import DEFAULT_COPIES, MyBookResponse
+from trove.books.models import CAN_CHECK_OUT, DEFAULT_COPIES, MyBookResponse, can_be_checked_out  # noqa: F401 (contract)
 
 ON_SHELF = "on_shelf"
 # Taken down by its author: not on the shelf, not openable by readers, still theirs to work on.
@@ -43,6 +43,8 @@ PUBLIC_FIELDS = {
     "published_at": 1,
     # A book made for someone who hasn't joined yet (unclaimed.py). Its `author_id` is a placeholder, not a member.
     "unclaimed": 1,
+    # A made-up sample (samples.py): no member behind it either.
+    "is_sample": 1,
 }
 SHELF_SORT = [("published_at", DESCENDING), ("_id", DESCENDING)]
 
@@ -77,8 +79,11 @@ async def shelf_books_of(database: AsyncDatabase, author_ids: list[str]) -> dict
     return {book["author_id"]: book async for book in books}
 
 
-async def list_shelf(database: AsyncDatabase, *, limit: int, after: str | None = None) -> list[dict]:
-    """Books on the shelf, newest first, in the same shape as `get_public_book`.
+async def list_shelf(
+    database: AsyncDatabase, *, limit: int, after: str | None = None, can_check_out_only: bool = False
+) -> list[dict]:
+    """Books on the shelf, newest first, in the same shape as `get_public_book`. `can_check_out_only` leaves out
+    unclaimed and sample books (`can_be_checked_out`).
 
     A book whose copies are all out quietly leaves the shelf until one comes back (docs/trove.md §6).
     It still opens from a direct link. `after` is `shelf_cursor(...)` of the last book of the
@@ -90,7 +95,7 @@ async def list_shelf(database: AsyncDatabase, *, limit: int, after: str | None =
     shelf: list[dict] = []
     # Hidden books would leave a page short, so keep reading until it's full or the shelf runs out.
     while len(shelf) < limit:
-        query: dict = {"status": ON_SHELF}
+        query: dict = {"status": ON_SHELF, **(CAN_CHECK_OUT if can_check_out_only else {})}
         if after is not None:
             published_at, book_id = _decode_cursor(after)
             query["$or"] = [
@@ -125,14 +130,20 @@ async def with_author_names(database: AsyncDatabase, books: list[dict]) -> list[
     return books
 
 
-async def random_shelf_books(database: AsyncDatabase, size: int) -> list[dict]:
+async def random_shelf_books(
+    database: AsyncDatabase, size: int, *, can_check_out_only: bool = False
+) -> list[dict]:
     """Up to `size` books picked at random from the shelf, in the same shape as `get_public_book`. Books whose
-    copies are all out are left out, as on the shelf."""
+    copies are all out are left out, as on the shelf; `can_check_out_only` leaves out unclaimed and sample books."""
     from trove.checkouts.service import fully_checked_out
 
     sample = await (
         await database.books.aggregate(
-            [{"$match": {"status": ON_SHELF}}, {"$sample": {"size": size}}, {"$project": PUBLIC_FIELDS}]
+            [
+                {"$match": {"status": ON_SHELF, **(CAN_CHECK_OUT if can_check_out_only else {})}},
+                {"$sample": {"size": size}},
+                {"$project": PUBLIC_FIELDS},
+            ]
         )
     ).to_list()
     if not sample:

@@ -171,6 +171,7 @@ async def test_an_off_shelf_book_can_shape_its_owners_recommendation(client, dat
             "design": None,
             "blurb": "A public account of changing direction.",
             "unclaimed": False,
+            "can_check_out": True,
         },
         "reason": "You and Author One both write about changing direction, giving you a concrete place to start.",
     }
