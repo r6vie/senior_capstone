@@ -116,18 +116,15 @@ async def test_the_interview_has_sweep_then_dig(client, headers, scripted_ai):
     assert phases[-1] == "shape"
 
 
-async def test_a_thin_walk_never_reaches_the_titles_and_waits_at_the_limit(
-    client, database, headers, scripted_ai
-):
-    # Thin answers can't ground a book, so the Librarian never closes on them (no early finish, Josef
-    # 2026-12-07): it asks on to the limit, then waits for the member without promising a book.
+async def test_a_thin_walk_asks_on_to_the_hard_stop_and_closes_there(client, database, headers, scripted_ai):
+    # Thin answers can't ground a whole book, so the Librarian doesn't close on them early (no early finish,
+    # Josef 2026-12-07); the hard stop at MAX_QUESTIONS ends it all the same.
     state = (await client.post("/interview", json={}, headers=headers)).json()
-    for _ in range(engine.MAX_TURNS):
-        assert state["can_finish"] is False
-        assert state["ready_for_reveal"] is False
-        state = (await send_answer(client, headers, "Not much.")).json()
-    assert (state["stage"], state["at_limit"], state["question"]) == ("interviewing", True, None)
-    assert (await database.interviews.find_one({}))["draft"] is None
+    for _ in range(engine.MAX_QUESTIONS - 1):
+        state = (await send_answer(client, headers, "Not much, honestly, nothing that stands out.")).json()
+        assert (state["can_finish"], state["ready_for_reveal"]) == (False, False)
+    state = (await send_answer(client, headers, "Not much, honestly, nothing that stands out.")).json()
+    assert (state["stage"], state["ready_for_reveal"], state["at_limit"]) == ("interviewing", True, False)
 
 
 async def test_an_unknown_prompt_is_an_error_not_a_guess():
@@ -236,9 +233,11 @@ async def walk_answers(client, headers, answers: list[str]) -> dict:
 async def test_a_scripted_thin_pool_can_be_walked(client, headers, scripted_ai):
     answers = [*scripted.THEO_ANSWERS[:9], scripted.THIN_POOL]
     state = await walk_answers(client, headers, answers)
+    # A pool of two after the titles makes a shorter book of two chapters, never more questions.
     state = await finish_and_wait(client, headers)
-    assert state["stage"] == "interviewing"
-    assert state["needs_more"] is True
+    assert state["stage"] == "choosing"
+    book = await choose_and_wait(client, headers, 0)
+    assert len(book["chapters"]) == 2
 
 
 async def test_a_scripted_failure_of_the_next_question_works_once(client, headers, scripted_ai):

@@ -78,16 +78,19 @@ class FakeEngine:
                 ready_for_reveal=False,
                 topic="the second offer you turned down",
             )
+        # The engine's hard stop: with MIN_ANSWERS at the limit, the turn is always the close.
+        answered = sum(1 for turn in turns if turn.answer.strip())
+        stop = engine.at_stop(turns) and answered >= engine.MIN_ANSWERS
         return NextTurn(
             question=f"Question {len(turns) + 1}?",
             phase="sweep" if len(turns) < 5 else "dig",
-            ready_for_reveal=self.ready_next,
+            ready_for_reveal=self.ready_next or stop,
             topic=f"topic {len(turns)}",
             threads=self.threads_next,
         )
 
-    async def write_titles(self, claude, *, turns, **_):
-        self.calls.append(("write_titles", {"turns": turns}))
+    async def write_titles(self, claude, *, turns, **extra):
+        self.calls.append(("write_titles", {"turns": turns, **extra}))
         return TITLES
 
     async def draft_book(self, claude, *, turns, **extra):
@@ -372,13 +375,13 @@ async def test_there_is_no_finishing_early_however_much_is_answered(client, data
     """Josef, 2026-12-07: the interview waits for answers good enough for a book; leaving and coming back is
     always open, so there's no "I've said enough"."""
     await client.post("/interview", json={}, headers=headers)
-    state = await answer_questions(client, headers, engine.MAX_QUESTIONS)
+    state = await answer_questions(client, headers, engine.MAX_QUESTIONS - 1)
     waiting = state["question"]
     assert state["can_finish"] is False
     for body in ({}, {"json": {"answer": "The last thing I said.", "question_id": waiting["question_id"]}}):
         assert (await client.post("/interview/finish", headers=headers, **body)).status_code == 409
     saved = await database.interviews.find_one({})
-    assert (saved["stage"], len(saved["turns"])) == ("interviewing", engine.MAX_QUESTIONS)
+    assert (saved["stage"], len(saved["turns"])) == ("interviewing", engine.MAX_QUESTIONS - 1)
     assert saved["current"]["question"] == waiting["text"]
 
 
@@ -522,76 +525,6 @@ async def too_little(claude, *, turns, **_):
     raise engine.NotEnoughMaterial("Too few.")
 
 
-async def test_a_librarian_finish_with_too_little_asks_on_new_ground(
-    client, database, headers, monkeypatch, fake_engine
-):
-    await client.post("/interview", json={}, headers=headers)
-    await answer_to_the_end(client, headers, fake_engine)
-    await database.interviews.update_one({}, {"$set": {"current": None, "ready_for_reveal": True}})
-    monkeypatch.setattr(engine, "write_titles", too_little)
-
-    calls = len(fake_engine.calls)
-    state = await finish_and_wait(client, headers)
-    assert state["stage"] == "interviewing"
-    assert state["question"] is not None
-    assert state["ready_for_reveal"] is False
-    assert state["needs_more"] is True
-    assert state["can_finish"] is False
-    assert fake_engine.calls[calls][0] == "next_turn"
-    # No retry that can't succeed: the member answers on, and only the Librarian ends it again.
-    assert (await client.post("/interview/finish", headers=headers)).status_code == 409
-    for _ in range(service.MORE_ANSWERS_BEFORE_REDRAFT):
-        state = (await send_answer(client, headers, "More.")).json()
-    assert (state["needs_more"], state["can_finish"]) == (False, False)
-
-
-async def test_too_little_at_the_turn_limit_lets_the_member_decide(
-    client, database, headers, monkeypatch, fake_engine
-):
-    await client.post("/interview", json={}, headers=headers)
-    many = [{"question": "Q?", "answer": "Short answer.", "phase": "dig"}] * engine.MAX_TURNS
-    await database.interviews.update_one(
-        {}, {"$set": {"turns": many, "current": None, "ready_for_reveal": True}}
-    )
-    monkeypatch.setattr(engine, "write_titles", too_little)
-    calls = len(fake_engine.calls)
-    state = await finish_and_wait(client, headers)
-    assert state["at_limit"] is True
-    assert state["question"] is None
-    assert state["can_finish"] is False
-    assert len(fake_engine.calls) == calls
-
-    # "Keep answering".
-    state = (await client.post("/interview/question", headers=headers)).json()
-    assert state["question"] is not None
-    assert state["at_limit"] is False
-    assert (await database.interviews.find_one({}))["turns"] == many
-
-
-async def test_still_thin_at_the_hard_limit_it_waits_without_promising_a_book(
-    client, database, headers, fake_engine
-):
-    # The engine never calls thin material ready, even at the limit, so no closing line promises a book.
-    await client.post("/interview", json={}, headers=headers)
-    many = [{"question": "Q?", "answer": "An answer.", "phase": "dig"}] * (engine.MAX_TURNS - 1)
-    await database.interviews.update_one({}, {"$set": {"turns": many}})
-    state = (await send_answer(client, headers, "One more.")).json()
-    assert (state["at_limit"], state["question"], state["ready_for_reveal"]) == (True, None, False)
-    assert state["closing_line"] is None
-    assert (await client.post("/interview/finish", headers=headers)).status_code == 409
-
-    # The member may leave, or keep answering; the Librarian looks again a couple of answers on.
-    state = (await client.post("/interview/question", headers=headers)).json()
-    assert state["question"] is not None
-    for _ in range(service.MORE_ANSWERS_BEFORE_REDRAFT - 1):
-        state = (await send_answer(client, headers, "Still more.")).json()
-        assert state["question"] is not None
-    fake_engine.ready_next = True
-    state = (await send_answer(client, headers, "And the last of it.")).json()
-    assert (state["ready_for_reveal"], state["question"]) == (True, None)
-    assert (await finish_and_wait(client, headers))["stage"] == "choosing"
-
-
 async def test_the_titles_come_first_and_the_pool_follows_while_choosing(
     client, database, headers, monkeypatch, fake_engine
 ):
@@ -622,21 +555,6 @@ async def test_the_titles_come_first_and_the_pool_follows_while_choosing(
     assert len(interview["draft"]["pool"]) == len(POOL) and interview["draft"]["blurb"] == "I know the pool."
     assert interview["inside_status"] == "done"
     assert [t["title"] for t in interview["draft"]["titles"]] == [t.title for t in TITLES]
-
-
-async def test_a_pool_thin_after_the_titles_goes_back_to_questions(
-    client, database, headers, monkeypatch, fake_engine
-):
-    # Josef: "Back to questions, but let's make sure this doesn't happen." The titles go with it.
-    await client.post("/interview", json={}, headers=headers)
-    await answer_to_the_end(client, headers, fake_engine)
-    monkeypatch.setattr(engine, "draft_book", too_little)
-    state = await finish_and_wait(client, headers)
-    assert state["stage"] == "interviewing"
-    assert state["question"] is not None and state["needs_more"] is True
-    assert state["titles"] is None
-    interview = await database.interviews.find_one({})
-    assert interview["draft"] is None and interview["inside_status"] is None
 
 
 async def test_a_pool_that_fails_is_written_again_by_the_pick(
@@ -809,24 +727,6 @@ async def test_never_a_draft_below_the_floor(client, database, headers, fake_eng
     assert state["stage"] == "interviewing"
     assert state["needs_more"] is True
     assert not [call for call in fake_engine.calls[calls:] if call[0] == "draft_book"]
-
-
-async def test_skipping_to_the_limit_stops_and_lets_the_member_decide(client, database, headers, fake_engine):
-    await client.post("/interview", json={}, headers=headers)
-    many = [{"question": "Q?", "answer": "", "phase": "dig"}] * (engine.MAX_TURNS - 1)
-    await database.interviews.update_one({}, {"$set": {"turns": many}})
-    calls = len(fake_engine.calls)
-    state = (await send_answer(client, headers, "Not sure.")).json()
-    assert state["at_limit"] is True
-    assert state["needs_more"] is True
-    assert state["question"] is None
-    assert state["ready_for_reveal"] is False
-    assert len(fake_engine.calls) == calls
-
-    # "Keep answering" gets a question, and the answers count from there.
-    state = (await client.post("/interview/question", headers=headers)).json()
-    assert state["question"] is not None
-    assert state["at_limit"] is False
 
 
 async def test_nearly_done_shows_from_13_answers_until_shape_at_a_real_pace(
@@ -1168,3 +1068,168 @@ async def test_a_slow_question_never_lands_after_the_member_answered_the_one_wri
     assert asked == ["Question 1?", "Question 2?"]
     # The waiting question must have been written after both answers, not be Question 2 again.
     assert interview["current"]["question"] not in asked
+
+
+# The hard stop (Josef, 2026-12-07): no book before MIN_ANSWERS, wrap-up from SHAPE_BY, and the interview always
+# ends at MAX_QUESTIONS answered or MAX_TURNS in all. Below MIN_ANSWERS at the turn limit it pauses once.
+
+
+def interviewer_calls(fake_engine, since: int = 0) -> int:
+    return sum(1 for name, _ in fake_engine.calls[since:] if name == "next_turn")
+
+
+async def test_a_rich_interview_ends_when_the_librarian_has_enough(client, headers, fake_engine):
+    await client.post("/interview", json={}, headers=headers)
+    state = await answer_to_the_end(client, headers, fake_engine, count=engine.SHAPE_BY)
+    assert (state["ready_for_reveal"], state["question"]) == (True, None)
+    assert (await finish_and_wait(client, headers))["stage"] == "choosing"
+
+
+async def test_a_quiet_interview_stops_at_twelve_answers_and_is_written(
+    client, database, headers, fake_engine
+):
+    await client.post("/interview", json={}, headers=headers)
+    state = await answer_questions(client, headers, engine.MAX_QUESTIONS - 1)
+    assert state["question"] is not None
+    calls = len(fake_engine.calls)
+    state = (await send_answer(client, headers, "Yes.")).json()
+    # The twelfth answer is the last: one interviewer call, and it closes.
+    assert (state["ready_for_reveal"], state["question"], state["at_limit"]) == (True, None, False)
+    assert interviewer_calls(fake_engine, calls) == 1
+    assert (await finish_and_wait(client, headers))["stage"] == "choosing"
+    titles = next(extra for name, extra in reversed(fake_engine.calls) if name == "write_titles")
+    assert titles["min_chapters"] == engine.MIN_SHORT_CHAPTERS
+
+
+async def test_a_skip_heavy_interview_stops_at_sixteen_turns_with_enough_answers(
+    client, database, headers, fake_engine
+):
+    await client.post("/interview", json={}, headers=headers)
+    await answer_questions(client, headers, engine.MIN_ANSWERS)
+    for _ in range(engine.MAX_TURNS - engine.MIN_ANSWERS - 1):
+        state = (await send_skip(client, headers)).json()
+        assert state["question"] is not None
+    state = (await send_skip(client, headers)).json()
+    assert (state["ready_for_reveal"], state["question"]) == (True, None)
+    assert len((await database.interviews.find_one({}))["turns"]) == engine.MAX_TURNS
+
+
+async def test_thin_at_twelve_makes_a_shorter_book_with_no_dead_end(
+    client, database, headers, monkeypatch, fake_engine
+):
+    # Fewer than three grounded threads at the stop: one or two chapters, each on a real quote.
+    await client.post("/interview", json={}, headers=headers)
+    await answer_questions(client, headers, engine.MAX_QUESTIONS)
+    short_pool = POOL[:2]
+
+    async def two_chapters(claude, *, turns, **extra):
+        fake_engine.calls.append(("draft_book", {"turns": turns, **extra}))
+        return Draft(pool=short_pool, titles=[], blurb="I know the pool.")
+
+    async def finish_two(claude, *, turns, draft, **_):
+        return FinishedBook(chapters=draft.pool, blurb="I know the book.")
+
+    monkeypatch.setattr(engine, "draft_book", two_chapters)
+    monkeypatch.setattr(engine, "finish_book", finish_two)
+    assert (await finish_and_wait(client, headers))["stage"] == "choosing"
+    pool_call = next(extra for name, extra in reversed(fake_engine.calls) if name == "draft_book")
+    assert pool_call["min_chapters"] == engine.MIN_SHORT_CHAPTERS
+    book = await choose_and_wait(client, headers, 0)
+    assert [c["title"] for c in book["chapters"]] == ["Chapter 1", "Chapter 2"]
+    assert (await database.interviews.find_one({}))["stage"] == "reviewing"
+    # Too few to remove one.
+    removed = await client.delete(f"/interview/book/chapters/{book['chapters'][0]['id']}", headers=headers)
+    assert removed.status_code == 409
+
+
+async def test_a_pool_with_nothing_grounded_is_written_again_not_sent_back_to_questions(
+    client, database, headers, monkeypatch, fake_engine
+):
+    await client.post("/interview", json={}, headers=headers)
+    await answer_to_the_end(client, headers, fake_engine)
+    good = engine.draft_book
+
+    async def nothing(claude, *, turns, **_):
+        raise engine.NotEnoughMaterial("Nothing grounded.")
+
+    monkeypatch.setattr(engine, "draft_book", nothing)
+    state = await finish_and_wait(client, headers)
+    assert state["stage"] == "choosing" and state["needs_more"] is False
+    assert (await database.interviews.find_one({}))["inside_status"] == "failed"
+    monkeypatch.setattr(engine, "draft_book", good)
+    await choose_and_wait(client, headers, 0)
+    assert (await database.interviews.find_one({}))["stage"] == "reviewing"
+
+
+async def test_titles_that_find_nothing_stop_for_try_again_instead_of_more_questions(
+    client, database, headers, monkeypatch, fake_engine
+):
+    await client.post("/interview", json={}, headers=headers)
+    await answer_to_the_end(client, headers, fake_engine)
+    good = engine.write_titles
+
+    async def nothing(claude, *, turns, **_):
+        raise engine.NotEnoughMaterial("Nothing grounded.")
+
+    monkeypatch.setattr(engine, "write_titles", nothing)
+    await client.post("/interview/finish", headers=headers)
+    saved = await database.interviews.find_one({})
+    assert (saved["stage"], saved["write_status"], saved.get("thin_at")) == ("drafting", "failed", None)
+    monkeypatch.setattr(engine, "write_titles", good)
+    await client.get("/interview", headers=headers)  # the one retry on return
+    assert (await client.get("/interview", headers=headers)).json()["stage"] == "choosing"
+
+
+async def test_too_few_answers_at_sixteen_turns_pauses_once_then_asks_on_to_six(
+    client, database, headers, fake_engine
+):
+    await client.post("/interview", json={}, headers=headers)
+    await answer_questions(client, headers, 2)
+    for _ in range(engine.MAX_TURNS - 3):
+        await send_skip(client, headers)
+    calls = len(fake_engine.calls)
+    state = (await send_skip(client, headers)).json()
+    # The pause costs nothing, and promises no book.
+    assert (state["at_limit"], state["question"], state["ready_for_reveal"]) == (True, None, False)
+    assert state["closing_line"] is None and state["needs_more"] is False
+    assert interviewer_calls(fake_engine, calls) == 0
+    assert (await client.post("/interview/finish", headers=headers)).status_code == 409
+
+    # Leaving and coming back: the same screen, with everything saved.
+    again = (await client.get("/interview", headers=headers)).json()
+    assert again["at_limit"] is True
+    assert len((await database.interviews.find_one({}))["turns"]) == engine.MAX_TURNS
+
+    # "Keep answering": questions until MIN_ANSWERS, with skips in between and no second pause.
+    state = (await client.post("/interview/question", headers=headers)).json()
+    assert state["question"] is not None and state["at_limit"] is False
+    state = (await send_skip(client, headers)).json()
+    assert state["question"] is not None and state["at_limit"] is False
+    for _ in range(engine.MIN_ANSWERS - 3):
+        state = (await send_answer(client, headers, "Something.")).json()
+        assert state["question"] is not None
+    calls = len(fake_engine.calls)
+    state = (await send_answer(client, headers, "The sixth.")).json()
+    assert (state["ready_for_reveal"], state["question"]) == (True, None)
+    assert interviewer_calls(fake_engine, calls) == 1
+    assert (await finish_and_wait(client, headers))["stage"] == "choosing"
+
+
+async def test_far_past_the_limit_a_question_can_only_be_answered(client, database, headers, fake_engine):
+    await client.post("/interview", json={}, headers=headers)
+    skips = [{"question": "Q?", "answer": "", "phase": "dig"}] * engine.MAX_TURNS_EVER
+    await database.interviews.update_one({}, {"$set": {"turns": skips, "paused_at_limit": True}})
+    refused = await send_skip(client, headers)
+    assert refused.status_code == 409
+    assert (await send_answer(client, headers, "Fine, here's one.")).status_code == 200
+
+
+async def test_an_interview_paused_under_the_old_limit_closes_on_return(
+    client, database, headers, fake_engine
+):
+    # Saved before the hard stop: 18 turns and enough answers, no question waiting.
+    await client.post("/interview", json={}, headers=headers)
+    old = [{"question": "Q?", "answer": "An answer.", "phase": "dig"}] * 18
+    await database.interviews.update_one({}, {"$set": {"turns": old, "current": None, "thin_at": 18}})
+    state = (await client.post("/interview/question", headers=headers)).json()
+    assert (state["ready_for_reveal"], state["question"]) == (True, None)

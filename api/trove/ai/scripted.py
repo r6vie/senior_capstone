@@ -372,8 +372,7 @@ def _interviewer(text: str) -> dict:
 
 
 def _draft(text: str) -> dict:
-    # Thin answers can't quote, so a thin walk reaches "I need a little more" as the real one does.
-    # THIN_POOL thins only the pool, after the titles have passed: the rare case the titles' gate misses.
+    # THIN_POOL thins only the pool, after the titles have passed: a shorter book of two chapters.
     pool = _grounded_chapters(text)
     return {"pool": pool[:2] if THIN_POOL in text else pool, "blurb": DRAFT_BLURB}
 
@@ -712,7 +711,7 @@ REPLIES = {
 # Answers that make the hard states walkable for free. Each is plain text in the transcript.
 FAIL_NEXT = "qc:fail-next"  # the next question fails once
 FAIL_BOOK = "qc:fail-book"  # each book step fails once
-THIN_POOL = "qc:thin-pool"  # the draft finds too little for three chapters
+THIN_POOL = "qc:thin-pool"  # the draft finds two chapters: a shorter book
 _failed_once: set[tuple[str, str]] = set()
 
 

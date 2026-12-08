@@ -118,12 +118,30 @@ async def test_the_reveal_is_forced_at_the_question_limit():
     assert "That is the limit" in sent(claude)
 
 
-async def test_past_the_question_limit_thin_material_keeps_digging():
-    # No early finish (Josef, 2026-12-07): the interview ends only on material that holds a book.
-    claude = FakeClaude([reply(plan(phase="dig"))])
+async def test_at_the_hard_stop_thin_material_still_closes_in_one_call():
+    # A hard stop at 12 (Josef, 2026-12-07): the book is written from what's there, a shorter one if need be.
+    claude = FakeClaude([reply(plan(phase="dig", question="Thank you. I have what I need."))])
     result = await engine.next_turn(claude, turns=turns(engine.MAX_QUESTIONS), resume_text=None)
+    assert result.ready_for_reveal is True
+    assert "That is the limit" in sent(claude)
+    assert len(claude.requests) == 1
+
+
+async def test_before_the_stop_thin_material_is_told_not_to_close_yet():
+    claude = FakeClaude([reply(plan(phase="dig"))])
+    result = await engine.next_turn(claude, turns=turns(engine.MAX_QUESTIONS - 1), resume_text=None)
     assert result.ready_for_reveal is False
-    assert "Don't close" in sent(claude)
+    assert "don't close yet" in sent(claude)
+    assert "That is the limit" not in sent(claude)
+
+
+async def test_past_the_turn_limit_with_too_few_answers_it_asks_on():
+    skip = Turn(question="Q?", answer="", phase="dig")
+    history = [*turns(engine.MIN_ANSWERS - 1), *[skip] * (engine.MAX_TURNS + 2 - engine.MIN_ANSWERS)]
+    claude = FakeClaude([reply(plan(ready_for_reveal=True, threads=GROUNDED))])
+    result = await engine.next_turn(claude, turns=history, resume_text=None)
+    assert result.ready_for_reveal is False
+    assert "too early for the reveal" in sent(claude)
     assert "That is the limit" not in sent(claude)
 
 
@@ -250,6 +268,55 @@ async def test_too_little_material_stops_before_any_title():
     with pytest.raises(engine.NotEnoughMaterial):
         await engine.write_titles(claude, turns=turns())
     assert len(claude.requests) == 2
+
+
+async def test_a_first_book_gets_titles_for_a_shorter_book_after_one_retry():
+    two = reply(
+        {
+            "material": material("used guar gum and it felt slimy", "walked in with cold samples"),
+            "titles": TITLES,
+        }
+    )
+    # The model itself found two: no retry, and the titles read what's there.
+    claude = FakeClaude([two])
+    titles = await engine.write_titles(claude, turns=turns(), min_chapters=engine.MIN_SHORT_CHAPTERS)
+    assert len(titles) == 3 and len(claude.requests) == 1
+
+    # Three listed but only one grounded: asked once more, then a shorter book.
+    one = reply(
+        {
+            "material": material("used guar gum and it felt slimy", "I invented this", "nor this one either"),
+            "titles": TITLES,
+        }
+    )
+    claude = FakeClaude([one, one])
+    titles = await engine.write_titles(claude, turns=turns(), min_chapters=engine.MIN_SHORT_CHAPTERS)
+    assert len(titles) == 3 and len(claude.requests) == 2
+
+    # Nothing of theirs at all is still refused.
+    none = reply({"material": material("I invented this sentence"), "titles": TITLES})
+    with pytest.raises(engine.NotEnoughMaterial):
+        await engine.write_titles(FakeClaude([none]), turns=turns(), min_chapters=engine.MIN_SHORT_CHAPTERS)
+
+
+async def test_a_first_books_pool_of_two_is_kept_after_one_retry():
+    two = reply({"pool": [chapter(ANSWERS[0][:40]), chapter(ANSWERS[1][:40], "Overnight")], "blurb": BLURB})
+    claude = FakeClaude([two, two])
+    draft = await engine.draft_book(claude, turns=turns(), min_chapters=engine.MIN_SHORT_CHAPTERS)
+    assert [c.title for c in draft.pool] == ["Thick without gums", "Overnight"]
+    assert len(claude.requests) == 2
+    # Every chapter still stands on a real quote.
+    assert all(c.quotes for c in draft.pool)
+    with pytest.raises(engine.NotEnoughMaterial):
+        await engine.draft_book(FakeClaude([two, two]), turns=turns())
+
+
+async def test_a_shorter_book_keeps_every_chapter_of_its_pool():
+    short = a_draft().model_copy(update={"pool": a_draft().pool[:2]})
+    picked = [{"pool_id": "c1", "title": "Second first", "text": "Angled."}]
+    claude = FakeClaude([reply({"chapters": picked, "blurb": BLURB})])
+    finished = await engine.finish_book(claude, turns=turns(), draft=short)
+    assert [c.id for c in finished.chapters] == ["c1", "c0"]
 
 
 async def test_draft_retries_once_when_too_little_is_grounded_then_gives_up():
@@ -413,7 +480,7 @@ async def test_a_skip_moves_to_other_ground_and_isnt_counted_or_thin():
     assert "running thin" not in sent(claude)
 
     claude = FakeClaude([reply(plan())])
-    history = [*turns(engine.MAX_QUESTIONS - 1), *[skip] * 5]
+    history = [*turns(engine.MAX_QUESTIONS - 1), *[skip] * (engine.MAX_TURNS - engine.MAX_QUESTIONS)]
     assert (await engine.next_turn(claude, turns=history, resume_text=None)).ready_for_reveal is False
 
     claude = FakeClaude([reply(plan(threads=GROUNDED))])
@@ -451,15 +518,20 @@ async def test_one_quote_grounds_only_one_chapter():
         await engine.draft_book(claude, turns=answers)
 
 
-async def test_more_material_goes_past_the_limits_with_a_status_note():
+async def test_more_material_asks_on_with_a_status_note_until_the_stop():
     claude = FakeClaude([reply(plan(ready_for_reveal=True, phase="shape"))])
     result = await engine.next_turn(
-        claude, turns=turns(engine.MAX_QUESTIONS), resume_text=None, more_material=True
+        claude, turns=turns(engine.MAX_QUESTIONS - 1), resume_text=None, more_material=True
     )
     assert result.ready_for_reveal is False
     assert result.phase == "dig"
     assert "can't yet make three distinct chapters" in sent(claude)
-    assert "That is the limit" not in sent(claude)
+
+    claude = FakeClaude([reply(plan(ready_for_reveal=False, phase="dig"))])
+    result = await engine.next_turn(
+        claude, turns=turns(engine.MAX_QUESTIONS), resume_text=None, more_material=True
+    )
+    assert result.ready_for_reveal is True
 
 
 def test_a_quote_needs_five_words():

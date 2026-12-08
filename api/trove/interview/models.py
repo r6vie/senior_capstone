@@ -202,11 +202,12 @@ class InterviewResponse(BaseModel):
     # The Librarian has enough; the client goes straight to POST /interview/finish. The only way the first
     # interview ends.
     ready_for_reveal: bool
-    # The material was found too thin for three chapters. Show "I need a little more before I can write your
-    # book."
+    # Too few answers for any book were found at the finish (only from an older saved state). Show "I need a
+    # little more before I can write your book."
     needs_more: bool
-    # Still too little at the turn limit (engine.MAX_TURNS), with no question waiting. Everything is saved.
-    # "Keep answering" is POST /interview/question; the member can also leave.
+    # Paused at the turn limit (engine.MAX_TURNS) with fewer than engine.MIN_ANSWERS, no question waiting. Once
+    # per interview; everything is saved. "Keep answering" is POST /interview/question, which asks on until
+    # MIN_ANSWERS; the member can also leave and come back to this.
     at_limit: bool
     # True from a little before Shape until Shape: "Most of the way there." The client never counts.
     nearly_done: bool

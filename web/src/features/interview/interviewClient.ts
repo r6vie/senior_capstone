@@ -138,7 +138,8 @@ export type InterviewState =
       /** The Librarian's last line, held at the top during the wait. */
       closingLine?: string;
     }
-  /** Not enough yet for three chapters. Never a dead end: the Librarian keeps asking (decision 14). */
+  /** Paused at the turn limit with too few answers for a book, everything saved. Keep answering asks on until
+   *  there are enough (the hard stop, Josef 2026-12-07). */
   | { id: string; stage: "notEnough" }
   | { id: string; stage: "writeFailed" }
   | {
