@@ -75,7 +75,8 @@ type Mood = { expression: ExpressionName; next?: ExpressionName; reaction?: bool
 /** What a reaction may take over, besides a one-shot already on its way back to listening (hello, wake) and another
  * reaction: listening, resting, the tilt at a new question. Never a nod, a turn away or a read. */
 const REACTS_OVER = new Set<ExpressionName>(["listen", "wake", "rest", "curious"]);
-/** Below 32px wide only these read; anything else stays listening (LibrarianExpressions). */
+/** Below 32px wide only these read; anything else stays listening (LibrarianExpressions). A mark's reaction plays at
+ * any size (Josef, 2026-12-07). */
 const SMALL_MOODS = new Set<ExpressionName>(["listen", "read", "nod", "wake"]);
 // For the first moments of a wait the book is usually nearly ready: look this often until then.
 const LOOK_FAST_MS = 300;
@@ -771,7 +772,9 @@ export function InterviewPage({
           );
         };
         const shownMood =
-          narrow && !SMALL_MOODS.has(mood.expression) ? { expression: "listen" as const } : mood;
+          narrow && !SMALL_MOODS.has(mood.expression) && !mood.reaction
+            ? { expression: "listen" as const }
+            : mood;
         return (
           <AskFrame
             eyebrow={inAdding ? "Adding to your book" : number ? `Question ${number}` : "Question"}
