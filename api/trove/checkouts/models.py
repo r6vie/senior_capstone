@@ -222,6 +222,9 @@ class LendingCheckout(BaseModel):
     # blocked sees "unavailable", like a decline.
     ended: End | None = None
     ended_at: datetime | None = None
+    # When it ended "unavailable": whether you declined it or it lapsed with no answer (board I7, I8). Only the
+    # author gets this; the reader's view has no such field, so a reader still can't tell a no from a lapse.
+    unavailable_because: Literal["declined", "expired"] | None = None
     # You closed it with a report ("Closed · You reported a problem"). The other person only sees it closed.
     you_reported: bool = False
     # The meeting's link and place, once a time is confirmed (the index's hero: "6:00 to 6:30 PM · Google Meet").

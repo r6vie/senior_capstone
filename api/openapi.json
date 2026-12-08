@@ -5238,6 +5238,21 @@
             ],
             "title": "Ended At"
           },
+          "unavailable_because": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "declined",
+                  "expired"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unavailable Because"
+          },
           "you_reported": {
             "type": "boolean",
             "title": "You Reported",

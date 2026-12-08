@@ -242,6 +242,13 @@ def author_status(checkout: dict) -> str:
     return "waiting" if checkout["status"] == service.REQUESTED else "closed"
 
 
+def unavailable_because(checkout: dict) -> str | None:
+    """For the author only: a decline or a lapse, which the reader sees the same way."""
+    if service.ends.end_for(checkout, checkout["author_id"]) != "unavailable":
+        return None
+    return "declined" if checkout["status"] == service.DECLINED else "expired"
+
+
 async def lending_views(database: AsyncDatabase, checkouts: list[dict]) -> list[LendingCheckout]:
     readers = [checkout["reader_id"] for checkout in checkouts]
     author = checkouts[0]["author_id"] if checkouts else None
@@ -271,6 +278,7 @@ async def lending_views(database: AsyncDatabase, checkouts: list[dict]) -> list[
                 if key != "can_check_out_again"
             },
             can_unblock=service.can_unblock(checkout, checkout["author_id"]),
+            unavailable_because=unavailable_because(checkout),
         )
         for checkout in checkouts
     ]
