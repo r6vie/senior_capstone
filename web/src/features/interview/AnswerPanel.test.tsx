@@ -51,6 +51,21 @@ describe("AnswerPanel with the microphone", () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
+  it("has short phone labels for the bar's buttons, with the full words as their names", () => {
+    expect(
+      screen.getByRole("button", { name: "Send answer" }).querySelector(".label-phone")?.textContent,
+    ).toBe("Send");
+    click(/Speak/);
+    microphone().say("Words.");
+    click("Stop");
+    expect(
+      screen.getByRole("button", { name: "Record again" }).querySelector(".label-phone")?.textContent,
+    ).toBe("Again");
+    expect(
+      screen.getByRole("button", { name: "Type instead" }).querySelector(".label-phone")?.textContent,
+    ).toBe("Type");
+  });
+
   it("adds what was said after what was typed", () => {
     fireEvent.change(field(), { target: { value: "Three paragraphs I typed." } });
     click(/Speak/);

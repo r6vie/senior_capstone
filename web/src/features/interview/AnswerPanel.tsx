@@ -252,13 +252,32 @@ export function AnswerPanel({ draftKey, busy, onSend, onSkip, note, aside, exit,
   const buttons = (
     <div className={librarian ? "iv-row lib-afoot" : "iv-row"}>
       {canSpeak && (
-        <Button variant="secondary" onClick={record}>
-          <MicIcon /> {mode === "transcript" ? "Record again" : "Speak"}
+        <Button
+          variant="secondary"
+          onClick={record}
+          aria-label={mode === "transcript" ? "Record again" : undefined}
+        >
+          <MicIcon />{" "}
+          {mode === "transcript" ? (
+            // On a phone the full labels put Send on a second row; the microphone already says "record".
+            <>
+              <span className="label-wide">Record again</span>
+              <span className="label-phone">Again</span>
+            </>
+          ) : (
+            "Speak"
+          )}
         </Button>
       )}
       {mode === "transcript" && (
-        <button type="button" className="button button-quiet" onClick={() => setMode("typing")}>
-          Type instead
+        <button
+          type="button"
+          className="button button-quiet"
+          aria-label="Type instead"
+          onClick={() => setMode("typing")}
+        >
+          <span className="label-wide">Type instead</span>
+          <span className="label-phone">Type</span>
         </button>
       )}
       {/* Only while the field is empty: a mis-tap beside Send must never cost the member their words. */}
@@ -270,8 +289,15 @@ export function AnswerPanel({ draftKey, busy, onSend, onSkip, note, aside, exit,
       {aside}
       <span className="iv-grow" />
       {draftSaved && <span className="iv-saved">Saved</span>}
-      <Button onClick={send} disabled={tooLong} aria-busy={busy} aria-keyshortcuts="Meta+Enter Control+Enter">
-        Send answer
+      <Button
+        onClick={send}
+        disabled={tooLong}
+        aria-busy={busy}
+        aria-label="Send answer"
+        aria-keyshortcuts="Meta+Enter Control+Enter"
+      >
+        <span className="label-wide">Send answer</span>
+        <span className="label-phone">Send</span>
       </Button>
     </div>
   );

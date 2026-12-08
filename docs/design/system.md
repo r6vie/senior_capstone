@@ -261,6 +261,9 @@ Patterns added after v1. Each entry: name, the task it solves, date, owner, snip
 
 - **Covers on the boards are lettered as in the app**: each watercolour cover in its art's `coverInk` (cream on
   city, mesa and lighthouse at dusk), its name on the paint with no knockout; strata covers in ink on a white knockout.
+- **Shorter labels on a phone** (2026-12-07, Josef): where a full label would wrap or crowd its row under 720px, the
+  control shows a shorter one that keeps the meaning (`<span class="label-wide">Send answer</span><span
+  class="label-phone">Send</span>`), and its `aria-label` keeps the full words. Desktop labels never change.
 
 ### Build handoff: the Trove brand, manga lettering (canvas page "Brand", board `Brand`; approved by Josef 2026-12-05; not built yet)
 
