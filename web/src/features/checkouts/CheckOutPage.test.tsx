@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { STATUS_EVERY_MS } from "../../api/status";
+import { joinReturn, setJoinReturn } from "../auth/joinReturn";
 import { CheckOutPage } from "./CheckOutPage";
 import { reading } from "./fixtures";
 import { START_WAIT_MS } from "./Start";
@@ -242,17 +243,24 @@ describe("Starting a checkout", () => {
     expect(screen.getByRole("link", { name: "Finish and shelve" }).getAttribute("href")).toBe("/interview");
   });
 
-  it("puts a taken-down book back in place, then starts the checkout", async () => {
+  it("lets a reader whose finished book was taken down check out", async () => {
     setUp();
     api.routes.GET["/books/me/state"] = { data: { state: "taken_down" } };
-    api.routes.POST["/books/me/put-back"] = { data: {} };
     api.routes.POST["/checkouts/start-note"] = {
       data: { note: "A start.", chapter_title: null, from_your_book: false, from_last_time: false },
     };
     renderPage();
-    fireEvent.click(await screen.findByRole("button", { name: "Put it back" }));
     expect(await screen.findByText("Tell Ingrid what you’d like to learn.")).toBeTruthy();
-    expect(api.POST).toHaveBeenCalledWith("/books/me/put-back");
+    expect(screen.queryByText("Ingrid will want to read your book too.")).toBeNull();
+  });
+
+  it("keeps the way back to this book when the reader goes to write theirs", async () => {
+    setUp();
+    api.routes.GET["/books/me/state"] = { data: { state: "drafted" } };
+    renderPage();
+    fireEvent.click(await screen.findByRole("link", { name: "Finish and shelve" }));
+    expect(joinReturn()).toEqual({ kind: "checkout", bookId: "book-ingrid", title: book.title });
+    setJoinReturn(null);
   });
 
   it("still opens an open checkout for a reader whose book has left the shelf", async () => {

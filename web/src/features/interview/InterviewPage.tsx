@@ -12,6 +12,7 @@ import { ONCE } from "../../ui/rig/expressions";
 import { usePageTitle } from "../../ui/usePageTitle";
 import type { Affiliation, MemberContext } from "../account/MemberContextFields";
 import { useAuth } from "../auth/AuthProvider";
+import { joinReturn, setJoinReturn } from "../auth/joinReturn";
 import { AnswerPanel, clearDraft, draftKeyFor, keepDraft, takeOrphanDrafts } from "./AnswerPanel";
 import { doneWithHandedAnswer, handedAnswer } from "./answerHandOff";
 import { apiInterviewClient } from "./apiInterviewClient";
@@ -1584,6 +1585,13 @@ function ReviewScreen({
 // ---------- Done ----------
 
 function DoneScreen({ book, from }: { book: DraftBook; from: DOMRect | null }) {
+  // Sent here by the own-book gate on a checkout: the way on is back to that book (Josef, 2026-12-08).
+  const [back] = useState(() => {
+    const kept = joinReturn();
+    return kept?.kind === "checkout"
+      ? { to: `/checkouts/new/${encodeURIComponent(kept.bookId)}`, title: kept.title }
+      : null;
+  });
   // The book lands on the real shelf (StartReveal, step 7): its own id gives its cover art, and a few of the
   // shelf's books stand either side of it.
   const [shelf, setShelf] = useState<{
@@ -1631,12 +1639,25 @@ function DoneScreen({ book, from }: { book: DraftBook; from: DOMRect | null }) {
             details stay private until you say yes.
           </p>
           <div className="iv-row">
-            <Link to="/my-book" className="button button-primary">
-              See my book
-            </Link>
-            <Link to="/" className="button button-quiet">
-              Go to the shelf
-            </Link>
+            {back ? (
+              <>
+                <Link to={back.to} className="button button-primary" onClick={() => setJoinReturn(null)}>
+                  {back.title ? `Back to ${back.title}` : "Back to the checkout"}
+                </Link>
+                <Link to="/my-book" className="button button-quiet">
+                  See my book
+                </Link>
+              </>
+            ) : (
+              <>
+                <Link to="/my-book" className="button button-primary">
+                  See my book
+                </Link>
+                <Link to="/" className="button button-quiet">
+                  Go to the shelf
+                </Link>
+              </>
+            )}
           </div>
         </div>
       </div>

@@ -259,8 +259,9 @@
 .mb-lib > :not(.mb-lib-tone) {
   position: relative;
 }
-/* The box takes the book's colour: the floor's dots in the cover's colour rise from its foot, opaque over the lowest
-   16% and gone by 70%, and ease with the cover when it changes. Before there's a cover they're grey. */
+/* The box takes the book's colour: the floor's dots in the cover's colour come in from the right, opaque over the
+   right 14% and gone by the middle (block I, the same turn as the shelf's block), and ease with the cover when it
+   changes. Before there's a cover they're grey. */
 @property --lib-floor {
   syntax: "<color>";
   inherits: true;
@@ -274,8 +275,8 @@
   position: absolute;
   inset: 0;
   background: radial-gradient(circle, var(--lib-floor) 1.7px, transparent 2.1px) 0 0 / 7px 7px;
-  -webkit-mask-image: linear-gradient(0deg, #000 0, #000 16%, transparent 70%);
-  mask-image: linear-gradient(0deg, #000 0, #000 16%, transparent 70%);
+  -webkit-mask-image: linear-gradient(270deg, #000 0, #000 14%, transparent 50%);
+  mask-image: linear-gradient(270deg, #000 0, #000 14%, transparent 50%);
 }
 .mb-lib-mark {
   display: block;

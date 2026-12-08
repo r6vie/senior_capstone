@@ -6,7 +6,7 @@ import type { components } from "../../api/schema";
 import { useWhenBack } from "../../api/status";
 import type { ExpressionName } from "../../ui/rig";
 import { LibrarianRig } from "../../ui/rig";
-import { forgetOwnBook } from "../discovery/bookPreload";
+import { setJoinReturn } from "../auth/joinReturn";
 
 // Starting a checkout (board CheckoutStart, S1–S8, and F7 on Check out again): the Librarian drops in, writes a start
 // from the author's chapters (the reader's own book and, on a later checkout, their last talk) and the reader makes it
@@ -15,6 +15,8 @@ import { forgetOwnBook } from "../discovery/bookPreload";
 /** A start that hasn't come in this long is given up on (S1). */
 export const START_WAIT_MS = 15_000;
 export const MAX_NOTE = 1000;
+/** How long the way back to a checkout is kept from the own-book gate: an interview can take days. */
+const SHELVE_RETURN_MS = 14 * 24 * 60 * 60 * 1000;
 /** The entrance's drop, landing and blink (the rig's "enter"); a start that comes sooner waits to be noted. */
 const LANDED_MS = 3600;
 /** How fast the start writes itself into the box (S2), a few words at a time. */
@@ -324,24 +326,24 @@ export function Start({
 }
 
 /** S5, S6 and the own-book gate: the Librarian says why there's no checkout to start. Centred where the start
- *  would be, no frame. `own`: the reader's book state, for the gate; it's read here when not given. `onShelved`: the
- *  reader's book went back on the shelf from here, so the start can begin. */
+ *  would be, no frame. `own`: the reader's book state, for the gate; it's read here when not given. `book`: the book
+ *  being checked out, which the reader comes back to once theirs is on the shelf. */
 export function BlockedStart({
   kind,
   name,
   own,
-  onShelved,
+  book,
   page = false,
 }: {
   kind: Blocked;
   name: string;
   own?: BookState | null;
-  onShelved?: () => void;
+  book?: { id: string; title: string };
   page?: boolean;
 }) {
   const first = name.trim().split(/\s+/)[0] ?? name;
   const Heading = page ? "h1" : "h2";
-  if (kind === "own_book") return <OwnBookGate first={first} own={own} onShelved={onShelved} page={page} />;
+  if (kind === "own_book") return <OwnBookGate first={first} own={own} book={book} page={page} />;
   return (
     <div className={page ? "shell-page st-blocked" : "st-blocked"}>
       <span className="st-mark">
@@ -368,38 +370,25 @@ export function BlockedStart({
   );
 }
 
-/** A book of your own on the shelf comes first (Josef, 2026-12-08). Laid out as S5, Curious since the reader can
- *  fix it, and red because the way on is the reader's own next step. The words and ways match the shelf's block. */
+/** A finished book of your own comes first (Josef, 2026-12-08: shelved, or taken down since). Laid out as S5,
+ *  Curious since the reader can fix it, and red because the way on is the reader's own next step. The words and
+ *  ways match the shelf's block. Once the book is shelved, the interview's last screen leads back here. */
 function OwnBookGate({
   first,
   own,
-  onShelved,
+  book,
   page,
 }: {
   first: string;
   own: BookState | null | undefined;
-  onShelved?: () => void;
+  book?: { id: string; title: string };
   page: boolean;
 }) {
   const read = useOwnState(own === undefined);
   const state = own === undefined ? read : own;
-  const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState<string | null>(null);
   const Heading = page ? "h1" : "h2";
   // Nothing until the state is known, so the words don't change under the reader.
   if (state === undefined) return <div className="st-blocked" aria-busy="true" />;
-
-  async function putBack() {
-    setBusy(true);
-    setProblem(null);
-    const { response, error } = await api
-      .POST("/books/me/put-back")
-      .catch(() => ({ response: undefined, error: NO_CONNECTION }));
-    setBusy(false);
-    if (!response?.ok) return setProblem(errorMessage(error));
-    forgetOwnBook();
-    onShelved?.();
-  }
 
   const theirs = `${first}’s`;
   const way = (() => {
@@ -412,12 +401,6 @@ function OwnBookGate({
           sub: `Put yours on the shelf, then come back to ${theirs}.`,
           action: "Finish and shelve",
           shelve: true,
-        };
-      case "taken_down":
-        return {
-          sub: `Put yours back on the shelf to check out ${theirs}.`,
-          action: "Put it back",
-          putBack: true,
         };
       default:
         return {
@@ -434,29 +417,17 @@ function OwnBookGate({
       <p className="st-name">The Librarian</p>
       <Heading className="st-say">{first} will want to read your book too.</Heading>
       <p className="st-why">{way.sub}</p>
-      {way.putBack ? (
-        <button
-          type="button"
-          className="button button-primary"
-          disabled={busy}
-          onClick={() => void putBack()}
-        >
-          {way.action}
-        </button>
-      ) : (
-        <Link
-          className="button button-primary"
-          to="/interview"
-          state={way.shelve ? { shelve: true } : undefined}
-        >
-          {way.action}
-        </Link>
-      )}
-      {problem && (
-        <p className="st-why" role="alert">
-          {problem}
-        </p>
-      )}
+      <Link
+        className="button button-primary"
+        to="/interview"
+        state={way.shelve ? { shelve: true } : undefined}
+        onClick={() => {
+          // Josef, 2026-12-08: once the book is shelved, back to this checkout.
+          if (book) setJoinReturn({ kind: "checkout", bookId: book.id, title: book.title }, SHELVE_RETURN_MS);
+        }}
+      >
+        {way.action}
+      </Link>
     </div>
   );
 }

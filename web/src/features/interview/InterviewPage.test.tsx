@@ -4,6 +4,7 @@ import { api, session } from "../../api/client";
 import { BOOK_ARTS } from "../../ui/art/bookArt";
 import type { MemberContext } from "../account/MemberContextFields";
 import { AuthProvider } from "../auth/AuthProvider";
+import { joinReturn, setJoinReturn } from "../auth/joinReturn";
 import { clearAllDrafts, draftKeyFor } from "./AnswerPanel";
 import { answerOf, setAnswer } from "./answerField.testing";
 import { createFakeInterviewClient, resetFakeInterview } from "./fakeInterviewClient";
@@ -1173,6 +1174,23 @@ describe("InterviewPage", () => {
     expect(screen.getByText(/Your contact details stay private until you say yes/)).toBeTruthy();
     expect(screen.getByRole("link", { name: "See my book" }).getAttribute("href")).toBe("/my-book");
     expect(screen.getByRole("link", { name: "Go to the shelf" }).getAttribute("href")).toBe("/");
+  });
+
+  it("after the own-book gate, the done screen leads back to that checkout", async () => {
+    setJoinReturn({ kind: "checkout", bookId: "book-ingrid", title: "Check the slats first" });
+    const client = at(reviewing());
+    vi.spyOn(client, "putOnShelf").mockResolvedValue({
+      id: "me",
+      stage: "done",
+      book: bookWith("I fix schedules."),
+    });
+    renderWith(client);
+    fireEvent.click(await screen.findByRole("button", { name: "Put it on the shelf" }));
+    const back = await screen.findByRole("link", { name: "Back to Check the slats first" });
+    expect(back.getAttribute("href")).toBe("/checkouts/new/book-ingrid");
+    expect(screen.getByRole("link", { name: "See my book" })).toBeTruthy();
+    fireEvent.click(back);
+    expect(joinReturn()).toBeNull();
   });
 });
 

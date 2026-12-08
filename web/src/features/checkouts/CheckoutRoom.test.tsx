@@ -329,6 +329,50 @@ describe("the reader's checkout", () => {
 });
 
 describe("the author's checkout", () => {
+  it("A7: a reader's cancel leaves no status card in the author's rail, only the line", async () => {
+    setUp(
+      {
+        lending: [
+          lending({
+            status: "cancelled",
+            cancelled_by: "them",
+            step: "closed",
+            turn: null,
+            ended: "checkout_cancelled",
+            ended_at: "2026-12-06T15:00:00Z",
+          }),
+        ],
+      },
+      thread([
+        message({ from_me: false, sender_name: "Theo Lindqvist", text: "How do you plan twelve minutes?" }),
+      ]),
+    );
+    open("c2");
+    expect(await screen.findByText("How do you plan twelve minutes?")).toBeTruthy();
+    expect(screen.queryByText("Theo cancelled")).toBeNull();
+  });
+
+  it("G1: a NEW rule stands over the first message not yet read", async () => {
+    setUp(
+      { reading: [reading({ new_messages: true })] },
+      thread([
+        message({ from_me: false, sender_name: "Ingrid Solberg", text: "How do you plan twelve minutes?" }),
+        message({ id: "m2", kind: "message", from_me: true, sender_name: "Theo Lindqvist", text: "Gladly." }),
+        message({
+          id: "m3",
+          kind: "message",
+          from_me: false,
+          sender_name: "Ingrid Solberg",
+          text: "Thursday?",
+        }),
+      ]),
+    );
+    open();
+    const rule = await screen.findByText("New");
+    // Over Ingrid's newest, not the first: the reply had seen that.
+    expect(rule.closest(".th-item")?.textContent).toContain("Thursday?");
+  });
+
   it("shows the request, then says yes with the painted free time", async () => {
     setUp(
       { lending: [lending()] },

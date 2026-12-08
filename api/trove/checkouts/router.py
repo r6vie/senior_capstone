@@ -681,6 +681,12 @@ async def checkout_page(
     checkout = await service.newest_of(database, checkout_id, user["_id"])
     if checkout is None:
         raise HTTPException(status_code=404, detail="We couldn\u2019t find that checkout.")
+    # The page draws its NEW rule from this, so it is read here before the page marks the conversation read.
+    unread = checkout["_id"] in await checkouts_with_new_messages(database, user["_id"], [checkout])
     if checkout["reader_id"] == user["_id"]:
-        return CheckoutPage(you_are="reader", reading=(await reading_views(database, [checkout]))[0])
-    return CheckoutPage(you_are="author", lending=(await lending_views(database, [checkout]))[0])
+        reading = (await reading_views(database, [checkout]))[0]
+        reading.new_messages = unread
+        return CheckoutPage(you_are="reader", reading=reading)
+    lending = (await lending_views(database, [checkout]))[0]
+    lending.new_messages = unread
+    return CheckoutPage(you_are="author", lending=lending)

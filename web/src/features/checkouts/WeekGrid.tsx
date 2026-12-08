@@ -21,6 +21,8 @@ const FIRST_HOUR = 7;
 const LAST_HOUR = 23;
 const ROWS = (LAST_HOUR - FIRST_HOUR) * 2;
 const ROW_PX = 18;
+/** The hour label sits across its line; this much above the line keeps it whole when the week opens there. */
+const HOUR_LABEL_ROOM = 12;
 const ARROW_LEFT = (
   <svg viewBox="0 0 16 16" aria-hidden="true">
     <path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" strokeWidth="2" />
@@ -152,7 +154,8 @@ function Grid({
     if (!element) return;
     const hours = [...slots].map((at) => new Date(at).getHours()).filter((hour) => hour >= FIRST_HOUR);
     const hour = Math.max(FIRST_HOUR, Math.min(hours.length ? Math.min(...hours) - 1 : 9, LAST_HOUR - 8));
-    element.scrollTop = (hour - FIRST_HOUR) * 2 * ROW_PX;
+    // A little above the hour, so its label shows whole at the top.
+    element.scrollTop = Math.max(0, (hour - FIRST_HOUR) * 2 * ROW_PX - HOUR_LABEL_ROOM);
   }, []);
 
   function slotAt(event: PointerEvent<HTMLElement>, day: Date): number | null {

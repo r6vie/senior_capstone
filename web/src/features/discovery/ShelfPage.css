@@ -620,6 +620,17 @@ button.book {
   .blk-tone {
     width: 36%;
   }
+  /* "Your book · not on the shelf" and a title run furthest: the dots start later, behind the arrow alone. */
+  .blk-mine:is([data-state="at_reveal"], [data-state="drafted"], [data-state="taken_down"]) .blk-tone {
+    width: 72px;
+  }
+  /* One line even at 360: a little less tracking, and never a wrap. */
+  .blk-eyebrow {
+    overflow: hidden;
+    letter-spacing: 0.1em;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
   .blk-words b {
     margin-top: var(--s-1);
     font-size: 18px;
