@@ -23,54 +23,45 @@ import "./MyBookPage.css";
 const LOOK_AGAIN_MS = 4000;
 const MIN_CHAPTERS = 3;
 
+/** Before there is a book (board MyBookNoBook, approved by Josef 2026-12-08): the checkout gate's Librarian, set in a
+ *  box like Settings' so the page isn't empty. The words are its own, so the spectacles sit over them. */
+type NoBookWords = { line?: string; sentence: string; action?: string; busy?: boolean };
+const NOT_STARTED: NoBookWords = {
+  line: "Your book isn’t written yet.",
+  sentence: "About ten minutes with me. Nobody sees it until you put it on the shelf.",
+  action: "Start the interview",
+};
+const NO_BOOK_YET: Partial<Record<BookStage, NoBookWords>> = {
+  // No Librarian line while the titles are found (Josef, 2026-12-07): only that the answers are safe.
+  writingTitles: { sentence: "Everything you’ve said is saved.", busy: true },
+  writingBook: { line: "I’m writing your book.", sentence: "Everything you’ve said is saved.", busy: true },
+  titles: {
+    line: "Your three titles are ready.",
+    sentence: "Pick one and I’ll write your book.",
+    action: "See your titles",
+  },
+  interviewing: {
+    line: "Your interview is in progress.",
+    sentence: "Everything you’ve said so far is saved.",
+    action: "Continue the interview",
+  },
+};
+
 function NoBookYet({ stage }: { stage: BookStage }) {
-  if (stage === "writingTitles" || stage === "writingBook") {
-    return (
-      <div className="empty" aria-busy="true">
-        {/* No Librarian line while the titles are found (Josef, 2026-12-07): only that the answers are safe. */}
-        {stage === "writingBook" && <h3>I’m writing your book.</h3>}
-        <p>Everything you’ve said is saved.</p>
-      </div>
-    );
-  }
-  if (stage === "titles") {
-    return (
-      <div className="empty">
-        <h3>Your three titles are ready.</h3>
-        <p>Pick one and I’ll write your book.</p>
-        <div className="mb-empty-act">
-          <Link to="/interview" className="button button-primary">
-            See your titles
-          </Link>
-        </div>
-      </div>
-    );
-  }
-  if (stage === "interviewing") {
-    return (
-      <div className="empty">
-        <h3>Your interview is in progress.</h3>
-        <p>Everything you’ve said so far is saved.</p>
-        <div className="mb-empty-act">
-          <Link to="/interview" className="button button-primary">
-            Continue your interview
-          </Link>
-        </div>
-      </div>
-    );
-  }
+  const say = NO_BOOK_YET[stage] ?? NOT_STARTED;
   return (
-    <div className="empty">
-      <h3>You haven’t started your book yet.</h3>
-      <p>
-        About ten minutes. You can stop sooner, and leave and come back at any time. Nobody sees your book
-        until you put it on the shelf.
-      </p>
-      <div className="mb-empty-act">
+    <div className="mb-nb" aria-busy={say.busy ? true : undefined}>
+      <span className="mb-nb-mark">
+        <LibrarianRig expression={say.busy ? "write" : "curious"} label="The Librarian" floor />
+      </span>
+      <p className="mb-nb-name">The Librarian</p>
+      {say.line && <h2 className="mb-nb-say">{say.line}</h2>}
+      <p className="mb-nb-why">{say.sentence}</p>
+      {say.action && (
         <Link to="/interview" className="button button-primary">
-          Start the interview
+          {say.action}
         </Link>
-      </div>
+      )}
     </div>
   );
 }
@@ -452,7 +443,7 @@ export function MyBookPage({ client = apiInterviewClient }: { client?: Interview
 
   if (!book) {
     return (
-      <main className="mb-page">
+      <main className="mb-page mb-nobook">
         {title}
         <div className="mb-one">
           <LeftoverWords />

@@ -261,16 +261,17 @@ describe("MyBookPage", () => {
 
   it("with no book, points to the interview and says nobody sees it", async () => {
     show(client("none"));
-    expect(await screen.findByText("You haven’t started your book yet.")).toBeTruthy();
-    expect(screen.getByText(/Nobody sees your book until you put it on the shelf/)).toBeTruthy();
+    expect(await screen.findByText("Your book isn’t written yet.")).toBeTruthy();
+    expect(screen.getByText(/Nobody sees it until you put it on the shelf/)).toBeTruthy();
+    expect(screen.queryByText("On the shelf")).toBeNull();
     expect(linkTo("Start the interview")).toBe("/interview");
   });
 
   it("never tells someone with saved answers they haven't started", async () => {
     show(client("interviewing"));
     expect(await screen.findByText("Your interview is in progress.")).toBeTruthy();
-    expect(screen.queryByText(/haven’t started/)).toBeNull();
-    expect(linkTo("Continue your interview")).toBe("/interview");
+    expect(screen.queryByText(/isn’t written yet/)).toBeNull();
+    expect(linkTo("Continue the interview")).toBe("/interview");
   });
 
   it.each([
@@ -280,6 +281,7 @@ describe("MyBookPage", () => {
     show(client(stage, { myBook: async () => null }));
     expect(await screen.findByText(words)).toBeTruthy();
     expect(document.querySelectorAll(".button-primary")).toHaveLength(0);
+    expect(document.querySelector(".mb-nb")?.getAttribute("aria-busy")).toBe("true");
     expect(screen.queryByText(/finding your titles/)).toBeNull();
   });
 

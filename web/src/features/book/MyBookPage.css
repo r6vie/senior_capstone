@@ -36,6 +36,74 @@
     flex: 1 1 100%;
   }
 }
+/* Before there is a book (board MyBookNoBook): the checkout gate's Librarian in a box like Settings' card, as wide as
+   it, 40px under the title. The gate's sizes, with 28px under "The Librarian" (16px was too tight). */
+.mb-nobook .mb-title {
+  margin-bottom: 40px;
+}
+.mb-nobook .mb-one {
+  max-width: none;
+  margin: 0 6px;
+}
+.mb-nb {
+  display: grid;
+  justify-items: center;
+  padding: 56px 40px 64px;
+  border: var(--line-heavy) solid var(--ink);
+  border-radius: var(--r);
+  background: var(--white);
+  color: var(--ink);
+  text-align: center;
+}
+.mb-nb-mark {
+  display: block;
+  width: 190px;
+}
+.mb-nb-name {
+  margin: 4px 0 0;
+  color: var(--ink-2);
+  font: 700 13px / 1 var(--font-display);
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+}
+.mb-nb-say {
+  max-width: 600px;
+  margin: 28px 0 0;
+  font: 600 34px / 1.12 var(--font-serif);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.mb-nb-why {
+  max-width: 460px;
+  margin: 12px 0 0;
+  color: var(--ink-2);
+  font: 400 17px / 1.45 var(--font-sans);
+  text-wrap: balance;
+}
+.mb-nb-name + .mb-nb-why {
+  margin-top: 28px;
+}
+.mb-nb > .button {
+  margin-top: 28px;
+}
+@media (max-width: 719px) {
+  .mb-nobook .mb-one {
+    margin: 0;
+  }
+  .mb-nb {
+    padding: 36px 20px 24px;
+  }
+  .mb-nb-mark {
+    width: 130px;
+  }
+  .mb-nb-say {
+    margin-top: 22px;
+    font-size: 26px;
+  }
+  .mb-nb > .button {
+    justify-self: stretch;
+  }
+}
 .mb-page .iv-leftovers {
   width: auto;
   margin: 0 0 var(--s-5);
