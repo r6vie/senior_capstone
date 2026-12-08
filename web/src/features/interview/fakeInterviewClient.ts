@@ -25,7 +25,7 @@ const QUESTIONS: { phase: Phase; text: string; topic: string }[] = [
   },
   {
     phase: "sweep",
-    text: "What do people come to you for, even when it isn't your job?",
+    text: "What do people come to you for, even when it isn’t your job?",
     topic: "what people come to you for",
   },
   {
@@ -35,7 +35,7 @@ const QUESTIONS: { phase: Phase; text: string; topic: string }[] = [
   },
   {
     phase: "sweep",
-    text: "What's something about your field that outsiders always get wrong?",
+    text: "What’s something about your field that outsiders always get wrong?",
     topic: "what outsiders get wrong about your field",
   },
   {
@@ -65,18 +65,18 @@ const QUESTIONS: { phase: Phase; text: string; topic: string }[] = [
   },
   {
     phase: "dig",
-    text: "What do you know now that you didn't know then?",
+    text: "What do you know now that you didn’t know then?",
     topic: "what you know now",
   },
   {
     phase: "dig",
     text: "If a first-year came to you facing the same choice, what would you ask them first?",
-    topic: "what you'd ask a first-year facing the same choice",
+    topic: "what you’d ask a first-year facing the same choice",
   },
   {
     phase: "dig",
     text: "What would you argue about for an hour?",
-    topic: "what you'd argue about for an hour",
+    topic: "what you’d argue about for an hour",
   },
 ];
 
@@ -88,7 +88,7 @@ const TITLES = [
   },
   {
     id: "title-2",
-    title: "The Offer I Wasn't Ready For",
+    title: "The Offer I Wasn’t Ready For",
     why: "Because you asked what you would stop learning.",
   },
   { id: "title-3", title: "A Slower Way Up", why: "Because you took the longer road on purpose, twice." },
@@ -97,7 +97,7 @@ const TITLES = [
 const CHAPTERS = [
   {
     id: "ch-1",
-    title: "The offer I wasn't ready for",
+    title: "The offer I wasn’t ready for",
     text: "The first time, a lab offered a place and I said no without knowing why.",
   },
   {
@@ -113,7 +113,7 @@ const CHAPTERS = [
   {
     id: "ch-4",
     title: "What I do now",
-    text: "The work that taught me faster, and what I'd tell someone standing where I stood.",
+    text: "The work that taught me faster, and what I’d tell someone standing where I stood.",
   },
 ];
 
@@ -139,7 +139,7 @@ const CHANGES: ProposedChange[] = [
     kind: "new",
     note: "You described who noticed first.",
     title: "The person who noticed first",
-    text: "A labmate told me I'd stopped talking about the degree, a full year before I admitted it.",
+    text: "A labmate told me I’d stopped talking about the degree, a full year before I admitted it.",
     now: null,
   },
 ];
@@ -254,7 +254,7 @@ function emptyBook(authorName: string): DraftBook {
 }
 
 const BLURB =
-  "I've spent years being the person people call when the timeline slips. This book is how I find the one step that went wrong, and what I do the morning after.";
+  "I’ve spent years being the person people call when the timeline slips. This book is how I find the one step that went wrong, and what I do the morning after.";
 
 function asMyBook(stored: Stored): MyBook {
   const book = stored.book as DraftBook;
@@ -397,7 +397,7 @@ export function createFakeInterviewClient(authorName: string, delay = 1200): Int
     chooseTitle: (id, titleId, design, ownTitle) =>
       mutate(id, (stored) => {
         const title = TITLES.find((option) => option.id === titleId);
-        if (!title) throw new Error("That title isn't one of the three.");
+        if (!title) throw new Error("That title isn’t one of the three.");
         stored.book = {
           title: ownTitle?.trim() || title.title,
           authorName: authorName,
@@ -431,7 +431,7 @@ export function createFakeInterviewClient(authorName: string, delay = 1200): Int
     },
     editBook: async (edit) => {
       const stored = load();
-      if (!stored?.book) throw new Error("There's no book to edit.");
+      if (!stored?.book) throw new Error("There’s no book to edit.");
       Object.assign(stored.book, edit);
       save(stored);
       return asMyBook(stored);
@@ -439,21 +439,21 @@ export function createFakeInterviewClient(authorName: string, delay = 1200): Int
     editChapter: async (chapterId, edit) => {
       const stored = load();
       const chapter = stored?.book?.chapters.find((candidate) => candidate.id === chapterId);
-      if (!stored || !chapter) throw new Error("That chapter isn't in your book.");
+      if (!stored || !chapter) throw new Error("That chapter isn’t in your book.");
       Object.assign(chapter, edit);
       save(stored);
       return asMyBook(stored);
     },
     takeOffShelf: async () => {
       const stored = load();
-      if (!stored?.book) throw new Error("There's no book to take down.");
+      if (!stored?.book) throw new Error("There’s no book to take down.");
       stored.offShelf = true;
       save(stored);
       return asMyBook(stored);
     },
     putBackOnShelf: async () => {
       const stored = load();
-      if (!stored?.book) throw new Error("There's no book to put back.");
+      if (!stored?.book) throw new Error("There’s no book to put back.");
       stored.offShelf = false;
       save(stored);
       return asMyBook(stored);
@@ -470,7 +470,7 @@ export function createFakeInterviewClient(authorName: string, delay = 1200): Int
     answerNext: (_questionId, _text) =>
       wait(delay).then(() => {
         const stored = load();
-        if (!stored) throw new Error("There's no book to add to.");
+        if (!stored) throw new Error("There’s no book to add to.");
         if (stored.stage !== "adding") stored.addingAnswers = 0;
         stored.stage = "adding";
         stored.addingAnswers = (stored.addingAnswers ?? 0) + 1;
@@ -480,7 +480,7 @@ export function createFakeInterviewClient(authorName: string, delay = 1200): Int
     reopen: () =>
       wait(delay).then(() => {
         const stored = load();
-        if (!stored) throw new Error("There's no book to add to.");
+        if (!stored) throw new Error("There’s no book to add to.");
         if (stored.stage !== "adding") stored.addingAnswers = 0;
         stored.stage = "adding";
         save(stored);
@@ -492,7 +492,7 @@ export function createFakeInterviewClient(authorName: string, delay = 1200): Int
       }),
     retryDrafting: async () => {
       const stored = load();
-      if (!stored) throw new Error("There's no interview to continue.");
+      if (!stored) throw new Error("There’s no interview to continue.");
       return view(stored, authorName);
     },
     saveChoices: async () => undefined,
@@ -500,7 +500,7 @@ export function createFakeInterviewClient(authorName: string, delay = 1200): Int
     applyChanges: async (approved, blurb) => {
       await wait(delay);
       const stored = load();
-      if (!stored?.book) throw new Error("There's no book to change.");
+      if (!stored?.book) throw new Error("There’s no book to change.");
       stored.stage = "done";
       if (approved.length) {
         stored.previous = structuredClone(stored.book);

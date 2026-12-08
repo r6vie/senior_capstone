@@ -16,7 +16,6 @@ from trove.meetings.models import (
 )
 from trove.meetings.service import MeetingRefused
 from trove.messaging.service import event, post_note
-from trove.notifications.service import notify_meeting_reminder
 
 router = APIRouter(prefix="/meetings", tags=["Meetings"])
 
@@ -42,30 +41,6 @@ async def view(database: AsyncDatabase, checkout: dict, meeting: dict | None, us
     )
 
 
-async def send_reminders(database: AsyncDatabase) -> None:
-    """Remind both people about meetings starting within a day; each reminder goes out once.
-
-    There is no scheduled job yet, so this runs whenever anyone opens a meeting page.
-    """
-    meetings = await service.due_reminders(database, datetime.now(UTC))
-    for meeting in meetings:
-        names = await full_names_of(database, [meeting["reader_id"], meeting["author_id"]])
-        for person, other in (
-            (meeting["reader_id"], meeting["author_id"]),
-            (meeting["author_id"], meeting["reader_id"]),
-        ):
-            await notify_meeting_reminder(
-                database,
-                checkout_id=meeting["_id"],
-                user_id=person,
-                other_name=names.get(other, "a former member"),
-                book_title=meeting["book_title"],
-                start=meeting["start"].replace(tzinfo=UTC),
-                video_link=meeting.get("video_link"),
-                place_note=meeting.get("place_note"),
-            )
-
-
 @router.get("/{checkout_id}", response_model=MeetingView)
 async def get_meeting(
     checkout_id: str,
@@ -78,7 +53,7 @@ async def get_meeting(
         checkout = await service.accepted_checkout(database, checkout_id, user["_id"])
     except MeetingRefused as error:
         raise refused(error) from None
-    background_tasks.add_task(send_reminders, database)
+    background_tasks.add_task(service.send_reminders, database)
     return await view(database, checkout, await service.get_meeting(database, checkout_id), user["_id"])
 
 

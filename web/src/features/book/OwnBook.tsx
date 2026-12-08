@@ -51,7 +51,7 @@ export function OwnBook({
   const track = (save: Promise<void>) => {
     pending.current.add(save);
     save
-      .catch((reason) => setLost(reason instanceof Error ? reason.message : "That didn't save. Try again."))
+      .catch((reason) => setLost(reason instanceof Error ? reason.message : "That didn’t save. Try again."))
       .finally(() => pending.current.delete(save));
   };
   const settled = () => Promise.allSettled([...pending.current]);

@@ -1,5 +1,5 @@
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
-import { useLocation, useNavigate, useNavigationType, useParams } from "react-router-dom";
+import { Navigate, useLocation, useNavigate, useNavigationType, useParams } from "react-router-dom";
 import { BUSY_LINE, pageErrorKind, requestRef } from "../../api/errors";
 import { artFor, loadArt } from "../../ui/art/bookArt";
 import { Button } from "../../ui/Button";
@@ -169,11 +169,16 @@ function ShelfRow({ name, children, busy }: { name: string; children: ReactNode;
 }
 
 /** Whether the book at this address failed to load as a page: gone or not yours (lost), the server broke, or the
- *  call never reached it (offline). */
+ *  call never reached it (offline). `own`: lost, but the member's own book, off the shelf, which is theirs to read on My book. */
 function useBookFailed(
   bookId: string | undefined,
-): { kind: ErrorKind; ref: string | null; retry: () => void } | null {
-  const [failed, setFailed] = useState<{ id: string; kind: ErrorKind; ref: string | null } | null>(null);
+): { kind: ErrorKind; own?: boolean; ref: string | null; retry: () => void } | null {
+  const [failed, setFailed] = useState<{
+    id: string;
+    kind: ErrorKind;
+    own?: boolean;
+    ref: string | null;
+  } | null>(null);
   const [attempt, setAttempt] = useState(0);
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new attempt asks again
   useEffect(() => {
@@ -183,7 +188,18 @@ function useBookFailed(
       .then(({ data, error, response }) => {
         if (stale || data) return;
         const kind = pageErrorKind(error, response);
-        if (kind !== "away") setFailed({ id: bookId, kind, ref: requestRef(response) });
+        if (kind === "away") return;
+        if (kind !== "lost") {
+          setFailed({ id: bookId, kind, ref: requestRef(response) });
+          return;
+        }
+        // Not on the shelf for anyone else, but an author's own unshelved book is theirs on My book (QC 2026-12-07).
+        loadOwnBook()
+          .catch(() => null)
+          .then((own) => {
+            if (!stale)
+              setFailed({ id: bookId, kind: "lost", own: own?.id === bookId, ref: requestRef(response) });
+          });
       })
       .catch(() => {
         if (!stale) setFailed({ id: bookId, kind: "offline", ref: null });
@@ -326,6 +342,7 @@ export function ShelfPage() {
   }
 
   // A book that is gone, or never was, is "not on the shelf" (ErrorPages), not a reader opened on nothing.
+  if (bookFailed?.own) return <Navigate to="/my-book" replace />;
   if (bookFailed)
     return <ErrorPage kind={bookFailed.kind} refId={bookFailed.ref} onRetry={bookFailed.retry} />;
 

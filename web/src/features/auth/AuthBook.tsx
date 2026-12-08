@@ -1,4 +1,4 @@
-import { type CSSProperties, useEffect, useState } from "react";
+import { type CSSProperties, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArtImage } from "../../ui/art/ArtImage";
 import { artFor, type BookArt } from "../../ui/art/bookArt";
 import "../book/studio/Book3D.css";
@@ -12,6 +12,28 @@ import type { RequestedBook } from "./RequestedBook";
 
 /** Every member's book has the same working title until the Librarian finds theirs. */
 const WORKING_TITLE = "What Only You Know";
+/** The smallest a long name is set, as a share of its usual size, before it may break mid-word. */
+const SMALLEST_NAME = 0.55;
+
+/** A name on the cover breaks only between words: when its longest word is wider than the cover, the whole name is
+ *  set smaller to fit it (QC 2026-12-07). */
+function useNameFit(name: string | undefined) {
+  const ref = useRef<HTMLSpanElement>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new name is what calls for a fresh measure
+  useLayoutEffect(() => {
+    const span = ref.current;
+    if (!span) return;
+    span.style.removeProperty("--fit");
+    delete span.dataset.squeezed;
+    // The span is as wide as the cover allows; a word wider than that shows as overflow.
+    const over = span.scrollWidth / Math.max(span.clientWidth, 1);
+    if (over <= 1.01) return;
+    const fit = Math.max(SMALLEST_NAME, 1 / over);
+    span.style.setProperty("--fit", fit.toFixed(3));
+    if (span.scrollWidth > span.clientWidth + 1) span.dataset.squeezed = "";
+  }, [name]);
+  return ref;
+}
 
 export function AuthBook({
   author,
@@ -29,6 +51,7 @@ export function AuthBook({
   const [painted, setPainted] = useState<BookArt | null>(null);
   const [spine, setSpine] = useState<BookArt | null>(null);
   const asked = requested ? artFor(requested.id, requested.design) : null;
+  const nameRef = useNameFit(asked ? requested?.author_name : author);
   const spineArt = asked ?? spine;
   // biome-ignore lint/correctness/useExhaustiveDependencies: for each asked-for book
   useEffect(() => {
@@ -57,7 +80,9 @@ export function AuthBook({
                     <span className="auth-booktitle" style={{ color: asked.ink }}>
                       {requested.title}
                     </span>
-                    <span className="auth-author">{requested.author_name}</span>
+                    <span className="auth-author" ref={nameRef} style={{ color: asked.ink }}>
+                      {requested.author_name}
+                    </span>
                   </span>
                 ) : (
                   <span className="auth-cover">
@@ -83,8 +108,10 @@ export function AuthBook({
                     {author !== undefined && (
                       <span
                         className="auth-author"
+                        ref={nameRef}
                         data-ghost={author ? undefined : true}
-                        data-knockout={inks.knockout || undefined}
+                        // Bare on the cover, in the title's ink, flipping with it over dark paint (AuthUp).
+                        style={inks.title ? ({ color: inks.title } as CSSProperties) : undefined}
                       >
                         {author || "Your name"}
                       </span>

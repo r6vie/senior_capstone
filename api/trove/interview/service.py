@@ -690,6 +690,15 @@ async def answer(
         raise StaleQuestion(latest, already_saved=_already_saved(latest, question_id, text))
     if not looking:
         return await ask_next_question(database, claude, saved)
+    if breaker.reason is not None:
+        # Just back from an away, one call goes through as the probe while any other is held back. Run side
+        # by side, the look could take it and the question would fail although the Librarian is back, so
+        # the question goes first.
+        try:
+            await ask_next_question(database, claude, saved)
+        finally:
+            await final_look(database, claude, interview, saved, text)
+        return await get_interview(database, user["_id"])
     # The Librarian's last look at the words actually sent runs while the next question is written,
     # so a pasted or fast answer still gets its notes, and the member waits no longer for them.
     asked, _ = await asyncio.gather(

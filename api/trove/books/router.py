@@ -132,7 +132,7 @@ async def take_down(
     """Take the book off the shelf. No new checkouts; anything already arranged goes ahead."""
     book = await books.take_off_shelf(database, user["_id"])
     if book is None:
-        raise HTTPException(status_code=409, detail="Your book isn't on the shelf.")
+        raise HTTPException(status_code=409, detail="Your book isn\u2019t on the shelf.")
     return await _own_view(database, book, user["_id"])
 
 
@@ -144,7 +144,7 @@ async def put_back(
     """Put a book that was taken down back on the shelf, in the same place as before."""
     book = await books.put_back_on_shelf(database, user["_id"])
     if book is None:
-        raise HTTPException(status_code=409, detail="Your book isn't off the shelf.")
+        raise HTTPException(status_code=409, detail="Your book isn\u2019t off the shelf.")
     return await _own_view(database, book, user["_id"])
 
 
@@ -157,5 +157,5 @@ async def open_book(
     """A book on the shelf: the author's full name, the back cover and the chapters. Open to visitors."""
     book = await get_public_book(database, book_id)
     if book is None:
-        raise HTTPException(status_code=404, detail="This book isn't on the shelf.")
+        raise HTTPException(status_code=404, detail="This book isn\u2019t on the shelf.")
     return PublicBookResponse.model_validate(_card(book))

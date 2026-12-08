@@ -18,10 +18,10 @@ const changes: ProposedChange[] = [
     id: "c1",
     kind: "improve",
     note: "Adds what the collector showed you.",
-    title: "Selling the Ones I Couldn't Fix",
+    title: "Selling the Ones I Couldn’t Fix",
     text: "I kept them for a year, hoping I would learn how. He showed me a test.",
     now: {
-      title: "Selling the Ones I Couldn't Fix",
+      title: "Selling the Ones I Couldn’t Fix",
       text: "I kept them for a year, hoping I would learn how.",
     },
   },
@@ -98,16 +98,11 @@ describe("adding to a book", () => {
     );
     show(client(done, { reopen }), "/interview?add");
     expect(await screen.findByText(/A few more questions/)).toBeTruthy();
-    expect(screen.getByText(/Nothing changes on the shelf until you approve it/)).toBeTruthy();
+    // No helper line under it (Josef: no explanatory UI text; QC 2026-12-07).
+    expect(screen.queryByText(/Nothing changes on the shelf/)).toBeNull();
     expect(reopen).not.toHaveBeenCalled();
     press("Start the questions");
     expect(await screen.findByText("What did you stop doing?")).toBeTruthy();
-  });
-
-  it("mentions sparks only when there are some, with no number", async () => {
-    show(client(done, { sparks: async () => [{ id: "s", chapterTitle: "Two offers" }] }), "/interview?add");
-    expect(await screen.findByText(/will shape some of the questions/)).toBeTruthy();
-    expect(document.body.textContent).not.toMatch(/Two offers/);
   });
 
   const inRound: InterviewState = {
@@ -125,9 +120,9 @@ describe("adding to a book", () => {
     localStorage.setItem("trove_interview_seen:anon", String(Date.now()));
     const finish = vi.fn(async (): Promise<InterviewState> => ({ id: "me", stage: "writing" }));
     show(client(inRound, { finish }));
-    fireEvent.click(await screen.findByRole("button", { name: "That's enough. Write the changes" }));
+    fireEvent.click(await screen.findByRole("button", { name: "That’s enough. Write the changes" }));
     expect(finish).toHaveBeenCalledWith("me", undefined);
-    expect(await screen.findByText("I'm writing the changes.")).toBeTruthy();
+    expect(await screen.findByText("I’m writing the changes.")).toBeTruthy();
     expect(screen.queryByRole("list", { name: "Where we are" })).toBeNull();
   });
 
@@ -306,7 +301,7 @@ describe("words that can't go where they were meant", () => {
   beforeEach(() => localStorage.clear());
   afterEach(() => vi.restoreAllMocks());
 
-  const stale = new InterviewError("That isn't the question waiting.", false, true, false);
+  const stale = new InterviewError("That isn’t the question waiting.", false, true, false);
   const inRound: InterviewState = {
     id: "me",
     stage: "asking",
@@ -338,10 +333,10 @@ describe("words that can't go where they were meant", () => {
       press("Send answer");
       expect(await screen.findByText("My careful words")).toBeTruthy();
       expect(
-        screen.getByText(/Your last words weren't saved, because the questions had already ended/),
+        screen.getByText(/Your last words weren’t saved, because the questions had already ended/),
       ).toBeTruthy();
       await act(async () => {});
-      fireEvent.click(screen.getByRole("button", { name: "I've got them" }));
+      fireEvent.click(screen.getByRole("button", { name: "I’ve got them" }));
       await waitFor(() => expect(screen.queryByText("My careful words")).toBeNull());
     },
   );
@@ -351,14 +346,14 @@ describe("words that can't go where they were meant", () => {
     show(moved({ id: "me", stage: "drafting", about: "titles" }));
     setAnswer(await screen.findByLabelText("Your answer"), "My careful words");
     press("Send answer");
-    expect(await screen.findByText("Everything else you've said is saved.")).toBeTruthy();
+    expect(await screen.findByText("Everything else you’ve said is saved.")).toBeTruthy();
     // The answer field holds the words too; the kept copy is the one outside it.
     const words = screen
       .getAllByText("My careful words")
       .find((element) => !element.closest('[role="textbox"]'));
     expect(words).toBeTruthy();
     expect(words?.closest("[inert]")).toBeNull();
-    expect(screen.queryByText("Everything you've said is saved.")).toBeNull();
+    expect(screen.queryByText("Everything you’ve said is saved.")).toBeNull();
   });
 
   it("an edit after a lost reply, when the questions have since ended, stays visible", async () => {
@@ -386,7 +381,7 @@ describe("words that can't go where they were meant", () => {
 
   it("waits for the titles with the Librarian's one line under its spectacles (InterviewEnd)", async () => {
     show(client({ id: "me", stage: "drafting", about: "titles" }));
-    expect(await screen.findByText("That's enough for a book.")).toBeTruthy();
+    expect(await screen.findByText("That’s enough for a book.")).toBeTruthy();
   });
 });
 
@@ -425,7 +420,7 @@ describe("how a round ends", () => {
     const finish = vi.fn(async (): Promise<InterviewState> => ({ id: "me", stage: "nothing" }));
     show(client(done, { reopen: async () => reopened, finish }), "/interview?add");
     fireEvent.click(await screen.findByRole("button", { name: "Start the questions" }));
-    fireEvent.click(await screen.findByRole("button", { name: "That's enough. Write the changes" }));
+    fireEvent.click(await screen.findByRole("button", { name: "That’s enough. Write the changes" }));
     expect(await screen.findByText("Nothing here changes your book.")).toBeTruthy();
     expect(screen.queryByText(/A few more questions/)).toBeNull();
   });

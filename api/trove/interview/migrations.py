@@ -61,8 +61,11 @@ async def chapter_text(database: AsyncDatabase, *, dry_run: bool = False) -> int
             continue
         changed += 1
         if not dry_run:
+            # Only if nothing it read has changed since: a member mid-interview may save between the read and
+            # this write, and their newer pool wins. The interview is then left for the next run.
+            unchanged = {field: interview.get(field, {"$exists": False}) for field in fields}
             await database.interviews.update_one(
-                {"_id": interview["_id"]},
+                {"_id": interview["_id"], **unchanged},
                 {"$set": updates, "$unset": {"bodies": ""}} if updates else {"$unset": {"bodies": ""}},
             )
     return changed

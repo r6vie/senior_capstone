@@ -239,7 +239,7 @@ export function BookReveal({
   if (stage === "review" && openFrom !== undefined) {
     return (
       // The review has no line above it (StartRevealOne frame 5): the book opens and is the screen.
-      <Frame line={false} say="Your book" canLeave={false}>
+      <Frame line={false} say="Your book" canLeave={false} appTop>
         <div className="br1-review">{review(art, openFrom, !opened)}</div>
       </Frame>
     );
@@ -251,7 +251,7 @@ export function BookReveal({
     setStudio(null);
   }
   return (
-    <Frame line={false} say="Here is your book." canLeave={false}>
+    <Frame line={false} say="Here is your book." canLeave={false} plainTop>
       <Floor
         className="br1-floor"
         halo={coloured ? (studio ?? art).halo : null}

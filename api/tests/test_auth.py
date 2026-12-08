@@ -91,6 +91,22 @@ async def test_name_changes_are_validated(client):
     assert (await client.patch("/auth/me", json={"last_name": "Okafor"})).status_code == 401
 
 
+async def test_names_are_one_line_of_plain_text(client):
+    headers = {"Authorization": f"Bearer {await sign_in(client)}"}
+    # A right-to-left override would flip how the name reads on the shelf and in emails; a NUL or a line break
+    # has no place in a name.
+    for bad in ("\u202eevil", "Maya\u0000", "Maya\nOkafor", "Maya\u2028Okafor", "\u2066Maya"):
+        response = await client.patch("/auth/me", json={"first_name": bad}, headers=headers)
+        assert response.status_code == 422, repr(bad)
+        signup = await client.post(
+            "/auth/signup", json={**SIGNUP, "email": "new@example.com", "last_name": bad}
+        )
+        assert signup.status_code == 422, repr(bad)
+    for good in ("José", "Zoë", "O'Brien-Smith", "李", "عائشة"):
+        response = await client.patch("/auth/me", json={"first_name": good}, headers=headers)
+        assert response.status_code == 200, repr(good)
+
+
 # ---- Account basics (plan item A1) ----
 
 
@@ -170,7 +186,7 @@ async def test_contact_details_stay_off_the_account_response(client):
     headers = auth(await sign_in(client))
     await client.put("/auth/me/contact", json={"phone": "216-555-0142"}, headers=headers)
     me = await client.get("/auth/me", headers=headers)
-    assert "216" not in me.text
+    assert "555-0142" not in me.text
     assert "phone" not in me.json()
 
 

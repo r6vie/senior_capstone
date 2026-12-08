@@ -3,7 +3,8 @@
 
     python3 scripts/tag_books.py --samples         # the sample shelf, printed; no database
     python3 scripts/tag_books.py                   # your dev database, dry run
-    python3 scripts/tag_books.py --write           # your dev database, saved
+    python3 scripts/tag_books.py --write           # your dev database, saved book by book
+    python3 scripts/tag_books.py --write --missing # only the books with no tags yet
     python3 scripts/tag_books.py --live --write    # trove_prod, at release only
 """
 

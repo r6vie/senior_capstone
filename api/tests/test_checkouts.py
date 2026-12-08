@@ -6,7 +6,7 @@ from trove.checkouts import router as checkouts_router
 from trove.checkouts.service import fully_checked_out, get_checkout_for
 
 NOW = datetime.now(UTC).replace(microsecond=0)
-UNAVAILABLE = "This book isn't available right now."
+UNAVAILABLE = "This book isn\u2019t available right now."
 PASSWORD = "a long test passphrase"
 
 

@@ -16,7 +16,7 @@ export async function downloadInvite(checkoutId: string): Promise<string | null>
     file = data as Blob | undefined;
     failure = error;
   } catch {
-    failure = { detail: "We couldn't get the calendar file. Check your connection and try again." };
+    failure = { detail: "We couldn’t get the calendar file. Check your connection and try again." };
   }
   if (!file) return errorMessage(failure);
   const url = URL.createObjectURL(file);

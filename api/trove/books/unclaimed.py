@@ -174,11 +174,11 @@ def mask(email: str) -> str:
 
 async def check_against_database(database: AsyncDatabase, people: list[SeedPerson]) -> list[str]:
     """Problems only the database can show: an address already used for someone else's unclaimed book, an
-    address that already has an account (that person should get their own interview, not this book), or a key
-    whose book was claimed since."""
+    address that already has an account (that person should get their own interview, not this book). People
+    skipped anyway (a book claimed since, or removed for good) are not checked."""
     problems = []
-    gone = await forgotten(database, people)
-    people = [person for person in people if person.key not in gone]
+    passed_over = await skipped(database, people)
+    people = [person for person in people if person.key not in passed_over]
     claimed = await claimed_emails(database, [person.email for person in people])
     for person in people:
         book_id = book_id_of(person.key)
@@ -186,10 +186,22 @@ async def check_against_database(database: AsyncDatabase, people: list[SeedPerso
             problems.append(f"{person.key}: {mask(person.email)} is already on another unclaimed book")
         if await user_id_by_email(database, person.email):
             problems.append(f"{person.key}: {mask(person.email)} already has a Trove account")
-        existing = await database.books.find_one({"_id": book_id}, {"unclaimed": 1})
-        if existing is not None and not existing.get("unclaimed"):
-            problems.append(f"{person.key}: this book has been claimed; seeding won't change it")
     return problems
+
+
+async def claimed_since(database: AsyncDatabase, people: list[SeedPerson]) -> set[str]:
+    """The people here whose book is now its member's own. Seeding never touches it again."""
+    keys = {book_id_of(person.key): person.key for person in people}
+    found = database.books.find({"_id": {"$in": list(keys)}, "unclaimed": {"$ne": True}}, {"_id": 1})
+    return {keys[book["_id"]] async for book in found}
+
+
+async def skipped(database: AsyncDatabase, people: list[SeedPerson]) -> dict[str, str]:
+    """The people a seed passes over, as {key: why}: removed or deleted for good, or claimed."""
+    return {
+        **{key: "claimed" for key in await claimed_since(database, people)},
+        **await forgotten(database, people),
+    }
 
 
 async def forgotten(database: AsyncDatabase, people: list[SeedPerson]) -> dict[str, str]:
@@ -206,8 +218,13 @@ GONE_BECAUSE = {"removed": "removed with --remove", "deleted": "deleted with its
 async def plan(database: AsyncDatabase, people: list[SeedPerson]) -> list[str]:
     """One line per person: what a write would do."""
     lines = []
-    gone = await forgotten(database, people)
+    gone = await skipped(database, people)
     for person in people:
+        if gone.get(person.key) == "claimed":
+            lines.append(
+                f"skip   {person.key}: {person.full_name} has claimed this book; seeding won't change it"
+            )
+            continue
         if reason := gone.get(person.key):
             lines.append(
                 f"skip   {person.key}: {person.full_name} was {GONE_BECAUSE.get(reason, reason)} and stays gone "
@@ -217,10 +234,15 @@ async def plan(database: AsyncDatabase, people: list[SeedPerson]) -> list[str]:
         exists = await database.books.find_one({"_id": book_id_of(person.key)}, {"_id": 1})
         verb = "update" if exists else "add"
         lines.append(
-            f'{verb:6} {person.key}: {person.full_name}, "{person.title}" ({len(person.chapters)} chapters, '
+            f'{verb:6} {person.key}: {person.full_name}, "{person.title}" ({plural(len(person.chapters), "chapter")}, '
             f"{person.design}), claim email {mask(person.email)}"
         )
     return lines
+
+
+def plural(count: int, word: str) -> str:
+    """ "1 book", "2 books"."""
+    return f"{count} {word}{'' if count == 1 else 's'}"
 
 
 def _words(chapter: dict | None) -> tuple | None:
@@ -228,14 +250,14 @@ def _words(chapter: dict | None) -> tuple | None:
 
 
 async def seed(database: AsyncDatabase, people: list[SeedPerson]) -> list[dict]:
-    """Add or refresh each person's book and claim record, skipping anyone deleted for good. Returns the books as
-    written."""
+    """Add or refresh each person's book and claim record, skipping anyone deleted for good and any book claimed
+    since. Returns the books as written."""
     now = datetime.now(UTC)
     written = []
     # Imported here because discovery imports this feature's service.
     from trove.discovery.service import forget_chapters
 
-    gone = await forgotten(database, people)
+    gone = await skipped(database, people)
     for person in [person for person in people if person.key not in gone]:
         document = book_document(person)
         book_id = document.pop("_id")

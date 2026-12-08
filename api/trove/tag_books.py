@@ -3,14 +3,17 @@
     python3 scripts/tag_books.py --samples         # the sample shelf, printed; no database, no writes
     python3 scripts/tag_books.py                   # dry run on your dev database: tags and prints, writes nothing
     python3 scripts/tag_books.py --write           # your dev database (MONGODB_DATABASE), saved to `catalogue`
+    python3 scripts/tag_books.py --write --missing # only the books with no tags yet (after a run that stopped)
     python3 scripts/tag_books.py --live --write    # trove_prod, at release only
 
 It makes one real Claude call per book (about 1.5 cents; the budget guard applies) unless AI_MODE=scripted.
-Every book on the shelf is tagged, including one whose copies are all out.
+Every book on the shelf is tagged, including one whose copies are all out. With --write each book is saved as
+soon as its call comes back, so a run that stops part-way keeps what it did, and --missing picks up the rest.
 """
 
 import asyncio
 import sys
+from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
 
 from fastapi import HTTPException
@@ -26,12 +29,17 @@ from trove.discovery import tagging
 CONCURRENT_BOOKS = 4
 
 
-async def _tag(claude, books: list[dict]) -> list[tagging.Tagged]:
+async def _tag(
+    claude, books: list[dict], done: Callable[[dict, tagging.Tagged], Awaitable[None]] | None = None
+) -> list[tagging.Tagged]:
     limit = asyncio.Semaphore(CONCURRENT_BOOKS)
 
     async def one(book):
         async with limit:
-            return await tagging.tag_book(claude, book)
+            result = await tagging.tag_book(claude, book)
+            if done is not None:
+                await done(book, result)
+            return result
 
     first = [await one(books[0])] if books else []
     return first + list(await asyncio.gather(*(one(book) for book in books[1:])))
@@ -74,7 +82,7 @@ async def main(argv: list[str]) -> int:
         _report(books, await _tag(claude, books))
         return 0
     settings = get_settings()
-    live, write = "--live" in argv, "--write" in argv
+    live, write, missing = "--live" in argv, "--write" in argv, "--missing" in argv
     if not settings.mongodb_uri:
         print("Set MONGODB_URI in .env first.", file=sys.stderr)
         return 1
@@ -87,18 +95,25 @@ async def main(argv: list[str]) -> int:
     try:
         database = client[settings.mongodb_database]
         books = await all_shelved_books(database)
-        results = await _tag(claude, books)
-        _report(books, results)
+        if missing:
+            tagged = set(await database.catalogue.distinct("book_id"))
+            books = [book for book in books if book["_id"] not in tagged]
         model = getattr(claude, "model", tagging.TAGGING_MODEL)
         saved = 0
-        for book, result in zip(books, results, strict=True):
+
+        async def save(book: dict, result: tagging.Tagged) -> None:
+            nonlocal saved
             if write and not result.failed:
                 await tagging.save_catalogue(
                     database, book, tagging.catalogue_documents(book, result.chapters, model=model)
                 )
                 saved += 1
+
+        results = await _tag(claude, books, save)
+        _report(books, results)
         verb = "Saved" if write else "Would save (dry run; --write saves)"
-        print(f"\n{settings.mongodb_database}: {verb} tags for {saved if write else len(books)} books.")
+        count = saved if write else len(books)
+        print(f"\n{settings.mongodb_database}: {verb} tags for {count} book{'' if count == 1 else 's'}.")
     finally:
         await client.close()
     return 0

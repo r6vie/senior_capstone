@@ -52,7 +52,7 @@ describe("apiInterviewClient", () => {
   describe("a 503", () => {
     const notSetUp = {
       data: undefined,
-      error: { detail: "AI isn't set up. Add ANTHROPIC_API_KEY to .env and restart." },
+      error: { detail: "AI isn’t set up. Add ANTHROPIC_API_KEY to .env and restart." },
       response: new Response(null, { status: 503 }),
     } as never;
     afterEach(() => vi.unstubAllEnvs());
@@ -67,7 +67,7 @@ describe("apiInterviewClient", () => {
       vi.stubEnv("DEV", false);
       vi.spyOn(api, "POST").mockResolvedValue(notSetUp);
       await expect(apiInterviewClient.start(null)).rejects.toThrow(
-        "Something's wrong on our side. Nothing you said is lost.",
+        "Something’s wrong on our side. Nothing you said is lost.",
       );
     });
   });
@@ -236,7 +236,7 @@ describe("apiInterviewClient", () => {
       vi.spyOn(api, "POST").mockResolvedValue(ok(revising("writing")));
       vi.spyOn(api, "GET").mockResolvedValueOnce(revising(null)).mockResolvedValue(revising("failed"));
       const blurb = apiInterviewClient.blurbFor(["1"]);
-      const failed = expect(blurb).rejects.toThrow("couldn't be written");
+      const failed = expect(blurb).rejects.toThrow("couldn’t be written");
       await vi.advanceTimersByTimeAsync(5000);
       await failed;
       vi.useRealTimers();
@@ -286,7 +286,7 @@ describe("apiInterviewClient", () => {
   it("marks the Librarian's failures as safe to try again", async () => {
     vi.spyOn(api, "POST").mockResolvedValue({
       data: undefined,
-      error: { detail: "The Librarian couldn't answer just now. Please try again." },
+      error: { detail: "The Librarian couldn’t answer just now. Please try again." },
       response: new Response(null, { status: 502 }),
     } as never);
     await expect(apiInterviewClient.answer("me", "An answer")).rejects.toMatchObject({ retryable: true });
@@ -303,11 +303,11 @@ describe("apiInterviewClient", () => {
       } as never);
     fails(503, "The database is unavailable.");
     await expect(apiInterviewClient.answer("me", "An answer")).rejects.toThrow(
-      "Something's wrong on our side. Nothing you said is lost.",
+      "Something’s wrong on our side. Nothing you said is lost.",
     );
     fails(422, [{ loc: ["body", "answer"], msg: "String should have at most 5000 characters" }]);
     await expect(apiInterviewClient.answer("me", "An answer")).rejects.toThrow(
-      "That didn't go through. Check it and try again.",
+      "That didn’t go through. Check it and try again.",
     );
     vi.unstubAllEnvs();
   });
@@ -339,10 +339,10 @@ describe("apiInterviewClient", () => {
     const post = vi.spyOn(api, "POST");
     post.mockResolvedValueOnce({
       data: undefined,
-      error: { detail: "We couldn't read any text in that PDF. You can start without it." },
+      error: { detail: "We couldn’t read any text in that PDF. You can start without it." },
       response: new Response(null, { status: 422 }),
     } as never);
-    await expect(apiInterviewClient.start(null)).rejects.toThrow("We couldn't read any text in that PDF");
+    await expect(apiInterviewClient.start(null)).rejects.toThrow("We couldn’t read any text in that PDF");
   });
 
   it("reads whether a refused answer is the one already saved", async () => {
@@ -418,7 +418,7 @@ describe("apiInterviewClient", () => {
   it("marks a 409 as out of date", async () => {
     vi.spyOn(api, "POST").mockResolvedValue({
       data: undefined,
-      error: { detail: "There's no question waiting." },
+      error: { detail: "There’s no question waiting." },
       response: new Response(null, { status: 409 }),
     } as never);
     await expect(apiInterviewClient.answer("me", "An answer")).rejects.toMatchObject({ conflict: true });
@@ -449,13 +449,13 @@ describe("apiInterviewClient", () => {
   it("carries the closing line to the wait", async () => {
     const post = vi.spyOn(api, "POST").mockResolvedValue(
       ok({
-        ...interview({ question: null, closing_line: "That's enough for your book." }),
+        ...interview({ question: null, closing_line: "That’s enough for your book." }),
         stage: "drafting",
       }),
     );
     await apiInterviewClient.askAgain("me");
     await expect(apiInterviewClient.answer("me", "It was three times")).resolves.toMatchObject({
-      closingLine: "That's enough for your book.",
+      closingLine: "That’s enough for your book.",
     });
     expect(post.mock.lastCall?.[0]).toBe("/interview/answers");
   });

@@ -372,6 +372,19 @@ describe("D1 shelf and reader", () => {
     ).toBeTruthy();
     expect(screen.queryByRole("link", { name: "Ask to check out" })).toBeNull();
   });
+  it("sends an author to My book from their own book's address while it's off the shelf", async () => {
+    const original = api.GET.getMockImplementation();
+    api.GET.mockImplementation(async (path: string) =>
+      path === "/books/{book_id}"
+        ? response(null, 404)
+        : path === "/books/me"
+          ? response({ id: "my-draft", title: "Half a book" })
+          : original?.(path),
+    );
+    renderShelf("/books/my-draft");
+    expect(await screen.findByText("My book page")).toBeTruthy();
+    expect(screen.queryByRole("heading", { level: 1, name: "That page isn’t on the shelf." })).toBeNull();
+  });
   it("retries a failed book request", async () => {
     let calls = 0;
     const original = api.GET.getMockImplementation();
@@ -426,8 +439,12 @@ describe("D1 shelf and reader", () => {
       if (path === "/discovery/recommendation") return answered;
       return original?.(path);
     });
+    // Every step is driven and flushed inside act, so nothing waits on the wall clock (it flaked under the full
+    // suite's load when the heading took longer than findByRole's 1s).
+    driveTurns();
     renderShelf();
-    const looking = await screen.findByText("The Librarian is looking");
+    await finishTurn();
+    const looking = screen.getByText("The Librarian is looking");
     expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
     expect(screen.queryByText("A book by you")).toBeNull();
     answer(
@@ -443,7 +460,8 @@ describe("D1 shelf and reader", () => {
         reason: "You both began again.",
       }),
     );
-    expect(await screen.findByRole("heading", { name: second.title })).toBeTruthy();
+    await finishTurn();
+    expect(screen.getByRole("heading", { name: second.title })).toBeTruthy();
     // The same row, its words changed.
     expect(looking.textContent).toBe("The Librarian recommends");
     expect(looking.closest(".feature")?.hasAttribute("data-arriving")).toBe(true);

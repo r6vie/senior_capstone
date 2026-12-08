@@ -233,11 +233,42 @@ async def limit_attempts(request: Request, database: AsyncDatabase, action: str,
     """A fixed-window limit per caller's address, kept in the database so it holds across workers and restarts."""
     allowed, expires_at = await count_attempt(database, f"{action}:{client_address(request)}", limit, seconds)
     if not allowed:
-        raise HTTPException(
-            status_code=429,
-            detail="Too many attempts. Please try again later.",
-            headers={"Retry-After": str(max(1, int((expires_at - datetime.now(UTC)).total_seconds())))},
-        )
+        raise too_many_attempts(expires_at)
+
+
+# Wrong passwords for one account, from anywhere, before it waits out the window: the per-address limit alone
+# lets many addresses guess at one account. High enough that a member mistyping never meets it.
+LOGIN_FAILURES_PER_ACCOUNT, LOGIN_FAILURE_SECONDS = 20, 900
+
+
+def _window(subject: str, seconds: int) -> tuple[str, datetime]:
+    window = int(datetime.now(UTC).timestamp()) // seconds
+    return token_digest(f"{subject}:{window}"), datetime.fromtimestamp((window + 1) * seconds, UTC)
+
+
+async def login_paused_until(database: AsyncDatabase, email: str) -> datetime | None:
+    """When sign-in opens again for this account, if too many wrong passwords were tried for it."""
+    key, expires_at = _window(f"login-failed:{email}", LOGIN_FAILURE_SECONDS)
+    found = await database.auth_attempts.find_one({"_id": key}, {"count": 1})
+    return expires_at if found and found["count"] >= LOGIN_FAILURES_PER_ACCOUNT else None
+
+
+async def count_failed_login(database: AsyncDatabase, email: str) -> None:
+    await count_attempt(database, f"login-failed:{email}", LOGIN_FAILURES_PER_ACCOUNT, LOGIN_FAILURE_SECONDS)
+
+
+async def clear_failed_logins(database: AsyncDatabase, email: str) -> None:
+    """Whoever just proved they own the address (a password reset) is not held up by someone else's guesses."""
+    key, _ = _window(f"login-failed:{email}", LOGIN_FAILURE_SECONDS)
+    await database.auth_attempts.delete_one({"_id": key})
+
+
+def too_many_attempts(until: datetime) -> HTTPException:
+    return HTTPException(
+        status_code=429,
+        detail="Too many attempts. Please try again later.",
+        headers={"Retry-After": str(max(1, int((until - datetime.now(UTC)).total_seconds())))},
+    )
 
 
 async def count_attempt(
@@ -245,10 +276,7 @@ async def count_attempt(
 ) -> tuple[bool, datetime]:
     """Count one attempt at `subject` in this fixed window. Whether it is within `limit`, and when the window
     ends. Only a hash of the subject is stored, so an email used as one isn't kept in the clear."""
-    now = datetime.now(UTC)
-    window = int(now.timestamp()) // seconds
-    key = token_digest(f"{subject}:{window}")
-    expires_at = datetime.fromtimestamp((window + 1) * seconds, UTC)
+    key, expires_at = _window(subject, seconds)
     try:
         attempt = await database.auth_attempts.find_one_and_update(
             {"_id": key},

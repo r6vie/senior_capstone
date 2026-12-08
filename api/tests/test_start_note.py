@@ -110,7 +110,10 @@ async def test_a_start_that_doesn_t_come_says_so(client, database, fake_claude, 
     _, sam = await member(client, database, "Sam")
     fake_claude.responses.append(reply)
     response = await start(client, sam)
-    assert (response.status_code, response.json()["detail"]) == (502, "I couldn't write a start just now.")
+    assert (response.status_code, response.json()["detail"]) == (
+        502,
+        "I couldn\u2019t write a start just now.",
+    )
 
 
 async def test_no_start_for_your_own_book_an_unclaimed_one_or_none(client, database, fake_claude):
@@ -121,7 +124,7 @@ async def test_no_start_for_your_own_book_an_unclaimed_one_or_none(client, datab
         book(unclaimed, f"unclaimed-{unclaimed}", unclaimed=True, unclaimed_key="rosa", title="Rosa's book")
     )
     refused = await start(client, maya, unclaimed)
-    assert (refused.status_code, "hasn't joined" in refused.json()["detail"]) == (409, True)
+    assert (refused.status_code, refused.json()["detail"]) == (409, "This book can’t be checked out.")
     assert (await start(client, maya, "no-such-book")).status_code == 404
     assert fake_claude.requests == []
 

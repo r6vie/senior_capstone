@@ -1,5 +1,6 @@
 import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { authFormProblem } from "../../api/errors";
 import { Button } from "../../ui/Button";
 import { TextField } from "../../ui/TextField";
 import { keepJoiningName, PasswordField } from "./AuthLayout";
@@ -43,6 +44,12 @@ export function JoinSheet({ book, onClose }: { book: RequestedBook; onClose: () 
 
   async function submit(event: FormEvent) {
     event.preventDefault();
+    if (busy) return;
+    const problem = authFormProblem({ firstName, lastName, email, password, newPassword: true });
+    if (problem) {
+      setError(problem);
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
@@ -119,7 +126,7 @@ export function JoinSheet({ book, onClose }: { book: RequestedBook; onClose: () 
             <Button type="submit" disabled={busy} aria-busy={busy || undefined}>
               Create account
             </Button>
-            <Link to="/sign-in" state={{ joining: true }} className="button button-quiet">
+            <Link to="/sign-in" state={{ joining: true }} className="auth-q">
               I have an account · Sign in
             </Link>
           </div>

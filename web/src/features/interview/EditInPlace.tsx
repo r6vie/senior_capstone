@@ -99,7 +99,7 @@ export function EditForm({
       setProblem(
         reason instanceof InterviewError && reason.message
           ? reason.message
-          : "That didn't reach Trove. What you wrote is still here.",
+          : "That didn’t reach Trove. What you wrote is still here.",
       );
     } finally {
       setSaving(false);
@@ -144,7 +144,7 @@ export function EditForm({
             {field.multiline ? <textarea {...control} rows={4} /> : <input type="text" {...control} />}
             {over && (
               <span className="hint" role="status">
-                That's longer than fits here: {field.max} characters at most.
+                That’s longer than fits here: {field.max} characters at most.
               </span>
             )}
           </div>

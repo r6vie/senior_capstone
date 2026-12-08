@@ -2,7 +2,7 @@ from datetime import UTC, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from tests.test_checkouts import check_out, member
-from trove.meetings import router as meetings_router
+from trove.meetings import service as meetings_service
 from trove.meetings.service import calendar_invite
 from trove.notifications.service import local_time, notify_meeting_reminder
 
@@ -213,7 +213,7 @@ async def test_reminders_go_to_both_people_once_a_meeting_is_close(client, datab
     async def record(database, **details):
         sent.append(details)
 
-    monkeypatch.setattr(meetings_router, "notify_meeting_reminder", record)
+    monkeypatch.setattr(meetings_service, "notify_meeting_reminder", record)
     checkout_id, _, sam = await accepted_pair(client, database)
     soon = datetime.now(UTC) + timedelta(hours=5)
     await client.put(
@@ -300,3 +300,23 @@ async def test_deleting_an_account_removes_its_meetings(client, database):
     response = await client.request("DELETE", "/auth/me", json={"email": "sam@example.com"}, headers=sam)
     assert response.status_code == 204
     assert [m["_id"] async for m in database.meetings.find()] == ["other"]
+
+
+async def test_the_old_confirm_keeps_the_pick_window(client, database):
+    # Deprecated, but an old open tab can still call it: no time sooner than 2 hours or past 3 weeks.
+    checkout_id, maya, sam = await accepted_pair(client, database)
+    soon = (datetime.now(UTC) + timedelta(hours=1)).replace(minute=0, second=0, microsecond=0)
+    far = slot(30)
+    offered = await client.put(
+        f"/meetings/{checkout_id}/times", json={"times": iso(soon, far, slot(3))}, headers=maya
+    )
+    assert offered.status_code == 200
+    for start in (soon, far):
+        response = await client.put(
+            f"/meetings/{checkout_id}/confirm", json={"start": start.isoformat()}, headers=sam
+        )
+        assert response.status_code == 422, start
+    ok = await client.put(
+        f"/meetings/{checkout_id}/confirm", json={"start": slot(3).isoformat()}, headers=sam
+    )
+    assert ok.status_code == 200
