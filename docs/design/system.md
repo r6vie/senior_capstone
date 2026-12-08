@@ -305,11 +305,13 @@ except for two things in the question's box:
      50px tall (48px on a phone).
 3. **Email.** The On the shelf switch, with "Email me about checkouts and messages". Today's line about account
    emails goes.
-4. **Invite an alum**, with the line "Each link works once and lasts 14 days. Up to 5 open."
-   - The setup card's outlined button "Make an invite link". The open links are listed under it at full width,
-     split by 1px `--rule`: "Made 2 Dec", "ends 16 Dec" in ink-2, and Cancel at the right.
-   - A new link shows in a read-only field with Copy beside it, only right after it is made. Copy reads "Copied"
-     for 2s.
+4. **Invite an alum**, with the line "Each link works once and lasts 14 days." (Josef: simple, no list of links.)
+   - One outlined button, "Copy an invite link". A press makes a new link and copies it to the clipboard; the button
+     reads "✓ Copied" for 2s, then returns. The link itself is never shown, and open links are not listed.
+   - Write the clipboard with a `ClipboardItem` built from the request's promise, so Safari keeps the press's user
+     activation across the wait.
+   - If the link can't be made (including the API's cap on open links), the sign-in page's error box sits under the
+     button with the API's message.
 - **The foot:** the card's sunk band, `--paper-sunk` with a `--line-heavy` rule above, as under Start the
   interview. It holds the Sign out outlined button and the quiet link "Delete your account".
   - "Delete your account" opens the confirmation inside the foot, which grows to hold it. It shows the caps label,
