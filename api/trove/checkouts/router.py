@@ -41,7 +41,7 @@ from trove.checkouts.models import (
 from trove.checkouts.service import CardNotWritten, CheckoutRefused
 from trove.core.database import get_database
 from trove.interview.service import ask_after_reading
-from trove.meetings.service import calendar_stale, open_meeting
+from trove.meetings.service import calendar_stale, open_meeting, send_reminders
 from trove.meetings.service import share_free_time as share_author_free_time
 from trove.messaging.service import (
     checkouts_with_new_messages,
@@ -425,11 +425,14 @@ async def earlier_talk(database: AsyncDatabase, reader_id: str, book_id: str) ->
 
 @router.get("", response_model=MyCheckouts)
 async def my_checkouts(
+    background_tasks: BackgroundTasks,
     user: dict = Depends(get_current_user),
     database: AsyncDatabase = Depends(get_database),
 ) -> MyCheckouts:
     """Books you've checked out, and checkouts of your book, each with whose turn it is; your private turn
     figures; and checkouts closed because the other person left Trove (until dismissed, 14 days at most)."""
+    # Meeting reminders have no scheduled job; the page most members open is where they go out.
+    background_tasks.add_task(send_reminders, database)
     reading, lending = await service.checkouts_page_of(database, user["_id"])
     reading_list, lending_list, unread, notices = await asyncio.gather(
         reading_views(database, reading),

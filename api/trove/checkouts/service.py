@@ -162,7 +162,8 @@ def is_past_meet(checkout: dict) -> bool:
 
 
 async def return_overdue(database: AsyncDatabase, scope: dict) -> None:
-    """Return the copy of accepted checkouts in `scope` whose "Did you meet?" went unanswered for 14 days.
+    """Return the copy of accepted checkouts in `scope` whose "Did you meet?" went unanswered for RETURN_DAYS
+    after its meeting.
 
     Run before reads, like `close_expired`, so nobody needs a background job. Not a Past meet.
     """

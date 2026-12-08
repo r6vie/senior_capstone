@@ -397,8 +397,12 @@ describe("D1 shelf and reader", () => {
       if (path === "/discovery/recommendation") return answered;
       return original?.(path);
     });
+    // Every step is driven and flushed inside act, so nothing waits on the wall clock (it flaked under the full
+    // suite's load when the heading took longer than findByRole's 1s).
+    driveTurns();
     renderShelf();
-    const looking = await screen.findByText("The Librarian is looking");
+    await finishTurn();
+    const looking = screen.getByText("The Librarian is looking");
     expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
     expect(screen.queryByText("A book by you")).toBeNull();
     answer(
@@ -408,7 +412,8 @@ describe("D1 shelf and reader", () => {
         reason: "You both began again.",
       }),
     );
-    expect(await screen.findByRole("heading", { name: second.title })).toBeTruthy();
+    await finishTurn();
+    expect(screen.getByRole("heading", { name: second.title })).toBeTruthy();
     // The same row, its words changed.
     expect(looking.textContent).toBe("The Librarian recommends");
     expect(looking.closest(".feature")?.hasAttribute("data-arriving")).toBe(true);

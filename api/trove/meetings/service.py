@@ -12,9 +12,10 @@ from datetime import UTC, datetime, timedelta
 from pymongo import ASCENDING
 from pymongo.asynchronous.database import AsyncDatabase
 
-from trove.auth.service import on_account_deleted
+from trove.auth.service import full_names_of, on_account_deleted
 from trove.checkouts.service import ACCEPTED, get_checkout_for
 from trove.meetings.models import PICK_DAYS, PICK_LEAD_HOURS, SLOT_MINUTES
+from trove.notifications.service import notify_meeting_reminder
 
 REMINDER_HOURS = 24  # the reminder goes out when the meeting is this close
 
@@ -331,11 +332,29 @@ async def pick(
         raise MeetingRefused(409, TAKEN)
     assert meeting is not None  # can_pick needed their stretches on it
     previous = _utc(meeting["start"]) if meeting.get("start") else None
+    taken = await _take(
+        database, checkout, meeting, user_id, start, now, picked_from=other_person(checkout, user_id)
+    )
+    return taken, previous
+
+
+async def _take(
+    database: AsyncDatabase,
+    checkout: dict,
+    meeting: dict,
+    user_id: str,
+    start: datetime,
+    now: datetime,
+    *,
+    picked_from: str,
+) -> dict:
+    """Confirm `start` on this meeting, unless another checkout of either person confirmed the same half-hour
+    first: then put the meeting back as it was and raise TAKEN."""
     kept = {key: meeting[key] for key in UNPICKED if key in meeting}
     picked = {
         "start": start,
         "picked_by": user_id,
-        "picked_from": other_person(checkout, user_id),
+        "picked_from": picked_from,
         "confirmed_by": user_id,
         "confirmed_at": now,
         "updated_at": now,
@@ -355,7 +374,7 @@ async def pick(
             restore["$unset"] = missing
         await database.meetings.update_one({"_id": checkout["_id"]}, restore)
         raise MeetingRefused(409, TAKEN)
-    return meeting, previous
+    return meeting
 
 
 async def _picked_first_elsewhere(database: AsyncDatabase, checkout: dict, mine: dict) -> bool:
@@ -432,18 +451,23 @@ async def offer_times(
 async def confirm(
     database: AsyncDatabase, checkout: dict, user_id: str, start: datetime, now: datetime
 ) -> dict:
+    # Deprecated (the web picks inside free time with /pick), but an old open tab can still call it, so it keeps
+    # /pick's rules: the 2-hour to 3-week window, and the earlier of two confirms of one half-hour wins.
     meeting = await get_meeting(database, checkout["_id"])
     offered = set(_offered(meeting, checkout["reader_id"])) | set(_offered(meeting, checkout["author_id"]))
-    if start <= now or start not in offered:
+    if start not in offered:
         raise MeetingRefused(422, "Choose one of the times you or they offered.")
+    earliest, latest = pick_window(now)
+    if not earliest <= start <= latest:
+        raise MeetingRefused(
+            422, f"Pick a time from {PICK_LEAD_HOURS} hours ahead to {PICK_DAYS // 7} weeks out."
+        )
     busy = await busy_times(database, checkout, now)
     if any(overlaps(start, taken) for taken in busy.values()):
         raise MeetingRefused(409, TAKEN)
-    return await database.meetings.find_one_and_update(
-        {"_id": checkout["_id"]},
-        {"$set": {"start": start, "confirmed_by": user_id, "updated_at": now}},
-        return_document=True,
-    )
+    assert meeting is not None  # it holds the offered times
+    # Offered times aren't anyone's free time, so a later change of free time never puts this one off.
+    return await _take(database, checkout, meeting, user_id, start, now, picked_from="")
 
 
 async def calendar_downloaded(
@@ -534,3 +558,28 @@ async def due_reminders(database: AsyncDatabase, now: datetime) -> list[dict]:
     meetings = [meeting async for meeting in cursor]
     on = await still_accepted(database, [meeting["_id"] for meeting in meetings]) if meetings else set()
     return [meeting for meeting in meetings if meeting["_id"] in on]
+
+
+async def send_reminders(database: AsyncDatabase) -> None:
+    """Remind both people about meetings starting within a day; each reminder goes out once.
+
+    There is no scheduled job, so this runs lazily: whenever anyone opens a meeting page or their Checkouts
+    page, so a reminder doesn't wait on someone opening that very meeting.
+    """
+    meetings = await due_reminders(database, datetime.now(UTC))
+    for meeting in meetings:
+        names = await full_names_of(database, [meeting["reader_id"], meeting["author_id"]])
+        for person, other in (
+            (meeting["reader_id"], meeting["author_id"]),
+            (meeting["author_id"], meeting["reader_id"]),
+        ):
+            await notify_meeting_reminder(
+                database,
+                checkout_id=meeting["_id"],
+                user_id=person,
+                other_name=names.get(other, "a former member"),
+                book_title=meeting["book_title"],
+                start=meeting["start"].replace(tzinfo=UTC),
+                video_link=meeting.get("video_link"),
+                place_note=meeting.get("place_note"),
+            )

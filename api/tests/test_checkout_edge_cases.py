@@ -8,7 +8,7 @@ import pytest
 
 from tests.test_checkouts import check_out, member
 from trove.checkouts import router as checkouts_router
-from trove.meetings import router as meetings_router
+from trove.meetings import service as meetings_service
 
 
 @pytest.fixture(autouse=True)
@@ -77,7 +77,7 @@ async def test_no_reminder_for_a_cancelled_meeting(client, database, monkeypatch
     async def record(database, **details):
         reminded.append(details["checkout_id"])
 
-    monkeypatch.setattr(meetings_router, "notify_meeting_reminder", record)
+    monkeypatch.setattr(meetings_service, "notify_meeting_reminder", record)
     cancelled_id, _maya, sam = await accepted(client, database)
     await database.meetings.update_one(
         {"_id": cancelled_id},
@@ -179,3 +179,20 @@ async def test_two_readers_pick_the_same_half_hour_at_once(client, database):
     assert sorted(r.status_code for r in results) == [200, 409]
     starts = [m.get("start") async for m in database.meetings.find({}, {"start": 1})]
     assert sum(1 for s in starts if s) == 1
+
+
+async def test_opening_checkouts_sends_the_due_reminders(client, database, monkeypatch):
+    # No scheduled job: a reminder mustn't wait on someone opening that very meeting's page.
+    reminded = []
+
+    async def record(database, **details):
+        reminded.append(details["checkout_id"])
+
+    monkeypatch.setattr(meetings_service, "notify_meeting_reminder", record)
+    checkout_id, _, _ = await accepted(client, database)
+    await database.meetings.update_one(
+        {"_id": checkout_id}, {"$set": {"start": datetime.now(UTC) + timedelta(hours=5)}}
+    )
+    _, ana = await member(client, database, "Ana")
+    await client.get("/checkouts", headers=ana)
+    assert reminded == [checkout_id, checkout_id]
