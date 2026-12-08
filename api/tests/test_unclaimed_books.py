@@ -278,9 +278,7 @@ async def test_visitors_see_it_with_the_full_name_and_the_unclaimed_flag(client,
     assert card["author_name"] == "Ines Varga" and card["unclaimed"] is True
     opened = await client.get(f"/books/{BOOK_ID}")
     assert opened.json()["unclaimed"] is True and opened.json()["title"] == "Keeping a Small Press Alive"
-    pick = await client.get("/discovery/pick")
-    assert pick.json()["book"]["unclaimed"] is True
-    assert_private(shelf.text + opened.text + pick.text)
+    assert_private(shelf.text + opened.text)
 
 
 async def test_a_members_book_is_not_marked_unclaimed(client, database, seeded):
@@ -333,28 +331,43 @@ async def test_deleting_an_account_leaves_unclaimed_books_and_claims(client, dat
     assert await database.book_claims.count_documents({"_id": BOOK_ID}) == 1
 
 
-async def test_it_can_be_recommended_without_its_private_details(client, database, seeded, fake_claude):
+async def test_it_is_never_recommended(client, database, seeded, fake_claude):
+    # Recommendations only choose books that can be checked out (Josef, 2026-12-07).
     sam_id, sam = await member(client, database, "Sam")
+    await member(client, database, "Maya")
     await database.books.update_one(
         {"author_id": sam_id}, {"$set": {"blurb": "Printing poetry in a garage, and selling it at readings."}}
     )
-    fake_claude.responses.append(
-        text_message(
-            json.dumps(
-                {
-                    "book_id": BOOK_ID,
-                    "own_evidence": "selling it at readings",
-                    "candidate_evidence": "sold them at readings",
-                    "reason": "You both sell books at readings, so you could compare notes.",
-                }
-            )
-        )
-    )
-    response = await client.get("/discovery/recommendation", headers=sam)
-    assert response.json()["book"]["id"] == BOOK_ID and response.json()["book"]["unclaimed"] is True
+    fake_claude.responses.append(text_message("{}"))
+    await client.get("/discovery/recommendation", headers=sam)
     sent = json.dumps(fake_claude.requests[0]["messages"])
-    assert_private(response.text + sent)
-    assert "unclaimed-" not in sent
+    assert BOOK_ID not in sent and "Keeping a Small Press Alive" not in sent
+    assert_private(sent)
+
+
+async def test_a_stored_recommendation_of_it_is_dropped(client, database, seeded, fake_claude):
+    from trove.discovery import service as discovery
+
+    sam_id, sam = await member(client, database, "Sam")
+    own = await database.books.find_one({"author_id": sam_id})
+    book = await database.books.find_one({"_id": BOOK_ID})
+    now = discovery.datetime.now(discovery.UTC)
+    await database.recommendations.insert_one(
+        {
+            "user_id": sam_id,
+            "book_id": BOOK_ID,
+            "reason": "Stored before the rule.",
+            "version": discovery.RECOMMENDATION_VERSION,
+            "source_fingerprint": discovery._fingerprint(own),
+            "book_fingerprint": discovery._fingerprint(book, candidate=True),
+            "created_at": now,
+            "expires_at": now + discovery.timedelta(days=1),
+        }
+    )
+    # Nothing else on the shelf to recommend, so the stored one isn't reused and there's no paid call.
+    response = await client.get("/discovery/recommendation", headers=sam)
+    assert response.json()["state"] == "empty_shelf"
+    assert fake_claude.requests == []
 
 
 async def test_search_finds_it_by_its_author_s_name(client, database, seeded):
@@ -364,14 +377,61 @@ async def test_search_finds_it_by_its_author_s_name(client, database, seeded):
     assert_private(response.text)
 
 
-async def test_the_weekly_pick_can_be_unclaimed_and_its_author_never_matches_a_reader(
-    client, database, seeded
-):
+async def test_search_s_best_match_can_be_unclaimed(client, database, seeded, fake_claude):
+    # Unclaimed books stay in search, for the hand and the Librarian's answer (Josef, 2026-12-07).
+    from tests.test_librarian_search import answer, events
+    from trove.discovery import search
+
+    search.forget_shelf()
     _, sam = await member(client, database, "Sam", with_book=False)
-    pick = await client.get("/discovery/pick", headers=sam)
-    assert pick.json()["book"]["id"] == BOOK_ID
-    assert (await database.weekly_picks.find_one({}))["book_id"] == BOOK_ID
-    assert_private(pick.text)
+    hand = (await client.get("/discovery/words", params={"q": "poetry"}, headers=sam)).json()
+    assert hand["book_ids"][0] == BOOK_ID
+    books = await database.books.find().to_list()
+    fake_claude.responses.append(
+        text_message(answer(books, "Keeping a Small Press Alive", "The first print run"))
+    )
+    response = await client.post("/discovery/librarian", json={"need": "start a small press"}, headers=sam)
+    [best] = [event for event in events(response) if event["type"] == "pick"]
+    assert best["book_id"] == BOOK_ID
+    search.forget_shelf()
+
+
+async def test_it_is_never_the_weekly_pick(client, database, seeded):
+    # The pick leads to Ask to check out, so it only chooses books that can be (Josef, 2026-12-07).
+    maya_id, _ = await member(client, database, "Maya")
+    await database.books.update_one(
+        {"author_id": maya_id},
+        {"$set": {"chapters.0.text": "Short. Pick the lab for the people, not the project."}},
+    )
+    from trove.discovery.service import week_of
+
+    week = week_of(discovery_now())
+    # A pick and a runner-up stored before the rule are chosen again.
+    for key in (week, f"{week}-runner-up"):
+        await database.weekly_picks.insert_one(
+            {
+                "_id": key,
+                "book_id": BOOK_ID,
+                "quote": "We sold every copy out of a canvas bag at readings.",
+                "chapter_title": "The first print run",
+            }
+        )
+    client.cookies.clear()
+    pick = (await client.get("/discovery/pick")).json()
+    assert pick["book"]["id"] != BOOK_ID and pick["book"]["unclaimed"] is False
+    assert (await database.weekly_picks.find_one({"_id": week}))["book_id"] != BOOK_ID
+    # Maya's own book is the pick, so she gets the runner-up, which is never the unclaimed one either: here
+    # there's no other book, so none.
+    from trove.discovery.service import librarians_pick
+
+    assert pick["book"]["id"] == (await database.books.find_one({"author_id": maya_id}))["_id"]
+    assert (await librarians_pick(database, reader_id=maya_id)).book is None
+
+
+def discovery_now():
+    from datetime import UTC, datetime
+
+    return datetime.now(UTC)
 
 
 async def test_the_claim_collection_has_its_indexes(database, tmp_path):
