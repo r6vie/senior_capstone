@@ -149,6 +149,13 @@ Decisions Josef has made about Trove's look and feel. Newest first.
 - **Rejected designs removed (Josef).** ShelfShadow keeps only the bay and the two shadows: the plank, the floor
   and today's block shadow are gone, and the shadow close-ups now stand in the bay. SearchAI drops direction 1 as
   first drawn; only the tidied version is left.
+- **Shadow 3, the wall's own dots (Josef asked).** Instead of a shadow of its own, the dots already behind a book
+  (the bay's back in the library, the floor in search) grow and darken beside its right edge, fading back to the
+  wall's tone. The patch uses the backdrop's own grid, lined up to it, so there is no second pattern; when a book
+  moves, its shadow slides over dots that stay put. A book on plain paper gets none. Cheap to render (one CSS
+  gradient and mask per book). Drawn close up, in search and on the library strip; not picked yet.
+- **Search hero clears the row (Josef: the gap was too small).** The 3D book is 276 wide (was 300) and its group
+  sits at 338 (was 352), so about 40px of floor shows between it and the row.
 
 ## 2026-12-07: search at two speeds, two redesigns (Josef; waiting for his pick)
 
