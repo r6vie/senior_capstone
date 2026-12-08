@@ -11,6 +11,7 @@ import { ArtImage } from "../../../ui/art/ArtImage";
 import { type BookArt, coverInk } from "../../../ui/art/bookArt";
 import { reducedMotion } from "../../interview/librarian/pen";
 import "./Book3D.css";
+import { drawSpineFrame } from "./spineFrame";
 
 // The one book of the reveal and the Design studio (StartRevealOne and StartStudio, approved by Josef 2026-12-07): a
 // watercolour book in 3D, standing on the page's floor of dots (ui/Floor.tsx). It is one element the whole way: it arrives, floats,
@@ -200,18 +201,8 @@ export const Book3D = forwardRef<
     const draw = () => {
       const clip = video.current;
       const canvas = spineClip.current;
-      const face = front.current;
-      if (!clip || !canvas || !face || clip.readyState < 2) return;
-      const ratio = window.devicePixelRatio || 1;
-      const width = Math.round(canvas.clientWidth * ratio);
-      const height = Math.round(canvas.clientHeight * ratio);
-      if (canvas.width !== width || canvas.height !== height) {
-        canvas.width = width;
-        canvas.height = height;
-      }
-      // As .b3-spine-art places the still: the painting at 384 x 560 (x --k), 32 cut from its top.
-      const k = (face.offsetHeight / 496) * ratio;
-      canvas.getContext("2d")?.drawImage(clip, 0, -32 * k, 384 * k, 560 * k);
+      if (!clip || !canvas || clip.readyState < 2) return;
+      drawSpineFrame(clip, canvas);
     };
     const loop = () => {
       draw();

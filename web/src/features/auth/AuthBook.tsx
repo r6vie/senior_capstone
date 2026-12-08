@@ -1,6 +1,6 @@
 import { type CSSProperties, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArtImage } from "../../ui/art/ArtImage";
-import { artFor, type BookArt } from "../../ui/art/bookArt";
+import { artFor } from "../../ui/art/bookArt";
 import "../book/studio/Book3D.css";
 import { type CoverInks, PaintingCover } from "./PaintingCover";
 import type { RequestedBook } from "./RequestedBook";
@@ -47,18 +47,16 @@ export function AuthBook({
 }) {
   // How the title and the name are set over the painting: the cover's own ink, or a knockout, over dark paint.
   const [inks, setInks] = useState<CoverInks>({ title: null, knockout: false });
-  // The watercolour on the cover now, and the last one, which the spine keeps as it fades.
-  const [painted, setPainted] = useState<BookArt | null>(null);
-  const [spine, setSpine] = useState<BookArt | null>(null);
+  // The painting cover's spine: drawn from the cover's own picture or frame (PaintingCover).
+  const spine = useRef<HTMLCanvasElement>(null);
   const asked = requested ? artFor(requested.id, requested.design) : null;
   const nameRef = useNameFit(asked ? requested?.author_name : author);
-  const spineArt = asked ?? spine;
   // biome-ignore lint/correctness/useExhaustiveDependencies: for each asked-for book
   useEffect(() => {
     if (asked) onColour(asked.halo);
   }, [asked?.id]);
   return (
-    <div className="b3 auth-b3" data-painted={Boolean(asked || painted) || undefined} aria-hidden="true">
+    <div className="b3 auth-b3" aria-hidden="true">
       <div className="b3-move">
         <div className="b3-float">
           <div className="b3-scene">
@@ -67,11 +65,11 @@ export function AuthBook({
               <span className="b3-face b3-top" />
               <span className="b3-face b3-edge" />
               <span className="b3-face b3-spine">
-                {/* Always there, so the first painting fades in from nothing as the later ones do. */}
-                <span
-                  className="b3-spine-art"
-                  style={spineArt ? { backgroundImage: `url(${spineArt.cover})` } : undefined}
-                />
+                {asked ? (
+                  <span className="b3-spine-art" style={{ backgroundImage: `url(${asked.cover})` }} />
+                ) : (
+                  <canvas ref={spine} className="b3-spine-clip" />
+                )}
               </span>
               <div className="b3-face b3-front">
                 {asked && requested ? (
@@ -93,11 +91,10 @@ export function AuthBook({
                         )
                       }
                       onPaint={(art) => {
-                        setPainted((now) => (now?.id === art?.id ? now : art));
-                        if (art) setSpine((now) => (now?.id === art.id ? now : art));
                         // Paper between paintings: the floor holds its colour and moves once, to the next.
                         if (art) onColour(art.halo);
                       }}
+                      spine={spine}
                     />
                     <span
                       className="auth-booktitle"
