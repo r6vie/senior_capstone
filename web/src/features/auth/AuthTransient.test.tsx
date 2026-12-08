@@ -75,7 +75,8 @@ describe("A failed account check that isn't a 401", () => {
     open(<Refresh />);
     expect(await screen.findByText("the checkout page")).toBeTruthy();
     for (const failure of [
-      () => api.GET.mockResolvedValueOnce(answer(503, undefined, { detail: "Away.", code: "ai_unavailable" })),
+      () =>
+        api.GET.mockResolvedValueOnce(answer(503, undefined, { detail: "Away.", code: "ai_unavailable" })),
       () => api.GET.mockRejectedValueOnce(new TypeError("Failed to fetch")),
     ]) {
       failure();
