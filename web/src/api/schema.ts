@@ -948,52 +948,11 @@ export interface paths {
         put?: never;
         /**
          * Check Out
-         * @description Check out a book with a reader card: who you are and what you're trying to figure out. You needn't
-         *     have a book of your own; you can have 3 open checkouts at a time.
+         * @description Check out a book with a reader card: who you are and what you're trying to figure out. Your own book
+         *     must be on the shelf first: without it, 409 with `code` "needs_own_book". You can have 3 open checkouts at
+         *     a time.
          */
         post: operations["check_out_checkouts_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/checkouts/card/question": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Card Question
-         * @description "Help me write it", step one: the one question to answer, with the author's first name in it.
-         */
-        post: operations["card_question_checkouts_card_question_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/checkouts/card/draft": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Card Draft
-         * @description "Help me write it", step two: a draft of the card written only from your answer, for you to edit.
-         *     Nothing is saved or sent. 422 when the answer gave nothing to write from; 502 when the Librarian
-         *     couldn't write just now (the reader can write the card themselves).
-         */
-        post: operations["card_draft_checkouts_card_draft_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1011,8 +970,7 @@ export interface paths {
         put?: never;
         /**
          * Start Note
-         * @description The Librarian's start for your checkout note, written only from your own book (if it's on the shelf)
-         *     and the author's chapters, and on Check out again from what the two of you said last time. Nothing is
+         * @description The Librarian's start for your checkout note, written only from your own book and the author's chapters, and on Check out again from what the two of you said last time. Nothing is
          *     saved or sent. When the reader asks for a start again ("Ask the Librarian for a start"), pass the starts
          *     already offered in `avoid` to get a different one. 502 when the Librarian couldn't write one just now.
          */
@@ -1033,7 +991,8 @@ export interface paths {
         /**
          * For Book
          * @description What Check out on this book opens: your latest checkout of it (the new one continues its page and
-         *     conversation), and whether a new one can start now (S5 three open, S6 not available). Nothing is saved.
+         *     conversation), and whether a new one can start now (no book of your own on the shelf, S5 three open, S6 not
+         *     available). Nothing is saved.
          */
         get: operations["for_book_checkouts_for_book__book_id__get"];
         put?: never;
@@ -1689,38 +1648,6 @@ export interface components {
             note?: string | null;
         };
         /**
-         * CardDraft
-         * @description A draft of the card for the reader to edit before sending. Nothing is saved.
-         */
-        CardDraft: {
-            /** Card */
-            card: string;
-        };
-        /** CardDraftRequest */
-        CardDraftRequest: {
-            /** Book Id */
-            book_id: string;
-            /** Answer */
-            answer: string;
-            /** Seed */
-            seed?: string | null;
-        };
-        /**
-         * CardQuestion
-         * @description The one question "Help me write it" asks, with the author's first name in it.
-         */
-        CardQuestion: {
-            /** Question */
-            question: string;
-            /** Author First Name */
-            author_first_name: string;
-        };
-        /** CardQuestionRequest */
-        CardQuestionRequest: {
-            /** Book Id */
-            book_id: string;
-        };
-        /**
          * Change
          * @description One proposed change to a book on the shelf, which the member approves or declines.
          */
@@ -1778,7 +1705,7 @@ export interface components {
              */
             open: boolean;
             /** Refused */
-            refused?: ("too_many" | "unavailable") | null;
+            refused?: ("needs_own_book" | "too_many" | "unavailable") | null;
         };
         /**
          * CheckoutPage
@@ -4680,72 +4607,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReadingCheckout"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    card_question_checkouts_card_question_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CardQuestionRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CardQuestion"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    card_draft_checkouts_card_draft_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CardDraftRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CardDraft"];
                 };
             };
             /** @description Validation Error */

@@ -16,10 +16,9 @@ from trove.ai.client import Claude, ClaudeRefused, text_of
 from trove.ai.prompts import load_prompt
 from trove.ai.scripted import ScriptedClaude
 from trove.auth.service import first_name_of, full_names_of, on_account_deleted
-from trove.books.service import can_be_checked_out, get_public_book
+from trove.books.service import can_be_checked_out, get_public_book, has_book_on_shelf
 from trove.checkouts import ends
 from trove.checkouts.ends import ACCOUNT_DELETED, REPORTED
-from trove.checkouts.models import MAX_CARD
 
 logger = logging.getLogger(__name__)
 
@@ -48,10 +47,15 @@ FINAL_ANSWERS = (MET, DIDNT)
 # ends.ACCOUNT_DELETED, the other person deleted their account; ends.REPORTED, a report cancelled it or a block.
 
 # An unclaimed or a sample book can be read but not checked out (books.models.can_be_checked_out). One answer that
-# fits both on every route: checking out, the card's question and draft, the start note and for-book.
+# fits both on every route: checking out, the start note and for-book.
 CANT_CHECK_OUT = "This book can\u2019t be checked out."
 # Shown for every refusal that would otherwise tell the reader about copies, declines or expiries.
 UNAVAILABLE = "This book isn\u2019t available right now."
+# A reader puts their own book on the shelf before checking one out (Josef, 2026-12-08, reversing 2026-12-06);
+# browsing needs no book. A draft doesn't count. Only new checkouts are refused: one already made stays as it is
+# if the reader's book later leaves the shelf.
+NEEDS_OWN_BOOK = "Put your own book on the shelf before you check one out."
+NEEDS_OWN_BOOK_CODE = "needs_own_book"
 NEWEST_FIRST = [("created_at", DESCENDING), ("_id", DESCENDING)]
 LIST_LIMIT = 100
 
@@ -59,10 +63,17 @@ LIST_LIMIT = 100
 class CheckoutRefused(Exception):
     """A rule stops this action. The router turns it into an HTTP error with this status and message."""
 
-    def __init__(self, status_code: int, detail: str):
+    def __init__(self, status_code: int, detail: str, code: str | None = None):
         super().__init__(detail)
         self.status_code = status_code
         self.detail = detail
+        # For a refusal the web routes on (NEEDS_OWN_BOOK_CODE).
+        self.code = code
+
+
+def refusal_error(refusal: str) -> CheckoutRefused:
+    """The 409 for a reason `_refusal` gave."""
+    return CheckoutRefused(409, refusal, NEEDS_OWN_BOOK_CODE if refusal == NEEDS_OWN_BOOK else None)
 
 
 async def ensure_indexes(database: AsyncDatabase) -> None:
@@ -203,10 +214,8 @@ async def _open_count(database: AsyncDatabase, field: str, value: str) -> int:
 
 
 async def check_out(database: AsyncDatabase, *, reader_id: str, book_id: str, card: str) -> dict:
-    """Check out a book with a reader card. Raises CheckoutRefused if a rule stops it.
-
-    A reader needn't have a book of their own (Josef, 2026-12-06), so OPEN_LIMIT is the main brake on spam.
-    """
+    """Check out a book with a reader card. Raises CheckoutRefused if a rule stops it, among them a reader
+    without a book of their own on the shelf (NEEDS_OWN_BOOK)."""
     await _refresh(database, {"$or": [{"reader_id": reader_id}, {"book_id": book_id}]})
     book = await get_public_book(database, book_id)
     if book is None:
@@ -224,7 +233,7 @@ async def check_out(database: AsyncDatabase, *, reader_id: str, book_id: str, ca
     before = await _earlier(database, reader_id, book_id)
     refusal = await _refusal(database, reader_id, book, before, now)
     if refusal:
-        raise CheckoutRefused(409, refusal)
+        raise refusal_error(refusal)
 
     checkout = {
         "_id": str(uuid4()),
@@ -279,7 +288,11 @@ async def _earlier(database: AsyncDatabase, reader_id: str, book_id: str) -> lis
 async def _refusal(
     database: AsyncDatabase, reader_id: str, book: dict, before: list[dict], now: datetime
 ) -> str | None:
-    """Why this reader can't check out this book now (S5 or S6), or None. Open checkouts of it are the caller's."""
+    """Why this reader can't check out this book now (no book of their own, S5 or S6), or None. Open checkouts
+    of it are the caller's."""
+    # First, as the one reason the reader can do something about right away.
+    if not await has_book_on_shelf(database, reader_id):
+        return NEEDS_OWN_BOOK
     # The ends table (ends.py) says when each earlier checkout lets the reader back. A blocked reader, or one
     # of two people with a report between them, sees what any turned-away reader sees, and is never told why.
     turned_away = any((ends.check_out_again_from(old) or now) > now for old in before)
@@ -1020,16 +1033,6 @@ async def still_accepted(database: AsyncDatabase, checkout_ids: list[str]) -> se
     return {checkout["_id"] async for checkout in found}
 
 
-# "Help me write it" (docs/design/system.md, "Open browsing"): one question, then a draft of the card from the
-# reader's answer alone.
-CARD_QUESTION = "What are you studying, and what made you pick {first_name}'s book?"
-CARD_DRAFT_TIMEOUT_SECONDS = 30
-# Room for adaptive thinking before the reply: at 600 tokens the thinking could use it all and cut the JSON off.
-CARD_MAX_TOKENS = 4000
-# A short card the reader is waiting for.
-CARD_EFFORT = "low"
-
-
 def card_of(checkout: dict) -> str:
     """The reader card sent with a checkout (stored as `message`, its name from before the card)."""
     return checkout["message"]
@@ -1051,61 +1054,20 @@ async def card_book(database: AsyncDatabase, book_id: str, reader_id: str) -> tu
 
 
 async def card_book_to_check_out(database: AsyncDatabase, book_id: str, reader_id: str) -> tuple[dict, str]:
-    """As card_book, and also refused (S5, S6) when a new checkout couldn't start now, so no Librarian call is
-    spent on a card or start that can't be sent."""
+    """As card_book, and also refused (no book of the reader's own, S5, S6) when a new checkout couldn't start
+    now, so no Librarian call is spent on a start that can't be sent."""
     _, refusal = await opening(database, reader_id, book_id)
     if refusal:
-        raise CheckoutRefused(409, refusal)
+        raise refusal_error(refusal)
     return await card_book(database, book_id, reader_id)
 
 
 class CardNotWritten(Exception):
-    """The Librarian couldn't draft a card from this answer. `empty` means the answer gave nothing to use."""
+    """The Librarian couldn't write a start for the note. `empty` means it wrote nothing."""
 
     def __init__(self, empty: bool = False):
         super().__init__("empty" if empty else "failed")
         self.empty = empty
-
-
-async def draft_card(
-    claude: Claude | ScriptedClaude, *, book: dict, first_name: str, answer: str, seed: str | None = None
-) -> str:
-    """Draft a reader card only from the reader's own words: their answer, and the search that led them here
-    if there was one. Raises CardNotWritten."""
-    payload = {
-        "author_first_name": first_name,
-        "book_title": book["title"],
-        "question": CARD_QUESTION.format(first_name=first_name),
-        "answer": answer,
-    }
-    if seed:
-        payload["search"] = seed
-    try:
-        async with asyncio.timeout(CARD_DRAFT_TIMEOUT_SECONDS):
-            response = await claude.create(
-                system=load_prompt("checkouts/card"),
-                max_tokens=CARD_MAX_TOKENS,
-                thinking={"type": "adaptive"},
-                output_config={
-                    "effort": CARD_EFFORT,
-                    "format": {"type": "json_schema", "schema": transform_schema(_CardReply)},
-                },
-                messages=[{"role": "user", "content": json.dumps(payload, ensure_ascii=False)}],
-            )
-        card = _CardReply.model_validate_json(_json_object(text_of(response))).card.strip()
-    except (APIError, ClaudeRefused, TimeoutError, ValidationError, ValueError) as error:
-        logger.warning("Card draft failed: %s", type(error).__name__)
-        raise CardNotWritten() from None
-    if not card:
-        raise CardNotWritten(empty=True)
-    if len(card) > MAX_CARD:
-        logger.warning("Card draft failed: too long")
-        raise CardNotWritten()
-    return card
-
-
-class _CardReply(BaseModel):
-    card: str
 
 
 # The Librarian's start for a checkout note (board CheckoutStart, Josef 2026-12-07): drawn only from the reader's

@@ -647,12 +647,6 @@ def _librarian(text: str) -> dict:
     return _shelf_reply("answer", picks=picks, heading=heading)
 
 
-def _card(text: str) -> dict:
-    """The reader card, from the reader's answer alone: their own words, tidied into one paragraph."""
-    answer = " ".join(str(json.loads(text).get("answer", "")).split())
-    return {"card": answer[:600]}
-
-
 def _start(text: str) -> dict:
     """A checkout note's start, built only from the two books' own titles: nothing invented."""
     data = json.loads(text)
@@ -741,7 +735,6 @@ REPLIES = {
     "interview/titles": _titles,
     "interview/finish": _finish,
     "interview/blurb": _blurb,
-    "checkouts/card": _card,
     "checkouts/start": _start,
 }
 
