@@ -181,6 +181,35 @@ async def test_finishing_a_round_keeps_what_is_in_the_field(client, database, au
     }
 
 
+async def test_finishing_a_round_with_words_from_a_stale_screen_saves_nothing(
+    client, database, author, fake_claude
+):
+    state = await start_round(client, author, fake_claude)
+    old = state["question"]["question_id"]
+    fake_claude.responses.append(next_question("And then?"))
+    await send_answer(client, author["headers"], NEW_ANSWER)
+    late = await client.post(
+        "/interview/finish",
+        json={"answer": "From the laptop.", "question_id": old},
+        headers=author["headers"],
+    )
+    assert late.status_code == 409
+    assert late.json()["already_saved"] is False
+    assert late.json()["interview"]["stage"] == "adding"
+    saved = await database.interviews.find_one({"user_id": author["id"]})
+    assert "From the laptop." not in [turn["answer"] for turn in saved["turns"]]
+
+
+async def test_finishing_a_round_resent_after_a_lost_reply_is_already_saved(client, author, fake_claude):
+    state = await start_round(client, author, fake_claude)
+    body = {"answer": NEW_ANSWER, "question_id": state["question"]["question_id"]}
+    fake_claude.responses.append(revision(change()))
+    assert (await client.post("/interview/finish", json=body, headers=author["headers"])).status_code == 200
+    again = await client.post("/interview/finish", json=body, headers=author["headers"])
+    assert again.status_code == 409
+    assert again.json()["already_saved"] is True
+
+
 async def test_the_librarian_can_end_the_round(client, author, fake_claude):
     await start_round(client, author, fake_claude)
     fake_claude.responses.append(round_over())
@@ -1143,7 +1172,9 @@ async def test_a_spark_title_stays_out_of_a_first_book(client, database, author,
                         {"question": "Q?", "answer": f"{OLD_ANSWER} {n}", "phase": "dig"} for n in range(10)
                     ]
                 }
-            }
+            },
+            # The Librarian has closed.
+            "$set": {"current": None, "ready_for_reveal": True},
         },
     )
     # The titles' call goes first, then the pool beside it.
