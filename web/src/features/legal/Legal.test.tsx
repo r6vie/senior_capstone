@@ -9,6 +9,13 @@ function page(element: React.ReactElement) {
   return render(<MemoryRouter>{element}</MemoryRouter>);
 }
 
+/** Every mention of the contact address is the same mail link. */
+function expectContactLinks() {
+  const links = screen.getAllByRole("link", { name: "founderscircleteam@gmail.com" });
+  expect(links.length).toBeGreaterThan(0);
+  for (const link of links) expect(link.getAttribute("href")).toBe("mailto:founderscircleteam@gmail.com");
+}
+
 describe("Legal pages", () => {
   afterEach(() => sessionStorage.clear());
 
@@ -21,20 +28,19 @@ describe("Legal pages", () => {
     ).toBeTruthy();
     expect(document.getElementById("delete")).toBeTruthy();
     expect(screen.getByText(/^Updated December 2026$/)).toBeTruthy();
-    const open = screen.getAllByText(/^\[To decide:/).map((node) => node.textContent);
-    expect(new Set(open)).toEqual(new Set(["[To decide: contact email]"]));
+    expect(screen.queryByText(/To decide/)).toBeNull();
+    expectContactLinks();
     expect(document.title).toBe("Privacy Policy · Trove");
   });
 
-  it("the terms keep messages inside a checkout and mark what is still to decide", () => {
+  it("the terms keep messages inside a checkout and give the contact address", () => {
     page(<TermsPage />);
     expect(screen.getByRole("heading", { level: 1, name: "Terms of Use" })).toBeTruthy();
     expect(screen.getByText("Messages exist only inside a checkout.")).toBeTruthy();
     expect(screen.getByText(/You must be 16 or older to join/)).toBeTruthy();
     expect(screen.getByText(/courts of Cuyahoga County, Ohio/)).toBeTruthy();
-    // The contact email is the one thing left to decide, and every mention of it is the same placeholder.
-    const open = screen.getAllByText(/^\[To decide:/).map((node) => node.textContent);
-    expect(new Set(open)).toEqual(new Set(["[To decide: contact email]"]));
+    expect(screen.queryByText(/To decide/)).toBeNull();
+    expectContactLinks();
     // The switch: this page current, the other a link.
     const terms = within(screen.getByRole("navigation", { name: "Terms and privacy" }));
     expect(terms.getByText("Terms of Use").getAttribute("aria-current")).toBe("page");

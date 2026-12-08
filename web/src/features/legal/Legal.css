@@ -105,19 +105,6 @@
   text-underline-offset: 3px;
 }
 
-/* A fact still to be decided: boxed in a dashed ink line on sunk paper, so nobody reads it as settled. Never red. */
-.legal-todo {
-  padding: 0 var(--s-1);
-  border: var(--line) dashed var(--ink);
-  border-radius: var(--radius);
-  background: var(--paper-sunk);
-  font-family: var(--font-sans);
-  font-size: 0.85em;
-  font-weight: 600;
-  box-decoration-break: clone;
-  -webkit-box-decoration-break: clone;
-}
-
 @media (min-width: 720px) {
   .legal {
     padding-bottom: 80px;
