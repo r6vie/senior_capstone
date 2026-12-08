@@ -23,6 +23,8 @@ export type RevealStage = "choosing" | "waiting" | "review";
 const OWN = "own";
 /** The floor turns to the cover's colour over the paint-in, which starts as the book lands. */
 const FLOOR_FROM_MS = 1200;
+// From the interview's end the book rises once its line has faded (EndOfInterview.css, end-out), not under it.
+const LINE_OUT_MS = 200;
 const FLOOR_EASE_MS = 4000;
 /** As long as a title edit on the book may be (books/models.py MAX_BOOK_TITLE). */
 const OWN_TITLE_MAX = 80;
@@ -172,12 +174,12 @@ export function BookReveal({
   const [arrived, setArrived] = useState(!arrive);
   // The floor: ink dots under the arrival, easing to the cover's colour over the paint-in.
   const [coloured, setColoured] = useState(!arrive || reducedMotion());
+  const [lookingOn] = useState(() => arrive && fromEnd);
   useEffect(() => {
     if (coloured) return;
-    const timer = setTimeout(() => setColoured(true), FLOOR_FROM_MS);
+    const timer = setTimeout(() => setColoured(true), (lookingOn ? LINE_OUT_MS : 0) + FLOOR_FROM_MS);
     return () => clearTimeout(timer);
-  }, [coloured]);
-  const [lookingOn] = useState(() => arrive && fromEnd);
+  }, [coloured, lookingOn]);
   // The page beside the book, or the studio.
   const [studio, setStudio] = useState<BookArt | null>(null);
   // Out of the studio, the keyboard goes back to Edit design.
@@ -275,6 +277,7 @@ export function BookReveal({
             // Only a new design paints itself in; going back to the one the book wore just shows it.
             paint={Boolean(studio)}
             arrive={arrive}
+            arriveAfter={lookingOn ? LINE_OUT_MS : 0}
             fadeTitle={!typing}
             onArrived={() => {
               keep(interviewId, { revealed: true });

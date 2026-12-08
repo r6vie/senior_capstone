@@ -840,10 +840,18 @@
 .iv-ask > .iv-away {
   position: absolute;
 }
+/* So is the floor: it scrolls with the pair on a short screen, never left behind fixed (UI Design polish 12-08). It
+   starts where the window's floor does (100% less its 62%) and runs to the block's foot, so unscrolled it is that
+   floor exactly. */
+.iv-ask:has(.iv-away) .floor {
+  position: absolute;
+  top: 38vh;
+  bottom: 0;
+  height: auto;
+}
 /* The dusk dots start about 440px down (the board's floor mask), well clear of the button, at any height. */
 .iv-ask:has(.iv-away) .floor > .floor-halo {
-  top: auto;
-  height: min(100%, calc(100vh - 440px));
+  top: max(0px, calc(440px - 38vh));
 }
 /* Back: the dusk dots go first (150ms), then the ink comes (150ms), never both at once: their grids differ, and
    crossed they shimmer (UI Design review 12-08). */

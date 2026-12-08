@@ -1,4 +1,12 @@
-import { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
+import {
+  type CSSProperties,
+  forwardRef,
+  useEffect,
+  useImperativeHandle,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { ArtImage } from "../../../ui/art/ArtImage";
 import { type BookArt, coverInk } from "../../../ui/art/bookArt";
 import { reducedMotion } from "../../interview/librarian/pen";
@@ -43,6 +51,8 @@ export const Book3D = forwardRef<
     place: string;
     /** Plays the arrival once, on mount. */
     arrive?: boolean;
+    /** How long the arrival waits before it rises, for something on screen to finish leaving first. */
+    arriveAfter?: number;
     /** Whether a changed title crossfades (the default) or simply changes, as while it's being typed. */
     fadeTitle?: boolean;
     /** Whether a new design paints itself in with its clip (else it simply fades in). */
@@ -51,7 +61,7 @@ export const Book3D = forwardRef<
     onArrived?: () => void;
   }
 >(function Book3D(
-  { art, title, author, place, arrive = false, paint = true, fadeTitle = true, onArrived },
+  { art, title, author, place, arrive = false, arriveAfter = 0, paint = true, fadeTitle = true, onArrived },
   ref,
 ) {
   const arriving = arrive && !reducedMotion();
@@ -78,7 +88,7 @@ export const Book3D = forwardRef<
       onArrived?.();
       return;
     }
-    const paint = setTimeout(() => setPhase(art.anim ? "paint" : "still"), PAINT_FROM_MS);
+    const paint = setTimeout(() => setPhase(art.anim ? "paint" : "still"), arriveAfter + PAINT_FROM_MS);
     return () => clearTimeout(paint);
   }, []);
 
@@ -295,6 +305,9 @@ export const Book3D = forwardRef<
       ref={slot}
       className="b3"
       data-arrive={arriving || undefined}
+      style={
+        arriving && arriveAfter ? ({ "--arrive-after": `${arriveAfter}ms` } as CSSProperties) : undefined
+      }
       data-phase={phase}
       data-cut={cut || undefined}
       data-type={typeShown ? undefined : "hidden"}
