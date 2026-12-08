@@ -162,13 +162,23 @@ async def reset_password(
     request: Request,
     database: AsyncDatabase = Depends(get_database),
 ) -> Response:
-    """Set a new password with the emailed code, and sign out everywhere. Then sign in with POST /auth/login."""
+    """Set a new password with the emailed code, and sign out everywhere. The code also confirms the email, so an
+    account still waiting for its sign-up code needs no other. Then sign in with POST /auth/login."""
     await limit_attempts(request, database, "password-reset", limit=10, seconds=900)
     user_id = await check_reset_code(database, data.email, data.code, datetime.now(UTC))
     if user_id is None:
         raise HTTPException(status_code=400, detail="That code isn\u2019t right, or it has expired.")
     password_hash = await run_in_threadpool(password_hasher.hash, data.new_password.get_secret_value())
-    await database.users.update_one({"_id": user_id}, {"$set": {"password_hash": password_hash}})
+    # The code came to the address, so it proves the address as a sign-up code would: an account still waiting
+    # for its code is verified here, not sent a second one. The password is the inbox owner's new one, so
+    # whatever a contested sign-up set is gone already.
+    await database.users.update_one(
+        {"_id": user_id},
+        {
+            "$set": {"password_hash": password_hash, "verified": True},
+            "$unset": {"verification": "", "contested": ""},
+        },
+    )
     # Whoever knew the old password may still be signed in somewhere.
     await database.sessions.delete_many({"user_id": user_id})
     await clear_failed_logins(database, data.email)

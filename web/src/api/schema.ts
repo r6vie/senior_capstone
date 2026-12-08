@@ -78,7 +78,8 @@ export interface paths {
         put?: never;
         /**
          * Reset Password
-         * @description Set a new password with the emailed code, and sign out everywhere. Then sign in with POST /auth/login.
+         * @description Set a new password with the emailed code, and sign out everywhere. The code also confirms the email, so an
+         *     account still waiting for its sign-up code needs no other. Then sign in with POST /auth/login.
          */
         post: operations["reset_password_auth_password_reset_post"];
         delete?: never;

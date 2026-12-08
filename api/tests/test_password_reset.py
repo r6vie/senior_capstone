@@ -136,6 +136,23 @@ async def test_a_reset_leaves_a_pending_sign_up_code_alone(client, database, mem
     assert (await database.users.find_one({"email": MEMBER["email"]}))["verification"]["code_hash"] == "x"
 
 
+async def test_a_reset_confirms_an_email_still_waiting_for_its_code(client, database, member, sent_codes):
+    # Signed up but never entered the sign-up code, and someone else's sign-up had contested the address.
+    record = {"code_hash": "x", "expires_at": datetime.now(UTC), "sent_at": datetime.now(UTC), "attempts": 0}
+    await database.users.update_one(
+        {"email": MEMBER["email"]}, {"$set": {"verified": False, "verification": record, "contested": True}}
+    )
+    assert (await login(client, MEMBER["password"])).status_code == 403
+    await forgot(client)
+    [(_, code)] = sent_codes
+    assert (await reset(client, code)).status_code == 204
+    # The reset code proved the address: signing in works at once, with no second code to wait for.
+    assert (await login(client, NEW_PASSWORD)).status_code == 200
+    user = await database.users.find_one({"email": MEMBER["email"]})
+    assert user["verified"] is True
+    assert "verification" not in user and "contested" not in user
+
+
 async def test_forgot_is_rate_limited(client, sent_codes):
     for _ in range(5):
         assert (await forgot(client, "nobody@example.com")).status_code == 204
