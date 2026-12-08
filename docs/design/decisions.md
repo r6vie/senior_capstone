@@ -134,8 +134,12 @@ Decisions Josef has made about Trove's look and feel. Newest first.
   dots fading up from the bottom.
 - **The book.** It becomes the reveal's 3D book, with no shadow, on the floor in its cover's colour. The floor
   recolours as the paint loop paints each watercolour.
-- **The Librarian.** The caption box goes. Its line is the Librarian speaking: the spectacles mark, then the line in
-  italic serif, under the title.
+- **The line.** The caption box goes. "You are the author…" sits under the title in plain italic serif.
+- **No Librarian on these pages (Josef).** Drawn first with the spectacles before the line; Josef removed them.
+- **The email hint is gone (Josef: no longer true).** "Students: your case.edu email. Alumni: ask a Trove member for
+  an invite link." is removed from join.
+- **Centred.** The book and the form are one group, centred on the page, with the book level with the form's middle
+  (Josef: the book was off centre).
 - **The header.** The manga wordmark and the one link to the other page.
 - **Shade.** No dot shadows on the fields, the code boxes or the button.
 - **Unchanged:** the copy, the fields and the flows. The invite card and the reset page are not drawn; they keep
