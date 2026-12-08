@@ -45,6 +45,7 @@ from trove.messaging.service import (
     event,
     post_closing,
     post_line,
+    post_note,
     post_said_yes,
     thread_of_checkout,
 )
@@ -589,12 +590,23 @@ async def accept(
     except CheckoutRefused as error:
         raise refused(error) from None
     await open_meeting(database, checkout)
+    off: dict[str, datetime] = {}
     if data and data.stretches:
-        await share_author_free_time(
+        _, off, _ = await share_author_free_time(
             database, checkout, user["_id"], [(s.start, s.end) for s in data.stretches], datetime.now(UTC)
         )
     await post_said_yes(database, checkout, user["_id"])
     names = await full_names_of(database, [checkout["reader_id"], checkout["author_id"]])
+    # Her free time is hers in all her checkouts, so a yes can put off a time picked in another one: that
+    # conversation hears it as the free-time route says it (board C4).
+    author_name = names.get(checkout["author_id"]) or user["first_name"]
+    for changed, start in off.items():
+        await post_note(
+            database,
+            changed,
+            f"{author_name} changed their free time. The time you'd picked is off.",
+            event("free_time_changed", user["_id"], start),
+        )
     background_tasks.add_task(
         notify_checkout_accepted,
         database,

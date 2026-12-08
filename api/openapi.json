@@ -2689,6 +2689,37 @@
         }
       }
     },
+    "/meetings/free-time": {
+      "get": {
+        "tags": [
+          "Meetings"
+        ],
+        "summary": "My Free Time",
+        "description": "Your own free time as an author, the same in all your checkouts, so a yes starts from it rather than\nfrom an empty week. Stretches already over are left out.",
+        "operationId": "my_free_time_meetings_free_time_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Stretch"
+                  },
+                  "type": "array",
+                  "title": "Response My Free Time Meetings Free Time Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/meetings/{checkout_id}": {
       "get": {
         "tags": [

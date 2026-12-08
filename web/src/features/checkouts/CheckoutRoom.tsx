@@ -738,6 +738,20 @@ function Request({
   const [slots, setSlots] = useState<Set<number>>(new Set());
   const { busy, setBusy, problem, setProblem } = useBusy();
   const heading = useRef<HTMLHeadingElement>(null);
+  // Her free time is the same in all her checkouts and the yes replaces it, so the week starts from it: an empty
+  // one would put off meetings already confirmed in her other checkouts (QC 12-08).
+  useEffect(() => {
+    let live = true;
+    api
+      .GET("/meetings/free-time")
+      .then(({ data }) => {
+        if (live && data?.length) setSlots((painted) => (painted.size ? painted : halfHoursOf(data)));
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, []);
   const notes = (thread?.messages ?? []).filter((message) => !message.from_me && message.kind !== "note");
   const from = new Date(Math.ceil((Date.now() + 2 * 3_600_000) / HALF_HOUR) * HALF_HOUR);
   const until = addDays(new Date(), 21);

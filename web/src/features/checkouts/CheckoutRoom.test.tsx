@@ -415,6 +415,26 @@ describe("the author's checkout", () => {
     );
   });
 
+  it("starts the yes from her free time, so it keeps meetings in her other checkouts", async () => {
+    setUp({ lending: [lending()] }, thread([], { can_write: false }));
+    const start = inDays(2, 14);
+    const end = new Date(new Date(start).getTime() + 3_600_000).toISOString();
+    api.routes.GET["/meetings/free-time"] = { data: [{ start, end }] };
+    open("c2");
+    const yes = await screen.findByRole("button", { name: "Say yes and send these" });
+    await waitFor(() => expect((yes as HTMLButtonElement).disabled).toBe(false));
+    expect(screen.getAllByRole("button", { pressed: true })).toHaveLength(2);
+
+    api.routes.POST["/checkouts/{checkout_id}/accept"] = { data: lending({ status: "accepted" }) };
+    fireEvent.click(yes);
+    await waitFor(() =>
+      expect(api.POST).toHaveBeenCalledWith("/checkouts/{checkout_id}/accept", {
+        params: { path: { checkout_id: "c2" } },
+        body: { stretches: [{ start: new Date(start).toISOString(), end }] },
+      }),
+    );
+  });
+
   it("declines after asking once", async () => {
     setUp({ lending: [lending()] }, thread([], { can_write: false }));
     api.routes.POST["/checkouts/{checkout_id}/decline"] = { status: 204 };
