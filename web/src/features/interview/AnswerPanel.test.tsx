@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { AnswerPanel } from "./AnswerPanel";
+import { STOP_GRACE_MS } from "./useSpeech";
 
 // A stand-in for the browser's speech recognition, driven by hand.
 class FakeRecognition {
@@ -194,6 +195,44 @@ describe("AnswerPanel with the microphone", () => {
     for (let i = 0; i < 4; i++) microphone().die();
     expect(field().value).toBe("What I got out.");
     expect(screen.getByText("The microphone stopped. Here's what I heard.")).toBeTruthy();
+  });
+
+  it("a refused microphone stops listening at once, though the browser never ends (iOS Don't Allow)", () => {
+    click(/Speak/);
+    act(() => microphone().onerror?.({ error: "not-allowed" }));
+    expect(screen.queryByRole("button", { name: "Stop" })).toBeNull();
+    expect(screen.getByText(/The browser didn't allow the microphone/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Speak/ })).toBeTruthy();
+    // And again on the next tap, with no prompt this time.
+    click(/Speak/);
+    act(() => microphone().onerror?.({ error: "not-allowed" }));
+    expect(screen.queryByRole("button", { name: "Stop" })).toBeNull();
+  });
+
+  it("an error mid-recording keeps the words heard, with no onend", () => {
+    click(/Speak/);
+    microphone().say("Heard this much.");
+    act(() => microphone().onerror?.({ error: "network" }));
+    expect(field().value).toBe("Heard this much.");
+    expect(screen.queryByRole("button", { name: "Stop" })).toBeNull();
+  });
+
+  it("Stop still works when the browser never ends recognition", () => {
+    vi.useFakeTimers();
+    try {
+      click(/Speak/);
+      microphone().stop = () => {};
+      microphone().say("Said before Stop.");
+      click("Stop");
+      expect(screen.getByRole("button", { name: "Stop" })).toBeTruthy();
+      act(() => {
+        vi.advanceTimersByTime(STOP_GRACE_MS);
+      });
+      expect(screen.queryByRole("button", { name: "Stop" })).toBeNull();
+      expect(field().value).toBe("Said before Stop.");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("keeps what was heard when an error stops recording", () => {
