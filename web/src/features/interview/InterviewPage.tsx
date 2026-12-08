@@ -1588,9 +1588,7 @@ function DoneScreen({ book, from }: { book: DraftBook; from: DOMRect | null }) {
   // Sent here by the own-book gate on a checkout: the way on is back to that book (Josef, 2026-12-08).
   const [back] = useState(() => {
     const kept = joinReturn();
-    return kept?.kind === "checkout"
-      ? { to: `/checkouts/new/${encodeURIComponent(kept.bookId)}`, title: kept.title }
-      : null;
+    return kept?.kind === "checkout" ? { to: `/checkouts/new/${encodeURIComponent(kept.bookId)}` } : null;
   });
   // The book lands on the real shelf (StartReveal, step 7): its own id gives its cover art, and a few of the
   // shelf's books stand either side of it.
@@ -1642,7 +1640,7 @@ function DoneScreen({ book, from }: { book: DraftBook; from: DOMRect | null }) {
             {back ? (
               <>
                 <Link to={back.to} className="button button-primary" onClick={() => setJoinReturn(null)}>
-                  {back.title ? `Back to ${back.title}` : "Back to the checkout"}
+                  Back to book
                 </Link>
                 <Link to="/my-book" className="button button-quiet">
                   See my book
