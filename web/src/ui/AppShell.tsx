@@ -4,6 +4,7 @@ import { useAuth } from "../features/auth/AuthProvider";
 import { setJoinReturn } from "../features/auth/joinReturn";
 import { forgetOwnBook } from "../features/discovery/bookPreload";
 import { SearchControl } from "../features/discovery/SearchControl";
+import { LegalShort } from "../features/legal/LegalLinks";
 import "./AppShell.css";
 import { ErrorBoundary, PageBroke } from "./ErrorBoundary";
 import { OPEN_SEARCH } from "./ErrorPage";
@@ -273,6 +274,7 @@ function PhoneMenu({
               Sign out
             </button>
           </div>
+          <LegalShort className="phone-menu-legal" />
         </div>
       </div>
     </div>

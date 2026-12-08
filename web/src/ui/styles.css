@@ -18,6 +18,9 @@
   --red-press: #9e1c1a;
   /* The Librarian's ink: the system red, as thin line-work and handwriting only. */
   --lib: var(--red);
+  /* The legal pages' bands of dots (LegalPage, 2026-12-08): lake for the Terms, green for Privacy. Dots only. */
+  --legal-terms: #779cc3;
+  --legal-privacy: #94a05a;
   /* The Librarian away: a dusk-blue floor, and its shadow (ErrorPages, 2026-12-07). Floors only, never text. */
   --dusk: #6f7fb3;
   --dusk-shadow: #46548a;

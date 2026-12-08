@@ -1,12 +1,20 @@
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 import { type Location, useLocation, useNavigate } from "react-router-dom";
 import { authFormProblem } from "../../api/errors";
 import { PageLoading } from "../../ui/Loading";
 import { TextField } from "../../ui/TextField";
 import { usePageTitle } from "../../ui/usePageTitle";
+import { JoinAgreement } from "../legal/LegalLinks";
 import { AuthLayout, AuthMessage, AuthSubmit, keepJoiningName, PasswordField, QuietLink } from "./AuthLayout";
 import { NeedsVerification, useAuth } from "./AuthProvider";
-import { forgetJoin, joinReturn, markFinishLater, takeJoinReturn } from "./joinReturn";
+import {
+  forgetJoin,
+  joinDraft,
+  joinReturn,
+  keepJoinDraft,
+  markFinishLater,
+  takeJoinReturn,
+} from "./joinReturn";
 import { useRequestedBook } from "./RequestedBook";
 
 export function AuthPage({ mode }: { mode: "sign-in" | "sign-up" }) {
@@ -21,13 +29,18 @@ export function AuthPage({ mode }: { mode: "sign-in" | "sign-up" }) {
     sessionEnded?: boolean;
   } | null;
   const back = arrival?.from ? `${arrival.from.pathname}${arrival.from.search}${arrival.from.hash}` : "/";
-  const [firstName, setFirstName] = useState("");
-  const [lastName, setLastName] = useState("");
-  const [email, setEmail] = useState("");
+  const signingUp = mode === "sign-up";
+  // A join form keeps what was typed while the visitor reads the Terms or the Privacy Policy (joinDraft).
+  const [draft] = useState(() => (signingUp ? joinDraft() : null));
+  const [firstName, setFirstName] = useState(draft?.firstName ?? "");
+  const [lastName, setLastName] = useState(draft?.lastName ?? "");
+  const [email, setEmail] = useState(draft?.email ?? "");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const signingUp = mode === "sign-up";
+  useEffect(() => {
+    if (signingUp) keepJoinDraft({ firstName, lastName, email });
+  }, [signingUp, firstName, lastName, email]);
   // Only joining uses the kept return; a plain sign-in never lands on an abandoned join's book (QC 2026-12-06).
   const joining = signingUp || Boolean(arrival?.joining);
   // A visitor who asked to check out a book: it heads the page, and they land on its request.
@@ -66,8 +79,10 @@ export function AuthPage({ mode }: { mode: "sign-in" | "sign-up" }) {
     setError(null);
     try {
       let next = "signed-in";
-      if (signingUp) next = await signUp(firstName, lastName, email, password);
-      else await signIn(email, password);
+      if (signingUp) {
+        next = await signUp(firstName, lastName, email, password);
+        keepJoinDraft(null);
+      } else await signIn(email, password);
       // The confirm page keeps the name on the book: it travels in the navigation and this tab's storage, not the
       // address.
       if (next === "verify") {
@@ -140,6 +155,7 @@ export function AuthPage({ mode }: { mode: "sign-in" | "sign-up" }) {
         {error && <AuthMessage>{error}</AuthMessage>}
         <div className="auth-go">
           <AuthSubmit busy={busy}>{signingUp ? "Create account" : "Sign in"}</AuthSubmit>
+          {signingUp && <JoinAgreement />}
           {signingUp && requested && (
             <QuietLink to="/sign-in" state={{ joining: true }} off={busy}>
               I have an account · Sign in

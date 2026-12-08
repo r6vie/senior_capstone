@@ -87,4 +87,30 @@ export function finishingLater(): boolean {
 export function forgetJoin(): void {
   setJoinReturn(null);
   write(JOINING_NAME_KEY, null);
+  write(JOIN_DRAFT_KEY, null);
+}
+
+// What's typed into a join form, kept in this tab while the visitor reads the Terms of Use or the Privacy Policy and
+// comes back (board LegalLinks, approved by Josef 2026-12-08). Never the password.
+const JOIN_DRAFT_KEY = "trove_join_draft";
+export type JoinDraft = { firstName: string; lastName: string; email: string };
+
+export function joinDraft(): JoinDraft {
+  try {
+    const kept = JSON.parse(read(JOIN_DRAFT_KEY) ?? "null");
+    if (kept && typeof kept === "object")
+      return {
+        firstName: String(kept.firstName ?? ""),
+        lastName: String(kept.lastName ?? ""),
+        email: String(kept.email ?? ""),
+      };
+  } catch {
+    // Unreadable: start empty.
+  }
+  return { firstName: "", lastName: "", email: "" };
+}
+
+export function keepJoinDraft(draft: JoinDraft | null): void {
+  const empty = !draft || (!draft.firstName && !draft.lastName && !draft.email);
+  write(JOIN_DRAFT_KEY, empty ? null : JSON.stringify(draft));
 }

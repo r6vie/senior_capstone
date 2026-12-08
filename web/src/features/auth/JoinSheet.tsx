@@ -3,9 +3,10 @@ import { Link, useNavigate } from "react-router-dom";
 import { authFormProblem } from "../../api/errors";
 import { Button } from "../../ui/Button";
 import { TextField } from "../../ui/TextField";
+import { JoinAgreement } from "../legal/LegalLinks";
 import { keepJoiningName, PasswordField } from "./AuthLayout";
 import { useAuth } from "./AuthProvider";
-import { forgetJoin, takeJoinReturn } from "./joinReturn";
+import { forgetJoin, joinDraft, keepJoinDraft, takeJoinReturn } from "./joinReturn";
 import { AskRow, type RequestedBook } from "./RequestedBook";
 import "./Auth.css";
 
@@ -16,12 +17,16 @@ export function JoinSheet({ book, onClose }: { book: RequestedBook; onClose: () 
   const { signUp } = useAuth();
   const navigate = useNavigate();
   const panel = useRef<HTMLDivElement>(null);
-  const [firstName, setFirstName] = useState("");
-  const [lastName, setLastName] = useState("");
-  const [email, setEmail] = useState("");
+  const [draft] = useState(joinDraft);
+  const [firstName, setFirstName] = useState(draft.firstName);
+  const [lastName, setLastName] = useState(draft.lastName);
+  const [email, setEmail] = useState(draft.email);
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  // Kept while they read the Terms or the Privacy Policy and come back.
+  useEffect(() => keepJoinDraft({ firstName, lastName, email }), [firstName, lastName, email]);
 
   // Closed without joining: the kept return goes, so it can't steer a later sign-in.
   const dismiss = useCallback(() => {
@@ -55,6 +60,7 @@ export function JoinSheet({ book, onClose }: { book: RequestedBook; onClose: () 
     try {
       const name = `${firstName.trim()} ${lastName.trim()}`.trim();
       const next = await signUp(firstName, lastName, email, password);
+      keepJoinDraft(null);
       if (next === "verify") {
         keepJoiningName(name);
         navigate(`/verify?email=${encodeURIComponent(email)}`, { state: { name } });
@@ -126,6 +132,7 @@ export function JoinSheet({ book, onClose }: { book: RequestedBook; onClose: () 
             <Button type="submit" disabled={busy} aria-busy={busy || undefined}>
               Create account
             </Button>
+            <JoinAgreement />
             <Link to="/sign-in" state={{ joining: true }} className="auth-q">
               I have an account · Sign in
             </Link>
