@@ -20,6 +20,9 @@ describe("Legal pages", () => {
       screen.getByText(/not part of, run by or endorsed by Case Western Reserve University/),
     ).toBeTruthy();
     expect(document.getElementById("delete")).toBeTruthy();
+    expect(screen.getByText(/^Updated December 2026$/)).toBeTruthy();
+    const open = screen.getAllByText(/^\[To decide:/).map((node) => node.textContent);
+    expect(new Set(open)).toEqual(new Set(["[To decide: contact email]"]));
     expect(document.title).toBe("Privacy Policy · Trove");
   });
 
@@ -27,7 +30,11 @@ describe("Legal pages", () => {
     page(<TermsPage />);
     expect(screen.getByRole("heading", { level: 1, name: "Terms of Use" })).toBeTruthy();
     expect(screen.getByText("Messages exist only inside a checkout.")).toBeTruthy();
-    expect(screen.getAllByText(/^\[To decide:/).length).toBeGreaterThan(0);
+    expect(screen.getByText(/You must be 16 or older to join/)).toBeTruthy();
+    expect(screen.getByText(/courts of Cuyahoga County, Ohio/)).toBeTruthy();
+    // The contact email is the one thing left to decide, and every mention of it is the same placeholder.
+    const open = screen.getAllByText(/^\[To decide:/).map((node) => node.textContent);
+    expect(new Set(open)).toEqual(new Set(["[To decide: contact email]"]));
     // The switch: this page current, the other a link.
     const terms = within(screen.getByRole("navigation", { name: "Terms and privacy" }));
     expect(terms.getByText("Terms of Use").getAttribute("aria-current")).toBe("page");
