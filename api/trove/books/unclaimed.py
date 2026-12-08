@@ -11,6 +11,9 @@ flow itself isn't built yet. On the `books` document:
 What we know about the person (their email, and notes for their interview later) goes in a private claim record
 owned by auth (`trove.auth.claims`), never on the book.
 
+A person whose book was removed or deleted stays gone for good: seeding skips them (`tombstones.py`) until
+`--unforget KEY`.
+
 Run it with `python3 scripts/seed_unclaimed.py <folder>`; see that script for the options. The folder holds one JSON
 file per person, in the shape of `unclaimed_example/rosa-delgado.json`:
 
@@ -38,6 +41,7 @@ from pymongo.asynchronous.database import AsyncDatabase
 
 from trove.auth.claims import claimed_emails, remove_claims, save_claim
 from trove.auth.service import active_member_names, user_id_by_email
+from trove.books import tombstones
 from trove.books.models import (
     DEFAULT_COPIES,
     MAX_BOOK_TITLE,
@@ -173,6 +177,8 @@ async def check_against_database(database: AsyncDatabase, people: list[SeedPerso
     address that already has an account (that person should get their own interview, not this book), or a key
     whose book was claimed since."""
     problems = []
+    gone = await forgotten(database, people)
+    people = [person for person in people if person.key not in gone]
     claimed = await claimed_emails(database, [person.email for person in people])
     for person in people:
         book_id = book_id_of(person.key)
@@ -186,10 +192,28 @@ async def check_against_database(database: AsyncDatabase, people: list[SeedPerso
     return problems
 
 
+async def forgotten(database: AsyncDatabase, people: list[SeedPerson]) -> dict[str, str]:
+    """The people here whose book was removed or deleted for good, as {key: reason}."""
+    stones = await tombstones.buried(database, [book_id_of(person.key) for person in people])
+    return {
+        person.key: stones[book_id_of(person.key)] for person in people if book_id_of(person.key) in stones
+    }
+
+
+GONE_BECAUSE = {"removed": "removed with --remove", "deleted": "deleted with its member's account"}
+
+
 async def plan(database: AsyncDatabase, people: list[SeedPerson]) -> list[str]:
     """One line per person: what a write would do."""
     lines = []
+    gone = await forgotten(database, people)
     for person in people:
+        if reason := gone.get(person.key):
+            lines.append(
+                f"skip   {person.key}: {person.full_name} was {GONE_BECAUSE.get(reason, reason)} and stays gone "
+                f"(--unforget {person.key} allows it again)"
+            )
+            continue
         exists = await database.books.find_one({"_id": book_id_of(person.key)}, {"_id": 1})
         verb = "update" if exists else "add"
         lines.append(
@@ -204,13 +228,15 @@ def _words(chapter: dict | None) -> tuple | None:
 
 
 async def seed(database: AsyncDatabase, people: list[SeedPerson]) -> list[dict]:
-    """Add or refresh each person's book and claim record. Returns the books as written."""
+    """Add or refresh each person's book and claim record, skipping anyone deleted for good. Returns the books as
+    written."""
     now = datetime.now(UTC)
     written = []
     # Imported here because discovery imports this feature's service.
     from trove.discovery.service import forget_chapters
 
-    for person in people:
+    gone = await forgotten(database, people)
+    for person in [person for person in people if person.key not in gone]:
         document = book_document(person)
         book_id = document.pop("_id")
         # Chapter ids are positions, so a chapter that is gone or rewritten keeps tags for text it no longer has.
@@ -290,7 +316,8 @@ async def name_warnings(database: AsyncDatabase, people: list[SeedPerson]) -> li
 
 async def remove_seeded(database: AsyncDatabase, keys: list[str] | None = None) -> list[str]:
     """Delete what the seeder added and nothing else: its unclaimed books, their claim records, and the
-    Librarian's tags and weekly picks for them. With `keys`, only those people's. Returns the keys removed."""
+    Librarian's tags and weekly picks for them. With `keys`, only those people's. Each is remembered as removed, so
+    a reseed never brings it back. Returns the keys removed."""
     # Imported here because discovery imports this feature's service.
     from trove.discovery.service import forget_books
 
@@ -298,7 +325,17 @@ async def remove_seeded(database: AsyncDatabase, keys: list[str] | None = None) 
     if not books:
         return []
     book_ids = [book["_id"] for book in books]
+    # First, so a failure part-way can't leave a removed book free to be reseeded.
+    await tombstones.bury(database, book_ids, "removed")
     await forget_books(database, book_ids)
     await remove_claims(database, book_ids)
     await database.books.delete_many({"_id": {"$in": book_ids}, "unclaimed": True})
     return sorted(book["unclaimed_key"] for book in books)
+
+
+async def unforget(database: AsyncDatabase, keys: list[str]) -> list[str]:
+    """Let these people be seeded again. Returns the keys that had been deleted for good."""
+    stones = await tombstones.buried(database, [book_id_of(key) for key in keys])
+    lifted = [key for key in keys if book_id_of(key) in stones]
+    await tombstones.unbury(database, [book_id_of(key) for key in lifted])
+    return sorted(lifted)

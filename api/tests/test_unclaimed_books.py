@@ -73,6 +73,7 @@ def args(folder: Path | None = None, **flags) -> argparse.Namespace:
             "all": False,
             "tag": False,
             "live": False,
+            "unforget": None,
             **flags,
         }
     )
@@ -550,3 +551,118 @@ async def test_the_claim_collection_has_its_indexes(database, tmp_path):
     await ensure_indexes(database)
     indexes = await database.book_claims.index_information()
     assert indexes["book_claims_email_unique"]["unique"] is True
+
+
+# Deleted books stay gone for good (Josef, 2026-12-07): a reseed never brings one back, until --unforget.
+
+
+async def keys_on_shelf(database) -> list[str]:
+    return sorted(
+        [book["unclaimed_key"] async for book in database.books.find({"unclaimed_key": {"$exists": True}})]
+    )
+
+
+async def test_a_person_removed_by_key_is_skipped_by_every_later_seed(database, tmp_path, capsys):
+    await seed_people(database, tmp_path, PERSON, OTHER)
+    assert await seed_unclaimed.run(database, args(remove=["ines-varga"], write=True)) == 0
+    capsys.readouterr()
+
+    assert await seed_unclaimed.run(database, args(tmp_path)) == 0
+    out = capsys.readouterr().out
+    assert (
+        "skip   ines-varga: Ines Varga was removed with --remove and stays gone (--unforget ines-varga allows it again)"
+        in out
+    )
+    assert "Add --write to seed 1 books." in out
+    assert await seed_unclaimed.run(database, args(tmp_path, write=True)) == 0
+    assert "Skipped 1 deleted for good." in capsys.readouterr().out
+    assert await keys_on_shelf(database) == ["tomas-reyes"]
+    assert await database.book_claims.count_documents({"_id": BOOK_ID}) == 0
+    # Seeding through the library call, not just the script, skips them too.
+    alone = tmp_path / "alone"
+    alone.mkdir()
+    assert [book["unclaimed_key"] for book in await seed_people(database, alone, PERSON)] == []
+
+
+async def test_remove_all_keeps_everyone_it_removed_gone(database, tmp_path):
+    await seed_people(database, tmp_path, PERSON, OTHER)
+    assert await seed_unclaimed.run(database, args(remove=[], all=True, write=True)) == 0
+    assert await seed_unclaimed.run(database, args(tmp_path, write=True)) == 0
+    assert await keys_on_shelf(database) == []
+
+
+async def test_a_dry_run_remove_leaves_no_tombstone(database, tmp_path):
+    await seed_people(database, tmp_path, PERSON)
+    assert await seed_unclaimed.run(database, args(remove=["ines-varga"])) == 0
+    assert await database.unclaimed_tombstones.count_documents({}) == 0
+
+
+async def test_a_claimed_book_deleted_with_its_account_is_never_reseeded(client, database, tmp_path, capsys):
+    await seed_people(database, tmp_path, PERSON)
+    sam_id, sam = await member(client, database, "Sam", with_book=False)
+    # What a claim will do (the flow isn't built yet): the book becomes the member's, and keeps its key.
+    await database.books.update_one({"_id": BOOK_ID}, {"$set": {"unclaimed": False, "author_id": sam_id}})
+    deleted = await client.request("DELETE", "/auth/me", json={"email": "sam@example.com"}, headers=sam)
+    assert deleted.status_code == 204
+    assert await database.books.count_documents({"_id": BOOK_ID}) == 0
+
+    assert await seed_unclaimed.run(database, args(tmp_path, write=True)) == 0
+    assert "Ines Varga was deleted with its member's account and stays gone" in capsys.readouterr().out
+    assert await keys_on_shelf(database) == []
+
+
+async def test_deleting_an_ordinary_members_account_leaves_no_tombstone(client, database):
+    _, sam = await member(client, database, "Sam")
+    await client.request("DELETE", "/auth/me", json={"email": "sam@example.com"}, headers=sam)
+    assert await database.unclaimed_tombstones.count_documents({}) == 0
+
+
+async def test_the_tombstone_keeps_no_name(database, tmp_path):
+    await seed_people(database, tmp_path, PERSON)
+    await unclaimed.remove_seeded(database, ["ines-varga"])
+    [stone] = await database.unclaimed_tombstones.find({}).to_list()
+    assert stone["_id"] == BOOK_ID and stone["reason"] == "removed"
+    assert "ines" not in str(stone).lower()
+
+
+async def test_unforget_lets_a_removed_person_be_seeded_again(database, tmp_path, capsys):
+    await seed_people(database, tmp_path, PERSON)
+    await unclaimed.remove_seeded(database, ["ines-varga"])
+    capsys.readouterr()
+
+    assert await seed_unclaimed.run(database, args(unforget=["ines-varga"])) == 0
+    assert "unforget ines-varga" in capsys.readouterr().out
+    assert await database.unclaimed_tombstones.count_documents({}) == 1
+    assert await seed_unclaimed.run(database, args(unforget=["ines-varga"], write=True)) == 0
+    assert await database.unclaimed_tombstones.count_documents({}) == 0
+    # Unforgetting adds nothing by itself; the next seed does.
+    assert await keys_on_shelf(database) == []
+    assert await seed_unclaimed.run(database, args(tmp_path, write=True)) == 0
+    assert await keys_on_shelf(database) == ["ines-varga"]
+
+
+async def test_unforget_with_a_key_that_was_never_removed_changes_nothing(database, tmp_path, capsys):
+    await seed_people(database, tmp_path, PERSON, OTHER)
+    await unclaimed.remove_seeded(database, ["ines-varga"])
+    assert await seed_unclaimed.run(database, args(unforget=["ines-varga", "tomas-reyes"], write=True)) == 1
+    assert "tomas-reyes was never removed or deleted" in capsys.readouterr().err
+    assert await database.unclaimed_tombstones.count_documents({}) == 1
+
+
+@pytest.mark.parametrize(
+    "argv",
+    [
+        ["--unforget"],
+        ["folder", "--unforget", "x"],
+        ["--remove", "x", "--unforget", "y"],
+        ["--unforget", "x", "--tag"],
+    ],
+)
+def test_unforget_takes_only_keys(argv):
+    with pytest.raises(SystemExit):
+        seed_unclaimed._arguments(argv)
+
+
+def test_unforget_parses_its_keys():
+    arguments = seed_unclaimed._arguments(["--unforget", "ines-varga", "tomas-reyes", "--write"])
+    assert arguments.unforget == ["ines-varga", "tomas-reyes"] and arguments.write
