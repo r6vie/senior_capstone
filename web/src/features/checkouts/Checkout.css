@@ -1047,12 +1047,6 @@
   font: 400 15px / 1.4 var(--font-sans);
   color: var(--ink-2);
 }
-/* The Librarian away: the small dozing spectacles where its line was, 40px as in the search field's. */
-.st-dozing {
-  display: inline-block;
-  width: 40px;
-  vertical-align: middle;
-}
 .st-dots {
   display: inline-flex;
   gap: 4px;

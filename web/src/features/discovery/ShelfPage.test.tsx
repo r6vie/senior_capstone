@@ -190,15 +190,37 @@ describe("D1 shelf and reader", () => {
     expect(api.GET).not.toHaveBeenCalledWith("/discovery/recommendation");
   });
 
-  it("never tells a member whose book waits at the reveal to continue the interview", async () => {
-    answering({ "/books/me/state": { state: "at_reveal" } });
+  it("shows a book waiting at the reveal as a draft to finish, by the first title offered", async () => {
+    answering({
+      "/books/me/state": { state: "at_reveal" },
+      "/interview": {
+        stage: "choosing",
+        titles: [
+          { title: "The slats come first", why: "" },
+          { title: "Tray, light, panel", why: "" },
+        ],
+        chosen_title: null,
+        design: null,
+      },
+    });
     renderShelf();
-    const block = await screen.findByRole("region", { name: "Waiting for you" });
+    const block = await screen.findByRole("region", { name: "Your book · not on the shelf" });
+    expect(block.textContent).toContain("The slats come first");
     expect(block.textContent).not.toContain("Your interview");
     expect(within(block).queryByRole("link", { name: "Continue the interview" })).toBeNull();
     expect(within(block).getByRole("link", { name: "Finish and shelve" }).getAttribute("href")).toBe(
       "/interview",
     );
+  });
+
+  it("names a book still being written at the reveal Your book", async () => {
+    answering({
+      "/books/me/state": { state: "at_reveal" },
+      "/interview": { stage: "drafting", titles: null, chosen_title: null, design: null },
+    });
+    renderShelf();
+    const block = await screen.findByRole("region", { name: "Your book · not on the shelf" });
+    expect(within(block).getByText("Your book", { selector: ".blk-name-wide" })).toBeTruthy();
   });
 
   it("loads real books and invites a member without a book to create one", async () => {

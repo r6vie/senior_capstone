@@ -9,7 +9,9 @@ import { fakeApi } from "./testApi";
 
 const api = vi.hoisted(() => ({}) as ReturnType<typeof import("./testApi").fakeApi>);
 vi.mock("../../api/client", () => ({ api }));
-vi.mock("../../ui/rig", () => ({ LibrarianRig: () => <span /> }));
+vi.mock("../../ui/rig", () => ({
+  LibrarianRig: ({ expression }: { expression: string }) => <span data-expression={expression} />,
+}));
 
 const book = {
   id: "book-ingrid",
@@ -136,8 +138,9 @@ describe("Starting a checkout", () => {
     await act(async () => {
       await vi.advanceTimersByTimeAsync(100);
     });
-    // The away language: the dozing spectacles in the line's place, and no sentence.
-    expect(document.querySelector(".st-dozing")).toBeTruthy();
+    // The away language: the one pair of spectacles dozes, and no line takes the failure's place.
+    expect(document.querySelector("[data-expression='rest']")).toBeTruthy();
+    expect(document.querySelectorAll("[data-expression]")).toHaveLength(1);
     expect(screen.queryByText("I couldn’t write a start just now.")).toBeNull();
     expect(screen.queryByRole("button", { name: "Ask the Librarian for a start" })).toBeNull();
     // Writing their own stays open, and doesn't bring the Librarian back.
@@ -153,7 +156,7 @@ describe("Starting a checkout", () => {
       await vi.advanceTimersByTimeAsync(STATUS_EVERY_MS);
     });
     expect(screen.getByRole("button", { name: "Ask the Librarian for a start" })).toBeTruthy();
-    expect(document.querySelector(".st-dozing")).toBeNull();
+    expect(document.querySelector("[data-expression='rest']")).toBeNull();
     // Back, but not asked again on its own: the reader's words stay.
     expect(api.POST.mock.calls.filter(([path]) => path === "/checkouts/start-note")).toHaveLength(1);
     expect(screen.getByDisplayValue("My own words.")).toBeTruthy();
@@ -165,7 +168,7 @@ describe("Starting a checkout", () => {
     renderPage();
     expect(await screen.findByText("I couldn’t write a start just now.")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Ask the Librarian for a start" })).toBeTruthy();
-    expect(document.querySelector(".st-dozing")).toBeNull();
+    expect(document.querySelector("[data-expression='rest']")).toBeNull();
   });
 
   it("says when three checkouts are open", async () => {

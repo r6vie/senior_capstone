@@ -55,8 +55,8 @@ export function Start({
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [expression, setExpression] = useState<ExpressionName>("enter");
-  // The Librarian is away (a 503 ai_unavailable): the spectacles doze and the start isn't offered again until
-  // GET /status says it's back (ErrorPages' away language). `firstMs` is the 503's Retry-After.
+  // The Librarian is away (a 503 ai_unavailable): the one pair of spectacles dozes, with no line, and the start isn't
+  // offered again until GET /status says it's back (ErrorPages' away language). `firstMs` is the 503's Retry-After.
   const [away, setAway] = useState<{ firstMs: number | null } | null>(null);
   const [back, setBack] = useState(false);
   const asked = useRef(0);
@@ -227,11 +227,6 @@ export function Start({
           <div className="st-body">
             <p className="st-h">Your note</p>
             <p className="st-sub" role="status">
-              {dozing && (
-                <span className="st-dozing">
-                  <LibrarianRig expression="rest" label="The Librarian is away" loop />
-                </span>
-              )}
               {sub}
               {phase === "writing" && (
                 <span className="st-dots" aria-hidden="true">

@@ -286,7 +286,7 @@
 }
 /* The Librarian's spectacles in the interview's block, upright. 16 + 60 + 20 puts its words where Your book's start
    (34 + 42 + 20). */
-.blk-mine:is([data-state="in_progress"], [data-state="at_reveal"]) {
+.blk-mine[data-state="in_progress"] {
   padding-left: var(--s-4);
 }
 .blk-spx {
@@ -493,7 +493,7 @@ button.book {
     padding: 0 var(--s-4) 0 var(--s-5);
   }
   /* The words still start where Your book's do: the mark is 18px wider than the cover. */
-  .blk-mine:is([data-state="in_progress"], [data-state="at_reveal"]) {
+  .blk-mine[data-state="in_progress"] {
     padding-left: calc(var(--s-5) - 18px);
   }
 }
@@ -631,7 +631,7 @@ button.book {
     width: 34px;
     height: 50px;
   }
-  .blk-mine:is([data-state="in_progress"], [data-state="at_reveal"]) {
+  .blk-mine[data-state="in_progress"] {
     padding-left: var(--s-3);
   }
   .blk-spx,
