@@ -89,6 +89,21 @@ const SMALL_MOODS = new Set<ExpressionName>(["listen", "read", "nod", "wake"]);
 // For the first moments of a wait the book is usually nearly ready: look this often until then.
 const LOOK_FAST_MS = 300;
 const LOOK_FAST_FOR_MS = 5000;
+
+/** The page at its top, for real. Just after the keyboard closes, iOS 26 Safari takes a move to the top but keeps
+ *  drawing the page where it was (about 40pt down, TROVE under the clock), and puts that offset back on the next
+ *  layout. A real scroll a frame later (down a point, then up) makes it draw, and keep, the top. */
+function toTop() {
+  const root = document.documentElement;
+  root.scrollTop = 0;
+  requestAnimationFrame(() => {
+    if (root.scrollHeight <= root.clientHeight) return;
+    root.scrollTop = 1;
+    requestAnimationFrame(() => {
+      root.scrollTop = 0;
+    });
+  });
+}
 // The end's wait (InterviewEnd) shows only until the titles land, so it keeps asking this often the whole time: at
 // LOOK_AGAIN_MS the book rose up to 4 s after they were ready (QC 12-07).
 const END_LOOK_MS = 1000;
@@ -472,7 +487,7 @@ export function InterviewPage({
   // keyboard the member can start typing at once; on a phone that would cover the question.
   useEffect(() => {
     if (!loaded || loadFailed) return;
-    document.documentElement.scrollTop = 0;
+    toTop();
     // While the opening writes, the keyboard waits at the question; it moves to the answer once typed.
     const asking = place.startsWith("asking:") && !welcomedBack && typingNow.current !== place;
     const hasKeyboard = window.matchMedia?.("(hover: hover)").matches;
@@ -757,7 +772,7 @@ export function InterviewPage({
                 markGlideFrom();
                 // On a phone the keyboard leaves the page scrolled down: the end and the reveal start at the top.
                 if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
-                document.documentElement.scrollTop = 0;
+                toTop();
                 setLeaving(true);
                 await new Promise((done) => setTimeout(done, reducedMotion() ? 0 : 400));
                 return now;
