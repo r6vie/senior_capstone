@@ -14,7 +14,9 @@
   --err-drop: 0.31;
   --err-tilt: 0deg;
   position: relative;
-  min-height: calc(100dvh - 80px);
+  /* The board's 820px body at least: on a short screen the layout holds and the page scrolls, so the dots never
+     rise behind the words (UI Design review 12-08). */
+  min-height: max(820px, calc(100dvh - 80px));
   overflow: hidden;
 }
 .err[data-kind="broke"] {

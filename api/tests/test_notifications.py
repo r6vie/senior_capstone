@@ -101,11 +101,11 @@ def test_new_message_email_says_who_and_links_without_the_text():
         "http://u"
     )
     assert subject == "Sam Lee sent you a message"
-    assert 'Sam Lee sent you a message about "My book".' in text
+    assert "Sam Lee sent you a message about \u201cMy book\u201d." in text
     assert "http://app/checkouts/c1/messages" in text
 
     subject, text, _ = new_message("", "My book", "http://app/checkouts/c1/messages").render("http://u")
-    assert subject == 'An update about "My book"'
+    assert subject == "An update about \u201cMy book\u201d"
 
 
 async def test_new_message_emails_respect_the_email_switch(database, capsys):

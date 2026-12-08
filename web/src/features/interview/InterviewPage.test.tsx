@@ -195,9 +195,12 @@ describe("InterviewPage", () => {
         await screen.findByRole("heading", { name: "What you tell me becomes the chapters of your book." }),
       ).toBeTruthy();
       expect(screen.getByText("The Librarian")).toBeTruthy();
-      // Start is there at once, waiting for the member's place.
+      // Start is there at once and always live (Josef, 2026-12-08): with no place chosen it points at the chips.
       const start = screen.getByRole("button", { name: "Start the interview" });
-      expect((start as HTMLButtonElement).disabled).toBe(true);
+      expect((start as HTMLButtonElement).disabled).toBe(false);
+      fireEvent.click(start);
+      await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText("Current student")));
+      expect(saveContext).not.toHaveBeenCalled();
       // Josef dropped both helper lines.
       expect(screen.queryByText(/Choose both when both apply/)).toBeNull();
       expect(screen.queryByText(/not shown on your book/)).toBeNull();
@@ -309,6 +312,20 @@ describe("InterviewPage", () => {
       expect(screen.getByRole("heading", { level: 1, name: asking.question })).toBeTruthy();
       expect(screen.queryByText("Most of the way there.")).toBeNull();
       expect(screen.queryByRole("button", { name: /I’ve said enough|show me my book/ })).toBeNull();
+    });
+
+    it("rests after 15 seconds alone only over an empty box", async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      renderWith(at(asking));
+      await screen.findByLabelText("Your answer");
+      const mark = () => document.querySelector(".iv-qmark svg")?.getAttribute("data-expression");
+      // Words waiting in the box: the member is still at it (UI Design, 2026-12-08).
+      await type("Still thinking about the fryer");
+      await act(() => vi.advanceTimersByTimeAsync(16_000));
+      expect(mark()).not.toBe("rest");
+      await type("");
+      await act(() => vi.advanceTimersByTimeAsync(16_000));
+      expect(mark()).toBe("rest");
     });
 
     it("adding to a book, stopping with words in the field sends them, never drops them", async () => {
@@ -956,7 +973,7 @@ describe("InterviewPage", () => {
 
     it("waits for the three titles with no waiting line, only the closing line when there is one", async () => {
       renderWith(at({ id: "me", stage: "drafting", about: "titles", failed: false }));
-      await waitFor(() => expect(document.querySelector(".iv-act[aria-busy='true']")).toBeTruthy());
+      await waitFor(() => expect(document.querySelector(".end-act[aria-busy='true']")).toBeTruthy());
       expect(screen.queryByText(/The Librarian is/)).toBeNull();
       expect(document.querySelector(".iv-line")).toBeNull();
     });

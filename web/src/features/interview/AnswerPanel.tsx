@@ -237,7 +237,6 @@ export function AnswerPanel({ draftKey, busy, onSend, onSkip, note, aside, exit,
             labelId={labelId}
             handle={marked}
             value={text}
-            placeholder="Say it in your own words"
             invalid={tooLong}
             librarian={librarian}
             onChange={type}
@@ -253,7 +252,6 @@ export function AnswerPanel({ draftKey, busy, onSend, onSkip, note, aside, exit,
             id={fieldId}
             ref={field}
             value={text}
-            placeholder="Say it in your own words"
             onChange={(event) => type(event.target.value)}
             onKeyDown={(event) => {
               if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
@@ -376,6 +374,8 @@ export function AnswerPanel({ draftKey, busy, onSend, onSkip, note, aside, exit,
             className="iv-exit-go"
             disabled={tooLong}
             aria-busy={exit.busy || undefined}
+            // While busy the label is hidden, so the button keeps a name.
+            aria-label={exit.busy ? "Writing the changes" : undefined}
             onClick={() => {
               if (!exit.busy) exit.onFinish(empty ? undefined : text.trim());
             }}
