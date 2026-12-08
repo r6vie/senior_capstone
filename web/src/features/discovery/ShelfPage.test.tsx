@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeAuth, signedIn, signedOut } from "../../test/fakeAuth";
@@ -122,6 +122,7 @@ beforeEach(() => {
   });
 });
 afterEach(() => {
+  vi.useRealTimers();
   cleanup();
   forgetLoadedBooks();
   forgetPick();
@@ -134,6 +135,21 @@ function answering(paths: Record<string, unknown>) {
     path in paths ? response(paths[path]) : original?.(path),
   );
 }
+/** From here on the reader's turns (700ms and more, then a frame to focus the page) run on timers the test moves. */
+function driveTurns() {
+  vi.useFakeTimers({
+    toFake: ["setTimeout", "clearTimeout", "requestAnimationFrame", "cancelAnimationFrame"],
+  });
+}
+/** Long enough for the longest turn and the frame after it, in steps, so the turn's new page is committed before the
+ * frame that focuses its heading runs (one act would hold the commit until both had run). */
+async function finishTurn() {
+  for (let step = 0; step < 200; step++)
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(10);
+    });
+}
+
 async function openBook() {
   const trigger = await screen.findByRole("button", { name: `${book.title}, by ${book.author_name}` });
   trigger.focus();
@@ -234,8 +250,10 @@ describe("D1 shelf and reader", () => {
     expect(reader.getByRole("navigation", { name: "Pages of this book" })).toBeTruthy();
     expect(reader.queryByText(/I have one like this/)).toBeNull();
     expect(reader.queryByText(/video call|conversation with the author|Esc to close/i)).toBeNull();
+    driveTurns();
     fireEvent.click(reader.getByRole("button", { name: "Conversation 3" }));
-    const chapter = await reader.findByRole("article", { name: "Conversation 3" });
+    await finishTurn();
+    const chapter = reader.getByRole("article", { name: "Conversation 3" });
     expect(within(chapter).getByRole("heading", { name: "Conversation 3" })).toBeTruthy();
     expect(within(chapter).getByText("The story behind conversation 3.")).toBeTruthy();
     // Ask to check out sits under the contents, never under the chapter.
@@ -243,22 +261,25 @@ describe("D1 shelf and reader", () => {
     expect(reader.getByRole("link", { name: "Ask to check out" })).toBeTruthy();
     expect(reader.queryByText("Private interview answer")).toBeNull();
     expect(reader.queryByText("private@example.com")).toBeNull();
-    await waitFor(() => expect(dialog.querySelector(".br-leaf")).toBeNull());
+    expect(dialog.querySelector(".br-leaf")).toBeNull();
     fireEvent.click(reader.getByRole("button", { name: "Contents" }));
-    await waitFor(() =>
-      expect(reader.getByRole("heading", { name: "Contents" })).toBe(document.activeElement),
-    );
+    await finishTurn();
+    expect(reader.getByRole("heading", { name: "Contents" })).toBe(document.activeElement);
     expect(reader.queryByRole("article", { name: "Conversation 3" })).toBeNull();
   });
   it("turns with the arrow keys", async () => {
     renderShelf();
     const { dialog } = await openBook();
+    driveTurns();
     fireEvent.keyDown(dialog, { key: "ArrowRight" });
-    expect(await within(dialog).findByRole("article", { name: "Conversation 1" })).toBeTruthy();
     // A turn takes its time; a key pressed mid-turn waits for the next one.
-    await waitFor(() => expect(dialog.querySelector(".br-leaf")).toBeNull());
     fireEvent.keyDown(dialog, { key: "ArrowLeft" });
-    await waitFor(() => expect(within(dialog).queryByRole("article")).toBeNull());
+    await finishTurn();
+    expect(within(dialog).getByRole("article", { name: "Conversation 1" })).toBeTruthy();
+    expect(dialog.querySelector(".br-leaf")).toBeNull();
+    fireEvent.keyDown(dialog, { key: "ArrowLeft" });
+    await finishTurn();
+    expect(within(dialog).queryByRole("article")).toBeNull();
   });
   it("closes with Escape, restores focus and unlocks the shelf", async () => {
     renderShelf();
@@ -363,14 +384,16 @@ describe("D1 shelf and reader", () => {
     expect(within(dialog).getByRole("link", { name: "Ask to check out" })).toBeTruthy();
   });
   it("holds the spectacles row while the Librarian looks, then brings the book in under it", async () => {
+    // The answer exists before the request does: the looking row can be on screen before the effect that asks has
+    // run, and an answer taken from inside the request would then be a no-op and leave the test waiting for ever.
     let answer: (value: unknown) => void = () => undefined;
+    const answered = new Promise((resolve) => {
+      answer = resolve;
+    });
     const original = api.GET.getMockImplementation();
     api.GET.mockImplementation(async (path: string) => {
       if (path === "/books/me/state") return response({ state: "shelved" });
-      if (path === "/discovery/recommendation")
-        return new Promise((resolve) => {
-          answer = resolve;
-        });
+      if (path === "/discovery/recommendation") return answered;
       return original?.(path);
     });
     renderShelf();
