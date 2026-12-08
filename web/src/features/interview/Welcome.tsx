@@ -56,7 +56,7 @@ export function Welcome({
     if (!file) return;
     setFileError(null);
     if (file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) {
-      setFileError("That isn't a PDF. Choose a PDF, or start without one.");
+      setFileError("That isn’t a PDF. Choose a PDF, or start without one.");
       return;
     }
     if (file.size > MAX_RESUME_BYTES) {

@@ -351,11 +351,11 @@ async def card_draft(
     except CardNotWritten as error:
         if error.empty:
             raise HTTPException(
-                status_code=422, detail="There wasn't enough in that to write from. Add a little more."
+                status_code=422, detail="There wasn\u2019t enough in that to write from. Add a little more."
             ) from None
         raise HTTPException(
             status_code=502,
-            detail="The Librarian couldn't write a draft just now. Try again, or write it yourself.",
+            detail="The Librarian couldn\u2019t write a draft just now. Try again, or write it yourself.",
         ) from None
     return CardDraft(card=card)
 
@@ -390,7 +390,7 @@ async def start_note(
             avoid=data.avoid,
         )
     except CardNotWritten:
-        raise HTTPException(status_code=502, detail="I couldn't write a start just now.") from None
+        raise HTTPException(status_code=502, detail="I couldn\u2019t write a start just now.") from None
     return StartNote(
         note=note,
         chapter_title=chapter_title,
@@ -551,7 +551,7 @@ async def report(
     await limit_attempts(request, database, f"checkout-report:{user['_id']}", limit=10, seconds=86400)
     checkout = await service.get_checkout_for(database, checkout_id, user["_id"])
     if checkout is None or checkout.get("closed_reason") == service.ACCOUNT_DELETED:
-        raise HTTPException(status_code=404, detail="We couldn't find that checkout.")
+        raise HTTPException(status_code=404, detail="We couldn\u2019t find that checkout.")
     try:
         closed = await service.report(
             database,
@@ -721,7 +721,7 @@ async def checkout_page(
     a closed one or a Past meet opens read-only. 404 if it isn't yours or is gone."""
     checkout = await service.newest_of(database, checkout_id, user["_id"])
     if checkout is None:
-        raise HTTPException(status_code=404, detail="We couldn't find that checkout.")
+        raise HTTPException(status_code=404, detail="We couldn\u2019t find that checkout.")
     if checkout["reader_id"] == user["_id"]:
         return CheckoutPage(you_are="reader", reading=(await reading_views(database, [checkout]))[0])
     return CheckoutPage(you_are="author", lending=(await lending_views(database, [checkout]))[0])

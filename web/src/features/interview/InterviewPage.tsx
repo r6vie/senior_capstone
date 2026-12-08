@@ -64,10 +64,10 @@ const GIVE_UP_AFTER_MS = 120_000;
 const WELCOME_BACK_AFTER_MS = 60 * 60 * 1000;
 // Once a waiting line shows, it stays at least this long, so it can be read.
 const WAIT_MIN_SHOWN_MS = 500;
-const LOST_DEFAULT = "That didn't reach the Librarian. Try again.";
+const LOST_DEFAULT = "That didn’t reach the Librarian. Try again.";
 /** Ending an adding round didn't go through (AddingEnough). */
-const FINISH_LOST = "I couldn't write the changes. Your answers are kept.";
-const LOST_ANSWER = "That didn't reach the Librarian. Your answer is still here.";
+const FINISH_LOST = "I couldn’t write the changes. Your answers are kept.";
+const LOST_ANSWER = "That didn’t reach the Librarian. Your answer is still here.";
 // How often to look while changes are written in the background.
 const LOOK_AGAIN_MS = 4000;
 // While the titles show, how often to ask whether the inside is written: sooner, so Open my book rarely holds.
@@ -265,7 +265,7 @@ export function InterviewPage({
     } else if (now.stage === "asking") {
       keepDraft(draftKeyFor(userId, now.questionId ?? now.question), words);
       setNotice(
-        "You'd already moved past that question on another screen. Your words are still here. Send them if they fit.",
+        "You’d already moved past that question on another screen. Your words are still here. Send them if they fit.",
       );
     } else {
       leaveWords(userId, NOT_SAVED_ANOTHER_SCREEN, words);
@@ -678,7 +678,7 @@ export function InterviewPage({
     // Not the start screen: this member may well have an interview we just couldn't read.
     if (loadFailed) {
       return (
-        <Frame say="I couldn't find your place just now. Nothing you've said is lost.">
+        <Frame say="I couldn’t find your place just now. Nothing you’ve said is lost.">
           {loadProblem && <p className="iv-note">{loadProblem}</p>}
           <div className="iv-row">
             <Button
@@ -715,7 +715,7 @@ export function InterviewPage({
 
     // Reopening: from My book, on a book that's on the shelf. Nothing is open until they press Start.
     if (adding && (!state || state.stage === "done" || state.stage === "nothing")) {
-      const say = "A few more questions, about what isn't in your book yet. You can finish after any answer.";
+      const say = "A few more questions, about what isn’t in your book yet. You can finish after any answer.";
       return (
         <Frame
           canLeave={false}
@@ -826,7 +826,7 @@ export function InterviewPage({
             onSavedButStuck: () => {
               clearDraft(draftKey);
               unsure.current = null;
-              if (interrupted) setNotice("That didn't work either. Try again in a moment.");
+              if (interrupted) setNotice("That didn’t work either. Try again in a moment.");
               setInterrupted(kind);
             },
           });
@@ -837,7 +837,7 @@ export function InterviewPage({
               <ErrorMessage message={error} />
               <p className="iv-stuck" role="status">
                 {interrupted === "answer" && "Your answer is saved. "}
-                The next question didn't come through.
+                The next question didn’t come through.
               </p>
               {notice && (
                 <p className="iv-note" role="status">
@@ -966,7 +966,7 @@ export function InterviewPage({
               exit={
                 inAdding && state.canFinish
                   ? {
-                      label: "That's enough. Write the changes",
+                      label: "That’s enough. Write the changes",
                       labelWithWords: "Send this, then write the changes",
                       onFinish: finishNow,
                       busy: finishing,
@@ -1098,7 +1098,7 @@ export function InterviewPage({
         if (state.failed) {
           const about = state.about === "titles" ? "your titles" : "your book";
           return (
-            <Frame busy={Boolean(busy)} say={say(`I couldn't finish writing ${about}.`)}>
+            <Frame busy={Boolean(busy)} say={say(`I couldn’t finish writing ${about}.`)}>
               <p className="iv-note iv-note-big">{savedLine}</p>
               <ErrorMessage message={error} />
               <div className="iv-row">
@@ -1157,7 +1157,7 @@ export function InterviewPage({
         );
       case "writing":
         return (
-          <Frame canLeave={false} say="I'm writing the changes.">
+          <Frame canLeave={false} say="I’m writing the changes.">
             {fromLostReading && (
               <p className="iv-note" role="status">
                 Your answer was saved.
@@ -1168,12 +1168,12 @@ export function InterviewPage({
         );
       case "writeFailed":
         return (
-          <Frame canLeave={false} busy={Boolean(busy)} say={say("I couldn't write the changes.")}>
+          <Frame canLeave={false} busy={Boolean(busy)} say={say("I couldn’t write the changes.")}>
             <p className="iv-note iv-note-big">Your answers are saved.</p>
             <div className="iv-row">
               <Button
                 aria-busy={Boolean(busy)}
-                onClick={() => run("I'm writing the changes.", () => client.retryWriting(state.id))}
+                onClick={() => run("I’m writing the changes.", () => client.retryWriting(state.id))}
               >
                 Try again
               </Button>
@@ -1261,14 +1261,14 @@ export function bookFields(book: DraftBook) {
 export function chapterFields(chapter: DraftChapter) {
   return [
     { key: "title", label: "Chapter title", value: chapter.title, max: MAX_CHAPTER_TITLE },
-    { key: "text", label: "What it's about", value: chapter.text, max: MAX_CHAPTER_TEXT, multiline: true },
+    { key: "text", label: "What it’s about", value: chapter.text, max: MAX_CHAPTER_TEXT, multiline: true },
   ];
 }
 
 export function droppedSentence(words: string[] | undefined): string {
   return words?.length
-    ? `I left this out because it named someone or somewhere: ${words.join(", ")}. Change those and I'll try again.`
-    : "I left this out because it named someone or somewhere. Say it without the name and I'll try again.";
+    ? `I left this out because it named someone or somewhere: ${words.join(", ")}. Change those and I’ll try again.`
+    : "I left this out because it named someone or somewhere. Say it without the name and I’ll try again.";
 }
 
 /** An answer from My book that the interview had already moved past (Josef, 2026-12-07: rare, since an answer to the
@@ -1284,7 +1284,7 @@ function messageOf(reason: unknown): string {
 // ---------- Start ----------
 
 const START_SAY =
-  "I'll ask you one question at a time, to find the book you haven't written yet. Nobody sees it until you put it on the shelf.";
+  "I’ll ask you one question at a time, to find the book you haven’t written yet. Nobody sees it until you put it on the shelf.";
 
 function StartScreen({
   userId,

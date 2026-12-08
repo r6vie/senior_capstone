@@ -159,7 +159,7 @@ async def reset_password(
     await limit_attempts(request, database, "password-reset", limit=10, seconds=900)
     user_id = await check_reset_code(database, data.email, data.code, datetime.now(UTC))
     if user_id is None:
-        raise HTTPException(status_code=400, detail="That code isn't right, or it has expired.")
+        raise HTTPException(status_code=400, detail="That code isn\u2019t right, or it has expired.")
     password_hash = await run_in_threadpool(password_hasher.hash, data.new_password.get_secret_value())
     await database.users.update_one({"_id": user_id}, {"$set": {"password_hash": password_hash}})
     # Whoever knew the old password may still be signed in somewhere.

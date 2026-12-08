@@ -42,7 +42,7 @@ export function useShelf() {
       setNext(data.next);
     } catch (failure) {
       if (request === generation.current) {
-        setError(failure instanceof Error ? failure.message : "Couldn't load the shelf. Please try again.");
+        setError(failure instanceof Error ? failure.message : "Couldn’t load the shelf. Please try again.");
       }
     } finally {
       if (request === generation.current) {

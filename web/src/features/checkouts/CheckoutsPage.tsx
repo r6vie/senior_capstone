@@ -354,13 +354,13 @@ function footLine(checkout: Checkout): string {
     case "asked":
       return `You asked on ${shortDay(at ?? checkout.createdAt)}.`;
     case "share_times":
-      return "Share when you're free";
+      return "Share when you’re free";
     case "waiting_for_times":
       return "";
     case "pick_time":
       return "Pick a time";
     case "shared_times":
-      return "You shared when you're free.";
+      return "You shared when you’re free.";
     case "scheduled":
       return at ? dayAt(at) : "";
     case "did_you_meet":
@@ -381,11 +381,11 @@ function endLine(checkout: Checkout): string {
       return `${by} cancelled the meeting.`;
     case "didnt_meet":
     case "unanswered":
-      return "You didn't meet.";
+      return "You didn’t meet.";
     case "closed":
       return checkout.youReported ? "You reported a problem." : "This conversation is closed.";
     default:
-      return "This book isn't available right now.";
+      return "This book isn’t available right now.";
   }
 }
 

@@ -410,7 +410,8 @@ async def test_nobody_can_check_it_out(client, database, seeded, monkeypatch, fa
     response = await check_out(client, sam, BOOK_ID)
     assert response.status_code == 409
     assert (
-        response.json()["detail"] == "This book's author hasn't joined Trove yet, so it can't be checked out."
+        response.json()["detail"]
+        == "This book\u2019s author hasn\u2019t joined Trove yet, so it can\u2019t be checked out."
     )
     assert sent == [] and await database.checkouts.count_documents({}) == 0
     question = await client.post("/checkouts/card/question", json={"book_id": BOOK_ID}, headers=sam)

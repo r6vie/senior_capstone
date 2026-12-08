@@ -110,11 +110,11 @@ describe("VerifyPage", () => {
   });
 
   it("shows the reason when the code is wrong", async () => {
-    auth.verifyEmail.mockRejectedValue(new Error("That code isn't right, or it has expired."));
+    auth.verifyEmail.mockRejectedValue(new Error("That code isn’t right, or it has expired."));
     renderPage();
     fireEvent.change(screen.getByLabelText("Code"), { target: { value: "000000" } });
     fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
-    expect((await screen.findByRole("alert")).textContent).toContain("isn't right");
+    expect((await screen.findByRole("alert")).textContent).toContain("isn’t right");
   });
 
   it("sends a new code on request", async () => {

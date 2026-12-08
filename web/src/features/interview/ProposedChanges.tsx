@@ -148,7 +148,7 @@ export function ChangeCard({
             aria-expanded={showingNow}
             onClick={() => setShowingNow((open) => !open)}
           >
-            {showingNow ? "Hide what's there now" : "See what's there now"}
+            {showingNow ? "Hide what’s there now" : "See what’s there now"}
           </button>
         </div>
       )}
@@ -203,7 +203,7 @@ export function BackCover({
     return (
       <div className="panel iv-backcover-failed">
         <h3>Back cover</h3>
-        <p>I couldn't rewrite the back cover. The old one stays unless you try again.</p>
+        <p>I couldn’t rewrite the back cover. The old one stays unless you try again.</p>
         <div className="iv-row">
           <Button variant="secondary" className="iv-sm" onClick={onRetry}>
             Try again
@@ -294,7 +294,7 @@ export function ChangesScreen({
 
   if (step === "writing") {
     return (
-      <Frame canLeave={false} say="I'm writing the back cover for what you approved.">
+      <Frame canLeave={false} say="I’m writing the back cover for what you approved.">
         <WaitBox />
       </Frame>
     );
@@ -406,7 +406,7 @@ export function ChangesScreen({
         </Link>
       </div>
       <p className="iv-note">
-        Nothing changes on the shelf until you confirm. Anything you haven't decided stays as it is. Your
+        Nothing changes on the shelf until you confirm. Anything you haven’t decided stays as it is. Your
         choices are saved.
       </p>
     </Frame>

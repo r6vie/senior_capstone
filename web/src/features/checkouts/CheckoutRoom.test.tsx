@@ -102,7 +102,7 @@ describe("the reader's checkout", () => {
     fireEvent.click(screen.getByRole("button", { name: "Check out again" }));
     expect(await screen.findByText(/^New checkout · /)).toBeTruthy();
     expect(
-      await screen.findByText("I've started one from your last talk and Ingrid's chapters."),
+      await screen.findByText("I’ve started one from your last talk and Ingrid’s chapters."),
     ).toBeTruthy();
     expect(screen.getByText("This is the beginning of your conversation with Ingrid")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Check out again" })).toBeNull();
@@ -116,7 +116,7 @@ describe("the reader's checkout", () => {
       thread([message()], { can_write: false }),
     );
     open();
-    expect(await screen.findByText("This book isn't available right now.")).toBeTruthy();
+    expect(await screen.findByText("This book isn’t available right now.")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Check out again" })).toBeNull();
     expect(screen.queryByRole("textbox")).toBeNull();
   });
@@ -193,7 +193,7 @@ describe("the reader's checkout", () => {
       meeting({ their_free_time: free }),
     );
     open();
-    expect(await screen.findByText("Ingrid's free time")).toBeTruthy();
+    expect(await screen.findByText("Ingrid’s free time")).toBeTruthy();
     const confirm = screen.getByRole("button", { name: "Pick a time" });
     expect((confirm as HTMLButtonElement).disabled).toBe(true);
 
@@ -220,7 +220,7 @@ describe("the reader's checkout", () => {
       meeting({ their_free_time: free }),
     );
     open();
-    await screen.findByText("Ingrid's free time");
+    await screen.findByText("Ingrid’s free time");
     fireEvent.click(screen.getAllByRole("button", { name: /10:00 AM$/ })[0] as HTMLElement);
     api.routes.PUT["/meetings/{checkout_id}/pick"] = {
       status: 409,
@@ -281,7 +281,7 @@ describe("the reader's checkout", () => {
           id: "n1",
           kind: "note",
           from_me: false,
-          text: "Ingrid shared when they're free.",
+          text: "Ingrid shared when they’re free.",
           event: { kind: "free_time_shared", by_me: false, at: null },
         }),
         message({
@@ -301,8 +301,8 @@ describe("the reader's checkout", () => {
       ]),
     );
     open();
-    expect(await screen.findByText(/Ingrid shared when they're free\./)).toBeTruthy();
-    expect(screen.getByText(/Ingrid said yes and shared when they're free\./)).toBeTruthy();
+    expect(await screen.findByText(/Ingrid shared when they’re free\./)).toBeTruthy();
+    expect(screen.getByText(/Ingrid said yes and shared when they’re free\./)).toBeTruthy();
     expect(screen.getByText(/You confirmed .* at 4:00 PM\./)).toBeTruthy();
   });
 
@@ -349,7 +349,7 @@ describe("the author's checkout", () => {
     open("c2");
     expect(await screen.findByText("Theo Lindqvist asks for your book.")).toBeTruthy();
     expect(screen.getByText("“Afternoons only.”")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Read Theo's book" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Read Theo’s book" })).toBeTruthy();
     const yes = screen.getByRole("button", { name: "Say yes and send these" });
     expect((yes as HTMLButtonElement).disabled).toBe(true);
 
@@ -376,8 +376,8 @@ describe("the author's checkout", () => {
     api.routes.POST["/checkouts/{checkout_id}/decline"] = { status: 204 };
     open("c2");
     fireEvent.click(await screen.findByRole("button", { name: "Decline" }));
-    expect(screen.getByText("Decline Theo's checkout?")).toBeTruthy();
-    const foot = screen.getByText("Decline Theo's checkout?").parentElement as HTMLElement;
+    expect(screen.getByText("Decline Theo’s checkout?")).toBeTruthy();
+    const foot = screen.getByText("Decline Theo’s checkout?").parentElement as HTMLElement;
     fireEvent.click(within(foot).getByRole("button", { name: "Decline" }));
     await waitFor(() =>
       expect(api.POST).toHaveBeenCalledWith("/checkouts/{checkout_id}/decline", {
@@ -398,9 +398,9 @@ describe("the author's checkout", () => {
     fireEvent.click(screen.getByRole("menuitem", { name: "Report a problem" }));
     const dialog = screen.getByRole("dialog", { name: "Report a problem" });
     fireEvent.click(within(dialog).getByLabelText("Theo is selling something"));
-    fireEvent.click(within(dialog).getByLabelText("Don't let Theo check out my book again"));
+    fireEvent.click(within(dialog).getByLabelText("Don’t let Theo check out my book again"));
     fireEvent.click(within(dialog).getByRole("button", { name: "Send the report" }));
-    expect(await screen.findByText(/we'll write to you at bea@example.org/)).toBeTruthy();
+    expect(await screen.findByText(/we’ll write to you at bea@example.org/)).toBeTruthy();
     expect(api.POST).toHaveBeenCalledWith("/checkouts/{checkout_id}/report", {
       params: { path: { checkout_id: "c2" } },
       body: { reason: "selling", details: null, cancel: false, block: true },

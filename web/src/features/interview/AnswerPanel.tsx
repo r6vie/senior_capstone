@@ -258,7 +258,7 @@ export function AnswerPanel({ draftKey, busy, onSend, onSkip, note, aside, exit,
         )}
         {tooLong && (
           <span className="hint" role="status">
-            That's longer than I can take in one go. Trim it, or send the first part and I'll ask for the
+            That’s longer than I can take in one go. Trim it, or send the first part and I’ll ask for the
             rest.
           </span>
         )}
@@ -273,7 +273,7 @@ export function AnswerPanel({ draftKey, busy, onSend, onSkip, note, aside, exit,
       {mode === "transcript" && text.includes(lastHeard.current) && (micStopped || !librarian) && (
         <p className="iv-note">
           {micStopped
-            ? "The microphone stopped. Here's what I heard."
+            ? "The microphone stopped. Here’s what I heard."
             : "This is what I heard. Fix anything, then send it."}
         </p>
       )}

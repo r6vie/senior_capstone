@@ -191,7 +191,7 @@ function ContactRow({ email }: { email: string }) {
         setPhone(got.phone);
         setLoaded(true);
       } else {
-        setProblem("We couldn't load your contact details. Please refresh.");
+        setProblem("We couldn’t load your contact details. Please refresh.");
       }
     });
     return () => {

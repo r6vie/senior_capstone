@@ -23,7 +23,7 @@ export type Blocked = "too_many" | "unavailable";
 /** Which S state a 409 is: the API says it in words. */
 function refusal(text: string): Blocked | null {
   if (/three checkouts open/i.test(text)) return "too_many";
-  if (/isn't available|hasn't joined/i.test(text)) return "unavailable";
+  if (/isn[’']t available|hasn[’']t joined/i.test(text)) return "unavailable";
   return null;
 }
 
@@ -111,10 +111,10 @@ export function Start({
         if (!data) return giveUp();
         setSaid(
           data.from_last_time
-            ? `I've started one from your last talk and ${name}'s chapters.`
+            ? `I’ve started one from your last talk and ${name}’s chapters.`
             : data.chapter_title
-              ? `I've started one from ${name}'s chapter “${data.chapter_title}”. Make it yours.`
-              : "I've started one. Make it yours.",
+              ? `I’ve started one from ${name}’s chapter “${data.chapter_title}”. Make it yours.`
+              : "I’ve started one. Make it yours.",
         );
         setShown([...avoid, data.note]);
         setPhase("ready");
@@ -172,11 +172,11 @@ export function Start({
 
   const sub =
     phase === "writing"
-      ? `Writing you a start from ${name}'s chapters`
+      ? `Writing you a start from ${name}’s chapters`
       : phase === "ready"
         ? said
         : phase === "failed"
-          ? "I couldn't write a start just now."
+          ? "I couldn’t write a start just now."
           : null;
   // S3: once the note is the reader's own, the Librarian can be asked again, quietly.
   const askAgain = phase === "own" || phase === "failed" || edited;
@@ -194,7 +194,7 @@ export function Start({
         </span>
         <p className="st-name">The Librarian</p>
         <h2 id={titleId} className="st-say">
-          Tell {name} what you'd like to learn.
+          Tell {name} what you’d like to learn.
         </h2>
       </div>
       <ol className="st-path">
@@ -297,14 +297,14 @@ export function BlockedStart({ kind, name, page = false }: { kind: Blocked; name
       {kind === "too_many" ? (
         <>
           <Heading className="st-say">You have three checkouts open.</Heading>
-          <p className="st-why">When one of them ends, {first}'s book will be here.</p>
+          <p className="st-why">When one of them ends, {first}’s book will be here.</p>
           <Link className="button button-secondary" to="/checkouts">
             See my checkouts
           </Link>
         </>
       ) : (
         <>
-          <Heading className="st-say">This book isn't available right now.</Heading>
+          <Heading className="st-say">This book isn’t available right now.</Heading>
           <Link className="button button-secondary" to="/">
             Back to the shelf
           </Link>

@@ -11,7 +11,7 @@ import "./EndOfInterview.css";
 // under them while they write. The wait is only for the three titles. When they come, the reveal takes over in the
 // same place (BookReveal's arrival): the line goes, the spectacles watch, and the book rises in front of them.
 
-export const END_LINE = "That's enough for a book.";
+export const END_LINE = "That’s enough for a book.";
 /** The glide to the centre, after the 400 ms sink. */
 const GLIDE_MS = 600;
 /** However quickly the titles come, the wait is held this long, so it reads as a moment rather than a flicker. */

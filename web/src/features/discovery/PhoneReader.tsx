@@ -152,7 +152,7 @@ export function PhoneReader({
   const title =
     book?.title ??
     card?.title ??
-    (missing ? "Book unavailable" : error ? "Couldn't open this book" : "Opening book");
+    (missing ? "Book unavailable" : error ? "Couldn’t open this book" : "Opening book");
   const author = book?.author_name ?? card?.author_name;
   const chapters = book?.chapters ?? [];
   const blurb = book?.blurb;
@@ -560,7 +560,7 @@ export function PhoneReader({
   const state = missing ? (
     // Why it's gone, and the way back (audit m13).
     <div className="empty" role="status">
-      <p>This book isn't on the shelf anymore. Its author has taken it down, for now or for good.</p>
+      <p>This book isn’t on the shelf anymore. Its author has taken it down, for now or for good.</p>
       <Button variant="secondary" onClick={() => close()}>
         Back to the shelf
       </Button>

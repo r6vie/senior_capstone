@@ -45,7 +45,7 @@ export function usePick(wanted: boolean) {
       .catch((failure: unknown) => {
         if (kept === asked) kept = null;
         if (!live) return;
-        setError(failure instanceof Error ? failure.message : "The Librarian couldn't choose a book.");
+        setError(failure instanceof Error ? failure.message : "The Librarian couldn’t choose a book.");
         if (failure instanceof Busy) {
           setBusy(true);
           if (failure.wait !== null) again = setTimeout(() => setAttempt((value) => value + 1), failure.wait);

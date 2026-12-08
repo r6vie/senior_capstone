@@ -35,7 +35,7 @@ describe("anchors", () => {
     expect(occurrencesOf("Everyone said everyone", "everyone")).toEqual([0, 14]);
     expect(occurrencesOf("the build-breaker", "build")).toEqual([4]);
     expect(occurrencesOf("rebuild it", "build")).toEqual([]);
-    expect(occurrencesOf("I didn’t know", "didn't")).toEqual([2]);
+    expect(occurrencesOf("I didn’t know", "didn’t")).toEqual([2]);
     expect(fold("Didn’t").length).toBe(6);
   });
 
@@ -73,7 +73,7 @@ describe("instant moves", () => {
     expect(resumeSentences(text)).toEqual([
       "Spearheaded cross-functional initiatives to drive stakeholder alignment.",
     ]);
-    expect(resumeSentences("I leveraged a friend's car.")).toEqual([]);
+    expect(resumeSentences("I leveraged a friend’s car.")).toEqual([]);
   });
 
   it("notices keyboard mashing, not real words", () => {

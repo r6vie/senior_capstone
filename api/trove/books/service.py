@@ -398,7 +398,9 @@ async def put_on_shelf(database: AsyncDatabase, author_id: str) -> dict | None:
 
 # The member's own edits (docs/review/decisions.md, rows 30 to 33).
 
-CONTACT_REFUSED = "Contact details are shared only when you accept a checkout, so they can't go on your book."
+CONTACT_REFUSED = (
+    "Contact details are shared only when you accept a checkout, so they can\u2019t go on your book."
+)
 _CONTACT = [
     re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+"),
     re.compile(r"https?://|\bwww\.", re.IGNORECASE),
@@ -438,7 +440,7 @@ def _snapshot(book: dict) -> dict:
 async def _own_book(database: AsyncDatabase, author_id: str) -> dict:
     book = await database.books.find_one({"author_id": author_id})
     if book is None:
-        raise EditRefused(404, "You don't have a book yet.")
+        raise EditRefused(404, "You don\u2019t have a book yet.")
     return book
 
 
@@ -497,7 +499,7 @@ async def edit_chapter(
     book = await _own_book(database, author_id)
     index = next((n for n, c in enumerate(book["chapters"]) if c["id"] == chapter_id), None)
     if index is None:
-        raise EditRefused(404, "That chapter isn't in your book.")
+        raise EditRefused(404, "That chapter isn\u2019t in your book.")
     changes: dict = {}
     if title is not None:
         changes[f"chapters.{index}.title"] = title
