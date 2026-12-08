@@ -78,7 +78,7 @@ async def test_a_wrong_code_changes_nothing(client, member, sent_codes):
     [(_, code)] = sent_codes
     response = await reset(client, wrong(code))
     assert response.status_code == 400
-    assert "new one" in response.json()["detail"]
+    assert response.json()["detail"] == "That code isn't right, or it has expired."
     assert (await login(client, MEMBER["password"])).status_code == 200
     # The right code still works after one miss.
     assert (await reset(client, code)).status_code == 204

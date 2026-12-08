@@ -69,6 +69,23 @@ describe("AuthPage", () => {
     expect(joinReturn()).toBeNull();
   });
 
+  it("keeps the button red while signing in, and dims the way across so it can't be followed", async () => {
+    auth.signIn.mockReturnValue(new Promise(() => {}));
+    renderPage("sign-in", "/sign-in");
+    fireEvent.change(screen.getByLabelText(/^Email/), { target: { value: "sam@case.edu" } });
+    fireEvent.change(screen.getByLabelText(/^Password/), { target: { value: "a long test passphrase" } });
+    const button = screen.getByRole("button", { name: "Sign in" });
+    fireEvent.click(button);
+    await waitFor(() => expect(button.getAttribute("aria-busy")).toBe("true"));
+    // aria-disabled would draw the button grey; it stays the red button with its dots.
+    expect(button.hasAttribute("aria-disabled")).toBe(false);
+    const across = screen.getByRole("link", { name: "Create an account" });
+    expect(across.hasAttribute("data-off")).toBe(true);
+    expect(across.getAttribute("tabindex")).toBe("-1");
+    fireEvent.click(across);
+    expect(screen.queryByText(/at \/sign-up/)).toBeNull();
+  });
+
   it("forgets a kept return after half an hour", () => {
     vi.useFakeTimers();
     setJoinReturn({ kind: "search", query: "night shifts" });
@@ -163,14 +180,13 @@ describe("AuthPage", () => {
     expect(await screen.findByText("at /verify?email=sam%40case.edu")).toBeTruthy();
   });
 
-  it("names who invited you and sends the invite along", async () => {
+  it("sends a good invite along without a word about it", async () => {
     api.POST.mockResolvedValue({ data: { inviter_name: "Maya Lee" } });
     auth.signUp.mockResolvedValue("signed-in");
     renderPage("sign-up", "/?invite=abc123");
-    // The invite is a library card behind the book.
-    expect(await screen.findByText("Maya Lee")).toBeTruthy();
-    expect(screen.getByText("Invited by")).toBeTruthy();
-    expect(screen.queryByText(/ask a Trove member/)).toBeNull();
+    await waitFor(() => expect(api.POST).toHaveBeenCalled());
+    expect(screen.queryByText("Maya Lee")).toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
     fillIn("ada@gmail.com");
     await screen.findByRole("button", { name: "Create account" });
     expect(auth.signUp).toHaveBeenCalledWith(
@@ -189,7 +205,7 @@ describe("AuthPage", () => {
     renderPage("sign-up", "/?invite=old");
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toContain("already been used or has expired");
-    expect(alert.textContent).toContain("You can still sign up without it.");
+    expect(alert.textContent).not.toContain("without it");
     expect(screen.getByRole("button", { name: "Create account" })).toBeTruthy();
   });
 

@@ -2,11 +2,10 @@ import { type FormEvent, useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { api } from "../../api/client";
 import { errorMessage } from "../../api/errors";
-import { Button } from "../../ui/Button";
 import { PageLoading } from "../../ui/Loading";
 import { TextField } from "../../ui/TextField";
 import { usePageTitle } from "../../ui/usePageTitle";
-import { AuthLayout, CodeField, joiningName } from "./AuthLayout";
+import { AuthLayout, AuthMessage, AuthSubmit, CodeField, joiningName, QuietButton } from "./AuthLayout";
 import { useAuth } from "./AuthProvider";
 import { forgetJoin, joinReturn, markFinishLater, takeJoinReturn } from "./joinReturn";
 import { useRequestedBook } from "./RequestedBook";
@@ -28,6 +27,11 @@ export function VerifyPage() {
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [resent, setResent] = useState(false);
+  // The news of a new code has done its job once its code is being typed.
+  const typeCode = (next: string) => {
+    setCode(next);
+    setResent(false);
+  };
   const [busy, setBusy] = useState(false);
   // The book a visitor asked for heads this step too, so the reason they're here never leaves.
   const [requestedId] = useState(() => {
@@ -38,8 +42,10 @@ export function VerifyPage() {
 
   async function submit(event: FormEvent) {
     event.preventDefault();
+    if (busy) return;
     setBusy(true);
     setError(null);
+    setResent(false);
     try {
       await verifyEmail(email.trim(), code.trim());
       // On to the checkout or the search they joined for; joining from the front page goes into the interview.
@@ -77,12 +83,7 @@ export function VerifyPage() {
 
   if (requested === undefined) return <PageLoading />;
   return (
-    <AuthLayout
-      requested={requested}
-      caption="One more step"
-      title="Confirm your email."
-      author={name || undefined}
-    >
+    <AuthLayout requested={requested} title="Confirm your email." author={name || undefined}>
       <p className="auth-sub">
         {knownEmail ? (
           <>
@@ -97,32 +98,20 @@ export function VerifyPage() {
         {!knownEmail && (
           <TextField label="Email" type="email" value={email} onChange={setEmail} autoComplete="email" />
         )}
-        <CodeField value={code} onChange={setCode} />
-        {error && (
-          <p role="alert" className="message message-error">
-            <span>!</span>
-            <span>{error}</span>
-          </p>
-        )}
+        <CodeField value={code} onChange={typeCode} />
+        {error && <AuthMessage>{error}</AuthMessage>}
         {resent && (
-          <p role="status" className="message">
-            <span>✓</span>
-            <span>
-              If that address is waiting for a code, a new one is on its way. You can ask once a minute.
-            </span>
-          </p>
+          <AuthMessage kind="news">
+            If that address is waiting for a code, a new one is on its way. You can ask once a minute.
+          </AuthMessage>
         )}
         <div className="auth-go">
-          <Button
-            type="submit"
-            disabled={busy || code.trim().length !== 6 || !email.trim()}
-            aria-busy={busy || undefined}
-          >
+          <AuthSubmit busy={busy} disabled={code.trim().length !== 6 || !email.trim()}>
             Confirm
-          </Button>
-          <Button variant="quiet" onClick={() => resend()} disabled={!email.trim()}>
+          </AuthSubmit>
+          <QuietButton off={busy || !email.trim()} onClick={() => resend()}>
             Send me a new code
-          </Button>
+          </QuietButton>
         </div>
       </form>
       <p className="auth-foot">

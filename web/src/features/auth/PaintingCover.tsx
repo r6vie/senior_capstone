@@ -32,6 +32,10 @@ const DARK_PAINT_S: Record<string, [number, number]> = {
 };
 // A still cover (reduced motion) is the loop at rest.
 const AT_REST_S = 15;
+// When each 25 s loop's paint is on the cover: it arrives in its first second and washes off from about 21 s. The
+// floor under the book takes the cover's colour between the two (AuthUp).
+const PAINTED_FROM_S = 1;
+const PAINTED_UNTIL_S = 21.5;
 
 /** The title's colour (null: ink), and whether the name needs its knockout. */
 export type CoverInks = { title: string | null; knockout: boolean };
@@ -84,8 +88,15 @@ function Sources({ art }: { art: BookArt }) {
   );
 }
 
-/** `onInk`: how the title and the name should be set over the paint now. */
-export function PaintingCover({ onInk }: { onInk?: (inks: CoverInks) => void }) {
+/** `onInk`: how the title and the name should be set over the paint now. `onPaint`: the watercolour on the cover now,
+ *  or null while it is paper. */
+export function PaintingCover({
+  onInk,
+  onPaint,
+}: {
+  onInk?: (inks: CoverInks) => void;
+  onPaint?: (art: BookArt | null) => void;
+}) {
   // With no loops at all, the book shows a finished cover, as with reduced motion.
   const [still] = useState(() => reducedMotion() || WATERCOLOURS.length === 0);
   // The cover shown still when there are no loops to play.
@@ -108,10 +119,12 @@ export function PaintingCover({ onInk }: { onInk?: (inks: CoverInks) => void }) 
   // biome-ignore lint/correctness/useExhaustiveDependencies: for each cover
   useEffect(() => {
     onInk?.((still || refused) && current ? restingInks(current) : { title: null, knockout: false });
+    onPaint?.((still || refused) && current ? current : null);
   }, [current, still, refused]);
   const timed = (time: number) => {
     if (!current) return;
     onInk?.(inksAt(current, time));
+    onPaint?.(time >= PAINTED_FROM_S && time < PAINTED_UNTIL_S ? current : null);
   };
 
   // Muted video may autoplay; if the browser refuses anyway, the paper stays blank rather than showing controls.

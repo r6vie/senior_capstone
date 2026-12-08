@@ -2,10 +2,9 @@ import { type FormEvent, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { api } from "../../api/client";
 import { errorMessage } from "../../api/errors";
-import { Button } from "../../ui/Button";
 import { TextField } from "../../ui/TextField";
 import { usePageTitle } from "../../ui/usePageTitle";
-import { AuthLayout, CodeField, PasswordField } from "./AuthLayout";
+import { AuthLayout, AuthMessage, AuthSubmit, CodeField, PasswordField, QuietButton } from "./AuthLayout";
 import { NeedsVerification, useAuth } from "./AuthProvider";
 
 // "Forgot your password?" (approved by Josef 2026-11-24), in the sign-in page's two halves: the email, then the
@@ -29,10 +28,16 @@ export function ResetPasswordPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [resent, setResent] = useState(false);
+  // The news of a new code has done its job once its code is being typed.
+  const typeCode = (next: string) => {
+    setCode(next);
+    setResent(false);
+  };
   const [busy, setBusy] = useState(false);
 
   async function ask(event?: FormEvent) {
     event?.preventDefault();
+    if (busy) return false;
     setBusy(true);
     setError(null);
     try {
@@ -51,8 +56,10 @@ export function ResetPasswordPage() {
 
   async function reset(event: FormEvent) {
     event.preventDefault();
+    if (busy) return;
     setBusy(true);
     setError(null);
+    setResent(false);
     try {
       const { response, error: problem } = await api.POST("/auth/password/reset", {
         body: { email: email.trim(), code, new_password: password },
@@ -76,7 +83,6 @@ export function ResetPasswordPage() {
   }
 
   const layout = {
-    caption: "Sign in",
     title: "Reset your password.",
     across: { to: "/sign-in", label: "Sign in" },
   };
@@ -94,16 +100,11 @@ export function ResetPasswordPage() {
           }}
         >
           <TextField label="Email" type="email" value={email} onChange={setEmail} autoComplete="email" />
-          {error && (
-            <p role="alert" className="message message-error">
-              <span>!</span>
-              <span>{error}</span>
-            </p>
-          )}
+          {error && <AuthMessage>{error}</AuthMessage>}
           <div className="auth-go">
-            <Button type="submit" disabled={busy || !email.trim()} aria-busy={busy || undefined}>
+            <AuthSubmit busy={busy} disabled={!email.trim()}>
               Send me a code
-            </Button>
+            </AuthSubmit>
           </div>
         </form>
       </AuthLayout>
@@ -125,7 +126,7 @@ export function ResetPasswordPage() {
         It works for 15 minutes.
       </p>
       <form className="auth-form" onSubmit={reset}>
-        <CodeField value={code} onChange={setCode} focusOnShow />
+        <CodeField value={code} onChange={typeCode} focusOnShow />
         <PasswordField
           label="New password"
           value={password}
@@ -133,36 +134,25 @@ export function ResetPasswordPage() {
           autoComplete="new-password"
           hint="At least 12 characters."
         />
-        {error && (
-          <p role="alert" className="message message-error">
-            <span>!</span>
-            <span>{error}</span>
-          </p>
-        )}
+        {error && <AuthMessage>{error}</AuthMessage>}
         {resent && (
-          <p role="status" className="message">
-            <span>✓</span>
-            <span>If that address has an account, a new code is on its way. You can ask once a minute.</span>
-          </p>
+          <AuthMessage kind="news">
+            If that address has an account, a new code is on its way. You can ask once a minute.
+          </AuthMessage>
         )}
         <div className="auth-go">
-          <Button
-            type="submit"
-            disabled={busy || code.length !== 6 || !password.trim()}
-            aria-busy={busy || undefined}
-          >
+          <AuthSubmit busy={busy} disabled={code.length !== 6 || !password.trim()}>
             Reset password
-          </Button>
-          <Button
-            variant="quiet"
-            disabled={busy}
+          </AuthSubmit>
+          <QuietButton
+            off={busy}
             onClick={async () => {
               setResent(false);
               if (await ask()) setResent(true);
             }}
           >
             Send me a new code
-          </Button>
+          </QuietButton>
         </div>
       </form>
       <p className="auth-foot">
