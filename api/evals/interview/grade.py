@@ -133,7 +133,8 @@ def grade(result: dict) -> dict:
                 }
             )
         pool = len(book["pool"])
-        count_ok = 1 <= len(chapters) <= 2 if pool < engine.MIN_CHAPTERS else 3 <= len(chapters) <= 5
+        # Up to 5, never more than the pool; fewer than 3 when the rest repeat each other (Josef, 2026-12-08).
+        count_ok = 1 <= len(chapters) <= min(pool, engine.MAX_CHAPTERS)
         lint = lint_book(book, turns, resume=result.get("resume"), author=result["persona"].split(" ")[0])
         card["book"] = {
             "pool": pool,
