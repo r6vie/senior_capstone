@@ -1,4 +1,4 @@
-import { type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type ReactNode, type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigationType } from "react-router-dom";
 import { useAuth } from "../features/auth/AuthProvider";
 import { setJoinReturn } from "../features/auth/joinReturn";
@@ -6,18 +6,18 @@ import { forgetOwnBook } from "../features/discovery/bookPreload";
 import { SearchControl } from "../features/discovery/SearchControl";
 import "./AppShell.css";
 import { ErrorBoundary, PageBroke } from "./ErrorBoundary";
+import { OPEN_SEARCH } from "./ErrorPage";
 import { PageLoading } from "./Loading";
 import { usePageFocus } from "./usePageFocus";
 import { Wordmark } from "./Wordmark";
 
 // The frame: top bar, navigation and the page's room. Signed out (open browsing, Josef 2026-12-06) the bar holds
-// the search field and a white Join only; Sign in lives on the Join page, and the four places appear once you're a
-// member. Settings is reached from the avatar,
-// so the nav keeps the design's four items (docs/design/system.md, "Navigation"). On a phone the four places
-// fold into the ☰ menu, with no tab bar ("Trove on a phone", "A menu at the top, no tab bar").
+// the search field and a white Join only; Sign in lives on the Join page, and the places appear once you're a
+// member. Your book, with Settings under it, is reached from the avatar, at every width ("your book and settings,
+// one page"). On a phone the other places fold into the ☰ menu, with no tab bar ("Trove on a phone", "A menu at the
+// top, no tab bar").
 export const NAV_ITEMS = [
   { to: "/", label: "Shelf" },
-  { to: "/my-book", label: "My book" },
   { to: "/checkouts", label: "Checkouts" },
 ];
 
@@ -26,7 +26,9 @@ function onShelf(path: string) {
   return path === "/" || path.startsWith("/books/");
 }
 
-export function AppShell() {
+/** The frame around the routed page; a page outside the frame's routes (the interview) can pass its own `children`
+ *  to stand under the same header (the Librarian away, ErrorPages). */
+export function AppShell({ children }: { children?: ReactNode } = {}) {
   const { user, loading } = useAuth();
   const search = useRef<HTMLInputElement>(null);
   const topBar = useRef<HTMLElement>(null);
@@ -82,6 +84,13 @@ export function AppShell() {
     if (arrival?.openSearch && user) requestAnimationFrame(() => search.current?.focus());
   }, [Boolean(user)]);
 
+  // "Search the shelf" on the error page opens the header's search.
+  useEffect(() => {
+    const open = () => search.current?.focus({ preventScroll: true });
+    window.addEventListener(OPEN_SEARCH, open);
+    return () => window.removeEventListener(OPEN_SEARCH, open);
+  }, []);
+
   // "/" goes to the search, as the key hint in the field says, unless the member is already typing.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -127,7 +136,7 @@ export function AppShell() {
           />
           {user ? (
             <>
-              <NavLink to="/settings" className="avatar" aria-label="Settings">
+              <NavLink to="/my-book" className="avatar" aria-label="My book">
                 {user.first_name.charAt(0)}
               </NavLink>
               <button
@@ -154,29 +163,11 @@ export function AppShell() {
         </div>
       </header>
       {menuOpen && user && (
-        <PhoneMenu
-          name={user ? `${user.first_name} ${user.last_name}` : ""}
-          initial={user?.first_name.charAt(0) ?? ""}
-          search={search}
-          returnTo={menuButton}
-          onClose={() => setMenuOpen(false)}
-        />
+        <PhoneMenu search={search} returnTo={menuButton} onClose={() => setMenuOpen(false)} />
       )}
       <div ref={page} className="shell-room" inert={menuOpen || searching || undefined}>
-        <ErrorBoundary
-          resetKey={pathname}
-          fallback={(retry) => (
-            <PageBroke
-              retry={retry}
-              home={
-                <Link className="button button-quiet" to="/">
-                  Go to the shelf
-                </Link>
-              }
-            />
-          )}
-        >
-          <Outlet />
+        <ErrorBoundary resetKey={pathname} fallback={PageBroke}>
+          {children ?? <Outlet />}
         </ErrorBoundary>
       </div>
     </div>
@@ -194,14 +185,10 @@ function MenuGlyph({ close }: { close?: boolean }) {
 /** The phone's ☰ menu: a panel dropping from the top over the scrim, with its own copy of the top bar (☰ turned to
  *  ×), so it reads the same wherever the page is scrolled. The page behind is inert while it is open. */
 function PhoneMenu({
-  name,
-  initial,
   search,
   returnTo,
   onClose,
 }: {
-  name: string;
-  initial: string;
   search: RefObject<HTMLInputElement | null>;
   returnTo: RefObject<HTMLButtonElement | null>;
   onClose: () => void;
@@ -268,15 +255,9 @@ function PhoneMenu({
             ))}
           </nav>
           <div className="phone-menu-member">
-            <p className="phone-menu-who">
-              <span className="avatar" aria-hidden="true">
-                {initial}
-              </span>
-              {name}
-            </p>
-            <NavLink to="/settings" onClick={onClose}>
+            <Link to="/my-book#settings" onClick={onClose}>
               Settings
-            </NavLink>
+            </Link>
             <button
               type="button"
               onClick={() => {

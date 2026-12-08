@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom"
 import { api } from "../../api/client";
 import { errorMessage, NO_CONNECTION } from "../../api/errors";
 import { artFor } from "../../ui/art/bookArt";
+import { ErrorPage } from "../../ui/ErrorPage";
 import { useNarrow } from "../../ui/useNarrow";
 import { usePageTitle } from "../../ui/usePageTitle";
 import { useDesigns } from "./bookDesigns";
@@ -41,9 +42,9 @@ export function CheckoutRoom() {
   usePageTitle(state.kind === "ready" ? state.checkout.bookTitle : "Checkout");
 
   if (state.kind === "loading") return <CheckoutLoading />;
-  if (state.kind === "lost" || state.kind === "broke" || state.kind === "offline") {
-    return <LoadError kind={state.kind} onRetry={() => void reload()} />;
-  }
+  // Couldn't load / No longer here: the site's error page (brief §8).
+  if (state.kind === "error")
+    return <ErrorPage kind={state.page} refId={state.ref} onRetry={() => void reload()} />;
   return (
     <Room
       key={state.checkout.id}
@@ -54,28 +55,6 @@ export function CheckoutRoom() {
       setMeeting={setMeeting}
       setThread={setThread}
     />
-  );
-}
-
-export type LoadErrorKind = "lost" | "broke" | "offline";
-
-/** Couldn't load / No longer here: the general error screen (brief §8), `ErrorPage` in ui/ErrorPage.tsx on
- *  josefbroz/error-pages, with these same kinds. Until it lands here, this is its one hook: swap the body for
- *  `<ErrorPage kind={kind} onRetry={onRetry} />`. */
-export function LoadError({ kind, onRetry }: { kind: LoadErrorKind; onRetry: () => void }) {
-  return (
-    <div className="shell-page cp-gone">
-      <p className="cp-gone-h">{kind === "lost" ? "This isn't here any more." : "We couldn't load this."}</p>
-      {kind !== "lost" ? (
-        <button type="button" className="button button-secondary" onClick={onRetry}>
-          Try again
-        </button>
-      ) : (
-        <Link className="button button-secondary" to="/checkouts">
-          See my checkouts
-        </Link>
-      )}
-    </div>
   );
 }
 

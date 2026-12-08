@@ -136,6 +136,16 @@ describe("Starting a checkout", () => {
     expect(await screen.findByText("This book isn't available right now.")).toBeTruthy();
   });
 
+  it("shows the site's lost page for a book that isn't there", async () => {
+    Object.assign(api, fakeApi());
+    api.routes.GET["/books/{book_id}"] = { status: 404, error: { detail: "Not found" } };
+    api.routes.GET["/checkouts/for-book/{book_id}"] = { status: 404, error: { detail: "Not found" } };
+    renderPage();
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "That page isn’t on the shelf." }),
+    ).toBeTruthy();
+  });
+
   it("goes to the open checkout of this book instead of starting another", async () => {
     setUp({ checkout_id: "already", open: true });
     renderPage();

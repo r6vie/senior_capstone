@@ -8,7 +8,13 @@ import { clearAllDrafts, draftKeyFor } from "./AnswerPanel";
 import { answerOf, setAnswer } from "./answerField.testing";
 import { createFakeInterviewClient, resetFakeInterview } from "./fakeInterviewClient";
 import { InterviewPage, takesReaction } from "./InterviewPage";
-import { type DraftBook, type InterviewClient, InterviewError, type InterviewState } from "./interviewClient";
+import {
+  AwayError,
+  type DraftBook,
+  type InterviewClient,
+  InterviewError,
+  type InterviewState,
+} from "./interviewClient";
 
 function renderWith(
   client: InterviewClient,
@@ -284,45 +290,53 @@ describe("InterviewPage", () => {
       expect(screen.queryByRole("button", { name: /Speak/ })).toBeNull();
     });
 
-    it("offers the way out only after ten answers, without showing a count", async () => {
+    it("offers no way out early, however many answers, and never counts", async () => {
       const client = fake();
       await client.start(null);
       renderWith(client);
       await screen.findByLabelText("Your answer");
-      for (let i = 0; i < 9; i++) await answer(`Answer ${i}`);
-      expect(screen.queryByRole("button", { name: /I've said enough/ })).toBeNull();
-      await answer("Answer 9");
-      expect(await screen.findByRole("button", { name: /I've said enough/ })).toBeTruthy();
+      for (let i = 0; i < 10; i++) await answer(`Answer ${i}`);
+      expect(screen.queryByRole("button", { name: /I've said enough|show me my book/ })).toBeNull();
       expect(document.body.textContent).not.toMatch(/\b10\b/);
     }, 20_000);
 
-    it("asks on a plain page: the question as words, the answer card, and when it's mostly done", async () => {
+    it("asks on a plain page: the question as words and the answer card, with no progress line or way out", async () => {
       renderWith(at({ ...asking, phase: "dig", canFinish: true, nearlyDone: true }));
       await screen.findByLabelText("Your answer");
       // LibDesktop: no band and no step names on the question screen.
       expect(screen.queryByRole("list", { name: "Where we are" })).toBeNull();
       expect(screen.getByText("Question")).toBeTruthy();
       expect(screen.getByRole("heading", { level: 1, name: asking.question })).toBeTruthy();
-      expect(screen.getByText("Most of the way there.")).toBeTruthy();
+      expect(screen.queryByText("Most of the way there.")).toBeNull();
+      expect(screen.queryByRole("button", { name: /I've said enough|show me my book/ })).toBeNull();
     });
 
-    it("finishing with words in the field says so and sends them, never drops them", async () => {
-      const client = at({ ...asking, canFinish: true });
+    it("adding to a book, stopping with words in the field sends them, never drops them", async () => {
+      const client = at({ ...asking, round: "adding", canFinish: true });
       const finish = vi.spyOn(client, "finish").mockResolvedValue(asking);
       renderWith(client);
-      await screen.findByRole("button", { name: "I've said enough. Show me my book" });
+      await screen.findByRole("button", { name: "That's enough. Write the changes" });
       await type("My last thought");
-      expect(screen.queryByRole("button", { name: "I've said enough. Show me my book" })).toBeNull();
-      fireEvent.click(screen.getByRole("button", { name: "Send this, then show me my book" }));
+      fireEvent.click(screen.getByRole("button", { name: "Send this, then write the changes" }));
       expect(finish).toHaveBeenCalledWith("me", "My last thought");
     });
 
-    it("finishing with an empty field sends nothing", async () => {
-      const client = at({ ...asking, canFinish: true });
-      const finish = vi.spyOn(client, "finish").mockResolvedValue(asking);
+    it("adding to a book, a failed end says so under the answer, keeps the words, and a second press tries again", async () => {
+      const client = at({ ...asking, round: "adding", canFinish: true });
+      const finish = vi
+        .spyOn(client, "finish")
+        .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+        .mockResolvedValue(asking);
       renderWith(client);
-      fireEvent.click(await screen.findByRole("button", { name: "I've said enough. Show me my book" }));
-      expect(finish).toHaveBeenCalledWith("me", undefined);
+      await type("One more thing");
+      fireEvent.click(await screen.findByRole("button", { name: "Send this, then write the changes" }));
+      expect((await screen.findByRole("alert")).textContent).toContain(
+        "I couldn't write the changes. Your answers are kept.",
+      );
+      expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+      expect(answerOf(screen.getByLabelText("Your answer"))).toBe("One more thing");
+      fireEvent.click(screen.getByRole("button", { name: "Send this, then write the changes" }));
+      await waitFor(() => expect(finish).toHaveBeenCalledTimes(2));
     });
 
     it("asks for more, with the question still there, when a draft found too little", async () => {
@@ -330,12 +344,6 @@ describe("InterviewPage", () => {
       expect(await screen.findByText(/I need a little more before I can write your book/)).toBeTruthy();
       expect(screen.getByText(asking.question)).toBeTruthy();
       expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
-    });
-
-    it("doesn't say it's mostly done early on", async () => {
-      renderWith(at(asking));
-      await screen.findByLabelText("Your answer");
-      expect(screen.queryByText("Most of the way there.")).toBeNull();
     });
 
     it("blocks an answer past the limit without losing it", async () => {
@@ -485,20 +493,6 @@ describe("InterviewPage", () => {
       expect(localStorage.getItem(draftKeyFor("anon", next.question))).toBe("My careful answer");
     });
 
-    it("finishing from a stale screen keeps the words and doesn't finish", async () => {
-      const client = fake();
-      const open = { ...asking, canFinish: true };
-      vi.spyOn(client, "current")
-        .mockResolvedValueOnce(open)
-        .mockResolvedValue({ ...next, canFinish: true });
-      vi.spyOn(client, "finish").mockRejectedValueOnce(stale(false));
-      renderWith(client);
-      await type("My last words");
-      fireEvent.click(screen.getByRole("button", { name: "Send this, then show me my book" }));
-      expect(await screen.findByText("The next question?")).toBeTruthy();
-      expect(answerOf(screen.getByLabelText("Your answer"))).toBe("My last words");
-    });
-
     const lost = () => new TypeError("Failed to fetch");
 
     it("after a lost reply there's no Try again: Send sends what's in the field now", async () => {
@@ -614,14 +608,87 @@ describe("InterviewPage", () => {
       expect(await screen.findByDisplayValue(bookWith(null).title)).toBeTruthy();
     });
 
-    it("not enough yet is never a dead end", async () => {
+    it("at the limit with too little, the Librarian says so in the question's place, and it's never a dead end", async () => {
       const client = at({ id: "me", stage: "notEnough" });
-      const ask = vi.spyOn(client, "askAgain").mockResolvedValue(asking);
+      const ask = vi.spyOn(client, "askAgain").mockResolvedValue({ ...asking, needsMore: true });
       renderWith(client);
-      expect(await screen.findByText(/I don't have enough yet for three chapters/)).toBeTruthy();
+      expect(
+        await screen.findByRole("heading", {
+          level: 1,
+          name: "I need a few more moments, in your own words, before I can write your book.",
+        }),
+      ).toBeTruthy();
+      expect(screen.getByText("The interview")).toBeTruthy();
+      expect(screen.queryByLabelText("Your answer")).toBeNull();
+      expect(screen.queryByText(/saved/)).toBeNull();
       fireEvent.click(screen.getByRole("button", { name: "Keep answering" }));
       expect(await screen.findByText(asking.question)).toBeTruthy();
       expect(ask).toHaveBeenCalledTimes(1);
+      // The limit has just said it needs more: the question doesn't say it again.
+      expect(screen.queryByText(/I need a little more/)).toBeNull();
+      // And the count stops: the eyebrow stays "The interview".
+      expect(screen.getByText("The interview")).toBeTruthy();
+      expect(screen.queryByText(/^Question/)).toBeNull();
+    });
+
+    it("with the Librarian away mid-interview, dozes in the question's place and keeps nothing waiting", async () => {
+      const client = fake();
+      vi.spyOn(client, "current").mockRejectedValue(new AwayError(60_000));
+      renderWith(client);
+      expect(
+        await screen.findByRole("heading", {
+          level: 1,
+          name: "I’ve stepped away for a little while. Everything you’ve said is kept.",
+        }),
+      ).toBeTruthy();
+      expect(screen.getByText("The interview")).toBeTruthy();
+      expect(screen.getByRole("link", { name: "Browse the shelf" }).getAttribute("href")).toBe("/");
+      expect(screen.queryByLabelText("Your answer")).toBeNull();
+      // One pair of spectacles: the dozing one, none beside the line.
+      expect(document.querySelectorAll("svg[data-expression]")).toHaveLength(1);
+      expect(document.querySelector("svg[data-expression]")?.getAttribute("data-expression")).toBe("rest");
+    });
+
+    it("when the Librarian is back, the interview carries on where it was, with nothing to press", async () => {
+      stillMotion();
+      // /status says they're back; every other read through the API is left alone.
+      const read = api.GET;
+      vi.spyOn(api, "GET").mockImplementation(((path: string, ...rest: unknown[]) =>
+        path === "/status"
+          ? Promise.resolve({ data: { librarian: "ok" }, response: new Response(null, { status: 200 }) })
+          : (read as (...args: unknown[]) => unknown)(path, ...rest)) as never);
+      const client = fake();
+      vi.spyOn(client, "current").mockRejectedValueOnce(new AwayError(10)).mockResolvedValue(asking);
+      renderWith(client);
+      expect(await screen.findByText(/I’ve stepped away for a little while/)).toBeTruthy();
+      expect(await screen.findByText(asking.question)).toBeTruthy();
+      expect(screen.queryByText(/I’ve stepped away/)).toBeNull();
+      expect(screen.getByLabelText("Your answer")).toBeTruthy();
+    });
+
+    it("when an answer finds the Librarian away, the next question waits in place", async () => {
+      const client = at(asking);
+      vi.spyOn(client, "answer").mockRejectedValue(new AwayError(null));
+      renderWith(client);
+      await type("I keep the spare keys for the whole floor.");
+      // Long enough for the words to be kept as a draft.
+      await waitFor(() =>
+        expect(Object.keys(localStorage).some((key) => key.startsWith("trove_interview_draft:"))).toBe(true),
+      );
+      fireEvent.click(screen.getByRole("button", { name: "Send answer" }));
+      expect(await screen.findByText(/I’ve stepped away for a little while/)).toBeTruthy();
+      // The answer was saved before they went: no draft of it is left to come back after a refresh.
+      expect(Object.keys(localStorage).filter((key) => key.startsWith("trove_interview_draft:"))).toEqual([]);
+    });
+
+    it("writing that waits for the Librarian is the sitewide away page, under the site's header", async () => {
+      const client = at({ id: "me", stage: "drafting", about: "book", away: true });
+      renderWith(client);
+      expect(await screen.findByText("The Librarian is away")).toBeTruthy();
+      expect(
+        screen.getByRole("heading", { level: 1, name: "I’ve stepped away from my desk for a little while." }),
+      ).toBeTruthy();
+      expect(screen.getByRole("link", { name: "Your checkouts" })).toBeTruthy();
     });
 
     it("after a skip, doesn't claim an answer was saved", async () => {
@@ -670,18 +737,26 @@ describe("InterviewPage", () => {
   });
 
   describe("waiting", () => {
+    // The clock is the test's alone from the press on. A clock that also ran with real time (shouldAdvanceTime) let a
+    // busy machine carry a wait past the line it tests, and the waiting lines showed early under the full suite.
+    async function pressSkip() {
+      const skip = await screen.findByRole("button", { name: "Skip" });
+      vi.useFakeTimers();
+      fireEvent.click(skip);
+    }
+
     it("shows no waiting line for a reply that comes back at once", async () => {
-      vi.useFakeTimers({ shouldAdvanceTime: true });
       const client = at(asking);
       let reply: (state: InterviewState) => void = () => undefined;
       vi.spyOn(client, "skip").mockReturnValue(new Promise((done) => (reply = done)));
       renderWith(client);
-      fireEvent.click(await screen.findByRole("button", { name: "Skip" }));
+      await pressSkip();
       await act(() => vi.advanceTimersByTimeAsync(200));
       expect(screen.queryByText("The Librarian is thinking…")).toBeNull();
       expect(screen.getByRole("heading", { name: asking.question })).toBeTruthy();
       await act(async () => reply({ ...asking, question: "The next question?" }));
-      expect(await screen.findByText("The next question?")).toBeTruthy();
+      await act(() => vi.advanceTimersByTimeAsync(5_000));
+      expect(screen.getByText("The next question?")).toBeTruthy();
     });
 
     it("sends once on a double press", async () => {
@@ -695,11 +770,10 @@ describe("InterviewPage", () => {
     });
 
     it("says it's still working once a wait runs long", async () => {
-      vi.useFakeTimers({ shouldAdvanceTime: true });
       const client = at(asking);
       vi.spyOn(client, "skip").mockReturnValue(new Promise(() => {}));
       renderWith(client);
-      fireEvent.click(await screen.findByRole("button", { name: "Skip" }));
+      await pressSkip();
       await act(() => vi.advanceTimersByTimeAsync(9_000));
       expect(screen.queryByText(/Still working/)).toBeNull();
       await act(() => vi.advanceTimersByTimeAsync(2_000));

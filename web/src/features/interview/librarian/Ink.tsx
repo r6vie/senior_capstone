@@ -6,6 +6,9 @@ import { seeded } from "./pen";
 import { strokeOf } from "./shapes";
 import { NOTE_AFTER_S, noteOf, type ShownMark } from "./useLibrarian";
 
+/** A note's line eases open over this long (.lib-at in Librarian.css): the space comes first, then the ink. */
+const LINE_OPENS_S = 0.24;
+
 // The Librarian's marks, drawn over the answer on their own layer: strokes from left to right, the note
 // at pen pace after them, and rubbed out from the left, line first and then the note. A mark whose
 // words were deleted is rubbed out where they last were.
@@ -86,7 +89,11 @@ export function Ink({ marks, rects }: { marks: ShownMark[]; rects: Map<string, R
                   } as CSSProperties
                 }
               >
-                <Hand text={note} life={life} delay={mark.move === "note" ? 0 : NOTE_AFTER_S} />
+                <Hand
+                  text={note}
+                  life={life}
+                  delay={LINE_OPENS_S + (mark.move === "note" ? 0 : NOTE_AFTER_S)}
+                />
               </span>
             )}
           </div>

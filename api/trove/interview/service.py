@@ -24,8 +24,7 @@ from pymongo.errors import DuplicateKeyError
 from pypdf import PdfReader
 from starlette.concurrency import run_in_threadpool
 
-from trove.ai.client import Claude, ClaudeRefused, ai_not_set_up
-from trove.ai.usage import BudgetExceeded
+from trove.ai.client import Claude, ClaudeRefused, ai_not_set_up, breaker, librarian_status
 from trove.auth.service import full_names_of, on_account_deleted
 from trove.books import service as books
 from trove.books.models import MyBookResponse
@@ -48,8 +47,6 @@ from trove.interview.models import (
     SparkResponse,
 )
 
-# After this many answers the member may say "I've said enough" (docs/trove.md §4).
-EXIT_AFTER_ANSWERS = 6
 # The stages with a question waiting for an answer.
 ASKING_STAGES = ("interviewing", "adding")
 MAX_RESUME_PAGES = 20
@@ -135,6 +132,18 @@ def needs_more_material(interview: dict) -> bool:
     return thin_at is not None and answered_count(interview) < thin_at + MORE_ANSWERS_BEFORE_REDRAFT
 
 
+def at_limit(interview: dict) -> bool:
+    """Paused at the turn limit with fewer than MIN_ANSWERS and no question waiting: the come-back-later
+    screen, everything saved. "Keep answering" (POST /interview/question) asks on until MIN_ANSWERS."""
+    return bool(
+        interview["stage"] == "interviewing"
+        and interview.get("paused_at_limit")
+        and interview.get("current") is None
+        and not interview.get("ready_for_reveal")
+        and answered_count(interview) < engine.MIN_ANSWERS
+    )
+
+
 def _last_reading_answer(interview: dict) -> str | None:
     answers = [turn["answer"] for turn in interview["turns"] if turn["phase"] == "reading"]
     return answers[-1] if answers else None
@@ -153,11 +162,13 @@ def interview_view(interview: dict, book: dict | None = None) -> InterviewRespon
         new = interview["turns"][interview["round_start"] :]
         can_finish = any(turn["answer"].strip() for turn in new)
     elif stage == "revising":
-        can_finish = revision_status(interview) == "failed"
+        can_finish = revision_status(interview) in STOPPED
     elif stage == "drafting":
-        can_finish = write_state(interview) == "failed"
+        can_finish = write_state(interview) in STOPPED
     else:
-        can_finish = stage == "interviewing" and not needs_more and (ready or answered >= EXIT_AFTER_ANSWERS)
+        # The first interview has no early finish (Josef, 2026-12-07): it ends when the Librarian has enough
+        # (`ready_for_reveal`), and the member can always leave and come back.
+        can_finish = False
     selection_status, selection_blurb = selection_blurb_state(proposal)
     dropped = interview.get("dropped_for_names", False)
     return InterviewResponse(
@@ -178,7 +189,7 @@ def interview_view(interview: dict, book: dict | None = None) -> InterviewRespon
         if stage == "drafting" or (stage == "interviewing" and ready)
         else None,
         nearly_done=nearly_done(interview, answered),
-        at_limit=needs_more and current is None and len(interview["turns"]) >= engine.MAX_TURNS,
+        at_limit=at_limit(interview),
         titles=interview["draft"]["titles"]
         if stage in ("choosing", "finishing", "reviewing") and interview.get("draft")
         else None,
@@ -210,6 +221,16 @@ def interview_view(interview: dict, book: dict | None = None) -> InterviewRespon
 def _timed_out(started: datetime) -> bool:
     started = started if started.tzinfo else started.replace(tzinfo=UTC)
     return datetime.now(UTC) - started > WRITING_TIMEOUT
+
+
+# A background write that stopped: "failed", or "away" when the Librarian was away (the AI unavailable),
+# which carries on once the AI is back without counting as the one retry. Both can be retried by the member.
+STOPPED = ("failed", "away")
+
+
+def stopped_status() -> str:
+    """What a background write that just failed is marked: away while the AI is held back, else failed."""
+    return "away" if breaker.is_open() else "failed"
 
 
 def write_state(interview: dict) -> str:
@@ -256,12 +277,14 @@ async def current_view(
     if interview is None:
         # Not started yet is an answer, not an error: a new member's page asks this on every visit.
         return None
-    failed = (
-        revision_status(interview) == "failed"
-        if interview["stage"] == "revising"
-        else interview["stage"] in WRITERS and write_state(interview) == "failed"
-    )
-    if claude and failed and not interview.get("write_retried"):
+    if interview["stage"] == "revising":
+        status = revision_status(interview)
+    else:
+        status = write_state(interview) if interview["stage"] in WRITERS else None
+    if claude and status == "away" and librarian_status() == "ok":
+        # The Librarian is back: carry on where the writing stopped. Not the one retry a failure gets.
+        interview = await restart_writing(database, claude, interview, background, counted=False)
+    elif claude and status == "failed" and not interview.get("write_retried"):
         # The member came back to a failed write: try once more without asking them to.
         interview = await restart_writing(database, claude, interview, background)
     return await view_with_book(database, interview)
@@ -324,7 +347,8 @@ async def ask_engine(call):
         # Not a failure to retry: the caller asks for more answers instead.
         raise
     # ValueError covers pydantic's ValidationError.
-    except (ClaudeRefused, BudgetExceeded, anthropic.APIError, ValueError) as error:
+    # An away Librarian (ai.client.AIAway) isn't caught: it is the shared 503 `ai_unavailable`.
+    except (ClaudeRefused, anthropic.APIError, ValueError) as error:
         # The member only sees "try again", so the log is the one place the real cause shows up.
         logger.warning("Interview AI call failed: %s: %s", type(error).__name__, str(error)[:300])
         raise HTTPException(
@@ -444,32 +468,44 @@ def _round_answered(interview: dict) -> bool:
 
 
 async def ask_next_question(database: AsyncDatabase, claude: Claude, interview: dict) -> dict:
-    """Write the next question for an interview that is waiting for one, and save it. At the turn
-    limit with too few answers for any book, it stops and lets the member decide (`at_limit`)."""
+    """Write the next question for an interview that is waiting for one, and save it. The first time the
+    first interview reaches the turn limit with too few answers for any book, it pauses instead, at no cost
+    (`at_limit`): the member can leave and come back, and "Keep answering" (POST /interview/question) asks on
+    until MIN_ANSWERS, with no second pause. With MIN_ANSWERS at the limit, the next turn is the close."""
     if (
         interview["stage"] == "interviewing"
         and len(interview["turns"]) >= engine.MAX_TURNS
         and answered_count(interview) < engine.MIN_ANSWERS
-        and not needs_more_material(interview)
+        and not interview.get("paused_at_limit")
     ):
         return await database.interviews.find_one_and_update(
-            {"_id": interview["_id"]},
+            {
+                "_id": interview["_id"],
+                "stage": "interviewing",
+                "current": None,
+                "turns": {"$size": len(interview["turns"])},
+            },
             {
                 "$set": {
-                    "thin_at": answered_count(interview),
+                    "paused_at_limit": True,
                     "ready_for_reveal": False,
                     "updated_at": datetime.now(UTC),
                 }
             },
             return_document=ReturnDocument.AFTER,
-        )
+        ) or await get_interview(database, interview["user_id"])
     question, topic, ready, spark_id, closing_line, threads = await write_question(
         database, claude, interview
     )
     if interview["stage"] == "adding" and ready and not _round_answered(interview):
         # A round skipped to its limit has nothing to work from: say so plainly and close it.
         return await database.interviews.find_one_and_update(
-            {"_id": interview["_id"], "stage": "adding", "current": None},
+            {
+                "_id": interview["_id"],
+                "stage": "adding",
+                "current": None,
+                "turns": {"$size": len(interview["turns"])},
+            },
             {
                 "$set": {
                     "stage": "done",
@@ -483,8 +519,14 @@ async def ask_next_question(database: AsyncDatabase, claude: Claude, interview: 
     if question:
         question["question_id"] = str(uuid4())
     updated = await database.interviews.find_one_and_update(
-        # Only if no other request has written the question in the meantime.
-        {"_id": interview["_id"], "stage": interview["stage"], "current": None},
+        # Only if no other request has written the question in the meantime, and no answer has come since
+        # this one was thought of (a slow write would otherwise ask again what was just answered).
+        {
+            "_id": interview["_id"],
+            "stage": interview["stage"],
+            "current": None,
+            "turns": {"$size": len(interview["turns"])},
+        },
         {
             "$set": {
                 "current": question,
@@ -613,7 +655,11 @@ async def _open_for_answer(database: AsyncDatabase, interview: dict, question_id
 
 
 async def skip(database: AsyncDatabase, claude: Claude, user: dict, question_id: str) -> dict:
-    """Move past the waiting question, saved with an empty answer."""
+    """Move past the waiting question, saved with an empty answer. Far past the turn limit a question can
+    only be answered, so skipping can't run up questions forever."""
+    interview = await get_interview(database, user["_id"])
+    if interview["stage"] == "interviewing" and len(interview["turns"]) >= engine.MAX_TURNS_EVER:
+        raise conflict("This one needs an answer.")
     return await answer(database, claude, user, "", question_id=question_id)
 
 
@@ -651,23 +697,25 @@ async def finish(
     answer_text: str | None = None,
     question_id: str | None = None,
 ) -> dict:
-    """End the interview and write the pool of chapters and the three titles. `answer_text` is
-    saved first, so words in the field are never dropped."""
+    """Start the book once the Librarian has said it has enough (`ready_for_reveal`): the three titles and the
+    pool are written. The member can't end the first interview sooner (Josef, 2026-12-07). In a round of adding,
+    end the round; `answer_text` is saved first there, so words in the field are never dropped."""
     interview = await get_interview(database, user["_id"])
+    if interview["stage"] == "interviewing" and not interview.get("ready_for_reveal"):
+        raise conflict("The Librarian isn't done asking yet.")
     if answer_text is not None:
         check_question(interview, question_id, answer_text)
         interview = await save_last_answer(database, interview, answer_text)
     if interview["stage"] in ("adding", "revising"):
         return await finish_round(database, claude, interview, background)
     if interview["stage"] == "drafting":
-        if write_state(interview) == "failed":
+        if write_state(interview) in STOPPED:
             return await restart_writing(database, claude, interview, background)
         return interview
     if interview["stage"] != "interviewing":
         raise conflict("The interview is already over.")
-    if not interview_view(interview).can_finish:
-        raise conflict("Keep going a little longer first.")
-    # Below the floor a draft can't work, so don't pay for one.
+    # Below the floor a draft can't work, so don't pay for one. The engine never gets here, but a saved state
+    # might.
     if answered_count(interview) < engine.MIN_ANSWERS:
         return await ask_for_more_material(database, claude, interview)
     moved = await database.interviews.find_one_and_update(
@@ -692,7 +740,7 @@ async def _write_failed(database: AsyncDatabase, interview_id: str, stage: str) 
     logger.exception("Couldn't finish the %s step for interview %s", stage, interview_id)
     await database.interviews.update_one(
         {"_id": interview_id, "stage": stage},
-        {"$set": {"write_status": "failed", "updated_at": datetime.now(UTC)}},
+        {"$set": {"write_status": stopped_status(), "updated_at": datetime.now(UTC)}},
     )
 
 
@@ -705,13 +753,15 @@ async def write_draft(database: AsyncDatabase, claude: Claude, interview_id: str
         return
     pool = asyncio.create_task(_draft_pool(claude, interview))
     try:
-        titles = await engine.write_titles(claude, turns=book_turns(interview), leaks=leak_check(interview))
-    except engine.NotEnoughMaterial:
-        pool.cancel()
-        with contextlib.suppress(HTTPException):  # A failed question can be asked again.
-            await ask_for_more_material(database, claude, interview)
-        return
+        # Never back to questions (Josef, 2026-12-07): too little for three chapters is a shorter book.
+        titles = await engine.write_titles(
+            claude,
+            turns=book_turns(interview),
+            leaks=leak_check(interview),
+            min_chapters=engine.MIN_SHORT_CHAPTERS,
+        )
     except Exception:
+        # Not even one grounded passage, or no usable titles: stopped, and Try again writes it afresh.
         pool.cancel()
         await _write_failed(database, interview_id, "drafting")
         return
@@ -744,6 +794,7 @@ async def _draft_pool(claude: Claude, interview: dict) -> Draft:
         turns=book_turns(interview),
         leaks=leak_check(interview),
         spark_titles=spark_titles_of(interview),
+        min_chapters=engine.MIN_SHORT_CHAPTERS,
     )
 
 
@@ -757,27 +808,18 @@ async def _pool_for(
     database: AsyncDatabase, claude: Claude, interview: dict, pool: asyncio.Task | None
 ) -> Draft | None:
     """The draft with its pool: as saved, or from the pool call started beside the titles (written again
-    once if that failed). None if it can't be written; a pool too thin for a book sends the interview back
-    to questions, titles and all."""
+    once if that failed). A pool of fewer than three makes a shorter book. None if it can't be written; then
+    the pick writes it again."""
     draft = Draft.model_validate(interview["draft"])
     if draft.pool:
         return draft
     try:
         try:
             drafted = await pool if pool is not None else await _draft_pool(claude, interview)
-        except engine.NotEnoughMaterial:
-            raise
         except Exception:
             if pool is None:
                 raise
             drafted = await _draft_pool(claude, interview)
-    except engine.NotEnoughMaterial:
-        # The titles' gate should make this close to impossible (Josef: "Back to questions, but let's make
-        # sure this doesn't happen").
-        logger.warning("The pool came back thin after the titles for interview %s", interview["_id"])
-        with contextlib.suppress(HTTPException):
-            await ask_for_more_material(database, claude, interview)
-        return None
     except Exception:
         logger.warning("Writing the pool failed for interview %s", interview["_id"])
         return None
@@ -867,8 +909,8 @@ async def _wait_for_inside(database: AsyncDatabase, interview_id: str) -> engine
 
 
 async def ask_for_more_material(database: AsyncDatabase, claude: Claude, interview: dict) -> dict:
-    """A draft found too little, and trying again can't help. Carry on on new ground: on the waiting
-    question if there is one, on a new one if not, or stop at the turn limit and let the member decide."""
+    """Too few answers for any book (below MIN_ANSWERS, from a saved state). Carry on on new ground: on the
+    waiting question if there is one, on a new one if not, or pause at the turn limit."""
     updated = await database.interviews.find_one_and_update(
         # A pool found thin after the titles takes them away again, and any title already picked.
         {"_id": interview["_id"], "stage": {"$in": ["interviewing", "drafting", "choosing", "finishing"]}},
@@ -890,7 +932,7 @@ async def ask_for_more_material(database: AsyncDatabase, claude: Claude, intervi
     )
     if updated is None:
         raise conflict("The interview is already over.")
-    if updated["current"] is None and len(updated["turns"]) < engine.MAX_TURNS:
+    if updated["current"] is None:
         return await ask_next_question(database, claude, updated)
     return updated
 
@@ -922,7 +964,7 @@ async def choose_title(
         except books.EditRefused as refused:
             raise HTTPException(status_code=refused.status_code, detail=refused.detail) from None
     interview = await get_interview(database, user["_id"])
-    failed = interview["stage"] == "finishing" and write_state(interview) == "failed"
+    failed = interview["stage"] == "finishing" and write_state(interview) in STOPPED
     if interview["stage"] == "finishing" and not failed:
         return interview
     if interview["stage"] != "choosing" and not failed:
@@ -1264,12 +1306,19 @@ async def finish_round(
 
 
 async def restart_writing(
-    database: AsyncDatabase, claude: Claude, interview: dict, background: BackgroundTasks
+    database: AsyncDatabase,
+    claude: Claude,
+    interview: dict,
+    background: BackgroundTasks,
+    *,
+    counted: bool = True,
 ) -> dict:
-    """Run a failed background step again. Only one request gets to, however many arrive."""
+    """Run a failed background step again. Only one request gets to, however many arrive. `counted` uses up
+    the one retry made without the member asking."""
+    retried = {"write_retried": True} if counted else {}
     moved = await database.interviews.find_one_and_update(
         {"_id": interview["_id"], "stage": interview["stage"], "updated_at": interview["updated_at"]},
-        {"$set": {"write_status": "writing", "write_retried": True, "updated_at": datetime.now(UTC)}},
+        {"$set": {"write_status": "writing", **retried, "updated_at": datetime.now(UTC)}},
         return_document=ReturnDocument.AFTER,
     )
     if moved is None:
@@ -1316,7 +1365,7 @@ async def write_proposal(database: AsyncDatabase, claude: Claude, interview_id: 
         logger.exception("Couldn't write the proposed changes for interview %s", interview_id)
         await database.interviews.update_one(
             {"_id": interview_id, "stage": "revising", "proposal": None},
-            {"$set": {"write_status": "failed", "updated_at": datetime.now(UTC)}},
+            {"$set": {"write_status": stopped_status(), "updated_at": datetime.now(UTC)}},
         )
         return
     if revision.changes:
@@ -2022,7 +2071,8 @@ async def notes(
         rate = {**rate, "count": rate["count"] + 1}
         try:
             looked = await librarian.look(librarian.on_notes_model(claude), context)
-        except (ClaudeRefused, BudgetExceeded, anthropic.APIError, ValueError):
+        # An away Librarian isn't caught: the red pen answers the shared 503 `ai_unavailable`.
+        except (ClaudeRefused, anthropic.APIError, ValueError):
             logger.warning("The Librarian's notes call failed for interview %s", interview["_id"])
         else:
             silent = looked.silent
@@ -2087,8 +2137,11 @@ def _ends_by_limit(interview: dict) -> bool:
         new = turns[interview["round_start"] :]
         answered = sum(1 for turn in new if turn.answer.strip()) + 1
         return answered >= engine.MAX_ADDING_ANSWERS or len(new) + 1 >= engine.MAX_ADDING_TURNS
-    asked = sum(1 for turn in turns if turn.answer.strip()) + 1
-    return asked >= engine.MAX_QUESTIONS or len(turns) + 1 >= engine.MAX_TURNS
+    # The answer being sent counts: the hard stop ends the interview on it once MIN_ANSWERS are in.
+    answered = sum(1 for turn in turns if turn.answer.strip()) + 1
+    return answered >= engine.MIN_ANSWERS and (
+        answered >= engine.MAX_QUESTIONS or len(turns) + 1 >= engine.MAX_TURNS
+    )
 
 
 async def final_look(database: AsyncDatabase, claude: Claude, before: dict, saved: dict, text: str) -> None:

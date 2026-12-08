@@ -18,6 +18,9 @@
   --red-press: #9e1c1a;
   /* The Librarian's ink: the system red, as thin line-work and handwriting only. */
   --lib: var(--red);
+  /* The Librarian away: a dusk-blue floor, and its shadow (ErrorPages, 2026-12-07). Floors only, never text. */
+  --dusk: #6f7fb3;
+  --dusk-shadow: #46548a;
 
   /* Context. Inside .dark these swap, and every component follows. */
   --fg: var(--ink);
@@ -262,6 +265,18 @@ html[data-touch] :is(:focus, :focus-visible, :focus-within) {
 .button[aria-busy="true"] {
   cursor: progress;
   pointer-events: none;
+}
+/* A shorter label on a phone, where the full one would crowd its row. The control's aria-label keeps the full words. */
+.label-phone {
+  display: none;
+}
+@media (max-width: 719px) {
+  .label-wide {
+    display: none;
+  }
+  .label-phone {
+    display: inline;
+  }
 }
 
 /* ---------- Fields ---------- */

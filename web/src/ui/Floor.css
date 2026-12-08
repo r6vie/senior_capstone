@@ -43,6 +43,17 @@
   opacity: 1;
 }
 
+/* A phone stacks the page over the floor, so a floor that rises as far as on a wide screen sits behind words and
+   options: it stays lower, and the cover's colour a little lighter (Josef, 2026-12-07). */
+@media (max-width: 719px) {
+  .floor {
+    --floor-height: 40%;
+  }
+  .floor[data-halo] .floor-halo {
+    opacity: 0.7;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .floor,
   .floor > span {

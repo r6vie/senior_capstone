@@ -11,7 +11,7 @@
           "Accounts"
         ],
         "summary": "Signup",
-        "description": "Create an account with any email address. Without an invite, a 6-digit code goes to that address, to\nenter at POST /auth/verify; with one, the account is ready. Then sign in with POST /auth/login.",
+        "description": "Create an account with any email address. A 6-digit code goes to that address, to enter at\nPOST /auth/verify. Then sign in with POST /auth/login.",
         "operationId": "signup_auth_signup_post",
         "requestBody": {
           "content": {
@@ -504,7 +504,7 @@
     "/auth/verify": {
       "post": {
         "tags": [
-          "Verification and invites"
+          "Verification"
         ],
         "summary": "Verify",
         "description": "Confirm an email address with the 6-digit code we sent. Signs the member in, as POST /auth/login does.",
@@ -546,7 +546,7 @@
     "/auth/verify/resend": {
       "post": {
         "tags": [
-          "Verification and invites"
+          "Verification"
         ],
         "summary": "Resend",
         "description": "Send a new code. Answers the same whether or not the email has an account, and at most one a minute.",
@@ -564,144 +564,6 @@
         "responses": {
           "204": {
             "description": "Successful Response"
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/auth/invites": {
-      "get": {
-        "tags": [
-          "Verification and invites"
-        ],
-        "summary": "My Invites",
-        "description": "Your open invites. The link itself is only shown when you make it.",
-        "operationId": "my_invites_auth_invites_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/InviteView"
-                  },
-                  "type": "array",
-                  "title": "Response My Invites Auth Invites Get"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
-      },
-      "post": {
-        "tags": [
-          "Verification and invites"
-        ],
-        "summary": "Create Invite",
-        "description": "Make a single-use link for an alum. It lasts 14 days; you can have 5 open at a time.",
-        "operationId": "create_invite_auth_invites_post",
-        "responses": {
-          "201": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InviteCreated"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
-      }
-    },
-    "/auth/invites/{invite_id}": {
-      "delete": {
-        "tags": [
-          "Verification and invites"
-        ],
-        "summary": "Cancel Invite",
-        "operationId": "cancel_invite_auth_invites__invite_id__delete",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "invite_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Invite Id"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "Successful Response"
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/auth/invites/check": {
-      "post": {
-        "tags": [
-          "Verification and invites"
-        ],
-        "summary": "Check Invite",
-        "description": "For the sign-up page: who invited you, if the link still works. Doesn't use it up.",
-        "operationId": "check_invite_auth_invites_check_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/InviteCheckRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InviteCheckResponse"
-                }
-              }
-            }
           },
           "422": {
             "description": "Validation Error",
@@ -1459,7 +1321,7 @@
           "Interview"
         ],
         "summary": "Finish",
-        "description": "End the interview: stage goes to `drafting`, and the three titles are written in the background\n(`step_status`). With too little material it says `needs_more` instead. In a round of adding, end\nthe round: the proposed changes are written in the background (`revision_status`). After a\nfailed write, try again.\n`answer` is saved first as the answer to the waiting question, with no question after it.",
+        "description": "Once the Librarian is done (`ready_for_reveal`), start the book: stage goes to `drafting`, and the three\ntitles are written in the background (`step_status`). The first interview can't be ended before that (409).\nWith too little material it says `needs_more` instead. In a round of adding, end the round: the proposed\nchanges are written in the background (`revision_status`); `answer` is saved first as the answer to the\nwaiting question, with no question after it. After a failed write, try again.",
         "operationId": "finish_interview_finish_post",
         "requestBody": {
           "content": {
@@ -3763,6 +3625,28 @@
           }
         }
       }
+    },
+    "/status": {
+      "get": {
+        "tags": [
+          "Health"
+        ],
+        "summary": "Status",
+        "description": "Public. Whether the Librarian (the AI) can answer: \"away\" while AI calls are held back after a\nfailure (credit, key, budget or an outage), or when no AI is set up. Cached for 5 seconds; never calls\nthe AI itself, so the first real call after a hold ends finds out whether it's back.",
+        "operationId": "status_status_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -5030,7 +4914,8 @@
                 "type": "string",
                 "enum": [
                   "writing",
-                  "failed"
+                  "failed",
+                  "away"
                 ]
               },
               {
@@ -5068,7 +4953,8 @@
                 "enum": [
                   "writing",
                   "ready",
-                  "failed"
+                  "failed",
+                  "away"
                 ]
               },
               {
@@ -5292,90 +5178,6 @@
           "dropped_words"
         ],
         "title": "InterviewResponse"
-      },
-      "InviteCheckRequest": {
-        "properties": {
-          "invite": {
-            "type": "string",
-            "maxLength": 100,
-            "minLength": 1,
-            "title": "Invite"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "invite"
-        ],
-        "title": "InviteCheckRequest"
-      },
-      "InviteCheckResponse": {
-        "properties": {
-          "inviter_name": {
-            "type": "string",
-            "title": "Inviter Name"
-          }
-        },
-        "type": "object",
-        "required": [
-          "inviter_name"
-        ],
-        "title": "InviteCheckResponse"
-      },
-      "InviteCreated": {
-        "properties": {
-          "id": {
-            "type": "string",
-            "title": "Id"
-          },
-          "created_at": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Created At"
-          },
-          "expires_at": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Expires At"
-          },
-          "link": {
-            "type": "string",
-            "title": "Link"
-          }
-        },
-        "type": "object",
-        "required": [
-          "id",
-          "created_at",
-          "expires_at",
-          "link"
-        ],
-        "title": "InviteCreated"
-      },
-      "InviteView": {
-        "properties": {
-          "id": {
-            "type": "string",
-            "title": "Id"
-          },
-          "created_at": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Created At"
-          },
-          "expires_at": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Expires At"
-          }
-        },
-        "type": "object",
-        "required": [
-          "id",
-          "created_at",
-          "expires_at"
-        ],
-        "title": "InviteView"
       },
       "LendingCheckout": {
         "properties": {
@@ -7615,19 +7417,6 @@
             "maxLength": 60,
             "minLength": 1,
             "title": "Last Name"
-          },
-          "invite": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 100,
-                "minLength": 1
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Invite"
           }
         },
         "additionalProperties": false,
@@ -7812,6 +7601,23 @@
         "additionalProperties": false,
         "type": "object",
         "title": "StartRequest"
+      },
+      "StatusResponse": {
+        "properties": {
+          "librarian": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "away"
+            ],
+            "title": "Librarian"
+          }
+        },
+        "type": "object",
+        "required": [
+          "librarian"
+        ],
+        "title": "StatusResponse"
       },
       "Stretch": {
         "properties": {

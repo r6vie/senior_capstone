@@ -1,7 +1,17 @@
-"""A thin wrapper around the Anthropic SDK so every Claude call shares the same defaults."""
+"""A thin wrapper around the Anthropic SDK so every Claude call shares the same defaults.
 
-from collections.abc import AsyncIterator
+It is also the one place that decides the Librarian is *away*: the AI can't answer for a while, for a reason a
+retry in a second won't fix. Every Claude call goes through `calling`, which turns those failures into
+`AIAway` (a 503 with code `ai_unavailable`, core/errors.py) and holds further calls back for a while.
+"""
 
+import asyncio
+import contextlib
+import logging
+import time
+from collections.abc import AsyncIterator, Iterator
+
+import anthropic
 from anthropic import AsyncAnthropic
 from anthropic.types.beta import BetaMessage
 from fastapi import HTTPException, Request
@@ -10,6 +20,9 @@ from trove.ai import usage
 from trove.ai.prompts import prompt_name
 from trove.ai.scripted import ScriptedClaude, scripted_refusal
 from trove.core.config import get_settings
+from trove.core.errors import AIUnavailable
+
+logger = logging.getLogger(__name__)
 
 # On a safety decline, the API re-runs the request on Anthropic's recommended fallback model.
 FALLBACK_BETA = "server-side-fallback-2026-07-01"
@@ -19,6 +32,151 @@ FALLBACK_MODELS = {"claude-fable-5-1", "claude-opus-5-5", "claude-opus-5", "clau
 
 class ClaudeRefused(Exception):
     """Claude (and its fallback) declined the request. Features decide what the member sees."""
+
+
+class AIAway(AIUnavailable):
+    """The Librarian is away: the budget is spent, the account has no credit or no access, or Anthropic is down
+    after the SDK's own retries. `reason` is one of REASONS. A refusal or a rate limit (429) is never away."""
+
+    def __init__(self, reason: str, retry_after: float):
+        super().__init__(retry_after=retry_after)
+        self.reason = reason
+
+
+# What each kind of away means, and how long calls are held back after one. An outage (5xx, 529, no
+# connection) is usually over in seconds to minutes, and the SDK has already retried it twice with backoff, so
+# a minute is long enough not to pile every member's request on an overloaded API and short enough that
+# nobody waits long once it's back. Billing, auth and budget need a person (credit topped up, a key fixed, the
+# budget raised): ten minutes keeps a dead account from being called on every keystroke, and a failed call is
+# free, so one probe every ten minutes costs nothing while finding the fix within ten minutes.
+HOLD_SECONDS = {"outage": 60.0, "billing": 600.0, "auth": 600.0, "budget": 600.0}
+REASONS = tuple(HOLD_SECONDS)
+# The reasons a person has to fix, so the team hears about them (notifications.notify_ai_away).
+NEEDS_A_PERSON = {"billing", "auth", "budget"}
+# Anthropic's words for an account out of credit, on a 400 invalid_request_error.
+BILLING_WORDS = ("credit balance", "billing")
+
+
+def away_reason(error: BaseException) -> str | None:
+    """Which kind of away `error` is, or None if it isn't away at all (a refusal, a rate limit, a bad
+    request of our own, a timeout the caller set)."""
+    if isinstance(error, usage.BudgetExceeded):
+        return "budget"
+    if isinstance(error, anthropic.AuthenticationError | anthropic.PermissionDeniedError):
+        return "auth"
+    if isinstance(error, anthropic.BadRequestError):
+        return "billing" if any(word in str(error.message).lower() for word in BILLING_WORDS) else None
+    if isinstance(error, anthropic.RateLimitError):
+        return None
+    if isinstance(error, anthropic.APIStatusError):
+        return "outage" if error.status_code >= 500 else None
+    if isinstance(error, anthropic.APIConnectionError):  # Timeouts too, after the SDK's retries.
+        return "outage"
+    return None
+
+
+class Breaker:
+    """Remembers an away for HOLD_SECONDS, so the calls in that time fail at once without reaching Anthropic.
+    When the hold is over, one call goes through as a probe while the rest still fail; the probe reaching
+    Claude at all (even with a refusal or a 429) closes the breaker, and another away opens it again."""
+
+    def __init__(self):
+        self.reset()
+
+    def reset(self) -> None:
+        self.reason: str | None = None
+        self.until = 0.0
+        self.probing = False
+
+    def retry_after(self) -> float:
+        return max(self.until - time.monotonic(), 1.0)
+
+    def is_open(self) -> bool:
+        """Whether calls are held back right now (a probe being out counts)."""
+        return self.reason is not None and (self.probing or time.monotonic() < self.until)
+
+    def enter(self) -> bool:
+        """Before a call: raise AIAway while held back. True if this call is the probe."""
+        if self.reason is None:
+            return False
+        if self.is_open():
+            raise AIAway(self.reason, self.retry_after())
+        self.probing = True
+        return True
+
+    def trip(self, reason: str) -> None:
+        changed = reason != self.reason
+        self.reason, self.until, self.probing = reason, time.monotonic() + HOLD_SECONDS[reason], False
+        if changed:
+            logger.error(
+                "The Librarian is away (%s): holding AI calls for %.0f s.", reason, HOLD_SECONDS[reason]
+            )
+            # On every change into such a reason, not only from closed: an outage's probe can find the credit
+            # gone, and that still needs a person.
+            if reason in NEEDS_A_PERSON:
+                _alert(reason)
+
+    def reached(self) -> None:
+        if self.reason is not None:
+            logger.warning("The Librarian is back after %s.", self.reason)
+        self.reset()
+
+
+breaker = Breaker()
+
+
+@contextlib.contextmanager
+def calling() -> Iterator[None]:
+    """Around one Claude call: held back while the breaker is open, and an away failure becomes AIAway.
+    Every client (and the tests' FakeClaude) calls through this, so away is decided only here."""
+    probe = breaker.enter()
+    try:
+        yield
+    except BaseException as error:
+        reason = away_reason(error)
+        if reason is not None:
+            breaker.trip(reason)
+            raise AIAway(reason, HOLD_SECONDS[reason]) from error
+        if isinstance(error, anthropic.APIStatusError | ClaudeRefused):
+            # Claude answered, if not as hoped: it isn't away.
+            breaker.reached()
+        elif probe:
+            # The probe never got an answer (a caller's timeout, a cancel, a stream closed early): let the
+            # next call probe instead.
+            breaker.probing = False
+        raise
+    breaker.reached()
+
+
+# Strong references to alert tasks, so they aren't collected before they finish.
+_alerts: set[asyncio.Task] = set()
+
+
+def _alert(reason: str) -> None:
+    """Tell the team, once per away (the breaker calls this only on the first trip after the AI last
+    answered). Rate-limited again in notifications, in case it flaps."""
+    from trove.notifications.service import notify_ai_away
+
+    try:
+        task = asyncio.get_running_loop().create_task(notify_ai_away(reason))
+    except RuntimeError:  # No loop: a script. The log line above is the alert.
+        return
+    _alerts.add(task)
+    task.add_done_callback(_alerts.discard)
+
+
+def librarian_status() -> str:
+    """ "away" while the breaker holds calls back, or when no AI can answer at all; else "ok"."""
+    settings = get_settings()
+    if settings.ai_mode == "scripted":
+        return "away" if scripted_refusal(settings) else "ok"
+    if not settings.anthropic_api_key or breaker.is_open():
+        return "away"
+    try:
+        usage.check_budget()
+    except usage.BudgetExceeded:
+        return "away"
+    return "ok"
 
 
 class Claude:
@@ -33,9 +191,10 @@ class Claude:
 
     async def create(self, **params) -> BetaMessage:
         """Send one Messages API request. Raises ClaudeRefused instead of returning a refusal, and
-        usage.BudgetExceeded instead of spending past the budget."""
-        usage.check_budget()
-        response = await self.client.beta.messages.create(**self.request(params))
+        AIAway when the Librarian is away (the budget spent included)."""
+        with calling():
+            usage.check_budget()
+            response = await self.client.beta.messages.create(**self.request(params))
         # Before the refusal check: a declined request can still cost money.
         usage.record(response, prompt_name(params.get("system")))
         if response.stop_reason == "refusal":
@@ -45,11 +204,12 @@ class Claude:
     async def stream(self, **params) -> AsyncIterator[str]:
         """The same request as create, streamed: yields text as it arrives, so a caller can act on the start
         of an answer before the end. Usage is recorded once the stream ends, and a refusal raises then."""
-        usage.check_budget()
-        async with self.client.beta.messages.stream(**self.request(params)) as stream:
-            async for text in stream.text_stream:
-                yield text
-            response = await stream.get_final_message()
+        with calling():
+            usage.check_budget()
+            async with self.client.beta.messages.stream(**self.request(params)) as stream:
+                async for text in stream.text_stream:
+                    yield text
+                response = await stream.get_final_message()
         usage.record(response, prompt_name(params.get("system")))
         if response.stop_reason == "refusal":
             raise ClaudeRefused()
@@ -64,9 +224,8 @@ _claude: Claude | None = None
 
 
 def ai_not_set_up() -> HTTPException:
-    return HTTPException(
-        status_code=503, detail="AI isn't set up. Add ANTHROPIC_API_KEY to .env and restart."
-    )
+    # The same 503 as an away Librarian, so the web shows the same page; the detail is for developers.
+    return AIUnavailable(detail="AI isn't set up. Add ANTHROPIC_API_KEY to .env and restart.")
 
 
 def describe_ai(settings) -> str:
@@ -90,7 +249,7 @@ def get_claude() -> Claude | ScriptedClaude:
         # The app refuses to start like this, so this only guards settings changed while it runs. As a
         # 503 it stops the AI call and nothing else: routes that work without AI keep working.
         if refusal := scripted_refusal(settings):
-            raise HTTPException(status_code=503, detail=refusal)
+            raise AIUnavailable(detail=refusal)
         return ScriptedClaude(settings.ai_scripted_delay_seconds)
     if not settings.anthropic_api_key:
         raise ai_not_set_up()

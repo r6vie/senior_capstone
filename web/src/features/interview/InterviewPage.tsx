@@ -2,8 +2,11 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { api } from "../../api/client";
 import { errorMessage } from "../../api/errors";
+import { useWhenBack } from "../../api/status";
+import { AppShell } from "../../ui/AppShell";
 import { artFor, type BookArt } from "../../ui/art/bookArt";
 import { Button } from "../../ui/Button";
+import { ErrorPage, useWaking } from "../../ui/ErrorPage";
 import { type ExpressionName, LibrarianRig } from "../../ui/rig";
 import { ONCE } from "../../ui/rig/expressions";
 import { useNarrow } from "../../ui/useNarrow";
@@ -25,6 +28,7 @@ import {
   Waiting,
 } from "./InterviewFrame";
 import {
+  AwayError,
   type BookEdit,
   type ChapterEdit,
   type DraftBook,
@@ -61,6 +65,8 @@ const WELCOME_BACK_AFTER_MS = 60 * 60 * 1000;
 // Once a waiting line shows, it stays at least this long, so it can be read.
 const WAIT_MIN_SHOWN_MS = 500;
 const LOST_DEFAULT = "That didn't reach the Librarian. Try again.";
+/** Ending an adding round didn't go through (AddingEnough). */
+const FINISH_LOST = "I couldn't write the changes. Your answers are kept.";
 const LOST_ANSWER = "That didn't reach the Librarian. Your answer is still here.";
 // How often to look while changes are written in the background.
 const LOOK_AGAIN_MS = 4000;
@@ -89,6 +95,21 @@ const SMALL_MOODS = new Set<ExpressionName>(["listen", "read", "nod", "wake"]);
 // For the first moments of a wait the book is usually nearly ready: look this often until then.
 const LOOK_FAST_MS = 300;
 const LOOK_FAST_FOR_MS = 5000;
+
+/** The page at its top, for real. Just after the keyboard closes, iOS 26 Safari takes a move to the top but keeps
+ *  drawing the page where it was (about 40pt down, TROVE under the clock), and puts that offset back on the next
+ *  layout. A real scroll a frame later (down a point, then up) makes it draw, and keep, the top. */
+function toTop() {
+  const root = document.documentElement;
+  root.scrollTop = 0;
+  requestAnimationFrame(() => {
+    if (root.scrollHeight <= root.clientHeight) return;
+    root.scrollTop = 1;
+    requestAnimationFrame(() => {
+      root.scrollTop = 0;
+    });
+  });
+}
 // The end's wait (InterviewEnd) shows only until the titles land, so it keeps asking this often the whole time: at
 // LOOK_AGAIN_MS the book rose up to 4 s after they were ready (QC 12-07).
 const END_LOOK_MS = 1000;
@@ -153,10 +174,16 @@ export function InterviewPage({
   const [welcomedBack, setWelcomedBack] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Ending an adding round: pressed (its button busy), and failed (the error goes under the answer, not above it).
+  const [finishing, setFinishing] = useState(false);
+  const [finishFailed, setFinishFailed] = useState(false);
   const [retry, setRetry] = useState<(() => void) | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const [loadProblem, setLoadProblem] = useState<string | null>(null);
   const [loadAttempt, setLoadAttempt] = useState(0);
+  // The Librarian is away (the API's 503 ai_unavailable): in the question's place mid-interview, or the whole page.
+  // `since` tells one stay away from the next, so a second one starts its watch afresh.
+  const [away, setAway] = useState<{ firstMs: number | null; inPlace: boolean; since: number } | null>(null);
   // The answer or skip is saved, but the next question didn't come through.
   const [interrupted, setInterrupted] = useState<"answer" | "skip" | null>(null);
   const latest = useRef(state);
@@ -301,11 +328,19 @@ export function InterviewPage({
         const seen = readSeen(seenKey);
         const away = seen === null || Date.now() - seen > WELCOME_BACK_AFTER_MS;
         setState(current);
+        setAway(null);
         setWelcomedBack(!justAnswered && away && current?.stage === "asking" && current.hasAnswers);
         writeSeen(seenKey);
       })
       .catch((reason) => {
         if (!live) return;
+        if (reason instanceof AwayError) {
+          // The interview is there; only its next question waits for the Librarian. The member has arrived, so
+          // the Librarian's return carries straight on rather than welcoming them back.
+          writeSeen(seenKey);
+          setAway({ firstMs: reason.retryAfterMs, inPlace: true, since: Date.now() });
+          return;
+        }
         setLoadFailed(true);
         // On a developer's machine the API's reason (often a missing key) is the fastest way to the fix.
         setLoadProblem(import.meta.env.DEV && reason instanceof InterviewError ? reason.message : null);
@@ -416,7 +451,15 @@ export function InterviewPage({
   const typingNow = useRef<string | null>(null);
   const typedPlaces = useRef(new Set<string>());
   const arrived = useRef(false);
+  // The at-limit screen has said it needs more, so the questions after Keep answering don't say it again (QC).
+  const limitSaid = useRef(false);
   useLayoutEffect(() => {
+    // At the limit is a screen of the interview too: the question after "Keep answering" types in.
+    if (place === "notEnough") {
+      arrived.current = true;
+      limitSaid.current = true;
+      return;
+    }
     if (!place.startsWith("asking:") || typedPlaces.current.has(place)) return;
     typedPlaces.current.add(place);
     // Coming back to a question already asked, it is simply there, and the Librarian says hello.
@@ -472,7 +515,7 @@ export function InterviewPage({
   // keyboard the member can start typing at once; on a phone that would cover the question.
   useEffect(() => {
     if (!loaded || loadFailed) return;
-    document.documentElement.scrollTop = 0;
+    toTop();
     // While the opening writes, the keyboard waits at the question; it moves to the answer once typed.
     const asking = place.startsWith("asking:") && !welcomedBack && typingNow.current !== place;
     const hasKeyboard = window.matchMedia?.("(hover: hover)").matches;
@@ -494,6 +537,8 @@ export function InterviewPage({
         retryWith?: () => Promise<InterviewState>;
         /** Instead of Try again, when the API says the member's part was saved and the rest failed. */
         onSavedButStuck?: () => void;
+        /** The Librarian is away; what was sent was saved before they went. */
+        onAway?: () => void;
         onSuccess?: () => void;
         /** The interview had already moved past this screen. */
         onMoved?: (now: InterviewState, alreadySaved: boolean) => void;
@@ -511,6 +556,7 @@ export function InterviewPage({
       const began = Date.now();
       setBusy(waiting);
       setError(null);
+      setFinishFailed(false);
       setRetry(null);
       setNotice(null);
       // Where the interview really is, if it isn't where this screen thinks. Null if it's the same.
@@ -526,6 +572,7 @@ export function InterviewPage({
       };
       try {
         const now = await Promise.race([call(), giveUpAfter(GIVE_UP_AFTER_MS)]);
+        setAway(null);
         // A waiting line that did appear stays long enough to be read, rather than flickering away.
         const shownFor = Date.now() - began - WAIT_SHOWS_AFTER_MS;
         if (!options.noHold && shownFor > 0 && shownFor < WAIT_MIN_SHOWN_MS)
@@ -533,7 +580,17 @@ export function InterviewPage({
         arrive(now);
         return true;
       } catch (reason) {
-        if (isLost(reason)) {
+        if (reason instanceof AwayError) {
+          // Mid-interview the Librarian dozes in the question's place; anywhere else (starting, reopening, the
+          // writing) the whole page says they're away. What was sent was saved first.
+          const stage = latest.current?.stage;
+          options.onAway?.();
+          setAway({
+            firstMs: reason.retryAfterMs,
+            inPlace: stage === "asking" || stage === "notEnough",
+            since: Date.now(),
+          });
+        } else if (isLost(reason)) {
           setError(options.lost ?? LOST_DEFAULT);
           options.onLost?.();
           if (!options.noRetry) {
@@ -574,6 +631,10 @@ export function InterviewPage({
     [client, seenKey],
   );
 
+  // Back from away: read the interview afresh, which writes the next question or carries the writing on.
+  // The away screen stays, faded, until the interview is read: then the screen it left comes back in one step.
+  const lookAgain = () => setLoadAttempt((count) => count + 1);
+
   const screen = (() => {
     if (!loaded)
       return (
@@ -607,6 +668,18 @@ export function InterviewPage({
         </Frame>
       );
     }
+
+    // The Librarian away (ErrorPages, 2026-12-07). Starting, reopening and the writing wait on the sitewide page,
+    // under the site's own header; mid-interview the Librarian dozes in the question's place. Either way, once
+    // /status says they're back the page looks again, and the API carries on where it stopped.
+    const writingAway = (state?.stage === "drafting" || state?.stage === "writing") && Boolean(state.away);
+    if ((away && !away.inPlace) || writingAway)
+      return (
+        <AppShell>
+          <ErrorPage key={away?.since} kind="away" firstLookMs={away?.firstMs} onBack={lookAgain} />
+        </AppShell>
+      );
+    if (away) return <AwayInPlace key={away.since} firstLookMs={away.firstMs} onBack={lookAgain} />;
 
     // Reopening: from My book, on a book that's on the shelf. Nothing is open until they press Start.
     if (adding && (!state || state.stage === "done" || state.stage === "nothing")) {
@@ -713,6 +786,11 @@ export function InterviewPage({
               clearDraft(draftKey);
             },
             onMoved: onMoved(words),
+            // The answer was saved, so a refresh must not bring the words back as a draft.
+            onAway: () => {
+              unsure.current = null;
+              clearDraft(draftKey);
+            },
             onSavedButStuck: () => {
               clearDraft(draftKey);
               unsure.current = null;
@@ -745,10 +823,13 @@ export function InterviewPage({
             </Frame>
           );
         }
-        const number = state.librarian ? state.librarian.answered + 1 : null;
-        const finishNow = (words: string | undefined) => {
-          setMood({ expression: "wink", next: "read" });
-          return run(
+        // The count stops at the hard stop (engine.MAX_QUESTIONS), however many a saved interview holds.
+        const number = state.librarian ? Math.min(state.librarian.answered + 1, MAX_QUESTIONS) : null;
+        const finishNow = async (words: string | undefined) => {
+          // AddingEnough: the spectacles read while the changes are written.
+          setMood(inAdding ? { expression: "read" } : { expression: "wink", next: "read" });
+          setFinishing(true);
+          const done = await run(
             inAdding ? "The Librarian is writing the changes…" : "The Librarian is gathering what you said…",
             () =>
               lookThenSend(words, () => client.finish(state.id, words)).then(async (now) => {
@@ -757,14 +838,15 @@ export function InterviewPage({
                 markGlideFrom();
                 // On a phone the keyboard leaves the page scrolled down: the end and the reveal start at the top.
                 if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
-                document.documentElement.scrollTop = 0;
+                toTop();
                 setLeaving(true);
                 await new Promise((done) => setTimeout(done, reducedMotion() ? 0 : 400));
                 return now;
               }),
             {
-              lost: words ? LOST_ANSWER : LOST_DEFAULT,
-              noRetry: Boolean(words),
+              lost: inAdding ? FINISH_LOST : words ? LOST_ANSWER : LOST_DEFAULT,
+              // Ending a round, the button itself is the retry.
+              noRetry: inAdding || Boolean(words),
               onLost: () => {
                 if (words) unsure.current = words;
               },
@@ -778,6 +860,9 @@ export function InterviewPage({
               retryWith: () => client.finish(state.id),
             },
           );
+          setFinishing(false);
+          if (done === false && inAdding) setFinishFailed(true);
+          return done;
         };
         const shownMood =
           narrow && !SMALL_MOODS.has(mood.expression) && !mood.reaction
@@ -785,9 +870,19 @@ export function InterviewPage({
             : mood;
         return (
           <AskFrame
-            eyebrow={inAdding ? "Adding to your book" : number ? `Question ${number}` : "Question"}
+            eyebrow={
+              inAdding
+                ? "Adding to your book"
+                : // Past the limit the count stops, as on the at-limit screen (UI Design, 2026-12-07).
+                  limitSaid.current
+                  ? "The interview"
+                  : number
+                    ? `Question ${number}`
+                    : "Question"
+            }
             mark={<LibrarianRig expression={shownMood.expression} then={shownMood.next} />}
             sent={Boolean(busy)}
+            finishing={finishing}
             question={
               typingHere ? (
                 <TypedQuestion
@@ -818,13 +913,13 @@ export function InterviewPage({
               {/* A reply that comes back at once says nothing. */}
               {busy && <Waiting holding=" ">{busy}</Waiting>}
             </p>
-            <ErrorMessage message={error} />
+            <ErrorMessage message={finishFailed ? null : error} />
             {notice && (
               <p className="iv-note" role="status">
                 {notice}
               </p>
             )}
-            {state.needsMore && (
+            {state.needsMore && !limitSaid.current && (
               <p className="iv-note iv-note-big">I need a little more before I can write your book.</p>
             )}
             <AnswerPanel
@@ -833,17 +928,23 @@ export function InterviewPage({
               busy={Boolean(busy)}
               onSend={(text) => moveOn("answer", text, () => client.answer(state.id, text))}
               onSkip={() => moveOn("skip", undefined, () => client.skip(state.id))}
-              progress={state.nearlyDone ? "Most of the way there." : undefined}
+              // The first interview ends when the Librarian has enough, with no way out early and no progress line
+              // (Josef, 2026-12-07). Adding to a book keeps its way to stop.
               exit={
-                state.canFinish
+                inAdding && state.canFinish
                   ? {
-                      label: inAdding
-                        ? "That's enough. Write the changes"
-                        : "I've said enough. Show me my book",
-                      labelWithWords: inAdding
-                        ? "Send this, then write the changes"
-                        : "Send this, then show me my book",
+                      label: "That's enough. Write the changes",
+                      labelWithWords: "Send this, then write the changes",
                       onFinish: finishNow,
+                      busy: finishing,
+                      // A failed end sits under the answer (under the button on a phone), not above the question.
+                      problem:
+                        finishFailed && error ? (
+                          <p className="iv-exit-m" role="alert">
+                            <b aria-hidden="true">!</b>
+                            {error}
+                          </p>
+                        ) : null,
                     }
                   : undefined
               }
@@ -1012,20 +1113,14 @@ export function InterviewPage({
         );
       case "notEnough":
         return (
-          <Frame
+          <AtLimit
+            // Reached from a question in this visit, the line types in; coming back to it, it is simply there.
+            typeIn={arrived.current}
+            narrow={narrow}
             busy={Boolean(busy)}
-            say={say("I don't have enough yet for three chapters. Everything you've said is saved.")}
-          >
-            <ErrorMessage message={error} />
-            <div className="iv-row">
-              <Button
-                aria-busy={Boolean(busy)}
-                onClick={() => run("The Librarian is thinking…", () => client.askAgain(state.id))}
-              >
-                Keep answering
-              </Button>
-            </div>
-          </Frame>
+            error={error}
+            onKeep={() => run("The Librarian is thinking…", () => client.askAgain(state.id))}
+          />
         );
       case "writing":
         return (
@@ -1226,6 +1321,8 @@ function storedTitle(interviewId: string): string | null {
 // ---------- Your book ----------
 
 const MIN_CHAPTERS = 3;
+/** The first interview's hard stop (api engine.MAX_QUESTIONS): the twelfth answer is its last. */
+const MAX_QUESTIONS = 12;
 
 function ReviewScreen({
   bare = false,
@@ -1448,5 +1545,83 @@ function UpdatedScreen({
         </div>
       </div>
     </Frame>
+  );
+}
+
+const AT_LIMIT_LINE = "I need a few more moments, in your own words, before I can write your book.";
+
+/** At the question limit with too little for a book (UI Design, 2026-12-07): the ask screen with no question waiting.
+ *  The Librarian speaks in the question's place, and one red button stands where the box would be. The way out is the
+ *  header's "Leave for now". */
+function AtLimit({
+  typeIn,
+  narrow,
+  busy,
+  error,
+  onKeep,
+}: {
+  typeIn: boolean;
+  narrow: boolean;
+  busy: boolean;
+  error: string | null;
+  onKeep: () => void;
+}) {
+  const [typing, setTyping] = useState(() => typeIn && !reducedMotion());
+  // Curious once as the line types in, then listening; below 32px only listening plays.
+  const expression: ExpressionName = typing && !narrow ? "curious" : "listen";
+  return (
+    <AskFrame
+      eyebrow="The interview"
+      mark={<LibrarianRig expression={expression} />}
+      typing={typing}
+      busy={busy}
+      question={
+        typing ? (
+          <TypedQuestion text={AT_LIMIT_LINE} after={0} onDone={() => setTyping(false)} />
+        ) : (
+          AT_LIMIT_LINE
+        )
+      }
+    >
+      <ErrorMessage message={error} />
+      <div className="iv-limit">
+        <Button className="iv-limit-go" aria-busy={busy || undefined} onClick={onKeep}>
+          Keep answering
+        </Button>
+      </div>
+    </AskFrame>
+  );
+}
+
+const AWAY_LINE = "I’ve stepped away for a little while. Everything you’ve said is kept.";
+/** The Librarian away mid-interview (ErrorPages, "The Librarian away, in place"): the line in the question's place
+ *  under "The interview", with no small spectacles beside it, one red Browse the shelf, and the dozing Librarian
+ *  where the answer box was, on a dusk-blue floor. Words typed in the box stay saved for the next visit. Once they're
+ *  back, Wake plays and the screen eases back to the interview's own (useWaking). */
+function AwayInPlace({ firstLookMs, onBack }: { firstLookMs: number | null; onBack: () => void }) {
+  const [typing, setTyping] = useState(() => !reducedMotion());
+  const [back, setBack] = useState(false);
+  useWhenBack(!back, () => setBack(true), firstLookMs);
+  const leaving = useWaking(back, onBack);
+  return (
+    <AskFrame
+      eyebrow="The interview"
+      typing={typing}
+      floor={leaving ? undefined : "var(--dusk)"}
+      aside={
+        <div className="iv-away" aria-hidden="true" data-leaving={leaving || undefined}>
+          <LibrarianRig className="iv-away-lib" expression={back ? "wake" : "rest"} then="listen" />
+        </div>
+      }
+      question={
+        typing ? <TypedQuestion text={AWAY_LINE} after={0} onDone={() => setTyping(false)} /> : AWAY_LINE
+      }
+    >
+      <div className="iv-limit">
+        <Link to="/" className="button button-primary iv-limit-go">
+          Browse the shelf
+        </Link>
+      </div>
+    </AskFrame>
   );
 }

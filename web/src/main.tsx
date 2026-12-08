@@ -12,18 +12,7 @@ watchFocusRings();
 createRoot(root).render(
   <StrictMode>
     {/* The last net, outside the router: a plain link home reloads the app from scratch. */}
-    <ErrorBoundary
-      fallback={(retry) => (
-        <PageBroke
-          retry={retry}
-          home={
-            <a className="button button-quiet" href="/">
-              Go to the shelf
-            </a>
-          }
-        />
-      )}
-    >
+    <ErrorBoundary fallback={PageBroke}>
       <App />
     </ErrorBoundary>
   </StrictMode>,

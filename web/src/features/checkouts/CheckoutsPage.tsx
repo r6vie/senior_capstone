@@ -1,8 +1,10 @@
 import { type CSSProperties, type ReactNode, useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../../api/client";
+import { type PageErrorKind, pageErrorKind, requestRef } from "../../api/errors";
 import type { components } from "../../api/schema";
 import { artFor } from "../../ui/art/bookArt";
+import { ErrorPage } from "../../ui/ErrorPage";
 import { usePageTitle } from "../../ui/usePageTitle";
 import { BookObject } from "../discovery/BookObject";
 import { downloadInvite } from "../meetings/invite";
@@ -37,16 +39,16 @@ const PAST_SHOWN = 6;
 export function CheckoutsPage() {
   usePageTitle("Checkouts");
   const [data, setData] = useState<Data | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<{ kind: PageErrorKind; ref: string | null } | null>(null);
 
   const load = useCallback(async () => {
-    setFailed(false);
+    setFailed(null);
     try {
-      const [{ data: mine }, { data: past }] = await Promise.all([
+      const [{ data: mine, error, response }, { data: past }] = await Promise.all([
         api.GET("/checkouts"),
         api.GET("/checkouts/past-meets"),
       ]);
-      if (!mine) return setFailed(true);
+      if (!mine) return setFailed({ kind: pageErrorKind(error, response), ref: requestRef(response) });
       setData({
         checkouts: [...mine.reading.map(fromReading), ...mine.lending.map(fromLending)],
         yourTurn: mine.your_turn ?? 0,
@@ -56,7 +58,7 @@ export function CheckoutsPage() {
         next: mine.next_reading ?? null,
       });
     } catch {
-      setFailed(true);
+      setFailed({ kind: "offline", ref: null });
     }
   }, []);
 
@@ -70,17 +72,7 @@ export function CheckoutsPage() {
     ),
   ]);
 
-  if (failed && !data) {
-    return (
-      <div className="shell-page ix">
-        <h1 className="ix-h">Checkouts</h1>
-        <p className="ix-fail">We couldn't load your checkouts.</p>
-        <button type="button" className="button button-secondary" onClick={() => void load()}>
-          Try again
-        </button>
-      </div>
-    );
-  }
+  if (failed && !data) return <ErrorPage kind={failed.kind} refId={failed.ref} onRetry={() => void load()} />;
   if (!data) return <IndexLoading />;
 
   const now = new Date();

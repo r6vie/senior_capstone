@@ -38,6 +38,10 @@ export interface AnswerExit {
   label: string;
   labelWithWords: string;
   onFinish: (words: string | undefined) => void;
+  /** Pressed and on its way: the button holds its width and shows the busy dots. */
+  busy?: boolean;
+  /** Why the last press didn't go through, shown under the answer. */
+  problem?: ReactNode;
 }
 
 interface Props {
@@ -51,24 +55,12 @@ interface Props {
   note?: ReactNode;
   /** A quiet action beside Speak that's always there, in place of Skip. */
   aside?: ReactNode;
-  /** One line under the panel on how far along this is. Never a count. */
-  progress?: string;
   exit?: AnswerExit;
   /** The Librarian reads this answer as it's typed, and marks it. */
   librarian?: LibrarianContext;
 }
 
-export function AnswerPanel({
-  draftKey,
-  busy,
-  onSend,
-  onSkip,
-  note,
-  aside,
-  progress,
-  exit,
-  librarian,
-}: Props) {
+export function AnswerPanel({ draftKey, busy, onSend, onSkip, note, aside, exit, librarian }: Props) {
   const [mode, setMode] = useState<Mode>("typing");
   const [text, setText] = useState(() => readDraft(draftKey));
   const [draftSaved, setDraftSaved] = useState(false);
@@ -150,6 +142,44 @@ export function AnswerPanel({
     // The Librarian has something to say before these words go: the field stays, and the next Send sends.
     if (marked.current?.holdSend(text)) return;
     onSend(text.trim());
+  }
+
+  // The Librarian's box: listening happens inside it, Cancel and Stop in its foot where Type and Send were, so the foot
+  // doesn't move and no words sit on the floor below (UI Design, 2026-12-07). The ring and the words arriving say it's
+  // listening; only a screen reader is told.
+  if (mode === "recording" && librarian) {
+    return (
+      <div className="surf lib-card">
+        <p className="lib-card-lab" aria-hidden="true">
+          Your answer
+        </p>
+        <div className="iv-rec lib-rec">
+          <div className="iv-ring">
+            <b>
+              <MicIcon />
+            </b>
+          </div>
+          {speech.transcript && <p className="iv-live">{speech.transcript}</p>}
+          <p className="iv-visually-hidden" role="status">
+            Listening
+          </p>
+        </div>
+        <div className="iv-row lib-afoot">
+          <button type="button" className="button button-quiet" onClick={cancel}>
+            Cancel
+          </button>
+          <span className="iv-grow" />
+          <button
+            type="button"
+            ref={stopButton}
+            className="button button-primary"
+            onClick={() => speech.stop()}
+          >
+            Stop
+          </button>
+        </div>
+      </div>
+    );
   }
 
   if (mode === "recording") {
@@ -238,7 +268,9 @@ export function AnswerPanel({
   const messages = (
     <>
       {note && <p className="iv-note">{note}</p>}
-      {mode === "transcript" && text.includes(lastHeard.current) && (
+      {/* In the Librarian's box the heard words, and Again, Type and Send, say this already (UI Design, 2026-12-07);
+          only a microphone that stopped by itself is worth a line. */}
+      {mode === "transcript" && text.includes(lastHeard.current) && (micStopped || !librarian) && (
         <p className="iv-note">
           {micStopped
             ? "The microphone stopped. Here's what I heard."
@@ -260,13 +292,32 @@ export function AnswerPanel({
   const buttons = (
     <div className={librarian ? "iv-row lib-afoot" : "iv-row"}>
       {canSpeak && (
-        <Button variant="secondary" onClick={record}>
-          <MicIcon /> {mode === "transcript" ? "Record again" : "Speak"}
+        <Button
+          variant="secondary"
+          onClick={record}
+          aria-label={mode === "transcript" ? "Record again" : undefined}
+        >
+          <MicIcon />{" "}
+          {mode === "transcript" ? (
+            // On a phone the full labels put Send on a second row; the microphone already says "record".
+            <>
+              <span className="label-wide">Record again</span>
+              <span className="label-phone">Again</span>
+            </>
+          ) : (
+            "Speak"
+          )}
         </Button>
       )}
       {mode === "transcript" && (
-        <button type="button" className="button button-quiet" onClick={() => setMode("typing")}>
-          Type instead
+        <button
+          type="button"
+          className="button button-quiet"
+          aria-label="Type instead"
+          onClick={() => setMode("typing")}
+        >
+          <span className="label-wide">Type instead</span>
+          <span className="label-phone">Type</span>
         </button>
       )}
       {/* Only while the field is empty: a mis-tap beside Send must never cost the member their words. */}
@@ -278,8 +329,15 @@ export function AnswerPanel({
       {aside}
       <span className="iv-grow" />
       {draftSaved && <span className="iv-saved">Saved</span>}
-      <Button onClick={send} disabled={tooLong} aria-busy={busy} aria-keyshortcuts="Meta+Enter Control+Enter">
-        Send answer
+      <Button
+        onClick={send}
+        disabled={tooLong}
+        aria-busy={busy}
+        aria-label="Send answer"
+        aria-keyshortcuts="Meta+Enter Control+Enter"
+      >
+        <span className="label-wide">Send answer</span>
+        <span className="label-phone">Send</span>
       </Button>
     </div>
   );
@@ -293,28 +351,35 @@ export function AnswerPanel({
             Your answer
           </p>
           {fieldBlock}
+          {/* Nothing typographic sits on the floor under the box: what the microphone says goes inside it. */}
+          <div className="lib-msgs">{messages}</div>
           {buttons}
         </div>
       ) : (
         fieldBlock
       )}
-      {messages}
+      {!librarian && messages}
       {!librarian && buttons}
-      {(exit || progress) && (
+      {exit && (
+        // AddingEnough: the Speak button's kind, never red. Beside "Adding to your book" on a wide screen, full width
+        // under the box on a phone. The label cross-fades as words come and go.
         <div className="iv-exit">
-          {progress && <p className="iv-note">{progress}</p>}
-          {exit && (
-            <button
-              type="button"
-              className="iv-textlink"
-              disabled={tooLong}
-              onClick={() => exit.onFinish(empty ? undefined : text.trim())}
-            >
+          <Button
+            variant="secondary"
+            className="iv-exit-go"
+            disabled={tooLong}
+            aria-busy={exit.busy || undefined}
+            onClick={() => {
+              if (!exit.busy) exit.onFinish(empty ? undefined : text.trim());
+            }}
+          >
+            <span key={empty ? "empty" : "words"} className="iv-exit-label">
               {empty ? exit.label : exit.labelWithWords}
-            </button>
-          )}
+            </span>
+          </Button>
         </div>
       )}
+      {exit?.problem}
     </>
   );
 }

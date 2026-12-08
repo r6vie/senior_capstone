@@ -25,10 +25,16 @@
 .top-bar .top-join::before {
   display: none;
 }
-/* On Settings, the avatar shows where you are with an outline, as a focused control does. */
-.top-bar .avatar[aria-current="page"] {
-  outline: var(--line) solid var(--ink);
-  outline-offset: 3px;
+/* On your book, the avatar carries the nav's underline: a little below it, since the nav's line falls on the avatar's
+   own black edge. */
+.top-bar .avatar[aria-current="page"]::after {
+  content: "";
+  position: absolute;
+  right: -4px;
+  bottom: -9px;
+  left: -4px;
+  height: var(--line-heavy);
+  background: var(--ink);
 }
 .top-bar .search {
   position: relative;
@@ -218,9 +224,9 @@
   .top-bar .search .search-key {
     display: none;
   }
-  /* A phone has the ☰ menu instead of the nav row and the avatar (Josef, 2026-12-05: no tab bar). */
-  .top-bar .nav,
-  .top-bar .avatar {
+  /* A phone has the ☰ menu instead of the nav row (Josef, 2026-12-05: no tab bar); the avatar stays, the way to your
+     book. */
+  .top-bar .nav {
     display: none;
   }
   .menu-button {
@@ -297,19 +303,6 @@
   padding-top: var(--s-3);
   border-top: var(--line) solid var(--ink);
 }
-.phone-menu-who {
-  display: flex;
-  align-items: center;
-  gap: var(--s-3);
-  min-height: var(--tap);
-  margin: 0;
-  font: 600 17px / 1.3 var(--font-sans);
-}
-.phone-menu-who .avatar {
-  width: 32px;
-  height: 32px;
-  font-size: 14px;
-}
 .phone-menu-member :is(a, button) {
   display: flex;
   align-items: center;
@@ -355,17 +348,6 @@
 /* Focus moved to a heading after a page change (usePageFocus) is for screen readers and the next Tab, not a ring. */
 .app-shell h1[tabindex="-1"]:focus:not(:focus-visible) {
   outline: none;
-}
-/* A page that broke (ErrorBoundary). */
-.page-broke-title {
-  margin: 0 0 var(--s-2);
-  font: 600 26px / 1.1 var(--font-serif);
-}
-.page-broke-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--s-4);
 }
 
 /* ---------- Searching (docs/design/system.md, "Build handoff: Librarian search", 1) ----------

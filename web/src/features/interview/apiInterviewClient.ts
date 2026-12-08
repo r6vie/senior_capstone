@@ -1,7 +1,8 @@
 import { api } from "../../api/client";
-import { errorMessage } from "../../api/errors";
+import { errorMessage, isAway, retryAfterMs } from "../../api/errors";
 import type { components } from "../../api/schema";
 import {
+  AwayError,
   type BookStage,
   type DraftBook,
   type InterviewClient,
@@ -59,6 +60,8 @@ function unwrap<T>({ data, error, response }: Result<T>): T {
   const detail = error && typeof error === "object" && "detail" in error ? error.detail : undefined;
   // A member never sees the API's own words for a 503, which can name a database. A developer does: on their
   // machine it's usually a missing ANTHROPIC_API_KEY, and the API says exactly that.
+  // The Librarian away is a state of the interview, not an error message: the page shows the dozing Librarian.
+  if (response?.status === 503 && isAway(error)) throw new AwayError(retryAfterMs(response, 600));
   if (response?.status === 503) {
     const why = import.meta.env.DEV && typeof detail === "string" ? detail : SOMETHING_WRONG;
     throw new InterviewError(why);
@@ -156,6 +159,7 @@ async function toState(response: InterviewResponse, retried = false): Promise<In
         stage: "drafting",
         about: "titles",
         failed: response.step_status === "failed",
+        away: response.step_status === "away",
         closingLine: response.closing_line ?? undefined,
       };
     case "finishing":
@@ -164,6 +168,7 @@ async function toState(response: InterviewResponse, retried = false): Promise<In
         stage: "drafting",
         about: "book",
         failed: response.step_status === "failed",
+        away: response.step_status === "away",
         retryTitle: String(
           Math.max(
             0,
@@ -193,6 +198,7 @@ async function toState(response: InterviewResponse, retried = false): Promise<In
         : myBook();
     case "revising":
       if (!response.changes) {
+        if (response.revision_status === "away") return { id: ID, stage: "writing", away: true };
         return { id: ID, stage: response.revision_status === "failed" ? "writeFailed" : "writing" };
       }
       return {
@@ -333,6 +339,8 @@ export const apiInterviewClient: InterviewClient = {
   async askAgain() {
     return toState(unwrap<InterviewResponse>(await api.POST("/interview/question")));
   },
+  // The member's own finish, which only an adding round offers. The first interview is finished above, from toState,
+  // once the API says the Librarian is ready.
   async finish(_id, answer) {
     const init = answer ? { body: { answer, question_id: waitingQuestionId } } : {};
     return toState(unwrap<InterviewResponse>(await api.POST("/interview/finish", init)));

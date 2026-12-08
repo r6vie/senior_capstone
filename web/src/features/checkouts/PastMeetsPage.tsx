@@ -1,7 +1,9 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link, Navigate } from "react-router-dom";
 import { api } from "../../api/client";
+import { type PageErrorKind, pageErrorKind, requestRef } from "../../api/errors";
 import type { components } from "../../api/schema";
+import { ErrorPage } from "../../ui/ErrorPage";
 import { usePageTitle } from "../../ui/usePageTitle";
 import { BACK } from "./CheckoutRoom";
 import { PastRow } from "./CheckoutsPage";
@@ -19,13 +21,18 @@ type PastMeet = components["schemas"]["PastMeet"];
 export function PastMeetsAll() {
   usePageTitle("Past meets");
   const [past, setPast] = useState<PastMeet[] | null>(null);
-  const [failed, setFailed] = useState(false);
-  useEffect(() => {
+  const [failed, setFailed] = useState<{ kind: PageErrorKind; ref: string | null } | null>(null);
+  const load = useCallback(() => {
+    setFailed(null);
     api
       .GET("/checkouts/past-meets")
-      .then(({ data }) => (data ? setPast(data) : setFailed(true)))
-      .catch(() => setFailed(true));
+      .then(({ data, error, response }) =>
+        data ? setPast(data) : setFailed({ kind: pageErrorKind(error, response), ref: requestRef(response) }),
+      )
+      .catch(() => setFailed({ kind: "offline", ref: null }));
   }, []);
+  useEffect(load, [load]);
+  if (failed) return <ErrorPage kind={failed.kind} refId={failed.ref} onRetry={load} />;
   const months: [string, PastMeet[]][] = [];
   for (const meet of past ?? []) {
     const met = parseApiDate(meet.met_on);
@@ -41,7 +48,6 @@ export function PastMeetsAll() {
         Checkouts
       </Link>
       <h1 className="ix-h">Past meets</h1>
-      {failed && <p className="ix-fail">We couldn't load your Past meets.</p>}
       {past && !past.length && <p className="ix-fail">Nobody yet.</p>}
       {months.map(([key, meets]) => (
         <section key={key} className="pm pm-month-shelf" aria-label={key}>

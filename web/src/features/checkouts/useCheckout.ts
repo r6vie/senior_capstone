@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../../api/client";
+import { type PageErrorKind, pageErrorKind, requestRef } from "../../api/errors";
 import type { components } from "../../api/schema";
 import { parseApiDate } from "./time";
 
@@ -130,10 +131,8 @@ export function fromLending(item: Lending): Checkout {
 
 export type CheckoutState =
   | { kind: "loading" }
-  /** The error screen's kinds: lost (404), broke (the server answered with an error), offline (no answer). */
-  | { kind: "lost" }
-  | { kind: "broke" }
-  | { kind: "offline" }
+  /** The error page: lost (404/403), broke, offline or the Librarian away, and the request's reference. */
+  | { kind: "error"; page: PageErrorKind; ref: string | null }
   | { kind: "ready"; checkout: Checkout; thread: Thread | null; meeting: Meeting | null };
 
 const POLL_MS = 20_000;
@@ -146,7 +145,11 @@ export function useCheckout(id: string) {
   const load = useCallback(async () => {
     const mine = ++generation.current;
     try {
-      const { data: page, response } = await api.GET("/checkouts/{checkout_id}", {
+      const {
+        data: page,
+        error,
+        response,
+      } = await api.GET("/checkouts/{checkout_id}", {
         params: { path: { checkout_id: id } },
       });
       const checkout = page?.reading
@@ -156,8 +159,13 @@ export function useCheckout(id: string) {
           : null;
       if (!checkout) {
         if (mine !== generation.current) return;
-        if (response.status === 404 || response.status === 403) setState({ kind: "lost" });
-        else setState((was) => (was.kind === "ready" ? was : { kind: "broke" }));
+        const failed: CheckoutState = {
+          kind: "error",
+          page: pageErrorKind(error, response),
+          ref: requestRef(response),
+        };
+        // A checkout that has gone shows as gone; a passing failure keeps what's already on screen.
+        setState((was) => (was.kind === "ready" && failed.page !== "lost" ? was : failed));
         return;
       }
       const [thread, meeting] = await Promise.all([
@@ -174,7 +182,8 @@ export function useCheckout(id: string) {
       ]);
       if (mine === generation.current) setState({ kind: "ready", checkout, thread, meeting });
     } catch {
-      if (mine === generation.current) setState((was) => (was.kind === "ready" ? was : { kind: "offline" }));
+      if (mine === generation.current)
+        setState((was) => (was.kind === "ready" ? was : { kind: "error", page: "offline", ref: null }));
     }
   }, [id]);
 

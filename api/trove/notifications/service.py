@@ -4,6 +4,7 @@ import json
 import logging
 import smtplib
 import ssl
+import time
 from collections.abc import Callable
 from datetime import UTC, datetime
 from email.message import EmailMessage
@@ -289,3 +290,33 @@ async def notify_password_reset_code(database: AsyncDatabase, user_id: str, code
         templates.password_reset_code(code, reset_url).render,
         transactional=True,
     )
+
+
+# At most one alert this often, however often the AI flaps between away and back.
+AI_ALERT_EVERY_SECONDS = 3600.0
+_last_ai_alert: float | None = None
+
+
+async def notify_ai_away(reason: str) -> str:
+    """Tell the team the AI is away for a reason a person must fix (billing, auth, budget). Logged always;
+    emailed to AI_ALERT_EMAIL when set. Returns "sent", "failed", "logged" or "limited". Never raises."""
+    global _last_ai_alert
+    now = time.monotonic()
+    if _last_ai_alert is not None and now - _last_ai_alert < AI_ALERT_EVERY_SECONDS:
+        return "limited"
+    _last_ai_alert = now
+    settings = get_settings()
+    recipients = [address.strip() for address in settings.ai_alert_email.split(",") if address.strip()]
+    logger.error("AI alert: the Librarian is away (%s).", reason)
+    if not recipients or (not settings.smtp_host and not settings.brevo_api_key):
+        return "logged"
+    subject, text, html = templates.ai_away(reason, settings.frontend_url).render("")
+    send = _send_brevo_sync if settings.brevo_api_key else _send_sync
+    status = "sent"
+    for address in recipients:
+        try:
+            await run_in_threadpool(send, settings, address, subject, text, html)
+        except Exception as error:  # An alert that can't be sent must not break the call that tripped it.
+            logger.warning("The AI alert email failed: %s", _why(error))
+            status = "failed"
+    return status

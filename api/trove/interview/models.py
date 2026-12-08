@@ -195,16 +195,19 @@ class InterviewResponse(BaseModel):
     topic: str | None
     # Whether any answer is saved yet: "Welcome back" instead of the start screen. Never a count.
     has_answers: bool
-    # "I've said enough. Show me my book" may be offered: POST /interview/finish. Also true while
-    # revising if writing the changes failed. No count is ever shown.
+    # In a round of adding, "That's enough. Write the changes" may be offered: POST /interview/finish. Also true
+    # while revising or drafting if the writing failed. Always false in the first interview, which has no early
+    # finish (Josef, 2026-12-07). No count is ever shown.
     can_finish: bool
-    # The Librarian has enough; the client can go straight to POST /interview/finish.
+    # The Librarian has enough; the client goes straight to POST /interview/finish. The only way the first
+    # interview ends.
     ready_for_reveal: bool
-    # A draft found too little for three chapters. Show "I need a little more before I can write your
-    # book." `can_finish` stays false until enough more is answered, so there's no retry that can't work.
+    # Too few answers for any book were found at the finish (only from an older saved state). Show "I need a
+    # little more before I can write your book."
     needs_more: bool
-    # Still too little at the turn limit, with no question waiting. Everything is saved. "Keep answering"
-    # is POST /interview/question; the member can also leave.
+    # Paused at the turn limit (engine.MAX_TURNS) with fewer than engine.MIN_ANSWERS, no question waiting. Once
+    # per interview; everything is saved. "Keep answering" is POST /interview/question, which asks on until
+    # MIN_ANSWERS; the member can also leave and come back to this.
     at_limit: bool
     # True from a little before Shape until Shape: "Most of the way there." The client never counts.
     nearly_done: bool
@@ -215,8 +218,10 @@ class InterviewResponse(BaseModel):
     # The back-cover blurb, first person, 2-4 sentences: the draft's while choosing, then the book's.
     blurb: str | None
     # While drafting or finishing: the writing is going on, or failed. Poll GET /interview. A failure
-    # is retried once when the member comes back; after that the same POST tries again.
-    step_status: Literal["writing", "failed"] | None
+    # is retried once when the member comes back; after that the same POST tries again. `away`: it stopped
+    # because the Librarian is away (GET /status). It carries on when the member comes back and the AI is
+    # back, and the same POST tries again.
+    step_status: Literal["writing", "failed", "away"] | None
     # While finishing: the title being written.
     chosen_title: str | None
     # While choosing and finishing: whether the one inside of the book is written. Open my book waits only
@@ -224,7 +229,8 @@ class InterviewResponse(BaseModel):
     inside_ready: bool | None = None
     # While revising: the changes are being written, are ready, or failed. A failure is retried
     # once on its own when the member comes back; after that POST /interview/finish tries again.
-    revision_status: Literal["writing", "ready", "failed"] | None
+    # `away` as for step_status.
+    revision_status: Literal["writing", "ready", "failed", "away"] | None
     # The proposed changes once ready. Nothing changes on the shelf until POST /interview/revision.
     changes: list[Change] | None
     # The proposed back cover, if every change is approved.

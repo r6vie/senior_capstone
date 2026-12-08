@@ -20,13 +20,12 @@ interface AuthValue {
   // The session ended on its own while the app was open (not a sign-out), so sign-in can say so.
   sessionEnded: boolean;
   signIn: (email: string, password: string) => Promise<void>;
-  // "verify" when a code was sent to the address; "signed-in" when the account is ready (an invite).
+  // "verify" when a code was sent to the address; "signed-in" when the account is ready (verification off).
   signUp: (
     firstName: string,
     lastName: string,
     email: string,
     password: string,
-    invite?: string,
   ) => Promise<"verify" | "signed-in">;
   verifyEmail: (email: string, code: string) => Promise<void>;
   signOut: () => Promise<void>;
@@ -85,9 +84,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const signUp = useCallback(
-    async (firstName: string, lastName: string, email: string, password: string, invite?: string) => {
+    async (firstName: string, lastName: string, email: string, password: string) => {
       const { data, error } = await api.POST("/auth/signup", {
-        body: { first_name: firstName, last_name: lastName, email, password, invite },
+        body: { first_name: firstName, last_name: lastName, email, password },
       });
       if (!data) throw new Error(errorMessage(error));
       if (!data.verified) return "verify";

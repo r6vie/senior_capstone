@@ -78,21 +78,31 @@
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
+/* The switch (system.md, "The switch"): a --w x --h track, its --k knob inset --g on every side it touches, so it sits
+   centred top to bottom. */
 .mb-switch i {
+  --w: 56px;
+  --h: 32px;
+  --k: 22px;
+  --g: 3px;
   position: relative;
   display: block;
-  width: 52px;
-  height: 28px;
+  flex: none;
+  box-sizing: border-box;
+  width: var(--w);
+  height: var(--h);
   border: var(--line) solid var(--ink);
+  border-radius: var(--r);
   background: var(--white);
 }
 .mb-switch i::after {
   content: "";
   position: absolute;
-  top: 3px;
-  left: 3px;
-  width: 18px;
-  height: 18px;
+  top: calc((var(--h) - 2 * var(--line) - var(--k)) / 2);
+  left: var(--g);
+  width: var(--k);
+  height: var(--k);
+  border-radius: 3px;
   background: var(--ink);
   transition: left var(--ease);
 }
@@ -100,7 +110,7 @@
   background: var(--ink);
 }
 .mb-switch[aria-checked="true"] i::after {
-  left: calc(100% - 21px);
+  left: calc(100% - var(--g) - var(--k));
   background: var(--white);
 }
 .mb-switch:focus-visible {
@@ -249,20 +259,29 @@
 .mb-lib > :not(.mb-lib-tone) {
   position: relative;
 }
+/* The box takes the book's colour: the floor's dots in the cover's colour rise from its foot, opaque over the lowest
+   16% and gone by 70%, and ease with the cover when it changes. Before there's a cover they're grey. */
+@property --lib-floor {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #8c8c89;
+}
+.mb-page {
+  --lib-floor: var(--ink-3);
+  transition: --lib-floor 1200ms ease;
+}
 .mb-lib-tone {
   position: absolute;
-  inset: 0 0 0 auto;
-  width: 55%;
-  background: radial-gradient(circle, var(--ink) 0.9px, transparent 1.3px) 0 0 / 6px 6px;
-  -webkit-mask-image: linear-gradient(270deg, #000 25%, transparent);
-  mask-image: linear-gradient(270deg, #000 25%, transparent);
+  inset: 0;
+  background: radial-gradient(circle, var(--lib-floor) 1.7px, transparent 2.1px) 0 0 / 7px 7px;
+  -webkit-mask-image: linear-gradient(0deg, #000 0, #000 16%, transparent 70%);
+  mask-image: linear-gradient(0deg, #000 0, #000 16%, transparent 70%);
 }
 .mb-lib-mark {
-  --mk-face: var(--paper);
-  --mk-ink: var(--ink);
   display: block;
   width: 104px;
   height: auto;
+  color: var(--ink);
 }
 .mb-lib-words {
   display: grid;
@@ -303,6 +322,9 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .mb-page {
+    transition: none;
+  }
   .mb-lib-drawing span {
     animation: none;
   }
@@ -469,15 +491,9 @@
     letter-spacing: 0.1em;
   }
   .mb-switch i {
-    width: 44px;
-    height: 24px;
-  }
-  .mb-switch i::after {
-    width: 14px;
-    height: 14px;
-  }
-  .mb-switch[aria-checked="true"] i::after {
-    left: calc(100% - 17px);
+    --w: 48px;
+    --h: 28px;
+    --k: 18px;
   }
   .mb-own .rv-toc {
     margin: 0;
@@ -506,10 +522,6 @@
   }
   .mb-lib-mark {
     width: 64px;
-  }
-  /* Narrower on a phone, where the question runs across the block: the dots keep to its right edge. */
-  .mb-lib-tone {
-    width: 30%;
   }
   .mb-lib-line {
     font-size: 23px;

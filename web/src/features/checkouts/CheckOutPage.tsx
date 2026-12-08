@@ -1,12 +1,14 @@
 import { type CSSProperties, useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api } from "../../api/client";
+import { type PageErrorKind, pageErrorKind, requestRef } from "../../api/errors";
 import type { components } from "../../api/schema";
 import { artFor } from "../../ui/art/bookArt";
+import { ErrorPage } from "../../ui/ErrorPage";
 import { useNarrow } from "../../ui/useNarrow";
 import { usePageTitle } from "../../ui/usePageTitle";
 import { BookObject } from "../discovery/BookObject";
-import { BACK, CheckoutLoading, LoadError, type LoadErrorKind } from "./CheckoutRoom";
+import { BACK, CheckoutLoading } from "./CheckoutRoom";
 import { PERSON } from "./Rail";
 import { type Blocked, BlockedStart, Start } from "./Start";
 import "./Checkout.css";
@@ -23,30 +25,33 @@ export function CheckOutPage() {
   const narrow = useNarrow();
   const [book, setBook] = useState<Book | null>(null);
   const [blocked, setBlocked] = useState<Blocked | null>(null);
-  const [failed, setFailed] = useState<LoadErrorKind | null>(null);
+  const [failed, setFailed] = useState<{ kind: PageErrorKind; ref: string | null } | null>(null);
   usePageTitle(book ? `Check out ${book.title}` : "Check out a book");
 
   const load = useCallback(async () => {
     setFailed(null);
     try {
-      const [{ data, response }, opening] = await Promise.all([
+      const [{ data, error, response }, opening] = await Promise.all([
         api.GET("/books/{book_id}", { params: { path: { book_id: bookId } } }),
         api.GET("/checkouts/for-book/{book_id}", { params: { path: { book_id: bookId } } }),
       ]);
-      if (!data) return setFailed(response.status === 404 ? "lost" : "broke");
+      if (!data) return setFailed({ kind: pageErrorKind(error, response), ref: requestRef(response) });
       setBook(data);
       const open = opening.data;
       if (!open) {
         // Your own book, or one nobody has claimed yet.
         if (opening.response.status === 409 || data.unclaimed) return setBlocked("unavailable");
-        return setFailed(opening.response.status === 404 ? "lost" : "broke");
+        return setFailed({
+          kind: pageErrorKind(opening.error, opening.response),
+          ref: requestRef(opening.response),
+        });
       }
       if (open.checkout_id && open.open) return navigate(`/checkouts/${open.checkout_id}`, { replace: true });
       if (open.refused) return setBlocked(open.refused);
       // Checked out before: the new one starts on that page, under a New checkout rule.
       if (open.checkout_id) navigate(`/checkouts/${open.checkout_id}?again=1`, { replace: true });
     } catch {
-      setFailed("offline");
+      setFailed({ kind: "offline", ref: null });
     }
   }, [bookId, navigate]);
 
@@ -54,7 +59,7 @@ export function CheckOutPage() {
     void load();
   }, [load]);
 
-  if (failed) return <LoadError kind={failed} onRetry={() => void load()} />;
+  if (failed) return <ErrorPage kind={failed.kind} refId={failed.ref} onRetry={() => void load()} />;
   if (!book) return <CheckoutLoading />;
 
   const art = artFor(book.id, book.design);

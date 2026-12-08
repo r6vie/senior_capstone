@@ -1,8 +1,9 @@
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useNavigationType, useParams } from "react-router-dom";
-import { BUSY_LINE } from "../../api/errors";
+import { BUSY_LINE, pageErrorKind, requestRef } from "../../api/errors";
 import { artFor, loadArt } from "../../ui/art/bookArt";
 import { Button } from "../../ui/Button";
+import { type ErrorKind, ErrorPage } from "../../ui/ErrorPage";
 import { PageLoading } from "../../ui/Loading";
 import { useNarrow } from "../../ui/useNarrow";
 import { useAuth } from "../auth/AuthProvider";
@@ -164,6 +165,40 @@ function ShelfRow({ name, children, busy }: { name: string; children: ReactNode;
   );
 }
 
+/** Whether the book at this address failed to load as a page: gone or not yours (lost), the server broke, or the
+ *  call never reached it (offline). */
+function useBookFailed(
+  bookId: string | undefined,
+): { kind: ErrorKind; ref: string | null; retry: () => void } | null {
+  const [failed, setFailed] = useState<{ id: string; kind: ErrorKind; ref: string | null } | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new attempt asks again
+  useEffect(() => {
+    if (!bookId) return;
+    let stale = false;
+    loadBook(bookId)
+      .then(({ data, error, response }) => {
+        if (stale || data) return;
+        const kind = pageErrorKind(error, response);
+        if (kind !== "away") setFailed({ id: bookId, kind, ref: requestRef(response) });
+      })
+      .catch(() => {
+        if (!stale) setFailed({ id: bookId, kind: "offline", ref: null });
+      });
+    return () => {
+      stale = true;
+    };
+  }, [bookId, attempt]);
+  if (!failed || failed.id !== bookId) return null;
+  return {
+    ...failed,
+    retry: () => {
+      setFailed(null);
+      setAttempt((count) => count + 1);
+    },
+  };
+}
+
 export function ShelfPage() {
   const shelf = useShelf();
   const { user, loading: signingIn } = useAuth();
@@ -175,8 +210,14 @@ export function ShelfPage() {
   const shelved = member && bookState.state === "shelved";
   const known = !signingIn && (!member || bookState.state !== undefined);
   const librarian = useRecommendation(shelved);
+  // The hero's red button asks to check out, so a book that can't be checked out (its author hasn't joined) is never
+  // featured. The server already leaves them out; this holds the line if an old answer slips through.
   const recommendation =
-    shelved && librarian.recommendation?.state === "recommendation" ? librarian.recommendation : null;
+    shelved &&
+    librarian.recommendation?.state === "recommendation" &&
+    !librarian.recommendation.book?.unclaimed
+      ? librarian.recommendation
+      : null;
   const unrecommended =
     shelved && !librarian.busy && !recommendation && Boolean(librarian.recommendation || librarian.error);
   const picking = known && (!shelved || unrecommended);
@@ -185,6 +226,7 @@ export function ShelfPage() {
   const narrow = useNarrow();
   const [ownBookId, setOwnBookId] = useState(() => loadedOwnBook()?.id ?? null);
   const { bookId } = useParams();
+  const bookFailed = useBookFailed(bookId);
   const navigate = useNavigate();
   const location = useLocation();
   const navigationType = useNavigationType();
@@ -207,7 +249,10 @@ export function ShelfPage() {
   })).filter((category) => category.books.length > 0);
   // Never the member's own book: it is in the block under the band. The server already gives its author the week's
   // runner-up; this holds the line if an old answer slips through.
-  const general = picking && picked.pick?.book && picked.pick.book.id !== ownBookId ? picked.pick : null;
+  const general =
+    picking && picked.pick?.book && picked.pick.book.id !== ownBookId && !picked.pick.book.unclaimed
+      ? picked.pick
+      : null;
   const featured = recommendation?.book ?? general?.book ?? undefined;
   // Too many requests, with no book to feature: the hero alone says so, with one Try again for the whole page, and
   // the shelves hold no second message (QC 2026-12-06).
@@ -270,6 +315,10 @@ export function ShelfPage() {
     else if (selected?.back) navigate(selected.back, { replace: true });
     else navigate("/", { replace: true });
   }
+
+  // A book that is gone, or never was, is "not on the shelf" (ErrorPages), not a reader opened on nothing.
+  if (bookFailed)
+    return <ErrorPage kind={bookFailed.kind} refId={bookFailed.ref} onRetry={bookFailed.retry} />;
 
   return (
     <div className="shelf-page">

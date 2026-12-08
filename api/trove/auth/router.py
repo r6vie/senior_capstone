@@ -7,7 +7,6 @@ from pymongo.asynchronous.database import AsyncDatabase
 from pymongo.errors import DuplicateKeyError
 from starlette.concurrency import run_in_threadpool
 
-from trove.auth.invites import claim_invite, release_invite
 from trove.auth.models import (
     ContactDetailsResponse,
     ContactDetailsUpdate,
@@ -46,9 +45,9 @@ from trove.auth.service import (
 )
 from trove.auth.verification import (
     check_reset_code,
-    code_digest,
     is_verified,
     new_verification,
+    sign_up_again,
     start_password_reset,
 )
 from trove.core.config import get_settings
@@ -65,8 +64,8 @@ async def signup(
     background_tasks: BackgroundTasks,
     database: AsyncDatabase = Depends(get_database),
 ) -> UserResponse:
-    """Create an account with any email address. Without an invite, a 6-digit code goes to that address, to
-    enter at POST /auth/verify; with one, the account is ready. Then sign in with POST /auth/login."""
+    """Create an account with any email address. A 6-digit code goes to that address, to enter at
+    POST /auth/verify. Then sign in with POST /auth/login."""
     await limit_attempts(request, database, "signup", limit=5, seconds=3600)
     now = datetime.now(UTC)
     password_hash = await run_in_threadpool(password_hasher.hash, data.password.get_secret_value())
@@ -80,39 +79,24 @@ async def signup(
         "created_at": now,
     }
     code = None
-    invite = data.invite if get_settings().verification_required else None
-    if invite:
-        inviter_id = await claim_invite(database, invite, user["_id"], now)
-        if inviter_id is None:
-            raise HTTPException(
-                status_code=422, detail="This invite link has already been used or has expired."
-            )
-        user |= {"verified": True, "invited_by": inviter_id}
-    elif get_settings().verification_required:
+    if get_settings().verification_required:
         code, record = new_verification(user["_id"], now)
         user |= {"verified": False, "verification": record}
     try:
         await database.users.insert_one(user)
     except DuplicateKeyError:
-        # Someone who never entered their code can try again (or the address's real owner can sign up).
-        if code is None:
-            if invite:
-                await release_invite(database, invite, user["_id"])
+        # An account still waiting for its code: it isn't changed (whoever this is may not own the address),
+        # only sent a new code within the resend limits, and the answer is the same as for a new account, so
+        # nobody learns it exists. Whoever proves the address with the code is signed in (verification.py).
+        pending = await database.users.find_one({"email": data.email, "verified": False}, {"_id": 1})
+        if code is None or pending is None:
             raise HTTPException(
                 status_code=409, detail="An account with this email already exists."
             ) from None
-        existing = await database.users.find_one({"email": data.email, "verified": False}, {"_id": 1})
-        if existing is None:
-            raise HTTPException(
-                status_code=409, detail="An account with this email already exists."
-            ) from None
-        user["_id"] = existing["_id"]
-        user["verification"]["code_hash"] = code_digest(existing["_id"], code)
-        pending = {
-            key: user[key]
-            for key in ("first_name", "last_name", "password_hash", "verification", "created_at")
-        }
-        await database.users.update_one({"_id": existing["_id"], "verified": False}, {"$set": pending})
+        sent = await sign_up_again(database, data.email, data.password.get_secret_value(), now)
+        if sent is not None:
+            background_tasks.add_task(notify_verification_code, database, sent[0], sent[1], data.email)
+        return public_user(user)
     if code is not None:
         background_tasks.add_task(notify_verification_code, database, user["_id"], code, user["email"])
     else:

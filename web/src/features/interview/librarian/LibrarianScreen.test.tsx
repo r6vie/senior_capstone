@@ -53,6 +53,21 @@ const field = () => screen.findByLabelText("Your answer");
 const spectacles = () => document.querySelector(".iv-qmark svg")?.getAttribute("data-expression");
 const spoken = () => document.querySelector('[aria-live="polite"].iv-visually-hidden')?.textContent ?? "";
 
+describe("the question count", () => {
+  beforeEach(() => {
+    resetFakeInterview();
+    localStorage.clear();
+    localStorage.setItem("trove_interview_seen:anon", String(Date.now() - 60_000));
+  });
+  afterEach(() => session.clear());
+
+  it("stops at twelve, the hard stop", async () => {
+    renderWith(client({}, asking({ ...SECOND, answered: 14 })));
+    expect(await screen.findByText("Question 12")).toBeTruthy();
+    expect(screen.queryByText("Question 15")).toBeNull();
+  });
+});
+
 describe("the Librarian", () => {
   beforeEach(() => {
     resetFakeInterview();

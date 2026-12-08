@@ -27,12 +27,12 @@
   width: 100%;
   height: auto;
 }
-/* The rig's drawing keeps about 11% of its width clear under the frames; the label tucks up into that, so its letters
-   sit about 2px below the ink (handoff §6). */
+/* As on the board (InterviewWelcome, option 1 refined): the label 2px under the spectacles' box, which keeps the
+   rig's clear space under the frames, so the name stands a little apart from the ink. */
 .wl-name {
-  margin: calc(var(--wl-mark) * -0.113) 0 0;
-  font: 700 12px / 1 var(--font-display);
-  letter-spacing: 0.2em;
+  margin: 2px 0 0;
+  font: 700 13px / 1 var(--font-display);
+  letter-spacing: 0.24em;
   text-transform: uppercase;
   color: var(--ink-2);
 }
@@ -162,6 +162,9 @@
   .wl-who {
     --wl-mark: 86px;
     margin-bottom: 18px;
+  }
+  .wl-name {
+    font-size: 11px;
   }
   .iv-say.wl-say {
     margin-bottom: 24px;

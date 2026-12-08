@@ -27,6 +27,9 @@ class Settings(BaseSettings):
     # "scripted" swaps Claude for canned replies that cost nothing. Local development only.
     ai_mode: Literal["real", "scripted"] = "real"
     ai_scripted_delay_seconds: float = 1.5
+    # Who is emailed when the AI is away for a reason a person must fix (no credit, a bad key, the budget
+    # spent): comma-separated addresses. Empty means the alert is only logged. Who gets it is Josef's call.
+    ai_alert_email: str = ""
 
     # Brevo's web API, for hosts that block outbound SMTP (Render's free tier does). When set, mail goes
     # through it over HTTPS and the smtp_* settings are not used. An API key, not an SMTP key.
@@ -41,7 +44,7 @@ class Settings(BaseSettings):
 
     # Anything but a development value turns off the development-only features above.
     environment: str = "development"
-    # Sign-up needs an emailed code or an invite (docs/trove.md §9.2). Turn off only for local work.
+    # Sign-up needs an emailed code (docs/trove.md §9.2). Turn off only for local work.
     verification_required: bool = True
 
     # How many proxies sit in front of the API and add their view of the caller to X-Forwarded-For (a host's

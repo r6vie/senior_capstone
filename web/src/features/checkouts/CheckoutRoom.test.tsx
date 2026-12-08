@@ -446,8 +446,10 @@ describe("the author's checkout", () => {
   });
 });
 
-it("says so when the checkout isn't there", async () => {
+it("shows the site's lost page when the checkout isn't there", async () => {
   setUp({});
   open("gone");
-  expect(await screen.findByText("This isn't here any more.")).toBeTruthy();
+  expect(
+    await screen.findByRole("heading", { level: 1, name: "That page isn’t on the shelf." }),
+  ).toBeTruthy();
 });

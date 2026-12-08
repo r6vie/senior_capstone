@@ -14,7 +14,7 @@ from pydantic import BaseModel, Field, ValidationError
 from pymongo.asynchronous.database import AsyncDatabase
 from pymongo.errors import DuplicateKeyError
 
-from trove.ai.client import Claude, ClaudeRefused, text_of
+from trove.ai.client import AIAway, Claude, ClaudeRefused, text_of
 from trove.ai.prompts import load_prompt
 from trove.ai.scripted import ScriptedClaude
 from trove.auth.service import on_account_deleted
@@ -173,6 +173,12 @@ async def forget_books(database: AsyncDatabase, book_ids: list[str]) -> None:
     await database.weekly_picks.delete_many({"book_id": {"$in": book_ids}})
 
 
+async def forget_chapters(database: AsyncDatabase, chapter_ids: list[str]) -> None:
+    """Drop the Librarian's tags for chapters whose text was replaced outside the editor (books/unclaimed.py), so
+    search doesn't match a chapter on words it no longer has. The chapter is untagged until it's tagged again."""
+    await database.catalogue.delete_many({"_id": {"$in": chapter_ids}})
+
+
 def _story(book: dict, *, candidate: bool = False) -> dict:
     """Only public story fields may shape a recommendation or be sent to Claude."""
     story = {
@@ -244,7 +250,8 @@ async def _ask_librarian(
                 messages=[{"role": "user", "content": json.dumps(payload, ensure_ascii=False)}],
             )
         choice = _Choice.model_validate_json(_json_object(text_of(response)))
-    except (APIError, ClaudeRefused, TimeoutError, ValidationError, ValueError) as error:
+    # AIAway too: away, the recommendation waits and asks again later, like any failure.
+    except (APIError, AIAway, ClaudeRefused, TimeoutError, ValidationError, ValueError) as error:
         logger.warning("Librarian recommendation failed: %s", type(error).__name__)
         return None
 
