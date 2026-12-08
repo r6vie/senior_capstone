@@ -32,6 +32,7 @@ export function ArtImage({
       sizes={sizes}
       fetchPriority={fetchPriority}
       alt=""
+      draggable={false}
       data-pending={arrived === src ? undefined : "true"}
       onLoad={() => setArrived(src)}
       onError={() => setArrived(src)}

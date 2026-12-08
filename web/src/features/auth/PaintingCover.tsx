@@ -254,7 +254,7 @@ export function PaintingCover({
   }, [current, still, refused]);
 
   if (!current) return null;
-  if (still || refused) return <img className="auth-paint" src={current.cover} alt="" />;
+  if (still || refused) return <img className="auth-paint" src={current.cover} alt="" draggable={false} />;
 
   return (
     <>
@@ -262,6 +262,7 @@ export function PaintingCover({
         key={current.id}
         ref={video}
         className="auth-paint"
+        draggable={false}
         muted
         playsInline
         autoPlay
@@ -288,6 +289,7 @@ export function PaintingCover({
         <video
           key={`next-${next.id}`}
           className="auth-paint-next"
+          draggable={false}
           muted
           playsInline
           preload="auto"

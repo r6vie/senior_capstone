@@ -148,6 +148,42 @@ html[data-touch] :is(:focus, :focus-visible, :focus-within) {
   font-weight: 600;
 }
 
+/* ---------- Objects, not text ---------- */
+/* Pictures, the 3D books and covers, the dot tones, the rays, the wordmark and the spectacles, and every button, tab
+   and nav: things to look at or press, so a drag or a long press never selects, drags or saves them. Words people
+   read or copy (chapters, the interview, messages, the legal text, forms, contact details, error codes) keep the
+   default. A long press on a link inside running text still offers to open or copy it. */
+img,
+video,
+canvas,
+svg,
+button,
+nav,
+[role="tab"],
+[role="tablist"],
+.button,
+.book,
+.b3,
+.br-cover,
+.feature-rays,
+.tone-group,
+.floor,
+.wordmark,
+.spectacles {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+img,
+video,
+svg,
+nav a,
+a.button,
+a.wordmark,
+a:has(> .book) {
+  -webkit-user-drag: none;
+}
+
 /* ---------- Tone: screentone dots. Grounds and shadows, never behind running text. ---------- */
 .tone-fine {
   background:
