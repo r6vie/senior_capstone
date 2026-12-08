@@ -249,20 +249,29 @@
 .mb-lib > :not(.mb-lib-tone) {
   position: relative;
 }
+/* The box takes the book's colour: the floor's dots in the cover's colour rise from its foot, opaque over the lowest
+   16% and gone by 70%, and ease with the cover when it changes. Before there's a cover they're grey. */
+@property --lib-floor {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #8c8c89;
+}
+.mb-page {
+  --lib-floor: var(--ink-3);
+  transition: --lib-floor 1200ms ease;
+}
 .mb-lib-tone {
   position: absolute;
-  inset: 0 0 0 auto;
-  width: 55%;
-  background: radial-gradient(circle, var(--ink) 0.9px, transparent 1.3px) 0 0 / 6px 6px;
-  -webkit-mask-image: linear-gradient(270deg, #000 25%, transparent);
-  mask-image: linear-gradient(270deg, #000 25%, transparent);
+  inset: 0;
+  background: radial-gradient(circle, var(--lib-floor) 1.7px, transparent 2.1px) 0 0 / 7px 7px;
+  -webkit-mask-image: linear-gradient(0deg, #000 0, #000 16%, transparent 70%);
+  mask-image: linear-gradient(0deg, #000 0, #000 16%, transparent 70%);
 }
 .mb-lib-mark {
-  --mk-face: var(--paper);
-  --mk-ink: var(--ink);
   display: block;
   width: 104px;
   height: auto;
+  color: var(--ink);
 }
 .mb-lib-words {
   display: grid;
@@ -303,6 +312,9 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .mb-page {
+    transition: none;
+  }
   .mb-lib-drawing span {
     animation: none;
   }
@@ -506,10 +518,6 @@
   }
   .mb-lib-mark {
     width: 64px;
-  }
-  /* Narrower on a phone, where the question runs across the block: the dots keep to its right edge. */
-  .mb-lib-tone {
-    width: 30%;
   }
   .mb-lib-line {
     font-size: 23px;

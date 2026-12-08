@@ -22,7 +22,6 @@ function renderAt(path: string) {
           <Route element={<AppShell />}>
             <Route path="/" element={<p>shelf page</p>} />
             <Route path="/my-book" element={<p>book page</p>} />
-            <Route path="/settings" element={<p>settings page</p>} />
             <Route path="/checkouts" element={<h1>Checkouts</h1>} />
             <Route path="/past-meets" element={<Broken />} />
           </Route>
@@ -66,9 +65,13 @@ describe("AppShell", () => {
     expect(screen.getByText("book page")).toBeTruthy();
   });
 
-  it("reaches Settings from the avatar", () => {
+  it("reaches your book, and Settings under it, from the avatar, which is underlined there", () => {
     renderAt("/");
-    expect(screen.getByRole("link", { name: "Settings" }).getAttribute("href")).toBe("/settings");
+    expect(screen.queryByRole("link", { name: "My book" })?.getAttribute("href")).toBe("/my-book");
+    // My book is no longer a place in the nav.
+    expect(screen.getByRole("navigation", { name: "Main" }).textContent).not.toContain("My book");
+    fireEvent.click(screen.getByRole("link", { name: "My book" }));
+    expect(screen.getByRole("link", { name: "My book" }).getAttribute("aria-current")).toBe("page");
   });
 
   it("puts focus on the new page's heading after moving to another page", async () => {
@@ -113,15 +116,16 @@ describe("AppShell", () => {
     expect([...(places?.querySelectorAll("a") ?? [])].map((link) => link.textContent)).toEqual(
       NAV_ITEMS.map((item) => item.label),
     );
-    expect(menu.querySelector('a[href="/settings"]')).toBeTruthy();
+    expect(menu.querySelector('a[href="/my-book#settings"]')).toBeTruthy();
+    expect(menu.querySelector('a[href="/my-book"]')).toBeNull();
     fireEvent.keyDown(document, { key: "Escape" });
     expect(screen.queryByRole("dialog", { name: "Menu" })).toBeNull();
     await waitFor(() => expect(document.activeElement).toBe(button));
     fireEvent.click(button);
-    const myBook = screen
+    const settings = screen
       .getByRole("dialog", { name: "Menu" })
-      .querySelector<HTMLElement>('a[href="/my-book"]');
-    if (myBook) fireEvent.click(myBook);
+      .querySelector<HTMLElement>('a[href="/my-book#settings"]');
+    if (settings) fireEvent.click(settings);
     expect(await screen.findByText("book page")).toBeTruthy();
     expect(screen.queryByRole("dialog", { name: "Menu" })).toBeNull();
   });
