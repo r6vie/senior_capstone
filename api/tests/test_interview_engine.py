@@ -123,8 +123,65 @@ async def test_draft_keeps_only_verbatim_quotes_and_assigns_ids():
 
     assert [c.title for c in draft.pool] == ["Why gums feel wrong", "Eighteen hours", "The Friday sample"]
     assert len({c.id for c in draft.pool}) == 3
-    assert len(draft.titles) == 3
+    assert draft.titles == []
     assert draft.blurb == BLURB
+    assert "titles" not in load_prompt("interview/draft").split("## Output")[1]
+
+
+def material(*quotes: str) -> list[dict]:
+    return [{"conversation": f"Thread {n}", "quote": quote} for n, quote in enumerate(quotes)]
+
+
+async def test_titles_come_from_their_own_quick_call():
+    claude = FakeClaude(
+        [
+            reply(
+                {
+                    "material": material(
+                        "used guar gum and it felt slimy",
+                        "strain it overnight, and that's what makes it thick",
+                        "walked in with cold samples",
+                    ),
+                    "titles": TITLES,
+                }
+            )
+        ]
+    )
+    titles = await engine.write_titles(claude, turns=turns())
+    assert [t.title for t in titles] == [t["title"] for t in TITLES]
+    request = claude.requests[0]
+    assert request["model"] == "claude-opus-5-5"
+    assert request["output_config"]["effort"] == engine.TITLE_EFFORT == "medium"
+
+
+async def test_too_little_material_stops_before_any_title():
+    # The gate: the model itself finds only two conversations, so asking again can't help.
+    two = reply(
+        {
+            "material": material("used guar gum and it felt slimy", "walked in with cold samples"),
+            "titles": TITLES,
+        }
+    )
+    claude = FakeClaude([two])
+    with pytest.raises(engine.NotEnoughMaterial):
+        await engine.write_titles(claude, turns=turns())
+    assert len(claude.requests) == 1
+
+    # Three listed, but one passage isn't theirs and another repeats: one retry, then too little.
+    bad = reply(
+        {
+            "material": material(
+                "used guar gum and it felt slimy",
+                "used guar gum and it felt slimy",
+                "I invented this sentence",
+            ),
+            "titles": TITLES,
+        }
+    )
+    claude = FakeClaude([bad, bad])
+    with pytest.raises(engine.NotEnoughMaterial):
+        await engine.write_titles(claude, turns=turns())
+    assert len(claude.requests) == 2
 
 
 async def test_draft_retries_once_when_too_little_is_grounded_then_gives_up():

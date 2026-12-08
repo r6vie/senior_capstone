@@ -75,12 +75,14 @@ TURNS = {
 }
 
 
-def test_marks_are_anchored_to_the_answer_and_circles_need_a_real_callback():
+def test_marks_are_anchored_to_the_answer():
     answer = "The van broke down, and the van came back."
     member = answer
 
     def check(**fields):
-        mark = _NewMark(**{"move": "underline", "occurrence": 1, "note": "says who?"} | fields)
+        mark = _NewMark(
+            **{"move": "underline", "occurrence": 1, "note": "says who?", "tone": "tease"} | fields
+        )
         return librarian.mark_problems(
             mark, answer=answer, earlier=["The van.", "That van again."], member_text=member
         )
@@ -89,9 +91,8 @@ def test_marks_are_anchored_to_the_answer_and_circles_need_a_real_callback():
     assert check(anchor="the van", occurrence=3)
     assert check(anchor="the truck")
     assert check(anchor="van", move="strike", note=None)
-    assert check(anchor="van", move="circle", note="\u00d73. the van again.") == []
-    one_earlier = _NewMark(move="circle", anchor="van", occurrence=1, note="\u00d72.")
-    assert librarian.mark_problems(one_earlier, answer=answer, earlier=["The van."], member_text=member)
+    # A note can't reach back for words from an earlier answer.
+    assert check(anchor="van", note="that van again.")
 
 
 def context(answer: str, **fields) -> Context:
@@ -112,7 +113,9 @@ def context(answer: str, **fields) -> Context:
 
 def notes_reply(**fields) -> str:
     base = {"silent": False, "keep_marks": [], "marks": []}
-    return json.dumps(base | fields)
+    reply = base | fields
+    reply["marks"] = [{"tone": "tease"} | mark for mark in reply["marks"]]
+    return json.dumps(reply)
 
 
 async def test_one_retry_with_the_broken_rules_then_bad_items_are_dropped():
@@ -185,39 +188,31 @@ async def test_caps_on_marks():
     assert len(notes.marks) == librarian.MAX_MARKS_PER_ANSWER
 
 
-async def test_the_back_cover_line_is_one_whole_sentence_once_per_interview():
+async def test_each_mark_says_whether_it_teases_or_praises():
     answer = "I sat in on the clinic. The intake form had nine pages nobody read. I cut it to one."
-    sentence = "The intake form had nine pages nobody read."
-    cover = {"move": "back_cover", "anchor": sentence, "occurrence": 1, "note": "a line."}
-    claude = FakeClaude([text_message(notes_reply(marks=[cover]))])
-    notes = await librarian.look(claude, context(answer))
-    assert [(m.move, m.anchor, m.note) for m in notes.marks] == [("back_cover", sentence, None)]
-    # Half a sentence isn't a back-cover line, and the second one in an interview isn't allowed.
-    half = {**cover, "anchor": "The intake form had nine pages"}
-    claude = FakeClaude([text_message(notes_reply(marks=[half])), text_message(notes_reply(marks=[half]))])
-    assert (await librarian.look(claude, context(answer))).marks == []
-    claude = FakeClaude([text_message(notes_reply(marks=[cover]))])
-    assert (await librarian.look(claude, context(answer, back_cover_used=True))).marks == []
-    # It goes when the sentence changes.
-    assert librarian.marks_that_hold(notes.marks, "The intake form had eight pages nobody read.") == []
-
-
-async def test_the_running_bit_counts_the_answers_and_comes_once():
-    earlier = [
-        Turn(question="Q1?", answer="Fixing the club van, mostly.", phase="sweep"),
-        Turn(question="Q2?", answer="The van's battery dies in the cold.", phase="sweep"),
+    marks = [
+        {
+            "move": "underline",
+            "anchor": "cut it to one",
+            "occurrence": 1,
+            "note": "the whole job.",
+            "tone": "praise",
+        },
+        {"move": "strike", "anchor": "sat in", "occurrence": 1, "note": "sat.", "tone": "praise"},
     ]
-    circle = {"move": "circle", "anchor": "van", "occurrence": 1, "note": "\u00d73. the van has a pension."}
-    claude = FakeClaude([text_message(notes_reply(marks=[circle]))])
-    notes = await librarian.look(
-        claude, context("I built a heater box for the van.", earlier=earlier, question_number=3)
-    )
-    assert [(m.count, m.note) for m in notes.marks] == [(3, "the van has a pension.")]
-    claude = FakeClaude([text_message(notes_reply(marks=[circle]))])
-    used = context(
-        "I built a heater box for the van.", earlier=earlier, question_number=3, running_bit_used=True
-    )
-    assert (await librarian.look(claude, used)).marks == []
+    claude = FakeClaude([text_message(notes_reply(marks=marks))])
+    notes = await librarian.look(claude, context(answer))
+    # A struck word is always a tease.
+    assert [(m.move, m.tone) for m in notes.marks] == [("underline", "praise"), ("strike", "tease")]
+
+
+def test_dropped_mark_kinds_from_older_interviews_stop_showing():
+    saved = [
+        {"id": "m_1", "move": "circle", "anchor": "van", "occurrence": 1, "note": "tenure.", "count": 3},
+        {"id": "m_2", "move": "back_cover", "anchor": "Nobody reads it.", "occurrence": 1, "note": None},
+        {"id": "m_3", "move": "underline", "anchor": "nine pages", "occurrence": 1, "note": "says who?"},
+    ]
+    assert [(m.id, m.tone) for m in librarian.stored_marks(saved)] == [("m_3", "tease")]
 
 
 async def test_a_sharpened_phrase_gets_credit_on_its_own_mark():
@@ -226,8 +221,8 @@ async def test_a_sharpened_phrase_gets_credit_on_its_own_mark():
     credit = {"id": "m_old", "anchor": "forty minutes to nine", "occurrence": 1, "note": "there it is."}
     claude = FakeClaude([text_message(notes_reply(credit=[credit]))])
     notes = await librarian.look(claude, context(answer, lost_marks=[old]))
-    assert [(m.id, m.anchor, m.note, m.struck_note) for m in notes.revised_marks] == [
-        ("m_old", "forty minutes to nine", "there it is.", "says who?")
+    assert [(m.id, m.anchor, m.note, m.struck_note, m.tone) for m in notes.revised_marks] == [
+        ("m_old", "forty minutes to nine", "there it is.", "says who?", "praise")
     ]
 
 
@@ -278,7 +273,7 @@ async def headers(client):
 @pytest.fixture
 def librarian_engine(monkeypatch, fake_claude):
     fake = FakeEngine()
-    for name in ("next_turn", "draft_book", "finish_book", "write_blurb"):
+    for name in ("next_turn", "write_titles", "draft_book", "finish_book", "write_blurb"):
         monkeypatch.setattr(engine, name, getattr(fake, name))
     return fake
 

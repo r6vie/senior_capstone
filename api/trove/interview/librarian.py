@@ -34,12 +34,6 @@ NOTE_CHARS = 32
 ANCHOR_WORDS = 8
 # Caps, per answer and per interview.
 MAX_MARKS_PER_ANSWER = 3
-# The payoffs that make the marks matter because they come back (docs/librarian-plan.md, "What makes it
-# fun"): one back-cover line and one running bit per interview.
-MAX_BACK_COVER = 1
-MAX_RUNNING_BITS = 1
-BACK_COVER_WORDS = (5, 40)
-RUNNING_BIT_COUNT = (3, 6)
 # Lines the code writes itself, word for word, so they need no checking.
 CREDIT_NOTES = ("better.", "there it is.")
 # Cost controls.
@@ -48,7 +42,10 @@ MAX_CALLS_PER_HOUR = 200
 # The model sees this many earlier answers, newest last.
 EARLIER_ANSWERS = 8
 
-Move = Literal["underline", "strike", "circle", "note", "back_cover"]
+Move = Literal["underline", "strike", "note"]
+MOVES = frozenset(Move.__args__)
+# Whether a mark pokes at the writing or notices something good: the spectacles' expression follows it.
+Tone = Literal["tease", "praise"]
 
 
 class Mark(BaseModel):
@@ -61,8 +58,7 @@ class Mark(BaseModel):
     occurrence: int
     # The handwritten note above the anchor. A strike's note is the better word.
     note: str | None
-    # A running bit's count, 3-6, drawn as "xN". Null for every other move.
-    count: int | None = None
+    tone: Tone = "tease"
     # When the member sharpened the words this mark teased: its old note, struck, under the credit.
     struck_note: str | None = None
 
@@ -72,11 +68,12 @@ class Mark(BaseModel):
 
 class _NewMark(BaseModel):
     move: Move
-    anchor: str = Field(
-        description="1-8 whole words copied exactly from the answer; for back_cover, one whole sentence."
-    )
+    anchor: str = Field(description="1-8 whole words copied exactly from the answer.")
     occurrence: int = Field(1, description="Which occurrence of the anchor, 1 being the first.")
-    note: str | None = Field(None, description="At most 32 characters. Required for a strike.")
+    note: str | None = Field(None, description="At most 32 characters.")
+    tone: Tone = Field(
+        description="tease when it pokes at the writing, praise when it notices something good."
+    )
 
 
 class _Credit(BaseModel):
@@ -314,38 +311,20 @@ def line_problems(line: str, *, limit: int, member_text: str) -> list[str]:
     return problems
 
 
-def back_cover_holds(answer: str, anchor: str) -> bool:
-    """A back-cover line is one whole sentence of the answer, word for word."""
-    low, high = BACK_COVER_WORDS
-    return low <= word_count(anchor) <= high and any(_fold(s) == _fold(anchor) for s in sentences(answer))
-
-
-def running_count(answers: list[str], anchor: str) -> int:
-    """How many answers, this one included, mention the running bit."""
-    return sum(1 for text in answers if occurrences(text, anchor))
-
-
 def mark_problems(mark: _NewMark, *, answer: str, earlier: list[str], member_text: str) -> list[str]:
     problems = []
-    if mark.move == "back_cover":
-        if not back_cover_holds(answer, mark.anchor):
-            problems.append("a back_cover anchor must be one whole sentence of the answer, copied exactly")
-    elif not anchor_holds(answer, mark.anchor, mark.occurrence):
+    if not anchor_holds(answer, mark.anchor, mark.occurrence):
         problems.append(f"the anchor {mark.anchor!r} isn't 1-8 whole words of the answer at that occurrence")
-    if mark.move != "back_cover" and not (mark.note or "").strip():
+    if not (mark.note or "").strip():
         # An underline with nothing written is a mark the member can't read anything into.
         problems.append(f"a {mark.move} needs its note")
     if mark.note:
         problems += line_problems(mark.note, limit=NOTE_CHARS, member_text=member_text)
-        if mark.move != "circle":
-            # Only a callback circle may reach back to an earlier answer.
-            stray = content_words(mark.note) - content_words(answer)
-            if stray & content_words(" ".join(earlier)):
-                problems.append("its note brings back words from an earlier answer")
+        stray = content_words(mark.note) - content_words(answer)
+        if stray & content_words(" ".join(earlier)):
+            problems.append("its note brings back words from an earlier answer")
     if found := _HERITAGE.search(mark.anchor):
         problems.append(f"it marks a language or heritage word ({found.group(0)!r})")
-    if mark.move == "circle" and running_count([*earlier, answer], mark.anchor) < RUNNING_BIT_COUNT[0]:
-        problems.append("a running bit is for a concrete thing that came up in at least two earlier answers")
     return problems
 
 
@@ -367,8 +346,6 @@ class Context(BaseModel):
     marks: list[Mark]
     # Marks whose words have left the answer since the last look, to credit an edit.
     lost_marks: list[Mark] = []
-    back_cover_used: bool = False
-    running_bit_used: bool = False
 
 
 def _earlier_block(context: Context) -> str:
@@ -395,10 +372,7 @@ def _now(context: Context) -> str:
     marks = [m.model_dump() for m in context.marks]
     room = MAX_MARKS_PER_ANSWER - len(context.marks)
     lost = [m.model_dump(include={"id", "move", "anchor", "note"}) for m in context.lost_marks]
-    used = {"back cover line": context.back_cover_used, "running bit": context.running_bit_used}
-    counts = f"Marks on this answer: {len(context.marks)} of {MAX_MARKS_PER_ANSWER}. " + " ".join(
-        f"The {name} is {'used' if spent else 'still free'}." for name, spent in used.items()
-    )
+    counts = f"Marks on this answer: {len(context.marks)} of {MAX_MARKS_PER_ANSWER}."
     pasted = "\nThe member pasted some of this text." if context.pasted else ""
     return (
         f"<current_marks>\n{json.dumps(marks, indent=1)}\n</current_marks>\n\n"
@@ -459,10 +433,8 @@ def _trim_anchors(raw: _Notes, context: Context) -> _Notes:
         short = _trimmed(mark.anchor)
         # Only when the shorter words occur as often as the longer ones, so the occurrence still counts
         # to the same place.
-        if (
-            mark.move != "back_cover"
-            and word_count(mark.anchor) > ANCHOR_WORDS
-            and occurrences(context.answer, short) == occurrences(context.answer, mark.anchor)
+        if word_count(mark.anchor) > ANCHOR_WORDS and occurrences(context.answer, short) == occurrences(
+            context.answer, mark.anchor
         ):
             mark = mark.model_copy(update={"anchor": short})
         marks.append(mark)
@@ -524,9 +496,6 @@ def _apply(raw: _Notes, context: Context) -> Notes:
     earlier = [t.answer for n, t in enumerate(context.earlier, start=1) if n not in context.silent_turns]
     keep = set(raw.keep_marks)
     marks = [m for m in context.marks if m.id in keep and mark_holds(m, context.answer)]
-    back_cover = context.back_cover_used or any(m.move == "back_cover" for m in marks)
-    running = context.running_bit_used or any(m.move == "circle" for m in marks)
-    every_answer = [*earlier, context.answer]
     # A member who sharpened marked words gets credit: the mark comes back on the new words.
     revised_marks = []
     lost = {m.id: m for m in context.lost_marks}
@@ -542,6 +511,7 @@ def _apply(raw: _Notes, context: Context) -> Notes:
                 "occurrence": credit.occurrence,
                 "note": credit.note,
                 "struck_note": old.note,
+                "tone": "praise",
             }
         )
         marks.append(credited)
@@ -552,26 +522,17 @@ def _apply(raw: _Notes, context: Context) -> Notes:
             break
         if mark_problems(new, answer=context.answer, earlier=earlier, member_text=member):
             continue
-        if (new.move == "back_cover" and back_cover) or (new.move == "circle" and running):
-            continue
-        note = (new.note or "").strip() or None
-        count = None
-        if new.move == "circle":
-            count = min(running_count(every_answer, new.anchor), RUNNING_BIT_COUNT[1])
-            # The client draws the count; a note that repeats it would show it twice.
-            note = re.sub(r"^[\u00d7x]\s*\d+\.?\s*", "", note or "").strip() or None
         mark = Mark(
             id=mark_id(new.move, new.anchor, new.occurrence),
             move=new.move,
             anchor=new.anchor.strip(),
-            occurrence=1 if new.move == "back_cover" else new.occurrence,
-            note=None if new.move == "back_cover" else note,
-            count=count,
+            occurrence=new.occurrence,
+            note=new.note.strip() if new.note else None,
+            # A struck word is always a tease, whatever the model said.
+            tone="tease" if new.move == "strike" else new.tone,
         )
         if any(m.id == mark.id for m in marks):
             continue
-        back_cover = back_cover or mark.move == "back_cover"
-        running = running or mark.move == "circle"
         marks.append(mark)
         added_marks.append(mark)
 
@@ -586,9 +547,13 @@ def _apply(raw: _Notes, context: Context) -> Notes:
 # Keeping marks true to the text as it changes, with no model call.
 
 
+def stored_marks(saved: list[dict]) -> list[Mark]:
+    """Marks as saved on an interview. The running-bit circle and the back-cover line were dropped
+    (Josef, 2026-12-07); interviews from before still hold some, and they simply stop showing."""
+    return [Mark.model_validate(m) for m in saved if m.get("move") in MOVES]
+
+
 def mark_holds(mark: Mark, text: str) -> bool:
-    if mark.move == "back_cover":
-        return back_cover_holds(text, mark.anchor)
     return anchor_holds(text, mark.anchor, mark.occurrence)
 
 
