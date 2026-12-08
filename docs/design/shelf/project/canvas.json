@@ -609,6 +609,14 @@
    "x": 5680,
    "y": 0
   },
+  "HeroNoRays.dc.html": {
+   "h": 1162,
+   "page": "herorays",
+   "title": "The recommendation on a phone · with and without streaks",
+   "w": 1000,
+   "x": 0,
+   "y": 0
+  },
   "Ident1.dc.html": {
    "h": 940,
    "page": "identities",
@@ -2316,7 +2324,8 @@
   "LegalLinks.dc.html",
   "LoadingStates.dc.html",
   "BookHover.dc.html",
-  "ShelfScale.dc.html"
+  "ShelfScale.dc.html",
+  "HeroNoRays.dc.html"
  ],
  "pages": [
   {
@@ -2426,6 +2435,10 @@
   {
    "id": "scale",
    "name": "The shelf · scale"
+  },
+  {
+   "id": "herorays",
+   "name": "The shelf · phone hero"
   }
  ],
  "title": "Trove Shelf"
