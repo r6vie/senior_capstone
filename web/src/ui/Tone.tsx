@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import { type CSSProperties, memo, useEffect, useMemo, useState } from "react";
 import { type Cell, dot, type Grid } from "./shade";
 
 // Shadow 3 drawn: one SVG per backdrop, in the backdrop's own coordinates, holding a group of whole cells per book (or
@@ -25,7 +25,6 @@ export function Tone({
   className?: string;
   style?: CSSProperties;
 }) {
-  const s = grid.step;
   return (
     <svg
       className={className ? `tone ${className}` : "tone"}
@@ -34,47 +33,74 @@ export function Tone({
       focusable="false"
     >
       {groups.map((group) => (
-        <g key={group.key} className="tone-group" data-hidden={group.hidden || undefined}>
-          <g fill={grid.paper}>
-            {group.cells.map((cell) => (
-              <rect
-                key={`${cell.cx},${cell.cy}`}
-                x={cell.cx - s / 2 - 0.5}
-                y={cell.cy - s / 2 - 0.5}
-                width={s + 1}
-                height={s + 1}
-              />
-            ))}
-          </g>
-          {group.risenCells ? (
-            <RisingDots grid={grid} group={group} />
-          ) : (
-            group.cells.map((cell) => (
-              <circle
-                key={`${cell.cx},${cell.cy}`}
-                cx={cell.cx}
-                cy={cell.cy}
-                r={cell.r.toFixed(2)}
-                fill={cell.fill}
-              />
-            ))
-          )}
-        </g>
+        <ToneCells key={group.key} grid={grid} group={group} />
       ))}
     </svg>
   );
 }
 
+/** How long a shade that has settled back keeps its live dots: past the longest way down (210ms), with room. */
+const SETTLED_MS = 400;
+
+/** One group's cells. Memoised: a hover changes one group, so only its dots are drawn again, not every book's.
+ *  At rest a group is drawn as one path for its cells' paper and one per dot colour, about 70 elements rather
+ *  than a thousand: a shelf has some 30 groups, and every element is restyled whenever the page is (the book
+ *  screen making the page inert took 80ms over 34,000 of them; Josef, 2026-12-08: "it waits before it opens").
+ *  Only a shade that is rising, or has just settled back, has a circle per dot to ease. */
+const ToneCells = memo(function ToneCells({ grid, group }: { grid: Grid; group: ToneGroup }) {
+  const risen = Boolean(group.risen);
+  const [live, setLive] = useState(risen);
+  if (risen && !live) setLive(true);
+  useEffect(() => {
+    if (risen || !live) return;
+    const timer = setTimeout(() => setLive(false), SETTLED_MS);
+    return () => clearTimeout(timer);
+  }, [risen, live]);
+  const drawn = useMemo(() => restingPaths(grid, group.cells), [grid, group.cells]);
+  return (
+    <g className="tone-group" data-hidden={group.hidden || undefined}>
+      <path fill={grid.paper} d={drawn.paper} />
+      {group.risenCells && live ? (
+        <RisingDots grid={grid} group={group} />
+      ) : (
+        drawn.dots.map(([fill, d]) => <path key={fill} fill={fill} d={d} />)
+      )}
+    </g>
+  );
+});
+
+/** A group at rest: its cells' paper squares (each overlapping its neighbours by half a pixel, so no hairline seams
+ *  show) as one path, and its dots as one path per colour, each dot a closed circle. */
+function restingPaths(grid: Grid, cells: Cell[]): { paper: string; dots: [string, string][] } {
+  const s = grid.step;
+  const side = s + 1;
+  let paper = "";
+  const byFill = new Map<string, string>();
+  for (const cell of cells) {
+    paper += `M${cell.cx - s / 2 - 0.5} ${cell.cy - s / 2 - 0.5}h${side}v${side}h${-side}z`;
+    const r = Number(cell.r.toFixed(2));
+    const circle = `M${cell.cx - r} ${cell.cy}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0z`;
+    byFill.set(cell.fill, (byFill.get(cell.fill) ?? "") + circle);
+  }
+  return { paper, dots: [...byFill] };
+}
+
 /** A shade that rises with its book: every cell of either state, each dot easing between its two sizes and colours
  *  in place (--rise, ui/styles.css), so the dots never move. A cell missing from one state is the backdrop's own dot
- *  there. */
+ *  there. Its dots are drawn at rest first and rise a frame later, so a shade that has just become live still eases
+ *  up rather than appearing risen. */
 function RisingDots({ grid, group }: { grid: Grid; group: ToneGroup }) {
+  const [armed, setArmed] = useState(false);
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => setArmed(true));
+    return () => cancelAnimationFrame(frame);
+  }, []);
   const at = (cells: Cell[]) => new Map(cells.map((cell) => [`${cell.cx},${cell.cy}`, cell]));
   const rest = at(group.cells);
   const risen = at(group.risenCells ?? []);
   const keys = [...new Set([...rest.keys(), ...risen.keys()])];
   return (
-    <g data-rising="" data-risen={group.risen || undefined}>
+    <g data-rising="" data-risen={(armed && group.risen) || undefined}>
       {keys.map((key) => {
         const [cx, cy] = key.split(",").map(Number) as [number, number];
         const plain = { cx, cy, ...dot(grid, 0, cy) };
