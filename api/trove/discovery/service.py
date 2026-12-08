@@ -162,6 +162,12 @@ async def remove_discovery_data_of(database: AsyncDatabase, user_id: str) -> Non
     await database.match_profiles.delete_many({"author_id": user_id})
 
 
+async def forget_books(database: AsyncDatabase, book_ids: list[str]) -> None:
+    """Drop the Librarian's tags and weekly picks for books that are being deleted (books/unclaimed.py)."""
+    await database.catalogue.delete_many({"book_id": {"$in": book_ids}})
+    await database.weekly_picks.delete_many({"book_id": {"$in": book_ids}})
+
+
 def _story(book: dict, *, candidate: bool = False) -> dict:
     """Only public story fields may shape a recommendation or be sent to Claude."""
     story = {

@@ -12,6 +12,7 @@ from pymongo import ReturnDocument
 from pymongo.asynchronous.database import AsyncDatabase
 from pymongo.errors import DuplicateKeyError
 
+from trove.auth.claims import ensure_claim_indexes
 from trove.auth.models import ContactDetailsResponse, ContactDetailsUpdate, MemberContextUpdate, UserResponse
 from trove.core.config import get_settings
 from trove.core.database import get_database
@@ -54,6 +55,7 @@ async def ensure_indexes(database: AsyncDatabase) -> None:
     await database.auth_attempts.create_index("expires_at", expireAfterSeconds=0, name="attempts_expiry")
     await database.invites.create_index("token_hash", unique=True, name="invites_token_unique")
     await database.invites.create_index("inviter_id", name="invites_inviter")
+    await ensure_claim_indexes(database)
 
 
 def token_digest(token: str) -> str:
