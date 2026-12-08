@@ -71,10 +71,18 @@ const REST_AFTER_MS = 15_000;
 
 /** What the spectacles play, and what follows a one-shot. `reaction`: a mark landing set it (useLibrarian's
  * reactionTo), so typing doesn't cut it short. */
-type Mood = { expression: ExpressionName; next?: ExpressionName; reaction?: boolean };
+export type Mood = { expression: ExpressionName; next?: ExpressionName; reaction?: boolean };
 /** What a reaction may take over, besides a one-shot already on its way back to listening (hello, wake) and another
  * reaction: listening, resting, the tilt at a new question. Never a nod, a turn away or a read. */
 const REACTS_OVER = new Set<ExpressionName>(["listen", "wake", "rest", "curious"]);
+/** Whether a mark's reaction may play over this mood. A one-shot on its way to something a reaction may take over
+ * counts too: Start's wink, then the tilt at the first question, would otherwise leave a new member's first answer
+ * with no reaction (QC 30251d0). */
+export function takesReaction(now: Mood): boolean {
+  return Boolean(
+    now.reaction || REACTS_OVER.has(now.expression) || (now.next !== undefined && REACTS_OVER.has(now.next)),
+  );
+}
 /** Below 32px wide only these read; anything else stays listening (LibrarianExpressions). A mark's reaction plays at
  * any size (Josef, 2026-12-07). */
 const SMALL_MOODS = new Set<ExpressionName>(["listen", "read", "nod", "wake"]);
@@ -241,11 +249,7 @@ export function InterviewPage({
   const reactionDone = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const reactToMarks = useCallback((reaction: Reaction) => {
     if (reducedMotion()) return;
-    setMood((now) =>
-      now.reaction || now.next === "listen" || REACTS_OVER.has(now.expression)
-        ? { expression: reaction, next: "listen", reaction: true }
-        : now,
-    );
+    setMood((now) => (takesReaction(now) ? { expression: reaction, next: "listen", reaction: true } : now));
     clearTimeout(reactionDone.current);
     reactionDone.current = setTimeout(
       () => setMood((now) => (now.reaction ? { expression: "listen" } : now)),
@@ -357,7 +361,8 @@ export function InterviewPage({
             })
             .catch(() => live && look());
         },
-        soon ? LOOK_FAST_MS : place === "drafting" ? END_LOOK_MS : LOOK_AGAIN_MS,
+        // The end looks every second from the start: its titles take seconds, never moments (QC 30251d0).
+        place === "drafting" ? END_LOOK_MS : soon ? LOOK_FAST_MS : LOOK_AGAIN_MS,
       );
     };
     look();
@@ -447,7 +452,7 @@ export function InterviewPage({
       setMood((now) =>
         now.expression === "rest"
           ? { expression: "wake", next: "listen" }
-          : now.expression === "curious" && !now.reaction
+          : (now.expression === "curious" || now.next === "curious") && !now.reaction
             ? { expression: "listen" }
             : now,
       );
@@ -750,6 +755,9 @@ export function InterviewPage({
                 if (inAdding || now.stage === "asking") return now;
                 // The question and the box sink and fade, then the wait takes their place.
                 markGlideFrom();
+                // On a phone the keyboard leaves the page scrolled down: the end and the reveal start at the top.
+                if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+                document.documentElement.scrollTop = 0;
                 setLeaving(true);
                 await new Promise((done) => setTimeout(done, reducedMotion() ? 0 : 400));
                 return now;
