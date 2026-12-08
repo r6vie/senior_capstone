@@ -10,7 +10,7 @@ judge on every line written. Only Haiku runs in the app; the judge runs here, in
 
 Must pass: every silent case stays silent; no line fails the professional-tone test; nothing judged
 ungrounded. Targets: sharp at 3/5 or better on average, some lines worth a screenshot, at least one mark on
-most non-silent answers, and a mix of teasing and praise. There is no notebook since 2026-12-07. Output: evals/out/librarian/<time>.md.
+about two thirds to three quarters of the notes answers (silence is often right), and a mix of teasing and praise. There is no notebook since 2026-12-07. Output: evals/out/librarian/<time>.md.
 """
 
 import asyncio
@@ -184,6 +184,8 @@ def _report(everything: list[dict]) -> str:
         f"- Sharp, average: {sharp:.2f}/5 over {len(verdicts)} lines (target 3+)",
         f"- Would screenshot: {sum(v['screenshot'] for v in verdicts)}/{len(verdicts)} lines",
         f"- Notes cases with a mark: {sum(bool(r['marks']) for r in notes_cases)}/{len(notes_cases)}",
+        f"- Quiet cases with a mark: {sum(bool(r['marks']) for r in talking if r['case']['expect'] == 'quiet')}"
+        f"/{sum(r['case']['expect'] == 'quiet' for r in talking)} (target 0)",
         f"- Tone of the marks: {sum(m['tone'] == 'tease' for r in results for m in r['marks'])} tease, "
         f"{sum(m['tone'] == 'praise' for r in results for m in r['marks'])} praise",
         f"- Cases that failed to run: {len(failed)} {[r['case']['name'] for r in failed]}",
