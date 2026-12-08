@@ -26,6 +26,14 @@
    "x": 1880,
    "y": 0
   },
+  "BookHover.dc.html": {
+   "h": 3998,
+   "page": "hover",
+   "title": "A book answers the pointer · hover directions",
+   "w": 1760,
+   "x": 0,
+   "y": 0
+  },
   "BookObject.dc.html": {
    "h": 1080,
    "title": "The book object · states and 3D notes",
@@ -103,6 +111,14 @@
    "title": "One checkout · H · Phone",
    "w": 1760,
    "x": 18800,
+   "y": 0
+  },
+  "Checkout9Author.dc.html": {
+   "h": 9624,
+   "page": "meeting",
+   "title": "Checkouts · I, the author’s side: what Ingrid sees where A–H show only Bea",
+   "w": 1760,
+   "x": 20680,
    "y": 0
   },
   "CheckoutStart.dc.html": {
@@ -2282,13 +2298,15 @@
   "Checkout6After.dc.html",
   "Checkout7Errors.dc.html",
   "Checkout8Phone.dc.html",
+  "Checkout9Author.dc.html",
   "CheckoutStart.dc.html",
   "SearchVisitorA.dc.html",
   "SearchVisitorB.dc.html",
   "SearchVisitorC.dc.html",
   "LegalPage.dc.html",
   "LegalLinks.dc.html",
-  "LoadingStates.dc.html"
+  "LoadingStates.dc.html",
+  "BookHover.dc.html"
  ],
  "pages": [
   {
@@ -2390,6 +2408,10 @@
   {
    "id": "loading",
    "name": "While Trove fetches"
+  },
+  {
+   "id": "hover",
+   "name": "The shelf · hover"
   }
  ],
  "title": "Trove Shelf"
