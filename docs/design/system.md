@@ -261,6 +261,45 @@ Patterns added after v1. Each entry: name, the task it solves, date, owner, snip
 - **Covers on the boards are lettered as in the app**: each watercolour cover in its art's `coverInk` (cream on
   city, mesa and lighthouse at dusk), its name on the paint with no knockout; strata covers in ink on a white knockout.
 
+### Build handoff: search for a visitor, the Librarian browses (canvas page "Librarian search", board `SearchVisitorA`; approved by Josef 2026-12-08; not built yet)
+
+Replaces the old Join panel ("Join Trove to search the library." in a white box). Search still needs sign-in
+(12-06). The visitor gets member search's opening, unchanged, and then a Librarian that browses while it waits.
+
+**Kept from member search, unchanged**
+- Search opens under the header the same way. The header's own white Join fades with the links, so the red Join is
+  the only one.
+- The rotating examples stay in the field.
+- The books slide up into the wheel: middle first, 40ms apart outwards, on the spring.
+
+**Then**
+1. **Line and Join.** 200ms after the last book lands, the line fades up (240ms): "Join, then tell me what you're
+   trying to figure out." Join fades up 200ms after it.
+   - Desktop line: italic serif 44/1.2, centred, top 196. Join is the red button, top 274, 52 high, min-width 160,
+     padding 0 40, label display caps 17 at .12em.
+   - Phone line: italic serif 28/1.2, inset 31, `text-wrap: balance`, top 268. Join is full width (inset 24), 48 high,
+     top 380.
+2. **The spectacles browse.** They pop up from behind the middle book, play Hello, and then drift along the wheel's
+   top, reading.
+   - Desktop: 150 wide, about y 364. Phone: 100 wide, about y 470.
+   - Every 4s they glide to the next book (900ms on `cubic-bezier(.2,.8,.2,1)`), leaning toward it (rotate ±8°), and
+     play Read.
+   - The book they read lifts out of the fan (96px desktop, 64 phone; 240ms on the spring) and sinks back when they
+     move on.
+   - The floor recolours to that book's cover colour (the reveal's `--halo`, dots 2.1/2.5 on 7px), over 600ms.
+   - The range: desktop from the second book left to the second book right of the middle, then back. Phone: only the
+     three books fully in view.
+3. **Typing stops the browse.** On the first key, or a hover on Join, the spectacles turn to the field and Nod once.
+   The wheel doesn't turn, and the line and Join stay.
+   - Enter or Join opens the join page. After joining you land back in search with the field focused and your words
+     in it, and the wheel turns to them.
+
+**Phone:** the field opens without the keyboard, so the books and Join are in view; a tap on the field brings it up.
+With the keyboard up, the floor fades with the wheel (150ms), so no strip of dots shows above the keys.
+
+**Reduced motion:** no drift and no lift. The spectacles stay at the hello place playing Listen, and the books
+cross-fade in place (150ms).
+
 ### Build handoff: where the Terms of Use and Privacy Policy links live (canvas page "Terms and Privacy", board `LegalLinks`; approved by Josef 2026-12-08; not built yet)
 
 Three places. Each is the quietest thing where it sits. There is no site footer, and this doesn't add one. The page
