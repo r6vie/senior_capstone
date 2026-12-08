@@ -261,6 +261,31 @@ Patterns added after v1. Each entry: name, the task it solves, date, owner, snip
 - **Covers on the boards are lettered as in the app**: each watercolour cover in its art's `coverInk` (cream on
   city, mesa and lighthouse at dusk), its name on the paint with no knockout; strata covers in ink on a white knockout.
 
+### Build handoff: where the Terms of Use and Privacy Policy links live (canvas page "Terms and Privacy", board `LegalLinks`; approved by Josef 2026-12-08; not built yet)
+
+Three places. Each is the quietest thing where it sits. There is no site footer, and this doesn't add one. The page
+itself (`LegalPage`) is not approved yet.
+
+1. **Joining** (the join page and the phone's join sheet): one line under Create account, 16px under the button
+   (phone: centred, 14px under the full-width button): "By joining you agree to the Terms of Use and the Privacy
+   Policy."
+   - Sans 14/1.45, `--ink-2`, max 440 wide, `text-wrap: balance` on a phone.
+   - The two names are links in ink, underlined with a 3px offset.
+   - No checkbox: joining is the yes. It is the agreement itself, so it is not helper text.
+2. **Settings' sunk foot:** after Sign out and Delete your account, "Terms" and "Privacy" are pushed to the foot's
+   right end, 20 apart.
+   - Sans 14, `--ink-2`, underlined.
+3. **The phone menu:** under Settings and Sign out, after a 2px `--rule` line, "Terms" and "Privacy" side by side,
+   24 from the menu's left edge.
+   - Sans 14, `--ink-2`, underlined, 24 apart.
+
+- A visitor reaches both from the join page and the join sheet. There is nothing on the shelf itself: no footer
+  and no banner.
+- **Names:** "Terms of Use" and "Privacy Policy" in the agreement line and on the pages; the short "Terms" and
+  "Privacy" in the two quiet places.
+- The links open `/terms` and `/privacy` in the same tab. From the join form, the typed fields are kept for when
+  you come back.
+
 ### Build handoff: when something goes wrong, sitewide (canvas page "When things go wrong", board `ErrorPages`; approved by Josef 2026-12-07; not built yet)
 
 One `ErrorPage` component with a `kind`, under the site's normal header. The backend behaviour it needs (the
