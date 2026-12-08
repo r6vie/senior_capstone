@@ -261,6 +261,60 @@ Patterns added after v1. Each entry: name, the task it solves, date, owner, snip
 - **Covers on the boards are lettered as in the app**: each watercolour cover in its art's `coverInk` (cream on
   city, mesa and lighthouse at dusk), its name on the paint with no knockout; strata covers in ink on a white knockout.
 
+### Build handoff: loading, the Librarian fetches (canvas page "While Trove fetches", board `LoadingStates`; approved by Josef 2026-12-08; not built yet)
+
+Replaces the slow-load placeholder in `web/src/ui/Loading.tsx` (`LoadingScreen`: the T mark over the word
+"Loading", in the **Loading** addition below). Everything else in `Loading.tsx` stays as it is. Pages still appear
+whole, a load under 200ms still shows nothing, and the give-up at 10s is unchanged. Only what the slow wait shows is
+new: the Librarian's spectacles playing a new expression, Fetch, with no words.
+
+**Fetch, the expression** (add to `web/src/ui/rig/expressions.ts` as `fetch`; same spring rig as the others)
+- The spectacles look left, blink, look right, then come back with a small hop. One loop is 3.2s, and it repeats.
+- `T: 3.2`. Keys are `[time s, target]`. All are step keys except where noted.
+  - `Lx`: `[0,0] [.24,-9] [1.02,-9] [1.26,9] [2.04,9] [2.28,0]`
+  - `Rx`: `[0,0] [.27,-9] [1.05,-9] [1.29,9] [2.07,9] [2.31,0]`
+  - `x`: `[0,0] [.32,-5] [1.02,-5] [1.36,5] [2.04,5] [2.36,0]`
+  - `rot`: `[0,0] [.32,-5] [1.02,-5] [1.36,5] [2.04,5] [2.36,0]`
+  - `y`: `[0,0] [2.36,0] [2.44,1.6] [2.56,-5] [2.86,0]`
+  - `sq`: `[0,0] [2.44,.08] [2.56,-.04] [2.74,0]`
+  - `Lo`: `[0,1] [.66,1] [.74,0] [.84,1] [2.56,1.12] [2.9,1]`
+  - `Ro`: `[0,1] [.69,1] [.77,0] [.87,1] [2.56,1.12] [2.9,1]`
+  - `Lb`: `[0,0] [.74,2] [.84,0]`
+  - `Rb`: `[0,0] [.77,2] [.87,0]`
+- **Shadow** under the spectacles, at 56px and up: the paper's dots, `radial-gradient(circle, var(--ink) 1.1px,
+  transparent 1.5px)` on a 5px grid. It is masked to a soft ellipse, `radial-gradient(closest-side, #000 40%,
+  transparent)`.
+  - Size: 0.9 of the spectacles' width wide, 0.13 of it high (at least 8px), and 0.12 of it below them.
+  - It narrows with the hop, in time with the loop: scaleX .82 and opacity .7 at 80% of the loop, back to 1 by 90%.
+
+**Where it shows: two waits only**
+1. **The first screen** (the top bar isn't up yet).
+   - Size: 160 wide on desktop, 120 on a phone.
+   - Placement: centred across the screen, at 44% of its height.
+2. **A page under the header** (later pages; the top bar stays up).
+   - Size: 96 wide on desktop, 80 on a phone.
+   - Placement: centred in the space under the header.
+   - Your checkouts (`IndexLoading`) and a checkout's room (`CheckoutLoading`) wait this way too. Their grey `sk`
+     blocks go, and they render `<PageLoading />`.
+
+**Timing**
+- 200ms in: the spectacles fade in over 150ms, already looking left.
+- Once shown, they stay at least 600ms, so they never flash. Then they fade out over 120ms, and the page fades in
+  whole over 200ms.
+- Still waiting at 6s: the spectacles play one Curious, then go back to Fetch.
+- At 10s the page shows anyway, as now. A failure is the error page.
+
+**Not here**
+- Buttons stay as they are, disabled while busy, with no spectacles.
+- "Load more books" stays as it is, and so do pictures.
+- The Librarian's own waits keep their own expressions: Write while it decides or writes, the shelf hero's
+  "looking", and search.
+- Only one pair of spectacles is ever on screen.
+
+**Accessibility**
+- `role="status"`, `aria-label="Loading"`.
+- Reduced motion: still spectacles with one slow blink every 3.2s, and no shadow pulse.
+
 ### Build handoff: search for a visitor, the Librarian browses (canvas page "Librarian search", board `SearchVisitorA`; approved by Josef 2026-12-08; not built yet)
 
 Replaces the old Join panel ("Join Trove to search the library." in a white box). Search still needs sign-in
@@ -1641,7 +1695,8 @@ Superseded where they differ by "Build handoff: My book D2" above (fields by def
 - **Loading** (2026-11-22, Ellie, `web/src/ui/Loading.tsx`). Task: a page appears whole, never piece by piece.
   A page renders `<PageLoading />` while it fetches what it needs; the screen stays hidden until none is left and
   the fonts are in, then shows at once. A load under 200ms shows nothing in between. A slower one shows one quiet
-  word in the middle of the page, "Loading" in `--ink-2` display caps after the wordmark's ink square: no
+  word in the middle of the page, "Loading" in `--ink-2` display caps after the wordmark's ink square (being replaced
+  by the Librarian fetching: see "Build handoff: loading" above): no
   boxes, no spinner and no loop, since nothing animates on load. The top bar waits with the first page, then stays up while later pages load.
   Something slow and optional (the Librarian's pick) keeps its own placeholder in place instead of holding the
   page.
