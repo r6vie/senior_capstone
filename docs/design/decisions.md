@@ -2,6 +2,17 @@
 
 Decisions Josef has made about Trove's look and feel. Newest first.
 
+## 2026-12-07: when something goes wrong, sitewide (canvas page "When things go wrong", board ErrorPages; approved by Josef)
+
+- **One page, four kinds:** not on the shelf, something broke, no connection, the Librarian is away. Each has one
+  line in the Librarian's voice and at most two next steps.
+- **The Librarian is the scene,** large, on a full-screen dot floor in the kind's own colour, with a dot shadow.
+  The first version (a shelf with covers) was too basic, and used strata covers, which leave the app.
+- **On a phone the Librarian sits above the words.**
+- **Calmer motion than the interview,** and one pair of spectacles on screen at a time.
+- **The Librarian away is mostly not a page:** the interview changes in place; search loses only the note, and
+  only the dozing spectacles in the field are new. The board's search page is a sketch, not a redesign.
+
 ## 2026-12-07: ending the adding round early (canvas page "Interview, redesigned", board AddingEnough; approved by Josef)
 
 - **Only the adding round can end early.** Once one real answer is in, "That's enough. Write the changes" appears.

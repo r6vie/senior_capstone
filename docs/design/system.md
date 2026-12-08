@@ -261,6 +261,62 @@ Patterns added after v1. Each entry: name, the task it solves, date, owner, snip
 - **Covers on the boards are lettered as in the app**: each watercolour cover in its art's `coverInk` (cream on
   city, mesa and lighthouse at dusk), its name on the paint with no knockout; strata covers in ink on a white knockout.
 
+### Build handoff: when something goes wrong, sitewide (canvas page "When things go wrong", board `ErrorPages`; approved by Josef 2026-12-07; not built yet)
+
+One `ErrorPage` component with a `kind`, under the site's normal header. The backend behaviour it needs (the
+"Librarian away" signal, `GET /status`, the request id) is in the orchestrator's notes,
+`design-errors-2026-12-07-backend-needs.md`. Ask the UI design session about anything not defined here.
+
+**The kinds.**
+
+| kind | When | Caps label | Line | Buttons (red, then outlined) | Floor | Spectacles |
+|---|---|---|---|---|---|---|
+| `lost` | unknown route; a book, chapter, checkout or meeting that is gone or not yours (404 and 403 look the same) | Not on the shelf | That page isn't on the shelf. | Browse the shelf · Search the shelf | `#779cc3`, shadow `#4f739b` | Curious |
+| `broke` | a 5xx on a page load; the React error boundary | Something broke · Ref. XXXX | Something went wrong on my side. | Try again · Browse the shelf | `#cf9466`, shadow `#a4673c` | Surprise, tilted -14° |
+| `offline` | a page load that never reached the API (`NO_CONNECTION`) | No connection | I can't reach the library right now. | Try again (and retries by itself on `online`) | `#bdbdb6`, shadow `#9a9a93`, floor at 55% | Listen, in `--ink-3` |
+| `away` | the Librarian is unavailable, only on interview start, reopen and the writing waits | The Librarian is away | I've stepped away from my desk for a little while. | Browse the shelf · Your checkouts | `#6f7fb3`, shadow `#46548a` | Rest |
+
+"Ref. XXXX" is the request id's last 4 characters, in `--ink-3`, after a middle dot in the caps label. A failed
+*action* (send, save, accept) never takes the page: it keeps today's in-place error box.
+
+**Desktop (1440 wide).**
+- Words: caps label (display 700 13px, .2em, `--ink-2`, 18px below), then the line in serif 600 56/1.08, -.015em,
+  max-width 640, at left 120, top 150 of the page body. Buttons 40px under it, 16px apart.
+- Floor: dots in the kind's colour on a 9px grid (radius 26% of the grid), the full page under the header, masked
+  `linear-gradient(0deg, #000 0, #000 22%, transparent 62%)`. No words sit on dots.
+- The Librarian: the animated spectacles, 600px wide (offline 560, away 620), centred at x 1000 (broke 1010), y 500
+  (broke 530, away 470) of the 900px page.
+- Shadow: the floor's own grid, dots in the darker shadow colour at radius 36% of the grid, an ellipse 1.05× the
+  spectacles' width and 0.2× tall, centred under them, its top at the spectacles' centre + 0.31× their width (away
+  0.27×, since Rest is slimmer). Mask `radial-gradient(closest-side, #000 55%, transparent)`. Align it to the floor's
+  grid so the dots line up.
+
+**Phone (390 wide).** The Librarian above, the words below.
+- A floor band from 96px down, 350px tall, on a 7px grid, masked
+  `linear-gradient(180deg, transparent 0, #000 42%, #000 72%, transparent 100%)`.
+- The spectacles 270px wide (offline 250, away 280), centred at x 195, y about 240, with their shadow as on desktop.
+- Words at left and right 16, top 460: caps label 11px, the line in serif 36/1.1, buttons full width, 48px, 13px
+  type, 10px apart, 26px under the line.
+
+**Motion.**
+- The line types in at the interview's question speed, then the buttons fade up (200ms).
+- The spectacles move calmer than in the interview: each loop plays slower (Curious over 9.2s, Surprise over 7.7s,
+  Listen over 11.2s; Rest unchanged at 8s).
+- Offline: when the browser comes back online, the spectacles and floor return to full ink (300ms) and the page
+  reloads where you were.
+- Away: when `/status` says the Librarian is back, the spectacles play Wake.
+- Reduced motion: everything is simply there; no loops.
+
+**The Librarian away, in place.** One pair of spectacles on screen, always.
+- Mid-interview (and reopening to add): the question's place takes the line "I've stepped away for a little while.
+  Everything you've said is kept." under the caps label "The interview" (no small spectacles beside it), with one red
+  "Browse the shelf". The dozing spectacles (Rest) stand where the answer box was, on a dusk-blue floor: desktop
+  420px wide, 200px above the bottom; phone 250px wide in a band at the top, the words under it. The draft in the
+  box is kept for when the Librarian is back.
+- **Search: build only the spectacles.** The one new thing is the Librarian dozing at the end of the open field
+  (Rest, 40px wide, just before Esc). The search page on the board is a sketch, not a design: search stays exactly as
+  built, the Librarian's note simply doesn't come, and nothing else changes. No message.
+
 ### Build handoff: ending the adding round early (canvas page "Interview, redesigned", board `AddingEnough`; approved by Josef 2026-12-07; not built yet)
 
 Replaces the `.iv-exit` text link in the adding round (`AnswerPanel`, `exit`). The first interview has no early
