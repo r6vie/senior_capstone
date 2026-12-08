@@ -102,13 +102,16 @@ async def librarian(
     labels = [hand.thread_label(t) for t in thread_ids]
     asked = {"asker_id": user["_id"], "question": body.question, "reply": reply, "threads": labels}
     claude = optional_claude(request)
+    shown = [b for b in snapshot.books if b["author_id"] != user["_id"]]
+    # A name is answered in code, with no call to count or to need.
+    named = not body.question and not labels and ask.name_search(shown, body.need) is not None
     fresh = not await ask.has_answer(database, ask.answer_key(snapshot.books, body.need, **asked))
-    if fresh and claude is not None:
+    if fresh and claude is not None and not named:
         await hand.count_librarian_call(database, user["_id"])
     dealt = hand.words(snapshot, " ".join(filter(None, [body.need, reply])), thread_ids, asker_id=user["_id"])
 
     async def events():
-        if claude is None:
+        if claude is None and not named:
             # No AI set up: the hand still deals, and the Librarian says nothing fits.
             yield _sse({"type": "words", "book_ids": dealt["book_ids"]})
             yield _sse({"type": "done", "decision": "nothing"})

@@ -73,7 +73,7 @@ def test_each_book_appears_once_with_its_matching_sentence(index):
 def test_instant_search_holds_its_eval_score(index):
     # A guard, not a target: the synonym list was written with these cases in view (see smart-search.md).
     # Vague needs are the Librarian's job; word search isn't expected to read feelings.
-    answered = [c for c in CASES if c["expect"] and c["kind"] != "vague"]
+    answered = [c for c in CASES if c["expect"] and c["kind"] not in ("vague", "near")]
     hits = sum(_found(c, _instant(index, c["query"]), 3, book_only=True) for c in answered)
     assert hits >= len(answered) - 2
 
@@ -298,7 +298,8 @@ async def test_a_question_with_no_answer_behind_it_is_nothing(books):
     options = [
         {"label": "Still an idea, and I hate pitching", "book_ids": [book_id(books, "The Quiet Founder")]}
     ]
-    claude = FakeClaude([say("ask", question="Start what?", options=options), say("nothing")])
+    # The question didn't hold, the answer-only call found nothing, and so did the look next door.
+    claude = FakeClaude([say("ask", question="Start what?", options=options), say("nothing"), say("nothing")])
     found = await events(claude, books, "a company")
     assert of(found, "question") == [] and found[-1]["decision"] == "nothing"
 
@@ -316,7 +317,7 @@ async def test_option_counts_follow_the_kind_of_question(books):
     options = [{"label": label, "book_ids": [founder]} for label in labels]
     for kind, most in (("choose", 1), ("scale", 5), ("any", 5)):
         asked = say("ask", question="How far?", options=options, kind=kind, need_token="my company")
-        claude = FakeClaude([asked, say("nothing")])
+        claude = FakeClaude([asked, say("nothing"), say("nothing")])
         found = await events(claude, books, "my company")
         shown = of(found, "question")
         if most < 2:
@@ -335,7 +336,9 @@ def test_a_token_fits_the_field():
 
 async def test_nothing_offers_only_nearby_searches_the_shelf_can_answer(books):
     nearby = ["grant writing", "deep sea diving", "deep sea diving certification", "x" * 40]
-    claude = FakeClaude([say("nothing", heading="Nothing on the shelf fits that yet.", nearby=nearby)])
+    claude = FakeClaude(
+        [say("nothing", heading="Nothing on the shelf fits that yet.", nearby=nearby), say("nothing")]
+    )
     found = await events(claude, books, "deep sea diving certification")
     assert of(found, "try") == [{"type": "try", "words": ["grant writing"]}]
     assert found[-1]["decision"] == "nothing"
@@ -358,7 +361,9 @@ async def test_after_the_question_it_answers_and_can_never_ask_again(books):
 
 
 async def test_nothing_fits_says_so_plainly(books):
-    claude = FakeClaude([say("nothing", heading="Nobody on the shelf has written about this yet.")])
+    claude = FakeClaude(
+        [say("nothing", heading="Nobody on the shelf has written about this yet."), say("nothing")]
+    )
     found = await events(claude, books, "deep sea diving certification")
     assert [e["type"] for e in found] == ["words", "decision", "heading", "done"]
     assert found[0]["book_ids"] == [] and found[-1]["decision"] == "nothing"
@@ -417,10 +422,11 @@ async def test_a_reply_or_a_changed_shelf_asks_again(database, books):
 
 
 async def test_nothing_is_cached_but_a_failure_is_not(database, books):
-    claude = FakeClaude([say("nothing"), text_message("not json"), text_message("not json")])
+    # "nothing" takes two calls (the need, then a look next door), once: the second ask is cached.
+    claude = FakeClaude([say("nothing"), say("nothing"), text_message("not json"), text_message("not json")])
     for need in ("deep sea diving", "deep sea diving", "flaky", "flaky"):
         [e async for e in ask.cached_librarian(database, claude, books, need)]
-    assert len(claude.requests) == 3
+    assert len(claude.requests) == 4
 
 
 # The scripted Librarian, for --scripted-ai.
@@ -449,3 +455,113 @@ def test_search_numbers_sentences_as_the_catalogue_does():
     # "at 2 a.m. it is" is one sentence, so a quoted pick and a tag's evidence name the same number.
     shelf = ask.catalog_text(sample_documents(datetime.now(UTC))[:1])
     assert '"2": "In practice, at 2 a.m. it is one charge nurse' in shelf
+
+
+# Exact and near (Josef, 2026-12-07): names stay names, and a near topic says so.
+
+
+def test_research_finds_the_researcher_but_start_never_finds_the_starter():
+    docs = [
+        {
+            "_id": "a",
+            "author_name": "A B",
+            "title": "T",
+            "chapters": [{"id": "c", "title": "Lab", "text": "Researchers keep notebooks."}],
+        },
+        {
+            "_id": "b",
+            "author_name": "C D",
+            "title": "U",
+            "chapters": [{"id": "d", "title": "Mine", "text": "I did research."}],
+        },
+        {
+            "_id": "e",
+            "author_name": "E F",
+            "title": "V",
+            "chapters": [{"id": "f", "title": "Bench", "text": "I was never a starter."}],
+        },
+    ]
+    index = instant.Index(docs)
+    assert sorted(titles(index.search("research"))) == ["T", "U"]
+    assert sorted(titles(index.search("researcher"))) == ["T", "U"]
+    assert titles(index.search("start")) == []
+
+
+def test_a_name_finds_only_books_by_that_name(index):
+    assert [(b["title"], exact) for b, exact in index.names("Hannah Brennan")] == [
+        ("Arguing for a Living", True)
+    ]
+    # A close spelling, or a common short form of a first name.
+    assert [(b["title"], exact) for b, exact in index.names("Hanah Brenan")] == [
+        ("Arguing for a Living", False)
+    ]
+    assert [b["title"] for b, _ in index.names("Christopher")] == ["Coaching the Bench"]
+    # A word that's a topic on the shelf is a topic, and so is anything that isn't all name.
+    assert index.names("grant") is None
+    assert index.names("Kofi parents") is None
+
+
+async def test_a_name_is_answered_in_code_with_no_topic_books(books):
+    claude = FakeClaude([])  # Never called.
+    found = await events(claude, books, "Hanah Brenan")
+    assert of(found, "words")[0]["book_ids"] == [book_id(books, "Arguing for a Living")]
+    picks = of(found, "pick")
+    assert [(p["book_id"], p["match"]) for p in picks] == [(book_id(books, "Arguing for a Living"), "near")]
+    _, chapter_found = chapter(books, "Arguing for a Living", picks[0]["chapter_title"])
+    assert picks[0]["sentence"] in ask.sentences(chapter_found["text"])
+    assert of(found, "heading")[0]["heading"] == "Hannah Brennan's book, if that's who you meant."
+    assert found[-1]["decision"] == "answer"
+    assert claude.requests == []
+
+
+async def test_near_picks_show_only_when_nothing_exact_came_and_the_heading_owns_up(books):
+    near = [
+        pick(books, "Weather Is a Business", "Being wrong in public", fit="close"),
+        pick(books, "Running Toward the Fire", "The first big one", fit="close"),
+        pick(books, "Fixing Old Buildings", "Codes versus character", fit="close"),
+    ]
+    claude = FakeClaude([say(picks=near, heading="These authors live with storms.")])
+    found = await events(claude, books, "hurricanes")
+    assert [p["match"] for p in of(found, "pick")] == ["near", "near"]
+    # It didn't admit they're near, so a plain line stands in.
+    assert of(found, "heading")[0]["heading"] == ask.NEAR_HEADING_MANY
+    honest = FakeClaude([say(picks=near[:1], heading="Nothing on hurricanes yet, but forecasting is close.")])
+    found = await events(honest, books, "hurricanes")
+    assert of(found, "heading")[0]["heading"] == "Nothing on hurricanes yet, but forecasting is close."
+    # Real matches are never padded with near ones.
+    padded = FakeClaude(
+        [
+            say(
+                picks=[
+                    pick(books, "Teaching Kids Who Hate Math", "The first week decides the year"),
+                    *near[:1],
+                ]
+            )
+        ]
+    )
+    found = await events(padded, books, "teaching")
+    assert [(p["chapter_title"], p["match"]) for p in of(found, "pick")] == [
+        ("The first week decides the year", "exact")
+    ]
+
+
+def test_a_heading_over_an_exact_pick_never_says_nothing_fits():
+    assert ask._honest_heading("Nothing on that yet.", [{"match": "exact"}]) == ""
+    assert ask._honest_heading("These authors left.", [{"match": "exact"}]) == "These authors left."
+
+
+async def test_after_nothing_a_book_next_door_is_looked_for_and_shown_as_near(books):
+    nearby = ["forecasting"]
+    first = say("nothing", heading="Nothing on the shelf fits hurricanes yet.", nearby=nearby)
+    # Called exact by the second look, it is still near: the first found nothing on the need itself.
+    door = pick(books, "Weather Is a Business", "Being wrong in public", why="Forecasts storms for a living.")
+    claude = FakeClaude(
+        [first, say(picks=[door], heading="Nothing on hurricanes yet, but forecasting is close.")]
+    )
+    found = await events(claude, books, "hurricanes")
+    assert "<near_only/>" in json.dumps(claude.requests[1]["messages"])
+    assert [(p["chapter_title"], p["match"]) for p in of(found, "pick")] == [
+        ("Being wrong in public", "near")
+    ]
+    assert of(found, "heading")[0]["heading"] == "Nothing on hurricanes yet, but forecasting is close."
+    assert of(found, "try") == [] and found[-1]["decision"] == "answer"

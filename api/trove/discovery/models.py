@@ -1,6 +1,6 @@
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from trove.books.models import BookCard
 from trove.core.models import RequestBody
@@ -53,11 +53,23 @@ class SearchThread(BaseModel):
     label: str
 
 
+def _optional(schema: dict, name: str) -> None:
+    schema["required"] = [field for field in schema.get("required", []) if field != name]
+    schema["properties"][name].pop("default", None)
+
+
 class WordsResponse(BaseModel):
     """The hand for what's typed so far: at most nine books, best first, and at most four threads."""
 
+    # `near` is optional in the schema (not required, no default, which the client generator would read as
+    # always there), so a client that doesn't read it needn't mock it.
+    model_config = ConfigDict(json_schema_extra=lambda schema: _optional(schema, "near"))
+
     book_ids: list[str]
     threads: list[SearchThread]
+    # The books in `book_ids` that are only near what was typed: a member's name by a close spelling. Every other
+    # book matched the words themselves. Never drawn apart from the rest.
+    near: list[str] = []
 
 
 class ExamplesResponse(BaseModel):
@@ -104,6 +116,9 @@ class QuestionEvent(BaseModel):
 
 class PickEvent(BaseModel):
     type: Literal["pick"] = "pick"
+    # exact: the book is on what was asked. near: a genuinely adjacent topic, or a name by a close spelling,
+    # shown only when nothing exact is on the shelf; the heading then says so.
+    match: Literal["exact", "near"] = "exact"
     book_id: str
     chapter_id: str
     chapter_title: str
