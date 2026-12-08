@@ -384,3 +384,57 @@ async def test_the_next_reading_leads_the_index(client, database):
     assert page["next_reading"] == sooner
     hero = next(item for item in page["reading"] if item["id"] == sooner)
     assert hero["meeting_link"] == "https://meet.google.com/abc-defg-hij"
+
+
+# Undoing a block (Josef, 2026-12-07): the usual rules again, including the 30-day rule.
+
+
+async def blocked(client, database):
+    (maya_id, maya), (sam_id, sam) = await pair(client, database)
+    checkout_id = await asked(client, sam)
+    await client.post(f"/checkouts/{checkout_id}/accept", headers=maya)
+    await client.post(
+        f"/checkouts/{checkout_id}/report", json={"reason": "uncomfortable", "block": True}, headers=maya
+    )
+    return checkout_id, (maya_id, maya), (sam_id, sam)
+
+
+async def test_an_author_can_undo_her_block(client, database):
+    checkout_id, (_, maya), (_, sam) = await blocked(client, database)
+    lending = (await client.get("/checkouts", headers=maya)).json()["lending"][0]
+    assert lending["can_unblock"] is True
+    assert (await client.post(f"/checkouts/{checkout_id}/unblock", headers=maya)).status_code == 204
+    assert await database.checkout_blocks.count_documents({}) == 0
+    assert (await client.get("/checkouts", headers=maya)).json()["lending"][0]["can_unblock"] is False
+    # Sam still reads it as not available, and the conversation stays closed.
+    reading = await reading_of(client, sam)
+    assert (reading["ended"], reading["can_check_out_again"]) == ("unavailable", False)
+    assert (await thread_of(client, sam, checkout_id))["can_write"] is False
+    # The 30-day rule, counted from when it closed.
+    assert (await check_out(client, sam, "book-of-maya")).json()["detail"] == UNAVAILABLE
+    await database.checkouts.update_one(
+        {"_id": checkout_id}, {"$set": {"closed_at": datetime.now(UTC) - timedelta(days=30, minutes=1)}}
+    )
+    assert (await reading_of(client, sam))["can_check_out_again"] is True
+    assert (await check_out(client, sam, "book-of-maya")).status_code == 201
+    # Once only.
+    again = await client.post(f"/checkouts/{checkout_id}/unblock", headers=maya)
+    assert again.status_code == 409
+
+
+async def test_only_the_blocking_author_can_unblock(client, database):
+    checkout_id, _, (_, sam) = await blocked(client, database)
+    assert (await client.post(f"/checkouts/{checkout_id}/unblock", headers=sam)).status_code == 404
+    _, ana = await member(client, database, "Ana")
+    assert (await client.post(f"/checkouts/{checkout_id}/unblock", headers=ana)).status_code == 404
+    assert await database.checkout_blocks.count_documents({}) == 1
+
+
+async def test_the_reader_s_own_report_still_counts_after_an_unblock(client, database):
+    checkout_id, (_, maya), (_, sam) = await blocked(client, database)
+    await client.post(f"/checkouts/{checkout_id}/report", json={"reason": "other"}, headers=sam)
+    await client.post(f"/checkouts/{checkout_id}/unblock", headers=maya)
+    await database.checkouts.update_one(
+        {"_id": checkout_id}, {"$set": {"closed_at": datetime.now(UTC) - timedelta(days=31)}}
+    )
+    assert (await check_out(client, sam, "book-of-maya")).json()["detail"] == UNAVAILABLE

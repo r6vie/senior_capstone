@@ -260,6 +260,7 @@ async def lending_views(database: AsyncDatabase, checkouts: list[dict]) -> list[
                 ).items()
                 if key != "can_check_out_again"
             },
+            can_unblock=service.can_unblock(checkout, checkout["author_id"]),
         )
         for checkout in checkouts
     ]
@@ -559,6 +560,21 @@ async def report(
                 recipient_id=other,
                 book_title=closed["book_title"],
             )
+    return Response(status_code=204)
+
+
+@router.post("/{checkout_id}/unblock", status_code=204, response_class=Response)
+async def unblock(
+    checkout_id: str,
+    user: dict = Depends(get_current_user),
+    database: AsyncDatabase = Depends(get_database),
+) -> Response:
+    """Undo your block on this checkout's reader. The usual rules apply again: they can check out your book 30
+    days after this checkout closed. The conversation stays closed. 409 if they aren't blocked."""
+    try:
+        await service.unblock(database, checkout_id, user["_id"])
+    except CheckoutRefused as error:
+        raise refused(error) from None
     return Response(status_code=204)
 
 

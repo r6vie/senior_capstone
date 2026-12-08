@@ -347,10 +347,13 @@ def check_out_again_from(checkout: dict) -> datetime | None:
 
 async def reported_between(database: AsyncDatabase, one: str, other: str) -> bool:
     """Whether either of these two members ever reported the other. Then neither can check out the other's
-    book again (Josef, 2026-12-07)."""
+    book again (Josef, 2026-12-07), unless the author lifted hers with an unblock (`unblock`)."""
     return (
         await database.checkout_reports.find_one(
-            {"$or": [{"reporter_id": one, "other_id": other}, {"reporter_id": other, "other_id": one}]},
+            {
+                "$or": [{"reporter_id": one, "other_id": other}, {"reporter_id": other, "other_id": one}],
+                "lifted_at": None,
+            },
             {"_id": 1},
         )
         is not None
@@ -492,6 +495,42 @@ async def is_blocked(database: AsyncDatabase, *, author_id: str, reader_id: str)
     )
 
 
+def can_unblock(checkout: dict, user_id: str) -> bool:
+    """Whether this member blocked this checkout's reader from her book, and can still undo it."""
+    return (
+        checkout["author_id"] == user_id
+        and bool(checkout.get("blocked"))
+        and checkout.get("reported_by") == user_id
+        and not checkout.get("unblocked_at")
+    )
+
+
+async def unblock(database: AsyncDatabase, checkout_id: str, user_id: str) -> None:
+    """Undo an author's block on a reader (Josef, 2026-12-07). The usual rules apply again: the reader can check
+    out her book 30 days after the blocked checkout closed, as after a decline. Her own reports on that reader
+    stop counting too, since they came with the block; the reader's on her still count. The conversation stays
+    closed."""
+    checkout = await get_checkout_for(database, checkout_id, user_id)
+    if (
+        checkout is None
+        or checkout["author_id"] != user_id
+        or checkout.get("closed_reason") == ACCOUNT_DELETED
+    ):
+        raise CheckoutRefused(404, "We couldn't find that checkout.")
+    reader = checkout["reader_id"]
+    removed = await database.checkout_blocks.delete_one({"author_id": user_id, "reader_id": reader})
+    if removed.deleted_count == 0:
+        raise CheckoutRefused(409, "This reader isn't blocked.")
+    now = datetime.now(UTC)
+    await database.checkouts.update_many(
+        {"author_id": user_id, "reader_id": reader, "blocked": True, "unblocked_at": None},
+        {"$set": {"unblocked_at": now, "updated_at": now}},
+    )
+    await database.checkout_reports.update_many(
+        {"reporter_id": user_id, "other_id": reader, "lifted_at": None}, {"$set": {"lifted_at": now}}
+    )
+
+
 async def report(
     database: AsyncDatabase,
     checkout: dict,
@@ -602,7 +641,8 @@ async def reported_pairs(database: AsyncDatabase, user_id: str, others: list[str
             "$or": [
                 {"reporter_id": user_id, "other_id": {"$in": others}},
                 {"other_id": user_id, "reporter_id": {"$in": others}},
-            ]
+            ],
+            "lifted_at": None,
         },
         {"reporter_id": 1, "other_id": 1},
     )

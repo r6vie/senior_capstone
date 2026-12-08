@@ -237,6 +237,8 @@ class LendingCheckout(BaseModel):
     step_at: datetime | None = None
     # Who cancelled, if a checkout that was accepted was cancelled: you or the reader.
     cancelled_by: Literal["you", "them"] | None = None
+    # You blocked this reader from your book and can undo it (a quiet Unblock: POST /checkouts/{id}/unblock).
+    can_unblock: bool = False
     # How it ended, as you're shown it (the ends table, ends.py); null while it's open. A reader the author
     # blocked sees "unavailable", like a decline.
     ended: End | None = None

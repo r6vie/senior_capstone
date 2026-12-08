@@ -112,9 +112,12 @@ def check_out_again_from(checkout: dict) -> datetime | None:
     end = end_of(checkout)
     if end is None:
         return None
+    at = ended_at(checkout) or datetime.min.replace(tzinfo=UTC)
+    if end == "closed" and checkout.get("unblocked_at"):
+        # The author undid her block: the usual rules again, as after a decline (Josef, 2026-12-07).
+        return at + timedelta(days=RETRY_DAYS)
     if end in ("closed", "account_deleted"):
         return NEVER
-    at = ended_at(checkout) or datetime.min.replace(tzinfo=UTC)
     if end in ("unavailable", "met"):
         return at + timedelta(days=RETRY_DAYS)
     return at

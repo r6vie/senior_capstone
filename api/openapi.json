@@ -2596,6 +2596,47 @@
         }
       }
     },
+    "/checkouts/{checkout_id}/unblock": {
+      "post": {
+        "tags": [
+          "Checkouts"
+        ],
+        "summary": "Unblock",
+        "description": "Undo your block on this checkout's reader. The usual rules apply again: they can check out your book 30\ndays after this checkout closed. The conversation stays closed. 409 if they aren't blocked.",
+        "operationId": "unblock_checkouts__checkout_id__unblock_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "checkout_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Checkout Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/checkouts/{checkout_id}/hide": {
       "post": {
         "tags": [
@@ -5489,6 +5530,11 @@
               }
             ],
             "title": "Cancelled By"
+          },
+          "can_unblock": {
+            "type": "boolean",
+            "title": "Can Unblock",
+            "default": false
           },
           "ended": {
             "anyOf": [

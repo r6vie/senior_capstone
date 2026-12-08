@@ -1148,6 +1148,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/checkouts/{checkout_id}/unblock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Unblock
+         * @description Undo your block on this checkout's reader. The usual rules apply again: they can check out your book 30
+         *     days after this checkout closed. The conversation stays closed. 409 if they aren't blocked.
+         */
+        post: operations["unblock_checkouts__checkout_id__unblock_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/checkouts/{checkout_id}/hide": {
         parameters: {
             query?: never;
@@ -2175,6 +2196,11 @@ export interface components {
             step_at?: string | null;
             /** Cancelled By */
             cancelled_by?: ("you" | "them") | null;
+            /**
+             * Can Unblock
+             * @default false
+             */
+            can_unblock: boolean;
             /** Ended */
             ended?: ("checkout_cancelled" | "unavailable" | "meeting_cancelled" | "didnt_meet" | "unanswered" | "met" | "closed" | "account_deleted") | null;
             /** Ended At */
@@ -4990,6 +5016,35 @@ export interface operations {
                 "application/json": components["schemas"]["ReportRequest"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unblock_checkouts__checkout_id__unblock_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                checkout_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             204: {
