@@ -40,6 +40,8 @@ NOT_YET = "not_yet"
 DIDNT = "no"
 FINAL_ANSWERS = (MET, DIDNT)
 
+# A book made for someone who hasn't joined Trove yet can be read but not checked out (Josef, 2026-12-07).
+NOT_JOINED = "This book's author hasn't joined Trove yet, so it can't be checked out."
 # Shown for every refusal that would otherwise tell the reader about copies, declines or expiries.
 UNAVAILABLE = "This book isn't available right now."
 NEWEST_FIRST = [("created_at", DESCENDING), ("_id", DESCENDING)]
@@ -199,6 +201,8 @@ async def check_out(database: AsyncDatabase, *, reader_id: str, book_id: str, ca
         raise CheckoutRefused(404, UNAVAILABLE)
     if book["author_id"] == reader_id:
         raise CheckoutRefused(409, "This is your own book.")
+    if book.get("unclaimed"):
+        raise CheckoutRefused(409, NOT_JOINED)
     if await database.checkouts.find_one(
         {"reader_id": reader_id, "book_id": book_id, "open": True}, {"_id": 1}
     ):
@@ -508,6 +512,8 @@ async def card_book(database: AsyncDatabase, book_id: str, reader_id: str) -> tu
         raise CheckoutRefused(404, UNAVAILABLE)
     if book["author_id"] == reader_id:
         raise CheckoutRefused(409, "This is your own book.")
+    if book.get("unclaimed"):
+        raise CheckoutRefused(409, NOT_JOINED)
     # Sample books have no account behind them; their stored name still gives a first name.
     first_name = await first_name_of(database, book["author_id"]) or book["author_name"].split(" ")[0]
     return book, first_name

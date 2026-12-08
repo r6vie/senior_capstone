@@ -117,6 +117,8 @@ class BookCard(BaseModel):
     # The cover design the author chose; null means the art comes from the book's id.
     design: StoredDesign = None
     blurb: str | None
+    # Made for someone who hasn't joined yet (books/unclaimed.py). It reads like any book but can't be checked out.
+    unclaimed: bool = False
 
 
 class PublicBookResponse(BookCard):
