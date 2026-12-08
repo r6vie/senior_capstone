@@ -50,6 +50,9 @@ export type SearchState = {
   matched: string[];
   /** Threads that would narrow the books on screen. */
   threads: Thread[];
+  /** What's typed may still be on its way to asking something (its last word unfinished, or a common word like
+   * "to"), so a match of nothing is no answer yet: the wheel keeps its books (QC 2026-12-07). */
+  open: boolean;
   /** Books a chosen answer brings forward first. */
   favoured: string[];
   question: Question | null;
@@ -66,6 +69,7 @@ const START: SearchState = {
   looking: false,
   matched: [],
   threads: [],
+  open: false,
   favoured: [],
   question: null,
   picks: [],
@@ -102,9 +106,12 @@ const lastAnswer = (tokens: Token[]) =>
 export function useLibrarianSearch({
   ask = postEvents,
   words = fetchWords,
+  askAfter = ASK_AFTER_MS,
 }: {
   ask?: typeof postEvents;
   words?: typeof fetchWords;
+  /** How long typing must pause before the Librarian is asked (round 2 on a wide screen: 1s). */
+  askAfter?: number;
 } = {}) {
   const [text, setTextState] = useState("");
   const [tokens, setTokens] = useState<Token[]>([]);
@@ -117,6 +124,8 @@ export function useLibrarianSearch({
   const restTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   /** When the Librarian may be asked again, after a 429. */
   const restUntil = useRef(0);
+  /** The word match for words already typed, so a delete turns the wheel back at once (round 2, 3). */
+  const cache = useRef(new Map<string, WordsResponse>());
 
   const stop = useCallback(() => {
     clearTimeout(askTimer.current);
@@ -219,7 +228,24 @@ export function useLibrarianSearch({
       matching.current?.abort();
       const threads = threadIds(kept);
       if (!need.trim() && !threads.length) {
-        setState((now) => ({ ...now, matched: [], threads: [] }));
+        setState((now) => ({ ...now, matched: [], threads: [], open: false }));
+        return;
+      }
+      // A last word with no space after it is still being typed, and the API matches it as the start of a word; a
+      // last word too common to search on ("learning ", "how to ") asks for nothing yet. Either way the API says the
+      // query is open, and if it finds nothing the wheel keeps the last books it had rather than emptying at a key.
+      // Only a finished query that matches nothing empties it (QC 2026-12-07).
+      const show = (found: WordsResponse) =>
+        setState((now) => {
+          const open = found.open ?? !/\s$/.test(need);
+          return open && !found.book_ids.length && now.matched.length
+            ? { ...now, open }
+            : { ...now, matched: found.book_ids, threads: found.threads, open };
+        });
+      const key = `${need.trimStart().replace(/\s+/g, " ").toLowerCase()}|${threads.join(",")}`;
+      const known = cache.current.get(key);
+      if (known) {
+        show(known);
         return;
       }
       wordsTimer.current = setTimeout(() => {
@@ -227,8 +253,8 @@ export function useLibrarianSearch({
         matching.current = controller;
         words(need, threads, controller.signal)
           .then((found) => {
-            if (!controller.signal.aborted)
-              setState((now) => ({ ...now, matched: found.book_ids, threads: found.threads }));
+            cache.current.set(key, found);
+            if (!controller.signal.aborted) show(found);
           })
           .catch(() => undefined);
       }, WORDS_AFTER_MS);
@@ -242,10 +268,9 @@ export function useLibrarianSearch({
       stop();
       setState((now) => ({ ...now, ...CLEARED, phase: "typing" }));
       match(value, kept);
-      if (value.trim().length >= MIN_NEED)
-        askTimer.current = setTimeout(() => runAsk(value, kept), ASK_AFTER_MS);
+      if (value.trim().length >= MIN_NEED) askTimer.current = setTimeout(() => runAsk(value, kept), askAfter);
     },
-    [match, runAsk, stop],
+    [match, runAsk, stop, askAfter],
   );
 
   /** A key. */

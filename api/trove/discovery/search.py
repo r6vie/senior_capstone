@@ -157,18 +157,44 @@ def _threads(snapshot: Shelf, hand: list[str], query: str, chosen: list[str]) ->
 
 def words(snapshot: Shelf, query: str, chosen: list[str], *, asker_id: str) -> dict:
     """The hand for what's typed so far: up to nine books, best first, and up to four threads to narrow it.
-    Nothing typed and no thread chosen deals the library's first books."""
+    Nothing typed and no thread chosen deals the library's first books. A member's name deals only the books by
+    that name; `near` holds those found by a close spelling rather than the name itself."""
     chosen = [t for t in dict.fromkeys(chosen) if t in _thread_names()]
     books = [b for b in snapshot.books if b["author_id"] != asker_id]
-    if query.strip():
+    named = snapshot.index.names(query) if query.strip() else None
+    near: list[str] = []
+    if named is not None:
+        ids = [b["_id"] for b, _ in named if b["author_id"] != asker_id]
+        near = [b["_id"] for b, exact in named if not exact]
+    elif query.strip():
         allowed = {b["_id"] for b in books}
-        ids = [r["book"]["_id"] for r in snapshot.index.search(query, MATCHES) if r["book"]["_id"] in allowed]
+        ids = [
+            r["book"]["_id"]
+            for r in snapshot.index.search(query, MATCHES, typing=True)
+            if r["book"]["_id"] in allowed
+        ]
     else:
         ids = [b["_id"] for b in books]
     ids = [i for i in ids if all(_has(snapshot.tags.get(i, []), t, loose=True) for t in chosen)]
     hand = ids[:HAND]
     offered = _threads(snapshot, hand, query, chosen) if hand and (query.strip() or chosen) else []
-    return {"book_ids": hand, "threads": offered}
+    return {
+        "book_ids": hand,
+        "threads": offered,
+        "near": [i for i in near if i in hand],
+        "open": _open(query),
+    }
+
+
+def _open(query: str) -> bool:
+    """Whether what's typed may still be on its way to asking something: its last word is unfinished, or too common
+    to search on, so a query of common words alone ("learning to ") is open too (QC 2026-12-07)."""
+    typed = instant.words(query)
+    if not typed:
+        return False
+    last = typed[-1]
+    unfinished = not query[-1:].isspace()
+    return unfinished or last in instant.STOP_WORDS or instant.stem(last) in instant.STOP_WORDS
 
 
 def examples(snapshot: Shelf, *, asker_id: str) -> list[str]:

@@ -184,6 +184,49 @@ describe("useLibrarianSearch", () => {
     finish();
   });
 
+  it("keeps looking through the slow look for a book next door, then settles once, with no flip", async () => {
+    // The first call says nothing, and a second looks for a near book: about 5s more before a pick or done.
+    const slow = (tail: StreamEvent[]) =>
+      vi.fn<Ask>(async (_path, _body, onEvent) => {
+        onEvent({ event: "words", data: { book_ids: [] } });
+        onEvent({ event: "decision", data: { decision: "nothing" } });
+        await new Promise((resolve) => setTimeout(resolve, 5000));
+        for (const event of tail) onEvent(event);
+      });
+    for (const [tail, settled] of [
+      [
+        [
+          { ...pick("b9"), data: { ...pick("b9").data, match: "near" } },
+          { event: "heading", data: { heading: "Nothing exact; these are near." } },
+          { event: "done", data: { decision: "answer" } },
+        ],
+        "answer",
+      ],
+      [
+        [
+          { event: "heading", data: { heading: "Nothing on that yet." } },
+          { event: "try", data: { words: ["nights"] } },
+          { event: "done", data: { decision: "nothing" } },
+        ],
+        "nothing",
+      ],
+    ] as [StreamEvent[], string][]) {
+      const { result, unmount } = renderHook(() => useLibrarianSearch({ ask: slow(tail), words: none }));
+      act(() => result.current.setText("underwater welding"));
+      const seen: string[] = [];
+      for (let ms = 0; ms < 7000; ms += 250) {
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(250);
+        });
+        if (seen.at(-1) !== result.current.phase) seen.push(result.current.phase);
+        if (ms === 4000) expect(result.current.looking).toBe(true);
+      }
+      expect(seen).toEqual(["typing", "reading", settled]);
+      expect(result.current.looking).toBe(false);
+      unmount();
+    }
+  });
+
   it("says nothing fits when the Librarian fails or finds nothing", async () => {
     const failing = vi.fn<Ask>(async () => {
       throw new Error("down");
@@ -256,5 +299,88 @@ describe("useLibrarianSearch", () => {
     });
     act(() => result.current.submit());
     expect(ask).not.toHaveBeenCalled();
+  });
+
+  it("waits as long as it is told before asking (round 2 on a wide screen waits a second)", async () => {
+    const { ask } = librarian([{ event: "done", data: { decision: "answer" } }]);
+    const { result } = renderHook(() => useLibrarianSearch({ ask, words: none, askAfter: 1000 }));
+    act(() => result.current.setText("night"));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(900);
+    });
+    expect(ask).not.toHaveBeenCalled();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(150);
+    });
+    expect(ask).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows a word match it has seen before at once, without asking for it again", async () => {
+    const words = vi.fn(async (need: string) => ({ book_ids: [need], threads: [] }));
+    const { ask } = librarian([]);
+    const { result } = renderHook(() => useLibrarianSearch({ ask, words, askAfter: 60_000 }));
+    act(() => result.current.setText("night"));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(100);
+    });
+    act(() => result.current.setText("day"));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(100);
+    });
+    expect(result.current.matched).toEqual(["day"]);
+    const calls = words.mock.calls.length;
+    act(() => result.current.setText("night"));
+    expect(result.current.matched).toEqual(["night"]);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(100);
+    });
+    expect(words.mock.calls.length).toBe(calls);
+  });
+
+  it("keeps the last books while a word is unfinished, and empties only on a finished word that finds nothing", async () => {
+    const words = vi.fn(async (need: string) => ({ book_ids: need === "night" ? ["b1"] : [], threads: [] }));
+    const { ask } = librarian([]);
+    const { result } = renderHook(() => useLibrarianSearch({ ask, words, askAfter: 60_000 }));
+    act(() => result.current.setText("night"));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(100);
+    });
+    expect(result.current.matched).toEqual(["b1"]);
+    act(() => result.current.setText("nightx"));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(100);
+    });
+    expect(words).toHaveBeenLastCalledWith("nightx", [], expect.anything());
+    expect(result.current.matched).toEqual(["b1"]);
+    act(() => result.current.setText("nightx "));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(100);
+    });
+    expect(result.current.matched).toEqual([]);
+  });
+
+  it('keeps the last books after a common word the API calls open, like the space in "learning "', async () => {
+    // "learning" and "to" are too common to search on: finished, they find nothing, but the query isn't done.
+    const words = vi.fn(async (need: string) =>
+      need === "learning"
+        ? { book_ids: ["b1", "b2"], threads: [], open: true }
+        : { book_ids: [], threads: [], open: need !== "learning to zzz " },
+    );
+    const { ask } = librarian([]);
+    const { result } = renderHook(() => useLibrarianSearch({ ask, words, askAfter: 60_000 }));
+    for (const typed of ["learning", "learning ", "learning to "]) {
+      act(() => result.current.setText(typed));
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(100);
+      });
+      expect(result.current.matched).toEqual(["b1", "b2"]);
+      expect(result.current.open).toBe(true);
+    }
+    act(() => result.current.setText("learning to zzz "));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(100);
+    });
+    expect(result.current.matched).toEqual([]);
+    expect(result.current.open).toBe(false);
   });
 });

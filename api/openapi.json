@@ -5814,6 +5814,15 @@
             "title": "Type",
             "default": "pick"
           },
+          "match": {
+            "type": "string",
+            "enum": [
+              "exact",
+              "near"
+            ],
+            "title": "Match",
+            "default": "exact"
+          },
           "book_id": {
             "type": "string",
             "title": "Book Id"
@@ -6914,6 +6923,17 @@
             },
             "type": "array",
             "title": "Threads"
+          },
+          "near": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Near"
+          },
+          "open": {
+            "type": "boolean",
+            "title": "Open"
           }
         },
         "type": "object",

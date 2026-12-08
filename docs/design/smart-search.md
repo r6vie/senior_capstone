@@ -49,6 +49,29 @@ the screens are in docs/design/system.md, "Build handoff: Librarian search"). Co
   An edited book changes the shelf, so its answers are asked again. A member's own book is never sent, so
   members without a book share one cache. Failures aren't cached.
 
+## Exact and near (Josef, 2026-12-07)
+
+"Loosely related" is allowed for topics, never for names, and never hidden: there is no divider, and the
+best book keeps the Librarian's line, which owns up when it's only near.
+
+- **Names** are answered in code, with no call and no topic books: when every word typed is a word of an
+  author's name, or a common short form of it ("Chris", "Christopher"), or a close spelling of a word that
+  isn't on the shelf ("Hanah Brenan"). A single word that's also a topic on the shelf ("grant") stays a topic.
+  The hand deals only those books; `/discovery/words` lists the close spellings in `near`. The Librarian's
+  pick is the book's first sentence that stands alone, with "Hannah Brennan's book, if that's who you meant."
+- **Topics**: every pick carries `match`, `exact` or `near`. Exact picks come first, and a near pick (a
+  genuinely adjacent topic: robotics and circuits, hurricanes and weather forecasting; never robotics and
+  baking) shows only when nothing exact did, at most `MAX_NEAR` = 2. Over near picks only, the heading must
+  say so ("Nothing on hurricanes yet, but this book on weather forecasting is close."); one that doesn't is
+  replaced in code with a plain line, and a heading over an exact pick may not say nothing fits.
+- **The floor.** The fast first call decides before it weighs picks, and it called adjacent books "nothing"
+  (suggesting them as nearby searches instead) or padded with stretches. So a first "nothing" gets one more
+  call that may only answer with books next door (`<near_only/>`), with thinking on at medium effort, where it
+  judged 8 of 8 test topics right. It adds about 5 s, only to searches that would have said nothing; a
+  stretch is never shown.
+- **Word forms**: "research" now meets "researcher(s)" (an agent noun, for stems of 6 letters or more, so
+  "start" never meets "starter").
+
 ## Results
 
 39 fixed searches against the 20 sample books (62 chapters):
