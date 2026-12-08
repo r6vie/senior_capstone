@@ -23,6 +23,35 @@ const FONTS_MS = 1_000;
 
 const Register = createContext<() => () => void>(() => () => undefined);
 
+/** Most a first screen's pictures are waited for before `afterFirstScreen` lets other work start anyway. */
+const PICTURES_MS = 4_000;
+
+let firstScreenShown: () => void = () => undefined;
+const firstScreen = new Promise<void>((shown) => {
+  firstScreenShown = shown;
+});
+const firstScreenWhole = firstScreen
+  .then(() => new Promise((painted) => requestAnimationFrame(painted)))
+  .then(() => {
+    const arriving = [...document.images].filter((image) => !image.complete);
+    const arrived = arriving.map(
+      (image) =>
+        new Promise((done) => {
+          image.addEventListener("load", done, { once: true });
+          image.addEventListener("error", done, { once: true });
+        }),
+    );
+    return Promise.race([Promise.all(arrived), new Promise((done) => setTimeout(done, PICTURES_MS))]);
+  })
+  .then(() => undefined);
+
+/** Settles once the first screen is up and its pictures have arrived (or after PICTURES_MS): the time for work that
+ *  screen doesn't need, such as fetching other pages' code, so on a slow connection it doesn't share the line with
+ *  what the member is waiting to see. */
+export function afterFirstScreen(): Promise<void> {
+  return firstScreenWhole;
+}
+
 let fontsSettled = false;
 async function fontsReady(): Promise<void> {
   if (fontsSettled || typeof document === "undefined" || !document.fonts) return;
@@ -51,6 +80,7 @@ export function LoadingGate({ children }: { children: ReactNode }) {
         if (!live) return;
         setShown(true);
         setSettled(true);
+        firstScreenShown();
       }, GIVE_UP_MS);
       return () => {
         live = false;
@@ -63,6 +93,7 @@ export function LoadingGate({ children }: { children: ReactNode }) {
       setShown(true);
       setSlow(false);
       setSettled(true);
+      firstScreenShown();
     });
     return () => {
       live = false;

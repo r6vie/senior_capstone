@@ -47,6 +47,9 @@ PUBLIC_FIELDS = {
     # A made-up sample (samples.py): no member behind it either.
     "is_sample": 1,
 }
+# A shelf card's fields: PUBLIC_FIELDS without the chapters, which a card never shows and which are most of a book's
+# size, so browsing the shelf doesn't read every chapter's text from the database.
+CARD_FIELDS = {field: 1 for field in PUBLIC_FIELDS if not field.startswith("chapters.")}
 SHELF_SORT = [("published_at", DESCENDING), ("_id", DESCENDING)]
 
 
@@ -81,10 +84,15 @@ async def shelf_books_of(database: AsyncDatabase, author_ids: list[str]) -> dict
 
 
 async def list_shelf(
-    database: AsyncDatabase, *, limit: int, after: str | None = None, can_check_out_only: bool = False
+    database: AsyncDatabase,
+    *,
+    limit: int,
+    after: str | None = None,
+    can_check_out_only: bool = False,
+    cards_only: bool = False,
 ) -> list[dict]:
     """Books on the shelf, newest first, in the same shape as `get_public_book`. `can_check_out_only` leaves out
-    unclaimed and sample books (`can_be_checked_out`).
+    unclaimed and sample books (`can_be_checked_out`); `cards_only` leaves out the chapters (CARD_FIELDS).
 
     A book whose copies are all out quietly leaves the shelf until one comes back (docs/trove.md §6).
     It still opens from a direct link. `after` is `shelf_cursor(...)` of the last book of the
@@ -103,7 +111,8 @@ async def list_shelf(
                 {"published_at": {"$lt": published_at}},
                 {"published_at": published_at, "_id": {"$lt": book_id}},
             ]
-        batch = await database.books.find(query, PUBLIC_FIELDS).sort(SHELF_SORT).limit(limit).to_list()
+        fields = CARD_FIELDS if cards_only else PUBLIC_FIELDS
+        batch = await database.books.find(query, fields).sort(SHELF_SORT).limit(limit).to_list()
         if not batch:
             break
         # Which copies are out, and the authors' names, read at the same time.

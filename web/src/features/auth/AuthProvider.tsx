@@ -2,7 +2,7 @@ import { createContext, type ReactNode, useCallback, useContext, useEffect, useM
 import { api, SESSION_ENDED, session } from "../../api/client";
 import { errorMessage } from "../../api/errors";
 import type { components } from "../../api/schema";
-import { clearAllDrafts } from "../interview/AnswerPanel";
+import { clearAllDrafts } from "../interview/drafts";
 import { useTimeZone } from "./useTimeZone";
 
 type User = components["schemas"]["UserResponse"];

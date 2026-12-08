@@ -53,4 +53,29 @@ describe("api", () => {
     expect(request.headers.get("X-Trove-CSRF")).toBe("1");
     expect(request.headers.has("Authorization")).toBe(false);
   });
+
+  it("takes a read index.html started early once, then asks the server as usual", async () => {
+    const fetch = vi.mocked(globalThis.fetch);
+    fetch.mockClear();
+    const early = Promise.resolve(Response.json({ state: "shelved" }));
+    (window as { __troveEarly?: object }).__troveEarly = {
+      "/api/books/me/state": { at: performance.now(), response: early },
+    };
+    const first = await api.GET("/books/me/state");
+    expect(first.data).toEqual({ state: "shelved" });
+    expect(fetch).not.toHaveBeenCalled();
+
+    await api.GET("/books/me/state");
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("leaves an early read that is no longer fresh to the server", async () => {
+    const fetch = vi.mocked(globalThis.fetch);
+    fetch.mockClear();
+    (window as { __troveEarly?: object }).__troveEarly = {
+      "/api/books/me/state": { at: performance.now() - 60_000, response: Promise.resolve(Response.json({})) },
+    };
+    await api.GET("/books/me/state");
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
 });

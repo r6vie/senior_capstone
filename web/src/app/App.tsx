@@ -8,10 +8,10 @@ import { VerifyPage } from "../features/auth/VerifyPage";
 import { SparkPreviewPage } from "../features/book/SparkPreviewPage";
 import { AppShell } from "../ui/AppShell";
 import { ErrorPage } from "../ui/ErrorPage";
-import { LoadingGate, PageLoading } from "../ui/Loading";
+import { afterFirstScreen, LoadingGate, PageLoading } from "../ui/Loading";
 
 // Pages load their code when first opened, so the first screen downloads only what it needs; the rest
-// are fetched quietly once it's up, so moving between pages doesn't wait on a download.
+// are fetched quietly once it's up (with its pictures), so moving between pages doesn't wait on a download.
 const loaders: (() => Promise<unknown>)[] = [];
 function page<K extends string>(load: () => Promise<{ [key in K]: ComponentType }>, name: K) {
   loaders.push(load);
@@ -31,12 +31,20 @@ const MessagesPage = page(() => import("../features/messaging/MessagesPage"), "M
 
 function PreloadPages() {
   useEffect(() => {
+    let live = true;
     const start = () => {
       for (const load of loaders) load().catch(() => undefined);
     };
-    // Called on window, as browsers require; Safari has no idle callback, so it waits a moment instead.
-    if ("requestIdleCallback" in window) window.requestIdleCallback(start);
-    else setTimeout(start, 1500);
+    // After the first screen, which would otherwise share a slow connection with all of them. Called on window, as
+    // browsers require; Safari has no idle callback, so it waits a moment instead.
+    afterFirstScreen().then(() => {
+      if (!live) return;
+      if ("requestIdleCallback" in window) window.requestIdleCallback(start);
+      else setTimeout(start, 1500);
+    });
+    return () => {
+      live = false;
+    };
   }, []);
   return null;
 }

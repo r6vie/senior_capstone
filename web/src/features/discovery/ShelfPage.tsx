@@ -11,7 +11,7 @@ import { BayBack } from "./BayBack";
 import { BookObject } from "./BookObject";
 import { type BookCard, type BookOrigin, BookReader } from "./BookReader";
 import { loadBook, loadedOwnBook, loadOwnBook } from "./bookPreload";
-import { FrontDesk } from "./FrontDesk";
+import { FrontDesk, preloadFrontDesk } from "./FrontDesk";
 import { LibrarianMark } from "./LibrarianMark";
 import { fadeLeavingBook } from "./PhoneReader";
 import { forgetSearchSeed } from "./searchSeed";
@@ -287,6 +287,8 @@ export function ShelfPage() {
   useEffect(() => {
     if (!member) return;
     let live = true;
+    // The block under the band reads its own parts now too, at the same time as the book state it waits for.
+    preloadFrontDesk();
     loadOwnBook().then((own) => live && setOwnBookId(own?.id ?? null));
     return () => {
       live = false;
@@ -371,6 +373,7 @@ export function ShelfPage() {
                   out={outPlace === `recommendation/${featured.id}`}
                   onOpen={(element) => open(featured, element, `recommendation/${featured.id}`)}
                   onInterest={() => interest(featured.id, featured.design)}
+                  featured
                 />
               </div>
             )}
@@ -421,6 +424,7 @@ export function ShelfPage() {
                   out={outPlace === `${category.name}/${book.id}`}
                   onOpen={(element) => open(book, element, `${category.name}/${book.id}`)}
                   onInterest={() => interest(book.id, book.design)}
+                  shelf
                 />
               ))}
             </ShelfRow>
@@ -438,6 +442,7 @@ export function ShelfPage() {
                   out={outPlace === `recent/${book.id}`}
                   onOpen={(element) => open(book, element, `recent/${book.id}`)}
                   onInterest={() => interest(book.id, book.design)}
+                  shelf
                 />
               ))}
             </ShelfRow>

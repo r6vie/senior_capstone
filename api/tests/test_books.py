@@ -150,6 +150,16 @@ async def test_contract_functions(database):
     assert [b["_id"] for b in await list_shelf(database, limit=10)] == ["book-1"]
 
 
+async def test_the_shelf_reads_cards_without_chapter_text(database):
+    # A shelf card never shows chapters, so the shelf route doesn't read them; search still reads the whole book.
+    await database.books.insert_one(book(1))
+    [card] = await list_shelf(database, limit=10, cards_only=True)
+    assert "chapters" not in card
+    assert card["title"] and card["author_id"] == "author-1" and card["copies"] == 3
+    [whole] = await list_shelf(database, limit=10)
+    assert whole["chapters"][0]["text"]
+
+
 def test_every_sample_has_its_own_watercolour_cover():
     designs = [document["design"] for document in sample_documents(datetime.now(UTC))]
     assert len(set(designs)) == len(SAMPLES)
