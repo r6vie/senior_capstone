@@ -62,33 +62,11 @@ class MeetAnswerRequest(RequestBody):
 # The reader card is the note to the author (docs/design/system.md, "Open browsing"): who the reader is and
 # what they're trying to figure out. One per checkout, written fresh for each.
 MAX_CARD = 1000
-MAX_SEED = 300
 
 
 class CheckoutRequest(RequestBody):
     book_id: NonEmptyText = Field(max_length=100)
     card: NonEmptyText = Field(max_length=MAX_CARD)
-
-
-class CardQuestionRequest(RequestBody):
-    book_id: NonEmptyText = Field(max_length=100)
-
-
-class CardQuestion(BaseModel):
-    """The one question "Help me write it" asks, with the author's first name in it."""
-
-    question: str
-    # The author's first name, so the card's placeholder can set it upright.
-    author_first_name: str
-
-
-class CardDraftRequest(RequestBody):
-    book_id: NonEmptyText = Field(max_length=100)
-    # The reader's answer to the question. The draft is written only from this.
-    answer: NonEmptyText = Field(max_length=MAX_CARD)
-    # When the checkout started from a search: what the member typed there. Their own words too, so the draft
-    # may use it (Josef, 2026-12-06).
-    seed: NonEmptyText | None = Field(None, max_length=MAX_SEED)
 
 
 MAX_AVOID = 3
@@ -113,12 +91,6 @@ class StartNote(BaseModel):
     # Whether it drew on an earlier checkout of this book between the two (Check out again, board F7: "I've
     # started one from your last talk and her chapters.").
     from_last_time: bool = False
-
-
-class CardDraft(BaseModel):
-    """A draft of the card for the reader to edit before sending. Nothing is saved."""
-
-    card: str
 
 
 class AcceptRequest(RequestBody):
@@ -307,8 +279,9 @@ class CheckoutOpening(BaseModel):
     checkout_id: str | None
     # Whether that one is still open (then there's nothing to start; open its page).
     open: bool = False
-    # Why a new checkout can't start now: S5 "too_many" (three open), S6 "unavailable". Null if it can.
-    refused: Literal["too_many", "unavailable"] | None = None
+    # Why a new checkout can't start now: "needs_own_book" (the reader has no finished book: none, or a
+    # draft; Josef 2026-12-08), S5 "too_many" (three open), S6 "unavailable". Null if it can.
+    refused: Literal["needs_own_book", "too_many", "unavailable"] | None = None
 
 
 class PastMeet(BaseModel):

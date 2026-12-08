@@ -11,8 +11,10 @@ A member writes a need. Search runs in two stages:
 
 The fallback: when stage one finds nothing, or only books that share one stray word with the need, the words a
 member typed aren't the shelf's words (a vague need, another language, a topic next door). One call then reads the
-whole shelf as a compact index, each chapter's title and a few of its search concepts, and may give one near pick.
-Its quote is the sentence the chosen concept came from.
+whole shelf as a compact index, each chapter's title and a few of its search concepts, and may give one pick: exact
+when its author lived the need's very situation (concepts name the moments of life a chapter is about, such as
+"after graduation" or "feeling stuck"), else near. Its quote is the sentence the chosen concept came from, and its
+line on why, written without the text, must be drawn from the chapter's own words (`_grounded`).
 
 The reply is streamed and read as it arrives, so the pick is checked and sent on the moment its last field closes.
 It is checked in code, the way the recommendation's evidence is: the chapter is on the shelf and isn't the
@@ -29,6 +31,7 @@ import hashlib
 import json
 import logging
 import re
+from collections import Counter
 from collections.abc import AsyncIterator, Iterator
 from datetime import UTC, datetime, timedelta
 from typing import Literal
@@ -79,6 +82,10 @@ CALL_SECONDS = 15.0
 NEAR_SECONDS = 25.0
 # Stage one asks a little less of a long need than the hand does: the Librarian reads what it finds and judges.
 SHORTLIST_COVERAGE = 0.25
+# Places in stage one's shortlist kept for the books whose concepts match the need best (`by_concepts`).
+CONCEPT_PLACES = 4
+# And this many of their chapters are shown to the Librarian as leads, with the sentence their concept came from.
+CONCEPT_HINTS = 3
 # The fallback's index: this many concepts a chapter, fewer when the whole shelf would pass COMPACT_CHARS (about
 # 100K tokens: 300 real books are about 60K at six).
 COMPACT_CONCEPTS = 6
@@ -396,15 +403,58 @@ def word_match(books: list[dict], need: str, limit: int = INSTANT_BOOKS) -> list
 def stage_one(index: instant.Index, books: list[dict], need: str) -> tuple[list[dict], bool]:
     """Stage one: the books the Librarian reads for a need, best first, at most `librarian_reads`, and whether they
     are strong. The word match over each chapter's text, concepts and tags, a little looser than the hand's, and
-    looser again when that finds nothing: books found only that way share a stray word, so they're weak. No AI."""
+    looser again when that finds nothing: books found only that way share a stray word, so they're weak. A few
+    places are kept for the books whose concepts match the need best (`by_concepts`). No AI."""
     allowed = {book["_id"]: book for book in books}
     size = search_settings()["librarian_reads"]
     limit = size + len(index.books) - len(books)
+    kept = [i for i in by_concepts(index, need) if i in allowed][:CONCEPT_PLACES]
     for coverage in (SHORTLIST_COVERAGE, ANY_WORD):
         found = [r["book"]["_id"] for r in index.search(need, limit, coverage=coverage)]
-        if read := [allowed[i] for i in found if i in allowed][:size]:
-            return read, coverage == SHORTLIST_COVERAGE
+        found = [i for i in found if i in allowed]
+        if found:
+            ids = list(dict.fromkeys(found[: size - len(kept)] + kept + found))[:size]
+            return [allowed[i] for i in ids], coverage == SHORTLIST_COVERAGE
     return [], False
+
+
+def by_concepts(index: instant.Index, need: str) -> list[str]:
+    """Book ids whose chapters' concepts share the most with the need, best first (`concept_chapters`)."""
+    return list(dict.fromkeys(book_id for book_id, _, _ in concept_chapters(index, need)))
+
+
+def concept_chapters(index: instant.Index, need: str) -> list[tuple[str, str, tuple[str, int]]]:
+    """(book id, chapter id, its best concept) for the chapters whose concepts share the most with the need, best
+    first. In a vague need one ordinary word can rule the word match ("lost about my career" finds chapters on lost
+    trials), while the chapters about it say so only in their concepts ("career change", "changing careers"). A
+    chapter counts each concept that holds one of the need's words, by how rare that word is and at most twice a
+    word, so a chapter about more of the need comes first."""
+    asked = _content(need)
+    if not asked:
+        return []
+    asked |= {other for group in instant._SYNONYM_GROUPS if group & asked for other in group}
+    books = {c["id"]: b["_id"] for b in index.books for c in b.get("chapters", [])}
+    # A rare word says more than a common one: "graduating" more than "plan".
+    rarest = max(index.idf.values(), default=1.0)
+    rarity = {term: index.idf.get(term, rarest) for term in asked}
+    scored = []
+    for chapter_id, found in index.concepts.items():
+        if chapter_id not in books:
+            continue
+        counts: Counter = Counter()
+        best, best_weight = None, 0.0
+        for concept in found:
+            shared = _content(concept[0]) & asked
+            counts.update(shared)
+            weight = sum(rarity[t] for t in shared)
+            if weight > best_weight:
+                best, best_weight = concept, weight
+        # Each word of the need counts twice at most, so one word repeated in many concepts can't outweigh two.
+        score = sum(rarity[t] * min(n, 2) for t, n in counts.items())
+        if score and best is not None:
+            scored.append((score, books[chapter_id], chapter_id, best))
+    scored.sort(key=lambda item: -item[0])
+    return [(book_id, chapter_id, best) for _, book_id, chapter_id, best in scored]
 
 
 def shortlist(index: instant.Index, books: list[dict], need: str) -> list[dict]:
@@ -429,6 +479,30 @@ def hints(books: list[dict], need: str, index: instant.Index | None = None) -> s
                     ensure_ascii=False,
                 )
             )
+    # And the chapters whose search words say what the need means, with the sentence the word came from: a vague need
+    # ("I just moved and don't know anyone") shares few words with the chapter that lived it.
+    listed = {result["chapter"]["id"] for result in found}
+    chapters = {c["id"]: c for b in books for c in b.get("chapters", [])}
+    added = 0
+    for book_id, chapter_id, (about, number) in concept_chapters(index, need):
+        if (
+            added >= CONCEPT_HINTS
+            or book_id not in allowed
+            or chapter_id in listed
+            or chapter_id not in chapters
+        ):
+            continue
+        numbered = sentences(chapter_text(chapters[chapter_id]))
+        if not 1 <= number <= len(numbered):
+            continue
+        listed.add(chapter_id)
+        added += 1
+        lines.append(
+            json.dumps(
+                {"chapter_id": chapter_id, "about": about, "sentence": number, "text": numbered[number - 1]},
+                ensure_ascii=False,
+            )
+        )
     return "<word_match>\n" + "\n".join(lines) + "\n</word_match>" if lines else ""
 
 
@@ -521,11 +595,14 @@ class _Fallback(BaseModel):
     chapter: str = Field(
         description="The chapter's code from the index, such as C12; empty when nothing fits."
     )
+    fit: Literal["exact", "close"]
     about: str = Field(description="The one search word of that chapter closest to the need, copied exactly.")
     why: str = Field(
         description="One short line on what the chapter is about, from its title and search words."
     )
-    heading: str = Field(description="One honest line: nothing on the need itself, and what is close.")
+    heading: str = Field(
+        description="One honest line about this book; for a close one, what is missing first."
+    )
 
 
 def compact_text(books: list[dict], index: instant.Index) -> tuple[str, dict[str, tuple[dict, dict]]]:
@@ -560,10 +637,34 @@ def _quote(chapter: dict, concept: tuple[str, int] | None, index: instant.Index)
     return best
 
 
+# A why line may use a few words of its own ("worked", "path"), but not a fact the chapter doesn't hold. Only the
+# fallback's: it is written from the index alone and told to use only its words. A read's why paraphrases the text
+# it read, so a word check would drop good lines (a quarter of them, measured on the eval's picks).
+UNGROUNDED_SHARE = 0.34
+
+
+def _grounded(why: str, book: dict, chapter: dict, found: list[tuple[str, int]], need: str) -> bool:
+    """Whether a fallback's why line is drawn from the chapter: its content words are checked against the chapter's
+    own words, its title, its search concepts and the need, and at most a third may come from nowhere. That catches
+    an invented employer, degree or outcome."""
+    # The opening verb is the line's own ("Works on", "Covers"), so it isn't held to the chapter.
+    said = _content(why.split(maxsplit=1)[-1])
+    if not said:
+        return False
+    known = _content(" ".join([book["title"], chapter["title"], chapter_text(chapter), need]))
+    known |= _content(" ".join(t for t, _ in found))
+    return len(said - known) <= UNGROUNDED_SHARE * len(said)
+
+
+def _content(text: str) -> set[str]:
+    return {instant.stem(w) for w in instant.words(text) if w not in instant.STOP_WORDS and len(w) > 2}
+
+
 async def _fallback(
     claude, books: list[dict], need: str, index: instant.Index, reading: "_Reading"
 ) -> AsyncIterator[dict]:
-    """The one look over the whole shelf, filling `reading` as `_read` does: at most one near pick."""
+    """The one look over the whole shelf, filling `reading` as `_read` does: at most one pick, exact when its
+    author lived the need's very situation (a stage of life, a feeling), else near."""
     text, codes = compact_text(books, index)
     params = {
         "max_tokens": 600,
@@ -599,13 +700,19 @@ async def _fallback(
         return
     book, chapter = found
     why = " ".join(reply.why.split())
-    if not why or len(why) > MAX_WHY or _guesses(why, chapter_text(chapter)):
+    found_concepts = index.concepts.get(chapter["id"], [])
+    if (
+        not why
+        or len(why) > MAX_WHY
+        or _guesses(why, chapter_text(chapter))
+        or not _grounded(why, book, chapter, found_concepts, need)
+    ):
         reading.rejected += 1
         reading.decision = "nothing"
         yield {"type": "decision", "decision": "nothing"}
         return
     about = _clean_line(reply.about, MAX_WHY).casefold()
-    concept = next((c for c in index.concepts.get(chapter["id"], []) if c[0] == about), None)
+    concept = next((c for c in found_concepts if c[0] == about), None)
     reading.decision = "answer"
     yield {"type": "decision", "decision": "answer"}
     pick = {
@@ -614,7 +721,7 @@ async def _fallback(
         "chapter_title": chapter["title"],
         "sentence": _quote(chapter, concept, index),
         "why": why,
-        "match": "near",
+        "match": "exact" if reply.fit == "exact" else "near",
     }
     reading.picks.append(pick)
     reading.taken.add(book["_id"])
@@ -845,6 +952,19 @@ async def librarian(
             except _FAILURES as error:
                 # The honest "nothing" already stands.
                 logger.warning("Looking for a book next door failed: %s", type(error).__name__)
+            if not near.picks and strong:
+                # Nothing next door in the shortlist either: the shortlist shared the need's words but not its
+                # situation ("unsure my job is the right fit" found only job words). One look over the whole shelf,
+                # where the books whose concepts hold that moment of life are (Josef, 2026-12-08: no low quality gaps).
+                rejected += near.rejected
+                near = _Reading()
+                try:
+                    async for event in _timed(_fallback(claude, shown, searched, index, near), CALL_SECONDS):
+                        if event["type"] == "decision" and event["decision"] != "answer":
+                            continue
+                        yield event
+                except _FAILURES as error:
+                    logger.warning("The last look over the shelf failed: %s", type(error).__name__)
             if near.picks:
                 rejected += reading.rejected
                 reading = near
@@ -884,7 +1004,7 @@ async def _close(
 
 
 # Bumped when the events change shape, so an answer stored in the old shape is asked again.
-EVENTS_VERSION = 5
+EVENTS_VERSION = 6
 
 
 def answer_key(

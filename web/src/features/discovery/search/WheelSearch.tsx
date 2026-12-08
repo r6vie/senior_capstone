@@ -21,6 +21,7 @@ import { useChapterNumber } from "./chapterNumber";
 import { HERO_H, HERO_W, type HeroArrival, HeroBook } from "./HeroBook";
 import { BOOK_RATIO, type Place, standing } from "./hand";
 import { spring } from "./motion";
+import { loadCheckedExamples } from "./Prompt";
 import { QuestionPanel } from "./QuestionPanel";
 import { type Approach, Specs, type Spot } from "./Specs";
 import { Stage, type StagedBook, TRAVEL } from "./Stage";
@@ -125,10 +126,15 @@ const PHONE: Geometry = {
   ink: 0.4,
   colour: 0.52,
 };
-// The book up top on a phone (round 2, "Phone", c): 150 wide, yawed 18°, centred, its top at 88 on the page; the
-// words stack under it from 24px below, inset 24px.
+// The book up top on a phone (round 2, "Phone", c): 150 wide, yawed 18°, centred; the words stack under it from
+// 24px below, inset 24px. Its top was 88, under the watching spectacles; it now leaves room for them, 24px above its
+// top edge and 8px clear of the header (UI Design 2026-12-08, polish 9).
 const PHONE_BOOK_W = 150;
-const PHONE_BOOK_TOP = 88;
+const PHONE_WATCH_W = 80;
+const PHONE_WATCH_TOP = 56 + 8;
+// The pair's ink runs a few px past its nominal 40:106 box, and the yawed cover's top edge a few px above the
+// book's top, so 5 more keeps the measured gap at 24.
+const PHONE_BOOK_TOP = Math.ceil(PHONE_WATCH_TOP + (PHONE_WATCH_W * 40) / 106 + 24 + 5);
 const PHONE_YAW = 18;
 const PHONE_INSET = 24;
 
@@ -282,6 +288,8 @@ export function WheelSearch({
   const [chevrons, setChevrons] = useState(false);
   const [hello, setHello] = useState<"off" | "on" | "out">("off");
   const [nothing, setNothing] = useState(false);
+  // Away with no match at all: chips without the Librarian's line (they couldn't write one).
+  const [awayTries, setAwayTries] = useState<string[] | null>(null);
   // Stepping sideways: the words of the book that was up stay a moment, fading out under the new ones (a
   // cross-fade, 160ms; QC 2026-12-07).
   const [ghost, setGhost] = useState<{ id: string; turn: number } | null>(null);
@@ -316,7 +324,12 @@ export function WheelSearch({
   // reading along. The word match still turns the wheel. Once a search is up, the away phase takes over.
   const awayRef = useRef(away);
   awayRef.current = away;
-  const asleep = () => awayRef.current && ["opening", "hello", "typing"].includes(scene.current);
+  // Known to be away (`/status`), the pair stays at Rest in the field through the whole search, not only before it:
+  // the books still rise and the results still show, but nothing wakes it to write or watch (UI Design 2026-12-08,
+  // drift 3). The first search that only finds out still writes; its trip back to the field is a move.
+  const asleep = () =>
+    awayRef.current &&
+    ["opening", "hello", "typing", "writing", "rising", "up", "nothing", "away"].includes(scene.current);
   // biome-ignore lint/correctness/useExhaustiveDependencies: asleep reads refs only; fieldMark is a ref
   const go = useCallback((next: Spot, how: Approach = { kind: "move" }) => {
     setApproach(how);
@@ -386,6 +399,12 @@ export function WheelSearch({
     const fit = Math.min(w, Math.max(48, ((bookTop - HEADER - 8) * 106) / 40));
     return { w: fit, y: Math.max(HEADER + 4, Math.min(y, bookTop - 4 - (fit * 40) / 106)) };
   };
+  // Along the wheel's top, leaning the way it turns, but never past the screen's sides: x is the glyph's centre, so
+  // it stays 12px in from each edge (UI Design 2026-12-08, drift 5: half off a phone at the left).
+  const typingAt = (leaning: number, w: number) => {
+    const x = size.width / 2 + leaning * (phone ? unit : 1);
+    return Math.max(12 + w / 2, Math.min(size.width - 12 - w / 2, x));
+  };
   const places = phone
     ? {
         // With the keyboard up the wheel lifts toward the hello place: the spectacles keep above it (QC 2026-12-07,
@@ -395,15 +414,15 @@ export function WheelSearch({
           x: size.width / 2,
           ...(lift ? above(110, Math.min(150, overWheel)) : { y: 150, w: 110 }),
         } as Spot,
-        typing: { kind: "point", x: size.width / 2 + lean.current * unit, ...above(84, overWheel) } as Spot,
+        typing: { kind: "point", x: typingAt(lean.current, 84), ...above(84, overWheel) } as Spot,
         writing: { kind: "point", x: size.width / 2, y: 170, w: 120 } as Spot,
-        watching: { kind: "point", x: size.width / 2, y: 92, w: 80 } as Spot,
+        watching: { kind: "point", x: size.width / 2, y: PHONE_WATCH_TOP, w: PHONE_WATCH_W } as Spot,
       }
     : {
         hello: { kind: "point", x: size.width / 2, y: 228, w: 150 } as Spot,
         typing: {
           kind: "point",
-          x: size.width / 2 + lean.current,
+          x: typingAt(lean.current, 120),
           y: HEADER + size.height - 0.92 * H2 - 74,
           w: 120,
         } as Spot,
@@ -430,10 +449,21 @@ export function WheelSearch({
       list.push(card);
       if (list.length === WHEEL_SIZE) break;
     }
-    if (!list.length && search.text.trim() && search.open && held.current.length) return held.current;
+    // A match still on its way holds them too: Enter before it lands must not open the question over an empty wheel.
+    if (!list.length && search.text.trim() && (search.open || search.pending) && held.current.length)
+      return held.current;
     if (list.length) held.current = list;
     return list;
-  }, [search.text, search.tokens.length, search.favoured, search.matched, search.open, catalog, byId]);
+  }, [
+    search.text,
+    search.tokens.length,
+    search.favoured,
+    search.matched,
+    search.open,
+    search.pending,
+    catalog,
+    byId,
+  ]);
 
   /** Shows a list on the wheel by the move its change calls for. Returns how long it takes. */
   const moveWheel = useCallback(
@@ -631,7 +661,8 @@ export function WheelSearch({
       if (move !== "none" && now - specsMoved.current > STILL_MS) {
         const shift = move === "turn" ? (deleting ? 80 : -80) : 0;
         lean.current = Math.max(-160, Math.min(160, lean.current + shift));
-        go({ ...placesRef.current.typing, x: size.width / 2 + lean.current } as Spot);
+        const typing = placesRef.current.typing;
+        go(typing.kind === "point" ? { ...typing, x: typingAt(lean.current, typing.w) } : typing);
         play(deleting ? "curious" : "read", "read");
       }
       clearTimeout(stillTimer.current);
@@ -660,6 +691,9 @@ export function WheelSearch({
       backToWheel();
       scene.current = "typing";
     }
+    // Enter before the word match for the last key landed: the wheel turns to it first, then the Librarian writes
+    // (UI Design 2026-12-08, drift 4). This effect runs again when it lands.
+    if (phase !== "typing" && scene.current === "typing" && search.pending) return;
     // Reading, or an answer quick enough to skip it: the Librarian writes first, and holds it.
     if (phase !== "typing" && scene.current === "typing") {
       clear();
@@ -701,17 +735,30 @@ export function WheelSearch({
       scene.current = "rising";
       dozing.current = true;
       at(hold, () => {
-        if (rowOrder(wheelRef.current[0]?.card.id ?? null).length) {
-          rise(null);
+        // The best is the search's own: the books the member's answer promised, then the word match. Never the
+        // wheel's front book, which the open-query hold may have kept from an unfinished word (Quality 2026-12-08:
+        // "yogurt" put the "yo" wheel's front book up top).
+        const best = search.favoured.find((id) => byId.has(id)) ?? search.matched.find((id) => byId.has(id));
+        if (best) {
+          rise(best);
           return;
         }
-        // No match either: the dozing Librarian alone.
+        // No match either: the dozing Librarian alone, the books gone, and searches that do find a book under it,
+        // with no line.
         scene.current = "away";
+        clear();
+        setMode("gone");
         go({ kind: "mark", mark: fieldMark });
         play("rest");
+        loadCheckedExamples().then((examples) => {
+          // The server's examples each find a book; none at all leaves the dozing pair alone (Josef, 2026-12-08).
+          if (scene.current !== "away" || !examples.length) return;
+          setAwayTries(examples.slice(0, 3));
+          setNothing(true);
+        });
       });
     }
-  }, [search.phase, search.picks.length, search.question]);
+  }, [search.phase, search.picks.length, search.question, search.pending]);
 
   // Later picks join the row behind the best, in their order.
   // biome-ignore lint/correctness/useExhaustiveDependencies: each new pick
@@ -916,6 +963,7 @@ export function WheelSearch({
     clear();
     dozing.current = false;
     setNothing(false);
+    setAwayTries(null);
     setWords("hidden");
     setChevrons(false);
     setRowFormed(false);
@@ -1130,13 +1178,17 @@ export function WheelSearch({
   // biome-ignore lint/correctness/useExhaustiveDependencies: re-measured for each book up and each reveal
   useLayoutEffect(() => {
     const element = words_.current;
-    if (!phone || !element) return;
+    if (!element) return;
     const measure = () => setWordsHeight(element.offsetHeight);
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(element);
     return () => observer.disconnect();
-  }, [phone, upId, up?.turn]);
+  }, [upId, up?.turn]);
+
+  // The words' middle, beside the book's; at a short window (1024×768) a tall column would ride up onto the header's
+  // edge, so its top keeps 24px under it (Quality 2026-12-08).
+  const wordsAt = phone ? hero.wordsTop : Math.max(hero.centre, 24 + wordsHeight / 2);
 
   // ---------- The words beside the book ----------
   /** The Librarian's line over a book up top, or null. The best pick has its why. A near pick has the heading that owns
@@ -1158,8 +1210,8 @@ export function WheelSearch({
     return up?.best === card.id ? said.why : null;
   }
 
-  // A step cross-fades the Librarian's line (120ms) when it changes; when both books have the same line in the same
-  // place, it holds still: the leaving copy hides and the new one doesn't fade (UI Design, 2026-12-07).
+  // A step cross-fades the Librarian's line (120ms) when it changes; when both books have the same line, it holds:
+  // the leaving copy hides and the new one doesn't fade (UI Design, 2026-12-07).
   useLayoutEffect(() => {
     const element = layer.current;
     if (!ghost || !element) return;
@@ -1168,10 +1220,18 @@ export function WheelSearch({
     const was = leaving?.querySelector(".sw-note");
     const is = coming?.querySelector(".sw-note");
     if (!was || !is || was.textContent !== is.textContent) return;
-    if (Math.abs(was.getBoundingClientRect().top - is.getBoundingClientRect().top) > 1) return;
+    // The same line a little higher or lower (the words below it are longer or shorter): it doesn't fade again, it
+    // glides to its new top with the spectacles in its mark (UI Design 2026-12-08, polish 10).
+    const shift = was.getBoundingClientRect().top - is.getBoundingClientRect().top;
     for (const words of [leaving, coming])
-      for (const part of words?.querySelectorAll<HTMLElement>(".sw-label, .sw-note, .sw-rule") ?? [])
+      for (const part of words?.querySelectorAll<HTMLElement>(".sw-label, .sw-note, .sw-rule") ?? []) {
         part.dataset.hold = "";
+        if (words === coming && Math.abs(shift) > 1 && !reducedMotion() && typeof part.animate === "function")
+          part.animate([{ transform: `translateY(${shift}px)` }, { transform: "none" }], {
+            duration: 420,
+            easing: TRAVEL,
+          });
+      }
   }, [ghost]);
 
   const pick = upCard ? search.picks.find((one) => one.book_id === upCard.id) : undefined;
@@ -1234,10 +1294,12 @@ export function WheelSearch({
             }
             data-keyboard={covered > 0 || undefined}
           >
-            <p className="sw-say">{search.heading || "Nothing on the shelf fits that yet."}</p>
-            {search.tries.length > 0 && (
+            {!awayTries && (
+              <p className="sw-say">{search.heading || "Nothing on the shelf fits that yet."}</p>
+            )}
+            {(awayTries ?? search.tries).length > 0 && (
               <p className="sw-try">
-                {search.tries.slice(0, 3).map((word, index) => (
+                {(awayTries ?? search.tries).slice(0, 3).map((word, index) => (
                   <button
                     key={word}
                     type="button"
@@ -1302,7 +1364,7 @@ export function WheelSearch({
                 style={
                   {
                     left: `${hero.wordsLeft}px`,
-                    top: `${phone ? hero.wordsTop : hero.centre}px`,
+                    top: `${wordsAt}px`,
                     width: `${hero.words}px`,
                   } as CSSProperties
                 }
@@ -1327,7 +1389,7 @@ export function WheelSearch({
             style={
               {
                 left: `${hero.wordsLeft}px`,
-                top: `${phone ? hero.wordsTop : hero.centre}px`,
+                top: `${wordsAt}px`,
                 width: `${hero.words}px`,
               } as CSSProperties
             }
@@ -1352,50 +1414,57 @@ export function WheelSearch({
             />
           </article>
         )}
-        {mode === "up" && up && !phone && !lone && (
-          <div
-            className="sw-chevrons"
-            data-shown={chevrons || undefined}
-            style={{ top: `${hero.centre - CHEVRON / 2}px` }}
-          >
-            <button
-              type="button"
-              className="sw-chevron"
-              style={{ left: `${hero.chevronLeft}px` }}
-              aria-label="The book before"
-              disabled={up.at === 0}
-              onPointerDown={() => hold(-1)}
-              onPointerUp={release}
-              onPointerLeave={release}
-              onKeyDown={(event) => {
-                if (event.key === "Enter" || event.key === " ") {
-                  event.preventDefault();
-                  step(-1);
-                }
-              }}
+        {/* Off the window's edge (768 wide) they would be reached by Tab and never seen: then the row and arrow keys
+            step instead (Quality 2026-12-08). */}
+        {mode === "up" &&
+          up &&
+          !phone &&
+          !lone &&
+          hero.chevronLeft >= 0 &&
+          hero.chevronRight + CHEVRON <= size.width && (
+            <div
+              className="sw-chevrons"
+              data-shown={chevrons || undefined}
+              style={{ top: `${hero.centre - CHEVRON / 2}px` }}
             >
-              <Chevron back />
-            </button>
-            <button
-              type="button"
-              className="sw-chevron"
-              style={{ left: `${hero.chevronRight}px` }}
-              aria-label="The next book"
-              disabled={up.at >= up.row.length - 1}
-              onPointerDown={() => hold(1)}
-              onPointerUp={release}
-              onPointerLeave={release}
-              onKeyDown={(event) => {
-                if (event.key === "Enter" || event.key === " ") {
-                  event.preventDefault();
-                  step(1);
-                }
-              }}
-            >
-              <Chevron />
-            </button>
-          </div>
-        )}
+              <button
+                type="button"
+                className="sw-chevron"
+                style={{ left: `${hero.chevronLeft}px` }}
+                aria-label="The book before"
+                disabled={up.at === 0}
+                onPointerDown={() => hold(-1)}
+                onPointerUp={release}
+                onPointerLeave={release}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    step(-1);
+                  }
+                }}
+              >
+                <Chevron back />
+              </button>
+              <button
+                type="button"
+                className="sw-chevron"
+                style={{ left: `${hero.chevronRight}px` }}
+                aria-label="The next book"
+                disabled={up.at >= up.row.length - 1}
+                onPointerDown={() => hold(1)}
+                onPointerUp={release}
+                onPointerLeave={release}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    step(1);
+                  }
+                }}
+              >
+                <Chevron />
+              </button>
+            </div>
+          )}
       </div>
     </div>
   );

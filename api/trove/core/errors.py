@@ -19,7 +19,21 @@ class AIUnavailable(HTTPException):
         super().__init__(status_code=503, detail=detail, headers=headers)
 
 
+class CodedError(HTTPException):
+    """`{"detail", "code"}` with this status: for a refusal the web routes on (by `code`, never the text)."""
+
+    def __init__(self, status_code: int, detail: str, code: str):
+        super().__init__(status_code=status_code, detail=detail)
+        self.code = code
+
+
 def register_error_handlers(app: FastAPI) -> None:
+    @app.exception_handler(CodedError)
+    async def coded_error(request: Request, error: CodedError) -> JSONResponse:
+        return JSONResponse(
+            status_code=error.status_code, content={"detail": error.detail, "code": error.code}
+        )
+
     @app.exception_handler(AIUnavailable)
     async def ai_unavailable(request: Request, error: AIUnavailable) -> JSONResponse:
         return JSONResponse(

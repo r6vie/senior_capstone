@@ -119,21 +119,12 @@ async def test_check_out_then_author_accepts(client, database, sent):
     assert (await client.post(f"/checkouts/{checkout['id']}/decline", headers=reader)).status_code == 404
 
 
-async def test_you_needn_t_have_a_book_of_your_own(client, database, sent):
+async def test_a_reader_s_book_off_the_shelf_isn_t_shown_to_the_author(client, database, sent):
+    # The checkout needed it on the shelf (Josef, 2026-12-08), but it may go back to a draft afterwards.
     _, author = await member(client, database, "Maya")
-    _, reader = await member(client, database, "Sam", with_book=False)
-    response = await check_out(client, reader, "book-of-maya")
-    assert response.status_code == 201
-    assert len(sent) == 1
-    lending = (await client.get("/checkouts", headers=author)).json()["lending"]
-    assert lending[0]["reader_book"] is None
-
-
-async def test_a_draft_isn_t_shown_to_the_author(client, database, sent):
-    _, author = await member(client, database, "Maya")
-    reader_id, reader = await member(client, database, "Sam", with_book=False)
-    await database.books.insert_one(book("sams-draft", reader_id, status="draft"))
+    reader_id, reader = await member(client, database, "Sam")
     assert (await check_out(client, reader, "book-of-maya")).status_code == 201
+    await database.books.update_one({"author_id": reader_id}, {"$set": {"status": "draft"}})
     lending = (await client.get("/checkouts", headers=author)).json()["lending"]
     assert lending[0]["reader_book"] is None
 

@@ -29,15 +29,6 @@ def test_the_fake_refuses_a_thinking_call_with_no_room():
     check_room_to_answer({"system": "x", "max_tokens": MIN_TOKENS_WHEN_THINKING})
 
 
-async def test_the_card_draft_has_room_to_think():
-    claude = FakeClaude(
-        [text_message(json.dumps({"card": "I run a bake sale and want to learn about queues."}))]
-    )
-    card = await checkouts.draft_card(claude, book=books()[0], first_name="Maya", answer="I run a bake sale.")
-    assert card.startswith("I run a bake sale")
-    thinks_with_room(claude.requests[0], checkouts.CARD_EFFORT)
-
-
 async def test_the_start_note_has_room_to_think():
     author, reader = books()[0], books()[1]
     reply = {"note": "Where does a handoff break first?", "chapter_id": author["chapters"][0]["id"]}

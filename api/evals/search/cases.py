@@ -22,6 +22,8 @@ scored on the word match that answers as the member types, since the Librarian d
 Librarian is answered in code with only the books by that name.
 """
 
+from .vague import CASES as VAGUE
+
 CASES: list[dict] = [
     # What members say they need.
     {
@@ -285,3 +287,6 @@ CASES: list[dict] = [
     {"query": "help me with my tax return", "kind": "none", "expect": []},
     {"query": "baking sourdough bread", "kind": "none", "expect": []},
 ]
+
+# Vague life-stage needs, must-pass on every shelf (vague.py).
+CASES += VAGUE

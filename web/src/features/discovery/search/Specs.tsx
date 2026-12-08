@@ -83,6 +83,9 @@ export function Specs({
   useLayoutEffect(() => {
     const next = boxOf(spot);
     const node = element.current;
+    // A mark between renders (the hero's words re-keyed as a step swaps them): they stay where they are, and the
+    // next place is played from here, so they travel rather than fade in (UI Design 2026-12-08, drift 1).
+    if (!next && spot.kind === "mark") return;
     let was = last.current;
     // Caught mid-move: the next move starts from where they are now, never from a jump.
     const running = node?.getAnimations?.() ?? [];
@@ -144,19 +147,33 @@ export function Specs({
     node.animate(frames, { duration, easing: TRAVEL });
   }, [spotKey, measure]);
 
-  // A mark moves with its page (a resize): the spectacles follow it, at once.
+  // A mark moves with its page (a resize) or its field (the header's field grows as search opens): the spectacles
+  // follow it, at once (UI Design 2026-12-08, drift 2: they were left outside the field after reopening).
   useLayoutEffect(() => {
     if (spot.kind !== "mark") return;
     const follow = () => {
       const next = boxOf(spot);
+      if (!next) return;
       last.current = next;
       setBox(next);
+      const node = element.current;
+      if (node && !node.getAnimations?.().length) {
+        node.style.left = `${next.left}px`;
+        node.style.top = `${next.top}px`;
+        node.style.width = `${next.width}px`;
+      }
     };
     window.addEventListener("resize", follow);
     document.addEventListener("scroll", follow, true);
+    const field = spot.mark.current?.closest(".search");
+    field?.addEventListener("transitionend", follow);
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(follow);
+    if (field) observer?.observe(field);
     return () => {
       window.removeEventListener("resize", follow);
       document.removeEventListener("scroll", follow, true);
+      field?.removeEventListener("transitionend", follow);
+      observer?.disconnect();
     };
   }, [spot]);
 

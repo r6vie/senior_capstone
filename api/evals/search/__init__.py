@@ -78,7 +78,9 @@ HAND = 9
 
 async def search_concepts(books: list[dict]) -> dict[str, list[tuple[str, int]]]:
     """{chapter_id: concepts} for the word index, written by Haiku for chapters not yet in the cache file."""
-    path = OUT_DIR / "search" / "concepts.json"
+    # One cache a prompt version: a new prompt writes every book's concepts again.
+    version = "" if concepts.PROMPT_VERSION == 1 else f"_v{concepts.PROMPT_VERSION}"
+    path = OUT_DIR / "search" / f"concepts{version}.json"
     path.parent.mkdir(parents=True, exist_ok=True)
     cached = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
     todo = [b for b in books if any(concepts.chapter_hash(c) not in cached for c in b.get("chapters", []))]
@@ -312,7 +314,18 @@ async def run_ask(
         seen = picks + (_hand(index, case["query"]) if index is not None else [])
         if case.get("must") and not (
             _found(case, seen, len(seen), book_only=True)
-            and (not case.get("first") or _found(case, picks, 1, book_only=True))
+            and (
+                not case.get("first")
+                or _found(case, picks, 1, book_only=case["kind"] != "vague")
+                # After its question, a vague need's pick may be one the member's chosen answer promised.
+                or (case["kind"] == "vague" and bool(picks) and picks[0][0] in promised)
+                # With no pick after it, the client puts the chosen answer's books forward: one must be expected.
+                or (
+                    case["kind"] == "vague"
+                    and not picks
+                    and _found(case, [(t, None) for t in promised], 3, book_only=True)
+                )
+            )
         ):
             missed_musts.append(case["query"])
         if case["kind"] == "none":
@@ -390,7 +403,8 @@ async def main(args: list[str]) -> int:
     if with_concepts:
         report += _table("Word match with search concepts", score(found, cases))
     hands = {c["query"]: _hand(index, c["query"]) for c in cases}
-    musts = [c for c in cases if c.get("must")]
+    # A vague need is the Librarian's to answer: the hand alone isn't held to it.
+    musts = [c for c in cases if c.get("must") and c["kind"] != "vague"]
     hand_missed = [c["query"] for c in musts if not _found(c, hands[c["query"]], HAND, book_only=True)]
     report += [
         f"Word match: index built in {built * 1000:.0f} ms, {per_search * 1000:.1f} ms a search.",
