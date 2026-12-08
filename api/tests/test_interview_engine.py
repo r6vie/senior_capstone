@@ -311,9 +311,12 @@ async def test_a_first_books_pool_of_two_is_kept_after_one_retry():
         await engine.draft_book(FakeClaude([two, two]), turns=turns())
 
 
-async def test_a_shorter_book_keeps_every_chapter_of_its_pool():
+async def test_a_shorter_book_keeps_the_chapters_picked_from_its_pool():
     short = a_draft().model_copy(update={"pool": a_draft().pool[:2]})
-    picked = [{"pool_id": "c1", "title": "Second first", "text": "Angled."}]
+    picked = [
+        {"pool_id": "c1", "title": "Second first", "text": "Angled."},
+        {"pool_id": "c0", "title": "Then this", "text": "Angled."},
+    ]
     claude = FakeClaude([reply({"chapters": picked, "blurb": BLURB})])
     finished = await engine.finish_book(claude, turns=turns(), draft=short)
     assert [c.id for c in finished.chapters] == ["c1", "c0"]
@@ -365,13 +368,22 @@ async def test_finish_uses_pool_ids_and_quotes_and_ignores_unknown_or_repeated_i
     assert finished.blurb == BLURB
 
 
-async def test_finish_tops_up_a_short_pick_from_the_pool():
-    picked = [{"pool_id": "c3", "title": "Only", "text": "S."}]
+async def test_a_short_pick_stands_and_only_a_garbled_one_falls_back_to_the_pool():
+    # Chapters left out for repeating another stay out: two chapters is a whole book (Josef, 2026-12-08).
+    picked = [
+        {"pool_id": "c3", "title": "Only", "text": "S."},
+        {"pool_id": "c1", "title": "Two", "text": "S."},
+    ]
     claude = FakeClaude([reply({"chapters": picked, "blurb": ""})])
     finished = await engine.finish_book(claude, turns=turns(), draft=a_draft())
-    assert [c.id for c in finished.chapters] == ["c3", "c0", "c1"]
+    assert [c.id for c in finished.chapters] == ["c3", "c1"]
     # An unusable blurb falls back to the draft's.
     assert finished.blurb == "I know the pool."
+
+    garbled = [{"pool_id": "nope", "title": "Ghost", "text": "?"}]
+    claude = FakeClaude([reply({"chapters": garbled, "blurb": BLURB})])
+    finished = await engine.finish_book(claude, turns=turns(), draft=a_draft())
+    assert [c.id for c in finished.chapters] == ["c0", "c1", "c2"]
 
 
 async def test_no_chapter_keeps_any_of_the_three_titles():

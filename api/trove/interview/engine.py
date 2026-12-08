@@ -603,9 +603,8 @@ async def finish_book(
     leaks: Callable[[str], bool] = _never,
     spark_titles: list[str] | None = None,
 ) -> FinishedBook:
-    """The one inside of the book (Josef, 2026-12-07): 3 to 5 chapters from the pool (every one, from a pool
-    shorter than 3), in reading order, and
-    the blurb rewritten for them. Written once, while the member chooses among the three titles, so it reads
+    """The one inside of the book (Josef, 2026-12-07): up to 5 chapters from the pool, usually 3 and fewer
+    when the rest repeat each other, in reading order, and the blurb rewritten for them. Written once, while the member chooses among the three titles, so it reads
     right under any of them; a title only ever swaps the cover's words. Anything that fails a check falls
     back to the pool's own text."""
     pool = {chapter.id: chapter for chapter in draft.pool}
@@ -645,13 +644,11 @@ async def finish_book(
                 if unusable
                 else DraftChapter(id=source.id, title=chosen.title, text=chosen.text, quotes=source.quotes)
             )
-    # A short or garbled pick still yields a usable book: top up from the pool, in pool order. A pool of
-    # fewer than MIN_CHAPTERS (a shorter book) gives all it has.
-    for source in draft.pool:
-        if len(chapters) >= MIN_CHAPTERS:
-            break
-        if all(c.id != source.id for c in chapters):
-            chapters.append(source)
+    # The pick stands, however short: a chapter left out for repeating another stays out, and a book of one
+    # or two chapters is a whole book (Josef, 2026-12-08). Only a pick with nothing usable in it falls back
+    # to the pool, in pool order.
+    if not chapters:
+        chapters = draft.pool[:MIN_CHAPTERS]
     # An unusable blurb falls back to the draft's, which is grounded in the same interview.
     blurb = _usable_blurb(raw.blurb)
     if not blurb or leaks(blurb):
@@ -1116,8 +1113,12 @@ def _status(turns: list[Turn], more_material: bool = False, threads: list[Thread
     elif at_stop(turns):
         notes.append("That is the limit: set ready_for_reveal to true and close.")
     elif asked >= SHAPE_BY and holds:
+        # Josef, 2026-12-08: from here the interview closes only when nothing big is left, not as soon as it
+        # could; the stop is still the limit.
         notes.append(
-            "Move to Shape now if two threads link; if none do, set ready_for_reveal to true and close."
+            "Wrap up: close only when no big thread is left unasked. If one is (a thread opened and dropped, "
+            "or big material a thread's note says is missing), ask it now: the interview can run to "
+            f"{MAX_QUESTIONS} answers. When nothing big is left, set ready_for_reveal to true and close."
         )
     elif asked >= SHAPE_BY:
         notes.append(
