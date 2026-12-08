@@ -191,6 +191,20 @@ describe("Settings", () => {
     vi.unstubAllGlobals();
   });
 
+  it("shows the made link to copy by hand when the clipboard refuses it, without asking to press again", async () => {
+    api.POST.mockResolvedValue({ data: { ...invite, link: "http://x/sign-up?invite=tok" } });
+    Object.assign(navigator, {
+      clipboard: { writeText: vi.fn().mockRejectedValue(new Error("NotAllowed")) },
+    });
+    show();
+    fireEvent.click(screen.getByRole("button", { name: "Copy an invite link" }));
+    const link = (await screen.findByLabelText("Your invite link")) as HTMLInputElement;
+    expect(link.value).toBe("http://x/sign-up?invite=tok");
+    expect(link.readOnly).toBe(true);
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(api.POST).toHaveBeenCalledTimes(1);
+  });
+
   it("says why when the link can't be made, in the API's words", async () => {
     api.POST.mockResolvedValue({ error: { detail: "You have 5 open invites. Cancel one or wait." } });
     Object.assign(navigator, { clipboard: { writeText: vi.fn() } });

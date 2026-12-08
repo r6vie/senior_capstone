@@ -306,11 +306,14 @@ function EmailRow() {
 }
 
 // Alumni join through a member (docs/trove.md §9.2): each link works once and lasts 14 days. One press makes a link
-// and copies it; the link is never shown, and the API keeps just a hash of it. The API's own cap on open links
-// comes back as its message.
+// and copies it; the API keeps just a hash of it, and its own cap on open links comes back as its message. If the
+// clipboard refuses a link that was made, the link shows in a read-only field to copy by hand: pressing again would
+// spend another of the member's open invites.
 function InviteRow() {
   const [copied, setCopied] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  const [byHand, setByHand] = useState<string | null>(null);
+  const field = useRef<HTMLInputElement>(null);
   const busy = useRef(false);
   const copiedTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(copiedTimer.current), []);
@@ -320,6 +323,7 @@ function InviteRow() {
     busy.current = true;
     setProblem(null);
     setCopied(false);
+    setByHand(null);
     // Why the link couldn't be made, if it couldn't: the API's own words.
     const refused: { why: string | null } = { why: null };
     const link = api
@@ -345,8 +349,13 @@ function InviteRow() {
       clearTimeout(copiedTimer.current);
       copiedTimer.current = setTimeout(() => setCopied(false), SHOWN_MS);
     } catch {
-      await link.catch(() => undefined);
-      setProblem(refused.why ?? "We couldn't copy the link. Please try again.");
+      const made = await link.catch(() => undefined);
+      if (made) {
+        setByHand(made);
+        requestAnimationFrame(() => field.current?.select());
+      } else {
+        setProblem(refused.why ?? "We couldn't make a link. Please try again.");
+      }
     } finally {
       busy.current = false;
     }
@@ -359,6 +368,16 @@ function InviteRow() {
           {copied ? "✓ Copied" : "Copy an invite link"}
         </Button>
       </div>
+      {byHand && (
+        <input
+          ref={field}
+          className="set-link"
+          aria-label="Your invite link"
+          readOnly
+          value={byHand}
+          onFocus={(event) => event.currentTarget.select()}
+        />
+      )}
       {problem && <Problem>{problem}</Problem>}
     </Row>
   );

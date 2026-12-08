@@ -78,21 +78,31 @@
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
+/* The switch (system.md, "The switch"): a --w x --h track, its --k knob inset --g on every side it touches, so it sits
+   centred top to bottom. */
 .mb-switch i {
+  --w: 56px;
+  --h: 32px;
+  --k: 22px;
+  --g: 3px;
   position: relative;
   display: block;
-  width: 52px;
-  height: 28px;
+  flex: none;
+  box-sizing: border-box;
+  width: var(--w);
+  height: var(--h);
   border: var(--line) solid var(--ink);
+  border-radius: var(--r);
   background: var(--white);
 }
 .mb-switch i::after {
   content: "";
   position: absolute;
-  top: 3px;
-  left: 3px;
-  width: 18px;
-  height: 18px;
+  top: calc((var(--h) - 2 * var(--line) - var(--k)) / 2);
+  left: var(--g);
+  width: var(--k);
+  height: var(--k);
+  border-radius: 3px;
   background: var(--ink);
   transition: left var(--ease);
 }
@@ -100,7 +110,7 @@
   background: var(--ink);
 }
 .mb-switch[aria-checked="true"] i::after {
-  left: calc(100% - 21px);
+  left: calc(100% - var(--g) - var(--k));
   background: var(--white);
 }
 .mb-switch:focus-visible {
@@ -481,15 +491,9 @@
     letter-spacing: 0.1em;
   }
   .mb-switch i {
-    width: 44px;
-    height: 24px;
-  }
-  .mb-switch i::after {
-    width: 14px;
-    height: 14px;
-  }
-  .mb-switch[aria-checked="true"] i::after {
-    left: calc(100% - 17px);
+    --w: 48px;
+    --h: 28px;
+    --k: 18px;
   }
   .mb-own .rv-toc {
     margin: 0;
