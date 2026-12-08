@@ -79,7 +79,7 @@ export function Welcome({
       <main className="wl-act" inert={Boolean(busy)} aria-busy={Boolean(busy)} aria-labelledby={titleId}>
         <div className="wl-who">
           <span className="wl-mark">
-            <LibrarianRig expression={entrance ? "enter" : "hello"} then={busy ? "wink" : "listen"} />
+            <LibrarianRig expression={entrance ? "enter" : "hello"} then={busy ? "wink" : "listen"} floor />
           </span>
           <p className="wl-name">The Librarian</p>
         </div>
@@ -204,7 +204,7 @@ export function WelcomeBack({
       <main className="wl-act" aria-labelledby={titleId}>
         <div className="wl-who">
           <span className="wl-mark">
-            <LibrarianRig expression="hello" then="listen" />
+            <LibrarianRig expression="hello" then="listen" floor />
           </span>
           <p className="wl-name">The Librarian</p>
         </div>
