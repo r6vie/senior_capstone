@@ -428,6 +428,36 @@ here, ask the UI design session; don't guess.
 **8. Reduced motion:** books cross-fade in place (150ms), with no turning, travel or overshoot. The hero step is a
 cross-fade with no turn.
 
+**9. Phone, 402×874** (not drawn; called by the UI design session for the build, 2026-12-07)
+- **Kept from the first handoff:** the field in the header row (42px, the T mark), the question panel full width under
+  the field, and swipe to step. Enter blurs the field, so the keyboard goes down; the positions below assume it is
+  down.
+- **Wheel:** cover width 196, with every desktop measure ×196/300, centred at x 201. Its bottom is the screen's
+  bottom. With the keyboard up, it rises so the front book's foot sits 12px above the keyboard.
+- **Spectacles:**
+  - hello: 110 wide, top 150; its line in italic serif 28/1.2, max 340 wide, top 268;
+  - typing: 84 wide;
+  - writing: 120 wide, top 170;
+  - watching: 80 wide, top 92;
+  - the question's mark: inline 22;
+  - the hero's mark: inline 18;
+  - no note: inline 18 at the field's end.
+- **Book up top:** 150 wide, yaw 18°, centred, top 88. The words stack 24px under it, inset 24px each side:
+  - the label, display caps 12;
+  - the note, italic serif 22/1.25;
+  - a rule;
+  - the sentence, serif 17/1.5;
+  - the chapter line, caps 11;
+  - Open, full width, 48 high.
+  There are no chevrons. A swipe on the book or its words steps, with the same instant swap and turn-in as desktop.
+- **Row:** books 120 wide, 132 apart, the first at x 24, on the bare 16px ledge. It scrolls sideways and snaps to
+  books. It follows Open 24px below; the ledge is flush with the screen's bottom when everything fits, and otherwise
+  the page scrolls. The row is never cut or shrunk.
+- **Floor:** while typing, ink over the bottom 40%; with a book up top, the cover's colour over the bottom 52%.
+- **Nothing found:** the spectacles at the hello place. The line is in italic serif 26/1.2, max 320 wide, top 268.
+  The chips are centred 20px under it, wrapping with 8px gaps, 40px high. If the keyboard is up, the group stays
+  16px above it.
+
 ### Build handoff: Librarian search (canvas page "Librarian search", boards `SearchHeader`, `SearchHand`, `SearchBar`, `SearchMain`, `LibrarianMark`; approved by Josef 2026-12-07; built on `josefbroz/librarian-search`; revised by round 2 above)
 
 Replaces "Searching the library (D2)" below. The boards are in `docs/design/shelf/project/`; the reasons are in
