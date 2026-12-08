@@ -253,20 +253,29 @@ function SpreadReader({ bookId, card, origin, example, onDismiss, onNavigate, ch
   // Whole: the contents and the right button are known (or there is nothing more coming).
   const whole =
     artLoaded && (Boolean(example) || missing || Boolean(error) || (book !== null && ownBook !== null));
-  const ready = useRef(whole);
-  ready.current = whole;
   useEffect(() => {
+    let frame = 0;
+    // The reader's first frame is slow to draw (its layers, its art). Played before that frame is up, the opening's
+    // clock runs while nothing shows and the book appears already part-way open. So it starts a frame after the
+    // book has been drawn at rest.
     const go = () => {
-      for (const animation of animationsIn(dialog.current))
-        if (animation.playState === "paused") animation.play();
+      frame = requestAnimationFrame(() => {
+        frame = requestAnimationFrame(() => {
+          for (const animation of animationsIn(dialog.current))
+            if (animation.playState === "paused") animation.play();
+        });
+      });
     };
     if (whole) {
       go();
-      return;
+      return () => cancelAnimationFrame(frame);
     }
     // A slow answer never keeps the book on the shelf for long.
     const timer = setTimeout(go, HOLD_MS);
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+      cancelAnimationFrame(frame);
+    };
   }, [whole]);
 
   // ---------- Closing: the opening backwards, so the book goes back to its place on the shelf and closes. ----------
@@ -338,7 +347,8 @@ function SpreadReader({ bookId, card, origin, example, onDismiss, onNavigate, ch
       element.dataset.arrive = "true";
       // Its pages must be whole before they show: until the book's contents (and whether it is the member's own)
       // are in, it waits closed in its place on the shelf, where it looks just like the book it replaced.
-      if (!ready.current) for (const animation of animationsIn(modal)) animation.pause();
+      // Even when they are, it holds until its first frame is drawn (the effect on `whole` below starts it).
+      for (const animation of animationsIn(modal)) animation.pause();
     }
     // Once it has arrived the opening is over: pages mounted later (a turn) must not replay its take-over.
     const arrived = (event: AnimationEvent) => {

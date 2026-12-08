@@ -155,7 +155,7 @@
   position: absolute;
   top: 0;
   right: 0;
-  bottom: max(0px, 100% - var(--words-below, 100% + var(--rays-gap)) + var(--rays-gap));
+  bottom: max(0px, 100% - var(--words-below, calc(100% + var(--rays-gap))) + var(--rays-gap));
   left: calc(var(--words-end, 56px + min(640px, 100% - 496px)) + var(--rays-gap));
   overflow: hidden;
   border-radius: 0 var(--r) var(--r) 0;
