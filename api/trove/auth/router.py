@@ -43,9 +43,9 @@ from trove.auth.service import (
 )
 from trove.auth.verification import (
     check_reset_code,
-    code_digest,
     is_verified,
     new_verification,
+    sign_up_again,
     start_password_reset,
 )
 from trove.core.config import get_settings
@@ -83,23 +83,18 @@ async def signup(
     try:
         await database.users.insert_one(user)
     except DuplicateKeyError:
-        # Someone who never entered their code can try again (or the address's real owner can sign up).
-        if code is None:
+        # An account still waiting for its code: it isn't changed (whoever this is may not own the address),
+        # only sent a new code within the resend limits, and the answer is the same as for a new account, so
+        # nobody learns it exists. Whoever proves the address with the code is signed in (verification.py).
+        pending = await database.users.find_one({"email": data.email, "verified": False}, {"_id": 1})
+        if code is None or pending is None:
             raise HTTPException(
                 status_code=409, detail="An account with this email already exists."
             ) from None
-        existing = await database.users.find_one({"email": data.email, "verified": False}, {"_id": 1})
-        if existing is None:
-            raise HTTPException(
-                status_code=409, detail="An account with this email already exists."
-            ) from None
-        user["_id"] = existing["_id"]
-        user["verification"]["code_hash"] = code_digest(existing["_id"], code)
-        pending = {
-            key: user[key]
-            for key in ("first_name", "last_name", "password_hash", "verification", "created_at")
-        }
-        await database.users.update_one({"_id": existing["_id"], "verified": False}, {"$set": pending})
+        sent = await sign_up_again(database, data.email, data.password.get_secret_value(), now)
+        if sent is not None:
+            background_tasks.add_task(notify_verification_code, database, sent[0], sent[1], data.email)
+        return public_user(user)
     if code is not None:
         background_tasks.add_task(notify_verification_code, database, user["_id"], code, user["email"])
     else:

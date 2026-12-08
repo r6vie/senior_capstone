@@ -131,9 +131,11 @@ async def test_resend_does_not_reveal_which_emails_have_accounts(client, sent_co
     assert sent_codes == []
 
 
-async def test_signing_up_again_before_verifying_replaces_the_unverified_account(
+async def test_signing_up_again_before_verifying_keeps_the_account_and_asks_for_a_new_password(
     client, database, sent_codes
 ):
+    # A repeat sign-up never changes the pending account (it might not be the address's owner); with another
+    # password, whoever verifies is signed in and sets a password with a reset (test_signup_takeover.py).
     first_password = "the first long passphrase"
     await client.post("/auth/signup", json={**STUDENT, "password": first_password})
     await client.post("/auth/signup", json={**STUDENT, "first_name": "Samuel"})
@@ -141,10 +143,10 @@ async def test_signing_up_again_before_verifying_replaces_the_unverified_account
     verified = await client.post("/auth/verify", json={"email": STUDENT["email"], "code": sent_codes[-1][1]})
     assert verified.status_code == 200
     me = await client.get("/auth/me", headers={"Authorization": f"Bearer {verified.json()['access_token']}"})
-    assert me.json()["first_name"] == "Samuel"
-    # The first password no longer works.
-    login = await client.post("/auth/login", json={"email": STUDENT["email"], "password": first_password})
-    assert login.status_code == 401
+    assert me.json()["first_name"] == STUDENT["first_name"]
+    for password in (first_password, STUDENT["password"]):
+        login = await client.post("/auth/login", json={"email": STUDENT["email"], "password": password})
+        assert login.status_code == 401
 
 
 async def test_a_verified_account_cannot_be_taken_over(client, database, sent_codes):

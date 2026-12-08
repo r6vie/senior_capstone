@@ -225,11 +225,24 @@ def client_address(request: Request) -> str:
 
 
 async def limit_attempts(request: Request, database: AsyncDatabase, action: str, limit: int, seconds: int):
-    """A fixed-window limit kept in the database, so it holds across workers and restarts."""
+    """A fixed-window limit per caller's address, kept in the database so it holds across workers and restarts."""
+    allowed, expires_at = await count_attempt(database, f"{action}:{client_address(request)}", limit, seconds)
+    if not allowed:
+        raise HTTPException(
+            status_code=429,
+            detail="Too many attempts. Please try again later.",
+            headers={"Retry-After": str(max(1, int((expires_at - datetime.now(UTC)).total_seconds())))},
+        )
+
+
+async def count_attempt(
+    database: AsyncDatabase, subject: str, limit: int, seconds: int
+) -> tuple[bool, datetime]:
+    """Count one attempt at `subject` in this fixed window. Whether it is within `limit`, and when the window
+    ends. Only a hash of the subject is stored, so an email used as one isn't kept in the clear."""
     now = datetime.now(UTC)
     window = int(now.timestamp()) // seconds
-    address = client_address(request)
-    key = token_digest(f"{action}:{address}:{window}")
+    key = token_digest(f"{subject}:{window}")
     expires_at = datetime.fromtimestamp((window + 1) * seconds, UTC)
     try:
         attempt = await database.auth_attempts.find_one_and_update(
@@ -245,12 +258,7 @@ async def limit_attempts(request: Request, database: AsyncDatabase, action: str,
             {"$inc": {"count": 1}},
             return_document=ReturnDocument.AFTER,
         )
-    if attempt["count"] > limit:
-        raise HTTPException(
-            status_code=429,
-            detail="Too many attempts. Please try again later.",
-            headers={"Retry-After": str(max(1, int((expires_at - now).total_seconds())))},
-        )
+    return attempt["count"] <= limit, expires_at
 
 
 def full_name(user: dict) -> str:
