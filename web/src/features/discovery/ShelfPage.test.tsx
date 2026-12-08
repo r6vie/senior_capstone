@@ -31,6 +31,7 @@ const book = {
   })),
   contacts: { email: "private@example.com" },
   copies: 3,
+  can_check_out: true,
 };
 const second = { ...book, id: "second", title: "Starting again" };
 const changingCourse = {
@@ -310,6 +311,21 @@ describe("D1 shelf and reader", () => {
     expect(await screen.findByText("Checkout form")).toBeTruthy();
     expect(document.documentElement.style.overflow).not.toBe("hidden");
   });
+  it("offers a sample book's Ask to check out only disabled, on the book's can_check_out (QA 12-07, area 5)", async () => {
+    const original = api.GET.getMockImplementation();
+    api.GET.mockImplementation(async (path: string) => {
+      // A sample: no unclaimed flag, so only can_check_out says it can't be checked out.
+      if (path === "/books/{book_id}") return response({ ...book, unclaimed: false, can_check_out: false });
+      return original?.(path);
+    });
+    renderShelf("/books/real-book");
+    const dialog = await screen.findByRole("dialog", { name: book.title });
+    const ask = (await within(dialog).findByRole("button", {
+      name: "Ask to check out",
+    })) as HTMLButtonElement;
+    expect(ask.disabled).toBe(true);
+    expect(within(dialog).queryByRole("link", { name: "Ask to check out" })).toBeNull();
+  });
   it("retries pagination without losing or duplicating books", async () => {
     let calls = 0;
     api.GET.mockImplementation(async (path: string) => {
@@ -382,6 +398,7 @@ describe("D1 shelf and reader", () => {
             author_name: second.author_name,
             cover_style: second.cover_style,
             blurb: second.blurb,
+            can_check_out: true,
           },
           reason: "You both learned how to begin again without discarding what came before.",
         });
@@ -416,7 +433,13 @@ describe("D1 shelf and reader", () => {
     answer(
       response({
         state: "recommendation",
-        book: { id: second.id, title: second.title, author_name: second.author_name, blurb: second.blurb },
+        book: {
+          id: second.id,
+          title: second.title,
+          author_name: second.author_name,
+          blurb: second.blurb,
+          can_check_out: true,
+        },
         reason: "You both began again.",
       }),
     );
@@ -475,7 +498,7 @@ describe("D1 shelf and reader", () => {
       "/books/me/state": { state: "shelved" },
       "/discovery/recommendation": {
         state: "recommendation",
-        book: { ...changingCourse, unclaimed: true },
+        book: { ...changingCourse, unclaimed: true, can_check_out: false },
         reason: "You both began again.",
       },
     });

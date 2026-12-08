@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CheckOutPage } from "./CheckOutPage";
@@ -135,6 +135,7 @@ describe("Starting a checkout", () => {
     api.routes.GET["/checkouts/for-book/{book_id}"] = { status: 409, error: { detail: "Not yet." } };
     renderPage();
     expect(await screen.findByText("This book isn't available right now.")).toBeTruthy();
+    await waitFor(() => expect(document.title).toBe(`${book.title} · Trove`));
   });
 
   it("keeps a sample book from being checked out, on the book's own field", async () => {

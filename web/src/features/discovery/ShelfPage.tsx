@@ -213,12 +213,12 @@ export function ShelfPage() {
   const shelved = member && bookState.state === "shelved";
   const known = !signingIn && (!member || bookState.state !== undefined);
   const librarian = useRecommendation(shelved);
-  // The hero's red button asks to check out, so a book that can't be checked out (its author hasn't joined) is never
+  // The hero's red button asks to check out, so a book that can't be checked out (unclaimed or a sample) is never
   // featured. The server already leaves them out; this holds the line if an old answer slips through.
   const recommendation =
     shelved &&
     librarian.recommendation?.state === "recommendation" &&
-    !librarian.recommendation.book?.unclaimed
+    librarian.recommendation.book?.can_check_out
       ? librarian.recommendation
       : null;
   const unrecommended =
@@ -253,7 +253,7 @@ export function ShelfPage() {
   // Never the member's own book: it is in the block under the band. The server already gives its author the week's
   // runner-up; this holds the line if an old answer slips through.
   const general =
-    picking && picked.pick?.book && picked.pick.book.id !== ownBookId && !picked.pick.book.unclaimed
+    picking && picked.pick?.book && picked.pick.book.id !== ownBookId && picked.pick.book.can_check_out
       ? picked.pick
       : null;
   const featured = recommendation?.book ?? general?.book ?? undefined;

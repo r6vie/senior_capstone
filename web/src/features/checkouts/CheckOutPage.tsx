@@ -26,7 +26,8 @@ export function CheckOutPage() {
   const [book, setBook] = useState<Book | null>(null);
   const [blocked, setBlocked] = useState<Blocked | null>(null);
   const [failed, setFailed] = useState<{ kind: PageErrorKind; ref: string | null } | null>(null);
-  usePageTitle(book ? `Check out ${book.title}` : "Check out a book");
+  // A book that can't be checked out (S5, S6) is named alone: the tab mustn't offer what the page refuses.
+  usePageTitle(book ? (blocked ? book.title : `Check out ${book.title}`) : "Check out a book");
 
   const load = useCallback(async () => {
     setFailed(null);

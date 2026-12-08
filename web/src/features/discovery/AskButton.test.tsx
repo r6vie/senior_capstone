@@ -11,22 +11,22 @@ vi.mock("../auth/AuthProvider", async (original) => ({
 
 afterEach(cleanup);
 
-function renderButton(unclaimed: boolean, onJoin?: () => void) {
+function renderButton(canCheckOut: boolean, onJoin?: () => void) {
   render(
     <MemoryRouter>
-      <AskButton bookId="b1" unclaimed={unclaimed} onJoin={onJoin} />
+      <AskButton bookId="b1" canCheckOut={canCheckOut} onJoin={onJoin} />
     </MemoryRouter>,
   );
 }
 
-describe("Ask to check out on a book whose author hasn't joined", () => {
+describe("Ask to check out on a book that can't be checked out (unclaimed or a sample)", () => {
   it.each([
     ["a member", signedIn, undefined],
     ["a visitor on desktop", signedOut, undefined],
     ["a visitor on a phone", signedOut, () => {}],
   ])("is shown disabled to %s, with nothing to follow", (_who, signIn, onJoin) => {
     signIn();
-    renderButton(true, onJoin);
+    renderButton(false, onJoin);
     const button = screen.getByRole("button", { name: "Ask to check out" }) as HTMLButtonElement;
     expect(button.disabled).toBe(true);
     expect(screen.queryByRole("link")).toBeNull();
@@ -34,7 +34,7 @@ describe("Ask to check out on a book whose author hasn't joined", () => {
 
   it("stays a link on any other book", () => {
     signedIn();
-    renderButton(false);
+    renderButton(true);
     expect(screen.getByRole("link", { name: "Ask to check out" }).getAttribute("href")).toBe(
       "/checkouts/new/b1",
     );
