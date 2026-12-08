@@ -239,7 +239,7 @@ _MONTHS = [
 # The simulated member sometimes writes its reasoning, and a book written from that isn't a test of anything.
 # "Profile" fails even in a line a member might say: a false alarm costs one retry, a miss costs a run.
 OUT_OF_CHARACTER = (
-    r"\bprofile\b|\bthe persona\b|\bsimulat\w+"
+    r"\b(the|my|this|her|his|their) profile\b(?! of)|\bthe persona\b|\bsimulat\w+"
     r"|\b(she|he|they)'?d? (would|might) (answer|reply|say)\b|\b(her|his|their) (answer|reply) would\b"
     r"|^this (one )?is (a |an )?\w+(, \w+)*( and \w+)?( question)?(, so| and)"
 )
