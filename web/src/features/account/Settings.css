@@ -387,3 +387,14 @@
     transition: none;
   }
 }
+
+/* Terms and Privacy at the foot's right end (board LegalLinks, approved 2026-12-08). */
+.set-foot .set-legal {
+  margin-left: auto;
+}
+@media (max-width: 719px) {
+  .set-foot .set-legal {
+    margin-left: 0;
+    align-self: center;
+  }
+}

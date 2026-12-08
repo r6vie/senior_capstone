@@ -4,6 +4,7 @@ import { api } from "../../api/client";
 import { errorMessage, NO_CONNECTION } from "../../api/errors";
 import { Button } from "../../ui/Button";
 import { useAuth } from "../auth/AuthProvider";
+import { LegalShort } from "../legal/LegalLinks";
 import { type Affiliation, MemberContextFields } from "./MemberContextFields";
 import "./Settings.css";
 
@@ -476,6 +477,7 @@ function Foot({ email }: { email: string }) {
       <button ref={opener} type="button" className="button button-quiet" onClick={() => setDeleting(true)}>
         Delete your account
       </button>
+      <LegalShort className="set-legal" />
     </div>
   );
 }

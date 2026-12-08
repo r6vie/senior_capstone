@@ -28,6 +28,8 @@ const InterviewPage = page(() => import("../features/interview/InterviewPage"), 
 const RemovalPage = page(() => import("../features/interview/RemovalPage"), "RemovalPage");
 const MeetingPage = page(() => import("../features/meetings/MeetingPage"), "MeetingPage");
 const MessagesPage = page(() => import("../features/messaging/MessagesPage"), "MessagesPage");
+const TermsPage = page(() => import("../features/legal/TermsPage"), "TermsPage");
+const PrivacyPage = page(() => import("../features/legal/PrivacyPage"), "PrivacyPage");
 
 function PreloadPages() {
   useEffect(() => {
@@ -69,6 +71,8 @@ export function App() {
               <Route element={<AppShell />}>
                 <Route path="/" element={<ShelfPage />} />
                 <Route path="/books/:bookId" element={<ShelfPage />} />
+                <Route path="/terms" element={<TermsPage />} />
+                <Route path="/privacy" element={<PrivacyPage />} />
                 <Route
                   element={
                     <RequireAuth>

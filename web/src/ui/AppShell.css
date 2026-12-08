@@ -318,6 +318,13 @@
 .phone-menu-member a[aria-current="page"] {
   font-weight: 600;
 }
+/* Terms and Privacy under a light rule, the quietest thing in the menu (board LegalLinks, approved 2026-12-08). */
+.phone-menu-legal {
+  gap: var(--s-5);
+  margin: var(--s-3) var(--s-4) 0 var(--s-5);
+  padding-top: var(--s-2);
+  border-top: var(--line) solid var(--rule);
+}
 @keyframes phone-menu-fade {
   from {
     opacity: 0;
