@@ -125,6 +125,7 @@ Two kinds of setting exist, and they are changed in different places:
 | `MONGODB_URI` | The Atlas connection string for user `trove_prod_app`, with its password in it. Atlas → Database → **Connect** → **Drivers**. **Secret.** | dashboard |
 | `ANTHROPIC_API_KEY` | The team's Anthropic key. **Secret.** | dashboard |
 | `AI_BUDGET_USD` | A safety net, such as `20`. The ledger is a file that Render wipes on each restart, so it is *not* the real spending cap (see [AI spending](#ai-spending)). | dashboard |
+| `AI_ALERT_EMAIL` | **Set it to Josef's address on Render.** He alone gets one email when the AI stops for a reason a person must fix (no credit, a bad key, the budget spent), at most once an hour. Empty means the alert is only logged. Never written into the repository. | dashboard |
 | `BREVO_API_KEY` | Brevo → account menu → **SMTP & API → API Keys**. An *API* key, not an SMTP key. **Secret.** | dashboard |
 | `EMAIL_FROM` | `Trove <address>`, where the address is a sender verified in Brevo (Brevo → Senders). | dashboard |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` | Only used if `BREVO_API_KEY` is empty. On Render's free tier, SMTP is blocked, so these are left unused. | dashboard / `render.yaml` |
@@ -235,10 +236,14 @@ If the second step is also blocked, try `2` (another proxy sits in front). If th
 
 ### The AI doesn't answer
 
-1. **Logs** → search `Anthropic`, `BudgetExceeded` and `401`.
-2. `BudgetExceeded`: the in-app `AI_BUDGET_USD` was reached. It resets on the next restart (the ledger is wiped),
+Members see the Librarian away (the API answers 503 `ai_unavailable`, and `GET /status` says `away`). Calls are
+held back for a minute after an outage and ten minutes after a credit, key or budget failure, then tried again.
+
+1. **Logs** → search `The Librarian is away`: it names the reason (`outage`, `billing`, `auth` or `budget`).
+   `AI alert` lines are the ones Josef was emailed about. A member's "Ref." is the end of a `[ref …]` in the log.
+2. `budget`: the in-app `AI_BUDGET_USD` was reached. It resets on the next restart (the ledger is wiped),
    but check actual spending in the Anthropic console first, so you know it isn't a runaway.
-3. `401` / authentication: `ANTHROPIC_API_KEY` is wrong or has been revoked. Ask Josef.
+3. `auth`: `ANTHROPIC_API_KEY` is wrong or has been revoked. Ask Josef. `billing`: the account is out of credit.
 4. The console's own spend limit may have been hit. Check it in the Anthropic console.
 
 ### A build fails
