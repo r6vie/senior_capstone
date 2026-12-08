@@ -233,6 +233,10 @@ async def test_the_book_state_follows_the_member(client, database):
     assert await state() == "none"
     await database.interviews.insert_one({"_id": "i1", "user_id": sam_id, "stage": "interviewing"})
     assert await state() == "in_progress"
+    # Past the questions there is still no book record until a title is chosen: the reveal waits (QA 12-07, area 3).
+    for stage in ("drafting", "choosing", "finishing"):
+        await database.interviews.update_one({"_id": "i1"}, {"$set": {"stage": stage}})
+        assert await state() == "at_reveal", stage
     await database.interviews.update_one({"_id": "i1"}, {"$set": {"stage": "reviewing"}})
     await database.books.insert_one(book("sams", sam_id, status="draft", published_at=None))
     assert await state() == "drafted"

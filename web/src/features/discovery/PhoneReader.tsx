@@ -551,7 +551,7 @@ export function PhoneReader({
     ) : (
       <AskButton
         bookId={book.id}
-        unclaimed={book.unclaimed}
+        canCheckOut={book.can_check_out}
         onNavigate={onNavigate}
         onJoin={() => setJoining(true)}
       />

@@ -402,7 +402,7 @@ function SpreadReader({ bookId, card, origin, example, onDismiss, onNavigate, ch
         My book
       </Link>
     ) : (
-      <AskButton bookId={book.id} unclaimed={book.unclaimed} onNavigate={onNavigate} />
+      <AskButton bookId={book.id} canCheckOut={book.can_check_out} onNavigate={onNavigate} />
     );
 
   const close = (

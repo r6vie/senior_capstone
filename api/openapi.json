@@ -6199,6 +6199,7 @@
             "enum": [
               "none",
               "in_progress",
+              "at_reveal",
               "drafted",
               "shelved",
               "taken_down"

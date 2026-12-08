@@ -14,6 +14,7 @@ import { loadBook, loadedOwnBook, loadOwnBook } from "./bookPreload";
 import { FrontDesk } from "./FrontDesk";
 import { LibrarianMark } from "./LibrarianMark";
 import { fadeLeavingBook } from "./PhoneReader";
+import { useRaysClearOfWords } from "./raysClear";
 import { forgetSearchSeed } from "./searchSeed";
 import { useBookState, usePick } from "./usePick";
 import { useShelf } from "./useShelf";
@@ -228,12 +229,12 @@ export function ShelfPage() {
   const shelved = member && bookState.state === "shelved";
   const known = !signingIn && (!member || bookState.state !== undefined);
   const librarian = useRecommendation(shelved);
-  // The hero's red button asks to check out, so a book that can't be checked out (its author hasn't joined) is never
+  // The hero's red button asks to check out, so a book that can't be checked out (unclaimed or a sample) is never
   // featured. The server already leaves them out; this holds the line if an old answer slips through.
   const recommendation =
     shelved &&
     librarian.recommendation?.state === "recommendation" &&
-    !librarian.recommendation.book?.unclaimed
+    librarian.recommendation.book?.can_check_out
       ? librarian.recommendation
       : null;
   const unrecommended =
@@ -268,7 +269,7 @@ export function ShelfPage() {
   // Never the member's own book: it is in the block under the band. The server already gives its author the week's
   // runner-up; this holds the line if an old answer slips through.
   const general =
-    picking && picked.pick?.book && picked.pick.book.id !== ownBookId && !picked.pick.book.unclaimed
+    picking && picked.pick?.book && picked.pick.book.id !== ownBookId && picked.pick.book.can_check_out
       ? picked.pick
       : null;
   const featured = recommendation?.book ?? general?.book ?? undefined;
@@ -277,7 +278,8 @@ export function ShelfPage() {
   const tooBusy = !featured && (picked.busy || shelf.error === BUSY_LINE);
   // While the Librarian reads the shelves against a member's book for the first time, the band holds only its
   // spectacles and "The Librarian is looking"; the book then arrives under the same row (UI Design, 2026-12-07).
-  const looking = !featured && !tooBusy && shelved && !picking;
+  // A recommendation that comes back unavailable hands over to the pick: the Librarian keeps looking until it comes.
+  const looking = !featured && !tooBusy && shelved && (!picking || !(picked.pick || picked.error));
   const promotion = tooBusy
     ? pickPromotion(true, true)
     : pickPromotion(Boolean(picked.error || (shelved && librarian.error)), picked.busy);
@@ -293,6 +295,11 @@ export function ShelfPage() {
       : (featured?.blurb ?? promotion.reason);
   // The hero is drawn once it is known: who is looking, their book's state and the pick.
   const heroKnown = known && (!picking || Boolean(picked.pick || picked.error));
+  // Once the page is up the hero waits in place (the looking row), and never hides the whole page again.
+  const heroShown = useRef(false);
+  if (heroKnown) heroShown.current = true;
+  const hero = useRef<HTMLElement>(null);
+  useRaysClearOfWords(hero, `${featured?.id}|${featured?.title}|${line}|${narrow}|${heroKnown}`);
 
   function bounds(element: HTMLButtonElement): BookOrigin {
     const { x, y, width, height } = element.getBoundingClientRect();
@@ -343,11 +350,12 @@ export function ShelfPage() {
     <div className="shelf-page">
       <main>
         {/* The first shelf of books is what the page is for; the Librarian's pick fills its own band later. */}
-        {((shelf.busy && shelf.books.length === 0 && !shelf.error) || !heroKnown) && <PageLoading />}
+        {((shelf.busy && shelf.books.length === 0 && !shelf.error) || !heroShown.current) && <PageLoading />}
         {/* The compact hero (Josef, 2026-12-05): the words on the left and the pick's cover on the right, on rays
             that converge on it and fade out before the words. On a phone the cover sits beside the title, and the
             reason and the button run the full width under both. */}
         <section
+          ref={hero}
           className="feature dark"
           aria-labelledby={looking ? "feature-mark-words" : "feature-title"}
           aria-busy={(picking ? !heroKnown : shelved && librarian.busy) || undefined}

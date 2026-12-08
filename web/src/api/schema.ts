@@ -2422,7 +2422,7 @@ export interface components {
              * State
              * @enum {string}
              */
-            state: "none" | "in_progress" | "drafted" | "shelved" | "taken_down";
+            state: "none" | "in_progress" | "at_reveal" | "drafted" | "shelved" | "taken_down";
         };
         /** MyCheckouts */
         MyCheckouts: {
