@@ -145,6 +145,20 @@ Decisions Josef has made about Trove's look and feel. Newest first.
 - **Phone (Josef).** The book gets its own band at the top, apart from the form. Its dots are densest just above
   "Join Trove." and fade up behind the book, which sits in the band's upper part. A heavy ink rule caps the band
   and separates it from the form, which sits on plain paper.
+- **Every state (Josef: "design the rest of the states").** Join from an invite, invite used or expired, wrong
+  password, session ended, wrong code, busy, and reset (ask, code and new password, new code sent), on desktop and
+  phone.
+  - The invite card now stands upright on the floor, slipped behind the book, instead of tilted (no tilted badges).
+  - Errors are one white box with the heavy ink line, an ink disc with "!" and semibold text. There is no dot fill,
+    because the box can lie over the floor's dots. News, such as a new code being sent, uses the light line and a
+    plain ✓.
+  - Busy: the button keeps its size and adds three white dots that rise in turn. The other actions dim to 40%.
+  - The session-ended line sits under "Welcome back." in the join line's italic.
+- **Code digits centred (Josef).** The serif's line box sat the digits high. Each box trims to cap height
+  (`text-box: trim-both cap alphabetic`), so the digit sits on the true middle; checked at 13px above and below.
+- **Open question for Josef:** the invite-problem message today ends "You can still join with a case.edu email."
+  It goes with the email hint he called no longer true, so it is drawn without that tail. The API still allows only
+  case.edu emails or invites.
 - **The header.** The manga wordmark and the one link to the other page.
 - **Shade.** No dot shadows on the fields, the code boxes or the button.
 - **Unchanged:** the copy, the fields and the flows. The invite card and the reset page are not drawn; they keep
