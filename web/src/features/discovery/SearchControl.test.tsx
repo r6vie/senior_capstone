@@ -253,6 +253,58 @@ describe("a member's search", () => {
     );
   }, 10000);
 
+  describe("stepping sideways between near picks", () => {
+    const near = (book_id: string, why: string) => [
+      "pick",
+      {
+        match: "near",
+        book_id,
+        chapter_id: "c1",
+        chapter_title: "A chapter",
+        sentence: `The sentence from ${book_id}.`,
+        why,
+      },
+    ];
+    async function answer(heading: string) {
+      fetchMock.mockImplementation(async (url: string) =>
+        url === "/api/discovery/librarian"
+          ? stream([
+              ["words", { book_ids: [] }],
+              near("garden", "Grew food on a roof.") as [string, unknown],
+              near("night", "Worked the night ward.") as [string, unknown],
+              ["heading", { heading }],
+              ["done", { decision: "answer" }],
+            ])
+          : new Response("{}", { status: 404 }),
+      );
+      renderSearch(false);
+      fireEvent.focus(screen.getByRole("searchbox", { name: "Search books and people" }));
+      await screen.findByRole("button", { name: "Night Shifts, by Maya Chen" });
+      fireEvent.change(screen.getByRole("searchbox", { name: "Ask anything" }), {
+        target: { value: "storms" },
+      });
+      await screen.findByText("“The sentence from garden.”", {}, { timeout: 6000 });
+      const next = await screen.findByRole("button", { name: "The next book" }, { timeout: 4000 });
+      fireEvent.pointerDown(next);
+      fireEvent.pointerUp(next);
+      await screen.findByText("“The sentence from night.”");
+    }
+    const line = () => document.querySelector(".sw-words:not([data-leaving]) .sw-note");
+
+    it("keeps a heading about the question over every near pick, holding it still", async () => {
+      await answer("Nothing on storms yet, but these are close.");
+      expect(line()?.textContent).toBe("Nothing on storms yet, but these are close.");
+      expect(line()?.hasAttribute("data-hold")).toBe(true);
+      expect(screen.queryByText("Worked the night ward.")).toBeNull();
+    }, 15000);
+
+    it("gives a heading that names a person to that person's book only", async () => {
+      await answer("Sam Ortiz's book, if that's who you meant.");
+      expect(line()?.textContent).toBe("Worked the night ward.");
+      expect(line()?.hasAttribute("data-hold")).toBe(false);
+    }, 15000);
+  });
+
   it("closes on Esc, back to the resting field", async () => {
     renderSearch(false);
     fireEvent.focus(screen.getByRole("searchbox", { name: "Search books and people" }));

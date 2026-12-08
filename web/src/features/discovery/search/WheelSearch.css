@@ -87,10 +87,6 @@
   gap: 0;
   justify-items: start;
   transform: translateY(-50%);
-  animation: sw-fade 160ms ease both;
-}
-.sw-words:not([data-stepped]) {
-  animation: none;
 }
 .sw-label {
   display: flex;
@@ -161,11 +157,26 @@
     opacity 200ms ease calc(var(--at) * 60ms),
     transform 200ms ease calc(var(--at) * 60ms);
 }
-/* Stepping sideways: the words simply cross-fade (160ms): the old ones fade out under the new ones fading in. */
+/* Stepping sideways: the words simply cross-fade (160ms): the old ones fade out under the new ones fading in. Each part
+   fades on its own, so the Librarian's line can cross-fade at 120ms, or hold still when both books share it. */
+.sw-words[data-stepped] > * {
+  animation: sw-fade 160ms ease both;
+}
 .sw-words[data-leaving] {
   z-index: 3;
   pointer-events: none;
+}
+.sw-words[data-leaving] > * {
   animation: sw-out 160ms ease both;
+}
+.sw-words[data-stepped] > :is(.sw-label, .sw-note, .sw-rule) {
+  animation-duration: 120ms;
+}
+.sw-words[data-stepped] > [data-hold] {
+  animation: none;
+}
+.sw-words[data-leaving] > [data-hold] {
+  visibility: hidden;
 }
 .sw-words[data-stepped] .sw-reveal,
 .sw-words[data-stepped] .sw-fade {
@@ -463,6 +474,13 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  /* A step changes the words at once. */
+  .sw-words[data-stepped] > * {
+    animation: none;
+  }
+  .sw-words[data-leaving] {
+    display: none;
+  }
   .sw-words .sw-reveal,
   .sw-words .sw-fade {
     clip-path: none;

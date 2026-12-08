@@ -906,8 +906,7 @@ export function WheelSearch({
     setFloor({ colour: art.halo, ms: 300 });
     setWords("all");
     setChevrons(true);
-    const withNote = up.best === upCard.id;
-    if (withNote) {
+    if (noteFor(upCard)) {
       go({ kind: "mark", mark: heroMark }, { kind: "left" });
       play("listen");
     } else if (spot.kind !== "mark" || spot.mark !== fieldMark) {
@@ -1065,8 +1064,42 @@ export function WheelSearch({
   }, [phone, upId, up?.turn]);
 
   // ---------- The words beside the book ----------
+  /** The Librarian's line over a book up top, or null. The best pick has its why. A near pick has the heading that owns
+   * up to it instead, so a near book never passes for what was asked (Josef; QC 2026-12-07): a heading about the
+   * question ("Nothing on hurricanes yet, but…") covers every near pick; one that names a person ("Hannah Brennan's
+   * book, if that's who you meant.") covers that person's books, and another author's pick has its own why (UI
+   * Design, 2026-12-07). */
+  function noteFor(card: BookCard | undefined): string | null {
+    const said = card && search.picks.find((one) => one.book_id === card.id);
+    if (!card || !said) return null;
+    const heading = search.heading;
+    if (said.match === "near" && heading) {
+      const named = search.picks.some((one) => {
+        const author = byId.get(one.book_id)?.author_name;
+        return Boolean(author && heading.includes(author));
+      });
+      return !named || heading.includes(card.author_name) ? heading : said.why;
+    }
+    return up?.best === card.id ? said.why : null;
+  }
+
+  // A step cross-fades the Librarian's line (120ms) when it changes; when both books have the same line in the same
+  // place, it holds still: the leaving copy hides and the new one doesn't fade (UI Design, 2026-12-07).
+  useLayoutEffect(() => {
+    const element = layer.current;
+    if (!ghost || !element) return;
+    const leaving = element.querySelector(".sw-words[data-leaving]");
+    const coming = element.querySelector(".sw-words:not([data-leaving])");
+    const was = leaving?.querySelector(".sw-note");
+    const is = coming?.querySelector(".sw-note");
+    if (!was || !is || was.textContent !== is.textContent) return;
+    if (Math.abs(was.getBoundingClientRect().top - is.getBoundingClientRect().top) > 1) return;
+    for (const words of [leaving, coming])
+      for (const part of words?.querySelectorAll<HTMLElement>(".sw-label, .sw-note, .sw-rule") ?? [])
+        part.dataset.hold = "";
+  }, [ghost]);
+
   const pick = upCard ? search.picks.find((one) => one.book_id === upCard.id) : undefined;
-  const withNote = Boolean(up && upCard && up.best === upCard.id && pick);
 
   const heroStyle = {
     left: `${hero.bookLeft}px`,
@@ -1195,8 +1228,7 @@ export function WheelSearch({
                 <HeroWords
                   card={card}
                   pick={said ?? null}
-                  note={Boolean(said && up.best === card.id)}
-                  heading={search.heading}
+                  note={noteFor(card)}
                   mark={() => undefined}
                   onOpen={() => undefined}
                 />
@@ -1222,8 +1254,7 @@ export function WheelSearch({
             <HeroWords
               card={upCard}
               pick={pick ?? null}
-              note={withNote}
-              heading={search.heading}
+              note={noteFor(upCard)}
               mark={(element) => {
                 heroMark.current = element;
               }}
@@ -1333,27 +1364,17 @@ function Chevron({ back }: { back?: boolean }) {
   );
 }
 
-/** The words beside the book up top (round 2, 2): only the best book has the Librarian's note. A near pick's note is the
- * heading that owns up to it ("Nothing on hurricanes yet, but…", "…if that's who you meant"): the Librarian never
- * lets a near book pass for what was asked (Josef; QC 2026-12-07). */
+/** The words beside the book up top (round 2, 2), under the Librarian's line when the book has one (`noteFor`). */
 function HeroWords({
   card,
   pick,
   note,
-  heading,
   mark,
   onOpen,
 }: {
   card: BookCard;
-  pick: {
-    why: string;
-    sentence: string;
-    chapter_id: string;
-    chapter_title: string;
-    match?: "exact" | "near";
-  } | null;
-  note: boolean;
-  heading: string;
+  pick: { why: string; sentence: string; chapter_id: string; chapter_title: string } | null;
+  note: string | null;
   mark: (element: HTMLSpanElement | null) => void;
   onOpen: () => void;
 }) {
@@ -1366,7 +1387,7 @@ function HeroWords({
             <span className="sw-mark" ref={mark} aria-hidden="true" />
             <span className="sw-reveal">The Librarian</span>
           </p>
-          <p className="sw-note sw-reveal">{pick.match === "near" && heading ? heading : pick.why}</p>
+          <p className="sw-note sw-reveal">{note}</p>
           <hr className="sw-rule sw-reveal" />
         </>
       )}
