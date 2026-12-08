@@ -192,7 +192,8 @@ class InterviewResponse(BaseModel):
     # The question waiting for an answer. Null while interviewing means it couldn't be written:
     # POST /interview/question tries again.
     question: Question | None
-    # What the member was last talking about, for "Last time you were telling me about…".
+    # The topic of the last question the member answered (never the open one), for "Last time you were
+    # telling me about…". None before any answer.
     topic: str | None
     # Whether any answer is saved yet: "Welcome back" instead of the start screen. Never a count.
     has_answers: bool

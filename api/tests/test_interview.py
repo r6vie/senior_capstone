@@ -173,12 +173,15 @@ async def test_full_flow_from_first_question_to_the_shelf(client, database, head
         "question": "What do the two offers you turned down have in common?",
         "answer": "Both paid more than they taught.",
         "phase": "shape",
+        "topic": "the second offer you turned down",
     }
 
-    # Resuming shows the waiting question and what they were talking about.
+    # Resuming shows the waiting question, and what they were last talking about: the topic of the last question
+    # they answered, not of the open one, which they've said nothing about yet.
     resumed = (await client.get("/interview", headers=headers)).json()
     assert resumed["question"]["text"] == f"Question {early + 3}?"
-    assert resumed["topic"] == f"topic {early + 2}"
+    assert resumed["topic"] == "the second offer you turned down"
+    assert resumed["topic"] != interview["topic"]
 
     state = await finish_and_wait(client, headers)
     assert state["stage"] == "choosing"
@@ -359,6 +362,7 @@ async def test_finish_saves_what_is_in_the_field_first(client, database, headers
         "question": waiting["text"],
         "answer": "The last thing I said.",
         "phase": waiting["phase"],
+        "topic": "topic 5",
     }
 
 
@@ -920,6 +924,7 @@ async def test_an_interview_saved_on_the_old_playback_step_still_answers(
         "question": "You left twice. Is this you?",
         "answer": "Mostly, but I had help.",
         "phase": "shape",
+        "topic": "topic 0",
     }
 
 

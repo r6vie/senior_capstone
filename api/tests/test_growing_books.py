@@ -177,6 +177,7 @@ async def test_finishing_a_round_keeps_what_is_in_the_field(client, database, au
         "question": state["question"]["text"],
         "answer": NEW_ANSWER,
         "phase": "adding",
+        "topic": "what's next",
     }
 
 

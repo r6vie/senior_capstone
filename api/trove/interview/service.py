@@ -169,7 +169,7 @@ def interview_view(interview: dict, book: dict | None = None) -> InterviewRespon
         )
         if current
         else None,
-        topic=interview.get("topic"),
+        topic=last_answered_topic(interview),
         has_answers=answered > 0,
         can_finish=can_finish,
         ready_for_reveal=ready,
@@ -1933,6 +1933,15 @@ def librarian_view(interview: dict) -> LibrarianState:
     )
 
 
+def last_answered_topic(interview: dict) -> str | None:
+    """The topic of the last question the member answered, never the open one: they haven't said anything about that
+    yet. None before any answer, and for answers saved before turns kept their topic."""
+    for turn in reversed(interview.get("turns", [])):
+        if turn["answer"].strip():
+            return turn.get("topic")
+    return None
+
+
 def final_notes(interview: dict, text: str) -> dict:
     """The turn as saved on Send or Skip, with the marks that still hold on the final words. A silent
     or skipped answer keeps none."""
@@ -1948,6 +1957,9 @@ def final_notes(interview: dict, text: str) -> dict:
         ]
     )
     turn = {"question": _question_text(current), "answer": text, "phase": current["phase"]}
+    # What the question was about, for "Last time you were telling me about…" once it's answered.
+    if interview.get("topic") and text.strip():
+        turn["topic"] = interview["topic"]
     # Only what's there is stored, so a turn with no Librarian on it looks as it always did.
     if marks:
         turn["marks"] = marks
