@@ -326,6 +326,18 @@ still.
   no name.
 - The floor's dot colour eases smoothly to each watercolour's colour as it paints in, and back as it washes out.
 
+**Calls made during the build (UI design session, 2026-12-07):**
+- **Joining to ask for a book.** That member's book stands in place of the painting book: the same 3D book and
+  turn, with their cover and title. The floor is in their book's colour. There is no paint loop, but the bob stays.
+  The title stays "Join Trove to ask."
+- **Phone, typing the name.** Keep today's behaviour: the band shrinks to the book alone, held under the header. The
+  ink rule travels with the band's bottom edge.
+- **The small caption above the title** ("Join", "Sign in") is dropped.
+- **The spine and top edge** follow the paint: the current watercolour fades in as the front paints and out as it
+  washes.
+- **The floor while the cover is back to paper** holds the last colour, then eases straight to the next colour as
+  it paints. It never steps through grey: one move, not two.
+
 **States drawn:** join (typing); join with an invite that was used or has expired; sign in; sign in with a wrong
 password; sign in after the session ended; confirm; confirm with a wrong code; confirm while checking; reset asking
 for the email; reset with the code and a new password; reset after a new code was sent. Phone: join, sign in,
