@@ -130,6 +130,13 @@ export function AnswerPanel({ draftKey, busy, onSend, onSkip, note, aside, exit,
     setMode("typing");
   }
 
+  // Typing answers what the microphone said: its line goes on the first keystroke (QC 2026-12-07).
+  function type(next: string) {
+    setText(next);
+    if (speech.error) speech.clearError();
+    if (micStopped && mode === "typing") setMicStopped(false);
+  }
+
   const tooLong = text.length > MAX_ANSWER_LENGTH;
   const empty = !text.trim();
 
@@ -233,7 +240,7 @@ export function AnswerPanel({ draftKey, busy, onSend, onSkip, note, aside, exit,
             placeholder="Say it in your own words"
             invalid={tooLong}
             librarian={librarian}
-            onChange={setText}
+            onChange={type}
             onKeyDown={(event) => {
               if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
                 event.preventDefault();
@@ -247,7 +254,7 @@ export function AnswerPanel({ draftKey, busy, onSend, onSkip, note, aside, exit,
             ref={field}
             value={text}
             placeholder="Say it in your own words"
-            onChange={(event) => setText(event.target.value)}
+            onChange={(event) => type(event.target.value)}
             onKeyDown={(event) => {
               if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
                 event.preventDefault();

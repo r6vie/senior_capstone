@@ -405,10 +405,6 @@ export function ChangesScreen({
           Decide later
         </Link>
       </div>
-      <p className="iv-note">
-        Nothing changes on the shelf until you confirm. Anything you haven’t decided stays as it is. Your
-        choices are saved.
-      </p>
     </Frame>
   );
 }

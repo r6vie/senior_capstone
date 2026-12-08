@@ -98,16 +98,11 @@ describe("adding to a book", () => {
     );
     show(client(done, { reopen }), "/interview?add");
     expect(await screen.findByText(/A few more questions/)).toBeTruthy();
-    expect(screen.getByText(/Nothing changes on the shelf until you approve it/)).toBeTruthy();
+    // No helper line under it (Josef: no explanatory UI text; QC 2026-12-07).
+    expect(screen.queryByText(/Nothing changes on the shelf/)).toBeNull();
     expect(reopen).not.toHaveBeenCalled();
     press("Start the questions");
     expect(await screen.findByText("What did you stop doing?")).toBeTruthy();
-  });
-
-  it("mentions sparks only when there are some, with no number", async () => {
-    show(client(done, { sparks: async () => [{ id: "s", chapterTitle: "Two offers" }] }), "/interview?add");
-    expect(await screen.findByText(/will shape some of the questions/)).toBeTruthy();
-    expect(document.body.textContent).not.toMatch(/Two offers/);
   });
 
   const inRound: InterviewState = {

@@ -344,6 +344,19 @@ describe("D1 shelf and reader", () => {
     ).toBeTruthy();
     expect(screen.queryByRole("link", { name: "Ask to check out" })).toBeNull();
   });
+  it("sends an author to My book from their own book's address while it's off the shelf", async () => {
+    const original = api.GET.getMockImplementation();
+    api.GET.mockImplementation(async (path: string) =>
+      path === "/books/{book_id}"
+        ? response(null, 404)
+        : path === "/books/me"
+          ? response({ id: "my-draft", title: "Half a book" })
+          : original?.(path),
+    );
+    renderShelf("/books/my-draft");
+    expect(await screen.findByText("My book page")).toBeTruthy();
+    expect(screen.queryByRole("heading", { level: 1, name: "That page isn’t on the shelf." })).toBeNull();
+  });
   it("retries a failed book request", async () => {
     let calls = 0;
     const original = api.GET.getMockImplementation();

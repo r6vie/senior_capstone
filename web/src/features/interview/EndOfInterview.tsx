@@ -64,7 +64,7 @@ export function EndOfInterview() {
   const saved = useSavedLine();
   return (
     <div className="interview end-wait">
-      <IvTop />
+      <IvTop links="off" />
       <Floor />
       <LeftoverWords />
       <main className="end-act" aria-busy="true">

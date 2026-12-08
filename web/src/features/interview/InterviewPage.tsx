@@ -295,7 +295,6 @@ export function InterviewPage({
   const [leaving, setLeaving] = useState(false);
   const holdUntil = useRef(0);
   const [fromEnd, setFromEnd] = useState(false);
-  const [hasSparks, setHasSparks] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const announcer = useAnnouncer();
   const savedLine = useSavedLine();
@@ -362,18 +361,6 @@ export function InterviewPage({
     for (const text of takeOrphanDrafts(userId, placeForDrafts))
       leaveWords(userId, STARTED_FOR_EARLIER, text);
   }, [loaded, placeForDrafts, userId]);
-
-  // Sparks shape the questions, so the start screens mention them when there are any. Never a number.
-  useEffect(() => {
-    let live = true;
-    client
-      .sparks()
-      .then((sparks) => live && setHasSparks(sparks.length > 0))
-      .catch(() => undefined);
-    return () => {
-      live = false;
-    };
-  }, [client]);
 
   // The writing happens in the background, so the screen moves on by itself when it's done.
   const stage = state?.stage;
@@ -722,10 +709,6 @@ export function InterviewPage({
           busy={Boolean(busy)}
           say={busy ? <Waiting holding={say}>{busy}</Waiting> : say}
         >
-          <p className="iv-note iv-note-big">
-            Nothing changes on the shelf until you approve it.
-            {hasSparks && ' Chapters you marked "I have one like this" will shape some of the questions.'}
-          </p>
           <ErrorMessage message={error} />
           <div className="iv-row">
             <Button
@@ -1234,7 +1217,7 @@ export function InterviewPage({
 
   return (
     <RetryContext.Provider value={retry}>
-      <div className="iv-root" data-back={handover ? "" : undefined}>
+      <div className="iv-root" data-back={handover ? "" : undefined} data-carry={handover?.pair || undefined}>
         {screen}
         {handover && <Handover key={handover.at} pair={handover.pair} onDone={() => setHandover(null)} />}
       </div>
@@ -1668,27 +1651,60 @@ function AwayInPlace({ firstLookMs, prepareBack }: { firstLookMs: number | null;
 
 // How long the handover from away takes: the act comes in as the dozing pair goes.
 const HANDOVER_MS = 300;
+/** The woken pair's move into the head row: the same glide as the interview's end (EndOfInterview). */
+const CARRY_MS = 600;
 
-/** Back from away: the interview's own screen is in, and over it the woken pair, where the dozing one stood, fades as
- *  the head-row pair arrives (one pair on screen, never none). Without `pair` (from the full page) only the header
- *  and floor are held still. */
+/** Back from away: the interview's own screen is in, and over it the woken pair, where the dozing one stood, travels
+ *  into the head row's place and size while the box fades in under it (ErrorPages, "Wake then carry on"; QC
+ *  2026-12-07). The head-row pair waits hidden until it lands, so there is one pair on screen, never none or two.
+ *  With reduced motion, or no head-row pair to go to, the woken pair simply cross-fades. Without `pair` (from the
+ *  full page) only the header and floor are held still. */
 function Handover({ pair, onDone }: { pair: boolean; onDone: () => void }) {
   const [gone, setGone] = useState(false);
+  const [carrying, setCarrying] = useState(false);
+  const lib = useRef<HTMLDivElement>(null);
   const done = useRef(onDone);
   done.current = onDone;
-  useEffect(() => {
-    // A frame at full strength first, so the fade has somewhere to start.
-    const frame = requestAnimationFrame(() => setGone(true));
-    const timer = setTimeout(() => done.current(), reducedMotion() ? 0 : HANDOVER_MS);
+  useLayoutEffect(() => {
+    const element = lib.current;
+    const target = document.querySelector(".iv-qmark")?.getBoundingClientRect();
+    // On a phone the woken pair isn't drawn (the band fades with the words): nothing to carry.
+    const from = element?.getBoundingClientRect();
+    if (!pair || !element || !from?.width || !target?.width || reducedMotion()) {
+      // A frame at full strength first, so the fade has somewhere to start.
+      const frame = requestAnimationFrame(() => setGone(true));
+      const timer = setTimeout(() => done.current(), pair ? HANDOVER_MS : 0);
+      return () => {
+        cancelAnimationFrame(frame);
+        clearTimeout(timer);
+      };
+    }
+    setCarrying(true);
+    element.style.transformOrigin = "0 0";
+    element.style.transition = `transform ${CARRY_MS}ms cubic-bezier(0.2, 0.7, 0.2, 1)`;
+    // Measured, then moved on the next frame, so the transition runs from where it stands.
+    const frame = requestAnimationFrame(() => {
+      element.style.transform = `translate(${target.left - from.left}px, ${target.top - from.top}px) scale(${
+        target.width / from.width
+      })`;
+    });
+    const timer = setTimeout(() => done.current(), CARRY_MS);
     return () => {
       cancelAnimationFrame(frame);
       clearTimeout(timer);
     };
-  }, []);
+  }, [pair]);
   if (!pair) return null;
   return (
-    <div className="iv-away iv-away-ghost" aria-hidden="true" data-leaving={gone || undefined}>
-      <LibrarianRig className="iv-away-lib" expression="listen" />
+    <div
+      className="iv-away iv-away-ghost"
+      aria-hidden="true"
+      data-leaving={gone || undefined}
+      data-carrying={carrying || undefined}
+    >
+      <div ref={lib}>
+        <LibrarianRig className="iv-away-lib" expression="listen" />
+      </div>
     </div>
   );
 }
