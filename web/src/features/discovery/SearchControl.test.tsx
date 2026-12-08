@@ -173,6 +173,9 @@ describe("a member's search", () => {
     const librarian = fetchMock.mock.calls.find(([url]) => url === "/api/discovery/librarian");
     expect(JSON.parse(String(librarian?.[1]?.body))).toEqual({ need: "working nights", threads: [] });
     expect(screen.getByText("“At 2 a.m. the ward is yours.”")).toBeTruthy();
+    // One match: no row, ledge or chevrons, only the book up top (UI Design, 2026-12-07).
+    expect(document.querySelector(".sw-ledge")).toBeNull();
+    expect(screen.queryByRole("button", { name: "The next book" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Open" }));
     expect(screen.getByRole("dialog", { name: "Open book: Night Shifts" })).toBeTruthy();
   }, 10000);

@@ -190,13 +190,13 @@ export function heroLayout({ width, height }: Size) {
 
 /** The book up top on a phone, its words under it and the row under them: the page is as tall as all three need,
  *  and at least the window, so the ledge sits on the bottom edge when everything fits. */
-function phoneHero({ width, height }: Size, wordsHeight: number) {
+function phoneHero({ width, height }: Size, wordsHeight: number, row: boolean) {
   const bookW = PHONE_BOOK_W;
   const bookH = (bookW * HERO_H) / HERO_W;
   const bookTop = PHONE_BOOK_TOP - PHONE.header;
   const wordsTop = bookTop + bookH + 24;
   const rowH = PHONE.rowW * BOOK_RATIO;
-  const page = Math.max(height, wordsTop + wordsHeight + 24 + rowH + PHONE.ledgeUp);
+  const page = Math.max(height, wordsTop + wordsHeight + (row ? 24 + rowH + PHONE.ledgeUp : 24));
   return {
     rowTop: page - PHONE.ledgeUp - rowH,
     bookW,
@@ -338,7 +338,12 @@ export function WheelSearch({
   // A phone's book up top has its words under it, so the page grows with them and scrolls when they are long.
   const words_ = useRef<HTMLElement>(null);
   const [wordsHeight, setWordsHeight] = useState(0);
-  const hero = phone ? phoneHero(size, wordsHeight) : { ...heroLayout(size), wordsTop: 0, page: size.height };
+  // One match: the book up top is all there is, so there is no row, ledge, empty place or chevrons; the floor runs
+  // on to the bottom and the book stays where it is (UI Design, 2026-12-07).
+  const lone = (up?.row.length ?? 0) < 2;
+  const hero = phone
+    ? phoneHero(size, wordsHeight, !lone)
+    : { ...heroLayout(size), wordsTop: 0, page: size.height };
   const pageH = hero.page;
   // A phone's keyboard: the wheel rises so the front book stays whole, its foot 12px above the keyboard.
   // Measured against the layer's own bottom (iOS Safari: the layer ends above its toolbar, where the window's
@@ -987,7 +992,7 @@ export function WheelSearch({
   const inkTop = size.height - geo.ink * (size.height + HEADER);
   const upColour = floor.colour;
   const toneGroups: ToneGroup[] = [];
-  if (mode === "up" && up && upColour && size.width) {
+  if (mode === "up" && up && upColour && size.width && !lone) {
     const grid = floorGrid(upColour, floorH, page);
     const rowTop = hero.rowTop - floorTop;
     up.row.forEach((card, index) => {
@@ -1100,7 +1105,7 @@ export function WheelSearch({
             style={{ top: `${floorTop}px`, width: `${size.width}px`, height: `${floorH}px` }}
           />
         )}
-        {mode === "up" && <div className="sw-ledge" style={{ bottom: `${LEDGE_UP - 16}px` }} />}
+        {mode === "up" && !lone && <div className="sw-ledge" style={{ bottom: `${LEDGE_UP - 16}px` }} />}
         {hello !== "off" && (
           <p className="sw-say" data-out={hello === "out" || undefined}>
             What are you trying to figure out?
@@ -1228,7 +1233,7 @@ export function WheelSearch({
             />
           </article>
         )}
-        {mode === "up" && up && !phone && (
+        {mode === "up" && up && !phone && !lone && (
           <div
             className="sw-chevrons"
             data-shown={chevrons || undefined}
