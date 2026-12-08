@@ -168,13 +168,14 @@ describe("a member's search", () => {
         signal: expect.anything(),
       }),
     );
-    expect(await screen.findByText("She worked nights for six years.", {}, { timeout: 3000 })).toBeTruthy();
+    // Round 2 waits a second for the pause, then writes, rises and turns before the words come out.
+    expect(await screen.findByText("She worked nights for six years.", {}, { timeout: 6000 })).toBeTruthy();
     const librarian = fetchMock.mock.calls.find(([url]) => url === "/api/discovery/librarian");
     expect(JSON.parse(String(librarian?.[1]?.body))).toEqual({ need: "working nights", threads: [] });
     expect(screen.getByText("“At 2 a.m. the ward is yours.”")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Open Maya’s book" }));
+    fireEvent.click(screen.getByRole("button", { name: "Open" }));
     expect(screen.getByRole("dialog", { name: "Open book: Night Shifts" })).toBeTruthy();
-  });
+  }, 10000);
 
   it("closes on Esc, back to the resting field", async () => {
     renderSearch(false);

@@ -1,0 +1,1125 @@
+import {
+  type CSSProperties,
+  type RefObject,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type WheelEvent,
+} from "react";
+import { createPortal } from "react-dom";
+import { artFor } from "../../../ui/art/bookArt";
+import type { ExpressionName } from "../../../ui/rig";
+import { bookShade, floorGrid, slotShade } from "../../../ui/shade";
+import { pageColours, Tone, type ToneGroup } from "../../../ui/Tone";
+import { reducedMotion } from "../../interview/librarian/pen";
+import type { BookCard } from "../BookReader";
+import { HERO_H, HERO_W, type HeroArrival, HeroBook } from "./HeroBook";
+import { BOOK_RATIO, type Place, standing } from "./hand";
+import { spring } from "./motion";
+import { useChapterNumber } from "./PickPage";
+import { QuestionPanel } from "./QuestionPanel";
+import { type Approach, Specs, type Spot } from "./Specs";
+import { Stage, type StagedBook, TRAVEL } from "./Stage";
+import type { useLibrarianSearch } from "./useLibrarianSearch";
+import "./WheelSearch.css";
+import {
+  chooseMove,
+  type Slot,
+  sides,
+  stepOf,
+  turnFrames,
+  turnTimings,
+  WHEEL_SIZE,
+  wheelPlace,
+} from "./wheel";
+
+// Search, round 2, on a wide screen (docs/design/system.md, "Build handoff: Librarian search, round 2"; boards
+// SearchAI and ShelfShadow; approved by Josef 2026-12-07). One flow: the books rise into the wheel and the spectacles
+// say hello; typing turns the wheel; on Enter or a 1s pause the Librarian writes; then the best book comes up,
+// turned three-quarters on a floor in its cover's colour with its words beside it, and the rest straighten into one
+// long row on the bay's ledge. Josef: timing first. Each step waits for the one before it, so every transition here
+// is one timeline (`play`), sequenced as the spec's sections 1, 4, 5 and 6 say; nothing runs on ahead.
+
+type Search = ReturnType<typeof useLibrarianSearch>;
+
+/** The wheel's covers are drawn this wide; every place scales them. */
+const W = 300;
+const H2 = W * BOOK_RATIO;
+/** The header: the stage starts under it, and the spec's numbers are the page's. */
+const HEADER = 80;
+// The row (round 2, 2): library-size books, 196 apart from x 48, on a 16px ink ledge whose top is 28px off the bottom.
+const ROW_W = 176;
+const ROW_STEP = 196;
+const ROW_X = 48;
+const LEDGE_UP = 28;
+const ROW_MAX = 24;
+// The book up top and its words (round 2, 2).
+const WORDS_W = 500;
+const GAP = 72;
+const CHEVRON = 56;
+const CHEVRON_OUT = 64;
+const FLOOR_GAP = 76;
+// The flow's timings (round 2, 1 and 5).
+const OPEN_RISE_MS = 600;
+const OPEN_APART = 40;
+const HELLO_AFTER = 200;
+const LINE_OUT_MS = 160;
+const WRITE_HOLD = 600;
+const CURIOUS_MS = 400;
+const PANEL_MS = 320;
+const MARK_LAND = 120;
+const REVEAL_MS = 260;
+const CLOSE_MS = 240;
+const RISE_MS = 520;
+const ROW_AFTER = 260;
+const ROW_APART = 30;
+const TURN_MS = 400;
+const SINK_MS = 300;
+const AWAY_MS = 1200;
+const GATHER_MS = 90;
+const STILL_MS = 600;
+const STEP_REPEAT = 300;
+
+type Size = { width: number; height: number };
+type Keyed = { card: BookCard; key: string };
+type Look = { motion?: string; delay?: number; enterMs?: number; from?: Place; exit?: Place };
+
+/** The book up top and the row it came out of. */
+type Up = {
+  row: BookCard[];
+  /** Which row book is up. */
+  at: number;
+  /** The best book's id: only it carries the Librarian's note. */
+  best: string | null;
+  /** The hero is the 3D book (it has landed); before that, the riser is still the flat book. */
+  landed: boolean;
+  arrival: HeroArrival;
+  /** Counts steps, so each new book up is a new element that turns in. */
+  turn: number;
+  /** The book that was up a moment ago, back in its place at once. */
+  back: string | null;
+};
+
+type Words = "hidden" | "mark" | "all";
+
+const travel = (ms: number, delay = 0): Look => ({
+  motion: `transform ${ms}ms ${TRAVEL}, --tone ${ms}ms ease`,
+  delay,
+});
+const landing = (ms: number, delay = 0): Look => ({
+  motion: `transform ${ms}ms ${spring(ms)}, --tone ${ms}ms ease`,
+  delay,
+});
+
+/** Below the stage's bottom edge, out of sight. */
+function under(place: Place): Place {
+  return { ...place, drop: place.drop + H2 * place.scale * 1.05, tone: place.tone };
+}
+
+/** Every number of the up-top layout, for a stage this size (round 2, 2). */
+export function heroLayout({ width, height }: Size) {
+  const rowTop = height - LEDGE_UP - ROW_W * BOOK_RATIO;
+  const bookH = Math.max(220, Math.min(HERO_H, rowTop - FLOOR_GAP - 24));
+  const bookW = (bookH * HERO_W) / HERO_H;
+  const centre = rowTop - FLOOR_GAP - bookH / 2;
+  let words = WORDS_W;
+  const room = width - 2 * (CHEVRON + CHEVRON_OUT + 16) - (bookW + 40) - GAP;
+  if (room < words) words = Math.max(340, room);
+  const group = bookW + 40 + GAP + words;
+  const left = (width - group) / 2;
+  return {
+    rowTop,
+    bookW,
+    bookH,
+    bookLeft: left + 20,
+    bookTop: centre - bookH / 2,
+    centre,
+    wordsLeft: left + bookW + 40 + GAP,
+    words,
+    chevronLeft: left - CHEVRON_OUT - CHEVRON,
+    chevronRight: left + group + CHEVRON_OUT,
+  };
+}
+
+export function WheelSearch({
+  search,
+  catalog,
+  fieldMark,
+  onOpen,
+}: {
+  search: Search;
+  catalog: BookCard[];
+  /** The end of the search field, where the spectacles wait while another book is up. */
+  fieldMark: RefObject<HTMLSpanElement | null>;
+  onOpen: (card: BookCard, element: HTMLElement, chapter?: string) => void;
+}) {
+  const layer = useRef<HTMLDivElement>(null);
+  const heroFront = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState<Size>({ width: 0, height: 0 });
+  const [page] = useState(pageColours);
+  const byId = useMemo(() => new Map(catalog.map((card) => [card.id, card])), [catalog]);
+
+  // ---------- The one timeline: every step of a transition is scheduled here, and a new transition clears it ----
+  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const clear = useCallback(() => {
+    for (const timer of timers.current) clearTimeout(timer);
+    timers.current = [];
+  }, []);
+  const at = useCallback((ms: number, run: () => void) => {
+    timers.current.push(setTimeout(run, ms));
+  }, []);
+  useEffect(() => clear, [clear]);
+
+  // ---------- What is on screen ----------
+  const [wheel, setWheel] = useState<Keyed[]>([]);
+  const wheelRef = useRef<Keyed[]>([]);
+  wheelRef.current = wheel;
+  const [looks, setLooks] = useState<Map<string, Look>>(new Map());
+  const [mode, setMode] = useState<"wheel" | "up" | "gone">("wheel");
+  const [up, setUp] = useState<Up | null>(null);
+  const upRef = useRef<Up | null>(null);
+  upRef.current = up;
+  const [risen, setRisen] = useState<string | null>(null);
+  const [rowFormed, setRowFormed] = useState(false);
+  const [rowShift, setRowShift] = useState(0);
+  const [lifted, setLifted] = useState<Set<string>>(new Set());
+  const [hushed, setHushed] = useState(false);
+  const [words, setWords] = useState<Words>("hidden");
+  const [chevrons, setChevrons] = useState(false);
+  const [hello, setHello] = useState<"off" | "on" | "out">("off");
+  const [nothing, setNothing] = useState(false);
+  const [floor, setFloor] = useState<{ colour: string | null; ms: number }>({ colour: null, ms: 600 });
+  const [question, setQuestion] = useState<{ open: boolean; closing: boolean; words: boolean }>({
+    open: false,
+    closing: false,
+    words: false,
+  });
+  const keyCount = useRef(0);
+  const freshKey = useCallback((id: string) => `${id}~${++keyCount.current}`, []);
+
+  // ---------- The spectacles ----------
+  const [spot, setSpot] = useState<Spot>({ kind: "hidden" });
+  const [approach, setApproach] = useState<Approach>({ kind: "move" });
+  const [expression, setExpression] = useState<{ name: ExpressionName; then?: ExpressionName }>({
+    name: "listen",
+  });
+  const questionMark = useRef<HTMLSpanElement | null>(null);
+  const heroMark = useRef<HTMLSpanElement | null>(null);
+  const specsMoved = useRef(0);
+  const lean = useRef(0);
+  const stillTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const go = useCallback((next: Spot, how: Approach = { kind: "move" }) => {
+    setApproach(how);
+    setSpot(next);
+    specsMoved.current = performance.now();
+  }, []);
+  const play = useCallback(
+    (name: ExpressionName, then?: ExpressionName) => setExpression({ name, then }),
+    [],
+  );
+
+  // The stage is everything under the header.
+  useLayoutEffect(() => {
+    const element = layer.current;
+    if (!element) return;
+    // The layer is the window under the header; a DOM without layout (a test's) reads it from the window.
+    const measure = () =>
+      setSize({
+        width: element.clientWidth || window.innerWidth,
+        height: element.clientHeight || Math.max(0, window.innerHeight - HEADER),
+      });
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+
+  const hero = heroLayout(size);
+  const places = {
+    hello: { kind: "point", x: size.width / 2, y: 228, w: 150 } as Spot,
+    typing: {
+      kind: "point",
+      x: size.width / 2 + lean.current,
+      y: HEADER + size.height - 0.92 * H2 - 74,
+      w: 120,
+    } as Spot,
+    writing: { kind: "point", x: size.width / 2, y: 250, w: 170 } as Spot,
+    watching: { kind: "point", x: size.width / 2, y: 168, w: 110 } as Spot,
+  };
+  const placesRef = useRef(places);
+  placesRef.current = places;
+
+  // ---------- The wheel's target, and the moves to it (round 2, 3) ----------
+  const target = useMemo(() => {
+    const typed = search.text.trim() || search.tokens.length;
+    const ids = typed ? [...search.favoured, ...search.matched] : catalog.map((card) => card.id);
+    const seen = new Set<string>();
+    const list: BookCard[] = [];
+    for (const id of ids) {
+      const card = byId.get(id);
+      if (!card || seen.has(id)) continue;
+      seen.add(id);
+      list.push(card);
+      if (list.length === WHEEL_SIZE) break;
+    }
+    return list;
+  }, [search.text, search.tokens.length, search.favoured, search.matched, catalog, byId]);
+
+  /** Shows a list on the wheel by the move its change calls for. Returns how long it takes. */
+  const moveWheel = useCallback(
+    (next: BookCard[], back = false): number => {
+      const showing = wheelRef.current;
+      const ids = showing.map((book) => book.card.id);
+      const nextIds = next.map((card) => card.id);
+      const move = chooseMove(ids, nextIds);
+      if (move === "none") return 0;
+      const n = next.length;
+      const stepNow = (rank: number) => stepOf(rank, showing.length);
+      const stepNext = (rank: number) => stepOf(rank, n);
+      const cardOf = (id: string) => byId.get(id) ?? next.find((card) => card.id === id);
+
+      if (move === "turn" && !reducedMotion()) {
+        const frames = turnFrames(ids, nextIds, back);
+        const times = turnTimings(frames.length);
+        let keys = showing.map((book) => book.key);
+        let elapsed = 0;
+        const { right, left } = sides(n);
+        frames.forEach((frame: Slot[], index) => {
+          const ms = times[index] ?? 90;
+          const easing =
+            index === 0
+              ? "cubic-bezier(0.4, 0, 1, 1)"
+              : index >= frames.length - 2
+                ? spring(ms, 300, 26)
+                : "linear";
+          const frameKeys = frame.map((slot) =>
+            slot.from >= 0 ? (keys[slot.from] ?? freshKey(slot.id)) : freshKey(slot.id),
+          );
+          keys = frameKeys;
+          const run = () => {
+            const look = new Map<string, Look>();
+            const list: Keyed[] = [];
+            frame.forEach((slot, rank) => {
+              const card = cardOf(slot.id);
+              const key = frameKeys[rank];
+              if (!card || !key) return;
+              list.push({ card, key });
+              look.set(key, {
+                motion: `transform ${ms}ms ${easing}, --tone ${ms}ms ease`,
+                // Fed in past the edge it comes from; going off past the other.
+                from: wheelPlace(back ? -(left + 1) : right + 1, W),
+                exit: wheelPlace(back ? right + 1 : -(left + 1), W),
+              });
+            });
+            setLooks(look);
+            setWheel(list);
+          };
+          if (index === 0) run();
+          else at(elapsed, run);
+          elapsed += ms;
+        });
+        return elapsed;
+      }
+
+      // One frame: a book that stays in place stays; one that moves a place travels; one that moves further, or
+      // changes side, is two swaps (it sinks there and rises here).
+      const look = new Map<string, Look>();
+      const list: Keyed[] = [];
+      const used = new Set<string>();
+      next.forEach((card, rank) => {
+        const was = showing.findIndex((book) => book.card.id === card.id);
+        const from = was >= 0 ? stepNow(was) : null;
+        const to = stepNext(rank);
+        const near =
+          from !== null && Math.abs(from - to) <= 1 && (Math.sign(from) === Math.sign(to) || !from || !to);
+        const order = Math.abs(to);
+        if (near && was >= 0) {
+          const key = showing[was]?.key ?? freshKey(card.id);
+          used.add(key);
+          list.push({ card, key });
+          look.set(key, from === to && n === showing.length ? {} : landing(260));
+        } else {
+          const key = freshKey(card.id);
+          list.push({ card, key });
+          // Swaps run middle first, 40ms apart; a new book rises while the old one is still going.
+          look.set(key, { enterMs: 260, delay: (move === "swap" ? 80 : 60) + order * 40 });
+        }
+      });
+      setLooks(look);
+      setWheel(list);
+      return 260 + 4 * 40 + 80;
+    },
+    [at, byId, freshKey],
+  );
+
+  // Keys closer together than 90ms are gathered into one target; a running move is never stopped dead (the CSS
+  // transitions carry on from where each book is).
+  const lastMove = useRef(0);
+  const gather = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const lastText = useRef(search.text);
+  const scene = useRef<
+    "opening" | "hello" | "typing" | "writing" | "asking" | "answered" | "rising" | "up" | "nothing"
+  >("opening");
+
+  // ---------- 1. Search opens: the books rise into the wheel, then the Librarian says hello ----------
+  const opened = useRef(false);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: once, when the shelf is there to deal from
+  useEffect(() => {
+    if (opened.current || !catalog.length || !size.width) return;
+    opened.current = true;
+    const first = target;
+    const look = new Map<string, Look>();
+    const list = first.map((card, rank) => {
+      const key = freshKey(card.id);
+      const step = stepOf(rank, first.length);
+      // The middle book first, the rest 40ms apart outwards, each on the spring.
+      look.set(key, {
+        enterMs: OPEN_RISE_MS,
+        delay: Math.abs(step) * OPEN_APART,
+        from: under(wheelPlace(step, W)),
+      });
+      return { card, key };
+    });
+    setLooks(look);
+    setWheel(list);
+    if (search.text || search.tokens.length) {
+      scene.current = "typing";
+      go(placesRef.current.typing);
+      play("read");
+      return;
+    }
+    const landed = OPEN_RISE_MS + sides(first.length).right * OPEN_APART;
+    at(landed + HELLO_AFTER, () => {
+      if (scene.current !== "opening") return;
+      scene.current = "hello";
+      // Up from behind the middle book.
+      go(placesRef.current.hello, { kind: "pop", edge: HEADER + size.height - 0.92 * H2 });
+      play("hello", "listen");
+      at(200, () => setHello("on"));
+    });
+  }, [catalog.length, size.width]);
+
+  // ---------- 3. Typing turns the wheel ----------
+  // biome-ignore lint/correctness/useExhaustiveDependencies: follows the words and the target only
+  useEffect(() => {
+    if (!opened.current) return;
+    const deleting = search.text.length < lastText.current.length;
+    const textChanged = search.text !== lastText.current;
+    lastText.current = search.text;
+    if (textChanged) {
+      // A key: the hello line goes, and anything up goes back into the wheel.
+      if (scene.current === "opening" || scene.current === "hello") {
+        clear();
+        setHello((now) => (now === "on" ? "out" : now));
+        at(LINE_OUT_MS, () => setHello("off"));
+      }
+      if (["up", "rising", "nothing", "asking", "answered"].includes(scene.current)) backToWheel();
+      if (scene.current !== "typing") {
+        scene.current = "typing";
+        go(placesRef.current.typing);
+        play("read");
+      }
+      if (deleting) play("curious", "read");
+    }
+    if (scene.current !== "typing" && scene.current !== "hello" && scene.current !== "answered") return;
+    clearTimeout(gather.current);
+    const since = performance.now() - lastMove.current;
+    const apply = () => {
+      lastMove.current = performance.now();
+      const ids = wheelRef.current.map((book) => book.card.id);
+      const move = chooseMove(
+        ids,
+        target.map((card) => card.id),
+      );
+      moveWheel(target, deleting);
+      if (scene.current !== "typing") return;
+      // The spectacles alongside: along the wheel's top the way it turns, at most once every 600ms, 160px at most.
+      const now = performance.now();
+      if (move !== "none" && now - specsMoved.current > STILL_MS) {
+        const shift = move === "turn" ? (deleting ? 80 : -80) : 0;
+        lean.current = Math.max(-160, Math.min(160, lean.current + shift));
+        go({ ...placesRef.current.typing, x: size.width / 2 + lean.current } as Spot);
+        play(deleting ? "curious" : "read", "read");
+      }
+      clearTimeout(stillTimer.current);
+      stillTimer.current = setTimeout(() => {
+        if (scene.current === "typing") play("nod", "read");
+      }, STILL_MS);
+    };
+    // After an answer, the wheel turns to its group only once the panel has closed.
+    const wait = Math.max(
+      since < GATHER_MS ? GATHER_MS - since : 0,
+      scene.current === "answered" ? answeredAt.current + CLOSE_MS - performance.now() : 0,
+    );
+    if (wait > 0) gather.current = setTimeout(apply, wait);
+    else apply();
+  }, [search.text, target]);
+
+  // ---------- 4. The wheel holds the matches: the Librarian writes ----------
+  const writeSince = useRef(0);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: follows the search's phase
+  useEffect(() => {
+    if (!opened.current) return;
+    const phase = search.phase;
+    // Reading, or an answer quick enough to skip it: the Librarian writes first, and holds it.
+    if (phase !== "typing" && scene.current === "typing") {
+      clear();
+      clearTimeout(stillTimer.current);
+      scene.current = "writing";
+      writeSince.current = performance.now();
+      lean.current = 0;
+      go(placesRef.current.writing);
+      play("write");
+      if (phase === "reading") return;
+    }
+    if (phase === "question" && search.question && scene.current === "writing") {
+      const hold = Math.max(0, WRITE_HOLD - (performance.now() - writeSince.current));
+      scene.current = "asking";
+      at(hold, ask);
+      return;
+    }
+    if (
+      phase === "answer" &&
+      search.picks.length &&
+      (scene.current === "writing" || scene.current === "answered")
+    ) {
+      const hold =
+        scene.current === "writing"
+          ? Math.max(0, WRITE_HOLD - (performance.now() - writeSince.current))
+          : Math.max(0, answeredUntil.current - performance.now());
+      scene.current = "rising";
+      at(hold, () => rise(search.picks[0]?.book_id ?? null));
+      return;
+    }
+    if (phase === "nothing" && (scene.current === "writing" || scene.current === "answered")) {
+      const hold = Math.max(0, WRITE_HOLD - (performance.now() - writeSince.current));
+      scene.current = "nothing";
+      at(hold, nothingFits);
+    }
+  }, [search.phase, search.picks.length, search.question]);
+
+  // Later picks join the row behind the best, in their order.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: each new pick
+  useEffect(() => {
+    if (scene.current !== "up" && scene.current !== "rising") return;
+    setUp((now) => (now ? { ...now, row: rowOrder(now.row[now.at]?.id ?? null) } : now));
+  }, [search.picks.length]);
+
+  // ---------- The question (round 2, 4 and 6) ----------
+  function ask() {
+    // Curious first, held; then the panel unfolds, the wheel lightens, and the spectacles fly in from the left.
+    play("curious");
+    at(CURIOUS_MS, () => {
+      setQuestion({ open: true, closing: false, words: false });
+      setHushed(true);
+      go({ kind: "mark", mark: questionMark }, { kind: "left" });
+      play("listen");
+      at(PANEL_MS + MARK_LAND, () => setQuestion((now) => ({ ...now, words: true })));
+    });
+  }
+  const answeredUntil = useRef(0);
+  const answeredAt = useRef(0);
+
+  function answered() {
+    clear();
+    scene.current = "answered";
+    setLifted(new Set());
+    // The answer folds into a token (the field's), the panel closes, the spectacles come out to watch, and the
+    // wheel turns to the answer's group; only then does the best book come up.
+    setQuestion((now) => ({ ...now, closing: true }));
+    at(CLOSE_MS, () => {
+      setQuestion({ open: false, closing: false, words: false });
+      setHushed(false);
+      go(placesRef.current.watching);
+      play("watch");
+    });
+    answeredAt.current = performance.now();
+    answeredUntil.current = answeredAt.current + CLOSE_MS + 700;
+  }
+
+  function dismissed() {
+    // Esc: the question closes and the best book comes up from the matches as they are.
+    clear();
+    setLifted(new Set());
+    setQuestion({ open: false, closing: true, words: true });
+    at(CLOSE_MS, () => {
+      setQuestion({ open: false, closing: false, words: false });
+      setHushed(false);
+      scene.current = "rising";
+      rise(null);
+    });
+  }
+
+  // ---------- 5. The best book comes up, the row forms, the spectacles park ----------
+  function rowOrder(best: string | null): BookCard[] {
+    const ids = [
+      ...(best ? [best] : []),
+      ...search.picks.map((pick) => pick.book_id),
+      ...search.favoured,
+      ...wheelRef.current.map((book) => book.card.id),
+      ...search.matched,
+    ];
+    const seen = new Set<string>();
+    const row: BookCard[] = [];
+    for (const id of ids) {
+      const card = byId.get(id);
+      if (!card || seen.has(id)) continue;
+      seen.add(id);
+      row.push(card);
+      if (row.length === ROW_MAX) break;
+    }
+    return row;
+  }
+
+  function rise(bestId: string | null) {
+    clear();
+    const showing = wheelRef.current;
+    const best = bestId ?? showing[0]?.card.id ?? null;
+    const row = rowOrder(best);
+    if (!row.length) return;
+    const picked = Boolean(bestId && search.picks.some((pick) => pick.book_id === bestId));
+    setMode("up");
+    setRowShift(0);
+    setRowFormed(false);
+    setRisen(row[0]?.id ?? null);
+    setUp({
+      row,
+      at: 0,
+      best: picked ? (row[0]?.id ?? null) : null,
+      landed: false,
+      arrival: { kind: "flat" },
+      turn: 0,
+      back: null,
+    });
+    go(placesRef.current.watching);
+    play("watch");
+    // The rest straighten into the row once the best clears the wheel, front first, 30ms apart.
+    const look = new Map<string, Look>();
+    const order = [...showing].sort(
+      (a, b) =>
+        Math.abs(stepOf(showing.indexOf(a), showing.length)) -
+        Math.abs(stepOf(showing.indexOf(b), showing.length)),
+    );
+    let last = RISE_MS;
+    for (const card of row) {
+      const key = showing.find((book) => book.card.id === card.id)?.key;
+      if (card.id === row[0]?.id) {
+        look.set(key ?? `${card.id}~up`, {
+          ...landing(RISE_MS),
+          from: key ? undefined : under(wheelPlace(0, W)),
+          enterMs: key ? undefined : RISE_MS,
+        });
+        continue;
+      }
+      const wheelRank = order.findIndex((book) => book.card.id === card.id);
+      const index = row.indexOf(card);
+      if (wheelRank >= 0 && key) {
+        const was = wheelPlace(stepOf(showing.indexOf(order[wheelRank] as Keyed), showing.length), W);
+        const to = rowPlace(index);
+        const distance = Math.hypot(was.x - to.x, H2 - to.y);
+        const ms = Math.round(380 + 140 * Math.min(1, distance / 1100));
+        const delay = ROW_AFTER + wheelRank * ROW_APART;
+        look.set(key, landing(ms, delay));
+        last = Math.max(last, delay + ms);
+      } else {
+        // Not in the wheel: it rises into its place in the row after the others.
+        const delay = ROW_AFTER + (showing.length + index) * ROW_APART;
+        look.set(`${card.id}~row`, { enterMs: 420, delay, from: under(rowPlace(index)) });
+        last = Math.max(last, delay + 420);
+      }
+    }
+    setLooks(look);
+    setWheel(
+      row.map((card) => ({
+        card,
+        key:
+          showing.find((book) => book.card.id === card.id)?.key ??
+          (card.id === row[0]?.id ? `${card.id}~up` : `${card.id}~row`),
+      })),
+    );
+    // As the best lands it turns from flat to its three-quarter rest and the floor takes its colour.
+    at(RISE_MS, () => {
+      setUp((now) => (now ? { ...now, landed: true } : now));
+      const art = row[0] ? artFor(row[0].id, row[0].design) : null;
+      setFloor({ colour: art?.halo ?? null, ms: 600 });
+    });
+    at(last + 40, () => setRowFormed(true));
+    // Then the spectacles park in the book's words (or, with no note, at the field's end).
+    at(RISE_MS + TURN_MS, () => {
+      scene.current = "up";
+      park(picked);
+    });
+  }
+
+  function park(withNote: boolean) {
+    if (withNote) {
+      go({ kind: "mark", mark: heroMark }, { kind: "left" });
+      play("listen");
+      at(480, () => setWords("mark"));
+      at(480 + REVEAL_MS, () => setWords("all"));
+      at(480 + REVEAL_MS + 3 * 60 + 200, () => setChevrons(true));
+    } else {
+      go({ kind: "mark", mark: fieldMark });
+      play("listen");
+      setWords("all");
+      at(260, () => setChevrons(true));
+    }
+  }
+
+  // ---------- 6. Nothing found ----------
+  function nothingFits() {
+    clear();
+    setMode("gone");
+    // The last books sink under the bottom edge, outer first, 40ms apart; the spectacles look along the floor.
+    const showing = wheelRef.current;
+    const outer = sides(showing.length).right;
+    const look = new Map<string, Look>();
+    showing.forEach((book, rank) => {
+      const step = stepOf(rank, showing.length);
+      look.set(book.key, {
+        motion: `transform ${SINK_MS}ms cubic-bezier(0.4, 0, 1, 1)`,
+        delay: (outer - Math.abs(step)) * 40,
+      });
+    });
+    setLooks(look);
+    go({ kind: "point", x: size.width * 0.3, y: HEADER + size.height * 0.72, w: 120 });
+    play("away");
+    at(AWAY_MS / 2, () => go({ kind: "point", x: size.width * 0.7, y: HEADER + size.height * 0.72, w: 120 }));
+    at(AWAY_MS, () => {
+      go(placesRef.current.hello);
+      play("listen");
+      at(480, () => setNothing(true));
+    });
+  }
+
+  // ---------- Back into the wheel: a key while a book is up, or after nothing ----------
+  function backToWheel() {
+    clear();
+    setNothing(false);
+    setWords("hidden");
+    setChevrons(false);
+    setRowFormed(false);
+    setQuestion({ open: false, closing: false, words: false });
+    setHushed(false);
+    setLifted(new Set());
+    setFloor({ colour: null, ms: 600 });
+    setUp(null);
+    setRisen(null);
+    setMode("wheel");
+    // The books travel back from wherever they are; the target's move follows from them.
+    const look = new Map<string, Look>();
+    for (const book of wheelRef.current) look.set(book.key, travel(420));
+    setLooks(look);
+    const showing = wheelRef.current;
+    const kept = showing
+      .filter((book) => target.some((card) => card.id === book.card.id))
+      .slice(0, WHEEL_SIZE);
+    wheelRef.current = kept.length ? kept : showing.slice(0, 0);
+  }
+
+  // ---------- 5. Stepping sideways: the book is up at once and only turns into place ----------
+  const step = useCallback((by: 1 | -1) => {
+    setUp((now) => {
+      if (!now) return now;
+      const next = Math.max(0, Math.min(now.row.length - 1, now.at + by));
+      if (next === now.at) return now;
+      return {
+        ...now,
+        at: next,
+        arrival: { kind: "side", from: by },
+        turn: now.turn + 1,
+        landed: true,
+        back: now.row[now.at]?.id ?? null,
+      };
+    });
+  }, []);
+  const show = useCallback((index: number) => {
+    setUp((now) => {
+      if (!now || index === now.at) return now;
+      return {
+        ...now,
+        at: index,
+        arrival: { kind: "side", from: index > now.at ? 1 : -1 },
+        turn: now.turn + 1,
+        landed: true,
+        back: now.row[now.at]?.id ?? null,
+      };
+    });
+  }, []);
+  // The words, the floor and the spectacles follow each step.
+  const upCard = up ? up.row[up.at] : undefined;
+  const upId = upCard?.id;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: each new book up
+  useEffect(() => {
+    if (!up || !upCard || up.turn === 0) return;
+    clear();
+    const art = artFor(upCard.id, upCard.design);
+    setFloor({ colour: art.halo, ms: 300 });
+    setWords("all");
+    setChevrons(true);
+    const withNote = up.best === upCard.id;
+    if (withNote) {
+      go({ kind: "mark", mark: heroMark }, { kind: "left" });
+      play("listen");
+    } else if (spot.kind !== "mark" || spot.mark !== fieldMark) {
+      go({ kind: "mark", mark: fieldMark });
+      play("listen");
+    }
+    // The book that was up is back at once; after this render it is simply in its place.
+    at(40, () => setUp((now) => (now ? { ...now, back: null } : now)));
+  }, [upId]);
+
+  // Holding a chevron or an arrow key steps once per 300ms.
+  const holding = useRef<ReturnType<typeof setInterval>>(undefined);
+  const hold = (by: 1 | -1) => {
+    step(by);
+    clearInterval(holding.current);
+    holding.current = setInterval(() => step(by), STEP_REPEAT);
+  };
+  const release = () => clearInterval(holding.current);
+  useEffect(() => () => clearInterval(holding.current), []);
+  useEffect(() => {
+    if (mode !== "up") return;
+    let lastKey = 0;
+    const onKey = (event: KeyboardEvent) => {
+      const target = event.target;
+      if (target instanceof Element && target.closest("input, textarea, [contenteditable]")) return;
+      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+      event.preventDefault();
+      const now = performance.now();
+      if (event.repeat && now - lastKey < STEP_REPEAT) return;
+      lastKey = now;
+      step(event.key === "ArrowRight" ? 1 : -1);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [mode, step]);
+
+  // ---------- Where every book stands now ----------
+  function rowPlace(index: number): Place {
+    const x = ROW_X + index * ROW_STEP + ROW_W / 2 - size.width / 2;
+    return { ...standing(x, LEDGE_UP, ROW_W / W, 30 - Math.min(index, 20)), tone: 0 };
+  }
+  function heroFlat(): Place {
+    // The flat book the 3D one takes over from, at the 3D front's size (its depth brings it a hair closer).
+    const depth = (44 * hero.bookW) / 340 / 2;
+    const near = 1700 / (1700 - depth);
+    const foot = hero.centre + (hero.bookH * near) / 2;
+    return standing(
+      hero.bookLeft + hero.bookW / 2 - size.width / 2,
+      size.height - foot,
+      (hero.bookW * near) / W,
+      50,
+    );
+  }
+  const staged: StagedBook[] = wheel.map((book, rank) => {
+    const look = looks.get(book.key) ?? {};
+    const card = book.card;
+    if (mode === "up" && up) {
+      const index = up.row.findIndex((other) => other.id === card.id);
+      const isUp = index === up.at;
+      const rising = card.id === risen && !up.landed;
+      const place = rising ? heroFlat() : rowPlace(Math.max(0, index));
+      return {
+        card,
+        key: book.key,
+        place,
+        ...look,
+        hidden: isUp && !rising,
+        instant: up.back === card.id || (isUp && up.landed),
+        shift: rising ? 0 : rowShift,
+      };
+    }
+    const step = stepOf(rank, wheel.length);
+    let place = wheelPlace(step, W);
+    if (mode === "gone") place = under(place);
+    if (hushed) place = { ...place, tone: place.tone + 0.1 };
+    if (lifted.has(card.id)) place = { ...place, y: place.y - 46 };
+    return { card, key: book.key, place, ...look };
+  });
+
+  // ---------- The floor and the row's shade (shadow 3) ----------
+  const floorTop = (size.height + HEADER) * 0.38 - HEADER;
+  const floorH = size.height - floorTop;
+  const upColour = floor.colour;
+  const toneGroups: ToneGroup[] = [];
+  if (mode === "up" && up && upColour && size.width) {
+    const grid = floorGrid(upColour, floorH, page);
+    const rowTop = hero.rowTop - floorTop;
+    up.row.forEach((card, index) => {
+      const x = ROW_X + index * ROW_STEP + rowShift;
+      if (x > size.width + 40 || x + ROW_W < -40) return;
+      const cells =
+        index === up.at
+          ? slotShade(grid, x, rowTop, ROW_W, ROW_W * BOOK_RATIO)
+          : bookShade(grid, x, rowTop, ROW_W, ROW_W * BOOK_RATIO);
+      toneGroups.push({ key: `${card.id}-${index === up.at ? "slot" : "book"}`, cells, hidden: !rowFormed });
+    });
+  }
+
+  // The row scrolls sideways like a shelf.
+  const rowWidth = up ? ROW_X * 2 + up.row.length * ROW_STEP - (ROW_STEP - ROW_W) : 0;
+  const onWheel = (event: WheelEvent) => {
+    if (mode !== "up") return;
+    const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
+    setRowShift((now) => Math.max(Math.min(0, size.width - rowWidth), Math.min(0, now - delta)));
+  };
+
+  // ---------- The words beside the book ----------
+  const pick = upCard ? search.picks.find((one) => one.book_id === upCard.id) : undefined;
+  const withNote = Boolean(up && upCard && up.best === upCard.id && pick);
+
+  const heroStyle = {
+    left: `${hero.bookLeft}px`,
+    top: `${hero.bookTop}px`,
+  } as CSSProperties;
+
+  const node = (
+    <div
+      className="sw-layer"
+      ref={layer}
+      data-mode={mode}
+      style={{ "--floor-ms": `${floor.ms}ms`, ...(upColour ? { "--halo": upColour } : {}) } as CSSProperties}
+    >
+      <div className="sw-floor sw-floor-ink" data-on={!upColour || undefined} />
+      <div
+        className="sw-floor sw-floor-colour"
+        data-on={Boolean(upColour) || undefined}
+        style={{ top: `${floorTop}px` }}
+      />
+      {toneGroups.length > 0 && upColour && (
+        <Tone
+          className="sw-tone"
+          grid={floorGrid(upColour, floorH, page)}
+          groups={toneGroups}
+          style={{ top: `${floorTop}px`, width: `${size.width}px`, height: `${floorH}px` }}
+        />
+      )}
+      {mode === "up" && <div className="sw-ledge" style={{ bottom: `${LEDGE_UP - 16}px` }} />}
+      {hello !== "off" && (
+        <p className="sw-say" data-out={hello === "out" || undefined}>
+          What are you trying to figure out?
+        </p>
+      )}
+      {nothing && (
+        <div className="sw-nothing" role="status">
+          <p className="sw-say">{search.heading || "Nothing on the shelf fits that yet."}</p>
+          {search.tries.length > 0 && (
+            <p className="sw-try">
+              {search.tries.slice(0, 3).map((word, index) => (
+                <button
+                  key={word}
+                  type="button"
+                  className="sw-chip"
+                  style={{ "--at": index } as CSSProperties}
+                  onClick={() => search.setText(word)}
+                >
+                  {word}
+                </button>
+              ))}
+            </p>
+          )}
+        </div>
+      )}
+      <section className="sw-books" aria-label="Books" onWheel={onWheel}>
+        <Stage
+          books={staged}
+          width={W}
+          label="Books"
+          onOpen={(card) => {
+            if (mode !== "up" || !up) return;
+            const index = up.row.findIndex((other) => other.id === card.id);
+            if (index >= 0) show(index);
+          }}
+        />
+      </section>
+      {mode === "up" && up && upCard && up.landed && (
+        <HeroBook
+          key={`book-${upCard.id}-${up.turn}`}
+          ref={heroFront}
+          card={upCard}
+          width={hero.bookW}
+          arrival={up.arrival}
+          style={heroStyle}
+        />
+      )}
+      {mode === "up" && up && upCard && (
+        <article
+          className="sw-words"
+          key={`words-${upCard.id}-${up.turn}`}
+          data-shown={words}
+          data-stepped={up.turn > 0 || undefined}
+          style={
+            {
+              left: `${hero.wordsLeft}px`,
+              top: `${hero.centre}px`,
+              width: `${hero.words}px`,
+            } as CSSProperties
+          }
+          aria-label={`${upCard.title}, by ${upCard.author_name}`}
+        >
+          <HeroWords
+            card={upCard}
+            pick={pick ?? null}
+            note={withNote}
+            mark={(element) => {
+              heroMark.current = element;
+            }}
+            onOpen={() => {
+              // Before the 3D book lands, the risen flat book is the one that opens.
+              const front =
+                heroFront.current ??
+                [...(layer.current?.querySelectorAll<HTMLElement>(".sh-book") ?? [])].find(
+                  (element) => element.dataset.id === upCard.id,
+                );
+              if (front) onOpen(upCard, front, pick?.chapter_id);
+            }}
+          />
+        </article>
+      )}
+      {mode === "up" && up && (
+        <div
+          className="sw-chevrons"
+          data-shown={chevrons || undefined}
+          style={{ top: `${hero.centre - CHEVRON / 2}px` }}
+        >
+          <button
+            type="button"
+            className="sw-chevron"
+            style={{ left: `${hero.chevronLeft}px` }}
+            aria-label="The book before"
+            disabled={up.at === 0}
+            onPointerDown={() => hold(-1)}
+            onPointerUp={release}
+            onPointerLeave={release}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                step(-1);
+              }
+            }}
+          >
+            <Chevron back />
+          </button>
+          <button
+            type="button"
+            className="sw-chevron"
+            style={{ left: `${hero.chevronRight}px` }}
+            aria-label="The next book"
+            disabled={up.at >= up.row.length - 1}
+            onPointerDown={() => hold(1)}
+            onPointerUp={release}
+            onPointerLeave={release}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                step(1);
+              }
+            }}
+          >
+            <Chevron />
+          </button>
+        </div>
+      )}
+    </div>
+  );
+
+  // The question unfolds from the field's bottom edge (round 1's panel), the spectacles flying into its mark.
+  const questionShown = (question.open || question.closing) && search.question;
+  const questionNode = questionShown ? (
+    <div
+      className="sh-question-place sw-question"
+      data-closing={question.closing || undefined}
+      data-words={question.words || undefined}
+    >
+      <QuestionPanel
+        key={search.question?.question}
+        question={search.question as NonNullable<typeof search.question>}
+        mark={(element) => {
+          questionMark.current = element;
+        }}
+        onPreview={(ids) => setLifted(new Set(ids ?? []))}
+        onAnswer={(given) => {
+          search.answer(given);
+          answered();
+        }}
+        onDismiss={() => {
+          search.dismissQuestion();
+          dismissed();
+        }}
+      />
+    </div>
+  ) : null;
+
+  return (
+    <>
+      {createPortal(node, document.body)}
+      {questionNode && createPortal(questionNode, document.body)}
+      <Specs spot={spot} approach={approach} expression={expression.name} then={expression.then} />
+    </>
+  );
+}
+
+function Chevron({ back }: { back?: boolean }) {
+  return (
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d={back ? "M15 5l-7 7 7 7" : "M9 5l7 7-7 7"} />
+    </svg>
+  );
+}
+
+/** The words beside the book up top (round 2, 2): only the best book has the Librarian's note. */
+function HeroWords({
+  card,
+  pick,
+  note,
+  mark,
+  onOpen,
+}: {
+  card: BookCard;
+  pick: { why: string; sentence: string; chapter_id: string; chapter_title: string } | null;
+  note: boolean;
+  mark: (element: HTMLSpanElement | null) => void;
+  onOpen: () => void;
+}) {
+  const chapter = useChapterNumber(card.id, pick?.chapter_id);
+  return (
+    <>
+      {note && pick && (
+        <>
+          <p className="sw-label">
+            <span className="sw-mark" ref={mark} aria-hidden="true" />
+            <span className="sw-reveal">The Librarian</span>
+          </p>
+          <p className="sw-note sw-reveal">{pick.why}</p>
+          <hr className="sw-rule sw-reveal" />
+        </>
+      )}
+      {pick ? (
+        <blockquote className="sw-sentence sw-fade" style={{ "--at": 0 } as CSSProperties}>
+          “{pick.sentence}”
+        </blockquote>
+      ) : (
+        // A book that isn't a pick: the cover up top already shows its title; its blurb, unquoted (UI Design,
+        // round 2 calls, 1).
+        card.blurb && (
+          <p className="sw-sentence sw-fade" style={{ "--at": 0 } as CSSProperties}>
+            {card.blurb}
+          </p>
+        )
+      )}
+      <p className="sw-from sw-fade" style={{ "--at": 1 } as CSSProperties}>
+        {card.author_name}
+        {pick && chapter ? ` · Chapter ${chapter}` : ""}
+      </p>
+      <p className="sw-open sw-fade" style={{ "--at": 2 } as CSSProperties}>
+        <button type="button" className="button button-primary" onClick={onOpen}>
+          Open
+        </button>
+      </p>
+    </>
+  );
+}

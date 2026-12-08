@@ -102,9 +102,12 @@ const lastAnswer = (tokens: Token[]) =>
 export function useLibrarianSearch({
   ask = postEvents,
   words = fetchWords,
+  askAfter = ASK_AFTER_MS,
 }: {
   ask?: typeof postEvents;
   words?: typeof fetchWords;
+  /** How long typing must pause before the Librarian is asked (round 2 on a wide screen: 1s). */
+  askAfter?: number;
 } = {}) {
   const [text, setTextState] = useState("");
   const [tokens, setTokens] = useState<Token[]>([]);
@@ -117,6 +120,8 @@ export function useLibrarianSearch({
   const restTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   /** When the Librarian may be asked again, after a 429. */
   const restUntil = useRef(0);
+  /** The word match for words already typed, so a delete turns the wheel back at once (round 2, 3). */
+  const cache = useRef(new Map<string, WordsResponse>());
 
   const stop = useCallback(() => {
     clearTimeout(askTimer.current);
@@ -222,11 +227,18 @@ export function useLibrarianSearch({
         setState((now) => ({ ...now, matched: [], threads: [] }));
         return;
       }
+      const key = `${need.trim().toLowerCase()}|${threads.join(",")}`;
+      const known = cache.current.get(key);
+      if (known) {
+        setState((now) => ({ ...now, matched: known.book_ids, threads: known.threads }));
+        return;
+      }
       wordsTimer.current = setTimeout(() => {
         const controller = new AbortController();
         matching.current = controller;
         words(need, threads, controller.signal)
           .then((found) => {
+            cache.current.set(key, found);
             if (!controller.signal.aborted)
               setState((now) => ({ ...now, matched: found.book_ids, threads: found.threads }));
           })
@@ -242,10 +254,9 @@ export function useLibrarianSearch({
       stop();
       setState((now) => ({ ...now, ...CLEARED, phase: "typing" }));
       match(value, kept);
-      if (value.trim().length >= MIN_NEED)
-        askTimer.current = setTimeout(() => runAsk(value, kept), ASK_AFTER_MS);
+      if (value.trim().length >= MIN_NEED) askTimer.current = setTimeout(() => runAsk(value, kept), askAfter);
     },
-    [match, runAsk, stop],
+    [match, runAsk, stop, askAfter],
   );
 
   /** A key. */

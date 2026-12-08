@@ -624,6 +624,12 @@
   align-items: center;
   gap: 10px;
   animation: sh-fade 160ms ease both;
+  transition: opacity 160ms ease;
+}
+.sh-threads[data-hidden] {
+  opacity: 0;
+  pointer-events: none;
+  transition-duration: 120ms;
 }
 /* Past the hour's Librarian calls: the spectacles and one quiet line where the threads sit; never red, no count. */
 .sh-resting {

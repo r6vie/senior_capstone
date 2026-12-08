@@ -257,4 +257,40 @@ describe("useLibrarianSearch", () => {
     act(() => result.current.submit());
     expect(ask).not.toHaveBeenCalled();
   });
+
+  it("waits as long as it is told before asking (round 2 on a wide screen waits a second)", async () => {
+    const { ask } = librarian([{ event: "done", data: { decision: "answer" } }]);
+    const { result } = renderHook(() => useLibrarianSearch({ ask, words: none, askAfter: 1000 }));
+    act(() => result.current.setText("night"));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(900);
+    });
+    expect(ask).not.toHaveBeenCalled();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(150);
+    });
+    expect(ask).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows a word match it has seen before at once, without asking for it again", async () => {
+    const words = vi.fn(async (need: string) => ({ book_ids: [need], threads: [] }));
+    const { ask } = librarian([]);
+    const { result } = renderHook(() => useLibrarianSearch({ ask, words, askAfter: 60_000 }));
+    act(() => result.current.setText("night"));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(100);
+    });
+    act(() => result.current.setText("day"));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(100);
+    });
+    expect(result.current.matched).toEqual(["day"]);
+    const calls = words.mock.calls.length;
+    act(() => result.current.setText("night"));
+    expect(result.current.matched).toEqual(["night"]);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(100);
+    });
+    expect(words.mock.calls.length).toBe(calls);
+  });
 });

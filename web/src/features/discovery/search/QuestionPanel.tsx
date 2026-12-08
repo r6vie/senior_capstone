@@ -28,11 +28,17 @@ export function QuestionPanel({
   question,
   onAnswer,
   onDismiss,
+  mark,
+  onPreview,
 }: {
   question: Question;
   /** The reply, how it reads in the field, and the books it brings forward. */
   onAnswer: (answer: Answer) => void;
   onDismiss: () => void;
+  /** Round 2: the Librarian's one pair of spectacles flies into this mark, so the panel draws none of its own. */
+  mark?: (element: HTMLSpanElement | null) => void;
+  /** Round 2: pointing or arrowing at an answer lifts its books out of the wheel; null when it leaves. */
+  onPreview?: (bookIds: string[] | null) => void;
 }) {
   const panel = useRef<HTMLElement>(null);
   const options = question.options.slice(0, MAX_CHOICES);
@@ -58,21 +64,29 @@ export function QuestionPanel({
   return (
     <section className="sh-question" ref={panel} tabIndex={-1} aria-labelledby="sh-question-line">
       <p className="sh-question-line" id="sh-question-line">
-        <Spectacles />
-        <span>{question.question}</span>
+        {mark ? <span className="sh-mark" ref={mark} aria-hidden="true" /> : <Spectacles />}
+        <span className="sh-question-words">{question.question}</span>
       </p>
       {kind === "scale" ? (
         <Scale options={options} onAnswer={onAnswer} />
       ) : kind === "any" ? (
         <Any options={options} onAnswer={onAnswer} />
       ) : (
-        <Choose options={options} onAnswer={onAnswer} />
+        <Choose options={options} onAnswer={onAnswer} onPreview={onPreview} />
       )}
     </section>
   );
 }
 
-function Choose({ options, onAnswer }: { options: Option[]; onAnswer: (answer: Answer) => void }) {
+function Choose({
+  options,
+  onAnswer,
+  onPreview,
+}: {
+  options: Option[];
+  onAnswer: (answer: Answer) => void;
+  onPreview?: (bookIds: string[] | null) => void;
+}) {
   const [chosen, setChosen] = useState<number | null>(null);
   const [writing, setWriting] = useState(false);
   const [own, setOwn] = useState("");
@@ -122,6 +136,10 @@ function Choose({ options, onAnswer }: { options: Option[]; onAnswer: (answer: A
             className="sh-choice"
             aria-pressed={chosen === index}
             onClick={() => pick(index)}
+            onPointerEnter={() => onPreview?.(option.book_ids)}
+            onPointerLeave={() => onPreview?.(null)}
+            onFocus={() => onPreview?.(option.book_ids)}
+            onBlur={() => onPreview?.(null)}
           >
             <span className="sh-choice-key" aria-hidden="true">
               {index + 1}

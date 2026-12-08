@@ -25,7 +25,8 @@ import { Prompt } from "./Prompt";
 import { QuestionPanel } from "./QuestionPanel";
 import { Stage, type StagedBook, TRAVEL } from "./Stage";
 import { forgetCatalog, loadCatalog, useCatalog } from "./useCatalog";
-import { useLibrarianSearch } from "./useLibrarianSearch";
+import { ASK_AFTER_MS, useLibrarianSearch } from "./useLibrarianSearch";
+import { WheelSearch } from "./WheelSearch";
 import "./LibrarianSearch.css";
 
 // Search with the Librarian (docs/design/system.md, "Build handoff: Librarian search"; approved by Josef 2026-12-07).
@@ -47,6 +48,8 @@ const PICK_MS = 520;
 const PAGE_FADE_MS = 120;
 /** Past the hour's Librarian calls (a default until Josef decides the wording). */
 const RESTING_LINE = "I’ll be back in a few minutes. The books still move as you type.";
+/** Round 2 (wide screens): the Librarian is asked on Enter or after 1s with no key. */
+const ROUND_2_ASK_MS = 1000;
 
 type Size = { width: number; height: number };
 /** `chapter`: the quoted chapter, where the reader opens. */
@@ -96,7 +99,9 @@ export function LibrarianSearch({
   startQuery?: string;
 }) {
   const narrow = useNarrow();
-  const search = useLibrarianSearch();
+  // Round 2 on a wide screen asks the Librarian on Enter or a 1s pause (system.md, round 2, 1.4).
+  const search = useLibrarianSearch({ askAfter: narrow ? ASK_AFTER_MS : ROUND_2_ASK_MS });
+  const fieldMark = useRef<HTMLSpanElement>(null);
   const catalog = useCatalog(open);
   const field = useRef<HTMLLabelElement>(null);
   const layer = useRef<HTMLDivElement>(null);
@@ -285,14 +290,38 @@ export function LibrarianSearch({
     return () => cancelAnimationFrame(frame);
   }, [narrowTokens, search.text, search.tokens, size.width, triggerRef, clipped]);
 
-  // Threads show once a word is complete (a space, or the pause that asks the Librarian), never mid-word, and
-  // step aside for a pick, the question or "nothing fits".
-  const wordDone = /\s$/.test(search.text) || search.phase !== "typing";
+  // Threads show once a word is complete (a space, or after the Librarian has been asked), never mid-word. They
+  // step aside while the Librarian speaks: they fade out (120ms) on Enter or the pause, and for the question or
+  // "nothing fits", and come back on the next key (round 2, calls, 2).
+  const asked = useRef(false);
+  if (!search.text.trim() && !search.tokens.length) asked.current = false;
+  else if (search.phase !== "typing") asked.current = true;
   const chosen = new Set(search.tokens.flatMap((token) => (token.kind === "thread" ? [token.id] : [])));
-  const threads =
-    open && wordDone && (search.phase === "typing" || search.phase === "reading") && !picks.length
-      ? search.threads.filter((thread) => !chosen.has(thread.id))
-      : [];
+  const available = open && !picks.length ? search.threads.filter((thread) => !chosen.has(thread.id)) : [];
+  const threadsOn =
+    available.length > 0 && search.phase === "typing" && (/\s$/.test(search.text) || asked.current);
+  // The last threads shown stay drawn while they fade out.
+  const lastThreads = useRef(available);
+  if (available.length) lastThreads.current = available;
+  if (!open) lastThreads.current = [];
+  const threads = threadsOn ? available : lastThreads.current;
+
+  const threadsNode =
+    threads.length > 0 ? (
+      <div className="sh-threads" data-hidden={threadsOn ? undefined : true} inert={!threadsOn}>
+        <span className="sh-threads-label">Threads</span>
+        {threads.map((thread) => (
+          <button
+            key={thread.id}
+            type="button"
+            className="sh-thread"
+            onClick={() => search.addThread(thread)}
+          >
+            {thread.label}
+          </button>
+        ))}
+      </div>
+    ) : null;
 
   const showPrompt = open && !search.text && !search.tokens.length;
   const fieldNode = (
@@ -352,7 +381,9 @@ export function LibrarianSearch({
           );
         })}
       </span>
-      {open && search.phase === "reading" && search.looking && (
+      {/* Round 2: where the one pair of spectacles waits while a book without the Librarian's note is up. */}
+      {open && !narrow && <span className="sh-field-mark" ref={fieldMark} aria-hidden="true" />}
+      {open && narrow && search.phase === "reading" && search.looking && (
         <span className="sh-reading" role="status" aria-label="The Librarian is reading">
           <Spectacles />
           <span className="sh-reading-dots" aria-hidden="true">
@@ -523,21 +554,7 @@ export function LibrarianSearch({
           <span>{RESTING_LINE}</span>
         </p>
       )}
-      {threads.length > 0 && (
-        <div className="sh-threads">
-          <span className="sh-threads-label">Threads</span>
-          {threads.map((thread) => (
-            <button
-              key={thread.id}
-              type="button"
-              className="sh-thread"
-              onClick={() => search.addThread(thread)}
-            >
-              {thread.label}
-            </button>
-          ))}
-        </div>
-      )}
+      {threadsNode}
     </div>
   ) : null;
 
@@ -589,11 +606,36 @@ export function LibrarianSearch({
       </div>
     ) : null;
 
+  // Round 2 is built for wide screens; a phone keeps round 1 until its layout is drawn.
+  const roundTwo = open && !narrow && typeof document !== "undefined";
   return (
     <>
       {fieldNode}
-      {typeof document === "undefined" ? null : createPortal(layerNode, document.body)}
-      {typeof document === "undefined" ? null : createPortal(questionNode, document.body)}
+      {roundTwo && (
+        <>
+          <WheelSearch
+            search={search}
+            catalog={catalog}
+            fieldMark={fieldMark}
+            onOpen={(card, element, chapter) => {
+              loadBook(card.id);
+              loadArt(artFor(card.id, card.design));
+              rememberSearchSeed(card.id, search.text.trim());
+              setOpened({ card, origin: originOf(element), chapter });
+            }}
+          />
+          {(search.resting || threadsNode) &&
+            createPortal(
+              <div className="sw-under-field">
+                {search.resting && <RestingLine />}
+                {threadsNode}
+              </div>,
+              document.body,
+            )}
+        </>
+      )}
+      {!roundTwo && typeof document !== "undefined" && createPortal(layerNode, document.body)}
+      {!roundTwo && typeof document !== "undefined" && createPortal(questionNode, document.body)}
       {opened && (
         <BookReader
           bookId={opened.card.id}
@@ -608,6 +650,15 @@ export function LibrarianSearch({
         />
       )}
     </>
+  );
+}
+
+function RestingLine() {
+  return (
+    <p className="sh-resting" role="status">
+      <Spectacles />
+      <span>{RESTING_LINE}</span>
+    </p>
   );
 }
 

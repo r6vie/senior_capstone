@@ -13,7 +13,7 @@ function firstName(full: string): string {
 }
 
 /** "Ch. 2 · <title>", once the book's chapters are known. */
-function useChapterNumber(bookId: string, chapterId: string | undefined): number | null {
+export function useChapterNumber(bookId: string, chapterId: string | undefined): number | null {
   const [number, setNumber] = useState<number | null>(null);
   useEffect(() => {
     setNumber(null);
