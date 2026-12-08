@@ -39,7 +39,8 @@ export type ExpressionName =
   | "away"
   | "surprise"
   | "rest"
-  | "wake";
+  | "wake"
+  | "fetch";
 
 /** A slow float for when the Librarian is still: a sine bob (4s up, 4s down) with a lagging tilt, sampled as ramp keys so the spring
  * only smooths it. Runs from start to T, which should leave a whole number of periods. */
@@ -717,6 +718,84 @@ export const EX: Record<ExpressionName, { T: number; tracks: Tracks }> = {
         [0.82, 4],
         [1.1, -2],
         [1.35, 0],
+      ],
+    },
+  },
+  // Loading (UI Design, 2026-12-08, board LoadingStates): the spectacles look along a shelf you can't see, left, a
+  // blink, right, then back with a small hop, as if they found it; and round again.
+  fetch: {
+    T: 3.2,
+    tracks: {
+      Lx: [
+        [0, 0],
+        [0.24, -9],
+        [1.02, -9],
+        [1.26, 9],
+        [2.04, 9],
+        [2.28, 0],
+      ],
+      Rx: [
+        [0, 0],
+        [0.27, -9],
+        [1.05, -9],
+        [1.29, 9],
+        [2.07, 9],
+        [2.31, 0],
+      ],
+      x: [
+        [0, 0],
+        [0.32, -5],
+        [1.02, -5],
+        [1.36, 5],
+        [2.04, 5],
+        [2.36, 0],
+      ],
+      rot: [
+        [0, 0],
+        [0.32, -5],
+        [1.02, -5],
+        [1.36, 5],
+        [2.04, 5],
+        [2.36, 0],
+      ],
+      y: [
+        [0, 0],
+        [2.36, 0],
+        [2.44, 1.6],
+        [2.56, -5],
+        [2.86, 0],
+      ],
+      sq: [
+        [0, 0],
+        [2.44, 0.08],
+        [2.56, -0.04],
+        [2.74, 0],
+      ],
+      Lo: [
+        [0, 1],
+        [0.66, 1],
+        [0.74, 0],
+        [0.84, 1],
+        [2.56, 1.12],
+        [2.9, 1],
+      ],
+      Ro: [
+        [0, 1],
+        [0.69, 1],
+        [0.77, 0],
+        [0.87, 1],
+        [2.56, 1.12],
+        [2.9, 1],
+      ],
+      Lb: [
+        [0, 0],
+        [0.74, 2],
+        [0.84, 0],
+      ],
+      Rb: [
+        [0, 0],
+        [0.77, 2],
+        [0.87, 0],
       ],
     },
   },

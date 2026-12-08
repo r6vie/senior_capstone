@@ -4,6 +4,7 @@ import { api } from "../../api/client";
 import { errorMessage, NO_CONNECTION } from "../../api/errors";
 import { artFor } from "../../ui/art/bookArt";
 import { ErrorPage } from "../../ui/ErrorPage";
+import { PageLoading } from "../../ui/Loading";
 import { useNarrow } from "../../ui/useNarrow";
 import { usePageTitle } from "../../ui/usePageTitle";
 import { useDesigns } from "./bookDesigns";
@@ -58,24 +59,9 @@ export function CheckoutRoom() {
   );
 }
 
-/** G4: flat sunk-grey shapes in the page's places, no shimmer. */
+/** Waits like any page: hidden, with the Librarian fetching if it's slow (ui/Loading.tsx). */
 export function CheckoutLoading() {
-  return (
-    <div className="cp cp-loading" aria-busy="true">
-      <p className="rp-hidden" role="status">
-        Loading
-      </p>
-      <div className="cp-l">
-        <span className="sk sk-back" />
-        <span className="sk sk-card" />
-      </div>
-      <div className="cp-r">
-        <span className="sk sk-bar" />
-        <span className="sk sk-msg" />
-        <span className="sk sk-msg sk-mine" />
-      </div>
-    </div>
-  );
+  return <PageLoading />;
 }
 
 type Mode = null | "cancel" | "decline" | "change-time" | "change-free" | "share-free" | "report";
