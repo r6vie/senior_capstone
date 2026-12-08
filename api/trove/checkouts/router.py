@@ -75,12 +75,20 @@ def refused(error: CheckoutRefused) -> HTTPException:
 
 
 def reveals(checkout: dict) -> bool:
-    """Whether contact details show on this checkout: accepted, or a Past meet afterwards (C2, C4).
+    """Whether contact details show on this checkout: accepted, a Past meet afterwards (C2, C4), or a meeting
+    either person cancelled, so the two can find another time (E3, E4; Josef 2026-12-07). A report or block
+    that closed it hides them for both. Never on a checkout that wasn't accepted.
 
     Read fresh each time, so a change in Settings shows up, and nothing is copied onto the checkout.
     After the reading they stay for a Past meet (docs/trove.md §8), and go if the two didn't meet.
     """
-    return checkout["status"] == service.ACCEPTED or service.is_past_meet(checkout)
+    if checkout["status"] == service.ACCEPTED or service.is_past_meet(checkout):
+        return True
+    return (
+        service.ends.end_of(checkout) == "meeting_cancelled"
+        and not checkout.get("reported_by")
+        and not checkout.get("conversation_closed")
+    )
 
 
 def meet_view(checkout: dict, user_id: str, due: datetime | None) -> DidYouMeet | None:
