@@ -9,7 +9,7 @@ import re
 import unicodedata
 from datetime import UTC, datetime, timedelta
 
-from anthropic import APIError
+from anthropic import APIError, transform_schema
 from pydantic import BaseModel, Field, ValidationError
 from pymongo.asynchronous.database import AsyncDatabase
 from pymongo.errors import DuplicateKeyError
@@ -35,6 +35,11 @@ RECOMMENDATION_DAYS = 7
 CANDIDATE_LIMIT = 30
 RECOMMENDATION_VERSION = 2
 RECOMMENDATION_TIMEOUT_SECONDS = 45
+# Room for adaptive thinking before the reply: at 900 tokens, thinking over thirty candidate books could use it
+# all and cut the JSON off, which counted as a failure and held the recommendation back for half an hour.
+RECOMMENDATION_MAX_TOKENS = 8000
+# Choosing one book out of thirty is worth more thought than a short draft, and stays well inside the timeout.
+RECOMMENDATION_EFFORT = "medium"
 # After a failed Librarian call, the member's recommendation waits this long before Claude is asked again, so a
 # failure isn't a paid call on every shelf load (QC 2026-12-07). The shelf shows the week's general pick meanwhile.
 RECOMMENDATION_RETRY_AFTER = timedelta(minutes=30)
@@ -230,7 +235,12 @@ async def _ask_librarian(
         async with asyncio.timeout(RECOMMENDATION_TIMEOUT_SECONDS):
             response = await claude.create(
                 system=load_prompt("discovery/recommend"),
-                max_tokens=900,
+                max_tokens=RECOMMENDATION_MAX_TOKENS,
+                thinking={"type": "adaptive"},
+                output_config={
+                    "effort": RECOMMENDATION_EFFORT,
+                    "format": {"type": "json_schema", "schema": transform_schema(_Choice)},
+                },
                 messages=[{"role": "user", "content": json.dumps(payload, ensure_ascii=False)}],
             )
         choice = _Choice.model_validate_json(_json_object(text_of(response)))

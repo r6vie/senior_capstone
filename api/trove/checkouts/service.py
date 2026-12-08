@@ -755,6 +755,10 @@ async def still_accepted(database: AsyncDatabase, checkout_ids: list[str]) -> se
 # reader's answer alone.
 CARD_QUESTION = "What are you studying, and what made you pick {first_name}'s book?"
 CARD_DRAFT_TIMEOUT_SECONDS = 30
+# Room for adaptive thinking before the reply: at 600 tokens the thinking could use it all and cut the JSON off.
+CARD_MAX_TOKENS = 4000
+# A short card the reader is waiting for.
+CARD_EFFORT = "low"
 
 
 def card_of(checkout: dict) -> str:
@@ -802,7 +806,12 @@ async def draft_card(
         async with asyncio.timeout(CARD_DRAFT_TIMEOUT_SECONDS):
             response = await claude.create(
                 system=load_prompt("checkouts/card"),
-                max_tokens=600,
+                max_tokens=CARD_MAX_TOKENS,
+                thinking={"type": "adaptive"},
+                output_config={
+                    "effort": CARD_EFFORT,
+                    "format": {"type": "json_schema", "schema": transform_schema(_CardReply)},
+                },
                 messages=[{"role": "user", "content": json.dumps(payload, ensure_ascii=False)}],
             )
         card = _CardReply.model_validate_json(_json_object(text_of(response))).card.strip()
