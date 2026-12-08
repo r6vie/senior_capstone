@@ -53,6 +53,8 @@ export type Checkout = {
   canAgain: boolean;
   /** Author: this reader was blocked here, and can be unblocked. */
   canUnblock: boolean;
+  /** Author, once it ended unavailable: she declined, or it lapsed with no answer. The reader never gets it. */
+  unavailableBecause: "declined" | "expired" | null;
 };
 
 export type Ended = NonNullable<Reading["ended"]>;
@@ -94,6 +96,7 @@ export function fromReading(item: Reading): Checkout {
     calendarStale: Boolean(item.calendar_stale),
     canAgain: Boolean(item.can_check_out_again),
     canUnblock: false,
+    unavailableBecause: null,
   };
 }
 
@@ -126,6 +129,7 @@ export function fromLending(item: Lending): Checkout {
     calendarStale: Boolean(item.calendar_stale),
     canAgain: false,
     canUnblock: Boolean(item.can_unblock),
+    unavailableBecause: item.unavailable_because ?? null,
   };
 }
 
