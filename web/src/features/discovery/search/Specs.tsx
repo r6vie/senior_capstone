@@ -51,6 +51,11 @@ function boxOf(spot: Spot): Box | null {
   return { left: x - width / 2, top, width, clip: edge !== undefined && edge > top ? edge - top : 0 };
 }
 
+/** The window's margin the spectacles keep to on their way somewhere. */
+const EDGE = 12;
+/** Below this width the search is laid out for a phone (WheelSearch). */
+const PHONE_BELOW = 720;
+
 export function Specs({
   spot,
   approach = { kind: "move" },
@@ -132,15 +137,21 @@ export function Specs({
     const distance = Math.hypot(dx, dy);
     const duration = Math.round(420 + Math.min(100, distance / 6));
     const from = `translate(${dx}px, ${dy}px) scale(${scale})`;
+    // Just left of the mark, but never past the window's 12px margin (UI Design re-check 12-08: on a phone the hero
+    // mark sits at x 21, and the pair went fully off-screen for a frame or two).
+    const aside = -Math.min(Math.max(64, next.width * 2.2), Math.max(0, next.left - EDGE));
+    const near = `translate(${aside}px, 0px) scale(${1 + (scale - 1) * 0.2})`;
+    // On a phone the mark is under the book: from the watching place above it, the pair first goes out to the margin
+    // at its own height and comes down beside the cover, never across its top edge.
+    const around = approach.kind === "left" && window.innerWidth < PHONE_BELOW && dy < -100;
     const frames: Keyframe[] =
       approach.kind === "left"
         ? [
             { transform: from },
-            // Just left of the mark, nearly its size, then in.
-            {
-              transform: `translate(${-Math.max(64, next.width * 2.2)}px, 0px) scale(${1 + (scale - 1) * 0.2})`,
-              offset: 0.62,
-            },
+            ...(around
+              ? [{ transform: `translate(${aside}px, ${dy}px) scale(${1 + (scale - 1) * 0.5})`, offset: 0.3 }]
+              : []),
+            { transform: near, offset: 0.62 },
             { transform: "none" },
           ]
         : [{ transform: from }, { transform: "none" }];
@@ -166,14 +177,35 @@ export function Specs({
     window.addEventListener("resize", follow);
     document.addEventListener("scroll", follow, true);
     const field = spot.mark.current?.closest(".search");
-    field?.addEventListener("transitionend", follow);
     const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(follow);
     if (field) observer?.observe(field);
+    // The header changing its layout moves the field without resizing it: on a phone the field keeps its width
+    // while the avatar steps aside and the row reflows (UI Design re-check 12-08: the dozing pair was left at x 450,
+    // off a 390 screen). Any state change in the header is measured again once it has laid out.
+    const header = field?.closest("header") ?? field?.parentElement ?? null;
+    // Its neighbours' transitions too (the wordmark and the row reflowing), which end in the header, not the field.
+    header?.addEventListener("transitionend", follow);
+    let frame = 0;
+    const later = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(follow);
+    };
+    const changes = typeof MutationObserver === "undefined" ? null : new MutationObserver(later);
+    if (header)
+      changes?.observe(header, {
+        attributes: true,
+        subtree: true,
+        attributeFilter: ["data-searching", "data-open", "data-dozing", "class"],
+      });
+    const app = header?.parentElement;
+    if (app) changes?.observe(app, { attributes: true, attributeFilter: ["data-searching"] });
     return () => {
       window.removeEventListener("resize", follow);
       document.removeEventListener("scroll", follow, true);
-      field?.removeEventListener("transitionend", follow);
+      header?.removeEventListener("transitionend", follow);
       observer?.disconnect();
+      changes?.disconnect();
+      cancelAnimationFrame(frame);
     };
   }, [spot]);
 

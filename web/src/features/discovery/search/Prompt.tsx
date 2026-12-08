@@ -43,17 +43,15 @@ export function loadExamples(): Promise<string[]> {
 }
 
 /** The examples whose whole line fits `room` px in the prompt's font: never cut off (UI Design 2026-12-08). With no
- *  way to measure (a test's DOM), all of them. With none that fits, the shortest. */
-function fitting(examples: string[], element: HTMLElement, room: number): string[] {
+ *  way to measure (a test's DOM), all of them. With none that fits, none: the field is left empty rather than show a
+ *  line cut short against the dozing spectacles (UI Design re-check 12-08). */
+export function fitting(examples: string[], element: HTMLElement, room: number): string[] {
   if (!room) return examples;
   const context = document.createElement("canvas").getContext?.("2d");
   if (!context) return examples;
   context.font = getComputedStyle(element).font;
   const wide = (example: string) => context.measureText(`Ask anything, like “${example}”`).width;
-  const fit = examples.filter((example) => wide(example) <= room);
-  if (fit.length) return fit;
-  const shortest = [...examples].sort((a, b) => wide(a) - wide(b))[0];
-  return shortest ? [shortest] : examples;
+  return examples.filter((example) => wide(example) <= room);
 }
 
 export function Prompt() {
@@ -96,6 +94,8 @@ export function Prompt() {
 
   const example = shown[at % shown.length] ?? "";
   const before = at > 0 ? (shown[(at - 1) % shown.length] ?? "") : "";
+  // Still rendered when empty, so it is measured again if the room grows (the spectacles wake and leave the field).
+  if (!shown.length) return <span className="sh-prompt" aria-hidden="true" ref={element} data-empty />;
   return (
     <span className="sh-prompt" aria-hidden="true" ref={element}>
       Ask anything, like “
