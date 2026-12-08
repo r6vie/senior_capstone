@@ -284,45 +284,35 @@ describe("InterviewPage", () => {
       expect(screen.queryByRole("button", { name: /Speak/ })).toBeNull();
     });
 
-    it("offers the way out only after ten answers, without showing a count", async () => {
+    it("offers no way out early, however many answers, and never counts", async () => {
       const client = fake();
       await client.start(null);
       renderWith(client);
       await screen.findByLabelText("Your answer");
-      for (let i = 0; i < 9; i++) await answer(`Answer ${i}`);
-      expect(screen.queryByRole("button", { name: /I've said enough/ })).toBeNull();
-      await answer("Answer 9");
-      expect(await screen.findByRole("button", { name: /I've said enough/ })).toBeTruthy();
+      for (let i = 0; i < 10; i++) await answer(`Answer ${i}`);
+      expect(screen.queryByRole("button", { name: /I've said enough|show me my book/ })).toBeNull();
       expect(document.body.textContent).not.toMatch(/\b10\b/);
     }, 20_000);
 
-    it("asks on a plain page: the question as words, the answer card, and when it's mostly done", async () => {
+    it("asks on a plain page: the question as words and the answer card, with no progress line or way out", async () => {
       renderWith(at({ ...asking, phase: "dig", canFinish: true, nearlyDone: true }));
       await screen.findByLabelText("Your answer");
       // LibDesktop: no band and no step names on the question screen.
       expect(screen.queryByRole("list", { name: "Where we are" })).toBeNull();
       expect(screen.getByText("Question")).toBeTruthy();
       expect(screen.getByRole("heading", { level: 1, name: asking.question })).toBeTruthy();
-      expect(screen.getByText("Most of the way there.")).toBeTruthy();
+      expect(screen.queryByText("Most of the way there.")).toBeNull();
+      expect(screen.queryByRole("button", { name: /I've said enough|show me my book/ })).toBeNull();
     });
 
-    it("finishing with words in the field says so and sends them, never drops them", async () => {
-      const client = at({ ...asking, canFinish: true });
+    it("adding to a book, stopping with words in the field sends them, never drops them", async () => {
+      const client = at({ ...asking, round: "adding", canFinish: true });
       const finish = vi.spyOn(client, "finish").mockResolvedValue(asking);
       renderWith(client);
-      await screen.findByRole("button", { name: "I've said enough. Show me my book" });
+      await screen.findByRole("button", { name: "That's enough. Write the changes" });
       await type("My last thought");
-      expect(screen.queryByRole("button", { name: "I've said enough. Show me my book" })).toBeNull();
-      fireEvent.click(screen.getByRole("button", { name: "Send this, then show me my book" }));
+      fireEvent.click(screen.getByRole("button", { name: "Send this, then write the changes" }));
       expect(finish).toHaveBeenCalledWith("me", "My last thought");
-    });
-
-    it("finishing with an empty field sends nothing", async () => {
-      const client = at({ ...asking, canFinish: true });
-      const finish = vi.spyOn(client, "finish").mockResolvedValue(asking);
-      renderWith(client);
-      fireEvent.click(await screen.findByRole("button", { name: "I've said enough. Show me my book" }));
-      expect(finish).toHaveBeenCalledWith("me", undefined);
     });
 
     it("asks for more, with the question still there, when a draft found too little", async () => {
@@ -330,12 +320,6 @@ describe("InterviewPage", () => {
       expect(await screen.findByText(/I need a little more before I can write your book/)).toBeTruthy();
       expect(screen.getByText(asking.question)).toBeTruthy();
       expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
-    });
-
-    it("doesn't say it's mostly done early on", async () => {
-      renderWith(at(asking));
-      await screen.findByLabelText("Your answer");
-      expect(screen.queryByText("Most of the way there.")).toBeNull();
     });
 
     it("blocks an answer past the limit without losing it", async () => {
@@ -483,20 +467,6 @@ describe("InterviewPage", () => {
       expect(screen.queryByText("Your answer was saved.")).toBeNull();
       expect(answerOf(screen.getByLabelText("Your answer"))).toBe("My careful answer");
       expect(localStorage.getItem(draftKeyFor("anon", next.question))).toBe("My careful answer");
-    });
-
-    it("finishing from a stale screen keeps the words and doesn't finish", async () => {
-      const client = fake();
-      const open = { ...asking, canFinish: true };
-      vi.spyOn(client, "current")
-        .mockResolvedValueOnce(open)
-        .mockResolvedValue({ ...next, canFinish: true });
-      vi.spyOn(client, "finish").mockRejectedValueOnce(stale(false));
-      renderWith(client);
-      await type("My last words");
-      fireEvent.click(screen.getByRole("button", { name: "Send this, then show me my book" }));
-      expect(await screen.findByText("The next question?")).toBeTruthy();
-      expect(answerOf(screen.getByLabelText("Your answer"))).toBe("My last words");
     });
 
     const lost = () => new TypeError("Failed to fetch");

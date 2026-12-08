@@ -833,16 +833,13 @@ export function InterviewPage({
               busy={Boolean(busy)}
               onSend={(text) => moveOn("answer", text, () => client.answer(state.id, text))}
               onSkip={() => moveOn("skip", undefined, () => client.skip(state.id))}
-              progress={state.nearlyDone ? "Most of the way there." : undefined}
+              // The first interview ends when the Librarian has enough, with no way out early and no progress line
+              // (Josef, 2026-12-07). Adding to a book keeps its way to stop.
               exit={
-                state.canFinish
+                inAdding && state.canFinish
                   ? {
-                      label: inAdding
-                        ? "That's enough. Write the changes"
-                        : "I've said enough. Show me my book",
-                      labelWithWords: inAdding
-                        ? "Send this, then write the changes"
-                        : "Send this, then show me my book",
+                      label: "That's enough. Write the changes",
+                      labelWithWords: "Send this, then write the changes",
                       onFinish: finishNow,
                     }
                   : undefined

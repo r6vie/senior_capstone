@@ -51,24 +51,12 @@ interface Props {
   note?: ReactNode;
   /** A quiet action beside Speak that's always there, in place of Skip. */
   aside?: ReactNode;
-  /** One line under the panel on how far along this is. Never a count. */
-  progress?: string;
   exit?: AnswerExit;
   /** The Librarian reads this answer as it's typed, and marks it. */
   librarian?: LibrarianContext;
 }
 
-export function AnswerPanel({
-  draftKey,
-  busy,
-  onSend,
-  onSkip,
-  note,
-  aside,
-  progress,
-  exit,
-  librarian,
-}: Props) {
+export function AnswerPanel({ draftKey, busy, onSend, onSkip, note, aside, exit, librarian }: Props) {
   const [mode, setMode] = useState<Mode>("typing");
   const [text, setText] = useState(() => readDraft(draftKey));
   const [draftSaved, setDraftSaved] = useState(false);
@@ -300,19 +288,16 @@ export function AnswerPanel({
       )}
       {messages}
       {!librarian && buttons}
-      {(exit || progress) && (
+      {exit && (
         <div className="iv-exit">
-          {progress && <p className="iv-note">{progress}</p>}
-          {exit && (
-            <button
-              type="button"
-              className="iv-textlink"
-              disabled={tooLong}
-              onClick={() => exit.onFinish(empty ? undefined : text.trim())}
-            >
-              {empty ? exit.label : exit.labelWithWords}
-            </button>
-          )}
+          <button
+            type="button"
+            className="iv-textlink"
+            disabled={tooLong}
+            onClick={() => exit.onFinish(empty ? undefined : text.trim())}
+          >
+            {empty ? exit.label : exit.labelWithWords}
+          </button>
         </div>
       )}
     </>
