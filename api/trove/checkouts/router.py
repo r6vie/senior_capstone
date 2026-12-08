@@ -294,8 +294,8 @@ async def start_note(
     claude=Depends(get_claude),
 ) -> StartNote:
     """The Librarian's start for your checkout note, written only from your own book (if it's on the shelf)
-    and the author's chapters. Nothing is saved or sent. Pass the starts you've seen in `avoid` to get a
-    different one ("Try another"). 503 when the Librarian couldn't write one just now."""
+    and the author's chapters. Nothing is saved or sent. When the reader asks for a start again ("Ask the
+    Librarian for a start"), pass the starts already offered in `avoid` to get a different one. 503 when the Librarian couldn't write one just now."""
     await limit_attempts(request, database, f"start-note:{user['_id']}", limit=20, seconds=3600)
     try:
         book, first_name = await service.card_book(database, data.book_id, user["_id"])

@@ -1,5 +1,5 @@
 """The Librarian's start for a checkout note (board CheckoutStart, Josef 2026-12-07): drawn only from the reader's
-own book and the author's chapters, editable, Try another, and never for an unclaimed book."""
+own book and the author's chapters, editable, a different start when asked again, and never for an unclaimed book."""
 
 import json
 

@@ -2398,7 +2398,7 @@
           "Checkouts"
         ],
         "summary": "Start Note",
-        "description": "The Librarian's start for your checkout note, written only from your own book (if it's on the shelf)\nand the author's chapters. Nothing is saved or sent. Pass the starts you've seen in `avoid` to get a\ndifferent one (\"Try another\"). 503 when the Librarian couldn't write one just now.",
+        "description": "The Librarian's start for your checkout note, written only from your own book (if it's on the shelf)\nand the author's chapters. Nothing is saved or sent. When the reader asks for a start again (\"Ask the\nLibrarian for a start\"), pass the starts already offered in `avoid` to get a different one. 503 when the Librarian couldn't write one just now.",
         "operationId": "start_note_checkouts_start_note_post",
         "requestBody": {
           "content": {

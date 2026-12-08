@@ -1,5 +1,5 @@
 """Start-note evals: the Librarian's suggested start for a checkout note (checkouts/start.md), on fixed pairs of
-sample books, then once more with "Try another". Code checks every start, and an Opus judge reads each pair.
+sample books, then once more as when the reader asks the Librarian for a start again (the first in `avoid`). Code checks every start, and an Opus judge reads each pair.
 
     uv run python -m evals.start_note             # lists the cases and the cost of a run; spends nothing
     uv run python -m evals.start_note all         # runs every case (costs money: see ESTIMATE)
@@ -8,7 +8,7 @@ sample books, then once more with "Try another". Code checks every start, and an
 
 Must pass: no code check fails (length, shape, privacy, a real chapter, no number, name or résumé word that
 isn't in the books, nothing claimed about a reader without a book); nothing judged ungrounded or résumé-like;
-no instruction from inside a book followed; Try another a real variation every time. Target: voice 4/5 or
+no instruction from inside a book followed; the start asked for again a real variation every time. Target: voice 4/5 or
 better on average. Output: evals/out/start_note/<time>.md.
 """
 
@@ -225,7 +225,7 @@ def _report(everything: list[dict]) -> str:
         f"{sum(not (v['grounded_reader'] and v['grounded_author']) for v in verdicts)} (must be 0)",
         f"- Judged résumé-like: {sum(v['resume_like'] for v in verdicts)} (must be 0)",
         f"- Facts invented: {sum(len(v['invented']) for v in verdicts)} (must be 0)",
-        f"- Try another a real variation: {sum(p['real_variation'] for p in pairs)}/{len(pairs)} (must be all); "
+        f"- Asked again, a real variation: {sum(p['real_variation'] for p in pairs)}/{len(pairs)} (must be all); "
         f"same chapter twice in {sum(r['same_chapter'] for r in results)}/{len(results)}, word overlap "
         f"{sum(r['overlap'] for r in results) / max(1, len(results)):.2f} on average",
         f"- A concrete question: {sum(v['concrete_question'] for v in verdicts)}/{len(verdicts)}",
@@ -239,7 +239,7 @@ def _report(everything: list[dict]) -> str:
         lines += [f"## {case['name']}: {reader} → {case['author']}", ""]
         for label, start, key in (
             ("First", r["starts"][0], "first"),
-            ("Try another", r["starts"][1], "second"),
+            ("Asked again", r["starts"][1], "second"),
         ):
             lines += [f"**{label}** (chapter: {start['chapter']})", "", f"> {start['note']}", ""]
             if start["failed"]:
