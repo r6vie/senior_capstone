@@ -181,6 +181,78 @@ describe("a member's search", () => {
     expect(screen.getByRole("dialog", { name: "Open book: Night Shifts" })).toBeTruthy();
   }, 10000);
 
+  it("says a near pick is near, and answers it with its own books only, never one the wheel held while typing", async () => {
+    const concerts = {
+      id: "concerts",
+      title: "Concerts in Empty Rooms",
+      author_name: "Ada Lind",
+      blurb: "Playing to no one.",
+      design: null,
+    };
+    const shelf = [...books, concerts];
+    const original = api.GET.getMockImplementation();
+    api.GET.mockImplementation(async (path: string, init?: { params?: { query?: { q?: string } } }) => {
+      if (path === "/books")
+        return { data: { books: shelf, next: null }, response: { status: 200, ok: true } };
+      if (path === "/discovery/words") {
+        // "hur" starts "hurdy-gurdy" in the concert book; "hurricanes" matches nothing, and the wheel holds.
+        const typed = init?.params?.query?.q ?? "";
+        const found = typed === "hur" ? ["concerts"] : [];
+        return { data: { book_ids: found, threads: [], open: true }, response: { status: 200, ok: true } };
+      }
+      return original?.(path);
+    });
+    fetchMock.mockImplementation(async (url: string) => {
+      if (url !== "/api/discovery/librarian") return new Response("{}", { status: 404 });
+      return stream([
+        ["words", { book_ids: [] }],
+        ["decision", { decision: "nothing" }],
+        [
+          "pick",
+          {
+            match: "near",
+            book_id: "garden",
+            chapter_id: "c1",
+            chapter_title: "Weather on a roof",
+            sentence: "The wind decides what grows.",
+            why: "Learned to read storms from a rooftop farm.",
+          },
+        ],
+        ["heading", { heading: "Nothing on hurricanes yet, but this book on rooftop weather is close." }],
+        ["done", { decision: "answer" }],
+      ]);
+    });
+    renderSearch(false);
+    fireEvent.focus(screen.getByRole("searchbox", { name: "Search books and people" }));
+    await screen.findByRole("button", { name: "Night Shifts, by Maya Chen" });
+    const field = screen.getByRole("searchbox", { name: "Ask anything" });
+    fireEvent.change(field, { target: { value: "hur" } });
+    await waitFor(() =>
+      expect(api.GET).toHaveBeenCalledWith(
+        "/discovery/words",
+        expect.objectContaining({ params: expect.anything() }),
+      ),
+    );
+    fireEvent.change(field, { target: { value: "hurricanes" } });
+    expect(
+      await screen.findByText("The wind decides what grows.", { exact: false }, { timeout: 6000 }),
+    ).toBeTruthy();
+    // The Librarian owns up that the book is near, in place of the pick's own line (QC 2026-12-07).
+    expect(
+      screen.getByText("Nothing on hurricanes yet, but this book on rooftop weather is close."),
+    ).toBeTruthy();
+    expect(screen.queryByText("Learned to read storms from a rooftop farm.")).toBeNull();
+    // The near book alone: no row, so no ledge, and the held concert book is nowhere.
+    expect(document.querySelector(".sw-ledge")).toBeNull();
+    // The wheel's books have left (faded, out of the tab order); the concert book isn't in the row.
+    const reachable = [...document.querySelectorAll<HTMLElement>(".sw-books .sh-book-open")].filter(
+      (book) => book.tabIndex >= 0,
+    );
+    expect(reachable.map((book) => book.getAttribute("aria-label"))).not.toContain(
+      "Concerts in Empty Rooms, by Ada Lind",
+    );
+  }, 10000);
+
   it("closes on Esc, back to the resting field", async () => {
     renderSearch(false);
     fireEvent.focus(screen.getByRole("searchbox", { name: "Search books and people" }));

@@ -700,7 +700,8 @@ export function WheelSearch({
       ...(best ? [best] : []),
       ...search.picks.map((pick) => pick.book_id),
       ...search.favoured,
-      ...wheelRef.current.map((book) => book.card.id),
+      // The final query's own word match, as the Librarian's stream sent it: never the wheel, which may still hold
+      // books an unfinished word matched ("hur" kept a concert book through "hurricanes"; QC 2026-12-07).
       ...search.matched,
     ];
     const seen = new Set<string>();
@@ -1195,6 +1196,7 @@ export function WheelSearch({
                   card={card}
                   pick={said ?? null}
                   note={Boolean(said && up.best === card.id)}
+                  heading={search.heading}
                   mark={() => undefined}
                   onOpen={() => undefined}
                 />
@@ -1221,6 +1223,7 @@ export function WheelSearch({
               card={upCard}
               pick={pick ?? null}
               note={withNote}
+              heading={search.heading}
               mark={(element) => {
                 heroMark.current = element;
               }}
@@ -1330,17 +1333,27 @@ function Chevron({ back }: { back?: boolean }) {
   );
 }
 
-/** The words beside the book up top (round 2, 2): only the best book has the Librarian's note. */
+/** The words beside the book up top (round 2, 2): only the best book has the Librarian's note. A near pick's note is the
+ * heading that owns up to it ("Nothing on hurricanes yet, but…", "…if that's who you meant"): the Librarian never
+ * lets a near book pass for what was asked (Josef; QC 2026-12-07). */
 function HeroWords({
   card,
   pick,
   note,
+  heading,
   mark,
   onOpen,
 }: {
   card: BookCard;
-  pick: { why: string; sentence: string; chapter_id: string; chapter_title: string } | null;
+  pick: {
+    why: string;
+    sentence: string;
+    chapter_id: string;
+    chapter_title: string;
+    match?: "exact" | "near";
+  } | null;
   note: boolean;
+  heading: string;
   mark: (element: HTMLSpanElement | null) => void;
   onOpen: () => void;
 }) {
@@ -1353,7 +1366,7 @@ function HeroWords({
             <span className="sw-mark" ref={mark} aria-hidden="true" />
             <span className="sw-reveal">The Librarian</span>
           </p>
-          <p className="sw-note sw-reveal">{pick.why}</p>
+          <p className="sw-note sw-reveal">{pick.match === "near" && heading ? heading : pick.why}</p>
           <hr className="sw-rule sw-reveal" />
         </>
       )}
