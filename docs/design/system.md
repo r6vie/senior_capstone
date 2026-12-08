@@ -319,6 +319,14 @@ except for two things in the question's box:
     email matches) and "Keep my account".
   - On a phone the foot's buttons run full width, with the links centred under them.
 
+**The switch** (On the shelf, and the email switch; Josef, 2026-12-07). It replaces today's `.mb-switch i`, whose
+knob sits 3px from the top and 7px from the bottom.
+- Track: 56×32, `box-sizing: border-box`, a `--line` ink border, `border-radius: var(--r)`. White when off, ink when on.
+- Knob: 22×22 with `border-radius: 3px`, inset exactly 3px from the track's inner edge on every side it touches, so
+  it is centred top to bottom. Ink when off (at the left), white when on (at the right: `left: calc(100% - 3px - 22px)`).
+- The phone's page title bar: track 48×28, knob 18×18, the same 3px inset and radii.
+- The knob slides with `transition: left var(--ease)`. Focus: the `--line-heavy` ink outline, 3px out.
+
 **Saving.**
 - There are no Save buttons. A chip or switch saves when it changes. A field saves on blur or after a 1s pause.
 - "✓ Saved" in sans 600 13px shows beside the row's label for 2s, then fades.
