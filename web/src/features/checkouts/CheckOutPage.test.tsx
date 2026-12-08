@@ -137,6 +137,16 @@ describe("Starting a checkout", () => {
     expect(await screen.findByText("This book isn't available right now.")).toBeTruthy();
   });
 
+  it("shows S6 when the start is refused because the book can't be checked out", async () => {
+    setUp();
+    api.routes.POST["/checkouts/start-note"] = {
+      status: 409,
+      error: { detail: "This book can't be checked out." },
+    };
+    renderPage();
+    expect(await screen.findByText("This book isn't available right now.")).toBeTruthy();
+  });
+
   it("keeps a sample book from being checked out, on the book's own field", async () => {
     Object.assign(api, fakeApi());
     api.routes.GET["/books/{book_id}"] = { data: { ...book, can_check_out: false } };

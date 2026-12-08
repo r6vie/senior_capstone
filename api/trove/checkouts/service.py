@@ -47,8 +47,9 @@ FINAL_ANSWERS = (MET, DIDNT)
 # Why a checkout closed, when it wasn't the usual way (`closed_reason`; absent means the status says it all):
 # ends.ACCOUNT_DELETED, the other person deleted their account; ends.REPORTED, a report cancelled it or a block.
 
-# A book made for someone who hasn't joined Trove yet can be read but not checked out (Josef, 2026-12-07).
-NOT_JOINED = "This book's author hasn't joined Trove yet, so it can't be checked out."
+# An unclaimed or a sample book can be read but not checked out (books.models.can_be_checked_out). One answer that
+# fits both on every route: checking out, the card's question and draft, the start note and for-book.
+CANT_CHECK_OUT = "This book can't be checked out."
 # Shown for every refusal that would otherwise tell the reader about copies, declines or expiries.
 UNAVAILABLE = "This book isn't available right now."
 NEWEST_FIRST = [("created_at", DESCENDING), ("_id", DESCENDING)]
@@ -213,7 +214,7 @@ async def check_out(database: AsyncDatabase, *, reader_id: str, book_id: str, ca
     if book["author_id"] == reader_id:
         raise CheckoutRefused(409, "This is your own book.")
     if not can_be_checked_out(book):
-        raise CheckoutRefused(409, NOT_JOINED)
+        raise CheckoutRefused(409, CANT_CHECK_OUT)
     if await database.checkouts.find_one(
         {"reader_id": reader_id, "book_id": book_id, "open": True}, {"_id": 1}
     ):
@@ -1043,7 +1044,7 @@ async def card_book(database: AsyncDatabase, book_id: str, reader_id: str) -> tu
     if book["author_id"] == reader_id:
         raise CheckoutRefused(409, "This is your own book.")
     if not can_be_checked_out(book):
-        raise CheckoutRefused(409, NOT_JOINED)
+        raise CheckoutRefused(409, CANT_CHECK_OUT)
     # Sample books have no account behind them; their stored name still gives a first name.
     first_name = await first_name_of(database, book["author_id"]) or book["author_name"].split(" ")[0]
     return book, first_name
