@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { type RefObject, useEffect, useRef, useState } from "react";
 import { BOOK_ARTS, type BookArt } from "../../ui/art/bookArt";
+import { drawSpineFrame } from "../book/studio/spineFrame";
 import { reducedMotion } from "../interview/librarian/pen";
 
 // The blank book paints itself (Josef, 2026-11-23; board StartPaint): on the signed-out pages the white cover paints
@@ -11,6 +12,8 @@ import { reducedMotion } from "../interview/librarian/pen";
 const WATERCOLOURS = BOOK_ARTS.filter((art) => art.loop);
 // The next clip starts loading a little into the current one, so it never competes with the page itself.
 const PRELOAD_AFTER_MS = 4000;
+// The longest the cover holds its last frame after the tab comes back, waiting for the clip to catch up.
+const HOLD_AT_MOST_MS = 3000;
 
 // The seconds of each 25 s loop when its paint behind the title is too dark for ink: then the title takes the cover's
 // own light ink (`ink` in the art manifest), and the name, lower down where the horizon mixes dark and light, sits on
@@ -89,13 +92,15 @@ function Sources({ art }: { art: BookArt }) {
 }
 
 /** `onInk`: how the title and the name should be set over the paint now. `onPaint`: the watercolour on the cover now,
- *  or null while it is paper. */
+ *  or null while it is paper. `spine`: the book's spine, painted from the same picture or frame as the cover. */
 export function PaintingCover({
   onInk,
   onPaint,
+  spine,
 }: {
   onInk?: (inks: CoverInks) => void;
   onPaint?: (art: BookArt | null) => void;
+  spine?: RefObject<HTMLCanvasElement | null>;
 }) {
   // With no loops at all, the book shows a finished cover, as with reduced motion.
   const [still] = useState(() => reducedMotion() || WATERCOLOURS.length === 0);
@@ -112,6 +117,9 @@ export function PaintingCover({
   const [at, setAt] = useState(0);
   const [preload, setPreload] = useState(false);
   const video = useRef<HTMLVideoElement>(null);
+  // The frame on the cover as the tab was left, held over the clip on return (see below).
+  const hold = useRef<HTMLCanvasElement>(null);
+  const holding = useRef<{ clip: HTMLVideoElement; time: number } | null>(null);
   const current = WATERCOLOURS.length ? order[at] : resting;
   const next = at + 1 < order.length ? order[at + 1] : rounds.after[0];
 
@@ -145,6 +153,106 @@ export function PaintingCover({
     return () => clearTimeout(timer);
   }, [at, order, still, refused]);
 
+  // Leaving the tab: a browser may drop a hidden video's picture, and the H.264 clips have a keyframe only every 20s
+  // or so, so on return the cover showed paper (or the clip's white first frame) until the decoder caught up, then
+  // jumped to the paint. So the frame on the cover as the tab is left is drawn over the clip, and lifted only once the
+  // clip shows a frame from where it was (or a new clip has begun, from paper as each does).
+  // biome-ignore lint/correctness/useExhaustiveDependencies: for each clip
+  useEffect(() => {
+    if (still || refused) return;
+    const canvas = hold.current;
+    if (!canvas) return;
+    let timer = 0;
+    const release = () => {
+      holding.current = null;
+      delete canvas.dataset.on;
+      clearTimeout(timer);
+    };
+    const visibility = () => {
+      const clip = video.current;
+      if (!clip) return;
+      if (document.visibilityState === "hidden") {
+        // Left again before the clip caught up: the frame already held is still the right one.
+        clearTimeout(timer);
+        // Sized from the clip: the held canvas has no box until it shows.
+        if (holding.current || clip.readyState < 2 || !clip.clientWidth) return;
+        const ratio = window.devicePixelRatio || 1;
+        canvas.width = Math.round(clip.clientWidth * ratio);
+        canvas.height = Math.round(clip.clientHeight * ratio);
+        canvas.getContext("2d")?.drawImage(clip, 0, 0, canvas.width, canvas.height);
+        holding.current = { clip, time: clip.currentTime };
+        canvas.dataset.on = "";
+        return;
+      }
+      const held = holding.current;
+      if (!held) return;
+      if (held.clip !== clip) return release();
+      if (clip.paused && !clip.ended) clip.play?.()?.catch(() => {});
+      // However it goes, the hold never outstays a few seconds.
+      timer = window.setTimeout(release, HOLD_AT_MOST_MS);
+      // A frame from where it was, and the next one too: the first callback can still be for a picture from before
+      // the tab came back, which the browser may be about to drop.
+      const shows = (time: number) => time >= held.time - 0.1 && time < held.time + 3;
+      if (typeof clip.requestVideoFrameCallback === "function") {
+        let good = 0;
+        const watch: VideoFrameRequestCallback = (_now, frame) => {
+          if (holding.current !== held) return;
+          good = shows(frame.mediaTime) ? good + 1 : 0;
+          if (good >= 2 && clip.readyState >= 2) release();
+          else clip.requestVideoFrameCallback(watch);
+        };
+        clip.requestVideoFrameCallback(watch);
+      } else {
+        // No frame callback: wait for time to move on past the held frame, then a paint.
+        const moved = () => {
+          if (holding.current !== held) return clip.removeEventListener("timeupdate", moved);
+          if (clip.currentTime < held.time + 0.25) return;
+          clip.removeEventListener("timeupdate", moved);
+          requestAnimationFrame(release);
+        };
+        clip.addEventListener("timeupdate", moved);
+      }
+    };
+    document.addEventListener("visibilitychange", visibility);
+    return () => {
+      document.removeEventListener("visibilitychange", visibility);
+      release();
+    };
+  }, [at, order, still, refused]);
+
+  // The art wraps round the spine (Josef's rule, as on the reveal's book): the spine shows the left strip of the very
+  // frame on the cover, so the paint arrives and washes off across both at once. A new frame or a new size redraws it.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: restarts for each cover
+  useEffect(() => {
+    const canvas = spine?.current;
+    if (!canvas || !current) return;
+    if (still || refused) {
+      const picture = new Image();
+      const draw = () => picture.complete && picture.naturalWidth && drawSpineFrame(picture, canvas);
+      picture.onload = draw;
+      picture.src = current.cover;
+      const resized = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(draw);
+      resized?.observe(canvas);
+      return () => resized?.disconnect();
+    }
+    let frame = 0;
+    let drawn = { time: -1, width: 0, height: 0 };
+    const loop = () => {
+      const clip = video.current;
+      // While the held frame covers the clip, the spine keeps it too.
+      if (clip && clip.readyState >= 2 && !holding.current) {
+        const now = { time: clip.currentTime, width: canvas.clientWidth, height: canvas.clientHeight };
+        if (now.time !== drawn.time || now.width !== drawn.width || now.height !== drawn.height) {
+          drawSpineFrame(clip, canvas);
+          drawn = now;
+        }
+      }
+      frame = requestAnimationFrame(loop);
+    };
+    frame = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(frame);
+  }, [current, still, refused]);
+
   if (!current) return null;
   if (still || refused) return <img className="auth-paint" src={current.cover} alt="" />;
 
@@ -174,6 +282,7 @@ export function PaintingCover({
       >
         <Sources art={current} />
       </video>
+      <canvas ref={hold} className="auth-paint auth-paint-hold" />
       {preload && next && (
         // Fetches the next clip ahead, out of sight, so the next cover starts the moment this one ends.
         <video

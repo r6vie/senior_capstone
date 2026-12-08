@@ -49,14 +49,19 @@
   background: var(--ink);
   border-radius: var(--r-book);
 }
+/* The spine runs a little past the fold, in front of the cover's edge, in ink (a wider border on that side; its art
+   still ends where it did): two faces that only touched let the paper behind show through their anti-aliased edges
+   as a white hairline down the corner. 4px of depth overlaps the cover's outline by 1.2 to 1.8px at these turns. */
 .b3-spine {
-  left: calc(var(--b3-d) / -2);
+  --b3-seam: 4px;
+  left: calc((var(--b3-d) + var(--b3-seam)) / -2);
   top: 0;
-  width: var(--b3-d);
+  width: calc(var(--b3-d) + var(--b3-seam));
   height: var(--b3-h);
   overflow: hidden;
-  transform: rotateY(-90deg);
+  transform: translateZ(calc(var(--b3-seam) / 2)) rotateY(-90deg);
   border: var(--line) solid var(--ink);
+  border-right-width: calc(var(--line) + var(--b3-seam));
   background: var(--white);
 }
 /* The art wraps round the spine (Josef, for now): the cover painting scaled up evenly across spine and front, the
