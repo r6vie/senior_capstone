@@ -563,7 +563,8 @@ video.auth-paint {
     position: relative;
     height: 300px;
     margin-top: -60px;
-    padding-top: 102px;
+    /* The 136 book centred at y 184: clear of the header's dots above and the rule at 300 (UI Design). */
+    padding-top: 83px;
     align-items: start;
     border-bottom: var(--line-heavy) solid var(--ink);
     transition:
@@ -598,7 +599,17 @@ video.auth-paint {
     position: relative;
   }
   .auth .auth-b3 {
-    --k: calc(112 / 340);
+    --k: calc(136 / 340);
+  }
+  /* The name never smaller than 10px on the small cover, spaced tighter so it still fits, two lines at most. */
+  .auth-author {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+    font-size: max(10px, calc(var(--wi) * 0.047 * var(--fit, 1)));
+    letter-spacing: 0.06em;
   }
   .auth-form-col {
     padding: 26px 20px var(--s-7);
@@ -621,14 +632,14 @@ video.auth-paint {
     position: sticky;
     z-index: 3;
     top: var(--view-top, 0);
-    height: 256px;
+    height: 290px;
     padding-top: 74px;
     background: var(--paper);
   }
 }
 
 /* ---------- A tablet (768 up to the desktop switch): the phone's layout, bigger (UI Design, ruling 5). The band is
-   0–340 with the book 140 wide in its middle; the form is a 440 column, centred, its words still left-aligned. ---------- */
+   0–340 with the book 160 wide in its middle; the form is a 440 column, centred, its words still left-aligned. ---------- */
 @media (min-width: 768px) and (max-width: 959px) {
   .auth-stand {
     height: 340px;
@@ -636,7 +647,12 @@ video.auth-paint {
     align-items: center;
   }
   .auth .auth-b3 {
-    --k: calc(140 / 340);
+    --k: calc(160 / 340);
+  }
+  /* A tablet's keyboard leaves room for the whole band: typing a name keeps it as it is. */
+  .auth[data-naming] .auth-stand {
+    height: 340px;
+    padding-top: 0;
   }
   .auth-form-col {
     box-sizing: content-box;
