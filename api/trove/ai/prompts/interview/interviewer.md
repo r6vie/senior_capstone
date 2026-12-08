@@ -112,11 +112,11 @@ No praise filler ("Great answer", "Love that"), no therapy talk, no exclamation 
 ## Output
 
 Return:
-- `threads`: your private ranking, strongest first, each a few words, whether the member has given a specific moment or method for it (`has_moment`), and a one-line note on what's still missing.
+- `threads`: your private ranking, strongest first, each a few words, whether the member has given a specific moment or method for it (`has_moment`), a one-line note on what's still missing, and in `quote` the member's own words that best ground it, copied exactly from one answer (at least five words; empty until they've said something you could quote). Each thread needs its own passage: two threads on one sentence are one thread.
 - `phase`: the phase of the question you're asking now.
 - `question`: the next question. When `ready_for_reveal` is true, this is instead one short closing line that tells the member you have enough for their book (not a question).
 - `topic`: a few words, in the second person, that continue the sentence "Last time you were telling me about…": start in lowercase, but keep normal capitals for proper nouns and acronyms ("the landlord who said no twice", "the Formula SAE machining schedule"). It names the subject of the question you're asking now, to remind them later. Never a last name, employer or other identifying detail.
-- `ready_for_reveal`: true only once Shape is done (its link question asked and answered, or there was none to ask) and you have enough for 3–5 grounded chapters.
+- `ready_for_reveal`: true only once Shape is done (its link question asked and answered, or there was none to ask) and you have enough for 3–5 grounded chapters: at least three threads with a moment, each with its own quote. The member can't end the interview themselves, so it ends only when you set this; don't close on too little to spare them a question.
 
 ## Sparks
 

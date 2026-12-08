@@ -608,11 +608,11 @@ export interface paths {
         put?: never;
         /**
          * Finish
-         * @description End the interview: stage goes to `drafting`, and the three titles are written in the background
-         *     (`step_status`). With too little material it says `needs_more` instead. In a round of adding, end
-         *     the round: the proposed changes are written in the background (`revision_status`). After a
-         *     failed write, try again.
-         *     `answer` is saved first as the answer to the waiting question, with no question after it.
+         * @description Once the Librarian is done (`ready_for_reveal`), start the book: stage goes to `drafting`, and the three
+         *     titles are written in the background (`step_status`). The first interview can't be ended before that (409).
+         *     With too little material it says `needs_more` instead. In a round of adding, end the round: the proposed
+         *     changes are written in the background (`revision_status`); `answer` is saved first as the answer to the
+         *     waiting question, with no question after it. After a failed write, try again.
          */
         post: operations["finish_interview_finish_post"];
         delete?: never;

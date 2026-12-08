@@ -10,7 +10,7 @@ from trove.ai.client import describe_ai, get_claude, optional_claude, text_of
 from trove.ai.prompts import load_prompt
 from trove.ai.scripted import ScriptedClaude, ensure_scripted_allowed
 from trove.core.config import get_settings
-from trove.interview import service
+from trove.interview import engine
 from trove.main import app
 
 SIGNUP = {"email": "theo@case.edu", "password": "a-long-password", "first_name": "Theo", "last_name": "Park"}
@@ -116,15 +116,18 @@ async def test_the_interview_has_sweep_then_dig(client, headers, scripted_ai):
     assert phases[-1] == "shape"
 
 
-async def test_a_thin_walk_reaches_i_need_a_little_more(client, headers, scripted_ai):
+async def test_a_thin_walk_never_reaches_the_titles_and_waits_at_the_limit(
+    client, database, headers, scripted_ai
+):
+    # Thin answers can't ground a book, so the Librarian never closes on them (no early finish, Josef
+    # 2026-12-07): it asks on to the limit, then waits for the member without promising a book.
     state = (await client.post("/interview", json={}, headers=headers)).json()
-    for _ in range(service.EXIT_AFTER_ANSWERS):
+    for _ in range(engine.MAX_TURNS):
+        assert state["can_finish"] is False
+        assert state["ready_for_reveal"] is False
         state = (await send_answer(client, headers, "Not much.")).json()
-    assert state["can_finish"] is True
-    state = await finish_and_wait(client, headers)
-    assert state["stage"] == "interviewing"
-    assert state["needs_more"] is True
-    assert state["question"] is not None
+    assert (state["stage"], state["at_limit"], state["question"]) == ("interviewing", True, None)
+    assert (await database.interviews.find_one({}))["draft"] is None
 
 
 async def test_an_unknown_prompt_is_an_error_not_a_guess():

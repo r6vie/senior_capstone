@@ -25,13 +25,16 @@ Phase = Literal["sweep", "dig", "shape"]
 TurnPhase = Literal["sweep", "dig", "shape", "adding", "reading"]
 
 # The interview is about 8 questions (Josef, 2026-11-23). From SHAPE_BY the Librarian is told to
-# wrap up; at MAX_QUESTIONS the reveal is forced, a few past 8 so a quiet member gets more. Before
-# MIN_ANSWERS a reveal is never offered.
+# wrap up; at MAX_QUESTIONS it is told to close, a few past 8 so a quiet member gets more. Before
+# MIN_ANSWERS a reveal is never offered. There is no finishing early (Josef, 2026-12-07): the engine alone
+# ends the interview, and only once its threads hold a book (material_holds), so past MAX_QUESTIONS a thin
+# interview keeps digging.
 MIN_ANSWERS = 6
 SHAPE_BY = 8
 MAX_QUESTIONS = 11
 # Skipped questions don't count toward MAX_QUESTIONS (skips are never counted, §4), so a hard
-# limit on all questions keeps an interview from running forever.
+# limit on all questions keeps an interview from running forever. Still thin here, it stops and waits
+# for the member (`at_limit`), who can leave or keep answering.
 MAX_TURNS = 18
 # Sweep covers at least this many questions before Dig, whatever the first answer offers.
 MIN_SWEEP = 2
@@ -215,6 +218,11 @@ class Thread(BaseModel):
     thread: str = Field(description="A few words naming the thread.")
     has_moment: bool = Field(description="Whether the member gave a specific moment or method for it.")
     missing: str = Field(description="One line on what this thread still needs.")
+    quote: str = Field(
+        "",
+        description="The member's own words that best ground this thread, copied exactly from one answer "
+        "(a sentence or a phrase of at least five words). Empty if they haven't said one yet.",
+    )
 
 
 class NextTurn(BaseModel):
@@ -442,19 +450,41 @@ async def plan_turn(
     """next_turn plus the private thread ranking, which the evals read."""
     blocks = _turn_blocks(turns, resume_text, sparks, more_material, threads)
     plan = await _ask(claude, "interview/interviewer", blocks, TurnPlan, QUESTION_EFFORT)
-
     answered = sum(1 for turn in turns if turn.answer.strip())
+    may_close = answered >= MIN_ANSWERS and not more_material
+    asking_on = len(turns) < MAX_TURNS
+    if may_close and asking_on and plan.ready_for_reveal and not material_holds(plan.threads, turns):
+        # It wanted to close on too little: its closing line can't stand in for a question, so ask once more.
+        blocks[-1] = {**blocks[-1], "text": blocks[-1]["text"] + NOT_YET}
+        plan = await _ask(claude, "interview/interviewer", blocks, TurnPlan, QUESTION_EFFORT)
+
     if not turns:
         plan.phase = "sweep"
     if _questions_asked(turns) >= MAX_QUESTIONS or len(turns) >= MAX_TURNS:
         plan.ready_for_reveal = True
-    # The floor wins over the limits: a book is never drafted from fewer answers than this.
-    if answered < MIN_ANSWERS:
-        plan.ready_for_reveal = False
+    # The interview ends only on material that can carry a book, so a thin one never reaches the titles.
+    plan.ready_for_reveal = plan.ready_for_reveal and may_close and material_holds(plan.threads, turns)
     if more_material:
-        plan.ready_for_reveal = False
         plan.phase = "dig"
     return plan
+
+
+NOT_YET = (
+    "\n\nNot yet: your threads don't hold a book. Closing needs at least three threads with a specific "
+    "moment, each with the member's own words in `quote`. Set ready_for_reveal to false and ask the question "
+    "that gets the next one, on ground not yet covered if the open threads are spent."
+)
+
+
+def material_holds(threads: list[Thread], turns: list[Turn]) -> bool:
+    """Whether the interviewer's own threads can carry a book: MIN_CHAPTERS with a moment, each on a passage
+    of the member's that is checked here and grounds no other thread, the same test the titles call makes."""
+    used: set[str] = set()
+    for thread in threads:
+        if thread.has_moment:
+            quotes = _unused(grounded_quotes([thread.quote], turns), used)
+            used |= {_normalize(quote) for quote in quotes}
+    return len(used) >= MIN_CHAPTERS
 
 
 def _never(_text: str) -> bool:
@@ -848,7 +878,9 @@ def _threads_block(threads: list[Thread] | None) -> str:
     if not threads:
         return ""
     listed = "\n".join(
-        f"- {t.thread} ({'has a moment' if t.has_moment else 'no moment yet'}): {t.missing}" for t in threads
+        f"- {t.thread} ({'has a moment' if t.has_moment else 'no moment yet'}): {t.missing}"
+        + (f' Their words: "{t.quote}"' if t.quote else "")
+        for t in threads
     )
     return f"\n\n<your_threads>\n{listed}\n</your_threads>"
 
@@ -1006,14 +1038,14 @@ def _turn_blocks(
     blocks.append(
         {
             "type": "text",
-            "text": f"</interview>\n\n{_status(turns, more_material)}{_sparks_block(sparks)}"
+            "text": f"</interview>\n\n{_status(turns, more_material, threads)}{_sparks_block(sparks)}"
             f"{_threads_block(threads)}",
         }
     )
     return blocks
 
 
-def _status(turns: list[Turn], more_material: bool = False) -> str:
+def _status(turns: list[Turn], more_material: bool = False, threads: list[Thread] | None = None) -> str:
     if more_material:
         return "The material can't yet make three distinct chapters. Open an area not yet covered."
     asked = _questions_asked(turns)
@@ -1043,8 +1075,14 @@ def _status(turns: list[Turn], more_material: bool = False) -> str:
             f"Sweep questions so far: {swept}. Stay in Sweep and open a different area of their life "
             "before you dig, however promising the last answer was."
         )
-    if asked >= MAX_QUESTIONS or len(turns) >= MAX_TURNS:
+    at_limit = asked >= MAX_QUESTIONS or len(turns) >= MAX_TURNS
+    if at_limit and material_holds(threads or [], turns):
         notes.append("That is the limit: set ready_for_reveal to true and close.")
+    elif at_limit:
+        notes.append(
+            "You're past the usual length, but your threads don't yet hold three with a moment and the "
+            "member's own words. Don't close: dig for the one that's missing, on new ground if need be."
+        )
     elif asked >= SHAPE_BY:
         notes.append(
             "Move to Shape now if two threads link; if none do, set ready_for_reveal to true and close."
