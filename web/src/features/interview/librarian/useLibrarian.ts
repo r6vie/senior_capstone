@@ -33,13 +33,12 @@ export interface DrawnMark {
   scripted?: boolean;
 }
 
-/** How the spectacles take marks landing: a tease, a curious tilt; praise, a lift and blink; a credit, a wink. */
-export type Reaction = "curious" | "surprise" | "wink";
+/** How the spectacles take marks landing: a tease, a curious tilt; praise, a lift and blink. */
+export type Reaction = "curious" | "surprise";
 
-/** One reaction for a batch of marks, the strongest: a credit, then praise, then a tease. The instant moves, made here
- * with no tone, get none. */
+/** One reaction for a batch of marks, the stronger: praise, then a tease. The instant moves, made here with no tone,
+ * get none. */
 export function reactionTo(marks: DrawnMark[]): Reaction | null {
-  if (marks.some((mark) => mark.tone === "praise" && mark.struckNote)) return "wink";
   if (marks.some((mark) => mark.tone === "praise")) return "surprise";
   if (marks.some((mark) => mark.tone === "tease")) return "curious";
   return null;
@@ -165,6 +164,25 @@ function eraseTime(mark: DrawnMark): number {
   return rubTime(mark.anchor) + (note ? 0.12 + rubTime(note) : 0);
 }
 
+/** The marks whose words an edit from `before` to `after` changed: the edit's span overlaps theirs, or it inserts
+ * strictly inside them. Typing next to a mark leaves it. */
+export function touchedBy(before: string, after: string, placed: Placed<{ id: string }>[]): string[] {
+  if (before === after) return [];
+  let start = 0;
+  while (start < before.length && start < after.length && before[start] === after[start]) start++;
+  let tail = 0;
+  while (
+    tail < before.length - start &&
+    tail < after.length - start &&
+    before[before.length - 1 - tail] === after[after.length - 1 - tail]
+  )
+    tail++;
+  const end = before.length - tail;
+  return placed
+    .filter((p) => (end > start ? start < p.end && p.start < end : p.start < start && start < p.end))
+    .map((p) => p.item.id);
+}
+
 interface Options {
   client: InterviewClient;
   interviewId: string;
@@ -276,6 +294,15 @@ export function useLibrarian({ client, interviewId, questionId, view, text, say,
       ),
     [text, marks],
   );
+  // An edit inside a mark's words rubs it out at once, with no call: the next look judges the new words afresh. The
+  // anchor alone isn't enough, since the same words may still be found elsewhere in the answer.
+  const lastPlaced = useRef({ text, placed });
+  useEffect(() => {
+    const before = lastPlaced.current;
+    lastPlaced.current = { text, placed };
+    const touched = touchedBy(before.text, text, before.placed);
+    if (touched.length) rub(touched);
+  }, [text, placed, rub]);
   useEffect(() => {
     if (silent) {
       rub(current.current.map((shown) => shown.mark.id));

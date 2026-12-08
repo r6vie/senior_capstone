@@ -235,7 +235,32 @@ describe("the Librarian", () => {
       },
     );
     expect(document.querySelector('span[data-mk="m1"]')?.textContent).toBe("11 weeks");
-    expect(spectacles()).toBe("wink");
+    expect(spectacles()).toBe("surprise");
+  });
+
+  it("rubs a mark out as soon as its words are edited, without waiting for a look", async () => {
+    let looks = 0;
+    const notes = vi.fn(async (_look: NotesLook): Promise<NotesReply> => {
+      looks++;
+      return looks === 1
+        ? {
+            ...QUIET,
+            marks: {
+              ...QUIET.marks,
+              add: [
+                { id: "m1", move: "underline", tone: "tease", anchor: "fix", occurrence: 1, note: "how?" },
+              ],
+            },
+          }
+        : new Promise(() => undefined);
+    });
+    renderWith(client({ notes }));
+    setAnswer(await field(), "I had to fix it. Then fix it again.");
+    await waitFor(() => expect(document.querySelector('span[data-mk="m1"]')).toBeTruthy());
+    // The first "fix" becomes "patch"; the second "fix" still matches the anchor, but the mark goes all the same.
+    setAnswer(await field(), "I had to patch it. Then fix it again.");
+    // Any later look never answers, so only the edit can rub it out.
+    await waitFor(() => expect(document.querySelector('.lib-mark[data-life="erasing"]')).toBeTruthy());
   });
 
   it("reacts once to a batch of marks, the strongest, then listens again", async () => {
