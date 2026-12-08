@@ -86,13 +86,25 @@ AGENT_STEM = 6
 # A synonym, a corrected typo or a word still being typed counts for less than the word itself.
 SYNONYM_WEIGHT = 0.6
 TYPO_WEIGHT = 0.8
+# A word this short is forgiven only a dropped or swapped letter (`_short_typo`); longer ones, any one edit.
+SHORT_TYPO = 4
 PREFIX_WEIGHT = 0.8
 # An unfinished word this short ("l") would match nearly everything: it is left out until it grows.
 MIN_PREFIX = 2
 # A typed word may run a few letters past the stem it is becoming ("learnin" is on its way to "learn").
 PREFIX_OVERRUN = 3
-# Field weights: a word in a chapter's title says more about the chapter than one in its text.
-FIELD_WEIGHTS = {"author": 3.0, "book_title": 2.0, "chapter_title": 3.0, "blurb": 1.0, "text": 1.0}
+# Field weights: a word in a chapter's title says more about the chapter than one in its text. Concepts (other
+# words for the chapter, written once per book: concepts.py) and the catalogue's tags and needs (tagging.py) are
+# what the chapter is about in a member's words, never the chapter's own, so they count for less than its text.
+FIELD_WEIGHTS = {
+    "author": 3.0,
+    "book_title": 2.0,
+    "chapter_title": 3.0,
+    "blurb": 1.0,
+    "text": 1.0,
+    "concepts": 0.6,
+    "tags": 0.5,
+}
 BM25_K1 = 1.2
 BM25_B = 0.75
 # A search shows a chapter only when the words it matched carry at least this share of the query's weight.
@@ -139,8 +151,8 @@ def stem(word: str) -> str:
     ):
         # "running" -> "runn" -> "run"; "stopped" -> "stopp" -> "stop".
         base = base[:-1]
-    # "used" and "uses" both end as "us".
-    if len(base) >= 3 and base.endswith("e"):
+    # "used" and "uses" both end as "us". A double e stays: "bees" is "bee", never the stop word "be".
+    if len(base) >= 3 and base.endswith("e") and not base.endswith("ee"):
         base = base[:-1]
     return base
 
@@ -154,18 +166,31 @@ def terms(text: str) -> list[str]:
 
 
 def _edits(a: str, b: str, limit: int) -> int:
-    """Levenshtein distance, giving up past `limit`."""
+    """Edit distance, with two neighbouring letters swapped counting as one edit ("desia" is one from "desai"),
+    giving up past `limit`."""
     if abs(len(a) - len(b)) > limit:
         return limit + 1
+    before: list[int] = []
     previous = list(range(len(b) + 1))
     for i, ca in enumerate(a, start=1):
         current = [i]
         for j, cb in enumerate(b, start=1):
-            current.append(min(previous[j] + 1, current[j - 1] + 1, previous[j - 1] + (ca != cb)))
+            cost = min(previous[j] + 1, current[j - 1] + 1, previous[j - 1] + (ca != cb))
+            if i > 1 and j > 1 and ca == b[j - 2] and a[i - 2] == cb:
+                cost = min(cost, before[j - 2] + 1)
+            current.append(cost)
         if min(current) > limit:
             return limit + 1
-        previous = current
+        before, previous = previous, current
     return previous[-1]
+
+
+def _short_typo(typed: str, known: str) -> bool:
+    """A four-letter word is a typo of a known word only when it drops one of its letters or swaps two
+    ("lasi" for "lassi"): a changed letter would make "lasi" mean "last" too."""
+    if len(known) == len(typed) + 1:
+        return any(known[:i] + known[i + 1 :] == typed for i in range(len(known)))
+    return len(known) == len(typed) and _edits(typed, known, 1) == 1 and sorted(typed) == sorted(known)
 
 
 _SYNONYM_GROUPS = [frozenset(stem(w) for w in group.split()) for group in SYNONYMS]
@@ -181,10 +206,14 @@ class Chapter:
 
 
 class Index:
-    """Every chapter of the books given, ready to search. Build one per catalog and reuse it."""
+    """Every chapter of the books given, ready to search. Build one per catalog and reuse it. `concepts` and
+    `tags` are each {chapter_id: text} of words that find a chapter without being in it."""
 
-    def __init__(self, books: list[dict]):
+    def __init__(
+        self, books: list[dict], concepts: dict[str, str] | None = None, tags: dict[str, str] | None = None
+    ):
         self.chapters: list[Chapter] = []
+        concepts, tags = concepts or {}, tags or {}
         for book in books:
             for chapter in book.get("chapters", []):
                 entry = Chapter(book=book, chapter=chapter, text=chapter_text(chapter))
@@ -194,6 +223,8 @@ class Index:
                     "chapter_title": chapter["title"],
                     "blurb": book.get("blurb") or "",
                     "text": entry.text,
+                    "concepts": concepts.get(chapter["id"], ""),
+                    "tags": tags.get(chapter["id"], ""),
                 }
                 for name, value in fields.items():
                     for term in terms(value):
@@ -224,10 +255,15 @@ class Index:
             for other in {base, base + "er"} - {term}:
                 if other in self.vocabulary:
                     found.setdefault(other, 1.0)
-        if term not in self.vocabulary and len(term) >= 5 and not term.isdigit():
+        if term not in self.vocabulary and len(term) >= SHORT_TYPO and not term.isdigit():
             limit = 1 if len(term) < 8 else 2
             for known in self.vocabulary:
-                if known[0] == term[0] and _edits(term, known, limit) <= limit:
+                if known[0] != term[0]:
+                    continue
+                if len(term) == SHORT_TYPO:
+                    if _short_typo(term, known):
+                        found.setdefault(known, TYPO_WEIGHT)
+                elif _edits(term, known, limit) <= limit:
                     found.setdefault(known, TYPO_WEIGHT)
         for word, weight in list(found.items()):
             for group in _SYNONYM_GROUPS:
@@ -254,16 +290,20 @@ class Index:
         norm = BM25_K1 * (1 - BM25_B + BM25_B * chapter.length / self.average)
         return self.idf.get(term, 0.0) * tf * (BM25_K1 + 1) / (tf + norm)
 
-    def search(self, query: str, limit: int = RESULT_LIMIT, *, typing: bool = False) -> list[dict]:
+    def search(
+        self, query: str, limit: int = RESULT_LIMIT, *, typing: bool = False, coverage: float | None = None
+    ) -> list[dict]:
         """Books, best first, each once with its best chapter and the sentence that matched. `typing`: the
         query is what a member has typed so far, so a last word with no space after it is unfinished and
-        matches as the start of a word ("lea" finds "leadership")."""
+        matches as the start of a word ("lea" finds "leadership"). `coverage` lowers the share of the query a
+        chapter must match."""
         raw = words(query)
         partial = raw.pop() if typing and raw and not query[-1:].isspace() else None
         if partial is not None and len(partial) < MIN_PREFIX:
             partial = None
-        split = [w for w in raw if w not in STOP_WORDS]
-        asked = [t for t in dict.fromkeys(stem(w) for w in split) if t not in STOP_WORDS]
+        split = [w for w in _joined(raw, self.topic_words) if w not in STOP_WORDS]
+        # Only the typed words are checked against the stop words, never their stems: "bees" stems to "be".
+        asked = list(dict.fromkeys(stem(w) for w in split))
         # The unfinished word is one more thing asked for, under a key no whole word can have.
         unfinished = f"{partial}*" if partial is not None else None
         if unfinished:
@@ -286,6 +326,8 @@ class Index:
         }
         needed = sum(importance[t] for t in asked) or 1.0
         floor = MIN_COVERAGE_LONG if len(asked) >= LONG_QUERY else MIN_COVERAGE
+        if coverage is not None:
+            floor = min(floor, coverage)
         scored = []
         for chapter in self.chapters:
             total, covered = 0.0, 0.0
@@ -350,6 +392,26 @@ class Index:
         if not found or (len(asked) == 1 and asked[0] in self.topic_words):
             return None
         return sorted(found, key=lambda item: not item[1])
+
+
+def _joined(typed: list[str], written: set[str]) -> list[str]:
+    """The words typed, with two neighbours made one when a book writes them as one word ("start up" and
+    "start-up" are "startup"), so a common half like "up" isn't dropped and the other half searched alone."""
+    found: list[str] = []
+    i = 0
+    while i < len(typed):
+        # Exactly one half common: two common words ("do i") are never a topic, whatever a book wrote.
+        if (
+            i + 1 < len(typed)
+            and typed[i] + typed[i + 1] in written
+            and (typed[i] in STOP_WORDS) != (typed[i + 1] in STOP_WORDS)
+        ):
+            found.append(typed[i] + typed[i + 1])
+            i += 2
+            continue
+        found.append(typed[i])
+        i += 1
+    return found
 
 
 def _excerpt(text: str, matched: set[str]) -> str:

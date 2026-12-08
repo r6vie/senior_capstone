@@ -100,7 +100,7 @@ def test_instant_search_holds_its_eval_score(index):
     # A guard, not a target: the synonym list was written with these cases in view (see smart-search.md).
     # Vague needs are the Librarian's job; word search isn't expected to read feelings.
     answered = [c for c in CASES if c["expect"] and c["kind"] not in ("vague", "near")]
-    hits = sum(_found(c, _instant(index, c["query"]), 3, book_only=True) for c in answered)
+    hits = sum(_found(c, _instant(index, c), 3, book_only=True) for c in answered)
     assert hits >= len(answered) - 2
 
 
@@ -113,7 +113,7 @@ def say(
     picks=(),
     question="",
     options=(),
-    heading="These authors have been there.",
+    heading="This author has been there.",
     kind="choose",
     need_token="",
     nearby=(),
@@ -188,7 +188,8 @@ async def test_each_pick_is_sent_on_before_the_reply_has_finished(books):
     when = []
     async for event in ask.librarian(claude, books, "my parents want me to be a doctor"):
         when.append((event["type"], claude.sent))
-    assert [kind for kind, _ in when] == ["words", "decision", "pick", "pick", "heading", "done"]
+    # The Librarian names one book; the second is never shown.
+    assert [kind for kind, _ in when] == ["words", "decision", "pick", "heading", "done"]
     assert all(sent < total for kind, sent in when if kind in ("decision", "pick"))
 
 
@@ -272,7 +273,7 @@ async def test_unknown_chapters_a_book_twice_and_a_fourth_pick_are_dropped(books
         ]
     )
     found = await events(claude, books, "starting over")
-    assert len(of(found, "pick")) == ask.MAX_PICKS and found[-1]["rejected"] == 3
+    assert len(of(found, "pick")) == ask.MAX_PICKS and found[-1]["rejected"] == 5
     assert len({e["book_id"] for e in of(found, "pick")}) == ask.MAX_PICKS
 
 
@@ -365,7 +366,7 @@ async def test_nothing_offers_only_nearby_searches_the_shelf_can_answer(books):
     claude = FakeClaude(
         [say("nothing", heading="Nothing on the shelf fits that yet.", nearby=nearby), say("nothing")]
     )
-    found = await events(claude, books, "deep sea diving certification")
+    found = await events(claude, books, "deep sea diving grant")
     assert of(found, "try") == [{"type": "try", "words": ["grant writing"]}]
     assert found[-1]["decision"] == "nothing"
 
@@ -390,9 +391,16 @@ async def test_nothing_fits_says_so_plainly(books):
     claude = FakeClaude(
         [say("nothing", heading="Nobody on the shelf has written about this yet."), say("nothing")]
     )
-    found = await events(claude, books, "deep sea diving certification")
+    found = await events(claude, books, "deep sea diving grant")
     assert [e["type"] for e in found] == ["words", "decision", "heading", "done"]
     assert found[0]["book_ids"] == [] and found[-1]["decision"] == "nothing"
+
+
+async def test_a_need_that_shares_nothing_with_the_shelf_makes_no_call(books):
+    claude = FakeClaude([])  # Never called: stage one has no book for the Librarian to read.
+    found = await events(claude, books, "deep sea diving certification")
+    assert [e["type"] for e in found] == ["words", "done"]
+    assert found[-1]["decision"] == "nothing" and not found[-1]["failed"] and not claude.requests
 
 
 async def test_a_heading_that_guesses_a_pronoun_is_left_out(books):
@@ -450,7 +458,7 @@ async def test_a_reply_or_a_changed_shelf_asks_again(database, books):
 async def test_nothing_is_cached_but_a_failure_is_not(database, books):
     # "nothing" takes two calls (the need, then a look next door), once: the second ask is cached.
     claude = FakeClaude([say("nothing"), say("nothing"), text_message("not json"), text_message("not json")])
-    for need in ("deep sea diving", "deep sea diving", "flaky", "flaky"):
+    for need in ("deep sea grant", "deep sea grant", "flaky grant", "flaky grant"):
         [e async for e in ask.cached_librarian(database, claude, books, need)]
     assert len(claude.requests) == 4
 
@@ -540,19 +548,33 @@ async def test_a_name_is_answered_in_code_with_no_topic_books(books):
     assert claude.requests == []
 
 
-async def test_near_picks_show_only_when_nothing_exact_came_and_the_heading_owns_up(books):
+def storms(books) -> instant.Index:
+    """The sample shelf with search concepts that put storms next to the weather and fire books, as concepts.py
+    writes them: the books themselves never say "hurricanes"."""
+    weather, _ = chapter(books, "Weather Is a Business", "Being wrong in public")
+    fire, _ = chapter(books, "Running Toward the Fire", "The first big one")
+    found = {c["id"]: "hurricanes ; severe storms" for b in (weather, fire) for c in b["chapters"]}
+    return instant.Index(books, concepts=found)
+
+
+async def test_concepts_bring_a_book_the_need_never_names_to_the_librarian(books):
+    assert ask.shortlist(instant.Index(books), books, "hurricanes") == []
+    read = ask.shortlist(storms(books), books, "hurricanes")
+    assert {b["title"] for b in read} == {"Weather Is a Business", "Running Toward the Fire"}
+
+
+async def test_a_near_pick_shows_only_when_nothing_exact_came_and_the_heading_owns_up(books):
     near = [
         pick(books, "Weather Is a Business", "Being wrong in public", fit="close"),
         pick(books, "Running Toward the Fire", "The first big one", fit="close"),
-        pick(books, "Fixing Old Buildings", "Codes versus character", fit="close"),
     ]
-    claude = FakeClaude([say(picks=near, heading="These authors live with storms.")])
-    found = await events(claude, books, "hurricanes")
-    assert [p["match"] for p in of(found, "pick")] == ["near", "near"]
-    # It didn't admit they're near, so a plain line stands in.
-    assert of(found, "heading")[0]["heading"] == ask.NEAR_HEADING_MANY
+    claude = FakeClaude([say(picks=near, heading="This author lives with storms.")])
+    found = await events(claude, books, "hurricanes", index=storms(books))
+    assert [p["match"] for p in of(found, "pick")] == ["near"]
+    # It didn't admit it's near, so a plain line stands in.
+    assert of(found, "heading")[0]["heading"] == ask.NEAR_HEADING
     honest = FakeClaude([say(picks=near[:1], heading="Nothing on hurricanes yet, but forecasting is close.")])
-    found = await events(honest, books, "hurricanes")
+    found = await events(honest, books, "hurricanes", index=storms(books))
     assert of(found, "heading")[0]["heading"] == "Nothing on hurricanes yet, but forecasting is close."
     # Real matches are never padded with near ones.
     padded = FakeClaude(
@@ -573,7 +595,7 @@ async def test_near_picks_show_only_when_nothing_exact_came_and_the_heading_owns
 
 def test_a_heading_over_an_exact_pick_never_says_nothing_fits():
     assert ask._honest_heading("Nothing on that yet.", [{"match": "exact"}]) == ""
-    assert ask._honest_heading("These authors left.", [{"match": "exact"}]) == "These authors left."
+    assert ask._honest_heading("These authors left.", [{"match": "exact"}] * 2) == "These authors left."
 
 
 async def test_after_nothing_a_book_next_door_is_looked_for_and_shown_as_near(books):
@@ -584,7 +606,7 @@ async def test_after_nothing_a_book_next_door_is_looked_for_and_shown_as_near(bo
     claude = FakeClaude(
         [first, say(picks=[door], heading="Nothing on hurricanes yet, but forecasting is close.")]
     )
-    found = await events(claude, books, "hurricanes")
+    found = await events(claude, books, "hurricanes", index=storms(books))
     assert "<near_only/>" in json.dumps(claude.requests[1]["messages"])
     assert [(p["chapter_title"], p["match"]) for p in of(found, "pick")] == [
         ("Being wrong in public", "near")

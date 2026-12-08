@@ -3,4 +3,4 @@ import sys
 
 from evals.search import main
 
-asyncio.run(main(sys.argv[1:]))
+sys.exit(asyncio.run(main(sys.argv[1:])))

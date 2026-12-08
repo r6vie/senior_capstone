@@ -683,8 +683,20 @@ def _tagging(text: str) -> dict:
     return {"chapters": chapters}
 
 
+def _concepts(text: str) -> dict:
+    """Search concepts: each chapter's title words, as if they were other words for it."""
+    chapters = re.findall(r'<chapter id="([^"]+)">\n([^\n]*)', text)
+    return {
+        "chapters": [
+            {"chapter_id": chapter_id, "concepts": [{"text": title.casefold(), "sentence": 1}]}
+            for chapter_id, title in chapters
+        ]
+    }
+
+
 REPLIES = {
     "discovery/ask": _librarian,
+    "discovery/concepts": _concepts,
     "discovery/tagging": _tagging,
     "interview/notes": _notes,
     "interview/adding": _adding,

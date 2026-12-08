@@ -16,3 +16,7 @@ examples:
 
 # Librarian calls a member may make in an hour. A cached answer doesn't count.
 librarian_calls_per_hour: 30
+
+# How many books the Librarian reads in full for one search: the word match's best, over each chapter's text, its
+# search concepts and its tags (ask.py, stage one). The cost of a search grows with this, never with the shelf.
+librarian_reads: 12

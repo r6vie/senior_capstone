@@ -1,19 +1,24 @@
 """Ask the Librarian: the retrieval core of the Leaning Shelf with One Question (docs/design/smart-search.md).
 
-A member writes a need. One call to a fast model, with the whole public shelf as a cached block, decides
-whether to answer, to ask one question, or to say nothing fits. It then gives up to 3 picks, or the question
-with 2 to 4 choices taken from the shelf. The reply is streamed and read as it arrives, so each pick is
-checked and sent on the moment its last field closes.
+A member writes a need. Search runs in two stages:
 
-Every pick is checked in code, the way the recommendation's evidence is: the chapter is on the shelf and
-isn't the member's own, the sentence it names by number is there (so the quote is the chapter's own, word
-for word), no book appears twice, and the line on why guesses no pronouns. A pick that fails is dropped
-silently. A choice keeps only books on the shelf. Answers are cached per need, reply and shelf in
-`librarian_answers`.
+1. Stage one, in code, with no AI: the word match (instant.py) ranks every book on the shelf, over each chapter's
+   own text (forgiving typos and word forms), its search concepts (concepts.py) and its catalogue tags. Its best
+   books, at most `librarian_reads` (search.yaml), are the shortlist. Every other result the member sees comes
+   from this same word match, so search still works, minus the Librarian's line, when the AI is away.
+2. One call to a fast model reads the shortlist in full and decides whether to answer, to ask one question, or to
+   say nothing fits. An answer is the one best book, with a chapter, its sentence and one line on why.
+
+The reply is streamed and read as it arrives, so the pick is checked and sent on the moment its last field closes.
+It is checked in code, the way the recommendation's evidence is: the chapter is on the shelf and isn't the
+member's own, the sentence it names by number is there (so the quote is the chapter's own, word for word), and the
+line on why guesses no pronouns. A pick that fails is dropped silently. A choice keeps only books on the shelf.
+Answers are cached per need, reply and shelf in `librarian_answers`.
 
 `librarian` yields the events that `POST /discovery/librarian` streams (router.py).
 """
 
+import asyncio
 import copy
 import hashlib
 import json
@@ -31,14 +36,19 @@ from trove.ai.client import AIAway, Claude, ClaudeRefused, text_of
 from trove.ai.prompts import load_prompt
 from trove.books.service import chapter_text
 from trove.discovery import instant
+from trove.discovery.search import settings as search_settings
 from trove.discovery.sentences import sentences
 from trove.discovery.service import _normalize, stands_alone
 
 ASK_MODEL = "claude-haiku-5-5"
-MAX_PICKS = 3
-# Near picks (an adjacent topic, a call would still help) show only when nothing exact came, and at most this
-# many (Josef, 2026-12-07: "I want some"). The heading then says plainly that they're near.
-MAX_NEAR = 2
+# The Librarian names one book, the best (Josef, 2026-12-07). The rest of the results are the word match's.
+MAX_PICKS = 1
+# A near pick (an adjacent topic, a call would still help) shows only when nothing exact came. The heading then
+# says plainly that it's near.
+MAX_NEAR = 1
+# A question's answer brings forward up to this many books, and a name up to this many authors by that name.
+OPTION_BOOKS = 3
+NAME_BOOKS = 3
 NEAR_EFFORT = "medium"
 # The member adds "Something else" as a last row to a choice, so the Librarian gives at most three. A scale
 # and a choose-any set may run to five.
@@ -55,8 +65,25 @@ MAX_NEED = 300
 # The word match shown while the Librarian reads: the hand holds nine books.
 INSTANT_BOOKS = 9
 ANSWER_DAYS = 7
+# The chapters the word match found, handed to the Librarian with the need: a side detail one sentence long ("I
+# make lassi on Fridays") is easy for a fast read of the whole shelf to miss, and easy for the word match to find.
+HINTS = 5
+# A call that hasn't finished by then is a failure, never a member left watching the Librarian look. The first call
+# takes about 2 s and the look next door about 6 s; both have the SDK's own retries inside this time.
+CALL_SECONDS = 15.0
+NEAR_SECONDS = 25.0
+# Stage one asks a little less of a long need than the hand does: the Librarian reads what it finds and judges.
+SHORTLIST_COVERAGE = 0.25
+# When that finds nothing, any book sharing any one word or concept with the need is read: the Librarian may find
+# one next door, or searches nearby that the shelf answers.
+ANY_WORD = 1e-6
+# A heading shorter than this isn't a line ("x").
+MIN_HEADING = 12
 
 logger = logging.getLogger(__name__)
+# What ends a call quietly: the API, an away Librarian (budget, breaker), a refusal, a reply that doesn't parse, or one
+# that ran past its time.
+_FAILURES = (APIError, AIAway, ClaudeRefused, ValueError, TimeoutError)
 
 # A line must not guess an author's pronouns, and a pick the model itself calls weak isn't one. Chapters are
 # in the first person, so a he or she the chapter itself uses is someone else in it (a professor, a father)
@@ -95,7 +122,7 @@ class _Reply(BaseModel):
         description="When asking: the need in 2 to 4 of its own words, at most 24 characters."
     )
     options: list[_Option] = Field(description="The answers when asking, from the shelf; otherwise empty.")
-    picks: list[_Pick] = Field(description="1 to 3 chapters, each from a different book, best first.")
+    picks: list[_Pick] = Field(description="The one best chapter; empty when asking or when nothing fits.")
     heading: str = Field(description="One line for an answer or for nothing; empty when asking.")
     nearby: list[str] = Field(description=_NEARBY)
 
@@ -104,7 +131,7 @@ class _FollowUp(BaseModel):
     """After the one question, or when a question didn't hold: answer or say nothing fits, never ask."""
 
     decision: Literal["answer", "nothing"]
-    picks: list[_Pick] = Field(description="1 to 3 chapters, each from a different book, best first.")
+    picks: list[_Pick] = Field(description="The one best chapter; empty when nothing fits.")
     heading: str = Field(description="One line for an answer or for nothing.")
     nearby: list[str] = Field(description=_NEARBY)
 
@@ -258,7 +285,7 @@ class _Shelf:
             books = [i for i in dict.fromkeys(option.book_ids) if i in self.books]
             if kind == "choose":
                 books = [i for i in books if i not in seen]
-            books = books[:MAX_PICKS]
+            books = books[:OPTION_BOOKS]
             if (
                 label
                 and len(label) <= MAX_LABEL
@@ -307,6 +334,7 @@ def _request(
     *,
     answer_only: bool = False,
     near_only: bool = False,
+    hints: str = "",
 ) -> dict:
     said = f"<need>\n{need[:MAX_NEED]}\n</need>"
     if question is not None:
@@ -317,6 +345,8 @@ def _request(
     if near_only:
         # Nothing on the shelf is about the need itself: only a book next door may answer.
         said += "\n<near_only/>"
+    if hints:
+        said += f"\n{hints}"
     schema = _FollowUp if question is not None or answer_only or near_only else _Reply
     return {
         "max_tokens": 6000 if near_only else 1000,
@@ -352,6 +382,41 @@ def word_match(books: list[dict], need: str, limit: int = INSTANT_BOOKS) -> list
     if named is not None:
         return [book["_id"] for book, _ in named][:limit]
     return [r["book"]["_id"] for r in _index(books).search(need, limit)]
+
+
+def shortlist(index: instant.Index, books: list[dict], need: str) -> list[dict]:
+    """Stage one: the books the Librarian reads for a need, best first, at most `librarian_reads`. The word match
+    over each chapter's text, concepts and tags, a little looser than the hand's, and looser again when that finds
+    nothing. No AI."""
+    allowed = {book["_id"]: book for book in books}
+    size = search_settings()["librarian_reads"]
+    limit = size + len(index.books) - len(books)
+    for coverage in (SHORTLIST_COVERAGE, ANY_WORD):
+        found = [r["book"]["_id"] for r in index.search(need, limit, coverage=coverage)]
+        if read := [allowed[i] for i in found if i in allowed][:size]:
+            return read
+    return []
+
+
+def hints(books: list[dict], need: str, index: instant.Index | None = None) -> str:
+    """The chapters the word match finds for the need among `books`, as the Librarian is shown them: each
+    chapter's id and the number and text of the sentence that matched. Empty when the word match finds nothing."""
+    lines = []
+    allowed = {book["_id"] for book in books}
+    index = index or _index(books)
+    found = [r for r in index.search(need, HINTS + len(index.books)) if r["book"]["_id"] in allowed][:HINTS]
+    for result in found:
+        numbered = sentences(chapter_text(result["chapter"]))
+        start = result["excerpt"].rstrip("…")
+        number = next((n for n, s in enumerate(numbered, start=1) if s.startswith(start)), None)
+        if number is not None:
+            lines.append(
+                json.dumps(
+                    {"chapter_id": result["chapter"]["id"], "sentence": number, "text": numbered[number - 1]},
+                    ensure_ascii=False,
+                )
+            )
+    return "<word_match>\n" + "\n".join(lines) + "\n</word_match>" if lines else ""
 
 
 class _Reading:
@@ -438,6 +503,25 @@ async def _read(
         raise ValueError("The reply ended before its decision.")
 
 
+async def _timed(events: AsyncIterator[dict], seconds: float) -> AsyncIterator[dict]:
+    """The events of one call, raising TimeoutError if the call as a whole runs past `seconds`. Events already
+    sent stay: each was checked on its own."""
+    deadline = asyncio.get_running_loop().time() + seconds
+    iterator = aiter(events)
+    try:
+        while True:
+            remaining = deadline - asyncio.get_running_loop().time()
+            if remaining <= 0:
+                raise TimeoutError
+            try:
+                event = await asyncio.wait_for(anext(iterator), remaining)
+            except StopAsyncIteration:
+                return
+            yield event
+    finally:
+        await iterator.aclose()
+
+
 # A heading over near picks only has to say they're near, not exactly what was asked.
 _ADMITS = re.compile(
     r"\b(nothing|no one|nobody|none|not\b.*\byet|isn'?t|aren'?t|closest|close|near|nearest|nearby|adjacent|"
@@ -448,9 +532,23 @@ NEAR_HEADING = "Nothing on that exactly yet, but this is close."
 NEAR_HEADING_MANY = "Nothing on that exactly yet, but these are close."
 
 
+# The model writes the heading over every pick it listed, and code may have held some back (a close pick behind an
+# exact one, a stretch). Over a single book, a line about several would describe books the member can't see.
+_SEVERAL = re.compile(
+    r"\b(these|those|both|two|three|several|second|another|others|plus|each of|one of them|ones)\b"
+    r"|\b(authors|founders|people|members|books|lawyers|engineers|doctors|nurses|teachers)\b",
+    re.I,
+)
+
+
 def _honest_heading(heading: str, picks: list[dict]) -> str:
     """The heading as shown. Over near picks only, it must own up that they're near; a line that doesn't is
-    replaced with a plain one. Over an exact pick it must not say nothing fits."""
+    replaced with a plain one. Over an exact pick it must not say nothing fits, and over one book it must not
+    speak of several."""
+    if len(heading) < MIN_HEADING:
+        heading = ""
+    if len(picks) == 1 and _SEVERAL.search(heading):
+        heading = ""
     if picks and all(p["match"] == "near" for p in picks):
         if heading and _ADMITS.search(heading):
             return heading
@@ -491,7 +589,7 @@ def _name_pick(book: dict, exact: bool) -> dict | None:
 
 
 def _named(found: list[tuple[dict, bool]]) -> Iterator[dict]:
-    picks = [p for book, exact in found if (p := _name_pick(book, exact))][:MAX_PICKS]
+    picks = [p for book, exact in found if (p := _name_pick(book, exact))][:NAME_BOOKS]
     if not picks:
         yield {"type": "done", "decision": "nothing", "rejected": 0, "failed": False}
         return
@@ -542,6 +640,7 @@ async def librarian(
     question: str | None = None,
     reply: str | None = None,
     threads: list[str] | None = None,
+    index: instant.Index | None = None,
 ) -> AsyncIterator[dict]:
     """The events of one search, in order:
 
@@ -562,13 +661,16 @@ async def librarian(
     A failed call ends with a "nothing" done and `failed` true, never an error. `question` and `reply` are
     the member's answer to the one question; the reply then never asks again. `threads` are the labels of the
     threads the member chose, read as part of the need. A member's name is answered in code, without a call:
-    the books by that name (a close spelling is a near pick), and nothing else.
+    the books by that name (a close spelling is a near pick), and nothing else. `index` is the shelf's word
+    index with its concepts and tags (search.Shelf); without one, a plain one is built from `books`.
     """
     shown = [book for book in books if book["author_id"] != asker_id]
+    index = index or _index(books)
     asked = need
     if threads:
         need = f"{need.strip()} (about: {'; '.join(threads)})"
-    yield {"type": "words", "book_ids": word_match(shown, " ".join(filter(None, [need, reply])))}
+    searched = " ".join(filter(None, [need, reply]))
+    yield {"type": "words", "book_ids": word_match(shown, searched)}
     if not shown or not need.strip():
         yield {"type": "done", "decision": "nothing", "rejected": 0, "failed": False}
         return
@@ -577,32 +679,40 @@ async def librarian(
         for event in _named(found):
             yield event
         return
-    shelf = _Shelf(shown)
-    shelf_text = catalog_text(shown)
+    read = shortlist(index, shown, searched)
+    if not read:
+        # Nothing on the shelf shares a word or a concept with the need: no book for the Librarian to read.
+        yield {"type": "done", "decision": "nothing", "rejected": 0, "failed": False}
+        return
+    shelf = _Shelf(read)
+    shelf_text = catalog_text(read)
+    found = hints(read, searched, index)
     reading, failed, rejected = _Reading(), False, 0
     try:
-        async for event in _read(claude, _request(shelf_text, need, question, reply), shelf, reading):
+        request = _request(shelf_text, need, question, reply, hints=found)
+        async for event in _timed(_read(claude, request, shelf, reading), CALL_SECONDS):
             if event["type"] == "question":
                 event["need_token"] = _token(event["need_token"], asked)
             yield event
         if reading.unsplit:
             rejected = reading.rejected
             reading = _Reading()
-            async for event in _read(
-                claude, _request(shelf_text, need, None, None, answer_only=True), shelf, reading
-            ):
+            request = _request(shelf_text, need, None, None, answer_only=True, hints=found)
+            async for event in _timed(_read(claude, request, shelf, reading), CALL_SECONDS):
                 yield event
         if reading.decision == "nothing":
             # The first call decides before it weighs picks, so a book next door is looked for apart (Josef,
             # 2026-12-07: "some" loosely related books). The first call's nearby searches stay if none is found.
             near = _Reading()
-            near_request = _request(shelf_text, need, question, reply, near_only=True)
+            near_request = _request(shelf_text, need, question, reply, near_only=True, hints=found)
             try:
-                async for event in _read(claude, near_request, shelf, near, near_only=True):
+                async for event in _timed(
+                    _read(claude, near_request, shelf, near, near_only=True), NEAR_SECONDS
+                ):
                     if event["type"] == "decision" and event["decision"] != "answer":
                         continue
                     yield event
-            except (APIError, ClaudeRefused, BudgetExceeded, ValueError) as error:
+            except _FAILURES as error:
                 # The honest "nothing" already stands.
                 logger.warning("Looking for a book next door failed: %s", type(error).__name__)
             if near.picks:
@@ -611,12 +721,14 @@ async def librarian(
             else:
                 rejected += near.rejected
         heading = _clean_line(_string(reading.text, "heading"), MAX_HEADING)
+        if len(heading) < MIN_HEADING:
+            heading = ""
         if reading.decision == "answer":
             heading = _honest_heading(heading, reading.picks)
         if heading and reading.decision in ("answer", "nothing"):
             yield {"type": "heading", "heading": heading}
     # AIAway too: an away Librarian leaves the plain word matches, like any failure.
-    except (APIError, AIAway, ClaudeRefused, ValueError) as error:
+    except _FAILURES as error:
         logger.warning("Ask the Librarian failed: %s", type(error).__name__)
         failed = True
     decision = reading.decision
@@ -633,19 +745,25 @@ async def librarian(
 
 
 # Bumped when the events change shape, so an answer stored in the old shape is asked again.
-EVENTS_VERSION = 3
+EVENTS_VERSION = 4
 
 
 def answer_key(
-    books: list[dict], need: str, *, asker_id=None, question=None, reply=None, threads=None
+    books: list[dict], need: str, *, asker_id=None, question=None, reply=None, threads=None, index=None
 ) -> str:
     """The cache key: the need (and reply, and threads) asked of the shelf as this member sees it, never with
-    their own book, so members without a book share answers."""
+    their own book, so members without a book share answers. The books stage one gives the Librarian are part of
+    it, so new concepts or tags that change what it reads ask again."""
     shown = [book for book in books if book["author_id"] != asker_id]
     asked = "\n".join(
         _normalize(part) for part in (need, question or "", reply or "", "; ".join(sorted(threads or [])))
     )
-    return hashlib.sha256(f"{EVENTS_VERSION}\n{asked}\n{catalog_fingerprint(shown)}".encode()).hexdigest()
+    read = ",".join(
+        b["_id"] for b in shortlist(index or _index(books), shown, " ".join(filter(None, [need, reply])))
+    )
+    return hashlib.sha256(
+        f"{EVENTS_VERSION}\n{asked}\n{catalog_fingerprint(shown)}\n{read}".encode()
+    ).hexdigest()
 
 
 async def has_answer(database: AsyncDatabase, key: str) -> bool:
@@ -667,15 +785,18 @@ async def cached_librarian(
     question: str | None = None,
     reply: str | None = None,
     threads: list[str] | None = None,
+    index: instant.Index | None = None,
 ) -> AsyncIterator[dict]:
     """`librarian`, replayed from the cache when the same need (and reply) was asked of the same shelf in
     the last week. A changed book changes the shelf, so its answers are asked again. A failed call isn't
     kept."""
-    key = answer_key(books, need, asker_id=asker_id, question=question, reply=reply, threads=threads)
+    key = answer_key(
+        books, need, asker_id=asker_id, question=question, reply=reply, threads=threads, index=index
+    )
     now = datetime.now(UTC)
     hit = await database.librarian_answers.find_one({"_id": key, "expires_at": {"$gt": now}})
     events = librarian(
-        claude, books, need, asker_id=asker_id, question=question, reply=reply, threads=threads
+        claude, books, need, asker_id=asker_id, question=question, reply=reply, threads=threads, index=index
     )
     if hit is not None:
         # The word match is free and always fresh; the rest is the stored answer.

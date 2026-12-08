@@ -146,8 +146,13 @@ class TryEvent(BaseModel):
 class DoneEvent(BaseModel):
     """The last event: the decision as it turned out. Settle on this, not on `decision`."""
 
+    model_config = ConfigDict(json_schema_extra=lambda schema: _optional(schema, "failed"))
+
     type: Literal["done"] = "done"
     decision: Literal["answer", "ask", "nothing"]
+    # The Librarian couldn't be asked (away, a broken or slow call). The word match stands as the results; this is
+    # never "nothing fits". Sent only when true.
+    failed: bool = False
 
 
 LibrarianEvent = Annotated[

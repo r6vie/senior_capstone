@@ -2,7 +2,18 @@ import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { StreamEvent } from "../../../api/stream";
 import { StreamError } from "../../../api/stream";
-import { ASK_AFTER_MS, LOOKING_AFTER_MS, useLibrarianSearch } from "./useLibrarianSearch";
+import { ASK_AFTER_MS, LOOKING_AFTER_MS, MAX_NEED, useLibrarianSearch } from "./useLibrarianSearch";
+
+// /status, as the test says: `back.call()` is the Librarian coming back while the search waits for them.
+const back = vi.hoisted(() => ({ waiting: false, call: () => undefined as void }));
+vi.mock("../../../api/status", () => ({
+  useWhenBack: (waiting: boolean, onBack: () => void) => {
+    back.waiting = waiting;
+    back.call = () => {
+      if (back.waiting) onBack();
+    };
+  },
+}));
 
 type Ask = (
   path: string,
@@ -90,6 +101,45 @@ describe("useLibrarianSearch", () => {
     expect(calls[0]?.signal?.aborted).toBe(true);
     expect(result.current.phase).toBe("typing");
     expect(result.current.picks).toEqual([]);
+  });
+
+  it("ignores a word match that arrives after a newer one", async () => {
+    // The first request is slow and its server doesn't notice the abort; its answer comes back last.
+    const pending: ((found: { book_ids: string[]; threads: [] }) => void)[] = [];
+    const words = vi.fn(
+      (need: string) =>
+        new Promise<{ book_ids: string[]; threads: [] }>((resolve) => {
+          if (need === "ni") pending.push(resolve);
+          else resolve({ book_ids: [`for ${need}`], threads: [] });
+        }),
+    );
+    const { ask } = librarian([]);
+    const { result } = renderHook(() => useLibrarianSearch({ ask, words }));
+    act(() => result.current.setText("ni"));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(100);
+    });
+    act(() => result.current.setText("night "));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(100);
+    });
+    expect(result.current.matched).toEqual(["for night "]);
+    await act(async () => {
+      pending[0]?.({ book_ids: ["for ni"], threads: [] });
+    });
+    expect(result.current.matched).toEqual(["for night "]);
+  });
+
+  it("cuts a need longer than the API takes, rather than sending one it refuses", async () => {
+    const words = vi.fn(none);
+    const { ask } = librarian([{ event: "done", data: { decision: "nothing" } }]);
+    const { result } = renderHook(() => useLibrarianSearch({ ask, words }));
+    const long = "lassi ".repeat(80);
+    act(() => result.current.setText(long));
+    act(() => result.current.submit());
+    const sent = ask.mock.calls[0]?.[1] as { need: string };
+    expect(sent.need.length).toBeLessThanOrEqual(MAX_NEED);
+    expect(sent.need).toBe(long.trim().slice(0, MAX_NEED));
   });
 
   it("keeps at most three picks and no duplicates", async () => {
@@ -227,7 +277,7 @@ describe("useLibrarianSearch", () => {
     }
   });
 
-  it("says nothing fits when the Librarian fails or finds nothing", async () => {
+  it("is away, never nothing fits, when the Librarian can't be asked, and asks again once they're back", async () => {
     const failing = vi.fn<Ask>(async () => {
       throw new Error("down");
     });
@@ -235,8 +285,34 @@ describe("useLibrarianSearch", () => {
     act(() => result.current.setText("quantum knitting"));
     act(() => result.current.submit());
     await settle();
-    expect(result.current.phase).toBe("nothing");
+    expect(result.current.phase).toBe("away");
 
+    // The stream's own word: the call broke or ran out of time, and the words event's books are the results.
+    let replies = 0;
+    const flaky = vi.fn<Ask>(async (_path, _body, onEvent) => {
+      replies += 1;
+      onEvent({ event: "words", data: { book_ids: ["b1", "b2"] } });
+      if (replies === 1) onEvent({ event: "done", data: { decision: "nothing", failed: true } });
+      else {
+        onEvent(pick("b2"));
+        onEvent({ event: "done", data: { decision: "answer" } });
+      }
+    });
+    const away = renderHook(() => useLibrarianSearch({ ask: flaky, words: none }));
+    act(() => away.result.current.setText("lassi"));
+    act(() => away.result.current.submit());
+    await settle();
+    expect(away.result.current.phase).toBe("away");
+    expect(away.result.current.matched).toEqual(["b1", "b2"]);
+    expect(away.result.current.heading).toBe("");
+    act(() => back.call());
+    await settle();
+    expect(flaky).toHaveBeenCalledTimes(2);
+    expect(away.result.current.phase).toBe("answer");
+    expect(away.result.current.picks.map((p) => p.book_id)).toEqual(["b2"]);
+  });
+
+  it("says nothing fits only when the Librarian finds nothing", async () => {
     const { ask } = librarian([{ event: "done", data: { decision: "nothing" } }]);
     const second = renderHook(() => useLibrarianSearch({ ask, words: none }));
     act(() => second.result.current.setText("quantum knitting"));
@@ -382,5 +458,27 @@ describe("useLibrarianSearch", () => {
     });
     expect(result.current.matched).toEqual([]);
     expect(result.current.open).toBe(false);
+  });
+
+  it('doesn\'t ask the Librarian on a pause after a common word, like "learning "', async () => {
+    const words = vi.fn(async (need: string) => ({
+      book_ids: ["b1"],
+      threads: [],
+      open: need.trim() === "learning",
+    }));
+    const { ask } = librarian([{ event: "done", data: { decision: "nothing" } }]);
+    const { result } = renderHook(() => useLibrarianSearch({ ask, words }));
+    act(() => result.current.setText("learning "));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(ASK_AFTER_MS + 100);
+    });
+    expect(ask).not.toHaveBeenCalled();
+    expect(result.current.phase).toBe("typing");
+    // An unfinished word is the member done typing: a pause asks.
+    act(() => result.current.setText("learning to code"));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(ASK_AFTER_MS + 100);
+    });
+    expect(ask).toHaveBeenCalledTimes(1);
   });
 });

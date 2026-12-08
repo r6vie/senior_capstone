@@ -3,6 +3,13 @@
     uv run python -m evals.search                # literal search (today's) vs instant search; free
     uv run python -m evals.search --ask          # also the Librarian, one or two Haiku calls a case (ESTIMATE)
     uv run python -m evals.search --ask --only "start a company" premed
+    uv run python -m evals.search --alumni --concepts --ask   # the alumni shelf, with search concepts (concepts.py)
+
+Search runs in two stages (ask.py): the word match deals the hand of nine with no AI, and the Librarian reads the
+word match's best books and names the one that fits best. So the word match is scored alone too, as the results a
+member sees when the Librarian is away. `--concepts` adds each chapter's search concepts to the word match, written
+once by Haiku and kept in evals/out/search/concepts.json (about a tenth of a cent a book; only new or changed
+chapters are written again). The catalogue's tags aren't in the eval: they need a Sonnet call a book.
 
 Scores for word search, per kind of search and overall:
 - found@1 and found@3: an expected chapter (or, for a name, the book) is first, or in the first three.
@@ -16,6 +23,7 @@ decision and to the first verified pick; and cost, from the usage ledger. Output
 """
 
 import asyncio
+import json
 import statistics
 import sys
 import time
@@ -28,8 +36,9 @@ from trove.ai.usage import read_ledger
 from trove.books.samples import sample_documents
 from trove.books.service import chapter_text
 from trove.core.config import get_settings
-from trove.discovery import ask, instant, service
+from trove.discovery import ask, concepts, instant, service
 
+from . import alumni
 from .cases import CASES
 
 ESTIMATE = "about $0.015 a run: one Haiku call a case, two when it asks, the shelf read from the cache"
@@ -64,17 +73,74 @@ def _literal(books: list[dict], query: str) -> list[tuple[str, str | None]]:
     return picks
 
 
-def _instant(index: instant.Index, query: str) -> list[tuple[str, str | None]]:
-    return [(r["book"]["title"], r["chapter"]["title"]) for r in index.search(query)]
+HAND = 9
 
 
-def score(results: dict[str, list[tuple[str, str | None]]]) -> dict[str, dict[str, str]]:
+async def search_concepts(books: list[dict]) -> dict[str, str]:
+    """{chapter_id: concepts} for the word index, written by Haiku for chapters not yet in the cache file."""
+    path = OUT_DIR / "search" / "concepts.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    cached = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    todo = [b for b in books if any(concepts.chapter_hash(c) not in cached for c in b.get("chapters", []))]
+    if todo:
+        print(f"Writing search concepts for {len(todo)} books.", flush=True)
+        claude = concepts.on_concepts_model(get_claude())
+        limit = asyncio.Semaphore(6)
+
+        async def one(book):
+            async with limit:
+                found = await concepts.expand_book(claude, book)
+            for chapter in book.get("chapters", []):
+                if found is not None:
+                    cached[concepts.chapter_hash(chapter)] = found.get(chapter["id"], [])
+
+        await asyncio.gather(*(one(b) for b in todo))
+        path.write_text(json.dumps(cached, ensure_ascii=False, indent=0), encoding="utf-8")
+    return {
+        c["id"]: " ; ".join(cached.get(concepts.chapter_hash(c), []))
+        for b in books
+        for c in b.get("chapters", [])
+    }
+
+
+def _hand(index: instant.Index, query: str) -> list[tuple[str, str | None]]:
+    """The hand the member sees: a name's books, or the word match's best nine."""
+    named = index.names(query)
+    if named is not None:
+        return [(book["title"], None) for book, _ in named][:HAND]
+    return [(r["book"]["title"], r["chapter"]["title"]) for r in index.search(query, HAND)]
+
+
+def precision(results: dict[str, list[tuple[str, str | None]]], cases: list[dict], within: int) -> str:
+    """Of the first `within` books dealt for answerable cases, how many are an expected or fair book."""
+    good = total = 0
+    for case in cases:
+        if case["kind"] in ("none", "near", "name"):
+            continue
+        fair = {b for b, _ in [*case["expect"], *case.get("also", [])]}
+        dealt = list(dict.fromkeys(b for b, _ in results[case["query"]]))[:within]
+        good += sum(b in fair for b in dealt)
+        total += len(dealt)
+    return f"{good}/{total}"
+
+
+def _instant(index: instant.Index, case: dict) -> list[tuple[str, str | None]]:
+    """The word match as the hand deals it: a name finds only the books by that name."""
+    named = index.names(case["query"])
+    if named is not None:
+        return [(book["title"], None) for book, _ in named]
+    return [(r["book"]["title"], r["chapter"]["title"]) for r in index.search(case["query"])]
+
+
+def score(
+    results: dict[str, list[tuple[str, str | None]]], all_cases: list[dict] = CASES
+) -> dict[str, dict[str, str]]:
     """found@1, found@3, book@3 (the right book, any chapter) and clean, by kind of search and overall."""
     table: dict[str, dict[str, str]] = {}
-    kinds = ["need", "vague", "keyword", "name", "variant", "none", "all"]
+    kinds = ["need", "vague", "keyword", "name", "variant", "language", "odd", "none", "all"]
     for kind in kinds:
         # Near topics share no word with their book by definition: only the Librarian is scored on them.
-        cases = [c for c in CASES if (kind == "all" and c["kind"] != "near") or c["kind"] == kind]
+        cases = [c for c in all_cases if (kind == "all" and c["kind"] != "near") or c["kind"] == kind]
         answered = [c for c in cases if c["kind"] != "none"]
         empty = [c for c in cases if c["kind"] == "none"]
         row = {}
@@ -86,7 +152,8 @@ def score(results: dict[str, list[tuple[str, str | None]]]) -> dict[str, dict[st
             row["book@3"] = f"{books}/{len(answered)}"
         if empty:
             row["clean"] = f"{sum(not results[c['query']] for c in empty)}/{len(empty)}"
-        table[kind] = row
+        if row:
+            table[kind] = row
     return table
 
 
@@ -112,11 +179,11 @@ def _spent(since: str) -> float:
     return sum(e["cost_usd"] for e in entries if e["time"] >= since and e["prompt"] == "discovery/ask")
 
 
-async def _search(claude, books, need, **reply) -> dict:
+async def _search(claude, books, need, index=None, **reply) -> dict:
     """One streamed search: its events, and when each kind first arrived."""
     started, seen = time.monotonic(), {}
     events = []
-    async for event in ask.librarian(claude, books, need, **reply):
+    async for event in ask.librarian(claude, books, need, index=index, **reply):
         seen.setdefault(event["type"], time.monotonic() - started)
         events.append(event)
     return {"events": events, "seconds": seen}
@@ -142,7 +209,9 @@ def _median(values: list[float]) -> str:
     return f"{statistics.median(values):.2f}s" if values else "-"
 
 
-async def run_ask(books: list[dict], only: list[str]) -> tuple[list[str], list[str]]:
+async def run_ask(
+    books: list[dict], only: list[str], all_cases: list[dict] = CASES, index: instant.Index | None = None
+) -> tuple[list[str], list[str], list[str]]:
     """The Librarian on every case: one search, and on a question, a second with its first choice. A name is
     answered in code, with no call."""
     claude = ask.on_ask_model(get_claude())
@@ -150,17 +219,18 @@ async def run_ask(books: list[dict], only: list[str]) -> tuple[list[str], list[s
     by_id = {b["_id"]: b for b in books}
     lines = ["## The Librarian, case by case", ""]
     tally = {"decision": [0, 0], "found": [0, 0], "after_reply": [0, 0], "precise": [0, 0], "nothing": [0, 0]}
-    tally |= {"near": [0, 0], "names": [0, 0], "unpadded": [0, 0]}
+    tally |= {"near": [0, 0], "names": [0, 0], "unpadded": [0, 0], "first": [0, 0]}
+    missed_musts: list[str] = []
     first_pick, decided, asked_at, totals, unverified, rejected, calls = [], [], [], [], 0, 0, 0
     failed = emptied = unheld = 0
     # The first call writes the shelf to the cache; it's timed apart from the rest.
-    warm = await _search(claude, books, "a warm-up need about anything")
+    warm = await _search(claude, books, "a warm-up need about starting something", index)
     calls += 1
-    for case in CASES:
+    for case in all_cases:
         if only and not any(o.casefold() in case["query"].casefold() for o in only):
             continue
-        result = await _search(claude, books, case["query"])
-        calls += case["kind"] != "name"
+        result = await _search(claude, books, case["query"], index)
+        calls += case["kind"] != "name" and any(e["type"] == "decision" for e in result["events"])
         events = result["events"]
         decision = events[-1]["decision"]
         rejected += events[-1]["rejected"]
@@ -194,7 +264,9 @@ async def run_ask(books: list[dict], only: list[str]) -> tuple[list[str], list[s
             choice = question["options"][0]["label"]
             # The choice promised these books, so after it they are a fair answer too.
             promised = {by_id[i]["title"] for i in question["options"][0]["book_ids"]}
-            follow = await _search(claude, books, case["query"], question=question["question"], reply=choice)
+            follow = await _search(
+                claude, books, case["query"], index, question=question["question"], reply=choice
+            )
             calls += 1
             rejected += follow["events"][-1]["rejected"]
             if "pick" in follow["seconds"]:
@@ -229,6 +301,17 @@ async def run_ask(books: list[dict], only: list[str]) -> tuple[list[str], list[s
         if case.get("plenty"):
             tally["unpadded"][1] += 1
             tally["unpadded"][0] += bool(shown) and all(e["match"] == "exact" for e in shown)
+        if case.get("first"):
+            tally["first"][1] += 1
+            tally["first"][0] += _found(case, picks, 1, book_only=True)
+        # A must-pass case is found when the expected book is in what the member sees: the pick or the hand.
+        # Marked `first`, the pick itself must be an expected book.
+        seen = picks + (_hand(index, case["query"]) if index is not None else [])
+        if case.get("must") and not (
+            _found(case, seen, len(seen), book_only=True)
+            and (not case.get("first") or _found(case, picks, 1, book_only=True))
+        ):
+            missed_musts.append(case["query"])
         if case["kind"] == "none":
             tally["nothing"][1] += 1
             tally["nothing"][0] += not picks
@@ -259,6 +342,8 @@ async def run_ask(books: list[dict], only: list[str]) -> tuple[list[str], list[s
         f"| near topics: the book next door, shown as near, heading says so | {'/'.join(map(str, tally['near']))} |",
         f"| names: only that author's book | {'/'.join(map(str, tally['names']))} |",
         f"| plenty of matches: no near padding | {'/'.join(map(str, tally['unpadded']))} |",
+        f"| best book first, where it must be | {'/'.join(map(str, tally['first']))} |",
+        f"| **must-pass cases missed** | {', '.join(missed_musts) or 'none'} |",
         f"| unverified quotes shown | {unverified} |",
         "",
         f"Time to the decision: median {_median(decided)}. To the question: median {_median(asked_at)}.",
@@ -270,51 +355,77 @@ async def run_ask(books: list[dict], only: list[str]) -> tuple[list[str], list[s
         f"{emptied}. Questions that didn't hold and were answered instead: {unheld}.",
         "",
     ]
-    return summary, lines
+    return summary, lines, missed_musts
 
 
-async def main(args: list[str]) -> None:
+async def main(args: list[str]) -> int:
     use_ask = "--ask" in args
     only = []
     if "--only" in args:
         only = args[args.index("--only") + 1 :]
-    books = catalog()
-    report = [f"# Search eval, {len(CASES)} cases, {len(books)} sample books", ""]
-    literal = {c["query"]: _literal(books, c["query"]) for c in CASES}
+    if "--large" in args:
+        from . import filler
+
+        books, cases, shelf = await filler.books(), alumni.CASES, "sample, alumni and filler"
+    elif "--alumni" in args:
+        books, cases, shelf = alumni.books(), alumni.CASES, "sample and alumni"
+    else:
+        books, cases, shelf = catalog(), CASES, "sample"
+    report = [f"# Search eval, {len(cases)} cases, {len(books)} {shelf} books", ""]
+    literal = {c["query"]: _literal(books, c["query"]) for c in cases}
+    plain = instant.Index(books)
+    found_plain = {c["query"]: _instant(plain, c) for c in cases}
+    with_concepts = await search_concepts(books) if "--concepts" in args else {}
     started = time.monotonic()
-    index = instant.Index(books)
+    index = instant.Index(books, concepts=with_concepts)
     built = time.monotonic() - started
     started = time.monotonic()
-    found = {c["query"]: _instant(index, c["query"]) for c in CASES}
-    per_search = (time.monotonic() - started) / len(CASES)
-    report += _table("Literal search (today)", score(literal))
-    report += _table("Instant search", score(found))
+    found = {c["query"]: _instant(index, c) for c in cases}
+    per_search = (time.monotonic() - started) / len(cases)
+    report += _table("Literal search (before smart search)", score(literal, cases))
+    report += _table("Word match, the chapters' own words", score(found_plain, cases))
+    if with_concepts:
+        report += _table("Word match with search concepts", score(found, cases))
+    hands = {c["query"]: _hand(index, c["query"]) for c in cases}
+    musts = [c for c in cases if c.get("must")]
+    hand_missed = [c["query"] for c in musts if not _found(c, hands[c["query"]], HAND, book_only=True)]
     report += [
-        f"Instant search: index built in {built * 1000:.0f} ms, {per_search * 1000:.1f} ms a search.",
+        f"Word match: index built in {built * 1000:.0f} ms, {per_search * 1000:.1f} ms a search.",
+        f"Precision of the hand: first book {precision(found, cases, 1)}, first three {precision(found, cases, 3)}"
+        f" (expected or fair books; without concepts {precision(found_plain, cases, 1)} and "
+        f"{precision(found_plain, cases, 3)}).",
+        f"The Librarian away (the hand alone): must-pass found {len(musts) - len(hand_missed)}/{len(musts)}"
+        + (f"; missed: {', '.join(hand_missed)}" if hand_missed else "."),
         "",
     ]
-    report += ["## Instant search, case by case", ""]
-    for case in CASES:
+    report += ["## Word match, case by case", ""]
+    for case in cases:
         picks = found[case["query"]]
         mark = "ok" if (_found(case, picks, 3) if case["expect"] else not picks) else "MISS"
         mark = "(the Librarian's)" if case["kind"] == "near" else mark
         shown = "; ".join(f"{b} / {c}" for b, c in picks[:3]) or "(nothing)"
         report.append(f"- {mark} **{case['query']}** → {shown}")
     report.append("")
+    missed: list[str] = []
     if use_ask:
         print(f"Asking the Librarian ({ESTIMATE}).", flush=True)
-        summary, lines = await run_ask(books, only)
+        summary, lines, missed = await run_ask(books, only, cases, index)
         report += summary + lines
     folder = OUT_DIR / "search"
     folder.mkdir(parents=True, exist_ok=True)
     path = folder / f"{datetime.now():%Y-%m-%d_%H%M%S}.md"
     path.write_text("\n".join(report), encoding="utf-8")
-    shown = report[: report.index("## Instant search, case by case")]
+    shown = report[: report.index("## Word match, case by case")]
     if use_ask:
         shown += report[report.index("## The Librarian") : report.index("## The Librarian, case by case")]
     print("\n".join(shown))
     print(f"Saved {path}")
+    missed = missed or ([] if use_ask else hand_missed)
+    if missed:
+        print(f"Must-pass cases missed: {', '.join(missed)}", file=sys.stderr)
+        return 1
+    return 0
 
 
 if __name__ == "__main__":
-    asyncio.run(main(sys.argv[1:]))
+    sys.exit(asyncio.run(main(sys.argv[1:])))

@@ -69,6 +69,12 @@ async def _tag(database, books: list[dict]) -> int:
             database, book, tagging.catalogue_documents(book, result.chapters, model=model)
         )
         tagged += 1
+    # And the words a member might search with that the books don't use (scripts/expand_concepts.py).
+    from trove.discovery import concepts
+    from trove.expand_concepts import expand
+
+    saved, _ = await expand(database, concepts.on_concepts_model(get_claude()), [b for b in books if b])
+    print(f"Search concepts for {saved} of them.")
     return tagged
 
 

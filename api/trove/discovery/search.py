@@ -23,7 +23,7 @@ from pymongo.asynchronous.database import AsyncDatabase
 from pymongo.errors import DuplicateKeyError
 
 from trove.books.service import list_shelf, shelf_cursor
-from trove.discovery import instant, tagging
+from trove.discovery import concepts, instant, tagging
 
 SETTINGS_PATH = Path(__file__).with_name("search.yaml")
 HAND = 9
@@ -42,16 +42,46 @@ def settings() -> dict:
 
 @dataclass
 class Shelf:
-    """The shelf as readers see it, in shelf order, with its word index and its chapters' tags."""
+    """The shelf as readers see it, in shelf order, with its word index, its chapters' tags and their search
+    concepts."""
 
     books: list[dict]
     tags: dict[str, list[dict]]
     read_at: float
     database: str
+    concepts: dict[str, list[str]] = field(default_factory=dict)
     index: instant.Index = field(init=False)
 
     def __post_init__(self):
-        self.index = instant.Index(self.books)
+        self.index = instant.Index(
+            self.books,
+            concepts={chapter_id: " ; ".join(found) for chapter_id, found in self.concepts.items()},
+            tags={c["_id"]: tag_words(c) for chapters in self.tags.values() for c in chapters},
+        )
+
+
+@cache
+def _tag_words() -> dict[tuple[str, str], str]:
+    """(facet, tag id) -> the tag's label and the words a member might type for it (taxonomy.yaml)."""
+    return {
+        (facet, tag["id"]): " ".join([tag["label"], *tag.get("aliases", [])])
+        for facet, tags in tagging.vocabulary()["facets"].items()
+        for tag in tags
+        if tag["id"] != "other"
+    }
+
+
+def tag_words(chapter: dict) -> str:
+    """A catalogued chapter in a member's words: its tags' labels and aliases, the needs it serves, and its
+    specifics. Only for matching; the word match never shows them."""
+    found = [
+        _tag_words().get((facet, t["tag"]), "")
+        for facet in ("moment", "world", "takeaway")
+        for t in chapter.get(facet, [])
+    ]
+    found += [need["text"] for need in chapter.get("needs", [])]
+    found += [specific["text"] for specific in chapter.get("specifics", [])]
+    return " ; ".join(f for f in found if f)
 
 
 _shelf: Shelf | None = None
@@ -75,7 +105,8 @@ async def shelf(database: AsyncDatabase) -> Shelf:
         tags: dict[str, list[dict]] = {}
         async for chapter in database.catalogue.find({"book_id": {"$in": [b["_id"] for b in books]}}):
             tags.setdefault(chapter["book_id"], []).append(chapter)
-        _shelf = Shelf(books=books, tags=tags, read_at=now, database=database.name)
+        found = await concepts.load(database, books)
+        _shelf = Shelf(books=books, tags=tags, read_at=now, database=database.name, concepts=found)
     return _shelf
 
 

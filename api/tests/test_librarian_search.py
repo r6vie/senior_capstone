@@ -54,7 +54,7 @@ def answer(books, title, chapter_title) -> str:
         "why": "Did it.",
     }
     reply = {"decision": "answer", "kind": "choose", "question": "", "need_token": "", "options": []}
-    return json.dumps({**reply, "picks": [pick], "heading": "These authors have been there.", "nearby": []})
+    return json.dumps({**reply, "picks": [pick], "heading": "This author has been there.", "nearby": []})
 
 
 async def test_search_needs_sign_in(client):
@@ -166,7 +166,8 @@ async def test_without_ai_the_hand_still_deals_and_nothing_is_said(client, shelf
     found = events(response)
     assert [e["type"] for e in found] == ["words", "done"]
     assert found[0]["book_ids"][0] == book_id(shelf, "From Pre-Med to Product")
-    assert found[-1] == {"type": "done", "decision": "nothing"}
+    # No AI to ask is the Librarian away, never "nothing fits".
+    assert found[-1] == {"type": "done", "decision": "nothing", "failed": True}
 
 
 async def test_fresh_calls_are_limited_but_cached_answers_are_not(client, database, shelf, fake_claude):

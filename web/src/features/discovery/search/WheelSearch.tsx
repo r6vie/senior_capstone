@@ -358,15 +358,26 @@ export function WheelSearch({
   // Never so far that the front book's top goes under the header.
   const lift = covered > 0 ? Math.min(covered + 12 + 0.08 * H2, Math.max(0, size.height - 0.92 * H2 - 8)) : 0;
   const unit = W / 300;
+  // Just above the front book of the wheel, lifted or not.
+  const overWheel = HEADER + size.height - lift - 0.92 * H2 - 74 * unit;
+  // A tall keyboard can lift the wheel almost to the header: the spectacles then shrink to the room between the
+  // two rather than sit on the search field or the book (QC 2026-12-07, 9ad8b08 must-fix 7).
+  const bookTop = HEADER + size.height - lift - 0.92 * H2;
+  // A point spot's y is the glyph's top; the glyph is 106 x 40.
+  const above = (w: number, y: number) => {
+    const fit = Math.min(w, Math.max(48, ((bookTop - HEADER - 8) * 106) / 40));
+    return { w: fit, y: Math.max(HEADER + 4, Math.min(y, bookTop - 4 - (fit * 40) / 106)) };
+  };
   const places = phone
     ? {
-        hello: { kind: "point", x: size.width / 2, y: 150, w: 110 } as Spot,
-        typing: {
+        // With the keyboard up the wheel lifts toward the hello place: the spectacles keep above it (QC 2026-12-07,
+        // 9ad8b08 must-fix 7).
+        hello: {
           kind: "point",
-          x: size.width / 2 + lean.current * unit,
-          y: HEADER + size.height - lift - 0.92 * H2 - 74 * unit,
-          w: 84,
+          x: size.width / 2,
+          ...(lift ? above(110, Math.min(150, overWheel)) : { y: 150, w: 110 }),
         } as Spot,
+        typing: { kind: "point", x: size.width / 2 + lean.current * unit, ...above(84, overWheel) } as Spot,
         writing: { kind: "point", x: size.width / 2, y: 170, w: 120 } as Spot,
         watching: { kind: "point", x: size.width / 2, y: 92, w: 80 } as Spot,
       }
@@ -499,8 +510,11 @@ export function WheelSearch({
   const gather = useRef<ReturnType<typeof setTimeout>>(undefined);
   const lastText = useRef(search.text);
   const scene = useRef<
-    "opening" | "hello" | "typing" | "writing" | "asking" | "answered" | "rising" | "up" | "nothing"
+    "opening" | "hello" | "typing" | "writing" | "asking" | "answered" | "rising" | "up" | "nothing" | "away"
   >("opening");
+  /** The Librarian is away (search.phase "away"): the word match's best is up with no note, and the spectacles doze
+   * at the field's end, with no line (Josef, 2026-12-07). */
+  const dozing = useRef(false);
 
   // ---------- 1. Search opens: the books rise into the wheel, then the Librarian says hello ----------
   const opened = useRef(false);
@@ -540,6 +554,14 @@ export function WheelSearch({
     });
   }, [catalog.length, size.width]);
 
+  // The keyboard rose, fell or changed height with no key pressed (the accessory bar to the full keys): the wheel
+  // has moved, so the spectacles over it move too (QC 2026-12-07, 9ad8b08 must-fix 7).
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only when the lift changes
+  useEffect(() => {
+    if (scene.current === "hello") go(placesRef.current.hello);
+    else if (scene.current === "typing") go(placesRef.current.typing);
+  }, [Math.round(lift)]);
+
   // ---------- 3. Typing turns the wheel ----------
   // biome-ignore lint/correctness/useExhaustiveDependencies: follows the words and the target only
   useEffect(() => {
@@ -554,7 +576,7 @@ export function WheelSearch({
         setHello((now) => (now === "on" ? "out" : now));
         at(LINE_OUT_MS, () => setHello("off"));
       }
-      if (["up", "rising", "nothing", "asking", "answered"].includes(scene.current)) backToWheel();
+      if (["up", "rising", "nothing", "asking", "answered", "away"].includes(scene.current)) backToWheel();
       if (scene.current !== "typing") {
         scene.current = "typing";
         go(placesRef.current.typing);
@@ -602,6 +624,12 @@ export function WheelSearch({
   useEffect(() => {
     if (!opened.current) return;
     const phase = search.phase;
+    // Back from away: the Librarian is asked again, so the dozing book goes back into the wheel and the Librarian
+    // writes, as after a key.
+    if (phase === "reading" && dozing.current) {
+      backToWheel();
+      scene.current = "typing";
+    }
     // Reading, or an answer quick enough to skip it: the Librarian writes first, and holds it.
     if (phase !== "typing" && scene.current === "typing") {
       clear();
@@ -636,6 +664,22 @@ export function WheelSearch({
       const hold = Math.max(0, WRITE_HOLD - (performance.now() - writeSince.current));
       scene.current = "nothing";
       at(hold, nothingFits);
+    }
+    // Away: the word match's best comes up as the results, as on Esc from the question; never "nothing fits".
+    if (phase === "away" && (scene.current === "writing" || scene.current === "answered")) {
+      const hold = Math.max(0, WRITE_HOLD - (performance.now() - writeSince.current));
+      scene.current = "rising";
+      dozing.current = true;
+      at(hold, () => {
+        if (rowOrder(wheelRef.current[0]?.card.id ?? null).length) {
+          rise(null);
+          return;
+        }
+        // No match either: the dozing Librarian alone.
+        scene.current = "away";
+        go({ kind: "mark", mark: fieldMark });
+        play("rest");
+      });
     }
   }, [search.phase, search.picks.length, search.question]);
 
@@ -805,7 +849,7 @@ export function WheelSearch({
       at(480 + REVEAL_MS + 3 * 60 + 200, () => setChevrons(true));
     } else {
       go({ kind: "mark", mark: fieldMark });
-      play("listen");
+      play(dozing.current ? "rest" : "listen");
       setWords("all");
       at(260, () => setChevrons(true));
     }
@@ -840,6 +884,7 @@ export function WheelSearch({
   // ---------- Back into the wheel: a key while a book is up, or after nothing ----------
   function backToWheel() {
     clear();
+    dozing.current = false;
     setNothing(false);
     setWords("hidden");
     setChevrons(false);
@@ -911,7 +956,7 @@ export function WheelSearch({
       play("listen");
     } else if (spot.kind !== "mark" || spot.mark !== fieldMark) {
       go({ kind: "mark", mark: fieldMark });
-      play("listen");
+      play(dozing.current ? "rest" : "listen");
     }
     // The book that was up is back at once; after this render it is simply in its place.
     at(40, () => setUp((now) => (now ? { ...now, back: null } : now)));
@@ -1142,7 +1187,8 @@ export function WheelSearch({
         )}
         {mode === "up" && !lone && <div className="sw-ledge" style={{ bottom: `${LEDGE_UP - 16}px` }} />}
         {hello !== "off" && (
-          <p className="sw-say" data-out={hello === "out" || undefined}>
+          // The lifted wheel takes the hello line's place: the field's own prompt asks instead.
+          <p className="sw-say" data-out={hello === "out" || lift > 0 || undefined}>
             What are you trying to figure out?
           </p>
         )}
@@ -1177,7 +1223,8 @@ export function WheelSearch({
           onWheel={onWheel}
           // The lift is the wheel's alone: with a book up, the row stays on its ledge under the keyboard rather than
           // riding over the book's words (QC 2026-12-07, iOS).
-          style={lift && mode !== "up" ? { transform: `translateY(${-lift}px)` } : undefined}
+          // Nor does a wheel that has dropped away (nothing found) come back up between the chips and the keyboard.
+          style={lift && mode === "wheel" ? { transform: `translateY(${-lift}px)` } : undefined}
         >
           <Stage
             books={staged}
@@ -1351,7 +1398,13 @@ export function WheelSearch({
     <>
       {createPortal(node, document.body)}
       {questionNode && createPortal(questionNode, document.body)}
-      <Specs spot={spot} approach={approach} expression={expression.name} then={expression.then} />
+      <Specs
+        spot={spot}
+        approach={approach}
+        expression={expression.name}
+        then={expression.then}
+        measure={(up?.turn ?? 0) + Math.round(lift)}
+      />
     </>
   );
 }

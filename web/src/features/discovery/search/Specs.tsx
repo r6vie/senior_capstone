@@ -57,12 +57,16 @@ export function Specs({
   expression,
   then,
   label,
+  measure,
 }: {
   spot: Spot;
   approach?: Approach;
   expression: ExpressionName;
   then?: ExpressionName;
   label?: string;
+  /** Changes when a mark may have moved on its page without the page itself moving (a step to another book whose
+   *  words sit higher): the spectacles measure it again and glide there (QC 2026-12-07, 9ad8b08 must-fix 6). */
+  measure?: number;
 }) {
   const element = useRef<HTMLDivElement>(null);
   const [box, setBox] = useState<Box | null>(null);
@@ -138,7 +142,7 @@ export function Specs({
           ]
         : [{ transform: from }, { transform: "none" }];
     node.animate(frames, { duration, easing: TRAVEL });
-  }, [spotKey]);
+  }, [spotKey, measure]);
 
   // A mark moves with its page (a resize): the spectacles follow it, at once.
   useLayoutEffect(() => {

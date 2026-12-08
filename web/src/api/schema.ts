@@ -1400,8 +1400,9 @@ export interface paths {
         /**
          * Librarian
          * @description Ask the Librarian, streamed as server-sent events: words at once, then decision, then a question or
-         *     the picks (each verified as it arrives), a heading, nearby searches when nothing fits, and done. A failure
-         *     ends in done "nothing", never an error. 429 before the stream past the hour's fresh calls; a cached
+         *     the pick (verified as it arrives), a heading, nearby searches when nothing fits, and done. A failure (the
+         *     Librarian away, a broken or slow call) ends in done "nothing" with `failed`, never an error: the words event's
+         *     books are then the results. 429 before the stream past the hour's fresh calls; a cached
          *     answer doesn't count. Cancel the request when the member types again.
          */
         post: operations["librarian_discovery_librarian_post"];
@@ -1740,6 +1741,8 @@ export interface components {
              * @enum {string}
              */
             decision: "answer" | "ask" | "nothing";
+            /** Failed */
+            failed?: boolean;
         };
         /**
          * ExamplesResponse

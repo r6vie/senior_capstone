@@ -10,6 +10,9 @@ Owns:
   failed call it keeps a 30-minute wait record instead, so the shelf doesn't ask again on every load.
 - `catalogue`: the Librarian's tags for each shelved chapter, each with the sentence that grounds it
   (tagging.py, vocabulary in taxonomy.yaml). Search's threads come from it.
+- `search_concepts`: each shelved book's search concepts, the words a member might search with that its chapters
+  don't use, one Haiku call a book, kept per chapter with a hash of its text (concepts.py,
+  scripts/expand_concepts.py). Matched by the word match, never shown.
 - `weekly_picks`: the library's general pick for everyone without a book on the shelf, one book and quote per ISO
   week (and a runner-up for that book's own author).
 

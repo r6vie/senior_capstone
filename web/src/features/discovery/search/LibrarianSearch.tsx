@@ -11,7 +11,7 @@ import { rememberSearchSeed } from "../searchSeed";
 import { Prompt } from "./Prompt";
 import { TRAVEL } from "./Stage";
 import { forgetCatalog, loadCatalog, useCatalog } from "./useCatalog";
-import { useLibrarianSearch } from "./useLibrarianSearch";
+import { MAX_NEED, useLibrarianSearch } from "./useLibrarianSearch";
 import { WheelSearch } from "./WheelSearch";
 import "./LibrarianSearch.css";
 
@@ -231,6 +231,7 @@ export function LibrarianSearch({
           aria-label={open ? "Ask anything" : "Search books and people"}
           aria-keyshortcuts="/"
           autoComplete="off"
+          maxLength={MAX_NEED}
           autoCapitalize="none"
           autoCorrect="off"
           enterKeyHint="search"

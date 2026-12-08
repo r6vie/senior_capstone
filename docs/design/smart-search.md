@@ -1,10 +1,14 @@
 # Smart search: the Librarian's core
 
 Josef chose the **Leaning Shelf with One Question** (ideas 1 and 2 of the search study, 2026-12-06). A member
-types a need. The shelf reacts at once to a word match. Then the Librarian either answers, and 1 to 3 books
-lean out, each with a sentence from its chapter and one line on why, or asks one question whose choices
-come from the shelf. It can also say plainly that nothing fits. All search needs sign-in, including for
-members without a book.
+types a need. The shelf reacts at once to a word match. Then the Librarian either answers, and the one best book
+leans out with a sentence from its chapter and one line on why, or asks one question whose choices come from the
+shelf. It can also say plainly that nothing fits. All search needs sign-in, including for members without a book.
+
+**Two stages (Josef, 2026-12-07).** The AI does only two things: it picks the one best book and says why. Every
+other result is the word match's, over each chapter's own text, its search concepts and its catalogue tags, with no
+AI. So search must be good without the Librarian: when the Librarian is away, the member gets the same results
+minus the pick and its line, never "nothing fits" (see "When the Librarian is away").
 
 This note covers the core, the eval, and the API the routes serve (Librarian search, approved 2026-12-07;
 the screens are in docs/design/system.md, "Build handoff: Librarian search"). Code:
@@ -14,17 +18,29 @@ the screens are in docs/design/system.md, "Build handoff: Librarian search"). Co
 - `api/trove/discovery/router.py`: `/discovery/words`, `/discovery/examples`, `/discovery/librarian`
 - `api/trove/ai/prompts/discovery/ask.md`: the prompt
 - `api/trove/discovery/instant.py`: the word match
+- `api/trove/discovery/concepts.py`, `scripts/expand_concepts.py` and prompt `discovery/concepts.md`: search
+  concepts, written once per book
 - `api/trove/ai/scripted.py`: `_librarian`, the free demo path
 - `api/evals/search/`: the eval
 - `api/tests/test_smart_search.py`: the tests
 
 ## How the core works
 
-- **The word match first.** Before any call, `instant.py` finds the books a word match would (word forms,
-  "premed" = "pre-med", typos, a short synonym list) in about 1 ms. The shelf can brighten those books
-  while the Librarian reads. It is also what answers a name, since the Librarian never sees names.
-- **One call decides.** Haiku 5.5 gets the whole public shelf as one cached block (book ids, titles, chapter
-  titles, each chapter's sentences numbered) and the need after it. Its structured reply is streamed in this
+- **The word match first.** Before any call, `instant.py` ranks every book (BM25 with field weights) over each
+  chapter's own words (word forms, "premed" = "pre-med", typos, short-word typos like "lasi", a short synonym
+  list), its search concepts and its catalogue tags and needs, in about 1 ms at 40 books and 13 ms at 280. Its best
+  nine are the hand the member sees at once. It is also what answers a name, on the author's name alone, since the
+  Librarian never sees names and concepts never hold them.
+- **Search concepts** (`concepts.py`). A member types "food startup" or "hydrogen"; the chapter says "lassi
+  company" or "fuel cells". One Haiku call per book writes up to 15 short concepts a chapter: other names, broader
+  and narrower topics, the field around it, and the goals it serves, each citing one of its sentences. They count
+  for less than the chapter's own words (field weight 0.6, tags 0.5) and are never shown. Each is kept with a hash
+  of its chapter, so an edited chapter's concepts stop counting until it's expanded again.
+- **Stage one, in code: the shortlist.** The word match's best books, at most `librarian_reads` (12, search.yaml),
+  at a slightly lower coverage than the hand's, and looser again (any shared word or concept) when that finds
+  nothing. No AI call. A need that shares nothing with the shelf makes no call at all: nothing fits.
+- **Stage two, one call decides.** Haiku 5.5 gets the shortlist as one block (book ids, titles, chapter titles,
+  each chapter's sentences numbered) and the need after it, with the word match's best sentences as a lead. Its structured reply is streamed in this
   field order: `decision` (answer, ask or nothing), then the `question` and `options` or the `picks`, then a
   one-line `heading`. Thinking is off and effort is low.
 - **Read as it streams.** The server reads each field the moment its closing quote or bracket arrives:
@@ -36,17 +52,18 @@ the screens are in docs/design/system.md, "Build handoff: Librarian search"). Co
 - **Grounded, checked in code.** A pick names a chapter and a sentence by number, and the quote shown is
   that sentence of the chapter, word for word. It can't be invented or paraphrased.
   - **Picks are dropped silently** when the chapter isn't on the shelf, the book is the member's own or
-    already picked, there are more than 3 picks, the why line is empty or over 160 characters, or the line
+    already picked, there is more than one pick, the why line is empty or over 160 characters, or the line
     guesses the author's pronouns ("his father", or a he or she the chapter doesn't use for someone else).
   - **Choices keep only books on the shelf.** A choice with no books left is dropped. A question with fewer
     than 2 choices left becomes "nothing".
 - **Never a second question.** The follow-up call (need + question + reply) uses a schema whose decision
   can only be answer or nothing.
-- **Failures are quiet.** A refusal, an API error, the budget guard or bad JSON ends the stream with
-  "nothing" and `failed: true`, never an error page.
+- **Failures are quiet.** A refusal, an API error, the Librarian away (budget, outage, breaker), bad JSON or a call
+  past its time (15 s, or 25 s for the look next door) ends the stream with "nothing" and `failed: true`, which the
+  route passes on. The client shows the word match as the results with the Librarian dozing, never "nothing fits".
 - **Cached** for a week per need (and reply), ignoring case and spacing, and per shelf, in
   `librarian_answers` (TTL index). A cache hit replays the stored events at once, after a fresh word match.
-  An edited book changes the shelf, so its answers are asked again. A member's own book is never sent, so
+  An edited book changes the shelf, and new concepts change the shortlist, so either asks again. A member's own book is never sent, so
   members without a book share one cache. Failures aren't cached.
 
 ## Exact and near (Josef, 2026-12-07)
@@ -61,7 +78,7 @@ best book keeps the Librarian's line, which owns up when it's only near.
   pick is the book's first sentence that stands alone, with "Hannah Brennan's book, if that's who you meant."
 - **Topics**: every pick carries `match`, `exact` or `near`. Exact picks come first, and a near pick (a
   genuinely adjacent topic: robotics and circuits, hurricanes and weather forecasting; never robotics and
-  baking) shows only when nothing exact did, at most `MAX_NEAR` = 2. Over near picks only, the heading must
+  baking) shows only when nothing exact did, one book (`MAX_NEAR` = 1). Over near picks only, the heading must
   say so ("Nothing on hurricanes yet, but this book on weather forecasting is close."); one that doesn't is
   replaced in code with a plain line, and a heading over an exact pick may not say nothing fits.
 - **The floor.** The fast first call decides before it weighs picks, and it called adjacent books "nothing"
@@ -143,12 +160,13 @@ from a cached prompt. The rest is the decision and the first pick's own tokens. 
 
 ## Cost
 
-- **A search costs about $0.0003:** the 16k-token shelf read from the cache, about 50 fresh tokens and about
-  150 output tokens.
-- **Asking adds a second call** of the same size. A cache write, the first search after any book is saved,
-  costs about $0.002. A cached answer is free.
-- **Spend:** all of this work used 479 Librarian calls, $0.15 by the usage ledger. The final eval run was
-  46 calls, $0.013.
+- **A search** is one Haiku call over stage one's shortlist (at most 12 books, `librarian_reads` in `search.yaml`),
+  so its cost doesn't grow with the shelf: measured $0.0005 on the 44-book alumni fixture and $0.0010 on the 284-book
+  one; about $0.003 with 12 real books of five full chapters. Asking adds a second call that reads the same shelf from
+  the cache. A cached answer is free; a need with no shared word makes no call.
+- **Search concepts** are one Haiku call per book, at write time: about $0.001 a real book, so about $0.30 to backfill
+  300 books and about $0.001 for each edited book.
+- **Spend:** the use-case work (docs/design/search-usecases.md) used 1,050 Haiku calls, $0.69 by the usage ledger.
 
 ## The API
 
@@ -244,15 +262,19 @@ pieces, so picks lean out one by one, about 0.6 s and then a quarter-second apar
 
 For the Veale demo, the live model is better than the script and costs a fraction of a cent.
 
-## When the shelf outgrows one call
+## When the Librarian is away
 
-The shelf costs about 800 tokens a book: 16k at 20 books. One cached call works up to about **150 books**
-(about 120k tokens). At that size a search costs about $0.0012, and the time to the first pick grows with
-the shelf, so measure it again at 100 books.
+The search's `done` event carries `failed: true` when the Librarian couldn't answer: away (the ai-away contract's
+budget, outage, billing or breaker), a broken stream, or a call past its cap. The member then sees the word match's
+best book up with no line, the rest in the row, and the spectacles dozing at the field's end, with no sentence. With
+no match either, the dozing spectacles alone. The search asks again once `GET /status` says the Librarian is back,
+or on the next query. A dropped connection reads the same way. Only the Librarian's own "nothing" says nothing fits.
 
-Past that, shortlist first: send the Librarian only the 40–60 most likely books. Get them from embeddings
-and vector search, because the word match finds only 3 of 7 vague needs, so it is too weak a pre-filter on
-its own. The prompt, the checks and the events stay the same. Embeddings aren't needed before then.
+## Large shelves
+
+The Librarian reads only stage one's shortlist, so a search costs the same at 40, 300 or 1,000 books: the shelf's
+size changes only the word match's time (about 13 ms at 280 books, in the app). Embeddings aren't used: the search
+concepts give the word match the reach a vague need needs, for a tenth of a cent per book, once, and no new vendor.
 
 ## The word match: a short recommendation
 
