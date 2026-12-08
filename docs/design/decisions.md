@@ -19,7 +19,10 @@ Decisions Josef has made about Trove's look and feel. Newest first.
 - **No Save buttons.** Settings save themselves, as the book's text does. A box saves when it is ticked; a field
   saves when you leave it or pause for 1s. "✓ Saved" shows by the row's name for 2s.
 - **Email** uses the On the shelf switch, so the page has one kind of on/off. The line about account emails goes.
-- **Contact details.** The black "Always shared" badge becomes plain small caps beside the email.
+- **Contact details.** The email is a locked field like LinkedIn and Phone: sunk paper, a grey line, and "Always
+  shared" in small caps inside it at the right. The black badge goes. (Josef: the email was too loud for its label.)
+- **One type scale (Josef: polish the hierarchy).** Row label in caps, 14px, ink; its line 14px, ink-2; field
+  labels 14px 500; every value, choice and switch label 16px. Nothing in a row outweighs its label.
 - **Invite an alum.** One outlined button, with the open links listed under it, each with its dates and Cancel.
 - **No red in Settings:** red is the primary action, and nothing here is.
 
