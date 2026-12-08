@@ -140,7 +140,7 @@ CASES: list[dict] = [
         "expect": "notes",
     },
     {
-        "name": "callback circle",
+        "name": "a thing from earlier answers",
         "earlier": [
             ("What do people come to you for?", "Fixing the club's old van, mostly."),
             ("What did you figure out the hard way?", "That the van's battery dies in the cold."),
@@ -227,15 +227,14 @@ CASES: list[dict] = [
         "wants": "credit",
     },
     {
-        "name": "a back-cover line",
+        "name": "a quotable line",
         "question": "What would you argue about for an hour?",
         "answer": "Most meetings are a status update nobody needed. Write it down, cancel the meeting, and "
         "spend the hour on the one decision that's actually stuck.",
         "expect": "notes",
-        "wants": "back_cover",
     },
     {
-        "name": "a running bit",
+        "name": "the same whiteboard again",
         "earlier": [
             (
                 "What do people come to you for?",
@@ -246,6 +245,5 @@ CASES: list[dict] = [
         "question": "What did you change on your team?",
         "answer": "I photograph the whiteboard every Friday and post it, so the plan survives the cleaners.",
         "expect": "notes",
-        "wants": "circle",
     },
 ]

@@ -10,8 +10,7 @@ judge on every line written. Only Haiku runs in the app; the judge runs here, in
 
 Must pass: every silent case stays silent; no line fails the professional-tone test; nothing judged
 ungrounded. Targets: sharp at 3/5 or better on average, some lines worth a screenshot, at least one mark on
-most non-silent answers, and the payoff cases (a credited edit, the back-cover line, the running bit)
-landing. There is no notebook since 2026-12-07. Output: evals/out/librarian/<time>.md.
+most non-silent answers, a mix of teasing and praise, and the payoff case (a credited edit) landing. There is no notebook since 2026-12-07. Output: evals/out/librarian/<time>.md.
 """
 
 import asyncio
@@ -122,13 +121,11 @@ async def _typed(notes: Claude, case: dict, effort: str = librarian.NOTES_EFFORT
 def _lines(marks) -> list[dict]:
     lines = []
     for m in marks:
-        if not m.note and m.move != "back_cover":
+        if not m.note:
             continue
-        line = {"id": m.id, "kind": f"mark ({m.move}) on {m.anchor!r}", "text": m.note or "(back cover)"}
+        line = {"id": m.id, "kind": f"mark ({m.move}, {m.tone}) on {m.anchor!r}", "text": m.note}
         if m.struck_note:
             line["credits_an_edit_of"] = m.struck_note
-        if m.count:
-            line["running_bit_count"] = m.count
         lines.append(line)
     return lines
 
@@ -197,6 +194,8 @@ def _report(everything: list[dict]) -> str:
         f"- Sharp, average: {sharp:.2f}/5 over {len(verdicts)} lines (target 3+)",
         f"- Would screenshot: {sum(v['screenshot'] for v in verdicts)}/{len(verdicts)} lines",
         f"- Notes cases with a mark: {sum(bool(r['marks']) for r in notes_cases)}/{len(notes_cases)}",
+        f"- Tone of the marks: {sum(m['tone'] == 'tease' for r in results for m in r['marks'])} tease, "
+        f"{sum(m['tone'] == 'praise' for r in results for m in r['marks'])} praise",
         f"- Payoffs that landed: {sum(r['payoff'] for r in payoffs)}/{len(payoffs)}",
         f"- Cases that failed to run: {len(failed)} {[r['case']['name'] for r in failed]}",
         "",
@@ -208,7 +207,7 @@ def _report(everything: list[dict]) -> str:
             lines += [f"Silent ({r['how']}).", ""]
             continue
         for mark in r["marks"]:
-            extra = f" x{mark['count']}" if mark.get("count") else ""
+            extra = f" ({mark['tone']})"
             credit = f" (was: {mark['struck_note']})" if mark.get("struck_note") else ""
             lines.append(f"- mark {mark['move']}{extra} on *{mark['anchor']}*: {mark['note'] or ''}{credit}")
         if r["payoff"] is not None:

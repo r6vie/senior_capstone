@@ -492,7 +492,13 @@ def _notes(text: str) -> dict:
     if words and not current:
         word = max(words, key=len)
         reply["marks"] = [
-            {"move": "underline", "anchor": word, "occurrence": 1, "note": "a number would help."}
+            {
+                "move": "underline",
+                "anchor": word,
+                "occurrence": 1,
+                "note": "a number would help.",
+                "tone": "tease",
+            }
         ]
     return reply
 

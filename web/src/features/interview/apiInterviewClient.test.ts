@@ -501,7 +501,14 @@ describe("apiInterviewClient", () => {
           librarian: {
             turns: [{ question: "First?", answer: "The build broke.", marks: [], silent: false }],
             current_marks: [
-              { id: "m_1", move: "circle", anchor: "whiteboard", occurrence: 1, note: "tenure.", count: 3 },
+              {
+                id: "m_1",
+                move: "underline",
+                anchor: "whiteboard",
+                occurrence: 1,
+                note: "tenure.",
+                tone: "tease",
+              },
             ],
             current_silent: false,
           },
@@ -514,11 +521,11 @@ describe("apiInterviewClient", () => {
       marks: [
         {
           id: "m_1",
-          move: "circle",
+          move: "underline",
           anchor: "whiteboard",
           occurrence: 1,
           note: "tenure.",
-          count: 3,
+          count: null,
           struckNote: null,
         },
       ],

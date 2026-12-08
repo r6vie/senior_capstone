@@ -5055,9 +5055,7 @@
             "enum": [
               "underline",
               "strike",
-              "circle",
-              "note",
-              "back_cover"
+              "note"
             ],
             "title": "Move"
           },
@@ -5080,16 +5078,14 @@
             ],
             "title": "Note"
           },
-          "count": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
+          "tone": {
+            "type": "string",
+            "enum": [
+              "tease",
+              "praise"
             ],
-            "title": "Count"
+            "title": "Tone",
+            "default": "tease"
           },
           "struck_note": {
             "anyOf": [

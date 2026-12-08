@@ -1993,15 +1993,19 @@ export interface components {
              * Move
              * @enum {string}
              */
-            move: "underline" | "strike" | "circle" | "note" | "back_cover";
+            move: "underline" | "strike" | "note";
             /** Anchor */
             anchor: string;
             /** Occurrence */
             occurrence: number;
             /** Note */
             note: string | null;
-            /** Count */
-            count?: number | null;
+            /**
+             * Tone
+             * @default tease
+             * @enum {string}
+             */
+            tone: "tease" | "praise";
             /** Struck Note */
             struck_note?: string | null;
         };

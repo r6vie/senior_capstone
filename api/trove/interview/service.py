@@ -1916,12 +1916,12 @@ def librarian_view(interview: dict) -> LibrarianState:
             AnsweredTurn(
                 question=turn["question"],
                 answer=turn["answer"],
-                marks=[Mark.model_validate(mark) for mark in turn.get("marks", [])],
+                marks=librarian.stored_marks(turn.get("marks", [])),
                 silent=turn.get("silent", False),
             )
             for turn in interview["turns"]
         ],
-        current_marks=[Mark.model_validate(mark) for mark in working["marks"]],
+        current_marks=librarian.stored_marks(working["marks"]),
         current_silent=working["silent"],
     )
 
@@ -1937,7 +1937,7 @@ def final_notes(interview: dict, text: str) -> dict:
         if silent
         else [
             mark.model_dump()
-            for mark in librarian.marks_that_hold([Mark.model_validate(m) for m in working["marks"]], text)
+            for mark in librarian.marks_that_hold(librarian.stored_marks(working["marks"]), text)
         ]
     )
     turn = {"question": _question_text(current), "answer": text, "phase": current["phase"]}
@@ -1947,11 +1947,6 @@ def final_notes(interview: dict, text: str) -> dict:
     if silent:
         turn["silent"] = True
     return turn
-
-
-def _used(interview: dict, current_marks: list[Mark], move: str) -> bool:
-    saved = [mark for turn in interview["turns"] for mark in turn.get("marks", [])]
-    return any(mark["move"] == move for mark in saved) or any(mark.move == move for mark in current_marks)
 
 
 def _within_rate(interview: dict, now: datetime) -> tuple[bool, dict]:
@@ -1982,7 +1977,7 @@ async def notes(
     number = _turn_number(interview)
     working = _working(current)
     text = data.text
-    held = [Mark.model_validate(m) for m in working["marks"]]
+    held = librarian.stored_marks(working["marks"])
     marks = librarian.marks_that_hold(held, text)
     lost = [mark for mark in held if mark not in marks]
     added_marks: list[Mark] = []
@@ -2004,8 +1999,6 @@ async def notes(
             pasted=data.pasted,
             marks=marks,
             lost_marks=lost,
-            back_cover_used=_used(interview, marks, "back_cover"),
-            running_bit_used=_used(interview, marks, "circle"),
         )
         calls += 1
         looked_at = text
@@ -2113,8 +2106,8 @@ async def _final_look(
     index = number - 1
     working = _working(current)
     turn = saved["turns"][index]
-    marks = [Mark.model_validate(mark) for mark in turn.get("marks", [])]
-    held = [Mark.model_validate(mark) for mark in working["marks"]]
+    marks = librarian.stored_marks(turn.get("marks", []))
+    held = librarian.stored_marks(working["marks"])
     lost = [mark for mark in held if mark.id not in {m.id for m in marks}]
     context = librarian.Context(
         question=current["question"],
@@ -2126,8 +2119,6 @@ async def _final_look(
         pasted=False,
         marks=marks,
         lost_marks=lost,
-        back_cover_used=_used(before, marks, "back_cover"),
-        running_bit_used=_used(before, marks, "circle"),
     )
     _, rate = _within_rate(before, datetime.now(UTC))
     await database.interviews.update_one(
