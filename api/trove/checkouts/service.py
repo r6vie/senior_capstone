@@ -6,7 +6,7 @@ import logging
 from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
-from anthropic import APIError
+from anthropic import APIError, transform_schema
 from pydantic import BaseModel, ValidationError
 from pymongo import DESCENDING, ReturnDocument
 from pymongo.asynchronous.database import AsyncDatabase
@@ -531,6 +531,36 @@ async def unblock(database: AsyncDatabase, checkout_id: str, user_id: str) -> No
     )
 
 
+async def _store_report(
+    database: AsyncDatabase,
+    checkout: dict,
+    user_id: str,
+    role: str,
+    other: str,
+    reason: str,
+    details: str | None,
+    cancel: bool,
+    block: bool,
+    now: datetime,
+) -> None:
+    await database.checkout_reports.insert_one(
+        {
+            "_id": str(uuid4()),
+            "checkout_id": checkout["_id"],
+            "reporter_id": user_id,
+            "reporter_role": role,
+            "other_id": other,
+            "book_id": checkout["book_id"],
+            "status_then": checkout["status"],
+            "reason": reason,
+            "details": details,
+            "cancelled": cancel,
+            "blocked": block,
+            "created_at": now,
+        }
+    )
+
+
 async def report(
     database: AsyncDatabase,
     checkout: dict,
@@ -553,22 +583,18 @@ async def report(
     now = datetime.now(UTC)
     role = "author" if checkout["author_id"] == user_id else "reader"
     other = checkout["reader_id"] if role == "author" else checkout["author_id"]
-    await database.checkout_reports.insert_one(
+    # A double press stores one report.
+    repeat = await database.checkout_reports.find_one(
         {
-            "_id": str(uuid4()),
             "checkout_id": checkout["_id"],
             "reporter_id": user_id,
-            "reporter_role": role,
-            "other_id": other,
-            "book_id": checkout["book_id"],
-            "status_then": checkout["status"],
             "reason": reason,
-            "details": details,
-            "cancelled": cancel,
-            "blocked": block,
-            "created_at": now,
-        }
+            "created_at": {"$gte": now - timedelta(minutes=5)},
+        },
+        {"_id": 1},
     )
+    if repeat is None:
+        await _store_report(database, checkout, user_id, role, other, reason, details, cancel, block, now)
     if block and other:
         await database.checkout_blocks.update_one(
             {"author_id": user_id, "reader_id": other},
@@ -965,6 +991,25 @@ async def remove_checkouts_of(database: AsyncDatabase, user_id: str) -> None:
     await database.checkout_reports.delete_many({"$or": [{"reporter_id": user_id}, {"other_id": user_id}]})
 
 
+# No second "requested" email to the author for the same reader and book within a day.
+REQUEST_EMAIL_HOURS = 24
+
+
+async def asked_again_soon(database: AsyncDatabase, checkout: dict) -> bool:
+    """Whether this reader checked out this book once before in the last REQUEST_EMAIL_HOURS."""
+    since = checkout["created_at"] - timedelta(hours=REQUEST_EMAIL_HOURS)
+    earlier = await database.checkouts.find_one(
+        {
+            "_id": {"$ne": checkout["_id"]},
+            "reader_id": checkout["reader_id"],
+            "book_id": checkout["book_id"],
+            "created_at": {"$gte": since},
+        },
+        {"_id": 1},
+    )
+    return earlier is not None
+
+
 async def still_accepted(database: AsyncDatabase, checkout_ids: list[str]) -> set[str]:
     """Which of these checkouts are still accepted. For meetings: a confirmed time only counts while its
     checkout is on."""
@@ -977,6 +1022,10 @@ async def still_accepted(database: AsyncDatabase, checkout_ids: list[str]) -> se
 # reader's answer alone.
 CARD_QUESTION = "What are you studying, and what made you pick {first_name}'s book?"
 CARD_DRAFT_TIMEOUT_SECONDS = 30
+# Room for adaptive thinking before the reply: at 600 tokens the thinking could use it all and cut the JSON off.
+CARD_MAX_TOKENS = 4000
+# A short card the reader is waiting for.
+CARD_EFFORT = "low"
 
 
 def card_of(checkout: dict) -> str:
@@ -997,6 +1046,15 @@ async def card_book(database: AsyncDatabase, book_id: str, reader_id: str) -> tu
     # Sample books have no account behind them; their stored name still gives a first name.
     first_name = await first_name_of(database, book["author_id"]) or book["author_name"].split(" ")[0]
     return book, first_name
+
+
+async def card_book_to_check_out(database: AsyncDatabase, book_id: str, reader_id: str) -> tuple[dict, str]:
+    """As card_book, and also refused (S5, S6) when a new checkout couldn't start now, so no Librarian call is
+    spent on a card or start that can't be sent."""
+    _, refusal = await opening(database, reader_id, book_id)
+    if refusal:
+        raise CheckoutRefused(409, refusal)
+    return await card_book(database, book_id, reader_id)
 
 
 class CardNotWritten(Exception):
@@ -1024,7 +1082,12 @@ async def draft_card(
         async with asyncio.timeout(CARD_DRAFT_TIMEOUT_SECONDS):
             response = await claude.create(
                 system=load_prompt("checkouts/card"),
-                max_tokens=600,
+                max_tokens=CARD_MAX_TOKENS,
+                thinking={"type": "adaptive"},
+                output_config={
+                    "effort": CARD_EFFORT,
+                    "format": {"type": "json_schema", "schema": transform_schema(_CardReply)},
+                },
                 messages=[{"role": "user", "content": json.dumps(payload, ensure_ascii=False)}],
             )
         card = _CardReply.model_validate_json(_json_object(text_of(response))).card.strip()
@@ -1048,6 +1111,10 @@ class _CardReply(BaseModel):
 START_TIMEOUT_SECONDS = 30
 MAX_START = 600
 MAX_LAST_TIME = 40  # messages from earlier checkouts sent with a Check out again start; the latest are kept
+# Room for adaptive thinking before the reply: at 600 tokens the thinking used the budget and cut the JSON off.
+START_MAX_TOKENS = 4000
+# A short note the reader is waiting for.
+START_EFFORT = "low"
 
 
 class _StartReply(BaseModel):
@@ -1070,11 +1137,13 @@ async def write_start(
     first_name: str,
     reader_book: dict | None,
     last_time: list[dict] | None = None,
+    avoid: list[str] | None = None,
 ) -> tuple[str, str | None]:
     """A start for the checkout note, and the title of the author's chapter it draws on. Raises CardNotWritten.
 
     `last_time` is what the two said in their earlier checkouts of this book (Check out again, board F7): each
-    `{"by": "reader" | "author", "text"}`, oldest first, the latest kept if it's long."""
+    `{"by": "reader" | "author", "text"}`, oldest first, the latest kept if it's long. `avoid` holds the starts
+    already offered when the reader asks for one again."""
     chapters = _chapters(book)
     payload: dict = {
         "author_first_name": first_name,
@@ -1088,11 +1157,18 @@ async def write_start(
         }
     if last_time:
         payload["last_time"] = last_time[-MAX_LAST_TIME:]
+    if avoid:
+        payload["avoid"] = avoid
     try:
         async with asyncio.timeout(START_TIMEOUT_SECONDS):
             response = await claude.create(
                 system=load_prompt("checkouts/start"),
-                max_tokens=600,
+                max_tokens=START_MAX_TOKENS,
+                thinking={"type": "adaptive"},
+                output_config={
+                    "effort": START_EFFORT,
+                    "format": {"type": "json_schema", "schema": transform_schema(_StartReply)},
+                },
                 messages=[{"role": "user", "content": json.dumps(payload, ensure_ascii=False)}],
             )
         reply = _StartReply.model_validate_json(_json_object(text_of(response)))

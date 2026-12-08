@@ -237,7 +237,7 @@ The concept comes from Overdue, where every person *is* a book about themselves.
 - **When the other person deletes their account** (decided 2026-12-07), an open checkout closes and its copy returns. One plain line on the Checkouts page says "A checkout with <name> was closed.", until the member dismisses it or for 14 days at most. Only the book title, the remaining member and the departed member's full name stay on it. Their closed checkouts, reports and blocks go too.
 - **Removing from your own index** (decided 2026-12-07). A closed checkout or a Past meet can be removed from your own Checkouts page. The other person keeps theirs, and a removed Past meet still counts as one for the 30-day rule.
   - The checkout note is required, up to 1,000 characters.
-  - The author gets an email for each new checkout (unless they turned email off), with the reader's full name and note.
+  - The author gets an email for each new checkout (unless they turned email off), with the reader's full name and note. A reader who checks the same book out again within a day (after cancelling, say) doesn't send a second one: the new checkout waits on her Checkouts page.
   - The author sees the reader's full name, their note and, if they have one on the shelf, their book, to decide.
 - **Messaging lives in the app.** The thread is where you check out a book, coordinate the meeting and share the video link. A member can choose to get communications by email instead.
 - **"Did you meet?" matters:** answering it returns the copy, which frees it for the next reader.
@@ -265,7 +265,7 @@ The concept comes from Overdue, where every person *is* a book about themselves.
 - **Contact details are revealed when the author accepts.** Both people see each other's on the Checkouts page, and both get an email that only links to Trove: contact details are never copied into emails (C2).
 - **The meeting is arranged in the app, and kept light** (§9.7):
   - **Free time** (decided 2026-12-07, replacing "each side shares up to five times and the app suggests overlaps"). The author paints her free time on a week as she says yes. It's hers, not one checkout's: the same free time shows in all her checkouts. The reader picks any half-hour inside it, from 2 hours ahead up to 3 weeks out; you confirm the other person's time, never your own. If none work, the reader paints their own free time and it's the author's turn. Either person can move the meeting to another half-hour inside the other's free time with no second yes. If the author changes her free time so it no longer holds the confirmed half-hour, that time is off and the reader picks again. Every step is a line in the conversation. Each person sees times in their own time zone, never the other person's.
-  - **Time zones.** The web stores the browser's time zone on the member's profile automatically, with no visible setting. Emails with meeting times use it, or UTC until it's known. Times are stored in UTC.
+  - **Time zones.** The web stores the browser's time zone on the member's profile automatically, with no visible setting. Emails with meeting times use it, or Cleveland time (America/New_York) until it's known (decided 2026-12-07). Times are stored in UTC.
   - A calendar invite with one click (Add to my calendar becomes Update my calendar after a change, until the new invite is downloaded), a video link or In person with a place, Join the call from 10 minutes before, a reminder email on the day, and "Did you meet?" afterwards.
   - **A confirmed half-hour is taken** (decided 2026-12-07). It leaves the author's free time in her other checkouts, and it can't be confirmed in another of her checkouts ("That time was just taken"). The reader's confirmed half-hours are treated the same way. It's free again if that checkout is cancelled.
   - No video built into Trove. People can move to their own channels whenever they want.
@@ -451,7 +451,7 @@ Joining (Josef, 2026-12-05, replacing the case.edu rule of 2026-11-16, A2, Danie
 - **2026-11-16, arranging the meeting (M1, Daniel):**
   - A meeting belongs to one accepted checkout, and only the two people on it can see it. Before the author says yes there is nothing to arrange.
   - Each person offers up to 5 start times, each 30 minutes. The app shows which ones both offered; either person can confirm any offered time that is still ahead, and can change it later.
-  - Times are shown in each person's own time zone. The reminder email shows UTC until we decide how to know a member's zone.
+  - Times are shown in each person's own time zone. Emails use the zone the browser reports, or Cleveland time until it has.
   - The video link must start with `https://`. A place to meet is an optional short note for people who are both nearby.
   - The calendar invite (.ics) is a download for each person. Nobody is emailed when a time is confirmed; that waits on messages (C3).
   - Deleting an account removes the member's meetings, for both people, through `auth.on_account_deleted`.

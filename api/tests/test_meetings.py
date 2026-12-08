@@ -1,9 +1,10 @@
 from datetime import UTC, datetime, timedelta
+from zoneinfo import ZoneInfo
 
 from tests.test_checkouts import check_out, member
 from trove.meetings import router as meetings_router
 from trove.meetings.service import calendar_invite
-from trove.notifications.service import notify_meeting_reminder
+from trove.notifications.service import local_time, notify_meeting_reminder
 
 
 def slot(days: int, hour: int = 15, minute: int = 0) -> datetime:
@@ -247,14 +248,15 @@ async def test_a_reminder_email_names_the_meeting(client, database, capsys):
         user_id=maya_id,
         other_name="Sam Lee",
         book_title="Maya's book",
-        start=slot(1, 15, 30),
+        start=(start := slot(1, 15, 30)),
         video_link="https://meet.example.com/abc",
         place_note=None,
     )
     assert result == "logged"  # no SMTP in tests, so it is printed instead of sent
     printed = capsys.readouterr().out
     assert "Sam Lee" in printed
-    assert "at 3:30 PM UTC" in printed  # no zone known yet
+    # No zone known yet: Cleveland time (Josef, 2026-12-07).
+    assert local_time(start, ZoneInfo("America/New_York")) in printed
     assert "https://meet.example.com/abc" in printed
 
 
@@ -263,6 +265,8 @@ async def test_a_reminder_email_uses_the_member_s_own_zone(client, database, cap
     maya_id = await _id(database, "Maya")
     zone = await client.put("/auth/me/time-zone", json={"time_zone": "America/New_York"}, headers=maya)
     assert (zone.status_code, zone.json()["time_zone"]) == (200, "America/New_York")
+    # /auth/me reads it back, so the app can tell when the browser's zone has changed.
+    assert (await client.get("/auth/me", headers=maya)).json()["time_zone"] == "America/New_York"
     start = datetime(2027, 1, 14, 21, 0, tzinfo=UTC)  # 4:00 PM in New York, in winter
     await notify_meeting_reminder(
         database,

@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field
 
@@ -91,8 +91,15 @@ class CardDraftRequest(RequestBody):
     seed: NonEmptyText | None = Field(None, max_length=MAX_SEED)
 
 
+MAX_AVOID = 3
+
+
 class StartNoteRequest(RequestBody):
     book_id: NonEmptyText = Field(max_length=100)
+    # Starts already offered, sent when the reader asks the Librarian for a start again, newest last.
+    avoid: list[Annotated[str, Field(max_length=MAX_CARD)]] = Field(
+        default_factory=list, max_length=MAX_AVOID
+    )
 
 
 class StartNote(BaseModel):

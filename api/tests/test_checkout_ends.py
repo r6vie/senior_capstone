@@ -438,3 +438,23 @@ async def test_the_reader_s_own_report_still_counts_after_an_unblock(client, dat
         {"_id": checkout_id}, {"$set": {"closed_at": datetime.now(UTC) - timedelta(days=31)}}
     )
     assert (await check_out(client, sam, "book-of-maya")).json()["detail"] == UNAVAILABLE
+
+
+async def test_a_block_on_a_waiting_request_reads_exactly_like_a_decline(client, database):
+    """Josef, 2026-12-07: same status, same copy; the reader is never told they were blocked."""
+    (_, maya), (_, sam) = await pair(client, database)
+    _, ana = await member(client, database, "Ana")
+    declined, blocked = await asked(client, sam), await asked(client, ana)
+    await client.post(f"/checkouts/{declined}/decline", headers=maya)
+    await client.post(f"/checkouts/{blocked}/report", json={"reason": "selling", "block": True}, headers=maya)
+
+    async def seen(headers, checkout_id):
+        reading = (await client.get(f"/checkouts/{checkout_id}", headers=headers)).json()["reading"]
+        thread = (await client.get(f"/messages/{checkout_id}", headers=headers)).json()
+        own = {"id", "ended_at", "step_at", "created_at", "card"}
+        return (
+            {k: v for k, v in reading.items() if k not in own},
+            (thread["can_write"], thread["open_until"], [m["event"] for m in thread["messages"]]),
+        )
+
+    assert await seen(sam, declined) == await seen(ana, blocked)

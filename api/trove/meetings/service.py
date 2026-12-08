@@ -9,6 +9,7 @@ checkouts (brief §5). A reader's painted free time stays on the one checkout.
 
 from datetime import UTC, datetime, timedelta
 
+from pymongo import ASCENDING
 from pymongo.asynchronous.database import AsyncDatabase
 
 from trove.auth.service import on_account_deleted
@@ -189,8 +190,27 @@ def offered_ahead(meeting: dict | None, user_id: str, now: datetime) -> bool:
 # a half-hour inside them. Stored on the meeting as `stretches.<member id>`: [{start, end}], merged.
 # `picked_from` says whose free time the confirmed half-hour came from, so changing that free time can put it off.
 
+
+async def ensure_indexes(database: AsyncDatabase) -> None:
+    # Reminders scan by start; busy times and the taken check look up each person's confirmed starts.
+    await database.meetings.create_index("start", name="meetings_start")
+    await database.meetings.create_index(
+        [("reader_id", ASCENDING), ("start", ASCENDING)], name="meetings_reader"
+    )
+    await database.meetings.create_index(
+        [("author_id", ASCENDING), ("start", ASCENDING)], name="meetings_author"
+    )
+
+
 HALF_HOUR = timedelta(minutes=SLOT_MINUTES)
-UNPICKED = {"start": "", "picked_by": "", "picked_from": "", "confirmed_by": "", "confirmed_at": ""}
+UNPICKED = {
+    "start": "",
+    "picked_by": "",
+    "picked_from": "",
+    "confirmed_by": "",
+    "confirmed_at": "",
+    "pick_order": "",
+}
 
 
 def stretches_of(meeting: dict | None, user_id: str) -> list[tuple[datetime, datetime]]:
@@ -232,10 +252,16 @@ def free_to_pick(
     for start, end in merged(stretches):
         at = max(start, earliest)
         while at + HALF_HOUR <= end and at <= latest:
-            if at not in taken:
+            if not overlaps(at, taken):
                 halves.append((at, at + HALF_HOUR))
             at += HALF_HOUR
     return merged(halves)
+
+
+def overlaps(start: datetime, taken: set[datetime]) -> bool:
+    """Whether the half-hour at `start` overlaps any of these confirmed half-hours. Starts can sit a quarter
+    hour apart (see meetings.models._as_slot), so equal starts aren't the only clash."""
+    return any(abs(start - other) < HALF_HOUR for other in taken)
 
 
 def can_pick(stretches: list[tuple[datetime, datetime]], start: datetime) -> bool:
@@ -301,7 +327,7 @@ async def pick(
     meeting = await get_meeting(database, checkout["_id"])
     if not can_pick(stretches_of(meeting, other_person(checkout, user_id)), start):
         raise MeetingRefused(422, "Pick a half-hour inside their free time.")
-    if any(start in taken for taken in (await busy_times(database, checkout, now)).values()):
+    if any(overlaps(start, taken) for taken in (await busy_times(database, checkout, now)).values()):
         raise MeetingRefused(409, TAKEN)
     assert meeting is not None  # can_pick needed their stretches on it
     previous = _utc(meeting["start"]) if meeting.get("start") else None
@@ -314,8 +340,12 @@ async def pick(
         "confirmed_at": now,
         "updated_at": now,
     }
+    # `pick_order` is the database's own timestamp, unique and in the order the writes happened, so the
+    # check below agrees on who was first even when both picks land in the same millisecond.
     meeting = await database.meetings.find_one_and_update(
-        {"_id": checkout["_id"]}, {"$set": picked}, return_document=True
+        {"_id": checkout["_id"]},
+        {"$set": picked, "$currentDate": {"pick_order": {"$type": "timestamp"}}},
+        return_document=True,
     )
     # Two people picking the same half-hour in two checkouts at once: the earlier pick keeps it.
     if await _picked_first_elsewhere(database, checkout, meeting):
@@ -336,16 +366,15 @@ async def _picked_first_elsewhere(database: AsyncDatabase, checkout: dict, mine:
     rivals = await database.meetings.find(
         {
             "_id": {"$ne": checkout["_id"]},
-            "start": mine["start"],
+            "start": {"$gt": mine["start"] - HALF_HOUR, "$lt": mine["start"] + HALF_HOUR},
             "$or": [{"reader_id": {"$in": people}}, {"author_id": {"$in": people}}],
         },
-        {"confirmed_at": 1},
+        {"pick_order": 1},
     ).to_list()
     on = await still_accepted(database, [rival["_id"] for rival in rivals]) if rivals else set()
-    first = datetime.min.replace(tzinfo=UTC)
-    mine_at = (_utc(mine["confirmed_at"]), mine["_id"])
+    # A rival confirmed some other way (the old /confirm) has no pick_order and was there first.
     return any(
-        (_utc(rival["confirmed_at"]) if rival.get("confirmed_at") else first, rival["_id"]) < mine_at
+        rival.get("pick_order") is None or rival["pick_order"] < mine["pick_order"]
         for rival in rivals
         if rival["_id"] in on
     )
@@ -408,7 +437,7 @@ async def confirm(
     if start <= now or start not in offered:
         raise MeetingRefused(422, "Choose one of the times you or they offered.")
     busy = await busy_times(database, checkout, now)
-    if any(start in taken for taken in busy.values()):
+    if any(overlaps(start, taken) for taken in busy.values()):
         raise MeetingRefused(409, TAKEN)
     return await database.meetings.find_one_and_update(
         {"_id": checkout["_id"]},
@@ -497,6 +526,11 @@ def calendar_invite(checkout: dict, meeting: dict, other_name: str) -> str:
 
 
 async def due_reminders(database: AsyncDatabase, now: datetime) -> list[dict]:
-    """Confirmed meetings that start within the next REMINDER_HOURS."""
+    """Confirmed meetings that start within the next REMINDER_HOURS, while their checkout is still on: a
+    cancelled or reported one keeps its start for its history, and gets no reminder."""
+    from trove.checkouts.service import still_accepted
+
     cursor = database.meetings.find({"start": {"$gt": now, "$lte": now + timedelta(hours=REMINDER_HOURS)}})
-    return [meeting async for meeting in cursor]
+    meetings = [meeting async for meeting in cursor]
+    on = await still_accepted(database, [meeting["_id"] for meeting in meetings]) if meetings else set()
+    return [meeting for meeting in meetings if meeting["_id"] in on]

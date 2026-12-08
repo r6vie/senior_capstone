@@ -2351,7 +2351,7 @@
           "Checkouts"
         ],
         "summary": "Card Draft",
-        "description": "\"Help me write it\", step two: a draft of the card written only from your answer, for you to edit.\nNothing is saved or sent. 422 when the answer gave nothing to write from; 503 when the Librarian\ncouldn't write just now (the reader can write the card themselves).",
+        "description": "\"Help me write it\", step two: a draft of the card written only from your answer, for you to edit.\nNothing is saved or sent. 422 when the answer gave nothing to write from; 502 when the Librarian\ncouldn't write just now (the reader can write the card themselves).",
         "operationId": "card_draft_checkouts_card_draft_post",
         "requestBody": {
           "content": {
@@ -2398,7 +2398,7 @@
           "Checkouts"
         ],
         "summary": "Start Note",
-        "description": "The Librarian's start for your checkout note, written only from your own book (if it's on the shelf)\nand the author's chapters, and on Check out again from what the two of you said last time. Nothing is\nsaved or sent. 503 when the Librarian couldn't write one just now.",
+        "description": "The Librarian's start for your checkout note, written only from your own book (if it's on the shelf)\nand the author's chapters, and on Check out again from what the two of you said last time. Nothing is\nsaved or sent. When the reader asks for a start again (\"Ask the Librarian for a start\"), pass the starts\nalready offered in `avoid` to get a different one. 502 when the Librarian couldn't write one just now.",
         "operationId": "start_note_checkouts_start_note_post",
         "requestBody": {
           "content": {
@@ -7775,6 +7775,15 @@
             "maxLength": 100,
             "minLength": 1,
             "title": "Book Id"
+          },
+          "avoid": {
+            "items": {
+              "type": "string",
+              "maxLength": 1000
+            },
+            "type": "array",
+            "maxItems": 3,
+            "title": "Avoid"
           }
         },
         "additionalProperties": false,

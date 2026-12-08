@@ -269,18 +269,24 @@ async def lending_views(database: AsyncDatabase, checkouts: list[dict]) -> list[
 @router.post("", response_model=ReadingCheckout, status_code=201)
 async def check_out(
     data: CheckoutRequest,
+    request: Request,
     background_tasks: BackgroundTasks,
     user: dict = Depends(get_current_user),
     database: AsyncDatabase = Depends(get_database),
 ) -> ReadingCheckout:
     """Check out a book with a reader card: who you are and what you're trying to figure out. You needn't
     have a book of your own; you can have 3 open checkouts at a time."""
+    await limit_attempts(request, database, f"check-out:{user['_id']}", limit=10, seconds=3600)
     try:
         checkout = await service.check_out(
             database, reader_id=user["_id"], book_id=data.book_id, card=data.card
         )
     except CheckoutRefused as error:
         raise refused(error) from None
+    if await service.asked_again_soon(database, checkout):
+        # Checking out, cancelling and checking out again mustn't become a stream of emails to the author: the
+        # new checkout waits on her Checkouts page.
+        return (await reading_views(database, [checkout]))[0]
     reader_name = (await full_names_of(database, [user["_id"]])).get(user["_id"], user["first_name"])
     background_tasks.add_task(
         notify_checkout_requested,
@@ -304,7 +310,7 @@ async def card_question(
 ) -> CardQuestion:
     """ "Help me write it", step one: the one question to answer, with the author's first name in it."""
     try:
-        _, first_name = await service.card_book(database, data.book_id, user["_id"])
+        _, first_name = await service.card_book_to_check_out(database, data.book_id, user["_id"])
     except CheckoutRefused as error:
         raise refused(error) from None
     return CardQuestion(
@@ -321,11 +327,11 @@ async def card_draft(
     claude=Depends(get_claude),
 ) -> CardDraft:
     """ "Help me write it", step two: a draft of the card written only from your answer, for you to edit.
-    Nothing is saved or sent. 422 when the answer gave nothing to write from; 503 when the Librarian
+    Nothing is saved or sent. 422 when the answer gave nothing to write from; 502 when the Librarian
     couldn't write just now (the reader can write the card themselves)."""
     await limit_attempts(request, database, f"card-draft:{user['_id']}", limit=20, seconds=3600)
     try:
-        book, first_name = await service.card_book(database, data.book_id, user["_id"])
+        book, first_name = await service.card_book_to_check_out(database, data.book_id, user["_id"])
     except CheckoutRefused as error:
         raise refused(error) from None
     try:
@@ -338,7 +344,7 @@ async def card_draft(
                 status_code=422, detail="There wasn't enough in that to write from. Add a little more."
             ) from None
         raise HTTPException(
-            status_code=503,
+            status_code=502,
             detail="The Librarian couldn't write a draft just now. Try again, or write it yourself.",
         ) from None
     return CardDraft(card=card)
@@ -354,10 +360,11 @@ async def start_note(
 ) -> StartNote:
     """The Librarian's start for your checkout note, written only from your own book (if it's on the shelf)
     and the author's chapters, and on Check out again from what the two of you said last time. Nothing is
-    saved or sent. 503 when the Librarian couldn't write one just now."""
+    saved or sent. When the reader asks for a start again ("Ask the Librarian for a start"), pass the starts
+    already offered in `avoid` to get a different one. 502 when the Librarian couldn't write one just now."""
     await limit_attempts(request, database, f"start-note:{user['_id']}", limit=20, seconds=3600)
     try:
-        book, first_name = await service.card_book(database, data.book_id, user["_id"])
+        book, first_name = await service.card_book_to_check_out(database, data.book_id, user["_id"])
     except CheckoutRefused as error:
         raise refused(error) from None
     own = await get_book_of(database, user["_id"])
@@ -365,10 +372,15 @@ async def start_note(
     last_time = await earlier_talk(database, user["_id"], data.book_id)
     try:
         note, chapter_title = await service.write_start(
-            claude, book=book, first_name=first_name, reader_book=reader_book, last_time=last_time
+            claude,
+            book=book,
+            first_name=first_name,
+            reader_book=reader_book,
+            last_time=last_time,
+            avoid=data.avoid,
         )
     except CardNotWritten:
-        raise HTTPException(status_code=503, detail="I couldn't write a start just now.") from None
+        raise HTTPException(status_code=502, detail="I couldn't write a start just now.") from None
     return StartNote(
         note=note,
         chapter_title=chapter_title,
