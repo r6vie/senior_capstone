@@ -400,19 +400,39 @@ def test_a_quote_needs_five_words():
     assert engine.grounded_quotes(["I made it work on"], said) == ["I made it work on"]
 
 
-async def test_book_output_with_a_resume_only_term_retries_then_drops_it():
+async def test_a_pool_chapter_with_a_resume_only_term_is_dropped_without_asking_again():
     said = [engine.Turn(question="Q?", answer=a, phase="dig") for a in ANSWERS]
     leak = {"title": "My time at Brindle", "text": "It was at Brindle.", "quotes": [ANSWERS[0]]}
     clean = [chapter(answer, f"Clean {n}") for n, answer in enumerate(ANSWERS[:3])]
-    claude = FakeClaude(
-        [
-            reply({"pool": [leak, *clean], "titles": TITLES, "blurb": BLURB}),
-            reply({"pool": [leak, *clean], "titles": TITLES, "blurb": BLURB}),
-        ]
-    )
+    claude = FakeClaude([reply({"pool": [leak, *clean], "blurb": BLURB})])
     draft = await engine.draft_book(claude, turns=said, leaks=lambda text: "Brindle" in text)
+    assert len(claude.requests) == 1
+    assert [c.title for c in draft.pool] == ["Clean 0", "Clean 1", "Clean 2"]
+
+
+async def test_a_pool_chapter_that_talks_about_itself_is_dropped_and_the_call_asked_again_only_if_thin():
+    said = [engine.Turn(question="Q?", answer=a, phase="dig") for a in ANSWERS]
+
+    def framed(answer, title):
+        return {"title": title, "text": "This chapter is about texture.", "quotes": [answer]}
+
+    clean = [chapter(answer, f"Clean {n}") for n, answer in enumerate(ANSWERS[:3])]
+    claude = FakeClaude([reply({"pool": [framed(ANSWERS[3], "Framed"), *clean], "blurb": BLURB})])
+    draft = await engine.draft_book(claude, turns=said)
+    assert len(claude.requests) == 1
+    assert [c.title for c in draft.pool] == ["Clean 0", "Clean 1", "Clean 2"]
+    # Two of four survive: that is too few, so the call is asked once more.
+    thin = [framed(ANSWERS[0], "F0"), framed(ANSWERS[1], "F1"), *clean[2:], chapter(ANSWERS[3], "Clean 3")]
+    claude = FakeClaude([reply({"pool": thin, "blurb": BLURB}), reply({"pool": clean, "blurb": BLURB})])
+    draft = await engine.draft_book(claude, turns=said)
     assert len(claude.requests) == 2
     assert [c.title for c in draft.pool] == ["Clean 0", "Clean 1", "Clean 2"]
+
+
+def test_a_call_the_member_mentioned_is_not_framing():
+    said = [engine.Turn(question="Q?", answer="Then I got a call from the plant manager.", phase="dig")]
+    assert engine.text_problems("I got a call from the plant manager.", said) == []
+    assert engine.text_problems("This chapter covers the plant.", said)
 
 
 async def test_a_blurb_with_a_resume_only_term_is_never_returned():
@@ -554,6 +574,16 @@ def test_book_titles_get_one_case_and_names_keep_theirs():
     said = [engine.Turn(question="Q?", answer="We worked with the crew in Cleveland that year.", phase="dig")]
     assert engine._sentence_case("Dye Pots In Cleveland", said) == "Dye pots in Cleveland"
     assert engine._sentence_case("The same red every time", said) == "The same red every time"
+    # A name the member wrote once still counts in its plural or possessive.
+    said = [
+        engine.Turn(
+            question="Q?", answer="We met every Monday and on a Tuesday, at Denise's desk.", phase="dig"
+        )
+    ]
+    assert (
+        engine._sentence_case("One Month On Mondays And Tuesdays", said)
+        == "One month on Mondays and Tuesdays"
+    )
 
 
 def test_shape_is_told_to_close_after_it_has_run_long():
