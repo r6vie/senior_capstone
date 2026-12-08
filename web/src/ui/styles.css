@@ -669,8 +669,6 @@ html[data-touch] :is(:focus, :focus-visible, :focus-within) {
   bottom: -8px;
   border-radius: var(--r-book);
   background: radial-gradient(circle, var(--fg) 1.3px, transparent 1.7px) 0 0 / 5px 5px;
-  /* Dissolves out and back as the book leaves its shelf and returns (ShelfPage.css, data-out). */
-  transition: opacity 320ms ease-out;
 }
 .book-cover {
   position: relative;

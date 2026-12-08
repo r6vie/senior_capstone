@@ -722,18 +722,11 @@ button.book {
 }
 
 /* ---------- A book open in front of the shelf (BookReader.css) ---------- */
-/* The shelf stays where it is, dimmed under the reader's dots (.br-dots); the open book's place stays empty. Its
-   cover goes at once (the book itself is in flight), its shadow dissolves as it lifts off, and dissolves back in
-   while it flies home (data-returning, set by the reader as it closes). */
+/* The shelf stays where it is, dimmed under the reader's dots (.br-dots). The open book's cover goes at once (the
+   book itself is in flight); its shadow stays in its place, so the gap reads as where it will return (Josef,
+   2026-12-08). */
 .book[data-out] .book-cover {
   visibility: hidden;
-}
-.book[data-out]::before {
-  opacity: 0;
-}
-.book[data-out][data-returning]::before {
-  opacity: 1;
-  transition-duration: 480ms;
 }
 
 /* After "The Librarian is looking", the row stays and the book arrives under and beside it. */
