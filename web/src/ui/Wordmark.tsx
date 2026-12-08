@@ -8,7 +8,7 @@ import wordmarkBar from "./brand/wordmark-bar.svg";
 export function Wordmark({ onClick }: { onClick?: (event: MouseEvent<HTMLAnchorElement>) => void }) {
   return (
     <Link className="wordmark" to="/" aria-label="Trove home" onClick={onClick}>
-      <img className="wordmark-word" src={wordmarkBar} alt="" width={120} height={44} />
+      <img className="wordmark-word" src={wordmarkBar} alt="" width={126} height={44} />
       {/* A phone's header while searching shows the T mark instead, to leave the row to the search bar. */}
       <img className="wordmark-mark" src={mark} alt="" width={30} height={41} />
     </Link>

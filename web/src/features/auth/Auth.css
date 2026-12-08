@@ -46,7 +46,7 @@
   padding: 0 18px;
 }
 .auth-top .wordmark-word {
-  width: 84px;
+  width: 88px;
   height: auto;
 }
 /* While a request is out, as the quiet links beside the button: dimmed, and it can't be followed. */
@@ -677,7 +677,7 @@ video.auth-paint {
     padding: 0 44px;
   }
   .auth-top .wordmark-word {
-    width: 120px;
+    width: 126px;
   }
   .auth-across {
     font-size: 15px;
