@@ -69,6 +69,23 @@ describe("AuthPage", () => {
     expect(joinReturn()).toBeNull();
   });
 
+  it("keeps the button red while signing in, and dims the way across so it can't be followed", async () => {
+    auth.signIn.mockReturnValue(new Promise(() => {}));
+    renderPage("sign-in", "/sign-in");
+    fireEvent.change(screen.getByLabelText(/^Email/), { target: { value: "sam@case.edu" } });
+    fireEvent.change(screen.getByLabelText(/^Password/), { target: { value: "a long test passphrase" } });
+    const button = screen.getByRole("button", { name: "Sign in" });
+    fireEvent.click(button);
+    await waitFor(() => expect(button.getAttribute("aria-busy")).toBe("true"));
+    // aria-disabled would draw the button grey; it stays the red button with its dots.
+    expect(button.hasAttribute("aria-disabled")).toBe(false);
+    const across = screen.getByRole("link", { name: "Create an account" });
+    expect(across.hasAttribute("data-off")).toBe(true);
+    expect(across.getAttribute("tabindex")).toBe("-1");
+    fireEvent.click(across);
+    expect(screen.queryByText(/at \/sign-up/)).toBeNull();
+  });
+
   it("forgets a kept return after half an hour", () => {
     vi.useFakeTimers();
     setJoinReturn({ kind: "search", query: "night shifts" });

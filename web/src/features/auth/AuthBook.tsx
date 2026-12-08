@@ -44,9 +44,11 @@ export function AuthBook({
               <span className="b3-face b3-top" />
               <span className="b3-face b3-edge" />
               <span className="b3-face b3-spine">
-                {spineArt && (
-                  <span className="b3-spine-art" style={{ backgroundImage: `url(${spineArt.cover})` }} />
-                )}
+                {/* Always there, so the first painting fades in from nothing as the later ones do. */}
+                <span
+                  className="b3-spine-art"
+                  style={spineArt ? { backgroundImage: `url(${spineArt.cover})` } : undefined}
+                />
               </span>
               <div className="b3-face b3-front">
                 {asked && requested ? (

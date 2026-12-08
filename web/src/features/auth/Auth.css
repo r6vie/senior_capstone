@@ -32,6 +32,11 @@
   width: 84px;
   height: auto;
 }
+/* While a request is out, as the quiet links beside the button: dimmed, and it can't be followed. */
+.auth-across[data-off] {
+  opacity: 0.4;
+  pointer-events: none;
+}
 .auth-across {
   display: inline-flex;
   align-items: center;
@@ -191,6 +196,7 @@ video.auth-paint {
 /* The line: join's subtitle, or sign in's after the session ended. */
 .auth-line {
   margin: -10px 0 20px;
+  text-wrap: balance;
   font: italic 400 19px / 1.3 var(--font-serif);
   color: var(--ink);
 }
@@ -353,8 +359,20 @@ video.auth-paint {
   background: var(--white);
   font: 600 28px / 1 var(--font-serif);
   font-variant-numeric: lining-nums;
-  /* Trimmed to cap height, so the digit sits on the box's true middle, not high in the serif's line box (Josef). */
+}
+/* The digit's line box trimmed to cap height, so the figure sits on the box's true middle, not high in the serif's
+   line box (Josef). The trim needs a block of its own: the box is a grid, and a grid's bare text is never trimmed. */
+.auth-digits > span > b {
+  display: block;
+  font: inherit;
   text-box: trim-both cap alphabetic;
+}
+/* Without the trim, Newsreader's figures sit 0.106em above the middle of a line-height-1 box (measured). */
+@supports not (text-box: trim-both cap alphabetic) {
+  .auth-digits > span > b {
+    position: relative;
+    top: 0.106em;
+  }
 }
 .auth-digits > span[data-gap] {
   margin-left: 10px;

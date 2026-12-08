@@ -35,7 +35,8 @@ export function AuthLayout({
   /** The italic line under the title: join's "You are the author…", or sign in's after the session ended. */
   line?: string | null;
   /** The way to the other auth page, in the top bar; left out when the form carries it (joining to ask for a book). */
-  across?: { to: string; label: string; state?: unknown } | null;
+  /** The top bar's way across to the other form. `off` while a request is out: it dims and can't be followed. */
+  across?: { to: string; label: string; state?: unknown; off?: boolean } | null;
   /** The name on the cover. Empty shows where it will go; leave it out for a book with no name yet. */
   author?: string;
   /** The book a visitor asked to check out: it takes the place of the unwritten book. */
@@ -102,7 +103,17 @@ export function AuthLayout({
       <header className="auth-top">
         <Wordmark />
         {across && (
-          <Link className="auth-across" to={across.to} state={across.state}>
+          <Link
+            className="auth-across"
+            to={across.to}
+            state={across.state}
+            data-off={across.off || undefined}
+            aria-disabled={across.off || undefined}
+            tabIndex={across.off ? -1 : undefined}
+            onClick={(event) => {
+              if (across.off) event.preventDefault();
+            }}
+          >
             {across.label}
           </Link>
         )}
@@ -196,7 +207,6 @@ export function AuthSubmit({
       className="auth-b"
       disabled={disabled && !busy}
       aria-busy={busy || undefined}
-      aria-disabled={busy || undefined}
       onClick={(event) => {
         if (busy) event.preventDefault();
       }}
@@ -348,7 +358,8 @@ export function CodeField({
               data-on={focused && index === at ? true : undefined}
               data-gap={index === DIGITS / 2 ? true : undefined}
             >
-              {value[index] ?? ""}
+              {/* The digit in its own block, so its line box can be trimmed to the figure (a grid's bare text can't be). */}
+              <b>{value[index] ?? ""}</b>
             </span>
           ))}
         </span>
