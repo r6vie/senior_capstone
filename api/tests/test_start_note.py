@@ -1,6 +1,6 @@
 """The Librarian's start for a checkout note (board CheckoutStart, Josef 2026-12-07): drawn only from the reader's
-own book and the author's chapters, and on Check out again from what the two said last time; never for an
-unclaimed book."""
+own book and the author's chapters, and on Check out again from what the two said last time; a different start
+when asked again; never for an unclaimed book."""
 
 import json
 from datetime import UTC, datetime, timedelta
@@ -84,8 +84,16 @@ async def test_check_out_again_starts_from_last_time(client, database, fake_clau
         {"by": "author", "text": "Bring a photo of the table."},
         {"by": "reader", "text": "We tried the two-line table."},
     ]
-    # Try another is gone (brief §1).
-    assert (await start(client, sam, avoid=["a"])).status_code == 422
+
+
+async def test_asking_again_sends_what_to_avoid(client, database, fake_claude):
+    await member(client, database, "Maya")
+    _, sam = await member(client, database, "Sam")
+    fake_claude.responses.append(text_message('{"note": "Another angle.", "chapter_id": "c1"}'))
+    response = await start(client, sam, avoid=["The first start."])
+    assert response.status_code == 200
+    assert json.loads(fake_claude.requests[0]["messages"][-1]["content"])["avoid"] == ["The first start."]
+    assert (await start(client, sam, avoid=["a", "b", "c", "d"])).status_code == 422
 
 
 @pytest.mark.parametrize(
@@ -154,3 +162,10 @@ async def test_free_local_runs_write_a_start_from_the_titles_alone():
         messages=[{"role": "user", "content": json.dumps(payload)}],
     )
     assert json.loads(second.content[0].text)["note"].startswith("Since we last talked")
+    payload["avoid"] = [reply["note"]]
+    third = await claude.create(
+        system=load_prompt("checkouts/start"),
+        max_tokens=600,
+        messages=[{"role": "user", "content": json.dumps(payload)}],
+    )
+    assert json.loads(third.content[0].text)["chapter_id"] == "c2"

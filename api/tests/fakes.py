@@ -20,6 +20,25 @@ def text_message(text: str, stop_reason: str = "end_turn") -> BetaMessage:
     )
 
 
+# A product call that thinks must leave room to answer after the thinking: Opus thinks unless told not to, and at
+# 600 or 900 tokens the thinking could use the whole budget and cut the JSON off (the start note, the card draft
+# and the recommendation, 2026-12-07).
+MIN_TOKENS_WHEN_THINKING = 2000
+
+
+def check_room_to_answer(params: dict) -> None:
+    thinking = (params.get("thinking") or {"type": "adaptive"})["type"]
+    if (
+        params.get("system")
+        and thinking != "disabled"
+        and params.get("max_tokens", 0) < MIN_TOKENS_WHEN_THINKING
+    ):
+        raise AssertionError(
+            f"max_tokens={params.get('max_tokens')} with thinking {thinking}: the reply may be cut off. "
+            f"Give it at least {MIN_TOKENS_WHEN_THINKING} or turn thinking off."
+        )
+
+
 class FakeClaude(Claude):
     """Returns scripted responses in order and records every request it was sent."""
 
@@ -37,6 +56,7 @@ class FakeClaude(Claude):
         self.requests: list[dict] = []
 
     async def create(self, **params) -> BetaMessage:
+        check_room_to_answer(params)
         queue = self.responses
         self.requests.append(self.request(params))
         if self.notes is not None and prompt_name(params.get("system")) == "interview/notes":

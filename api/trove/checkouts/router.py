@@ -354,7 +354,8 @@ async def start_note(
 ) -> StartNote:
     """The Librarian's start for your checkout note, written only from your own book (if it's on the shelf)
     and the author's chapters, and on Check out again from what the two of you said last time. Nothing is
-    saved or sent. 503 when the Librarian couldn't write one just now."""
+    saved or sent. When the reader asks for a start again ("Ask the Librarian for a start"), pass the starts
+    already offered in `avoid` to get a different one. 503 when the Librarian couldn't write one just now."""
     await limit_attempts(request, database, f"start-note:{user['_id']}", limit=20, seconds=3600)
     try:
         book, first_name = await service.card_book(database, data.book_id, user["_id"])
@@ -365,7 +366,12 @@ async def start_note(
     last_time = await earlier_talk(database, user["_id"], data.book_id)
     try:
         note, chapter_title = await service.write_start(
-            claude, book=book, first_name=first_name, reader_book=reader_book, last_time=last_time
+            claude,
+            book=book,
+            first_name=first_name,
+            reader_book=reader_book,
+            last_time=last_time,
+            avoid=data.avoid,
         )
     except CardNotWritten:
         raise HTTPException(status_code=503, detail="I couldn't write a start just now.") from None

@@ -6,7 +6,7 @@ import logging
 from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
-from anthropic import APIError
+from anthropic import APIError, transform_schema
 from pydantic import BaseModel, ValidationError
 from pymongo import DESCENDING, ReturnDocument
 from pymongo.asynchronous.database import AsyncDatabase
@@ -977,6 +977,10 @@ async def still_accepted(database: AsyncDatabase, checkout_ids: list[str]) -> se
 # reader's answer alone.
 CARD_QUESTION = "What are you studying, and what made you pick {first_name}'s book?"
 CARD_DRAFT_TIMEOUT_SECONDS = 30
+# Room for adaptive thinking before the reply: at 600 tokens the thinking could use it all and cut the JSON off.
+CARD_MAX_TOKENS = 4000
+# A short card the reader is waiting for.
+CARD_EFFORT = "low"
 
 
 def card_of(checkout: dict) -> str:
@@ -1024,7 +1028,12 @@ async def draft_card(
         async with asyncio.timeout(CARD_DRAFT_TIMEOUT_SECONDS):
             response = await claude.create(
                 system=load_prompt("checkouts/card"),
-                max_tokens=600,
+                max_tokens=CARD_MAX_TOKENS,
+                thinking={"type": "adaptive"},
+                output_config={
+                    "effort": CARD_EFFORT,
+                    "format": {"type": "json_schema", "schema": transform_schema(_CardReply)},
+                },
                 messages=[{"role": "user", "content": json.dumps(payload, ensure_ascii=False)}],
             )
         card = _CardReply.model_validate_json(_json_object(text_of(response))).card.strip()
@@ -1048,6 +1057,10 @@ class _CardReply(BaseModel):
 START_TIMEOUT_SECONDS = 30
 MAX_START = 600
 MAX_LAST_TIME = 40  # messages from earlier checkouts sent with a Check out again start; the latest are kept
+# Room for adaptive thinking before the reply: at 600 tokens the thinking used the budget and cut the JSON off.
+START_MAX_TOKENS = 4000
+# A short note the reader is waiting for.
+START_EFFORT = "low"
 
 
 class _StartReply(BaseModel):
@@ -1070,11 +1083,13 @@ async def write_start(
     first_name: str,
     reader_book: dict | None,
     last_time: list[dict] | None = None,
+    avoid: list[str] | None = None,
 ) -> tuple[str, str | None]:
     """A start for the checkout note, and the title of the author's chapter it draws on. Raises CardNotWritten.
 
     `last_time` is what the two said in their earlier checkouts of this book (Check out again, board F7): each
-    `{"by": "reader" | "author", "text"}`, oldest first, the latest kept if it's long."""
+    `{"by": "reader" | "author", "text"}`, oldest first, the latest kept if it's long. `avoid` holds the starts
+    already offered when the reader asks for one again."""
     chapters = _chapters(book)
     payload: dict = {
         "author_first_name": first_name,
@@ -1088,11 +1103,18 @@ async def write_start(
         }
     if last_time:
         payload["last_time"] = last_time[-MAX_LAST_TIME:]
+    if avoid:
+        payload["avoid"] = avoid
     try:
         async with asyncio.timeout(START_TIMEOUT_SECONDS):
             response = await claude.create(
                 system=load_prompt("checkouts/start"),
-                max_tokens=600,
+                max_tokens=START_MAX_TOKENS,
+                thinking={"type": "adaptive"},
+                output_config={
+                    "effort": START_EFFORT,
+                    "format": {"type": "json_schema", "schema": transform_schema(_StartReply)},
+                },
                 messages=[{"role": "user", "content": json.dumps(payload, ensure_ascii=False)}],
             )
         reply = _StartReply.model_validate_json(_json_object(text_of(response)))

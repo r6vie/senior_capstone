@@ -649,7 +649,8 @@ def _start(text: str) -> dict:
     chapters = data.get("author_chapters") or []
     if not chapters:
         return {"note": "", "chapter_id": None}
-    chapter = chapters[0]
+    # Asked again: the next chapter along.
+    chapter = chapters[len(data.get("avoid") or []) % len(chapters)]
     mine = data.get("reader_book")
     lead = f"I wrote {mine['title']}, and " if mine else ""
     if data.get("last_time"):
