@@ -20,7 +20,7 @@ from trove.books.samples import sample_documents
 from trove.core.config import get_settings
 from trove.core.errors import AI_AWAY_DETAIL
 from trove.discovery import search, tagging
-from trove.interview import engine
+from trove.interview import ahead, engine
 from trove.main import app
 from trove.notifications import service as notifications
 
@@ -214,6 +214,7 @@ def fake_engine(monkeypatch, fake_claude):
     fake = FakeEngine()
     for name in ("next_turn", "write_titles", "draft_book", "finish_book", "write_blurb"):
         monkeypatch.setattr(engine, name, getattr(fake, name))
+    monkeypatch.setattr(ahead, "still_fits", fake.still_fits)
     return fake
 
 
@@ -250,27 +251,29 @@ async def test_status_is_away_without_any_ai(client):
     assert (await client.get("/status")).json() == {"librarian": "away"}
 
 
-async def test_starting_while_away_is_the_shared_503_and_keeps_the_interview(
+async def test_starting_while_away_still_opens_and_the_answer_is_the_shared_503(
     client,
     database,
     headers,
     failures,
 ):
+    # The first question is a fixed one, so it needs no AI: only writing the second one ahead meets the away.
     failures.append(billing())
-    response = await client.post("/interview", json={}, headers=headers)
+    started = await client.post("/interview", json={}, headers=headers)
+    assert started.status_code == 201 and started.json()["question"]["text"] == "Question 1?"
+    assert (await database.interviews.find_one({}))["ahead"]["status"] == "failed"
+
+    # The answer is saved; its question is held back until the hold ends.
+    response = await send_answer(client, headers, "Something I'd hate to retype.")
     assert response.status_code == 503
     assert response.json() == {"detail": AI_AWAY_DETAIL, "code": "ai_unavailable"}
     assert response.headers["Retry-After"] == "600"
     assert len(response.headers["X-Request-Id"]) == 10
-    assert await database.interviews.count_documents({}) == 1
-
-    # Held back: no call is made until the hold ends.
-    held = await client.post("/interview/question", headers=headers)
-    assert held.status_code == 503 and held.json()["code"] == "ai_unavailable"
+    assert (await database.interviews.find_one({}))["turns"][0]["answer"] == "Something I'd hate to retype."
 
     breaker.reset()
     state = (await client.post("/interview/question", headers=headers)).json()
-    assert state["question"]["text"] == "Question 1?"
+    assert state["question"]["text"] == "Question 2?"
 
 
 async def test_an_answer_sent_while_away_is_saved_before_the_ai_call(
@@ -278,8 +281,10 @@ async def test_an_answer_sent_while_away_is_saved_before_the_ai_call(
     database,
     headers,
     failures,
+    fake_engine,
 ):
     await client.post("/interview", json={}, headers=headers)
+    fake_engine.fits_next = False  # The question written ahead doesn't fit: a fresh one is needed.
     failures.append(overloaded())
     response = await send_answer(client, headers, "Something I'd hate to retype.")
     assert response.status_code == 503 and response.json()["code"] == "ai_unavailable"

@@ -1038,7 +1038,7 @@
           "Interview"
         ],
         "summary": "Start",
-        "description": "Start the interview and get the first question. A member with a book can't start again (409).",
+        "description": "Start the interview and get the first question, at once: it is one of a few fixed ones. The second is\nwritten while the member answers it. A member with a book can't start again (409).",
         "operationId": "start_interview_post",
         "requestBody": {
           "content": {
@@ -1112,7 +1112,7 @@
           "Interview"
         ],
         "summary": "Answer",
-        "description": "Answer the waiting question. The answer is saved first, then the next question is written. The\nquestion My book drew for the next round (GET /interview/next-question) counts as waiting: answering it\nopens the round with that answer saved, and the Librarian's following question comes back.",
+        "description": "Answer the waiting question. The answer is saved first, then the next question is written. The\nquestion My book drew for the next round (GET /interview/next-question) counts as waiting: answering it\nopens the round with that answer saved, and the Librarian's following question comes back. In the Sweep that\nquestion was written while the member answered, so it comes back at once. The Librarian's last look at the\nanswer isn't waited for: GET /interview/notes/final has it.",
         "operationId": "answer_interview_answers_post",
         "requestBody": {
           "content": {
@@ -1169,7 +1169,7 @@
           "Interview"
         ],
         "summary": "Skip",
-        "description": "Skip the waiting question and get the next one. Not on the Shape step (409).",
+        "description": "Skip the waiting question and get the next one. Not on the Shape step (409). A skip on one of the fixed\nfirst questions asks another fixed one at once.",
         "operationId": "skip_interview_skip_post",
         "requestBody": {
           "content": {

@@ -284,6 +284,8 @@ _TURN = re.compile(
     re.DOTALL | re.MULTILINE,
 )
 SKIPPED = "(skipped)"
+# A question the member is still answering, in the transcript of a question written ahead (engine.BEING_ANSWERED).
+BEING_ANSWERED = "(being answered now)"
 
 
 class ParsedTurn(NamedTuple):
@@ -302,7 +304,7 @@ def _turns(text: str) -> list[ParsedTurn]:
 
 def _answers(turns: list[ParsedTurn]) -> list[str]:
     """What the member actually said, without the skips."""
-    return [turn.answer.strip() for turn in turns if turn.answer != SKIPPED]
+    return [turn.answer.strip() for turn in turns if turn.answer.strip() not in (SKIPPED, BEING_ANSWERED)]
 
 
 def _first_sentence(answer: str) -> str:
@@ -717,6 +719,11 @@ def _concepts(text: str) -> dict:
     }
 
 
+def _ahead_check(_text: str) -> dict:
+    """A question written ahead always still fits: the code itself drops one after a short or unsure answer."""
+    return {"fits": True, "reason": "A full answer that reached its end."}
+
+
 def _fallback(_text: str) -> dict:
     """The look over the whole shelf when no word matched: the demo says nothing fits."""
     return {"decision": "nothing", "chapter": "", "fit": "close", "about": "", "why": "", "heading": ""}
@@ -731,6 +738,7 @@ REPLIES = {
     "interview/adding": _adding,
     "interview/revise": _revise,
     "interview/interviewer": _interviewer,
+    "interview/ahead_check": _ahead_check,
     "interview/draft": _draft,
     "interview/titles": _titles,
     "interview/finish": _finish,

@@ -14,7 +14,7 @@ from tests.fakes import (
     waiting_question_id,
 )
 from trove.books import service as books
-from trove.interview import engine, service
+from trove.interview import ahead, engine, service
 from trove.interview.engine import Draft, DraftChapter, FinishedBook, NextTurn, TitleOption
 
 SIGNUP = {
@@ -64,8 +64,21 @@ class FakeEngine:
         self.fail_next = False
         self.fail_blurb = False
         self.threads_next: list = []
+        self.fits_next = True
 
-    async def next_turn(self, claude, *, turns, resume_text, sparks=None, more_material=False, threads=None):
+    async def next_turn(
+        self,
+        claude,
+        *,
+        turns,
+        resume_text,
+        sparks=None,
+        more_material=False,
+        threads=None,
+        asking=None,
+        opened=None,
+        skipped=None,
+    ):
         self.calls.append(
             (
                 "next_turn",
@@ -74,6 +87,9 @@ class FakeEngine:
                     "resume_text": resume_text,
                     "threads": threads,
                     "more_material": more_material,
+                    "asking": asking,
+                    "opened": opened,
+                    "skipped": skipped,
                 },
             )
         )
@@ -91,13 +107,19 @@ class FakeEngine:
         # The engine's hard stop: with MIN_ANSWERS at the limit, the turn is always the close.
         answered = sum(1 for turn in turns if turn.answer.strip())
         stop = engine.at_stop(turns) and answered >= engine.MIN_ANSWERS and not more_material
+        # Written ahead, the question is the one after the question being answered.
+        number = len(turns) + 1 + (asking is not None)
         return NextTurn(
-            question=f"Question {len(turns) + 1}?",
-            phase="sweep" if len(turns) < 5 else "dig",
-            ready_for_reveal=self.ready_next or stop,
-            topic=f"topic {len(turns)}",
+            question=f"Question {number}?",
+            phase="sweep" if number <= 5 else "dig",
+            ready_for_reveal=(self.ready_next or stop) and asking is None,
+            topic=f"topic {number - 1}",
             threads=self.threads_next,
         )
+
+    async def still_fits(self, claude, *, asked, answer, ahead):
+        self.calls.append(("still_fits", {"asked": asked, "answer": answer, "ahead": ahead}))
+        return self.fits_next
 
     async def write_titles(self, claude, *, turns, **extra):
         self.calls.append(("write_titles", {"turns": turns, **extra}))
@@ -125,6 +147,7 @@ def fake_engine(monkeypatch, fake_claude):
     fake = FakeEngine()
     for name in ("next_turn", "write_titles", "draft_book", "finish_book", "write_blurb"):
         monkeypatch.setattr(engine, name, getattr(fake, name))
+    monkeypatch.setattr(ahead, "still_fits", fake.still_fits)
     return fake
 
 
@@ -290,6 +313,8 @@ async def test_the_librarian_can_end_the_interview(client, headers, fake_engine)
 async def test_a_failed_ai_call_logs_its_cause(client, headers, fake_engine, caplog):
     await client.post("/interview", json={}, headers=headers)
     fake_engine.fail_next = True
+    # Not the question written ahead: the answer needs a fresh one, and that call fails.
+    fake_engine.fits_next = False
     with caplog.at_level("WARNING", logger="trove.interview.service"):
         response = await send_answer(client, headers, "An answer.")
     assert response.status_code == 502
@@ -299,6 +324,8 @@ async def test_a_failed_ai_call_logs_its_cause(client, headers, fake_engine, cap
 async def test_answers_are_saved_even_when_the_next_question_fails(client, database, headers, fake_engine):
     await client.post("/interview", json={}, headers=headers)
     fake_engine.fail_next = True
+    # Not the question written ahead: the answer needs a fresh one, and that call fails.
+    fake_engine.fits_next = False
     response = await send_answer(client, headers, "Something I'd hate to retype.")
     assert response.status_code == 502
 
@@ -845,7 +872,7 @@ async def test_the_closing_line_is_kept_for_the_title_wait(
     await client.post("/interview", json={}, headers=headers)
     await answer_questions(client, headers, engine.MIN_ANSWERS - 1)
 
-    async def closing(claude, *, turns, resume_text, sparks=None, more_material=False, threads=None):
+    async def closing(claude, *, turns, resume_text, sparks=None, more_material=False, threads=None, **_):
         return NextTurn(
             question="That's enough for your book.",
             phase="shape",
@@ -869,7 +896,7 @@ async def test_a_question_forced_to_end_the_interview_isnt_a_closing_line(
 ):
     await client.post("/interview", json={}, headers=headers)
 
-    async def forced(claude, *, turns, resume_text, sparks=None, more_material=False, threads=None):
+    async def forced(claude, *, turns, resume_text, sparks=None, more_material=False, threads=None, **_):
         return NextTurn(question="What came next?", phase="dig", ready_for_reveal=True, topic="t")
 
     monkeypatch.setattr(engine, "next_turn", forced)

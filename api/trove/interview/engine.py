@@ -423,10 +423,16 @@ async def next_turn(
     sparks: list[dict] | None = None,
     more_material: bool = False,
     threads: list[Thread] | None = None,
+    asking: str | None = None,
+    opened: str | None = None,
+    skipped: list[str] | None = None,
 ) -> NextTurn:
     """The Librarian's next question, given every turn so far. `more_material` means a draft has just
     found too little, so the interview carries on past its usual limits. `threads` is the ranking the
-    last question was chosen by: the question call keeps its own state, with no second pass beside it."""
+    last question was chosen by: the question call keeps its own state, with no second pass beside it.
+    `asking` is a question the member is answering right now: the question is then written ahead, to follow
+    it whatever they say. `opened` is the area of life the fixed first question opened, `skipped` those of the
+    fixed questions the member skipped."""
     plan = await plan_turn(
         claude,
         turns=turns,
@@ -434,6 +440,9 @@ async def next_turn(
         sparks=sparks,
         more_material=more_material,
         threads=threads,
+        asking=asking,
+        opened=opened,
+        skipped=skipped,
     )
     return NextTurn(
         question=plan.question,
@@ -453,9 +462,12 @@ async def plan_turn(
     sparks: list[dict] | None = None,
     more_material: bool = False,
     threads: list[Thread] | None = None,
+    asking: str | None = None,
+    opened: str | None = None,
+    skipped: list[str] | None = None,
 ) -> TurnPlan:
     """next_turn plus the private thread ranking, which the evals read."""
-    blocks = _turn_blocks(turns, resume_text, sparks, more_material, threads)
+    blocks = _turn_blocks(turns, resume_text, sparks, more_material, threads, asking, opened, skipped)
     plan = await _ask(claude, "interview/interviewer", blocks, TurnPlan, QUESTION_EFFORT)
     answered = sum(1 for turn in turns if turn.answer.strip())
     stop = at_stop(turns)
@@ -467,8 +479,13 @@ async def plan_turn(
         blocks[-1] = {**blocks[-1], "text": blocks[-1]["text"] + NOT_YET}
         plan = await _ask(claude, "interview/interviewer", blocks, TurnPlan, QUESTION_EFFORT)
 
-    if not turns:
+    if not turns or asking is not None:
+        # Written ahead only in the Sweep, and the first question is always one.
         plan.phase = "sweep"
+        if asking is not None:
+            # Never a close: the answer it follows isn't in yet.
+            plan.ready_for_reveal = False
+            return plan
     if stop:
         # The hard stop: with MIN_ANSWERS the book is written from what's there, whatever the threads hold.
         plan.ready_for_reveal = may_close
@@ -1048,12 +1065,19 @@ def _questions_asked(turns: list[Turn]) -> int:
     return sum(1 for turn in turns if not _skipped(turn))
 
 
+# How a question the member is still answering shows in the transcript of a question written ahead.
+BEING_ANSWERED = "(being answered now)"
+
+
 def _turn_blocks(
     turns: list[Turn],
     resume_text: str | None,
     sparks: list[dict] | None = None,
     more_material: bool = False,
     threads: list[Thread] | None = None,
+    asking: str | None = None,
+    opened: str | None = None,
+    skipped: list[str] | None = None,
 ) -> list[dict]:
     """The transcript as one content block per turn, with a cache breakpoint on the newest turn.
     Each request then extends the previous one's prefix, so the interview so far is read from
@@ -1064,17 +1088,35 @@ def _turn_blocks(
     blocks.append({"type": "text", "text": "<interview>\n"})
     blocks += [{"type": "text", "text": _render(n, turn)} for n, turn in enumerate(turns, start=1)]
     blocks[-1]["cache_control"] = {"type": "ephemeral"}
+    if asking is not None:
+        blocks.append(
+            {
+                "type": "text",
+                "text": f"Q{len(turns) + 1} [sweep]: {asking}\nA{len(turns) + 1}: {BEING_ANSWERED}\n",
+            }
+        )
+    status = _status(
+        turns, more_material, threads, asking=asking, opened=opened, skipped=skipped, resume=bool(resume_text)
+    )
     blocks.append(
         {
             "type": "text",
-            "text": f"</interview>\n\n{_status(turns, more_material, threads)}{_sparks_block(sparks)}"
-            f"{_threads_block(threads)}",
+            "text": f"</interview>\n\n{status}{_sparks_block(sparks)}{_threads_block(threads)}",
         }
     )
     return blocks
 
 
-def _status(turns: list[Turn], more_material: bool = False, threads: list[Thread] | None = None) -> str:
+def _status(
+    turns: list[Turn],
+    more_material: bool = False,
+    threads: list[Thread] | None = None,
+    *,
+    asking: str | None = None,
+    opened: str | None = None,
+    skipped: list[str] | None = None,
+    resume: bool = False,
+) -> str:
     if more_material:
         return (
             "The material can't yet make three distinct chapters: too little of it is in the member's own words. "
@@ -1082,9 +1124,33 @@ def _status(turns: list[Turn], more_material: bool = False, threads: list[Thread
         )
     asked = _questions_asked(turns)
     answered = sum(1 for turn in turns if turn.answer.strip())
-    if not turns:
+    if not turns and asking is None:
         return "The interview is starting. Ask the first question."
-    notes = [f"Questions asked so far: {asked}. Answered: {answered}."]
+    notes = []
+    if asking is not None:
+        notes.append(
+            f"Questions asked so far: {asked + 1}. Answered: {answered}. The member is answering the last "
+            "question now. Write the question that comes after it, ready before their answer is in: a Sweep "
+            "question that opens a different area of their life, so it fits whatever they say. Nothing in it "
+            "may depend on that answer."
+        )
+    else:
+        notes.append(f"Questions asked so far: {asked}. Answered: {answered}.")
+    if opened and len(turns) + (asking is not None) <= MIN_SWEEP + 1:
+        notes.append(
+            f"The first question was fixed, not yours: it opened {opened}. Open a different area, and don't reuse "
+            "its wording."
+        )
+    if skipped:
+        notes.append(
+            "The member skipped fixed questions (not yours) on: "
+            + "; ".join(skipped)
+            + ". Don't come back to those areas in the same words."
+        )
+    if resume and len(turns) + (asking is not None) == 1:
+        notes.append("There's a résumé: this is the question drawn from a pattern in it (see Sweep).")
+    if not turns:
+        return " ".join(notes)
     if _skipped(turns[-1]):
         notes.append(
             "The member skipped the last question. Move to other ground: don't rephrase it and don't "

@@ -10,7 +10,7 @@ from tests.fakes import FakeClaude, send_answer, send_skip, text_message
 from tests.test_interview import SIGNUP, FakeEngine
 from trove.ai.client import breaker
 from trove.ai.scripted import ScriptedClaude
-from trove.interview import engine, librarian, silence
+from trove.interview import ahead, engine, librarian, silence
 from trove.interview import service as interview_service
 from trove.interview.engine import Turn
 from trove.interview.librarian import Context, Mark, _NewMark
@@ -266,6 +266,7 @@ def librarian_engine(monkeypatch, fake_claude):
     fake = FakeEngine()
     for name in ("next_turn", "write_titles", "draft_book", "finish_book", "write_blurb"):
         monkeypatch.setattr(engine, name, getattr(fake, name))
+    monkeypatch.setattr(ahead, "still_fits", fake.still_fits)
     return fake
 
 
@@ -398,20 +399,21 @@ async def test_the_next_question_reads_the_last_questions_own_threads(
     client, database, headers, fake_claude, librarian_engine
 ):
     # The question call keeps its own state: no look beside it feeds it (Josef, 2026-12-07).
-    await start(client, headers)
     librarian_engine.threads_next = [
         engine.Thread(thread="the intake form", has_moment=True, missing="who signed it off")
     ]
+    await start(client, headers)
     await send_answer(client, headers, "The intake form had nine pages nobody read.")
     interview = await database.interviews.find_one({})
     assert interview["threads"] == [
         {"thread": "the intake form", "has_moment": True, "missing": "who signed it off", "quote": ""}
     ]
     await send_answer(client, headers, "I cut it to one page.")
-    assert librarian_engine.calls[-1][1]["threads"] == [
+    last = [call for name, call in librarian_engine.calls if name == "next_turn"][-1]
+    assert last["threads"] == [
         engine.Thread(thread="the intake form", has_moment=True, missing="who signed it off")
     ]
-    assert "notebook" not in librarian_engine.calls[-1][1]
+    assert "notebook" not in last
 
 
 async def test_nothing_from_the_librarian_goes_to_the_draft_or_under_the_title(
@@ -484,10 +486,12 @@ async def test_a_pasted_answer_gets_its_notes_after_send(
     question_id = state["question"]["question_id"]
     # Pasted in one go: no look while typing ever saw it.
     fake_claude.notes.append(text_message(notes_reply(marks=[GOOD])))
-    sent = (await send_answer(client, headers, "The intake form had nine pages nobody read.")).json()
+    await send_answer(client, headers, "The intake form had nine pages nobody read.")
     assert any(r["model"] == librarian.NOTES_MODEL for r in fake_claude.requests)
-    # The answer's own response already carries them, for a client that never asks.
-    assert sent["librarian"]["turns"][0]["marks"][0]["anchor"] == "nine pages"
+    # The answer comes back without waiting for the look (its question may be ready at once); the interview
+    # carries the marks once the look is done, for a client that never asks.
+    later = (await client.get("/interview", headers=headers)).json()
+    assert later["librarian"]["turns"][0]["marks"][0]["anchor"] == "nine pages"
 
     final = await final_notes(client, headers, question_id)
     assert final["status"] == "done" and final["silent"] is False and "notebook" not in final
@@ -528,7 +532,7 @@ async def test_right_after_an_away_the_next_question_goes_before_the_final_look(
     question would fail although the Librarian is back, so the two don't run side by side then."""
     state = await start(client, headers)
     order = []
-    asking, looking = interview_service.ask_next_question, interview_service.final_look
+    asking, looking = interview_service.next_after_answer, interview_service.final_look
 
     async def ask(*args, **kwargs):
         order.append("question starts")
@@ -541,7 +545,7 @@ async def test_right_after_an_away_the_next_question_goes_before_the_final_look(
         order.append("look starts")
         return await looking(*args, **kwargs)
 
-    monkeypatch.setattr(interview_service, "ask_next_question", ask)
+    monkeypatch.setattr(interview_service, "next_after_answer", ask)
     monkeypatch.setattr(interview_service, "final_look", look)
     breaker.trip("outage")
     breaker.until = 0.0  # The hold is over: the next call through is the probe.
