@@ -17,10 +17,11 @@ MAX_STRETCH_HOURS = 24
 
 
 def _as_slot(value: datetime) -> datetime:
-    """A start time to the minute, in UTC. The screen offers half-hour steps, so people's times line up."""
+    """A start time to the minute, in UTC. The screen offers half-hour steps, so people's times line up. Quarter
+    hours are allowed too: a half-hour on the clock in a :45 zone (Nepal, Chatham) is a quarter hour in UTC."""
     if value.tzinfo is None:
         raise ValueError("Include a time zone.")
-    if value.minute not in (0, 30) or value.second or value.microsecond:
+    if value.minute % 15 or value.second or value.microsecond:
         raise ValueError("Start on the hour or the half hour.")
     return value.astimezone(UTC)
 

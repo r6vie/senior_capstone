@@ -20,6 +20,7 @@ from trove.discovery import service as discovery_service
 from trove.discovery.router import router as discovery_router
 from trove.interview import service as interview_service
 from trove.interview.router import router as interview_router
+from trove.meetings import service as meetings_service
 from trove.meetings.router import router as meetings_router
 from trove.messaging import service as messaging_service
 from trove.messaging.router import router as messaging_router
@@ -32,6 +33,7 @@ INDEX_SETUPS = [
     books_service.ensure_indexes,
     interview_service.ensure_indexes,
     checkouts_service.ensure_indexes,
+    meetings_service.ensure_indexes,
     messaging_service.ensure_indexes,
     discovery_service.ensure_indexes,
 ]

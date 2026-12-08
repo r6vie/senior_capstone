@@ -42,6 +42,7 @@ USER_FIELDS = {
     "last_name": 1,
     "email": 1,
     "email_notifications": 1,
+    "time_zone": 1,
     "affiliations": 1,
     "founder": 1,
     "created_at": 1,
@@ -293,14 +294,17 @@ async def set_time_zone(database: AsyncDatabase, user_id: str, time_zone: str) -
     await database.users.update_one({"_id": user_id}, {"$set": {"time_zone": time_zone}})
 
 
+DEFAULT_TIME_ZONE = "America/New_York"
+
+
 async def time_zone_of(database: AsyncDatabase, user_id: str) -> ZoneInfo:
-    """Contract: the zone to show this member times in anything rendered on the server, such as emails. UTC
-    until the web has sent their browser's zone."""
+    """Contract: the zone to show this member times in anything rendered on the server, such as emails.
+    Cleveland time (DEFAULT_TIME_ZONE, Josef 2026-12-07) until the web has sent their browser's zone."""
     user = await database.users.find_one({"_id": user_id}, {"time_zone": 1})
     try:
-        return ZoneInfo((user or {}).get("time_zone") or "UTC")
+        return ZoneInfo((user or {}).get("time_zone") or DEFAULT_TIME_ZONE)
     except (ZoneInfoNotFoundError, ValueError):
-        return ZoneInfo("UTC")
+        return ZoneInfo(DEFAULT_TIME_ZONE)
 
 
 async def set_member_context(database: AsyncDatabase, user_id: str, context: MemberContextUpdate) -> dict:

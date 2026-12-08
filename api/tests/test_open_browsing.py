@@ -340,7 +340,7 @@ async def test_a_failed_draft_leaves_the_card_to_the_reader(client, database, fa
     response = await client.post(
         "/checkouts/card/draft", json={"book_id": "book-of-maya", "answer": "I study art."}, headers=sam
     )
-    assert response.status_code == 503
+    assert response.status_code == 502
     assert "write it yourself" in response.json()["detail"]
 
 

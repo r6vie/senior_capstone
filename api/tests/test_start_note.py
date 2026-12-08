@@ -73,7 +73,7 @@ async def test_check_out_again_starts_from_last_time(client, database, fake_clau
     await database.checkouts.update_one(
         {"_id": first}, {"$set": {"answered_at": datetime.now(UTC) - timedelta(days=15)}}
     )
-    await client.post(f"/checkouts/{first}/met", json={"answer": "met"}, headers=sam)
+    await client.post(f"/checkouts/{first}/met", json={"answer": "no"}, headers=sam)
     fake_claude.responses.append(text_message('{"note": "Now the till.", "chapter_id": "c1"}'))
     response = await start(client, sam)
     assert response.json()["from_last_time"] is True
@@ -110,7 +110,7 @@ async def test_a_start_that_doesn_t_come_says_so(client, database, fake_claude, 
     _, sam = await member(client, database, "Sam")
     fake_claude.responses.append(reply)
     response = await start(client, sam)
-    assert (response.status_code, response.json()["detail"]) == (503, "I couldn't write a start just now.")
+    assert (response.status_code, response.json()["detail"]) == (502, "I couldn't write a start just now.")
 
 
 async def test_no_start_for_your_own_book_an_unclaimed_one_or_none(client, database, fake_claude):

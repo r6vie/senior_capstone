@@ -531,6 +531,36 @@ async def unblock(database: AsyncDatabase, checkout_id: str, user_id: str) -> No
     )
 
 
+async def _store_report(
+    database: AsyncDatabase,
+    checkout: dict,
+    user_id: str,
+    role: str,
+    other: str,
+    reason: str,
+    details: str | None,
+    cancel: bool,
+    block: bool,
+    now: datetime,
+) -> None:
+    await database.checkout_reports.insert_one(
+        {
+            "_id": str(uuid4()),
+            "checkout_id": checkout["_id"],
+            "reporter_id": user_id,
+            "reporter_role": role,
+            "other_id": other,
+            "book_id": checkout["book_id"],
+            "status_then": checkout["status"],
+            "reason": reason,
+            "details": details,
+            "cancelled": cancel,
+            "blocked": block,
+            "created_at": now,
+        }
+    )
+
+
 async def report(
     database: AsyncDatabase,
     checkout: dict,
@@ -553,22 +583,18 @@ async def report(
     now = datetime.now(UTC)
     role = "author" if checkout["author_id"] == user_id else "reader"
     other = checkout["reader_id"] if role == "author" else checkout["author_id"]
-    await database.checkout_reports.insert_one(
+    # A double press stores one report.
+    repeat = await database.checkout_reports.find_one(
         {
-            "_id": str(uuid4()),
             "checkout_id": checkout["_id"],
             "reporter_id": user_id,
-            "reporter_role": role,
-            "other_id": other,
-            "book_id": checkout["book_id"],
-            "status_then": checkout["status"],
             "reason": reason,
-            "details": details,
-            "cancelled": cancel,
-            "blocked": block,
-            "created_at": now,
-        }
+            "created_at": {"$gte": now - timedelta(minutes=5)},
+        },
+        {"_id": 1},
     )
+    if repeat is None:
+        await _store_report(database, checkout, user_id, role, other, reason, details, cancel, block, now)
     if block and other:
         await database.checkout_blocks.update_one(
             {"author_id": user_id, "reader_id": other},
@@ -965,6 +991,25 @@ async def remove_checkouts_of(database: AsyncDatabase, user_id: str) -> None:
     await database.checkout_reports.delete_many({"$or": [{"reporter_id": user_id}, {"other_id": user_id}]})
 
 
+# No second "requested" email to the author for the same reader and book within a day.
+REQUEST_EMAIL_HOURS = 24
+
+
+async def asked_again_soon(database: AsyncDatabase, checkout: dict) -> bool:
+    """Whether this reader checked out this book once before in the last REQUEST_EMAIL_HOURS."""
+    since = checkout["created_at"] - timedelta(hours=REQUEST_EMAIL_HOURS)
+    earlier = await database.checkouts.find_one(
+        {
+            "_id": {"$ne": checkout["_id"]},
+            "reader_id": checkout["reader_id"],
+            "book_id": checkout["book_id"],
+            "created_at": {"$gte": since},
+        },
+        {"_id": 1},
+    )
+    return earlier is not None
+
+
 async def still_accepted(database: AsyncDatabase, checkout_ids: list[str]) -> set[str]:
     """Which of these checkouts are still accepted. For meetings: a confirmed time only counts while its
     checkout is on."""
@@ -1001,6 +1046,15 @@ async def card_book(database: AsyncDatabase, book_id: str, reader_id: str) -> tu
     # Sample books have no account behind them; their stored name still gives a first name.
     first_name = await first_name_of(database, book["author_id"]) or book["author_name"].split(" ")[0]
     return book, first_name
+
+
+async def card_book_to_check_out(database: AsyncDatabase, book_id: str, reader_id: str) -> tuple[dict, str]:
+    """As card_book, and also refused (S5, S6) when a new checkout couldn't start now, so no Librarian call is
+    spent on a card or start that can't be sent."""
+    _, refusal = await opening(database, reader_id, book_id)
+    if refusal:
+        raise CheckoutRefused(409, refusal)
+    return await card_book(database, book_id, reader_id)
 
 
 class CardNotWritten(Exception):
