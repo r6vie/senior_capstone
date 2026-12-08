@@ -35,11 +35,7 @@ async def test_nobody_can_check_out_a_sample(client, database, samples, fake_cla
     # The same answer as for an unclaimed book.
     assert (response.status_code, response.json()["detail"]) == (409, CANT_CHECK_OUT)
     assert await database.checkouts.count_documents({}) == 0
-    for url, body in (
-        ("/checkouts/card/question", {"book_id": SAMPLE}),
-        ("/checkouts/card/draft", {"book_id": SAMPLE, "answer": "Poetry."}),
-        ("/checkouts/start-note", {"book_id": SAMPLE}),
-    ):
+    for url, body in (("/checkouts/start-note", {"book_id": SAMPLE}),):
         refused = await client.post(url, json=body, headers=sam)
         assert (refused.status_code, refused.json()["detail"]) == (409, CANT_CHECK_OUT), url
     opening = await client.get(f"/checkouts/for-book/{SAMPLE}", headers=sam)

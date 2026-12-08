@@ -9,7 +9,7 @@ import { usePageTitle } from "../../ui/usePageTitle";
 import { useDesigns } from "./bookDesigns";
 import { MeetCard, RailBook, StatusCard, shownBook, TimeCard, TitleCard } from "./Rail";
 import { type MoreItem, MoreMenu, ReportDialog } from "./Report";
-import { type Blocked, BlockedStart, Start } from "./Start";
+import { type Blocked, BlockedStart, refusedAs, Start } from "./Start";
 import { AskOnce, attempt, Conversation } from "./Thread";
 import {
   addDays,
@@ -337,7 +337,7 @@ function Room({
       .catch(() => ({ data: undefined }));
     if (data?.checkout_id && data.open && data.checkout_id !== checkout.id)
       return navigate(`/checkouts/${data.checkout_id}`);
-    if (data?.refused) setBlocked(data.refused);
+    if (data?.refused) setBlocked(refusedAs(data.refused));
     setAgain(true);
   }
 

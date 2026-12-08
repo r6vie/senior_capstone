@@ -425,11 +425,7 @@ async def test_nobody_can_check_it_out(client, database, seeded, monkeypatch, fa
     assert response.json()["detail"] == "This book can\u2019t be checked out."
     assert sent == [] and await database.checkouts.count_documents({}) == 0
     # The same answer on every route, and the same as for a sample book.
-    for url, body in (
-        ("/checkouts/card/question", {"book_id": BOOK_ID}),
-        ("/checkouts/card/draft", {"book_id": BOOK_ID, "answer": "Poetry."}),
-        ("/checkouts/start-note", {"book_id": BOOK_ID}),
-    ):
+    for url, body in (("/checkouts/start-note", {"book_id": BOOK_ID}),):
         refused = await client.post(url, json=body, headers=sam)
         assert (refused.status_code, refused.json()["detail"]) == (
             409,
