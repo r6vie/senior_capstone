@@ -16,6 +16,8 @@ Decisions Josef has made about Trove's look and feel. Newest first.
   and Delete your account; deleting opens in that foot.
 - **The Librarian is alive (Josef).** The question's spectacles are the interview's animated Librarian on its
   resting loop, not a still mark.
+- **The question's box takes the book's colour (Josef).** The floor's dots in the cover's colour rise from the box's
+  bottom and fade out by about 70% of its height. The answer box stays white over them.
 - **No Save buttons.** Settings save themselves, as the book's text does. A box saves when it is ticked; a field
   saves when you leave it or pause for 1s. "✓ Saved" shows by the row's name for 2s.
 - **Email** uses the On the shelf switch, so the page has one kind of on/off. The line about account emails goes.
