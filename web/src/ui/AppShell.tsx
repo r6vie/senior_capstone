@@ -1,5 +1,5 @@
 import { type ReactNode, type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Link, NavLink, Outlet, useLocation, useNavigationType } from "react-router-dom";
+import { Link, NavLink, useLocation, useNavigationType } from "react-router-dom";
 import { useAuth } from "../features/auth/AuthProvider";
 import { setJoinReturn } from "../features/auth/joinReturn";
 import { forgetOwnBook } from "../features/discovery/bookPreload";
@@ -8,7 +8,7 @@ import { LegalShort } from "../features/legal/LegalLinks";
 import "./AppShell.css";
 import { ErrorBoundary, PageBroke } from "./ErrorBoundary";
 import { OPEN_SEARCH } from "./ErrorPage";
-import { PageLoading } from "./Loading";
+import { HeldOutlet, PageLoading } from "./Loading";
 import { usePageFocus } from "./usePageFocus";
 import { Wordmark } from "./Wordmark";
 
@@ -41,18 +41,21 @@ export function AppShell({ children }: { children?: ReactNode } = {}) {
   const scrolled = useRef(0);
   const { pathname } = useLocation();
   const navigationType = useNavigationType();
-  usePageFocus(page, topBar);
+  // The address whose page is on screen: while the next page loads out of sight (HeldOutlet), the last one stays.
+  const [shownPath, setShownPath] = useState(pathname);
+  usePageFocus(page, topBar, children ? pathname : shownPath);
 
   // A new page starts at its top, not wherever the last one (or the keyboard on the sign-in page) left the
-  // window. Back and forward keep the browser's place.
+  // window: when it takes the screen, not before. Back and forward keep the browser's place.
   const lastPath = useRef<string | null>(null);
+  const onScreen = children ? pathname : shownPath;
   useLayoutEffect(() => {
     const before = lastPath.current;
-    lastPath.current = pathname;
-    if (before === pathname) return;
-    if (before !== null && (navigationType === "POP" || (onShelf(before) && onShelf(pathname)))) return;
+    lastPath.current = onScreen;
+    if (before === onScreen) return;
+    if (before !== null && (navigationType === "POP" || (onShelf(before) && onShelf(onScreen)))) return;
     window.scrollTo(0, 0);
-  }, [pathname, navigationType]);
+  }, [onScreen, navigationType]);
 
   // Search holds the page where it was, and puts it back there on closing (system.md, "Opening search").
   useLayoutEffect(() => {
@@ -173,7 +176,7 @@ export function AppShell({ children }: { children?: ReactNode } = {}) {
       )}
       <div ref={page} className="shell-room" inert={menuOpen || searching || undefined}>
         <ErrorBoundary resetKey={pathname} fallback={PageBroke}>
-          {children ?? <Outlet />}
+          {children ?? <HeldOutlet onShown={(location) => setShownPath(location.pathname)} />}
         </ErrorBoundary>
       </div>
     </div>
