@@ -136,6 +136,44 @@
   margin: 22px 0 0;
 }
 
+/* A short screen (UI Design, 2026-12-08): the words take compact sizes so the column (about 275px at most) fits the
+   band between the header and the row; the mark row, the byline and Open keep theirs. */
+@media (max-height: 759px) and (min-width: 720px) {
+  .sw-label {
+    margin-bottom: 10px;
+  }
+  .sw-note {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    font-size: 26px;
+    line-height: 1.2;
+  }
+  .sw-rule {
+    margin: 12px 0;
+  }
+  .sw-sentence {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    font-size: 18px;
+    line-height: 1.4;
+  }
+  .sw-from {
+    margin-top: 8px;
+  }
+  .sw-open {
+    margin-top: 16px;
+  }
+}
+/* Under 620px even the compact column doesn't fit the band: the page grows and the layer scrolls. */
+.sw-layer[data-scroll] {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
 /* The reveal (round 2, 4, "Parking in the hero"): once the spectacles land in the mark, the label and the note come
    out left to right from behind them (260ms); then the sentence, the chapter line and Open fade up, 60ms apart. */
 .sw-words .sw-reveal {
