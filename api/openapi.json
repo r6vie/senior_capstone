@@ -4230,6 +4230,11 @@
             "type": "boolean",
             "title": "At Limit"
           },
+          "past_limit": {
+            "type": "boolean",
+            "title": "Past Limit",
+            "default": false
+          },
           "nearly_done": {
             "type": "boolean",
             "title": "Nearly Done"

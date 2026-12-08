@@ -47,7 +47,8 @@ THIN_WINDOW, THIN_SWITCH = 3, 2
 SHORT_ANSWER_WORDS, UNSURE_ANSWER_WORDS = 10, 15
 MIN_CHAPTERS, MAX_CHAPTERS = 3, 5
 # A first book is never refused for being thin (Josef, 2026-12-07): with fewer than MIN_CHAPTERS grounded
-# chapters it has as many as there are, down to this. Every one still stands on a real quote.
+# chapters it has as many as there are, down to this. Every one still stands on a real quote; with none to
+# stand on, there's no book yet and the member comes back to add (service.needs_words).
 MIN_SHORT_CHAPTERS = 1
 # A quote shorter than this can't show a chapter is theirs ("I made it.").
 MIN_QUOTE_WORDS = 5
@@ -458,7 +459,8 @@ async def plan_turn(
     plan = await _ask(claude, "interview/interviewer", blocks, TurnPlan, QUESTION_EFFORT)
     answered = sum(1 for turn in turns if turn.answer.strip())
     stop = at_stop(turns)
-    may_close = answered >= MIN_ANSWERS and (stop or not more_material)
+    # `more_material` holds the close even at the stop: nothing yet can ground a chapter (Josef, 2026-12-07).
+    may_close = answered >= MIN_ANSWERS and not more_material
     if may_close and not stop and plan.ready_for_reveal and not material_holds(plan.threads, turns):
         # It wanted to close on too little before the stop: its closing line can't stand in for a question,
         # so ask once more. Rare: the status already says not yet while the threads don't hold.
@@ -488,6 +490,11 @@ NOT_YET = (
 def at_stop(turns: list[Turn]) -> bool:
     """Whether the first interview has reached its hard stop. With fewer than MIN_ANSWERS it goes on past it."""
     return _questions_asked(turns) >= MAX_QUESTIONS or len(turns) >= MAX_TURNS
+
+
+def quotable(turns: list[Turn]) -> bool:
+    """Whether any answer is long enough to hold a grounding quote. Without one, no chapter can be written."""
+    return any(len(turn.answer.split()) >= MIN_QUOTE_WORDS for turn in turns)
 
 
 def material_holds(threads: list[Thread], turns: list[Turn]) -> bool:
@@ -1072,7 +1079,10 @@ def _turn_blocks(
 
 def _status(turns: list[Turn], more_material: bool = False, threads: list[Thread] | None = None) -> str:
     if more_material:
-        return "The material can't yet make three distinct chapters. Open an area not yet covered."
+        return (
+            "The material can't yet make three distinct chapters: too little of it is in the member's own words. "
+            "Open an area not yet covered, and ask for one specific moment, told in their words."
+        )
     asked = _questions_asked(turns)
     answered = sum(1 for turn in turns if turn.answer.strip())
     if not turns:

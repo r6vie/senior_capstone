@@ -905,8 +905,9 @@ export function InterviewPage({
             eyebrow={
               inAdding
                 ? "Adding to your book"
-                : // Past the limit the count stops, as on the at-limit screen (UI Design, 2026-12-07).
-                  limitSaid.current
+                : // Past the limit the count stops, as on the at-limit screen (UI Design, 2026-12-07). From the
+                  // API, so a reload shows the same.
+                  state.pastLimit || limitSaid.current
                   ? "The interview"
                   : number
                     ? `Question ${number}`
@@ -951,7 +952,7 @@ export function InterviewPage({
                 {notice}
               </p>
             )}
-            {state.needsMore && !limitSaid.current && (
+            {state.needsMore && !state.pastLimit && !limitSaid.current && (
               <p className="iv-note iv-note-big">I need a little more before I can write your book.</p>
             )}
             <AnswerPanel
