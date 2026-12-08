@@ -270,6 +270,23 @@ Patterns added after v1. Each entry: name, the task it solves, date, owner, snip
   Cancel left and a red Stop right in the foot. No "Listening…" or "This is what I heard" lines; the microphone's own
   news (it stopped, or failed) sits inside the box over the foot.
 
+### Build handoff: the phone recommendation, a round dot glow (canvas page "The shelf · phone hero", board `HeroNoRays`, third phone; approved by Josef 2026-12-08; built 2026-12-08)
+
+Phone only (`@media (max-width: 719px)` in `features/discovery/ShelfPage.css`). **Desktop and tablet keep the streaks
+and the banner's dot shadow exactly as they are.**
+- **Gone on a phone:** the white streaks behind the book (`.feature-rays` and its `.burst`), and the banner's dot
+  shadow (`.feature::before`).
+- **New:** white dots in a soft circle behind the book, under the cover and above the black.
+  - Dots: `radial-gradient(circle, #fff 1.7px, transparent 2.1px)` on a 7px grid (the floor's dots, in white).
+  - Opacity .5.
+  - The circle is centred on the cover, with a radius of 0.95 × the cover's height. It is masked with
+    `radial-gradient(closest-side, #000 35%, transparent)`, so it is full strength near the book and gone at its rim.
+  - It is clipped to the banner's own rounded edges, not to a box.
+- **Words never sit on dots.** On the board the faintest outer dots just reach the end of the quote's first line and
+  the title's right edge. Shrink the radius, or stop the fade a gap short of the words using the measured
+  `--words-end` / `--words-below` the streaks use, so the dots are gone before any word. Keep the glow as big as
+  that allows.
+
 ### Build handoff: shelf books an eighth bigger (canvas page "The shelf · scale", board `ShelfScale`, row A; approved by Josef 2026-12-08; built 2026-12-08)
 
 Every book on a shelf row grows by 1.125: art, lettering, spine, crease and padding together, since they all scale

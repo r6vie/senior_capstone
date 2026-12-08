@@ -517,8 +517,8 @@ button.book {
 /* ---------- Phone ("Trove on a phone", compact shelf hero, approved by Josef 2026-12-05) ---------- */
 /* The words and the cover side by side, the cover no taller than the caption and title (Josef, 2026-12-06), so the
    reason sits right under both with no black between; the reason and the red button across the full width; then
-   "Your book" at 76px and the first shelf, all on the first screen. Bold streaks centred on the cover fade out just
-   past its edges and never reach the words. */
+   "Your book" at 76px and the first shelf, all on the first screen. A round glow of white dots behind the cover
+   fades out before it reaches the words (HeroNoRays). */
 @media (max-width: 719px) {
   .shelf-page {
     --gutter: var(--s-4);
@@ -532,8 +532,9 @@ button.book {
     min-height: 271px;
     padding: 0;
   }
+  /* No dot shadow under the phone's banner: the glow round the cover is its only dots (HeroNoRays). */
   .feature::before {
-    inset: 6px -6px -6px 6px;
+    display: none;
   }
   /* The cover's column: the 88px cover, 22px in from the hero's right edge (Josef, 2026-12-07: bigger, grown down
      and left from the top-right corner). */
@@ -580,28 +581,51 @@ button.book {
   .feature-book .book {
     --bs: 0.5;
   }
-  /* The streaks' layer: a smaller gap, past the title beside the cover and above the reason under it. Until it is
-     measured there are no rays: under the cover nothing is known. */
+  /* No streaks on a phone: white dots in a soft circle round the cover instead (Josef, 2026-12-08, board HeroNoRays,
+     third phone). The layer is the whole banner, clipped to its rounded edges. Its mask ends the dots a gap short of
+     the words beside the cover and of those under it (raysClear.ts measures both), so no word ever sits on a dot;
+     until they are measured there is no glow. */
   .feature-rays {
-    --rays-gap: var(--s-4);
-    bottom: max(0px, 100% - var(--words-below, 0px) + var(--rays-gap));
-    left: calc(var(--words-end, 100% - 118px) + var(--rays-gap));
-    border-radius: 0 var(--r) 0 0;
-  }
-  .feature .burst {
-    /* The cover's centre: 22 + 44px in from the right, 21 + 64px down. */
-    --c: calc(100% - 66px) 85px;
-    background: repeating-conic-gradient(
-      from 0deg at var(--c),
-      var(--white) 0 2.4deg,
-      transparent 2.4deg 10deg
-    );
+    --glow-gap: var(--s-2);
+    --glow-fade: 24px;
+    inset: 0;
+    border-radius: var(--r);
     -webkit-mask-image:
-      linear-gradient(90deg, transparent, #000 24px), linear-gradient(0deg, transparent, #000 24px),
-      radial-gradient(circle at var(--c), #000 62px, rgb(0 0 0 / 0.35) 86px, transparent 110px);
+      linear-gradient(
+        90deg,
+        transparent calc(var(--words-end, 100%) + var(--glow-gap)),
+        #000 calc(var(--words-end, 100%) + var(--glow-gap) + var(--glow-fade))
+      ),
+      linear-gradient(
+        #000 calc(var(--words-below, 0px) - var(--glow-gap) - var(--glow-fade)),
+        transparent calc(var(--words-below, 0px) - var(--glow-gap))
+      );
+    -webkit-mask-composite: source-in;
     mask-image:
-      linear-gradient(90deg, transparent, #000 24px), linear-gradient(0deg, transparent, #000 24px),
-      radial-gradient(circle at var(--c), #000 62px, rgb(0 0 0 / 0.35) 86px, transparent 110px);
+      linear-gradient(
+        90deg,
+        transparent calc(var(--words-end, 100%) + var(--glow-gap)),
+        #000 calc(var(--words-end, 100%) + var(--glow-gap) + var(--glow-fade))
+      ),
+      linear-gradient(
+        #000 calc(var(--words-below, 0px) - var(--glow-gap) - var(--glow-fade)),
+        transparent calc(var(--words-below, 0px) - var(--glow-gap))
+      );
+    mask-composite: intersect;
+  }
+  /* The circle: centred on the 88 x 128.5 cover (22 + 44px in from the right, 21 + 64px down), its radius 0.95 x the
+     cover's height, full strength near the book and gone at its rim. The floor's dots, in white. */
+  .feature .burst {
+    --glow-r: calc(0.95 * 257px * 0.5);
+    inset: auto;
+    top: calc(85px - var(--glow-r));
+    left: calc(100% - 66px - var(--glow-r));
+    width: calc(2 * var(--glow-r));
+    height: calc(2 * var(--glow-r));
+    background: radial-gradient(circle, var(--white) 1.7px, transparent 2.1px) 0 0 / 7px 7px;
+    opacity: 0.5;
+    -webkit-mask-image: radial-gradient(closest-side, #000 35%, transparent);
+    mask-image: radial-gradient(closest-side, #000 35%, transparent);
   }
   .feature .feature-reason {
     max-width: none;
