@@ -458,6 +458,20 @@ cross-fade with no turn.
   The chips are centred 20px under it, wrapping with 8px gaps, 40px high. If the keyboard is up, the group stays
   16px above it.
 
+**10. Calls during the build** (UI design session, 2026-12-07)
+- **A row book that isn't a pick, up top:** its blurb in serif 22/1.45 with no quote marks, then "Name" alone in the
+  chapter line's style, then Open. No title, because the cover shows it. Picks 2 and 3 show their sentence and
+  "Name · Chapter N", with no note.
+- **Threads:** kept. They fade out (120ms) while the Librarian speaks (on Enter or the pause, the question, nothing
+  found) and return on the next key. The 429 line is kept.
+- **Removed:** round 1's hover-shelf mode and the pager dots.
+- **Several picks:** the row runs best first, then picks 2 and 3, then the other matches.
+- **Hover lift:** the shade stays put.
+- **Where shadow 3 applies:** only where a book stands on a dot backdrop. On plain paper, the 8px dot block stays.
+  The rule still holds anywhere a dot block would lie on dots: darken the lower dots instead.
+- **The library bay:** the back and the ledge bleed to the window's edges; the same numbers on a phone.
+- **Visitors:** round 1's Join panel, unchanged.
+
 ### Build handoff: Librarian search (canvas page "Librarian search", boards `SearchHeader`, `SearchHand`, `SearchBar`, `SearchMain`, `LibrarianMark`; approved by Josef 2026-12-07; built on `josefbroz/librarian-search`; revised by round 2 above)
 
 Replaces "Searching the library (D2)" below. The boards are in `docs/design/shelf/project/`; the reasons are in
