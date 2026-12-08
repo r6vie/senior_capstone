@@ -10,7 +10,7 @@ import { useDesigns } from "./bookDesigns";
 import { CALENDAR, PERSON, shownBook, VIDEO } from "./Rail";
 import { attempt } from "./Thread";
 import { clock, dayAt, longDay, parseApiDate, sameDay, shortDay, span } from "./time";
-import { type Checkout, firstName, fromLending, fromReading, type Meeting } from "./useCheckout";
+import { type Checkout, firstName, fromLending, fromReading } from "./useCheckout";
 import "./Checkout.css";
 
 // Checkouts, option C, "next up first" (board CheckoutsIndex, Josef 2026-12-07): the private turn figures on the
@@ -25,9 +25,13 @@ type Data = {
   theirTurn: number;
   closed: Closed[];
   past: PastMeet[];
+  /** The hero: the API's choice of the next reading, or a reading just over waiting for Did you meet? */
+  next: string | null;
 };
 
 const SOON_MS = 10 * 60_000;
+/** A reading is half an hour. */
+const READING_MINUTES = 30;
 const PAST_SHOWN = 6;
 
 export function CheckoutsPage() {
@@ -49,6 +53,7 @@ export function CheckoutsPage() {
         theirTurn: mine.their_turn ?? 0,
         closed: mine.closed ?? [],
         past: past ?? [],
+        next: mine.next_reading ?? null,
       });
     } catch {
       setFailed(true);
@@ -79,8 +84,8 @@ export function CheckoutsPage() {
   if (!data) return <IndexLoading />;
 
   const now = new Date();
-  const live = data.checkouts.filter((checkout) => checkout.step !== "past_meet");
-  const hero = pickHero(live);
+  const live = data.checkouts.filter((checkout) => checkout.ended !== "met" && checkout.step !== "past_meet");
+  const hero = live.find((checkout) => checkout.id === data.next && checkout.meetingStart) ?? null;
   const blocks = live.filter((checkout) => checkout !== hero).sort(byTurn);
   const nothing = !live.length && !data.past.length && !data.closed.length;
 
@@ -105,7 +110,7 @@ export function CheckoutsPage() {
       </div>
       {data.closed.map((notice) => (
         <p key={notice.id} className="ix-closed">
-          Your checkout of {notice.book_title} was closed.
+          A checkout with {notice.other_name} was closed.
           <button
             type="button"
             className="ix-x"
@@ -166,23 +171,8 @@ function IndexLoading() {
   );
 }
 
-/** The next reading: a time set and still ahead or under way, or Did you meet? after it. */
-function pickHero(checkouts: Checkout[]): Checkout | null {
-  const timed = checkouts.filter(
-    (checkout) =>
-      checkout.status === "accepted" &&
-      checkout.meetingStart &&
-      (checkout.step === "scheduled" ||
-        (checkout.step === "did_you_meet" && checkout.myAnswer !== "not_yet")),
-  );
-  timed.sort((a, b) => (a.meetingStart as Date).getTime() - (b.meetingStart as Date).getTime());
-  // A Did you meet? waiting to be answered comes before a reading still ahead.
-  return timed.find((checkout) => checkout.step === "did_you_meet") ?? timed[0] ?? null;
-}
-
 function rank(checkout: Checkout): number {
-  if (checkout.step === "closed" || checkout.status === "cancelled" || checkout.status === "unavailable")
-    return 3;
+  if (checkout.ended || checkout.step === "closed") return 3;
   if (checkout.turn === "yours") return 0;
   if (checkout.turn === "theirs") return 1;
   return 2;
@@ -219,19 +209,14 @@ function Hero({
   now: Date;
   reload: () => Promise<void>;
 }) {
-  const [meeting, setMeeting] = useState<Meeting | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
-  useEffect(() => {
-    api
-      .GET("/meetings/{checkout_id}", { params: { path: { checkout_id: checkout.id } } })
-      .then(({ data }) => setMeeting(data ?? null))
-      .catch(() => undefined);
-  }, [checkout.id]);
+  const [downloaded, setDownloaded] = useState(false);
   const start = checkout.meetingStart as Date;
-  const minutes = meeting?.minutes ?? 30;
+  const minutes = READING_MINUTES;
   const until = new Date(start.getTime() + minutes * 60_000);
   const to = `/checkouts/${checkout.id}`;
-  const where = meeting?.video_link ? linkWord(meeting.video_link) : meeting?.place_note;
+  const link = checkout.meetingLink;
+  const where = link ? linkWord(link) : checkout.meetingPlace;
   const other = firstName(checkout.otherName);
   const soon = start.getTime() - now.getTime() <= SOON_MS;
   const asking = checkout.step === "did_you_meet";
@@ -283,8 +268,8 @@ function Hero({
           {checkout.otherName}
         </p>
         <div className="ix-acts">
-          {meeting?.video_link ? (
-            <a className="button button-secondary" href={meeting.video_link} target="_blank" rel="noreferrer">
+          {link ? (
+            <a className="button button-secondary" href={link} target="_blank" rel="noreferrer">
               {VIDEO}
               Join the call
             </a>
@@ -318,10 +303,14 @@ function Hero({
           <button
             type="button"
             className="button button-quiet"
-            onClick={async () => setProblem(await downloadInvite(checkout.id))}
+            onClick={async () => {
+              const failure = await downloadInvite(checkout.id);
+              setProblem(failure);
+              if (!failure) setDownloaded(true);
+            }}
           >
             {CALENDAR}
-            Add to my calendar
+            {checkout.calendarStale && !downloaded ? "Update my calendar" : "Add to my calendar"}
           </button>
         </div>
       </>
@@ -365,6 +354,7 @@ function linkWord(link: string): string {
 
 /** The block's one line: the step, in bold on your turn; what you last did on theirs. */
 function footLine(checkout: Checkout): string {
+  if (checkout.ended) return endLine(checkout);
   const at = checkout.stepAt;
   switch (checkout.step) {
     case "answer":
@@ -382,14 +372,27 @@ function footLine(checkout: Checkout): string {
     case "scheduled":
       return at ? dayAt(at) : "";
     case "did_you_meet":
-      return checkout.myAnswer === "not_yet"
-        ? "Pick a new time"
-        : at
-          ? `Answer by ${shortDay(at)}`
-          : "Did you meet?";
+      return at ? `Answer by ${shortDay(at)}` : "Did you meet?";
     default:
-      if (checkout.cancelledBy === "you") return "You cancelled.";
-      if (checkout.cancelledBy === "them") return `${firstName(checkout.otherName)} cancelled.`;
+      return endLine(checkout);
+  }
+}
+
+/** What a closed block says (the ends table, worded for this viewer). */
+function endLine(checkout: Checkout): string {
+  const other = firstName(checkout.otherName);
+  const by = checkout.cancelledBy === "them" ? other : "You";
+  switch (checkout.ended) {
+    case "checkout_cancelled":
+      return `${by} cancelled the checkout.`;
+    case "meeting_cancelled":
+      return `${by} cancelled the meeting.`;
+    case "didnt_meet":
+    case "unanswered":
+      return "You didn't meet.";
+    case "closed":
+      return checkout.youReported ? "You reported a problem." : "This conversation is closed.";
+    default:
       return "This book isn't available right now.";
   }
 }

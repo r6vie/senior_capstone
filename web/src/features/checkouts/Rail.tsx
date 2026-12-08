@@ -7,7 +7,7 @@ import { useAuth } from "../auth/AuthProvider";
 import { BookObject } from "../discovery/BookObject";
 import { downloadInvite } from "../meetings/invite";
 import { attempt } from "./Thread";
-import { longDay, parseApiDate, sameDay, span } from "./time";
+import { clock, longDay, parseApiDate, sameDay, span } from "./time";
 import { type Checkout, firstName, type Meeting } from "./useCheckout";
 
 // The left rail of a checkout (boards Checkout1–7): the title card (with contact details after the yes), one
@@ -130,16 +130,13 @@ function linkName(link: string): string {
   }
 }
 
-const ICS_KEY = "trove_ics:";
-
-/** Whether this start's calendar file was saved here; a moved time asks for a fresh one (C2). */
-function savedFor(id: string): string | null {
-  try {
-    return localStorage.getItem(ICS_KEY + id);
-  } catch {
-    return null;
-  }
+/** "Thu, Dec 10" */
+function shortWeekday(date: Date): string {
+  return date.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
 }
+
+/** Join the call opens this long before the start (D4). */
+const JOIN_FROM_MS = 10 * 60_000;
 
 /** The confirmed meeting (B5, C2, D1–D5): the day in the serif, the time, where, and the calendar file; on the
  *  day, Join the call. */
@@ -148,11 +145,14 @@ export function TimeCard({
   meeting,
   onMeeting,
   now = new Date(),
+  narrow = false,
 }: {
   checkout: Checkout;
   meeting: Meeting;
   onMeeting: (meeting: Meeting) => void;
   now?: Date;
+  /** H2: in the conversation on a phone, it says Confirmed and the length. */
+  narrow?: boolean;
 }) {
   const start = parseApiDate(meeting.start as string);
   const today = sameDay(start, now);
@@ -160,7 +160,8 @@ export function TimeCard({
   const [inPerson, setInPerson] = useState(false);
   const [value, setValue] = useState("");
   const [problem, setProblem] = useState<string | null>(null);
-  const [saved, setSaved] = useState(() => savedFor(checkout.id));
+  // The API knows whether the invite was downloaded since the time last changed (C2); a download here counts at once.
+  const [downloadedFor, setDownloadedFor] = useState<string | null>(null);
   const link = meeting.video_link;
   const place = meeting.place_note;
   const where = !editing && (link || place);
@@ -186,33 +187,44 @@ export function TimeCard({
   }
 
   async function calendar() {
-    setProblem(await downloadInvite(checkout.id));
-    try {
-      localStorage.setItem(ICS_KEY + checkout.id, meeting.start as string);
-    } catch {
-      // Without storage the button keeps its first words.
-    }
-    setSaved(meeting.start ?? null);
+    const failure = await downloadInvite(checkout.id);
+    setProblem(failure);
+    if (!failure) setDownloadedFor(meeting.start);
   }
 
-  const calendarWord = saved && saved !== meeting.start ? "Update my calendar" : "Add to my calendar";
-  const join = link ? (
-    <a className="button button-primary cd-go" href={link} target="_blank" rel="noreferrer">
-      {VIDEO}
-      Join the call
-    </a>
-  ) : (
-    <button type="button" className="button button-primary cd-go" disabled>
-      {VIDEO}
-      Join the call
-    </button>
-  );
+  const stale = meeting.calendar_stale && downloadedFor !== meeting.start;
+  const calendarWord = stale ? "Update my calendar" : "Add to my calendar";
+  const joinable = start.getTime() - now.getTime() <= JOIN_FROM_MS;
+  const join =
+    link && joinable ? (
+      <a className="button button-primary cd-go" href={link} target="_blank" rel="noreferrer">
+        {VIDEO}
+        Join the call
+      </a>
+    ) : (
+      <button type="button" className="button button-primary cd-go" disabled>
+        {VIDEO}
+        Join the call
+      </button>
+    );
 
   return (
     <div className="cd cd-time">
       <div className="cd-b">
-        <p className="cd-big">{today ? `Today, ${span(start, meeting.minutes)}` : longDay(start)}</p>
-        {!today && <p className="cd-sub">{span(start, meeting.minutes)}</p>}
+        {narrow ? (
+          <>
+            <p className="cd-e">Confirmed</p>
+            <p className="cd-big">
+              {today ? `Today, ${clock(start)}` : `${shortWeekday(start)}, ${clock(start)}`}
+            </p>
+            <p className="cd-sub">{meeting.minutes} minutes</p>
+          </>
+        ) : (
+          <>
+            <p className="cd-big">{today ? `Today, ${span(start, meeting.minutes)}` : longDay(start)}</p>
+            {!today && <p className="cd-sub">{span(start, meeting.minutes)}</p>}
+          </>
+        )}
         <div className="cd-where">
           {where ? (
             <>

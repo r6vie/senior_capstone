@@ -401,6 +401,34 @@
 .th-when {
   font-size: 13px;
 }
+/* F7: a later checkout of the same book continues the conversation under this rule. */
+.th-again {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 8px 0 0;
+  font: 700 12px / 1 var(--font-display);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+.th-again::before,
+.th-again::after {
+  content: "";
+  flex: 1;
+  height: 1.5px;
+  background: var(--rule);
+}
+/* E8, the other side: the box's place once a report closed the conversation. */
+.th-closed {
+  flex: none;
+  margin: 0;
+  padding: 18px 28px 22px;
+  border-top: var(--line) solid var(--rule);
+  font: 400 15px / 1.3 var(--font-sans);
+  color: var(--ink-2);
+  text-align: center;
+}
 .th-fail {
   align-self: flex-end;
   margin: -4px 0 0;
@@ -966,9 +994,10 @@
   gap: 8px;
   text-align: center;
 }
+/* The Librarian's welcome, at InterviewWelcome's size. */
 .st-mark {
   display: block;
-  width: 120px;
+  width: 190px;
 }
 .st-name {
   margin: 0;
@@ -1105,6 +1134,25 @@
 }
 .st-foot > :first-child:not(:last-child) {
   margin-right: auto;
+}
+/* S3: one small plain link, the Librarian asked again. */
+.st-again {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: 600 15px / 1.2 var(--font-sans);
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+/* F7: the start under a New checkout rule, inside the conversation it continues. */
+.th-step .st {
+  overflow: visible;
+  padding: 12px 0 0;
+}
+.th-step .st-blocked {
+  padding: var(--s-6) 0;
 }
 .st-blocked {
   display: grid;
@@ -1487,6 +1535,9 @@
   .rq-t,
   .st-say {
     font-size: 26px;
+  }
+  .st-mark {
+    width: 140px;
   }
   .rp-scrim {
     place-items: end stretch;

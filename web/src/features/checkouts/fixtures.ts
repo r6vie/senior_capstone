@@ -26,6 +26,14 @@ export const reading = (extra: Record<string, unknown> = {}) => ({
   step: "asked",
   step_at: "2026-12-05T15:00:00Z",
   cancelled_by: null,
+  ended: null,
+  ended_at: null,
+  you_reported: false,
+  meeting_link: null,
+  meeting_place: null,
+  calendar_stale: false,
+  meeting_was: null,
+  can_check_out_again: false,
   ...extra,
 });
 
@@ -47,6 +55,14 @@ export const lending = (extra: Record<string, unknown> = {}) => ({
   step: "answer",
   step_at: "2026-12-12T15:00:00Z",
   cancelled_by: null,
+  ended: null,
+  ended_at: null,
+  you_reported: false,
+  meeting_link: null,
+  meeting_place: null,
+  calendar_stale: false,
+  meeting_was: null,
+  can_unblock: false,
   ...extra,
 });
 
@@ -88,5 +104,6 @@ export const meeting = (extra: Record<string, unknown> = {}) => ({
   picks_from: inDays(0, 0),
   picks_until: inDays(21, 23),
   picked_by: null,
+  calendar_stale: false,
   ...extra,
 });

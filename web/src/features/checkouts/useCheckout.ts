@@ -3,12 +3,11 @@ import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import { parseApiDate } from "./time";
 
-// One checkout, as its page needs it. There is no GET /checkouts/{id}: the page finds it in the member's own list
-// (either side), or among their Past meets once it has left that list, and reads its conversation and meeting.
+// One checkout, as its page needs it: GET /checkouts/{id} (either side, any id of the conversation gives its newest
+// checkout), its conversation and, after the yes, its meeting.
 
 type Reading = components["schemas"]["ReadingCheckout"];
 type Lending = components["schemas"]["LendingCheckout"];
-type PastMeet = components["schemas"]["PastMeet"];
 export type Contact = components["schemas"]["Contact"];
 export type Meeting = components["schemas"]["MeetingView"];
 export type Thread = components["schemas"]["Thread"];
@@ -39,7 +38,23 @@ export type Checkout = {
   stepAt: Date | null;
   cancelledBy: "you" | "them" | null;
   newMessages: boolean;
+  /** How it ended, for this viewer (the ends table); null while it's open. */
+  ended: Ended | null;
+  endedAt: Date | null;
+  /** Once it ended, the time that had been confirmed. */
+  meetingWas: Date | null;
+  youReported: boolean;
+  meetingLink: string | null;
+  meetingPlace: string | null;
+  /** The time changed since the invite was downloaded: Update my calendar. */
+  calendarStale: boolean;
+  /** Reader: Check out again is allowed now. */
+  canAgain: boolean;
+  /** Author: this reader was blocked here, and can be unblocked. */
+  canUnblock: boolean;
 };
+
+export type Ended = NonNullable<Reading["ended"]>;
 
 export function firstName(name: string): string {
   return name.trim().split(/\s+/)[0] ?? name;
@@ -69,6 +84,15 @@ export function fromReading(item: Reading): Checkout {
     stepAt: date(item.step_at),
     cancelledBy: item.cancelled_by ?? null,
     newMessages: Boolean(item.new_messages),
+    ended: item.ended ?? null,
+    endedAt: date(item.ended_at),
+    meetingWas: date(item.meeting_was),
+    youReported: Boolean(item.you_reported),
+    meetingLink: item.meeting_link ?? null,
+    meetingPlace: item.meeting_place ?? null,
+    calendarStale: Boolean(item.calendar_stale),
+    canAgain: Boolean(item.can_check_out_again),
+    canUnblock: false,
   };
 }
 
@@ -92,38 +116,24 @@ export function fromLending(item: Lending): Checkout {
     stepAt: date(item.step_at),
     cancelledBy: item.cancelled_by ?? null,
     newMessages: Boolean(item.new_messages),
-  };
-}
-
-function fromPastMeet(item: PastMeet): Checkout {
-  const reader = item.you_were === "reader";
-  return {
-    id: item.checkout_id,
-    role: reader ? "reader" : "author",
-    // A Past meet names the other person's book, which is the checked-out one only on the reader's side.
-    bookId: reader ? (item.other_book?.id ?? null) : null,
-    bookTitle: item.book_title,
-    otherName: item.other_name,
-    readerBook: reader ? null : (item.other_book ?? null),
-    status: "returned",
-    createdAt: parseApiDate(item.met_on),
-    expiresAt: null,
-    contact: item.contact ?? null,
-    meetingStart: parseApiDate(item.met_on),
-    canAnswer: item.did_you_meet.can_answer,
-    myAnswer: item.did_you_meet.my_answer ?? null,
-    turn: null,
-    step: "past_meet",
-    stepAt: null,
-    cancelledBy: null,
-    newMessages: false,
+    ended: item.ended ?? null,
+    endedAt: date(item.ended_at),
+    meetingWas: date(item.meeting_was),
+    youReported: Boolean(item.you_reported),
+    meetingLink: item.meeting_link ?? null,
+    meetingPlace: item.meeting_place ?? null,
+    calendarStale: Boolean(item.calendar_stale),
+    canAgain: false,
+    canUnblock: Boolean(item.can_unblock),
   };
 }
 
 export type CheckoutState =
   | { kind: "loading" }
-  | { kind: "failed" }
-  | { kind: "missing" }
+  /** The error screen's kinds: lost (404), broke (the server answered with an error), offline (no answer). */
+  | { kind: "lost" }
+  | { kind: "broke" }
+  | { kind: "offline" }
   | { kind: "ready"; checkout: Checkout; thread: Thread | null; meeting: Meeting | null };
 
 const POLL_MS = 20_000;
@@ -136,38 +146,35 @@ export function useCheckout(id: string) {
   const load = useCallback(async () => {
     const mine = ++generation.current;
     try {
-      const { data: lists } = await api.GET("/checkouts");
-      if (!lists) {
-        if (mine === generation.current) setState((was) => (was.kind === "ready" ? was : { kind: "failed" }));
-        return;
-      }
-      const reading = lists.reading.find((item) => item.id === id);
-      const lending = lists.lending.find((item) => item.id === id);
-      let checkout = reading ? fromReading(reading) : lending ? fromLending(lending) : null;
+      const { data: page, response } = await api.GET("/checkouts/{checkout_id}", {
+        params: { path: { checkout_id: id } },
+      });
+      const checkout = page?.reading
+        ? fromReading(page.reading)
+        : page?.lending
+          ? fromLending(page.lending)
+          : null;
       if (!checkout) {
-        const { data: past } = await api.GET("/checkouts/past-meets");
-        const found = past?.find((item) => item.checkout_id === id);
-        if (found) checkout = fromPastMeet(found);
-      }
-      if (!checkout) {
-        if (mine === generation.current) setState({ kind: "missing" });
+        if (mine !== generation.current) return;
+        if (response.status === 404 || response.status === 403) setState({ kind: "lost" });
+        else setState((was) => (was.kind === "ready" ? was : { kind: "broke" }));
         return;
       }
       const [thread, meeting] = await Promise.all([
         api
-          .GET("/messages/{checkout_id}", { params: { path: { checkout_id: id } } })
+          .GET("/messages/{checkout_id}", { params: { path: { checkout_id: checkout.id } } })
           .then(({ data }) => data ?? null)
           .catch(() => null),
         checkout.status === "accepted"
           ? api
-              .GET("/meetings/{checkout_id}", { params: { path: { checkout_id: id } } })
+              .GET("/meetings/{checkout_id}", { params: { path: { checkout_id: checkout.id } } })
               .then(({ data }) => data ?? null)
               .catch(() => null)
           : Promise.resolve(null),
       ]);
       if (mine === generation.current) setState({ kind: "ready", checkout, thread, meeting });
     } catch {
-      if (mine === generation.current) setState((was) => (was.kind === "ready" ? was : { kind: "failed" }));
+      if (mine === generation.current) setState((was) => (was.kind === "ready" ? was : { kind: "offline" }));
     }
   }, [id]);
 

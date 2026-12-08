@@ -2,7 +2,7 @@ import { act, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AuthProvider, useAuth } from "./AuthProvider";
 
-const api = vi.hoisted(() => ({ GET: vi.fn(), POST: vi.fn() }));
+const api = vi.hoisted(() => ({ GET: vi.fn(), POST: vi.fn(), PUT: vi.fn() }));
 const session = vi.hoisted(() => ({ get: vi.fn(() => false), set: vi.fn(), clear: vi.fn() }));
 
 vi.mock("../../api/client", () => ({ api, session, SESSION_ENDED: "trove:session-ended" }));
@@ -25,6 +25,8 @@ describe("AuthProvider", () => {
   beforeEach(() => {
     localStorage.clear();
     api.POST.mockResolvedValue({ data: {}, response: { status: 204 } });
+    api.PUT.mockReset();
+    api.PUT.mockResolvedValue({ data: {}, response: { status: 200 } });
     api.GET.mockResolvedValue({ data: undefined, response: { status: 401 } });
   });
 
@@ -38,6 +40,32 @@ describe("AuthProvider", () => {
     expect(await screen.findByText("signed in")).toBeTruthy();
     expect(api.GET).toHaveBeenCalledWith("/auth/me");
     expect(session.set).toHaveBeenCalled();
+  });
+
+  it("sends the browser's time zone when the account holds another, and only then", async () => {
+    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    api.GET.mockResolvedValue({
+      data: { id: "u-zone", time_zone: "Pacific/Chatham" },
+      response: { status: 200 },
+    });
+    const { unmount } = render(
+      <AuthProvider>
+        <Who />
+      </AuthProvider>,
+    );
+    await screen.findByText("signed in");
+    expect(api.PUT).toHaveBeenCalledWith("/auth/me/time-zone", { body: { time_zone: zone } });
+    unmount();
+
+    api.PUT.mockClear();
+    api.GET.mockResolvedValue({ data: { id: "u-same", time_zone: zone }, response: { status: 200 } });
+    render(
+      <AuthProvider>
+        <Who />
+      </AuthProvider>,
+    );
+    await screen.findByText("signed in");
+    expect(api.PUT).not.toHaveBeenCalled();
   });
 
   it("clears interview drafts on sign-out, so the next person on this computer can't read them", async () => {

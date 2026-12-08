@@ -1,11 +1,13 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { api } from "../../api/client";
+import type { components } from "../../api/schema";
 import { useAuth } from "../auth/AuthProvider";
 import { attempt } from "./Thread";
 import { type Checkout, firstName } from "./useCheckout";
 
 // Report a problem (E5–E7): to the Trove team only. A dialog on a dot scrim; on a phone it rises from the bottom.
-// The reasons aren't designed in the API: the words below are what it stores.
+
+type Reason = components["schemas"]["ReportRequest"]["reason"];
 
 export function ReportDialog({
   checkout,
@@ -14,7 +16,7 @@ export function ReportDialog({
   onSent,
 }: {
   checkout: Checkout;
-  /** After the yes, a meeting can be cancelled with the report. */
+  /** After the yes (or after its end), the checkout can be closed with the report: Also cancel the meeting. */
   meeting: boolean;
   onClose: () => void;
   /** The report went, and changed the checkout (a cancel): reload. */
@@ -22,13 +24,13 @@ export function ReportDialog({
 }) {
   const { user } = useAuth();
   const other = firstName(checkout.otherName);
-  const reasons = [
-    `${other} didn't come to the meeting`,
-    `Something ${other} said or did made me uncomfortable`,
-    `${other} is selling something`,
-    "Something else",
+  const reasons: [Reason, string][] = [
+    ["didnt_come", `${other} didn't come to the meeting`],
+    ["uncomfortable", `Something ${other} said or did made me uncomfortable`],
+    ["selling", `${other} is selling something`],
+    ["other", "Something else"],
   ];
-  const [reason, setReason] = useState<string | null>(null);
+  const [reason, setReason] = useState<Reason | null>(null);
   const [details, setDetails] = useState("");
   const [block, setBlock] = useState(false);
   const [cancel, setCancel] = useState(false);
@@ -107,13 +109,13 @@ export function ReportDialog({
             <p className="rp-sub">Only the Trove team reads this.</p>
             <fieldset className="rp-reasons">
               <legend className="rp-hidden">What's the problem?</legend>
-              {reasons.map((text) => (
-                <label key={text} className="rp-radio">
+              {reasons.map(([code, text]) => (
+                <label key={code} className="rp-radio">
                   <input
                     type="radio"
                     name="reason"
-                    checked={reason === text}
-                    onChange={() => setReason(text)}
+                    checked={reason === code}
+                    onChange={() => setReason(code)}
                   />
                   <span>{text}</span>
                 </label>

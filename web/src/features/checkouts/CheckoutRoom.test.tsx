@@ -13,12 +13,23 @@ vi.mock("../auth/AuthProvider", () => ({
 }));
 vi.mock("../../ui/rig", () => ({ LibrarianRig: () => <span /> }));
 
-function setUp(lists: { reading?: unknown[]; lending?: unknown[] }, convo = thread(), meet: unknown = null) {
-  Object.assign(api, fakeApi());
-  api.routes.GET["/checkouts"] = {
-    data: { reading: [], lending: [], your_turn: 0, their_turn: 0, ...lists },
+type Lists = { reading?: { id: string }[]; lending?: { id: string }[] };
+
+/** GET /checkouts/{id} answers from these, as the API does: the reader's or the author's view, or 404. */
+function serve(lists: Lists) {
+  api.routes.GET["/checkouts/{checkout_id}"] = (options) => {
+    const id = (options as { params: { path: { checkout_id: string } } }).params.path.checkout_id;
+    const mine = lists.reading?.find((item) => item.id === id);
+    const theirs = lists.lending?.find((item) => item.id === id);
+    if (mine) return { data: { you_are: "reader", reading: mine, lending: null } };
+    if (theirs) return { data: { you_are: "author", reading: null, lending: theirs } };
+    return { status: 404, error: { detail: "Not found" } };
   };
-  api.routes.GET["/checkouts/past-meets"] = { data: [] };
+}
+
+function setUp(lists: Lists, convo = thread(), meet: unknown = null) {
+  Object.assign(api, fakeApi());
+  serve(lists);
   api.routes.GET["/messages/{checkout_id}"] = { data: convo };
   api.routes.GET["/meetings/{checkout_id}"] = meet
     ? { data: meet }
@@ -57,22 +68,121 @@ describe("the reader's checkout", () => {
     // Asked once, in the box's place: no red, no dialog.
     expect(screen.getByText("Cancel your checkout of Check the slats first?")).toBeTruthy();
     expect(screen.queryByRole("textbox", { name: "Write to Ingrid" })).toBeNull();
-    api.routes.GET["/checkouts"] = {
-      data: {
-        reading: [reading({ status: "cancelled", cancelled_by: "you", step: "closed", turn: null })],
-        lending: [],
-      },
-    };
+    serve({
+      reading: [
+        reading({
+          status: "cancelled",
+          cancelled_by: "you",
+          step: "closed",
+          turn: null,
+          ended: "checkout_cancelled",
+          ended_at: "2026-12-06T15:00:00Z",
+          can_check_out_again: true,
+        }),
+      ],
+    });
+    api.routes.GET["/messages/{checkout_id}"] = { data: thread([message()], { can_write: false }) };
     fireEvent.click(screen.getByRole("button", { name: "Cancel the checkout" }));
     expect(await screen.findByText("You cancelled")).toBeTruthy();
+    expect(screen.getByText("December 6")).toBeTruthy();
     expect(api.POST).toHaveBeenCalledWith("/checkouts/{checkout_id}/cancel", {
       params: { path: { checkout_id: "c1" } },
       body: {},
     });
-    // Check out again starts a new checkout of the same book.
-    expect(screen.getByRole("link", { name: "Check out again" }).getAttribute("href")).toBe(
-      "/checkouts/new/book-ingrid",
+    // The box closed at once (A3).
+    expect(screen.queryByRole("textbox", { name: /Write to Ingrid/ })).toBeNull();
+
+    // Check out again starts the next checkout here, under a New checkout rule (F7).
+    api.routes.GET["/checkouts/for-book/{book_id}"] = {
+      data: { checkout_id: "c1", open: false, refused: null },
+    };
+    api.routes.POST["/checkouts/start-note"] = {
+      data: { note: "The till, next.", chapter_title: null, from_your_book: false, from_last_time: true },
+    };
+    fireEvent.click(screen.getByRole("button", { name: "Check out again" }));
+    expect(await screen.findByText(/^New checkout · /)).toBeTruthy();
+    expect(
+      await screen.findByText("I've started one from your last talk and Ingrid's chapters."),
+    ).toBeTruthy();
+    expect(screen.getByText("This is the beginning of your conversation with Ingrid")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Check out again" })).toBeNull();
+  });
+
+  it("is told only that a declined or lapsed book isn't available (A8)", async () => {
+    setUp(
+      {
+        reading: [reading({ status: "unavailable", step: "closed", turn: null, ended: "unavailable" })],
+      },
+      thread([message()], { can_write: false }),
     );
+    open();
+    expect(await screen.findByText("This book isn't available right now.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Check out again" })).toBeNull();
+    expect(screen.queryByRole("textbox")).toBeNull();
+  });
+
+  it("keeps the box open 7 days after the author cancels the meeting, and words it so (E4)", async () => {
+    setUp(
+      {
+        reading: [
+          reading({
+            status: "cancelled",
+            cancelled_by: "them",
+            step: "closed",
+            turn: null,
+            ended: "meeting_cancelled",
+            meeting_was: inDays(3, 16),
+            can_check_out_again: true,
+          }),
+        ],
+      },
+      thread(
+        [
+          message(),
+          message({
+            id: "n1",
+            kind: "note",
+            from_me: false,
+            text: "Ingrid cancelled the meeting.",
+            event: { kind: "meeting_cancelled", by_me: false, at: null },
+          }),
+        ],
+        { open_until: "2026-12-17T15:00:00Z" },
+      ),
+    );
+    open();
+    expect(await screen.findByText("Meeting cancelled")).toBeTruthy();
+    expect(screen.getByText(/^It was /)).toBeTruthy();
+    expect(screen.getByText(/Ingrid cancelled the meeting\./)).toBeTruthy();
+    expect(screen.getByRole("textbox", { name: "Write to Ingrid until December 17" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Check out again" }).className).toContain("button-primary");
+  });
+
+  it("tells the reporter why it closed, and closes the box (E8)", async () => {
+    setUp(
+      {
+        reading: [
+          reading({ status: "cancelled", step: "closed", turn: null, ended: "closed", you_reported: true }),
+        ],
+      },
+      thread(
+        [
+          message(),
+          message({
+            id: "n1",
+            kind: "note",
+            text: "You reported a problem.",
+            event: { kind: "reported", by_me: true, at: null },
+          }),
+        ],
+        { can_write: false },
+      ),
+    );
+    open();
+    expect(await screen.findByText("You reported a problem")).toBeTruthy();
+    expect(screen.getByText(/You reported a problem\. The conversation is closed\./)).toBeTruthy();
+    expect(screen.queryByRole("textbox")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Check out again" })).toBeNull();
   });
 
   it("picks a half-hour in the author's free time and confirms it", async () => {
@@ -175,6 +285,13 @@ describe("the reader's checkout", () => {
           event: { kind: "free_time_shared", by_me: false, at: null },
         }),
         message({
+          id: "n0",
+          kind: "note",
+          from_me: false,
+          text: "Ingrid said yes.",
+          event: { kind: "said_yes", by_me: false, at: null },
+        }),
+        message({
           id: "n2",
           kind: "note",
           from_me: false,
@@ -184,7 +301,8 @@ describe("the reader's checkout", () => {
       ]),
     );
     open();
-    expect(await screen.findByText(/Ingrid said yes and shared some free time\./)).toBeTruthy();
+    expect(await screen.findByText(/Ingrid shared when they're free\./)).toBeTruthy();
+    expect(screen.getByText(/Ingrid said yes and shared when they're free\./)).toBeTruthy();
     expect(screen.getByText(/You confirmed .* at 4:00 PM\./)).toBeTruthy();
   });
 
@@ -241,14 +359,16 @@ describe("the author's checkout", () => {
     expect(cell.getAttribute("aria-pressed")).toBe("true");
 
     api.routes.POST["/checkouts/{checkout_id}/accept"] = { data: lending({ status: "accepted" }) };
-    api.routes.PUT["/meetings/{checkout_id}/free-time"] = { data: meeting() };
     fireEvent.click(yes);
-    await waitFor(() => expect(api.PUT).toHaveBeenCalled());
-    const [, options] = api.PUT.mock.calls[0] as [string, { body: { stretches: unknown[] } }];
-    expect(options.body.stretches).toHaveLength(1);
-    expect(api.POST).toHaveBeenCalledWith("/checkouts/{checkout_id}/accept", {
-      params: { path: { checkout_id: "c2" } },
-    });
+    // The yes carries the free time ("Say yes and send these").
+    await waitFor(() =>
+      expect(api.POST).toHaveBeenCalledWith("/checkouts/{checkout_id}/accept", {
+        params: { path: { checkout_id: "c2" } },
+        body: {
+          stretches: [expect.objectContaining({ start: expect.any(String), end: expect.any(String) })],
+        },
+      }),
+    );
   });
 
   it("declines after asking once", async () => {
@@ -283,13 +403,51 @@ describe("the author's checkout", () => {
     expect(await screen.findByText(/we'll write to you at bea@example.org/)).toBeTruthy();
     expect(api.POST).toHaveBeenCalledWith("/checkouts/{checkout_id}/report", {
       params: { path: { checkout_id: "c2" } },
-      body: { reason: "Theo is selling something", details: null, cancel: false, block: true },
+      body: { reason: "selling", details: null, cancel: false, block: true },
     });
+  });
+
+  it("offers the quiet Unblock where the author blocked a reader", async () => {
+    setUp(
+      {
+        lending: [
+          lending({
+            status: "closed",
+            step: "closed",
+            turn: null,
+            ended: "closed",
+            you_reported: true,
+            can_unblock: true,
+          }),
+        ],
+      },
+      thread([message({ from_me: false, sender_name: "Theo Lindqvist" })], { can_write: false }),
+    );
+    api.routes.POST["/checkouts/{checkout_id}/unblock"] = { status: 204 };
+    open("c2");
+    const unblock = await screen.findByRole("button", { name: "Unblock Theo" });
+    expect(unblock.className).toContain("button-quiet");
+    fireEvent.click(unblock);
+    await waitFor(() =>
+      expect(api.POST).toHaveBeenCalledWith("/checkouts/{checkout_id}/unblock", {
+        params: { path: { checkout_id: "c2" } },
+      }),
+    );
+  });
+
+  it("says only that the conversation is closed to the one who didn't report", async () => {
+    setUp(
+      { lending: [lending({ status: "closed", step: "closed", turn: null, ended: "closed" })] },
+      thread([message({ from_me: false, sender_name: "Theo Lindqvist" })], { can_write: false }),
+    );
+    open("c2");
+    expect(await screen.findByText("This conversation is closed.")).toBeTruthy();
+    expect(screen.queryByText(/reported/)).toBeNull();
   });
 });
 
 it("says so when the checkout isn't there", async () => {
   setUp({});
   open("gone");
-  expect(await screen.findByText("This checkout isn't here any more.")).toBeTruthy();
+  expect(await screen.findByText("This isn't here any more.")).toBeTruthy();
 });

@@ -67,9 +67,17 @@ describe("Checkouts", () => {
           turn: null,
           meeting_start: inDays(2, 18),
         }),
-        reading({ id: "gone", status: "cancelled", step: "closed", turn: null, cancelled_by: "you" }),
+        reading({
+          id: "gone",
+          status: "cancelled",
+          step: "closed",
+          turn: null,
+          cancelled_by: "them",
+          ended: "meeting_cancelled",
+        }),
       ],
       lending: [lending()],
+      next_reading: "next",
     });
     renderPage();
     expect(await screen.findByText("Next reading")).toBeTruthy();
@@ -78,10 +86,45 @@ describe("Checkouts", () => {
     expect(chips).toEqual(["Your turn", "Their turn", "Closed"]);
     expect(screen.getByText("Answer by Dec 12")).toBeTruthy();
     expect(screen.getByText("You asked on Dec 5.")).toBeTruthy();
-    expect(screen.getByText("You cancelled.")).toBeTruthy();
+    // The author cancelled, so the reader isn't told they did.
+    expect(screen.getByText("Ingrid cancelled the meeting.")).toBeTruthy();
     expect(document.querySelector(".button-primary")).toBeNull();
     // The private figures, each hidden at 0.
     expect(screen.getByText("Your turn", { selector: ".ix-fig i" })).toBeTruthy();
+  });
+
+  it("never draws a closed checkout of your book as a new request", async () => {
+    setUp({
+      lending: [
+        lending({
+          status: "closed",
+          step: "closed",
+          turn: null,
+          cancelled_by: "them",
+          ended: "checkout_cancelled",
+        }),
+      ],
+    });
+    renderPage();
+    expect(await screen.findByText("Theo cancelled the checkout.")).toBeTruthy();
+    expect(screen.getByText("Closed", { selector: ".ix-turn" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Accept|Decline|Say yes/ })).toBeNull();
+  });
+
+  it("says once that a checkout closed when the other person left Trove", async () => {
+    setUp({
+      closed: [
+        {
+          id: "t1",
+          book_title: "The quiet half of the orchestra",
+          other_name: "Theo Lindqvist",
+          you_were: "reader",
+          closed_at: "2026-12-06T15:00:00Z",
+        },
+      ],
+    });
+    renderPage();
+    expect(await screen.findByText("A checkout with Theo Lindqvist was closed.")).toBeTruthy();
   });
 
   it("ends with Past meets, both sides, and Show all", async () => {

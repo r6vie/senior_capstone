@@ -20,33 +20,43 @@ import { type Checkout, firstName, type Thread as ThreadData, type ThreadMessage
 export const MAX_MESSAGE = 1000;
 const COUNT_FROM = 900;
 
-/** What a line says, for this reader of it. The API's text is the zone-free fallback. */
-export function lineFor(message: ThreadMessage, checkout: Checkout, meetingSeen: boolean): string {
+/** What a line says, for this reader of it (checkouts-v2-api.md, Conversation). The API's text is the fallback. */
+export function lineFor(message: ThreadMessage, checkout: Checkout): string {
   const event = message.event;
   const other = firstName(checkout.otherName);
   if (!event) return message.text;
-  const who = event.by_me ? "You" : other;
+  const mine = event.by_me;
+  const who = mine ? "You" : other;
   const at = event.at ? parseApiDate(event.at) : null;
   switch (event.kind) {
-    case "cancelled":
-      return `${who} cancelled the ${meetingSeen ? "meeting" : "checkout"}.`;
-    case "free_time_shared": {
-      // The author's first free time comes with her yes.
-      const withYes = checkout.role === "author" ? event.by_me : !event.by_me;
-      if (event.by_me)
-        return withYes ? "You said yes and shared when you're free." : "You shared when you're free.";
-      return withYes ? `${other} said yes and shared some free time.` : `${other} shared some free time.`;
-    }
+    case "said_yes":
+      return mine
+        ? "You said yes and shared when you're free."
+        : `${other} said yes and shared when they're free.`;
+    case "checkout_cancelled":
+      return `${who} cancelled the checkout.`;
+    case "meeting_cancelled":
+      return `${who} cancelled the meeting.`;
+    case "free_time_shared":
+      return mine ? "You shared when you're free." : `${other} shared when they're free.`;
     case "free_time_changed": {
       const off = at ? ` ${dayAtShort(at)} is off.` : "";
-      return event.by_me ? `You changed your free time.${off}` : `${other}'s free time changed.${off}`;
+      return mine ? `You changed your free time.${off}` : `${other} changed their free time.${off}`;
     }
     case "time_confirmed":
       return at ? `${who} confirmed ${dayAt(at)}.` : `${who} confirmed a time.`;
     case "time_moved":
       return at ? `${who} moved the meeting to ${dayAt(at)}.` : `${who} moved the meeting.`;
-    case "link_added":
-      return `${who} added where to meet.`;
+    case "said_not_yet":
+      return "You said you haven't met yet.";
+    case "said_didnt_meet":
+      return "You said you didn't meet.";
+    case "said_met":
+      return "You said you met.";
+    case "both_met":
+      return "You both said you met.";
+    case "reported":
+      return "You reported a problem. The conversation is closed.";
     default:
       return message.text;
   }
@@ -61,6 +71,8 @@ export function Conversation({
   dock,
   onSent,
   newSince,
+  closedNote,
+  noBox = false,
 }: {
   checkout: Checkout;
   thread: ThreadData | null;
@@ -71,12 +83,15 @@ export function Conversation({
   onSent: (message: ThreadMessage) => void;
   /** The first message that arrived since the last visit, for the New rule. */
   newSince: string | null;
+  /** Said in the box's place when it can't be written in (E8, the other side). */
+  closedNote?: string | null;
+  /** No box at all: the start below has its own (F7). */
+  noBox?: boolean;
 }) {
   const list = useRef<HTMLDivElement>(null);
   const [pending, setPending] = useState<Pending[]>([]);
   const messages = thread?.messages ?? [];
   const other = firstName(checkout.otherName);
-  let meetingSeen = false;
 
   // Stay at the newest, as a conversation does.
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new item is what moves it
@@ -108,13 +123,21 @@ export function Conversation({
         <p className="th-0">This is the beginning of your conversation with {other}</p>
         {messages.map((message) => {
           const rule = newSince === message.id ? <p className="th-new">New</p> : null;
+          if (message.kind === "new_checkout") {
+            // F7: Check out again continues this conversation under a rule.
+            return (
+              <div key={message.id} className="th-item">
+                {rule}
+                <p className="th-again">New checkout · {monthDay(parseApiDate(message.sent_at))}</p>
+              </div>
+            );
+          }
           if (message.kind === "note") {
-            if (message.event && message.event.kind !== "cancelled") meetingSeen = true;
             return (
               <div key={message.id} className="th-item">
                 {rule}
                 <p className="th-line">
-                  {lineFor(message, checkout, meetingSeen)}{" "}
+                  {lineFor(message, checkout)}{" "}
                   <span className="th-when">{shortDay(parseApiDate(message.sent_at))}</span>
                 </p>
               </div>
@@ -146,7 +169,14 @@ export function Conversation({
         ))}
         {step && <div className="th-step">{step}</div>}
       </div>
-      {dock ?? (writable && <Composer placeholder={placeholder} onSend={(text) => send(text)} />)}
+      {noBox
+        ? null
+        : (dock ??
+          (writable ? (
+            <Composer placeholder={placeholder} onSend={(text) => send(text)} />
+          ) : (
+            closedNote && <p className="th-closed">{closedNote}</p>
+          )))}
     </div>
   );
 }
@@ -265,7 +295,7 @@ export function AskOnce({
           value={note}
           placeholder={noteLabel}
           aria-label={noteLabel}
-          maxLength={2000}
+          maxLength={MAX_MESSAGE}
           onChange={(event) => setNote(event.target.value)}
         />
       )}

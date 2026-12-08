@@ -1,8 +1,9 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { CheckOutPage, START_WAIT_MS } from "./CheckOutPage";
+import { CheckOutPage } from "./CheckOutPage";
 import { reading } from "./fixtures";
+import { START_WAIT_MS } from "./Start";
 import { fakeApi } from "./testApi";
 
 const api = vi.hoisted(() => ({}) as ReturnType<typeof import("./testApi").fakeApi>);
@@ -20,10 +21,14 @@ const book = {
   chapters: [],
 };
 
-function setUp(open: unknown[] = [], extra: Partial<typeof book> = {}) {
+type Opening = { checkout_id: string | null; open: boolean; refused: "too_many" | "unavailable" | null };
+
+function setUp(opening: Partial<Opening> = {}, extra: Partial<typeof book> = {}) {
   Object.assign(api, fakeApi());
   api.routes.GET["/books/{book_id}"] = { data: { ...book, ...extra } };
-  api.routes.GET["/checkouts"] = { data: { reading: open, lending: [] } };
+  api.routes.GET["/checkouts/for-book/{book_id}"] = {
+    data: { checkout_id: null, open: false, refused: null, ...opening },
+  };
 }
 
 function renderPage() {
@@ -31,10 +36,15 @@ function renderPage() {
     <MemoryRouter initialEntries={["/checkouts/new/book-ingrid"]}>
       <Routes>
         <Route path="/checkouts/new/:bookId" element={<CheckOutPage />} />
-        <Route path="/checkouts/:id" element={<p>The checkout</p>} />
+        <Route path="/checkouts/:id" element={<Where />} />
       </Routes>
     </MemoryRouter>,
   );
+}
+
+function Where() {
+  const location = useLocation();
+  return <p>The checkout {location.pathname + location.search}</p>;
 }
 
 afterEach(() => vi.useRealTimers());
@@ -47,34 +57,50 @@ describe("Starting a checkout", () => {
         note: "Your queue chapter read like our bake sale.",
         chapter_title: "Queues",
         from_your_book: false,
+        from_last_time: false,
       },
     };
     api.routes.POST["/checkouts"] = { data: reading({ id: "new-one" }) };
     renderPage();
     expect(await screen.findByText("Tell Ingrid what you'd like to learn.")).toBeTruthy();
-    const box = await screen.findByRole("textbox", { name: "Your note to Ingrid" });
-    expect((box as HTMLTextAreaElement).value).toBe("Your queue chapter read like our bake sale.");
+    // The start writes itself in, a few words at a time.
+    const box = await screen.findByDisplayValue("Your queue chapter read like our bake sale.");
+    expect(screen.queryByRole("button", { name: "Try another" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Ask the Librarian for a start" })).toBeNull();
     fireEvent.change(box, { target: { value: "My own words." } });
+    // S3: once it's the reader's own, the Librarian can be asked again.
+    expect(screen.getByRole("button", { name: "Ask the Librarian for a start" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Ask to check out" }));
-    expect(await screen.findByText("The checkout")).toBeTruthy();
+    expect(await screen.findByText("The checkout /checkouts/new-one")).toBeTruthy();
     expect(api.POST).toHaveBeenCalledWith("/checkouts", {
       body: { book_id: "book-ingrid", card: "My own words." },
     });
   });
 
-  it("asks for another start, avoiding the one shown", async () => {
+  it("asks the Librarian again for a fresh start, avoiding the one shown", async () => {
     setUp();
     let count = 0;
     api.routes.POST["/checkouts/start-note"] = () => ({
-      data: { note: `Start ${++count}`, chapter_title: null, from_your_book: false },
+      data: { note: `Start ${++count}`, chapter_title: null, from_your_book: false, from_last_time: false },
     });
     renderPage();
-    await screen.findByDisplayValue(/Start \d/);
-    const shown = (screen.getByRole("textbox") as HTMLTextAreaElement).value;
-    fireEvent.click(screen.getByRole("button", { name: "Try another" }));
-    await waitFor(() => expect((screen.getByRole("textbox") as HTMLTextAreaElement).value).not.toBe(shown));
+    const box = await screen.findByDisplayValue("Start 1");
+    fireEvent.change(box, { target: { value: "Start 1, and mine" } });
+    fireEvent.click(screen.getByRole("button", { name: "Ask the Librarian for a start" }));
+    expect(await screen.findByDisplayValue("Start 2")).toBeTruthy();
     const last = api.POST.mock.calls.at(-1) as [string, { body: { avoid: string[] } }];
-    expect(last[1].body.avoid).toContain(shown);
+    expect(last[1].body.avoid).toEqual(["Start 1"]);
+  });
+
+  it("says when the start drew on the last talk", async () => {
+    setUp();
+    api.routes.POST["/checkouts/start-note"] = {
+      data: { note: "The till, next.", chapter_title: "Queues", from_your_book: false, from_last_time: true },
+    };
+    renderPage();
+    expect(
+      await screen.findByText("I've started one from your last talk and Ingrid's chapters."),
+    ).toBeTruthy();
   });
 
   it("gives up on a start that doesn't come, and leaves the box to the reader", async () => {
@@ -96,25 +122,29 @@ describe("Starting a checkout", () => {
   });
 
   it("says when three checkouts are open", async () => {
-    setUp([
-      reading({ id: "a", book_id: "x" }),
-      reading({ id: "b", book_id: "y", status: "accepted" }),
-      reading({ id: "c", book_id: "z" }),
-    ]);
+    setUp({ refused: "too_many" });
     renderPage();
     expect(await screen.findByText("You have three checkouts open.")).toBeTruthy();
     expect(screen.getByRole("link", { name: "See my checkouts" })).toBeTruthy();
   });
 
   it("keeps an unclaimed book from being checked out", async () => {
-    setUp([], { unclaimed: true });
+    Object.assign(api, fakeApi());
+    api.routes.GET["/books/{book_id}"] = { data: { ...book, unclaimed: true } };
+    api.routes.GET["/checkouts/for-book/{book_id}"] = { status: 409, error: { detail: "Not yet." } };
     renderPage();
     expect(await screen.findByText("This book isn't available right now.")).toBeTruthy();
   });
 
   it("goes to the open checkout of this book instead of starting another", async () => {
-    setUp([reading({ id: "already", book_id: "book-ingrid" })]);
+    setUp({ checkout_id: "already", open: true });
     renderPage();
-    expect(await screen.findByText("The checkout")).toBeTruthy();
+    expect(await screen.findByText("The checkout /checkouts/already")).toBeTruthy();
+  });
+
+  it("starts a later checkout on the earlier one's page (F7)", async () => {
+    setUp({ checkout_id: "earlier", open: false });
+    renderPage();
+    expect(await screen.findByText("The checkout /checkouts/earlier?again=1")).toBeTruthy();
   });
 });
