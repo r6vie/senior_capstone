@@ -12,7 +12,6 @@ import { AnswerText, type AnswerTextHandle, type Rect } from "./AnswerText";
 import { Hand } from "./Hand";
 import { Ink } from "./Ink";
 import { useLibrarian } from "./useLibrarian";
-import type { Notebook } from "./useNotebook";
 import "./Librarian.css";
 
 // The answer field with the Librarian reading over the member's shoulder: the member's words, the
@@ -23,7 +22,6 @@ export interface LibrarianContext {
   interviewId: string;
   questionId: string;
   view: LibrarianView | null | undefined;
-  notebook: Notebook;
   say: (line: string) => void;
 }
 

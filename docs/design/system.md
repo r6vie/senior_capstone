@@ -747,6 +747,9 @@ code boxes are 46 x 58 at 28px, 7px apart, 6px extra after the third. Top bar 60
   one headline, "What you tell me becomes the chapters of your book.", then the setup card on the floor (your place
   at CWRU, a résumé, red Start in its foot). The entrance plays on the first visit only: the rig's `enter`, the words
   fading up from 0.6s over 400ms, the card 120ms later; Start is live at once. A return gets a hello.
+- **Welcome back** (coming back to an unfinished interview after an hour or more): the welcome's language with no
+  card. The spectacles say hello in place (no entrance), "The Librarian" under them, one headline, "Welcome back.",
+  then the one way back in, red "Back to the question". No topic line and no "saved" note.
 - **The end:** after "I've said enough", the question and the box sink 12px and fade (400ms); the floor stays. The
   spectacles glide to the centre and grow to 230px (0.6s ease-out) and write, with "That's enough for a book." (serif,
   50px) under them. The wait is only for the titles, held at least 1.2s. Then the line fades (200ms), the spectacles

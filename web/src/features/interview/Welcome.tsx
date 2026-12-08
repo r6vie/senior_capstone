@@ -183,3 +183,28 @@ export function Welcome({
     </div>
   );
 }
+
+/** Coming back to an unfinished interview: Welcome 1's language, a return. The spectacles say hello in place (no
+ * entrance), one line in the serif, and one way back in. */
+export function WelcomeBack({ error, onBack }: { error: string | null; onBack: () => void }) {
+  const titleId = useId();
+  return (
+    <div className="interview iv-welcome wl-back">
+      <IvTop />
+      <Floor className="wl-floor" />
+      <main className="wl-act" aria-labelledby={titleId}>
+        <div className="wl-who">
+          <span className="wl-mark">
+            <LibrarianRig expression="hello" then="listen" />
+          </span>
+          <p className="wl-name">The Librarian</p>
+        </div>
+        <h1 id={titleId} className="wl-say iv-say" tabIndex={-1}>
+          Welcome back.
+        </h1>
+        <ErrorMessage message={error} />
+        <Button onClick={onBack}>Back to the question</Button>
+      </main>
+    </div>
+  );
+}

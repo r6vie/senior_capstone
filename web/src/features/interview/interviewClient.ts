@@ -61,26 +61,6 @@ export interface LibMark {
   struckNote?: string | null;
 }
 
-export type EntryKind = "chapter" | "connection" | "saving" | "clip" | "note" | "bet";
-
-/** One line in the Librarian's notebook. Commentary, never a copy of the answer, except a clip. */
-export interface NotebookEntry {
-  id: string;
-  kind: EntryKind;
-  text: string;
-  /** The member's words it was built on. When they leave the answer, the entry is rubbed out. */
-  anchors: string[];
-  /** Interview turns it draws on, 1 first. */
-  sourceTurns: number[];
-  /** Circled when a question was built on it; a saving is ticked instead. A bet is called (ticked) or
-   * lost (struck) when a later answer settles it. */
-  status: "open" | "circled" | "ticked" | "called" | "lost";
-  /** Written beside a settled bet: "called it." or "wrong. good." */
-  outcomeNote?: string | null;
-  /** Earlier wordings, oldest first, struck through. */
-  struck: string[];
-}
-
 /** Everything the Librarian left so far, so going back and resuming show exactly what was there. */
 export interface LibrarianView {
   /** How many answers came before this one. The first question gets no idle lines. */
@@ -88,7 +68,6 @@ export interface LibrarianView {
   /** The marks on the answer being written. */
   marks: LibMark[];
   silent: boolean;
-  notebook: NotebookEntry[];
 }
 
 /** One look at the answer while the member types. */
@@ -97,25 +76,22 @@ export interface NotesLook {
   text: string;
   previousText: string;
   pasted: boolean;
-  /** Ids of the marks and entries on screen. */
+  /** Ids of the marks on screen. */
   shown: string[];
 }
-
-export type FinalNotes = NotesReply & { status: "done" | "none" | "pending" };
 
 /** What the Librarian does now. Anything on screen that isn't kept or added is rubbed out. */
 export interface NotesReply {
   silent: boolean;
   /** `revise`: same id, changed; rubbed out and drawn again. */
   marks: { keep: string[]; add: LibMark[]; revise: LibMark[]; erase: string[] };
-  notebook: { keep: string[]; add: NotebookEntry[]; revise: NotebookEntry[]; erase: string[] };
 }
 
 export type InterviewState =
   | {
       id: string;
       stage: "asking";
-      /** The Librarian's marks and notebook. Absent where the API has none to give. */
+      /** The Librarian's marks. Absent where the API has none to give. */
       librarian?: LibrarianView | null;
       /** "adding" is a short new round on a shelved book: no phases, and a different way out. */
       round?: "first" | "adding";
@@ -268,10 +244,6 @@ export interface InterviewClient {
   skip(id: string): Promise<InterviewState>;
   /** The Librarian reads the answer as it's typed. Never throws for want of AI: it just adds nothing. */
   notes(look: NotesLook, signal?: AbortSignal): Promise<NotesReply>;
-  /** The Librarian's last look at an answer just sent, while the next question is prepared: "done" with
-   * what to write, "none" when there's nothing to add, "pending" when it isn't ready yet (the next question
-   * brings it). */
-  finalNotes(questionId: string, signal?: AbortSignal): Promise<FinalNotes>;
   /** Write the waiting question again, after an answer was saved but the next question failed. */
   askAgain(id: string): Promise<InterviewState>;
   /** "I've said enough. Show me my book." Words still in the field are saved first. */

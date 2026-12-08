@@ -1,7 +1,7 @@
 import { seeded } from "./pen";
 
 // Hand-drawn strokes, a little different every time but the same for the same mark on every render:
-// each is seeded from the mark or entry it belongs to. Used as CSS masks, so they take the ink.
+// each is seeded from the mark it belongs to. Used as CSS masks, so they take the ink.
 
 type Kind = "under" | "double" | "strike" | "circle";
 

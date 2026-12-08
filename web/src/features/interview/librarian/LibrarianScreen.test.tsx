@@ -9,7 +9,6 @@ import type {
   InterviewClient,
   InterviewState,
   LibrarianView,
-  NotebookEntry,
   NotesLook,
   NotesReply,
 } from "../interviewClient";
@@ -17,17 +16,7 @@ import type {
 const QUIET: NotesReply = {
   silent: false,
   marks: { keep: [], add: [], revise: [], erase: [] },
-  notebook: { keep: [], add: [], revise: [], erase: [] },
 };
-
-function entry(
-  id: string,
-  kind: NotebookEntry["kind"],
-  text: string,
-  extra: Partial<NotebookEntry> = {},
-): NotebookEntry {
-  return { id, kind, text, anchors: [], sourceTurns: [1], status: "open", struck: [], ...extra };
-}
 
 function asking(librarian: LibrarianView, questionId = "q2"): InterviewState {
   return {
@@ -43,7 +32,7 @@ function asking(librarian: LibrarianView, questionId = "q2"): InterviewState {
   };
 }
 
-const SECOND: LibrarianView = { answered: 1, marks: [], silent: false, notebook: [] };
+const SECOND: LibrarianView = { answered: 1, marks: [], silent: false };
 
 function client(overrides: Partial<InterviewClient> = {}, state: InterviewState = asking(SECOND)) {
   const base = createFakeInterviewClient("Hana", 0);
@@ -75,24 +64,13 @@ describe("the Librarian", () => {
     session.clear();
   });
 
-  it("marks the answer once a sentence is finished, with no notebook beside it", async () => {
+  it("marks the answer once a sentence is finished", async () => {
     const notes = vi.fn(
       async (_look: NotesLook): Promise<NotesReply> => ({
         silent: false,
         marks: {
           keep: [],
           add: [{ id: "m1", move: "strike", anchor: "leveraged", occurrence: 1, note: "used." }],
-          revise: [],
-          erase: [],
-        },
-        notebook: {
-          keep: [],
-          add: [
-            entry("e1", "chapter", "ch. ? the night the build broke", {
-              anchors: ["build"],
-              sourceTurns: [2],
-            }),
-          ],
           revise: [],
           erase: [],
         },
@@ -107,11 +85,8 @@ describe("the Librarian", () => {
     });
     await waitFor(() => expect(document.querySelector('.lib-mark[data-move="strike"]')).toBeTruthy());
     expect(spoken()).toContain("Librarian crossed out leveraged, wrote used.");
-    // The notebook is gone (InterviewA): its lines are neither drawn nor read out.
-    expect(spoken()).not.toContain("ch. ? the night the build broke");
     // The handwriting is ink only; the words reach screen readers once, through the live region.
     expect(document.querySelector(".lib-ink")?.getAttribute("aria-hidden")).toBe("true");
-    expect(screen.queryByRole("region", { name: "The Librarian’s notebook" })).toBeNull();
     // Its line opens for the note; the member's words are untouched.
     expect(document.querySelector('span[data-mk="m1"]')?.textContent).toBe("leveraged");
     expect(answerOf(await field())).toBe("I leveraged my skills to fix the build.");
@@ -126,12 +101,6 @@ describe("the Librarian", () => {
           add: [{ id: "m1", move: "underline", anchor: "Everyone", occurrence: 1, note: "says who?" }],
           revise: [],
           erase: [],
-        },
-        notebook: {
-          ...QUIET.notebook,
-          add: [
-            entry("e1", "saving", "ask: what did everyone say?", { anchors: ["Everyone"], sourceTurns: [2] }),
-          ],
         },
       }),
     );

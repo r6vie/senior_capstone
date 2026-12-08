@@ -5,7 +5,6 @@ import type {
   InterviewState,
   LibMark,
   MyBook,
-  NotebookEntry,
   NotesLook,
   NotesReply,
   Phase,
@@ -156,11 +155,8 @@ interface Stored {
   offShelf?: boolean;
   previous?: DraftBook;
   sparks?: Spark[];
-  /** The Librarian's notebook, and its marks on the answer being written. */
-  notebook?: NotebookEntry[];
+  /** The Librarian's marks on the answer being written. */
   marks?: LibMark[];
-  /** The answer just sent, for the Librarian's final look during the wait. */
-  lastSent?: string;
 }
 
 function scripted(index: number) {
@@ -233,7 +229,6 @@ function view(stored: Stored, authorName: string): InterviewState {
           answered: stored.answers.length,
           marks: stored.marks ?? [],
           silent: false,
-          notebook: stored.notebook ?? [],
         },
       };
     }
@@ -305,7 +300,7 @@ function fakeId(...parts: string[]): string {
   return `lib-${(hash >>> 0).toString(36)}`;
 }
 
-export function fakeNotes(look: NotesLook, notebook: NotebookEntry[], turn: number): NotesReply {
+export function fakeNotes(look: NotesLook): NotesReply {
   const lower = look.text.toLowerCase();
   const marks = SCRIPT.filter((line) => new RegExp(`\\b${line.anchor}\\b`).test(lower)).map(
     (line): LibMark => ({
@@ -316,33 +311,12 @@ export function fakeNotes(look: NotesLook, notebook: NotebookEntry[], turn: numb
       note: line.note,
     }),
   );
-  const words = look.text.match(/[A-Za-z]{5,}/g) ?? [];
-  const mine = notebook.filter((entry) => entry.sourceTurns.includes(turn));
-  const add: NotebookEntry[] = [];
-  const first = words[0];
-  if (first && words.length >= 6 && !mine.some((entry) => entry.kind === "chapter")) {
-    add.push({
-      id: fakeId("chapter", String(turn), first),
-      kind: "chapter",
-      text: `ch. ? the ${first.toLowerCase()} story`,
-      anchors: [first],
-      sourceTurns: [turn],
-      status: "open",
-      struck: [],
-    });
-  }
   const shown = new Set(look.shown);
   return {
     silent: false,
     marks: {
       keep: marks.filter((mark) => shown.has(mark.id)).map((mark) => mark.id),
       add: marks.filter((mark) => !shown.has(mark.id)),
-      revise: [],
-      erase: [],
-    },
-    notebook: {
-      keep: notebook.map((entry) => entry.id).filter((id) => shown.has(id)),
-      add,
       revise: [],
       erase: [],
     },
@@ -386,7 +360,6 @@ export function createFakeInterviewClient(authorName: string, delay = 1200): Int
     answer: (id, text) =>
       mutate(id, (stored) => {
         stored.marks = [];
-        stored.lastSent = text;
         if (stored.stage === "adding") {
           stored.addingAnswers = (stored.addingAnswers ?? 0) + 1;
           return;
@@ -394,41 +367,13 @@ export function createFakeInterviewClient(authorName: string, delay = 1200): Int
         stored.answers.push(text);
         if (stored.answers.length >= QUESTIONS.length) stored.stage = "choosing";
       }),
-    // The final look at the answer just sent: a little after the answer is saved, as the API's arrives.
-    async finalNotes(questionId) {
-      // Ready during the wait for the next question, as the API's is.
-      await wait(delay * 0.6);
-      const stored = load();
-      const sent = stored?.lastSent;
-      const none = {
-        status: "none" as const,
-        silent: false,
-        marks: { keep: [], add: [], revise: [], erase: [] },
-        notebook: { keep: [], add: [], revise: [], erase: [] },
-      };
-      if (!stored || !sent?.trim()) return none;
-      const notebook = stored.notebook ?? [];
-      const reply = fakeNotes(
-        { questionId, text: sent, previousText: "", pasted: true, shown: notebook.map((entry) => entry.id) },
-        notebook,
-        stored.answers.length,
-      );
-      const have = new Set(notebook.map((entry) => entry.id));
-      const added = reply.notebook.add.filter((entry) => !have.has(entry.id));
-      stored.notebook = [...notebook, ...added];
-      stored.lastSent = undefined;
-      save(stored);
-      return added.length ? { ...reply, notebook: { ...reply.notebook, add: added }, status: "done" } : none;
-    },
     async notes(look) {
       await wait(delay);
       const stored = load();
       if (!stored) throw new Error("This interview has ended.");
-      const notebook = stored.notebook ?? [];
-      const reply = fakeNotes(look, notebook, stored.answers.length + 1);
+      const reply = fakeNotes(look);
       const kept = (stored.marks ?? []).filter((mark) => reply.marks.keep.includes(mark.id));
       stored.marks = [...kept, ...reply.marks.add];
-      stored.notebook = [...notebook, ...reply.notebook.add];
       save(stored);
       return reply;
     },
@@ -523,13 +468,12 @@ export function createFakeInterviewClient(authorName: string, delay = 1200): Int
         roundOpen: stage === "adding",
       };
     },
-    answerNext: (_questionId, text) =>
+    answerNext: (_questionId, _text) =>
       wait(delay).then(() => {
         const stored = load();
         if (!stored) throw new Error("There's no book to add to.");
         if (stored.stage !== "adding") stored.addingAnswers = 0;
         stored.stage = "adding";
-        stored.lastSent = text;
         stored.addingAnswers = (stored.addingAnswers ?? 0) + 1;
         save(stored);
         return "saved" as const;

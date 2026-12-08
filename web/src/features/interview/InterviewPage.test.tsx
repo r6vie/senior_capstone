@@ -131,14 +131,13 @@ describe("InterviewPage", () => {
       }));
     }
 
-    it("types the first question in, with no notebook beside it", async () => {
+    it("types the first question in", async () => {
       signIn();
       stubMotion(false);
       renderWith(fake());
       await chooseAndStart();
       await waitFor(() => expect(document.querySelector(".iv-q")).toBeTruthy());
       expect(screen.queryByText("hello, ingrid.")).toBeNull();
-      expect(screen.queryByRole("region", { name: "The Librarian’s notebook" })).toBeNull();
       // The question's place keeps two lines while its letters type in; readers get it whole at once.
       const question = document.querySelector(".iv-q");
       expect(question?.hasAttribute("data-typing")).toBe(true);
@@ -683,40 +682,6 @@ describe("InterviewPage", () => {
       expect(await screen.findByText("The next question?")).toBeTruthy();
     });
 
-    it("drops a late look at an answer once the next question is here", async () => {
-      const client = at(asking);
-      vi.spyOn(client, "skip").mockResolvedValue({ ...asking, question: "The next question?" });
-      let land: (reply: Awaited<ReturnType<InterviewClient["finalNotes"]>>) => void = () => undefined;
-      vi.spyOn(client, "finalNotes").mockReturnValue(new Promise((done) => (land = done)));
-      renderWith(client);
-      fireEvent.click(await screen.findByRole("button", { name: "Skip" }));
-      expect(await screen.findByText("The next question?")).toBeTruthy();
-      await act(async () =>
-        land({
-          status: "done",
-          silent: false,
-          marks: { keep: [], add: [], revise: [], erase: [] },
-          notebook: {
-            keep: [],
-            add: [
-              {
-                id: "late",
-                kind: "note",
-                text: "too late",
-                anchors: [],
-                sourceTurns: [1],
-                status: "open",
-                struck: [],
-              },
-            ],
-            revise: [],
-            erase: [],
-          },
-        }),
-      );
-      expect(screen.queryByText("too late")).toBeNull();
-    });
-
     it("sends once on a double press", async () => {
       const client = at(asking);
       const skip = vi.spyOn(client, "skip").mockReturnValue(new Promise(() => {}));
@@ -783,8 +748,10 @@ describe("InterviewPage", () => {
 
     it("welcomes a member back after time away, with one way forward", async () => {
       renderWith(at(returning));
-      expect(await screen.findByText(/Welcome back. Last time you were telling me about/)).toBeTruthy();
-      expect(screen.queryByText("Continue later")).toBeNull();
+      expect(await screen.findByRole("heading", { name: "Welcome back." })).toBeTruthy();
+      expect(screen.getAllByRole("button").map((button) => button.textContent)).toEqual([
+        "Back to the question",
+      ]);
       fireEvent.click(screen.getByRole("button", { name: "Back to the question" }));
       expect(await screen.findByText(asking.question)).toBeTruthy();
     });

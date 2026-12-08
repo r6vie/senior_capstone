@@ -170,8 +170,8 @@ export function IvTop() {
   );
 }
 
-/** The question screen with the Librarian (LibDesktop, LibPhone): a plain header, the question as words
- * on the page, the answer card under it, and the Librarian's notebook beside them. */
+/** The question screen (InterviewA): a plain header, the spectacles and the question number, the question as
+ * words on the page, and the answer card under it. */
 export function AskFrame({
   eyebrow,
   question,

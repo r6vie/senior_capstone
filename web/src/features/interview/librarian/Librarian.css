@@ -1,5 +1,4 @@
-/* The Librarian in the interview (canvas page "Librarian notebook": LibDesktop, LibPhone, LibParts,
-   LibMore, LibReopened). Red here is the approved exception: handwriting and thin line-work only, and
+/* The Librarian in the interview (InterviewA; the red pencil's parts from LibParts and LibMore). Red here is the approved exception: handwriting and thin line-work only, and
    one fill, the paste highlight at 20%. Strokes are hand-drawn SVG used as masks, so they take the ink. */
 
 .interview {
@@ -85,31 +84,6 @@
     mask-position: 0 0;
   }
 }
-/* The word an entry hangs on, underlined by hand. */
-.lib-u::after,
-.lib-u2::after {
-  content: "";
-  position: absolute;
-  left: -2px;
-  right: -3px;
-  background: var(--lib);
-  pointer-events: none;
-}
-.lib-u::after {
-  bottom: -1px;
-  height: 7px;
-  -webkit-mask: var(--shape, var(--lib-small)) 0 0 / 100% 100% no-repeat;
-  mask: var(--shape, var(--lib-small)) 0 0 / 100% 100% no-repeat;
-  transform: rotate(-1.4deg);
-}
-.lib-u2::after {
-  bottom: -4px;
-  height: 12px;
-  -webkit-mask: var(--shape, var(--lib-double)) 0 0 / 100% 100% no-repeat;
-  mask: var(--shape, var(--lib-double)) 0 0 / 100% 100% no-repeat;
-  transform: rotate(1deg);
-}
-
 /* ---------- The question page (LibDesktop): no band; the question is words on the page ---------- */
 .iv-ask .iv-act {
   gap: 0;
@@ -122,7 +96,7 @@
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
-/* The question runs the content's full width over the answer and the notebook (StartOpen). */
+/* The question runs the content's full width over the answer. */
 .iv-ask .iv-question {
   margin-bottom: var(--s-5);
 }
@@ -411,7 +385,7 @@
 
 /* ---------- Direction A (InterviewA, approved by Josef 2026-12-07) ----------
    One screen for the whole interview: the spectacles at the head of the question, the answer box standing on the
-   floor of dot tone (ui/Floor.tsx), the red pencil only inside the box. No notebook. */
+   floor of dot tone (ui/Floor.tsx), the red pencil only inside the box. */
 .iv-ask .iv-act {
   gap: 0;
   position: relative;

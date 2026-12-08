@@ -13,7 +13,6 @@ import {
   resumeSentences,
 } from "./scripted";
 import { isSilent } from "./silence";
-import type { Notebook } from "./useNotebook";
 
 // The Librarian reading one answer as it's typed: when to look (LIBRARIAN_SPEC.md §14), what it marks,
 // the instant moves with no AI (§8), going quiet (§4), and the line when the member goes quiet (§9).
@@ -160,12 +159,11 @@ interface Options {
   interviewId: string;
   questionId: string;
   view: LibrarianView | null | undefined;
-  notebook: Notebook;
   text: string;
   say: (line: string) => void;
 }
 
-export function useLibrarian({ client, interviewId, questionId, view, notebook, text, say }: Options) {
+export function useLibrarian({ client, interviewId, questionId, view, text, say }: Options) {
   const [marks, setMarks] = useState<ShownMark[]>(() =>
     view?.silent ? [] : (view?.marks ?? []).map((mark) => ({ mark, life: "resting" as Life })),
   );
@@ -265,7 +263,6 @@ export function useLibrarian({ client, interviewId, questionId, view, notebook, 
   useEffect(() => {
     if (silent) {
       rub(current.current.map((shown) => shown.mark.id));
-      notebook.silence();
       return;
     }
     const here = new Set(placed.map((p) => p.item.id));
@@ -274,8 +271,7 @@ export function useLibrarian({ client, interviewId, questionId, view, notebook, 
     const wanted = new Set(scripted.map((mark) => mark.id));
     rub(current.current.filter((s) => s.mark.scripted && !wanted.has(s.mark.id)).map((s) => s.mark.id));
     draw(scripted);
-    notebook.hold(text);
-  }, [text, pastes, silent, placed, rub, draw, notebook.hold, notebook.silence]);
+  }, [text, pastes, silent, placed, rub, draw]);
 
   // ---------- Looking: when to call, and the gates on every call ----------
   const look = useRef({ text: view?.marks.length ? text : "", at: 0, calls: 0, pasted: false });
@@ -310,10 +306,9 @@ export function useLibrarian({ client, interviewId, questionId, view, notebook, 
           text: now,
           previousText: previous,
           pasted: state.pasted,
-          shown: [
-            ...current.current.filter((s) => !s.mark.scripted && s.life !== "erasing").map((s) => s.mark.id),
-            ...notebook.shown(),
-          ],
+          shown: current.current
+            .filter((s) => !s.mark.scripted && s.life !== "erasing")
+            .map((s) => s.mark.id),
         },
         controller.signal,
       );
@@ -333,7 +328,6 @@ export function useLibrarian({ client, interviewId, questionId, view, notebook, 
       const fits = (marks: LibMark[]) => place(latestText.current, marks).map((p: Placed<LibMark>) => p.item);
       draw(fits(add));
       draw(fits(revise), true);
-      notebook.apply(reply.notebook);
     } catch {
       // The Librarian failing to be funny is never an error: the answer just stays plain.
     } finally {
@@ -341,7 +335,7 @@ export function useLibrarian({ client, interviewId, questionId, view, notebook, 
       timers.current.delete(timeout);
       if (inflight.current === controller) inflight.current = null;
     }
-  }, [client, questionId, silent, later, rub, draw, notebook]);
+  }, [client, questionId, silent, later, rub, draw]);
 
   const lastTyped = useRef(text);
   useEffect(() => {

@@ -101,7 +101,6 @@ export function Hand({
   delay = 0,
   pace = 1,
   className,
-  underline,
 }: {
   text: string;
   life: Life;
@@ -110,8 +109,6 @@ export function Hand({
   /** Times the usual pen speed's durations: under 1 writes faster, as the opening's welcome does. */
   pace?: number;
   className?: string;
-  /** One word underlined by hand, as the notebook does with the word an entry hangs on. */
-  underline?: { word: number; double: boolean; shape?: string };
 }) {
   const writing = life === "writing" && !reducedMotion();
   const glyphs = useGlyphs(writing);
@@ -138,14 +135,7 @@ export function Hand({
         // biome-ignore lint/suspicious/noArrayIndexKey: words of one fixed line, in order
         <span key={index}>
           {index > 0 && " "}
-          <span
-            className={`lib-word${underline?.word === index ? (underline.double ? " lib-u2" : " lib-u") : ""}`}
-            style={
-              underline?.word === index && underline.shape
-                ? ({ "--shape": underline.shape } as CSSProperties)
-                : undefined
-            }
-          >
+          <span className="lib-word">
             {word.map((letter, at) => {
               count += 1;
               return (

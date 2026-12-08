@@ -494,7 +494,7 @@ describe("apiInterviewClient", () => {
     await expect(apiInterviewClient.putOnShelf("me")).rejects.toThrow("A book needs at least 3 chapters.");
   });
 
-  it("brings the Librarian's marks with the question, and no notebook", async () => {
+  it("brings the Librarian's marks with the question", async () => {
     vi.spyOn(api, "GET").mockResolvedValue(
       ok(
         interview({
@@ -523,7 +523,6 @@ describe("apiInterviewClient", () => {
         },
       ],
       silent: false,
-      notebook: [],
     });
   });
 
@@ -553,7 +552,7 @@ describe("apiInterviewClient", () => {
       text: "It took 11 weeks.",
       previousText: "It took a long time.",
       pasted: false,
-      shown: ["m_0", "m_1", "m_2", "n_3"],
+      shown: ["m_0", "m_1", "m_2"],
     });
     expect(post).toHaveBeenCalledWith("/interview/notes", {
       body: {
@@ -561,7 +560,7 @@ describe("apiInterviewClient", () => {
         text: "It took 11 weeks.",
         previous_text: "It took a long time.",
         pasted: false,
-        shown: ["m_0", "m_1", "m_2", "n_3"],
+        shown: ["m_0", "m_1", "m_2"],
       },
       signal: undefined,
     });
@@ -571,6 +570,5 @@ describe("apiInterviewClient", () => {
       struckNote: "how long?",
     });
     expect(reply.marks.erase).toEqual(["m_2"]);
-    expect(reply.notebook).toEqual({ keep: [], add: [], revise: [], erase: [] });
   });
 });

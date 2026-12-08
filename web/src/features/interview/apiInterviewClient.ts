@@ -36,17 +36,12 @@ function toMark(mark: MarkResponse): LibMark {
   };
 }
 
-// The API has no notebook since 2026-12-07 (nothing works out of sight); the screens get an empty one until
-// the interview UI drops it.
-const NO_NOTEBOOK = { keep: [], add: [], revise: [], erase: [] };
-
 function toLibrarian(librarian: LibrarianResponse | null | undefined): LibrarianView | null {
   if (!librarian) return null;
   return {
     answered: librarian.turns.length,
     marks: librarian.current_marks.map(toMark),
     silent: librarian.current_silent,
-    notebook: [],
   };
 }
 
@@ -315,26 +310,6 @@ export const apiInterviewClient: InterviewClient = {
   },
   // Never an error for want of AI: past the limits the API keeps what holds and adds nothing. A 409 (the
   // question moved on) or a dropped call is the same to the screen: nothing new to draw.
-  // The Librarian's last look at the answer just sent, held by the API until it's ready (up to about 8s).
-  // Failing is never an error: the next question's response brings the same entries.
-  async finalNotes(questionId, signal) {
-    const { data } = await api.GET("/interview/notes/final", {
-      params: { query: { question_id: questionId } },
-      signal,
-    });
-    if (!data) throw new InterviewError("The Librarian had nothing to add.");
-    return {
-      status: data.status,
-      silent: data.silent,
-      marks: {
-        keep: data.marks.keep,
-        add: data.marks.add.map(toMark),
-        revise: data.marks.revise.map(toMark),
-        erase: data.marks.erase,
-      },
-      notebook: NO_NOTEBOOK,
-    };
-  },
   async notes(look, signal) {
     const { data } = await api.POST("/interview/notes", {
       body: {
@@ -355,7 +330,6 @@ export const apiInterviewClient: InterviewClient = {
         revise: data.marks.revise.map(toMark),
         erase: data.marks.erase,
       },
-      notebook: NO_NOTEBOOK,
     };
   },
   async askAgain() {

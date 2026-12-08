@@ -43,12 +43,11 @@ import {
 } from "./LeftoverWords";
 import { reducedMotion } from "./librarian/pen";
 import { useAnnouncer } from "./librarian/useAnnouncer";
-import { useNotebook } from "./librarian/useNotebook";
 import { ChangesScreen, WaitBox } from "./ProposedChanges";
 import { type OpeningFrom, ReviewBook, WritingBook } from "./RevealParts";
 import { type LandingBook, ShelfLanding } from "./ShelfLanding";
 import { UndoChanges } from "./UndoChanges";
-import { Welcome } from "./Welcome";
+import { Welcome, WelcomeBack } from "./Welcome";
 
 // The interview, direction A (docs/design/shelf/project/InterviewA.dc.html, trove.md §4), with the band
 // replaced by the Librarian's line across the top (StartReveal); the member acts below it.
@@ -71,7 +70,6 @@ const REST_AFTER_MS = 15_000;
 /** What the spectacles play, and what follows a one-shot. */
 type Mood = { expression: ExpressionName; next?: ExpressionName };
 /** Below 32px wide only these read; anything else stays listening (LibrarianExpressions). */
-const SAY_NOTHING = () => undefined;
 const SMALL_MOODS = new Set<ExpressionName>(["listen", "read", "nod", "wake"]);
 // For the first moments of a wait the book is usually nearly ready: look this often until then.
 const LOOK_FAST_MS = 300;
@@ -239,9 +237,6 @@ export function InterviewPage({
   const [hasSparks, setHasSparks] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const announcer = useAnnouncer();
-  // The notebook is no longer drawn (InterviewA), so its lines aren't read out either; the hook still carries the
-  // Librarian's state for the marks in the answer box.
-  const notebook = useNotebook(state?.stage === "asking" ? state.librarian : undefined, SAY_NOTHING);
   const savedLine = useSavedLine();
 
   // An answer sent from My book on its way: the usual wait shows here until it is saved.
@@ -457,13 +452,6 @@ export function InterviewPage({
   }, [place, loaded, loadFailed, welcomedBack]);
 
   const calling = useRef(false);
-  const mounted = useRef(true);
-  useEffect(() => {
-    mounted.current = true;
-    return () => {
-      mounted.current = false;
-    };
-  }, []);
   // Runs one call with a calm waiting line at the top; the screen stays put until it answers.
   const run = useCallback(
     async (
@@ -671,19 +659,7 @@ export function InterviewPage({
         const inAdding = state.round === "adding";
         const phase = inAdding ? undefined : state.phase;
         if (welcomedBack && state.lastTopic) {
-          return (
-            <Frame
-              phase={phase}
-              busy={Boolean(busy)}
-              say={say(`Welcome back. Last time you were telling me about ${state.lastTopic}.`)}
-            >
-              <ErrorMessage message={error} />
-              <div className="iv-row">
-                <Button onClick={() => setWelcomedBack(false)}>Back to the question</Button>
-              </div>
-              <p className="iv-note">Everything you've said so far is saved.</p>
-            </Frame>
-          );
+          return <WelcomeBack error={error} onBack={() => setWelcomedBack(false)} />;
         }
         const moveOn = (
           kind: "answer" | "skip",
@@ -694,18 +670,6 @@ export function InterviewPage({
           setMood(
             kind === "answer" ? { expression: "nod", next: "read" } : { expression: "away", next: "read" },
           );
-          // While the next question is prepared, the Librarian's last look at this answer is written into
-          // the notebook, so the wait shows it reading what was sent. Anything missed comes with the question.
-          // A reply that lands once the next question is here, or after leaving, is dropped: the next
-          // question's own notebook already carries it.
-          const sentAt = placeOf(state);
-          client
-            .finalNotes(state.questionId ?? state.question)
-            .then((reply) => {
-              if (reply.status !== "done" || !mounted.current || placeOf(latest.current) !== sentAt) return;
-              notebook.apply(reply.notebook);
-            })
-            .catch(() => undefined);
           return run("The Librarian is thinking…", () => lookThenSend(words, call), {
             lost: kind === "answer" ? LOST_ANSWER : LOST_DEFAULT,
             noRetry: true,
@@ -851,7 +815,6 @@ export function InterviewPage({
                 interviewId: state.id,
                 questionId: state.questionId ?? state.question,
                 view: state.librarian,
-                notebook,
                 say: announcer.say,
               }}
             />
