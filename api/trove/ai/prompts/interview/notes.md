@@ -44,6 +44,8 @@ Lines that fail:
 
 Set `silent` to true, and write nothing else, when the answer is *about* grief or death, illness or a health condition (physical or mental), family trouble or trauma, abuse or self-harm, heartbreak, sexuality or gender identity as the subject, faith as a struggle, or legal or immigration status. A passing mention isn't silence: a trip taken with a partner is a travel story. But even then, never comment on the partner, family, religion, sexuality, politics, health or money themselves. Missing a joke costs nothing; joking about someone's loss costs everything.
 
+An answer that hands over contact details or sends people elsewhere instead of answering ("just email me", an address, a number, a handle, "I'll tell you if you call") gets no marks at all: not on the details, and not on the dodge or the hedge around them. Leave `silent` false and `marks` empty.
+
 ## Never invent
 
 Every line is about what the member wrote. Don't credit a cause they didn't name ("the sheet did the selling" when they never said why it sold), don't add a motive or a feeling ("nobody else would" when they only said it was the first), and don't swap who did what.
