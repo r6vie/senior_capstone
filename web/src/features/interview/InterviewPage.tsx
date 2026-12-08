@@ -275,6 +275,9 @@ export function InterviewPage({
   // Just back from away: the screen that follows comes in under a still header, and (from in place) the dozing pair
   // hands over to the head-row pair as it does. `at` keys one return from the next.
   const [handover, setHandover] = useState<{ at: number; pair: boolean } | null>(null);
+  // Back from away with the pair carried into the head row, the question types once it lands, not under it.
+  // Kept with the question it's for, so a question that didn't type leaves nothing for the next.
+  const typeAfter = useRef<{ question: string; ms: number } | null>(null);
   // The answer or skip is saved, but the next question didn't come through.
   const [interrupted, setInterrupted] = useState<"answer" | "skip" | null>(null);
   const latest = useRef(state);
@@ -729,6 +732,12 @@ export function InterviewPage({
             setAway(null);
             setWelcomedBack(false);
             writeSeen(seenKey);
+            // The same test as Handover's: a drawn pair, and motion.
+            const drawn = document.querySelector(".iv-away svg")?.getBoundingClientRect().width;
+            typeAfter.current =
+              pair && drawn && !reducedMotion() && current && "question" in current
+                ? { question: current.question, ms: CARRY_MS }
+                : null;
             setHandover({ at: Date.now(), pair });
           };
         } catch (reason) {
@@ -1009,7 +1018,7 @@ export function InterviewPage({
               typingHere ? (
                 <TypedQuestion
                   text={state.question}
-                  after={0}
+                  after={typeAfter.current?.question === state.question ? typeAfter.current.ms : 0}
                   onDone={() => {
                     typingNow.current = null;
                     setTyping(null);
