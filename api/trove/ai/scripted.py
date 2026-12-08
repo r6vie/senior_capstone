@@ -362,8 +362,18 @@ def _interviewer(text: str) -> dict:
 
 def _draft(text: str) -> dict:
     # Thin answers can't quote, so a thin walk reaches "I need a little more" as the real one does.
+    # THIN_POOL thins only the pool, after the titles have passed: the rare case the titles' gate misses.
     pool = _grounded_chapters(text)
-    return {"pool": pool[:2] if THIN_POOL in text else pool, "titles": TITLES, "blurb": DRAFT_BLURB}
+    return {"pool": pool[:2] if THIN_POOL in text else pool, "blurb": DRAFT_BLURB}
+
+
+def _titles(text: str) -> dict:
+    material = [
+        {"conversation": chapter["title"], "quote": chapter["quotes"][0]}
+        for chapter in _grounded_chapters(text)
+        if chapter["quotes"]
+    ]
+    return {"material": material, "titles": TITLES}
 
 
 def _finish(text: str) -> dict:
@@ -675,6 +685,7 @@ REPLIES = {
     "interview/revise": _revise,
     "interview/interviewer": _interviewer,
     "interview/draft": _draft,
+    "interview/titles": _titles,
     "interview/finish": _finish,
     "interview/blurb": _blurb,
     "checkouts/card": _card,

@@ -1145,6 +1145,19 @@ async def test_a_spark_title_stays_out_of_a_first_book(client, database, author,
             }
         },
     )
+    # The titles' call goes first, then the pool beside it.
+    fake_claude.responses.append(
+        text_message(
+            json.dumps(
+                {
+                    "material": [
+                        {"conversation": f"Own {n}", "quote": f"{OLD_ANSWER} {n}"} for n in range(3)
+                    ],
+                    "titles": [{"title": f"T{n}", "why": "W."} for n in range(3)],
+                }
+            )
+        )
+    )
     fake_claude.responses.append(
         text_message(
             json.dumps(

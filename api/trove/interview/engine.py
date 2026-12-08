@@ -193,6 +193,10 @@ MAX_SHAPE = 2
 # (2026-11-23).
 QUESTION_EFFORT = "low"
 BOOK_EFFORT = "high"
+# The titles are the only thing the member waits on when the interview ends, so they come from their own call,
+# beside the pool. Medium answers in 7-11 s against the 25-50 s of the pool; a blind judge ranked its titles
+# above the pool call's on 3 of 4 interviews, and Sonnet's last on all 4 (2026-12-07).
+TITLE_EFFORT = "medium"
 MAX_TOKENS = 16000
 
 
@@ -351,8 +355,17 @@ class _Chapter(BaseModel):
 
 class _Draft(BaseModel):
     pool: list[_Chapter]
-    titles: list[TitleOption]
     blurb: str
+
+
+class _Material(BaseModel):
+    conversation: str = Field(description="A few words naming it.")
+    quote: str = Field(description="One passage copied exactly from the member's answers.")
+
+
+class _Titles(BaseModel):
+    material: list[_Material] = Field(description="The distinct conversations that could each be a chapter.")
+    titles: list[TitleOption]
 
 
 class _FinishedChapter(BaseModel):
@@ -448,28 +461,55 @@ def _never(_text: str) -> bool:
     return False
 
 
+async def write_titles(
+    claude: Claude,
+    *,
+    turns: list[Turn],
+    leaks: Callable[[str], bool] = _never,
+) -> list[TitleOption]:
+    """Three titles that read the member's material differently (§9.4), from the interview alone, so they
+    come before the pool. The call first names the distinct conversations the answers hold, each on a passage
+    of theirs checked here: fewer than MIN_CHAPTERS raises NotEnoughMaterial before any title is shown, the
+    gate that keeps a thin pool from turning up after the titles. One retry for a leak or a short list."""
+    content = f"{_transcript(turns)}\n\nName the material, then write the three titles."
+    grounded = 0
+    for attempt in range(2):
+        raw = await _ask(claude, "interview/titles", content, _Titles, TITLE_EFFORT)
+        used: set[str] = set()
+        for item in raw.material:
+            # One passage grounds one conversation, as in the pool.
+            quotes = _unused(grounded_quotes([item.quote], turns), used)
+            used |= {_normalize(quote) for quote in quotes}
+        grounded = len(used)
+        titles = [t for t in raw.titles if not leaks(f"{t.title} {t.why}")]
+        if grounded >= MIN_CHAPTERS and len(titles) >= 3:
+            return [t.model_copy(update={"title": _sentence_case(t.title, turns)}) for t in titles[:3]]
+        if attempt == 0 and len(raw.material) < MIN_CHAPTERS and len(titles) >= 3:
+            # The model itself found too little: asking again can't add answers.
+            break
+    if grounded < MIN_CHAPTERS:
+        raise NotEnoughMaterial("The answers don't yet hold enough distinct chapters.")
+    raise ValueError("The titles weren't usable.")
+
+
 async def draft_book(
     claude: Claude,
     *,
     turns: list[Turn],
     leaks: Callable[[str], bool] = _never,
     spark_titles: list[str] | None = None,
+    titles: list[TitleOption] | None = None,
 ) -> Draft:
-    """One shared pool of grounded chapters, three titles that read it differently (§9.4), and a
-    back-cover blurb. `leaks` says whether text carries a term from outside the member's answers: that
-    forces one retry, and after that the item is dropped. Raises NotEnoughMaterial if too few chapters
-    survive, because then only more answers can help."""
-    content = f"{_transcript(turns)}\n\nDraft the pool of chapters, the three titles and the blurb."
+    """One shared pool of grounded chapters and a back-cover blurb; `titles` (from write_titles) are kept on
+    it. `leaks` says whether text carries a term from outside the member's answers: that forces one retry,
+    and after that the item is dropped. Raises NotEnoughMaterial if too few chapters survive, because then
+    only more answers can help."""
+    content = f"{_transcript(turns)}\n\nDraft the pool of chapters and the blurb."
     pool: list[DraftChapter] = []
     for attempt in range(2):
         raw = await _ask(claude, "interview/draft", content, _Draft, BOOK_EFFORT)
-        written = [
-            raw.blurb,
-            *(f"{t.title} {t.why}" for t in raw.titles),
-        ]
         if attempt == 0 and (
-            any(leaks(text) for text in written)
-            or any(_chapter_problems(c.title, c.text, turns, leaks) for c in raw.pool)
+            leaks(raw.blurb) or any(_chapter_problems(c.title, c.text, turns, leaks) for c in raw.pool)
         ):
             continue
         pool = []
@@ -486,16 +526,14 @@ async def draft_book(
                 pool.append(
                     DraftChapter(id=str(uuid4()), title=chapter.title, text=chapter.text, quotes=quotes)
                 )
-        titles = [t for t in raw.titles if not leaks(f"{t.title} {t.why}")]
         blurb = _usable_blurb(raw.blurb)
         if blurb and leaks(blurb):
             blurb = None
-        if len(pool) >= MIN_CHAPTERS and len(titles) >= 3 and blurb:
-            titles = [t.model_copy(update={"title": _sentence_case(t.title, turns)}) for t in titles[:3]]
-            return Draft(pool=pool, titles=titles, blurb=blurb)
+        if len(pool) >= MIN_CHAPTERS and blurb:
+            return Draft(pool=pool, titles=titles or [], blurb=blurb)
     if len(pool) < MIN_CHAPTERS:
         raise NotEnoughMaterial("The draft didn't have enough grounded chapters.")
-    raise ValueError("The draft didn't have three titles and a blurb.")
+    raise ValueError("The draft didn't have a blurb.")
 
 
 async def finish_book(

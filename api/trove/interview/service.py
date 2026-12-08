@@ -697,22 +697,22 @@ async def _write_failed(database: AsyncDatabase, interview_id: str, stage: str) 
 
 
 async def write_draft(database: AsyncDatabase, claude: Claude, interview_id: str) -> None:
-    """Runs in the background: the pool of chapters and the three titles."""
+    """Runs in the background: the three titles, and beside them the pool of chapters. The member waits only
+    for the titles (Josef, 2026-12-07): `choosing` starts as soon as they land, and the pool and then the
+    inside are written while the member chooses."""
     interview = await database.interviews.find_one({"_id": interview_id, "stage": "drafting"})
     if interview is None:
         return
+    pool = asyncio.create_task(_draft_pool(claude, interview))
     try:
-        draft = await engine.draft_book(
-            claude,
-            turns=book_turns(interview),
-            leaks=leak_check(interview),
-            spark_titles=spark_titles_of(interview),
-        )
+        titles = await engine.write_titles(claude, turns=book_turns(interview), leaks=leak_check(interview))
     except engine.NotEnoughMaterial:
+        pool.cancel()
         with contextlib.suppress(HTTPException):  # A failed question can be asked again.
             await ask_for_more_material(database, claude, interview)
         return
     except Exception:
+        pool.cancel()
         await _write_failed(database, interview_id, "drafting")
         return
     updated = await database.interviews.find_one_and_update(
@@ -720,7 +720,8 @@ async def write_draft(database: AsyncDatabase, claude: Claude, interview_id: str
         {
             "$set": {
                 "stage": "choosing",
-                "draft": draft.model_dump(),
+                # The pool and its blurb follow while the member chooses.
+                "draft": {"pool": [], "titles": [t.model_dump() for t in titles], "blurb": None},
                 "current": None,
                 "write_status": None,
                 "inside": None,
@@ -728,34 +729,95 @@ async def write_draft(database: AsyncDatabase, claude: Claude, interview_id: str
                 "inside_started_at": datetime.now(UTC),
                 "updated_at": datetime.now(UTC),
             },
-            # Interviews from before résumé text had its own collection held it here.
-            "$unset": {"resume_text": ""},
         },
         return_document=ReturnDocument.AFTER,
     )
-    if updated is not None:
-        # The interview has ended, so the résumé text goes (docs/trove.md §4).
-        await database.resume_texts.delete_one({"_id": interview_id})
-        await write_inside(database, claude, updated)
+    if updated is None:
+        pool.cancel()
+        return
+    await write_inside(database, claude, updated, pool=pool)
+
+
+async def _draft_pool(claude: Claude, interview: dict) -> Draft:
+    return await engine.draft_book(
+        claude,
+        turns=book_turns(interview),
+        leaks=leak_check(interview),
+        spark_titles=spark_titles_of(interview),
+    )
+
+
+async def _forget_resume(database: AsyncDatabase, interview_id: str) -> None:
+    """The book is written from the answers alone now, so the résumé text goes (docs/trove.md §4)."""
+    await database.interviews.update_one({"_id": interview_id}, {"$unset": {"resume_text": ""}})
+    await database.resume_texts.delete_one({"_id": interview_id})
+
+
+async def _pool_for(
+    database: AsyncDatabase, claude: Claude, interview: dict, pool: asyncio.Task | None
+) -> Draft | None:
+    """The draft with its pool: as saved, or from the pool call started beside the titles (written again
+    once if that failed). None if it can't be written; a pool too thin for a book sends the interview back
+    to questions, titles and all."""
+    draft = Draft.model_validate(interview["draft"])
+    if draft.pool:
+        return draft
+    try:
+        try:
+            drafted = await pool if pool is not None else await _draft_pool(claude, interview)
+        except engine.NotEnoughMaterial:
+            raise
+        except Exception:
+            if pool is None:
+                raise
+            drafted = await _draft_pool(claude, interview)
+    except engine.NotEnoughMaterial:
+        # The titles' gate should make this close to impossible (Josef: "Back to questions, but let's make
+        # sure this doesn't happen").
+        logger.warning("The pool came back thin after the titles for interview %s", interview["_id"])
+        with contextlib.suppress(HTTPException):
+            await ask_for_more_material(database, claude, interview)
+        return None
+    except Exception:
+        logger.warning("Writing the pool failed for interview %s", interview["_id"])
+        return None
+    draft = draft.model_copy(update={"pool": drafted.pool, "blurb": drafted.blurb})
+    saved = await database.interviews.find_one_and_update(
+        {"_id": interview["_id"], "stage": {"$in": ["choosing", "finishing"]}},
+        {"$set": {"draft.pool": [c.model_dump() for c in draft.pool], "draft.blurb": draft.blurb}},
+    )
+    if saved is None:
+        return None
+    await _forget_resume(database, interview["_id"])
+    return draft
 
 
 # While the member reads the three titles and plays with the cover, the one inside of the book is written
 # (Josef, 2026-12-07): the same chapters and blurb under any title, so the pick only ever waits for it, never
-# for a rewrite. A pick waits this long for the inside before writing it itself.
-INSIDE_WAIT_SECONDS = 90.0
+# for a rewrite. The pool is written in that time too, after the titles, so a pick waits this long for the
+# inside before writing it itself: the pool took up to 50 s under load and the inside about 20 s.
+INSIDE_WAIT_SECONDS = 150.0
 INSIDE_POLL_SECONDS = 0.5
 
 
 async def write_inside(
-    database: AsyncDatabase, claude: Claude, interview: dict
+    database: AsyncDatabase, claude: Claude, interview: dict, *, pool: asyncio.Task | None = None
 ) -> engine.FinishedBook | None:
-    """Write the inside of the book from the pool and keep it on the interview. None if it failed; then the
+    """Write the inside of the book from the pool, writing the pool first if it isn't there yet (`pool` is
+    the call already started beside the titles), and keep it on the interview. None if it failed; then the
     pick writes it again."""
+    draft = await _pool_for(database, claude, interview, pool)
+    if draft is None:
+        await database.interviews.update_one(
+            {"_id": interview["_id"], "stage": {"$in": ["choosing", "finishing"]}},
+            {"$set": {"inside_status": "failed"}},
+        )
+        return None
     try:
         finished = await engine.finish_book(
             claude,
             turns=book_turns(interview),
-            draft=Draft.model_validate(interview["draft"]),
+            draft=draft,
             leaks=leak_check(interview),
             spark_titles=spark_titles_of(interview),
         )
@@ -808,10 +870,16 @@ async def ask_for_more_material(database: AsyncDatabase, claude: Claude, intervi
     """A draft found too little, and trying again can't help. Carry on on new ground: on the waiting
     question if there is one, on a new one if not, or stop at the turn limit and let the member decide."""
     updated = await database.interviews.find_one_and_update(
-        {"_id": interview["_id"], "stage": {"$in": ["interviewing", "drafting"]}},
+        # A pool found thin after the titles takes them away again, and any title already picked.
+        {"_id": interview["_id"], "stage": {"$in": ["interviewing", "drafting", "choosing", "finishing"]}},
         {
             "$set": {
                 "stage": "interviewing",
+                "draft": None,
+                "chosen_title": None,
+                "chosen_design": None,
+                "inside": None,
+                "inside_status": None,
                 "write_status": None,
                 "thin_at": answered_count(interview),
                 "ready_for_reveal": False,
@@ -885,6 +953,10 @@ async def write_book(database: AsyncDatabase, claude: Claude, interview_id: str)
         return
     finished = await _wait_for_inside(database, interview_id)
     if finished is None:
+        # The pool may have sent the interview back to questions meanwhile.
+        interview = await database.interviews.find_one({"_id": interview_id, "stage": "finishing"})
+        if interview is None:
+            return
         finished = await write_inside(database, claude, interview)
         if finished is None:
             await _write_failed(database, interview_id, "finishing")
