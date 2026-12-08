@@ -44,9 +44,11 @@ export interface ProposedChange {
 
 // ---------- The Librarian (docs/librarian-plan.md) ----------
 
-/** What the Librarian draws on the answer. A strike's note is the better word. "circle" is the running bit,
- * with its count; "back_cover" is the one big double underline of the interview. */
-export type MarkMove = "underline" | "strike" | "circle" | "note" | "back_cover";
+/** What the Librarian draws on the answer. A strike's note is the better word. */
+export type MarkMove = "underline" | "strike" | "note";
+
+/** How a mark reads: a tease (always, for a strike) or praise. */
+export type MarkTone = "tease" | "praise";
 
 /** A mark on the member's exact words: whole words, `occurrence` 1 for the first. */
 export interface LibMark {
@@ -55,30 +57,7 @@ export interface LibMark {
   anchor: string;
   occurrence: number;
   note: string | null;
-  /** The running bit's count, 3 to 6: drawn as "×3." before the note. */
-  count?: number | null;
-  /** Its own earlier note, struck through, when it credits an edit ("better." written above). */
-  struckNote?: string | null;
-}
-
-export type EntryKind = "chapter" | "connection" | "saving" | "clip" | "note" | "bet";
-
-/** One line in the Librarian's notebook. Commentary, never a copy of the answer, except a clip. */
-export interface NotebookEntry {
-  id: string;
-  kind: EntryKind;
-  text: string;
-  /** The member's words it was built on. When they leave the answer, the entry is rubbed out. */
-  anchors: string[];
-  /** Interview turns it draws on, 1 first. */
-  sourceTurns: number[];
-  /** Circled when a question was built on it; a saving is ticked instead. A bet is called (ticked) or
-   * lost (struck) when a later answer settles it. */
-  status: "open" | "circled" | "ticked" | "called" | "lost";
-  /** Written beside a settled bet: "called it." or "wrong. good." */
-  outcomeNote?: string | null;
-  /** Earlier wordings, oldest first, struck through. */
-  struck: string[];
+  tone: MarkTone;
 }
 
 /** Everything the Librarian left so far, so going back and resuming show exactly what was there. */
@@ -88,7 +67,6 @@ export interface LibrarianView {
   /** The marks on the answer being written. */
   marks: LibMark[];
   silent: boolean;
-  notebook: NotebookEntry[];
 }
 
 /** One look at the answer while the member types. */
@@ -97,25 +75,21 @@ export interface NotesLook {
   text: string;
   previousText: string;
   pasted: boolean;
-  /** Ids of the marks and entries on screen. */
+  /** Ids of the marks on screen. */
   shown: string[];
 }
-
-export type FinalNotes = NotesReply & { status: "done" | "none" | "pending" };
 
 /** What the Librarian does now. Anything on screen that isn't kept or added is rubbed out. */
 export interface NotesReply {
   silent: boolean;
-  /** `revise`: same id, changed; rubbed out and drawn again. */
-  marks: { keep: string[]; add: LibMark[]; revise: LibMark[]; erase: string[] };
-  notebook: { keep: string[]; add: NotebookEntry[]; revise: NotebookEntry[]; erase: string[] };
+  marks: { keep: string[]; add: LibMark[]; erase: string[] };
 }
 
 export type InterviewState =
   | {
       id: string;
       stage: "asking";
-      /** The Librarian's marks and notebook. Absent where the API has none to give. */
+      /** The Librarian's marks. Absent where the API has none to give. */
       librarian?: LibrarianView | null;
       /** "adding" is a short new round on a shelved book: no phases, and a different way out. */
       round?: "first" | "adding";
@@ -268,16 +242,18 @@ export interface InterviewClient {
   skip(id: string): Promise<InterviewState>;
   /** The Librarian reads the answer as it's typed. Never throws for want of AI: it just adds nothing. */
   notes(look: NotesLook, signal?: AbortSignal): Promise<NotesReply>;
-  /** The Librarian's last look at an answer just sent, while the next question is prepared: "done" with
-   * what to write, "none" when there's nothing to add, "pending" when it isn't ready yet (the next question
-   * brings it). */
-  finalNotes(questionId: string, signal?: AbortSignal): Promise<FinalNotes>;
   /** Write the waiting question again, after an answer was saved but the next question failed. */
   askAgain(id: string): Promise<InterviewState>;
   /** "I've said enough. Show me my book." Words still in the field are saved first. */
   finish(id: string, answer?: string): Promise<InterviewState>;
-  /** The title, and the cover design chosen with it at the reveal (set on the new book as it is saved). */
-  chooseTitle(id: string, titleId: string, design?: string | null): Promise<InterviewState>;
+  /** The title, and the cover design chosen with it at the reveal (set on the new book as it is saved). `ownTitle`, the
+   * member's own words, takes the place of the chosen title when given. */
+  chooseTitle(
+    id: string,
+    titleId: string,
+    design?: string | null,
+    ownTitle?: string,
+  ): Promise<InterviewState>;
   /** The titles the member can still go back to, while reviewing. */
   otherTitles(id: string): Promise<TitleOption[]>;
   /** Pick another title. This writes the book again, so chapter edits may be replaced. */

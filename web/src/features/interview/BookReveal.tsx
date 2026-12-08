@@ -1,20 +1,31 @@
-import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from "react";
-import { ArtImage } from "../../ui/art/ArtImage";
-import { artFor, BOOK_ARTS, type BookArt, coverInk, randomArt } from "../../ui/art/bookArt";
+import { type CSSProperties, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { BOOK_ARTS, type BookArt, randomArt } from "../../ui/art/bookArt";
+import { Floor } from "../../ui/Floor";
+import { LibrarianRig } from "../../ui/rig";
 import { Book3D, type Book3DHandle } from "../book/studio/Book3D";
 import { StudioPanel } from "../book/studio/DesignStudio";
+import { EndSpectacles } from "./EndOfInterview";
 import { ErrorMessage, Frame } from "./InterviewFrame";
 import type { TitleOption } from "./interviewClient";
 import { reducedMotion } from "./librarian/pen";
 import type { OpeningFrom } from "./RevealParts";
 import "./BookReveal.css";
 
-// The end of the interview (StartRevealOne and StartStudio, approved by Josef 2026-12-07): one watercolour book flies
-// in on a dot halo in its cover's colour and floats; beside it "Here is your book.", the three titles, the way into
-// the Design studio, and Open my book. If the inside isn't written yet, the book holds on its cover until it is. Then
+// The end of the interview (StartRevealOne, StartStudio, InterviewEnd and RevealPick, approved by Josef 2026-12-07):
+// one watercolour book rises in front of the Librarian's spectacles and floats, while the floor of dots eases to its
+// cover's colour; beside it "Here is your book.", the three titles and a title of the member's own, Open my book, and
+// Edit design, the way into the Design studio. If the inside isn't written yet, the book holds on its cover until it is. Then
 // it opens, with the app's one opening, into the review. It is one book element the whole way.
 
 export type RevealStage = "choosing" | "waiting" | "review";
+
+/** The member's own title: the fourth row's id. */
+const OWN = "own";
+/** The floor turns to the cover's colour over the paint-in, which starts as the book lands. */
+const FLOOR_FROM_MS = 1200;
+const FLOOR_EASE_MS = 4000;
+/** As long as a title edit on the book may be (books/models.py MAX_BOOK_TITLE). */
+const OWN_TITLE_MAX = 80;
 
 /** The page fades in beside the book once it has moved to its place. */
 const PAGE_IN_MS = 600;
@@ -25,11 +36,7 @@ const FILL_BEFORE_OPEN_MS = 300;
 /** The opening's run (the review's OPEN_MS, with its margin); after it the open book is just the book. */
 const OPENING_MS = 1050;
 
-// The fan on Edit design: other covers, in four colours, never the one the book wears.
-const FAN = ["watercolor/lighthouse-dusk", "watercolor/autumn", "watercolor/forest", "watercolor/blossom"];
-const FAN_SPARE = ["watercolor/lake", "watercolor/tulip"];
-
-type Kept = { title?: string; design?: string; revealed?: boolean };
+type Kept = { title?: string; design?: string; revealed?: boolean; own?: string };
 
 function kept(interviewId: string): Kept {
   try {
@@ -48,28 +55,6 @@ function keep(interviewId: string, value: Kept) {
 }
 
 const artById = (id: string | null | undefined) => (id ? BOOK_ARTS.find((art) => art.id === id) : undefined);
-
-function Fan({ wearing, title, author }: { wearing: string; title: string; author: string }) {
-  const shown = [...FAN.filter((id) => id !== wearing), ...FAN_SPARE].slice(0, 4);
-  return (
-    <span className="br1-fan" aria-hidden="true">
-      {shown.map((id) => {
-        const art = artById(id) ?? artFor(id);
-        return (
-          <span key={id} className="br1-fb">
-            <span className="book">
-              <span className="book-cover" style={coverInk(art)}>
-                <ArtImage className="book-art" src={art.cover} />
-                <span className="book-title">{title}</span>
-                <span className="book-author">{author}</span>
-              </span>
-            </span>
-          </span>
-        );
-      })}
-    </span>
-  );
-}
 
 function PenIcon() {
   return (
@@ -109,13 +94,13 @@ function Tick() {
 function useWaitingFill(waiting: boolean, done: boolean): number {
   const [fill, setFill] = useState(0);
   useEffect(() => {
-    if (!waiting) return;
+    if (!waiting || done) return;
     const began = Date.now();
     const tick = setInterval(() => {
       setFill(0.92 * (1 - Math.exp(-(Date.now() - began) / TYPICAL_WRITE_MS)));
     }, 250);
     return () => clearInterval(tick);
-  }, [waiting]);
+  }, [waiting, done]);
   useEffect(() => {
     if (done && waiting) setFill(1);
   }, [done, waiting]);
@@ -130,12 +115,15 @@ export function BookReveal({
   chosenTitle,
   design,
   insideReady,
+  fromEnd = false,
   error,
   onOpen,
   review,
 }: {
   /** The book's one inside is already written, so Open my book opens at once, with no hold. */
   insideReady?: boolean;
+  /** Arriving from the interview's end on this visit: the book rises in front of the centred spectacles. */
+  fromEnd?: boolean;
   interviewId: string;
   stage: RevealStage;
   titles: TitleOption[];
@@ -145,23 +133,51 @@ export function BookReveal({
   /** The design already chosen (a refresh mid-write, or the book's own once it is made). */
   design?: string | null;
   error: string | null;
-  /** Open my book: choose this title, with this design. */
-  onOpen: (titleId: string, design: string) => void;
+  /** Open my book: choose this title, with this design; or the member's own title, in place of that one. */
+  onOpen: (titleId: string, design: string, ownTitle?: string) => void;
   /** The review, once the book opens: given the art, where the opening starts, and whether it is still opening. */
   review: (art: BookArt, from: OpeningFrom | null, opening: boolean) => ReactNode;
 }) {
   const [memory] = useState(() => kept(interviewId));
+  // The member's own title, kept for a refresh like the rest.
+  const keptOwn = memory.own ?? "";
   const [titleId, setTitleId] = useState(
-    () => chosenTitle ?? titles.find((option) => option.title === memory.title)?.id ?? titles[0]?.id ?? "0",
+    () =>
+      chosenTitle ??
+      (keptOwn && memory.title === keptOwn
+        ? OWN
+        : (titles.find((option) => option.title === memory.title)?.id ?? titles[0]?.id ?? "0")),
   );
   // The first cover is a watercolour chosen at random (Josef); kept for a refresh, so the book doesn't change.
   const [art, setArt] = useState<BookArt>(() => artById(design) ?? artById(memory.design) ?? randomArt());
   useEffect(() => keep(interviewId, { design: art.id }), [interviewId, art.id]);
-  const title = titles.find((option) => option.id === titleId)?.title ?? titles[0]?.title ?? "";
+  // A title of the member's own (RevealPick): the cover follows as they type; left empty, the choice falls back to the
+  // title chosen before it.
+  const [own, setOwn] = useState(keptOwn);
+  const [before, setBefore] = useState(titleId === OWN ? (titles[0]?.id ?? "0") : titleId);
+  const ownField = useRef<HTMLInputElement>(null);
+  // Typing their own, the cover's title changes at once; a fade per key overlapped two titles (QC 12-07).
+  const [typing, setTyping] = useState(false);
+  const titleOf = (id: string) => titles.find((option) => option.id === id)?.title ?? titles[0]?.title ?? "";
+  const ownChosen = titleId === OWN && own.trim() !== "";
+  const title = titleId === OWN ? own.trim() || titleOf(before) : titleOf(titleId);
+  function chooseOwn() {
+    if (titleId !== OWN) setBefore(titleId);
+    setTitleId(OWN);
+    ownField.current?.focus();
+  }
 
   // The arrival plays once per interview; a refresh shows the book already in its place.
   const [arrive] = useState(() => stage === "choosing" && !memory.revealed);
   const [arrived, setArrived] = useState(!arrive);
+  // The floor: ink dots under the arrival, easing to the cover's colour over the paint-in.
+  const [coloured, setColoured] = useState(!arrive || reducedMotion());
+  useEffect(() => {
+    if (coloured) return;
+    const timer = setTimeout(() => setColoured(true), FLOOR_FROM_MS);
+    return () => clearTimeout(timer);
+  }, [coloured]);
+  const [lookingOn] = useState(() => arrive && fromEnd);
   // The page beside the book, or the studio.
   const [studio, setStudio] = useState<BookArt | null>(null);
   // Out of the studio, the keyboard goes back to Edit design.
@@ -173,8 +189,11 @@ export function BookReveal({
     edit.current?.focus({ preventScroll: true });
   }, [studio]);
   const [pressed, setPressed] = useState(stage === "waiting");
+  // Whether the inside was still unwritten at the press. Kept from that moment: the review that follows doesn't pass
+  // insideReady, and reading it live there held a ready book for a beat (QC 12-07).
+  const [mustWait, setMustWait] = useState(stage === "waiting");
   // Pressed with the inside written, the book opens at once: the titles don't grey out and the line doesn't fill.
-  const waiting = (pressed && !insideReady) || stage === "waiting";
+  const waiting = (pressed && mustWait) || stage === "waiting";
   // Open my book refused (the write failed to start): the button is free again, with the reason beside it.
   useEffect(() => {
     if (error && stage === "choosing") setPressed(false);
@@ -233,6 +252,18 @@ export function BookReveal({
   }
   return (
     <Frame line={false} say="Here is your book." canLeave={false}>
+      <Floor
+        className="br1-floor"
+        halo={coloured ? (studio ?? art).halo : null}
+        style={arrive && !arrived ? ({ "--floor-ease": `${FLOOR_EASE_MS}ms` } as CSSProperties) : undefined}
+      />
+      {/* From the interview's end: the spectacles watch as the book rises in front of them, then fade unseen. */}
+      {lookingOn && !arrived && (
+        <div className="br1-looking">
+          <EndSpectacles expression="watch" line="out" />
+          <LandOverSpectacles />
+        </div>
+      )}
       <div className="br1" data-place={place} data-leaving={leaving || undefined}>
         <div className="br1-stage">
           <Book3D
@@ -244,6 +275,7 @@ export function BookReveal({
             // Only a new design paints itself in; going back to the one the book wore just shows it.
             paint={Boolean(studio)}
             arrive={arrive}
+            fadeTitle={!typing}
             onArrived={() => {
               keep(interviewId, { revealed: true });
               setArrived(true);
@@ -257,7 +289,12 @@ export function BookReveal({
                 <h1 className="br1-say br1-wait">The Librarian is finishing your book…</h1>
               ) : (
                 <>
-                  <span className="br1-eye">The Librarian</span>
+                  <span className="br1-eye">
+                    <span className="br1-mark">
+                      <LibrarianRig expression="listen" />
+                    </span>
+                    The Librarian
+                  </span>
                   <h1 className="br1-say">Here is your book.</h1>
                 </>
               )}
@@ -272,7 +309,9 @@ export function BookReveal({
                     value={option.id}
                     checked={option.id === titleId}
                     onChange={() => {
+                      setTyping(false);
                       setTitleId(option.id);
+                      setBefore(option.id);
                       keep(interviewId, { title: option.title });
                     }}
                   />
@@ -282,25 +321,44 @@ export function BookReveal({
                   {option.title}
                 </label>
               ))}
+              <label className="br1-title br1-own" data-chosen={titleId === OWN || undefined}>
+                <input
+                  type="radio"
+                  name="br1-title"
+                  aria-label="Use my own title"
+                  value={OWN}
+                  checked={titleId === OWN}
+                  onChange={chooseOwn}
+                />
+                <span className="br1-check" aria-hidden="true">
+                  <Tick />
+                </span>
+                <input
+                  ref={ownField}
+                  type="text"
+                  className="br1-own-field"
+                  placeholder="My own title"
+                  aria-label="My own title"
+                  maxLength={OWN_TITLE_MAX}
+                  value={own}
+                  onFocus={() => titleId !== OWN && chooseOwn()}
+                  // Left empty, the tick goes back to the title chosen before, the one the cover shows (QC 12-07).
+                  onBlur={() => {
+                    if (titleId !== OWN || own.trim()) return;
+                    setTitleId(before);
+                    keep(interviewId, { title: titleOf(before) });
+                  }}
+                  onChange={(event) => {
+                    setTyping(true);
+                    setOwn(event.target.value);
+                    keep(interviewId, {
+                      own: event.target.value,
+                      title: event.target.value.trim() || undefined,
+                    });
+                  }}
+                />
+              </label>
             </fieldset>
-            <div className="br1-cover" data-away={waiting || undefined}>
-              <div>
-                <span className="br1-label">Cover</span>
-                <button
-                  ref={edit}
-                  type="button"
-                  className="br1-edit"
-                  disabled={waiting}
-                  onClick={() => setStudio(art)}
-                >
-                  <Fan wearing={art.id} title={title} author={author} />
-                  <b>
-                    Edit design
-                    <PenIcon />
-                  </b>
-                </button>
-              </div>
-            </div>
             <ErrorMessage message={error} />
             <div className="br1-go">
               <button
@@ -312,11 +370,23 @@ export function BookReveal({
                 onClick={() => {
                   if (waiting || pressed) return;
                   setPressed(true);
+                  setMustWait(!insideReady);
                   keep(interviewId, { title });
-                  onOpen(titleId, art.id);
+                  if (ownChosen) onOpen(before, art.id, own.trim());
+                  else onOpen(titleId === OWN ? before : titleId, art.id);
                 }}
               >
                 Open my book
+              </button>
+              <button
+                ref={edit}
+                type="button"
+                className="button button-secondary br1-edit"
+                disabled={waiting}
+                onClick={() => setStudio(art)}
+              >
+                Edit design
+                <PenIcon />
               </button>
             </div>
           </section>
@@ -340,4 +410,24 @@ export function BookReveal({
       </div>
     </Frame>
   );
+}
+
+/** The book lands centred on the spectacles, wherever the page puts its stage: on a phone the stage sits high and the
+ * spectacles lower, and the lenses showed under the landing book (QC 12-07). Rendered before the stage, so the shift
+ * is in place before the book first measures where it stands; gone with the spectacles, so the book then eases from
+ * the shifted place to its own. */
+function LandOverSpectacles() {
+  useLayoutEffect(() => {
+    // Found in the page, not by ref: the stage comes later in the tree, and its ref isn't attached yet.
+    const element = document.querySelector<HTMLElement>(".br1-stage");
+    const mark = document.querySelector(".br1-looking .end-mark")?.getBoundingClientRect();
+    if (!element || !mark || reducedMotion()) return;
+    const box = element.getBoundingClientRect();
+    const lift = mark.top + mark.height / 2 - (box.top + box.height / 2);
+    element.style.transform = `translateY(${Math.round(lift)}px)`;
+    return () => {
+      element.style.transform = "";
+    };
+  }, []);
+  return null;
 }

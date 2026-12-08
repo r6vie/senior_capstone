@@ -23,18 +23,22 @@ export function LibrarianRig({
   then,
   className,
   label,
+  floor = false,
 }: {
   expression: ExpressionName;
   /** Who follows a one-shot expression; listening by default (curious holds its pose by default). */
   then?: ExpressionName;
   className?: string;
   label?: string;
+  /** Keep every move at or above the resting bottom line, for a label set just under the spectacles. */
+  floor?: boolean;
 }) {
   const [still] = useState(prefersReducedMotion);
   // The entrance starts hidden; without this it would show the rest pose for a frame before the drop.
   const [firstOpacity] = useState(() => (expression === "enter" && !still ? 0 : 1));
   // One rig for the component's life, so the springs carry on across expressions.
   const [rig] = useState(() => new RigState());
+  rig.floor = floor;
   const groupRef = useRef<SVGGElement>(null);
   const leftRef = useRef<SVGPathElement>(null);
   const rightRef = useRef<SVGPathElement>(null);

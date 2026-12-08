@@ -1,0 +1,68 @@
+/* The interview's end (EndOfInterview.tsx): the spectacles at the centre of the screen, the line under them. */
+.end-centre {
+  position: fixed;
+  z-index: 0;
+  left: 50%;
+  top: 44%;
+  display: grid;
+  justify-items: center;
+  gap: 22px;
+  width: min(900px, 100% - 32px);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.end-mark {
+  width: 230px;
+  color: var(--ink);
+  transform-origin: 0 0;
+}
+.end-mark svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.end-line {
+  margin: 0;
+  font: 600 50px / 1.08 var(--font-serif);
+  letter-spacing: -0.02em;
+  text-align: center;
+  animation: end-up 500ms ease-out 400ms both;
+}
+.end-line[data-out] {
+  animation: end-out 200ms ease-in both;
+}
+@keyframes end-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+@keyframes end-out {
+  to {
+    opacity: 0;
+  }
+}
+/* Only beside words that weren't saved: the rest is. */
+.end-saved {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: var(--s-6);
+  text-align: center;
+}
+@media (max-width: 719px) {
+  .end-mark {
+    width: 150px;
+  }
+  .end-line {
+    font-size: 32px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .end-line {
+    animation: none;
+  }
+  .end-line[data-out] {
+    animation: end-out 200ms ease-in both;
+  }
+}

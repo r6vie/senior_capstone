@@ -123,8 +123,65 @@ async def test_draft_keeps_only_verbatim_quotes_and_assigns_ids():
 
     assert [c.title for c in draft.pool] == ["Why gums feel wrong", "Eighteen hours", "The Friday sample"]
     assert len({c.id for c in draft.pool}) == 3
-    assert len(draft.titles) == 3
+    assert draft.titles == []
     assert draft.blurb == BLURB
+    assert "titles" not in load_prompt("interview/draft").split("## Output")[1]
+
+
+def material(*quotes: str) -> list[dict]:
+    return [{"conversation": f"Thread {n}", "quote": quote} for n, quote in enumerate(quotes)]
+
+
+async def test_titles_come_from_their_own_quick_call():
+    claude = FakeClaude(
+        [
+            reply(
+                {
+                    "material": material(
+                        "used guar gum and it felt slimy",
+                        "strain it overnight, and that's what makes it thick",
+                        "walked in with cold samples",
+                    ),
+                    "titles": TITLES,
+                }
+            )
+        ]
+    )
+    titles = await engine.write_titles(claude, turns=turns())
+    assert [t.title for t in titles] == [t["title"] for t in TITLES]
+    request = claude.requests[0]
+    assert request["model"] == "claude-opus-5-5"
+    assert request["output_config"]["effort"] == engine.TITLE_EFFORT == "medium"
+
+
+async def test_too_little_material_stops_before_any_title():
+    # The gate: the model itself finds only two conversations, so asking again can't help.
+    two = reply(
+        {
+            "material": material("used guar gum and it felt slimy", "walked in with cold samples"),
+            "titles": TITLES,
+        }
+    )
+    claude = FakeClaude([two])
+    with pytest.raises(engine.NotEnoughMaterial):
+        await engine.write_titles(claude, turns=turns())
+    assert len(claude.requests) == 1
+
+    # Three listed, but one passage isn't theirs and another repeats: one retry, then too little.
+    bad = reply(
+        {
+            "material": material(
+                "used guar gum and it felt slimy",
+                "used guar gum and it felt slimy",
+                "I invented this sentence",
+            ),
+            "titles": TITLES,
+        }
+    )
+    claude = FakeClaude([bad, bad])
+    with pytest.raises(engine.NotEnoughMaterial):
+        await engine.write_titles(claude, turns=turns())
+    assert len(claude.requests) == 2
 
 
 async def test_draft_retries_once_when_too_little_is_grounded_then_gives_up():
@@ -238,6 +295,22 @@ def test_a_long_blurb_is_cut_back_to_whole_sentences():
 # When answers run thin (docs/trove.md §4, §9.9).
 
 
+async def test_the_question_call_carries_its_own_threads_forward():
+    # No notebook beside it (Josef, 2026-12-07): the last ranking comes back, after the cached transcript.
+    claude = FakeClaude([reply(plan())])
+    first = await engine.next_turn(claude, turns=turns(2), resume_text=None)
+    assert first.threads == [
+        engine.Thread(thread="texture without gums", has_moment=True, missing="the exact steps")
+    ]
+    assert "<your_threads>" not in sent(claude)
+    claude = FakeClaude([reply(plan())])
+    await engine.next_turn(claude, turns=turns(3), resume_text=None, threads=first.threads)
+    assert "- texture without gums (has a moment): the exact steps" in sent(claude)
+    blocks = claude.requests[-1]["messages"][0]["content"]
+    assert "cache_control" not in blocks[-1] and "<your_threads>" in blocks[-1]["text"]
+    assert "<notebook>" not in sent(claude) and "builds_on" not in load_prompt("interview/interviewer")
+
+
 def answered(*answers: str, phase: str = "dig") -> list[Turn]:
     return [Turn(question=f"Question {n}?", answer=a, phase=phase) for n, a in enumerate(answers)]
 
@@ -327,19 +400,39 @@ def test_a_quote_needs_five_words():
     assert engine.grounded_quotes(["I made it work on"], said) == ["I made it work on"]
 
 
-async def test_book_output_with_a_resume_only_term_retries_then_drops_it():
+async def test_a_pool_chapter_with_a_resume_only_term_is_dropped_without_asking_again():
     said = [engine.Turn(question="Q?", answer=a, phase="dig") for a in ANSWERS]
     leak = {"title": "My time at Brindle", "text": "It was at Brindle.", "quotes": [ANSWERS[0]]}
     clean = [chapter(answer, f"Clean {n}") for n, answer in enumerate(ANSWERS[:3])]
-    claude = FakeClaude(
-        [
-            reply({"pool": [leak, *clean], "titles": TITLES, "blurb": BLURB}),
-            reply({"pool": [leak, *clean], "titles": TITLES, "blurb": BLURB}),
-        ]
-    )
+    claude = FakeClaude([reply({"pool": [leak, *clean], "blurb": BLURB})])
     draft = await engine.draft_book(claude, turns=said, leaks=lambda text: "Brindle" in text)
+    assert len(claude.requests) == 1
+    assert [c.title for c in draft.pool] == ["Clean 0", "Clean 1", "Clean 2"]
+
+
+async def test_a_pool_chapter_that_talks_about_itself_is_dropped_and_the_call_asked_again_only_if_thin():
+    said = [engine.Turn(question="Q?", answer=a, phase="dig") for a in ANSWERS]
+
+    def framed(answer, title):
+        return {"title": title, "text": "This chapter is about texture.", "quotes": [answer]}
+
+    clean = [chapter(answer, f"Clean {n}") for n, answer in enumerate(ANSWERS[:3])]
+    claude = FakeClaude([reply({"pool": [framed(ANSWERS[3], "Framed"), *clean], "blurb": BLURB})])
+    draft = await engine.draft_book(claude, turns=said)
+    assert len(claude.requests) == 1
+    assert [c.title for c in draft.pool] == ["Clean 0", "Clean 1", "Clean 2"]
+    # Two of four survive: that is too few, so the call is asked once more.
+    thin = [framed(ANSWERS[0], "F0"), framed(ANSWERS[1], "F1"), *clean[2:], chapter(ANSWERS[3], "Clean 3")]
+    claude = FakeClaude([reply({"pool": thin, "blurb": BLURB}), reply({"pool": clean, "blurb": BLURB})])
+    draft = await engine.draft_book(claude, turns=said)
     assert len(claude.requests) == 2
     assert [c.title for c in draft.pool] == ["Clean 0", "Clean 1", "Clean 2"]
+
+
+def test_a_call_the_member_mentioned_is_not_framing():
+    said = [engine.Turn(question="Q?", answer="Then I got a call from the plant manager.", phase="dig")]
+    assert engine.text_problems("I got a call from the plant manager.", said) == []
+    assert engine.text_problems("This chapter covers the plant.", said)
 
 
 async def test_a_blurb_with_a_resume_only_term_is_never_returned():
@@ -481,6 +574,16 @@ def test_book_titles_get_one_case_and_names_keep_theirs():
     said = [engine.Turn(question="Q?", answer="We worked with the crew in Cleveland that year.", phase="dig")]
     assert engine._sentence_case("Dye Pots In Cleveland", said) == "Dye pots in Cleveland"
     assert engine._sentence_case("The same red every time", said) == "The same red every time"
+    # A name the member wrote once still counts in its plural or possessive.
+    said = [
+        engine.Turn(
+            question="Q?", answer="We met every Monday and on a Tuesday, at Denise's desk.", phase="dig"
+        )
+    ]
+    assert (
+        engine._sentence_case("One Month On Mondays And Tuesdays", said)
+        == "One month on Mondays and Tuesdays"
+    )
 
 
 def test_shape_is_told_to_close_after_it_has_run_long():

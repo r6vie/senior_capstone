@@ -182,3 +182,25 @@ describe("LibrarianRig", () => {
     expect(svg?.getAttribute("aria-label")).toBe("The Librarian");
   });
 });
+
+describe("the floor", () => {
+  const deepest = (floor: boolean, expression: ExpressionName) => {
+    const r = new RigState();
+    r.floor = floor;
+    r.play(expression);
+    let worst = Number.NEGATIVE_INFINITY;
+    for (let i = 0; i < 5 * 60; i++) {
+      r.step(1 / 60);
+      worst = Math.max(worst, r.belowRest());
+    }
+    return worst;
+  };
+
+  it("keeps the hello and the entrance from dipping below the spectacles' resting bottom line", () => {
+    // Without it they do: the label under the welcome's spectacles was crossed (QC 12-07).
+    expect(deepest(false, "hello")).toBeGreaterThan(1);
+    expect(deepest(false, "enter")).toBeGreaterThan(1);
+    expect(deepest(true, "hello")).toBeLessThanOrEqual(1e-6);
+    expect(deepest(true, "enter")).toBeLessThanOrEqual(1e-6);
+  });
+});

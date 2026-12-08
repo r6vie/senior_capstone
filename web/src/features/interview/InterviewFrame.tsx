@@ -7,6 +7,7 @@ import type { Phase } from "./interviewClient";
 import { LeftoverWords } from "./LeftoverWords";
 import { reducedMotion } from "./librarian/pen";
 import "./InterviewPage.css";
+import { Floor } from "../../ui/Floor";
 import { Wordmark } from "../../ui/Wordmark";
 
 // The Librarian's line and its top bar, shared by every interview screen: the first interview, adding to
@@ -169,24 +170,30 @@ export function IvTop() {
   );
 }
 
-/** The question screen with the Librarian (LibDesktop, LibPhone): a plain header, the question as words
- * on the page, the answer card under it, and the Librarian's notebook beside them. */
+/** The question screen (InterviewA): a plain header, the spectacles and the question number, the question as
+ * words on the page, and the answer card under it. */
 export function AskFrame({
   eyebrow,
   question,
   typing = false,
   busy,
-  aside,
+  mark,
+  sent = false,
+  leaving = false,
   children,
 }: {
-  /** "Question", or "Adding to your book" in a round on a shelved book. */
+  /** "Question 3", or "Adding to your book" in a round on a shelved book. */
   eyebrow: string;
   question: ReactNode;
-  /** The question is typing in (StartOpen): its place keeps two lines, so the cards under it hold still. */
+  /** The question is typing in: its place keeps its final size, and the box waits empty until it's whole. */
   typing?: boolean;
   busy?: boolean;
-  /** The notebook. */
-  aside?: ReactNode;
+  /** The Librarian's spectacles, at the head of the question. */
+  mark?: ReactNode;
+  /** An answer was sent: the words go a shade lighter while the Librarian reads them. */
+  sent?: boolean;
+  /** The interview is ending: the question and the box sink and fade, and the floor stays. */
+  leaving?: boolean;
   children?: ReactNode;
 }) {
   const [slow, setSlow] = useState(false);
@@ -196,16 +203,28 @@ export function AskFrame({
     const timer = setTimeout(() => setSlow(true), SLOW_AFTER_MS);
     return () => clearTimeout(timer);
   }, [busy]);
+  const keys = useKeyboardUp();
 
   return (
-    <div className="interview iv-ask">
+    <div className="interview iv-ask" data-keys={keys || undefined}>
       <IvTop />
+      <Floor />
       {/* Outside the part that goes inert during a wait: these words have to stay selectable. */}
       <LeftoverWords />
-      <main className="iv-act" tabIndex={-1} inert={busy} aria-busy={busy}>
-        {/* The question runs the full width; the answer and the notebook start level under it (StartOpen). */}
+      <main
+        className="iv-act"
+        tabIndex={-1}
+        inert={busy}
+        aria-busy={busy}
+        data-typing={typing || undefined}
+        data-sent={sent || undefined}
+        data-leaving={leaving || undefined}
+      >
         <div className="iv-question">
-          <p className="iv-qeye">{eyebrow}</p>
+          <div className="iv-qhead">
+            {mark && <span className="iv-qmark">{mark}</span>}
+            <p className="iv-qeye">{eyebrow}</p>
+          </div>
           <h1 className="iv-say iv-q" data-typing={typing || undefined} tabIndex={-1} aria-live="polite">
             {question}
           </h1>
@@ -215,17 +234,36 @@ export function AskFrame({
             </p>
           )}
         </div>
-        <div className="lib-cols">
-          <div className="lib-main">{children}</div>
-          {aside}
-        </div>
+        <div className="lib-main">{children}</div>
       </main>
     </div>
   );
 }
 
-// One letter of the first question every this many milliseconds: quick, but readable as typing.
-const TYPE_MS = 28;
+/** On a phone with the keyboard up, the screen packs above the keys (InterviewA): the visual viewport is what's left. */
+function useKeyboardUp(): boolean {
+  const [up, setUp] = useState(false);
+  useEffect(() => {
+    const view = window.visualViewport;
+    if (!view) return;
+    const look = () => {
+      const narrow = window.matchMedia?.("(max-width: 719px)").matches;
+      const shut = window.innerHeight - view.height;
+      setUp(Boolean(narrow) && shut > 150);
+      document.documentElement.style.setProperty("--iv-view-h", `${view.height}px`);
+    };
+    look();
+    view.addEventListener("resize", look);
+    return () => {
+      view.removeEventListener("resize", look);
+      document.documentElement.style.removeProperty("--iv-view-h");
+    };
+  }, []);
+  return up;
+}
+
+// One letter every this many milliseconds: about 40 characters a second, readable as typing (InterviewA).
+const TYPE_MS = 25;
 
 /** The first question typing in at the top (StartOpen), letter by letter, once `after` milliseconds
  * have passed. */

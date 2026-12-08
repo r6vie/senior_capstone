@@ -1,12 +1,9 @@
-/* The Librarian in the interview (canvas page "Librarian notebook": LibDesktop, LibPhone, LibParts,
-   LibMore, LibReopened). Red here is the approved exception: handwriting and thin line-work only, and
+/* The Librarian in the interview (InterviewA; the red pencil's parts from LibParts and LibMore). Red here is the approved exception: handwriting and thin line-work only, and
    one fill, the paste highlight at 20%. Strokes are hand-drawn SVG used as masks, so they take the ink. */
 
 .interview {
   --lib-under: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20100%2010'%20preserveAspectRatio='none'%3E%3Cpath%20d='M0%206.4C18%203.2%2040%207.6%2062%204.6S90%203.8%20100%204.2'%20fill='none'%20stroke='black'%20stroke-width='2.4'%20stroke-linecap='round'%20stroke-linejoin='round'%20vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");
-  --lib-double: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20100%2012'%20preserveAspectRatio='none'%3E%3Cpath%20d='M1%203.4C16%201.8%2030%204.4%2048%202.9S80%202.3%2099%203.6'%20fill='none'%20stroke='black'%20stroke-width='2.2'%20stroke-linecap='round'%20stroke-linejoin='round'%20vector-effect='non-scaling-stroke'/%3E%3Cpath%20d='M2%209.2C18%207.4%2034%2010.2%2052%208.7S84%208.4%2098%209.4'%20fill='none'%20stroke='black'%20stroke-width='2.2'%20stroke-linecap='round'%20stroke-linejoin='round'%20vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");
   --lib-strike: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20100%208'%20preserveAspectRatio='none'%3E%3Cpath%20d='M2%205.4C10%203%2022%206.6%2036%204.2C52%201.8%2060%206.2%2078%203.6C88%202.4%2095%203.8%2099%202.2'%20fill='none'%20stroke='black'%20stroke-width='2.4'%20stroke-linecap='round'%20vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");
-  --lib-circle: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20100%2040'%20preserveAspectRatio='none'%3E%3Cpath%20d='M19%209C8%2012%202%2022%208%2029C16%2038%2070%2041%2091%2031C103%2024%2098%209%2077%205C57%200%2027%201%2014%2012C10%2015%209%2019%2011%2023'%20fill='none'%20stroke='black'%20stroke-width='2.2'%20stroke-linecap='round'%20stroke-linejoin='round'%20vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");
   --lib-small: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20100%207'%20preserveAspectRatio='none'%3E%3Cpath%20d='M1%204.3C14%202.3%2027%205.6%2043%203.8S75%202.7%2099%204.5'%20fill='none'%20stroke='black'%20stroke-width='2.2'%20stroke-linecap='round'%20stroke-linejoin='round'%20vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");
   --lib-tick: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2022%2024'%3E%3Cpath%20d='M4%2011.4C6%2012.8%207.6%2015%208.8%2017.6C11.2%2011.6%2015%206.2%2019.6%202.4'%20fill='none'%20stroke='black'%20stroke-width='2.4'%20stroke-linecap='round'%20stroke-linejoin='round'/%3E%3C/svg%3E");
   --lib-hatch:
@@ -65,8 +62,7 @@
 }
 /* Rubbed out from the left: an eraser edge sweeps across, with the ink still there behind it. */
 .lib-hand[data-life="erasing"],
-.lib-mark[data-life="erasing"] .lib-stroke,
-.lib-en[data-life="erasing"] .lib-en-tx {
+.lib-mark[data-life="erasing"] .lib-stroke {
   -webkit-mask-image: linear-gradient(90deg, transparent 0 45%, #000 55%);
   mask-image: linear-gradient(90deg, transparent 0 45%, #000 55%);
   -webkit-mask-size: 220% 100%;
@@ -86,33 +82,9 @@
     mask-position: 0 0;
   }
 }
-/* The word an entry hangs on, underlined by hand. */
-.lib-u::after,
-.lib-u2::after {
-  content: "";
-  position: absolute;
-  left: -2px;
-  right: -3px;
-  background: var(--lib);
-  pointer-events: none;
-}
-.lib-u::after {
-  bottom: -1px;
-  height: 7px;
-  -webkit-mask: var(--shape, var(--lib-small)) 0 0 / 100% 100% no-repeat;
-  mask: var(--shape, var(--lib-small)) 0 0 / 100% 100% no-repeat;
-  transform: rotate(-1.4deg);
-}
-.lib-u2::after {
-  bottom: -4px;
-  height: 12px;
-  -webkit-mask: var(--shape, var(--lib-double)) 0 0 / 100% 100% no-repeat;
-  mask: var(--shape, var(--lib-double)) 0 0 / 100% 100% no-repeat;
-  transform: rotate(1deg);
-}
-
 /* ---------- The question page (LibDesktop): no band; the question is words on the page ---------- */
 .iv-ask .iv-act {
+  gap: 0;
   padding-top: var(--s-7);
 }
 .iv-qeye {
@@ -122,7 +94,7 @@
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
-/* The question runs the content's full width over the answer and the notebook (StartOpen). */
+/* The question runs the content's full width over the answer. */
 .iv-ask .iv-question {
   margin-bottom: var(--s-5);
 }
@@ -245,12 +217,6 @@
 .lib-at[data-open="true"] {
   padding-top: var(--lib-open);
 }
-.lib-at[data-open="true"][data-move="circle"] {
-  padding-top: calc(var(--lib-open) + 8px);
-}
-.lib-at[data-open="true"][data-move="credit"] {
-  padding-top: calc(2 * var(--lib-open) - 4px);
-}
 .lib-at[data-move="strike"] {
   color: var(--ink-2);
 }
@@ -282,15 +248,6 @@
   -webkit-mask: var(--shape, var(--lib-under)) 0 0 / 100% 100% no-repeat;
   mask: var(--shape, var(--lib-under)) 0 0 / 100% 100% no-repeat;
 }
-/* The back-cover line: the one big double underline of the interview. */
-.lib-mark[data-move="back_cover"] .lib-stroke > i {
-  left: -1px;
-  right: -1px;
-  bottom: -7px;
-  height: 12px;
-  -webkit-mask: var(--shape, var(--lib-double)) 0 0 / 100% 100% no-repeat;
-  mask: var(--shape, var(--lib-double)) 0 0 / 100% 100% no-repeat;
-}
 .lib-mark[data-move="strike"] .lib-stroke > i {
   left: -3px;
   right: -3px;
@@ -298,14 +255,6 @@
   height: 9px;
   -webkit-mask: var(--shape, var(--lib-strike)) 0 0 / 100% 100% no-repeat;
   mask: var(--shape, var(--lib-strike)) 0 0 / 100% 100% no-repeat;
-}
-.lib-mark[data-move="circle"] .lib-stroke > i {
-  left: -10px;
-  right: -10px;
-  top: -8px;
-  bottom: -9px;
-  -webkit-mask: var(--shape, var(--lib-circle)) 0 0 / 100% 100% no-repeat;
-  mask: var(--shape, var(--lib-circle)) 0 0 / 100% 100% no-repeat;
 }
 /* The one fill: red at 20%, multiplied, so the words still read through it. */
 .lib-mark[data-move="highlight"] .lib-stroke > i {
@@ -331,18 +280,6 @@
   transform-origin: 0 100%;
   white-space: nowrap;
 }
-.lib-mark[data-move="circle"] .lib-note {
-  margin-top: -9px;
-}
-/* Crediting an edit: its old note struck where it was, "better." written just above it. */
-.lib-note-struck .lib-hand {
-  text-decoration: line-through;
-  text-decoration-thickness: 2px;
-  text-decoration-color: var(--lib);
-}
-.lib-note-above {
-  margin-top: calc(-1 * var(--lib-open) + 4px);
-}
 .lib-note .lib-hand {
   font-size: 23px;
   line-height: 1;
@@ -354,326 +291,6 @@
   transform-origin: 0 100%;
 }
 
-/* ---------- The notebook ---------- */
-.iv-act:has(.lib-cols) {
-  width: min(1128px, 100% - 2 * var(--gutter));
-}
-.lib-cols {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 372px;
-  gap: var(--s-7);
-  align-items: start;
-}
-.lib-main {
-  display: grid;
-  gap: 20px;
-  align-content: start;
-  min-width: 0;
-}
-/* The notebook is a Folio card (.surf .surf-spine in ui/styles.css): its face, line, dot shadow and
-   hatched spine come from there. Here it only stays in view and scrolls its own pages. */
-/* A fixed sheet: from where it starts on the page to 44px above the window's foot, whatever is on it. */
-.lib-nbook.surf {
-  position: sticky;
-  top: var(--s-5);
-  display: flex;
-  flex-direction: column;
-  height: max(320px, calc(100dvh - var(--nb-top, 236px) - var(--s-7)));
-  max-height: calc(100dvh - 2 * var(--s-5));
-  padding: 0;
-}
-.lib-nbook > .lib-nbl {
-  flex: 1;
-  overflow: auto;
-}
-.lib-nbh {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin: 0;
-  padding: 20px 18px 12px 46px;
-  font: 700 14px / 1 var(--font-display);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--ink);
-}
-.lib-nbl {
-  display: grid;
-  gap: 26px;
-  align-content: start;
-  margin: 0;
-  padding: 12px 16px 26px 42px;
-  list-style: none;
-}
-.lib-en {
-  position: relative;
-  margin-left: var(--ml, 0);
-}
-/* The welcome is page one's opening; the Librarian's notes start a little below it. */
-.lib-welcome + .lib-en:not(.lib-welcome) {
-  margin-top: 10px;
-}
-.lib-en-tx {
-  display: grid;
-  justify-items: start;
-  transform: rotate(var(--rot, 0deg));
-  transform-origin: 0 60%;
-}
-.lib-en .lib-hand {
-  font-size: var(--fs, 23px);
-}
-.lib-old {
-  margin-bottom: 6px;
-  font: 600 calc(var(--fs, 23px) - 2px) / 1.12 var(--font-hand);
-  color: var(--lib);
-  text-decoration: line-through;
-  text-decoration-thickness: 2px;
-  text-decoration-color: var(--lib);
-}
-/* Built on: a loose oval round the entry, or a tick for a saving that was asked. */
-.lib-en[data-status="circled"]::after {
-  content: "";
-  position: absolute;
-  left: -12px;
-  right: -12px;
-  top: -10px;
-  bottom: -11px;
-  background: var(--lib);
-  -webkit-mask: var(--lib-circle) 0 0 / 100% 100% no-repeat;
-  mask: var(--lib-circle) 0 0 / 100% 100% no-repeat;
-  pointer-events: none;
-}
-/* A few words rewritten: struck where they were, the new ones written above, a little askew. */
-.lib-rw {
-  position: relative;
-  display: inline-block;
-}
-.lib-rw > s {
-  font: 600 var(--fs, 23px) / 1.12 var(--font-hand);
-  color: var(--lib);
-  text-decoration-thickness: 2px;
-  text-decoration-color: var(--lib);
-}
-.lib-rw-new {
-  position: absolute;
-  left: 50%;
-  bottom: 100%;
-  margin-bottom: -4px;
-  transform: translateX(-50%) rotate(-5deg);
-  white-space: nowrap;
-}
-.lib-rw-new .lib-hand {
-  font-size: calc(var(--fs, 23px) * 0.82);
-}
-.lib-en:has(.lib-rw) {
-  padding-top: 16px;
-}
-/* A bet a later answer contradicted: struck, with the concession beside it. */
-.lib-en[data-status="lost"] .lib-line .lib-hand {
-  text-decoration: line-through;
-  text-decoration-thickness: 2px;
-  text-decoration-color: var(--lib);
-}
-.lib-outcome {
-  margin-top: 2px;
-  margin-left: var(--s-4);
-  transform: rotate(-3deg);
-  transform-origin: 0 100%;
-}
-.lib-outcome .lib-hand {
-  font-size: calc(var(--fs, 23px) - 2px);
-}
-.lib-en[data-status="called"] .lib-en-tx,
-.lib-en[data-status="ticked"] .lib-en-tx {
-  padding-left: 28px;
-}
-.lib-tick {
-  position: absolute;
-  left: -2px;
-  top: -5px;
-  width: 24px;
-  height: 26px;
-  background: var(--lib);
-  -webkit-mask: var(--lib-tick) center / contain no-repeat;
-  mask: var(--lib-tick) center / contain no-repeat;
-}
-.lib-en[data-marking]::after,
-.lib-en[data-marking] .lib-tick {
-  animation: lib-draw 0.6s cubic-bezier(0.33, 1, 0.68, 1) both;
-}
-
-/* ---------- Phone and narrow screens: a peek docked to the screen's foot, and a sheet ---------- */
-/* (docs/design/system.md, "Trove on a phone": the two-note peek; it steps aside for the keyboard; after a Send the
-   notebook rises to half the screen while the Librarian writes, then settles.) */
-.lib-peek,
-.lib-peek-room,
-.lib-rise,
-.lib-rise-shade {
-  display: none;
-}
-@media (max-width: 1099px) {
-  .iv-act:has(.lib-cols) {
-    width: min(var(--act-width), 100% - 2 * var(--gutter));
-  }
-  .lib-cols {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .lib-nbook.surf {
-    display: none;
-  }
-  .lib-peek-room {
-    display: block;
-  }
-  .lib-peek {
-    position: fixed;
-    z-index: 20;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    display: block;
-    padding: 12px 64px calc(14px + env(safe-area-inset-bottom)) 40px;
-    border-top: var(--line) solid var(--ink);
-    background: var(--white);
-    transition:
-      transform 240ms ease-out,
-      visibility 0s;
-  }
-  .lib-peek[data-away] {
-    visibility: hidden;
-    transform: translateY(100%);
-    transition:
-      transform 200ms ease-in,
-      visibility 0s 200ms;
-  }
-  /* The spine: the cross-hatch every card's binding has. */
-  .lib-peek::before,
-  .lib-rise::before {
-    content: "";
-    position: absolute;
-    left: 0;
-    top: 0;
-    bottom: 0;
-    width: 22px;
-    background:
-      repeating-linear-gradient(45deg, var(--ink) 0 1px, transparent 1px 5px),
-      repeating-linear-gradient(-45deg, var(--ink) 0 1px, transparent 1px 5px);
-    opacity: 0.35;
-    pointer-events: none;
-  }
-  .lib-peekl,
-  .lib-rise-head {
-    display: block;
-    color: var(--ink-2);
-    font: 700 11px / 1 var(--font-display);
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
-  }
-  .lib-peek-line {
-    display: block;
-    margin-top: 6px;
-  }
-  .lib-peek-line .lib-hand {
-    font-size: 22px;
-  }
-  .lib-peek-old {
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-    opacity: 0.55;
-  }
-  .lib-peek-old .lib-hand {
-    font-size: 19px;
-  }
-  .lib-ibtn {
-    flex: none;
-    display: grid;
-    place-items: center;
-    width: var(--tap, 44px);
-    height: var(--tap, 44px);
-    border: var(--line) solid var(--ink);
-    border-radius: var(--r);
-    background: var(--white);
-    color: var(--ink);
-    cursor: pointer;
-  }
-  .lib-peek .lib-ibtn {
-    position: absolute;
-    top: 14px;
-    right: 12px;
-  }
-  /* Watching it think: half the screen, from below, over the scrim; the newest note at its foot. */
-  .lib-rise-shade {
-    position: fixed;
-    z-index: 30;
-    inset: 0;
-    display: block;
-    opacity: 0;
-    visibility: hidden;
-    pointer-events: none;
-    transition:
-      opacity 240ms ease-out,
-      visibility 0s 240ms;
-  }
-  .lib-rise-shade[data-on] {
-    opacity: 1;
-    visibility: visible;
-    transition: opacity 240ms ease-out;
-  }
-  .lib-rise {
-    position: fixed;
-    z-index: 31;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    display: flex;
-    flex-direction: column;
-    height: 56dvh;
-    padding: 26px 22px calc(var(--s-4) + env(safe-area-inset-bottom)) 44px;
-    overflow: hidden;
-    border-top: var(--line-heavy) solid var(--ink);
-    border-radius: 14px 14px 0 0;
-    background: var(--white);
-    visibility: hidden;
-    transform: translateY(100%);
-    pointer-events: none;
-    transition:
-      transform 260ms ease-in,
-      visibility 0s 260ms;
-  }
-  .lib-rise[data-on] {
-    visibility: visible;
-    transform: none;
-    transition: transform 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
-  }
-  .lib-rise::before {
-    top: 44px;
-  }
-  .lib-grab {
-    position: absolute;
-    top: 8px;
-    left: 50%;
-    width: 44px;
-    height: 5px;
-    margin-left: -22px;
-    border-radius: 3px;
-    background: var(--ink);
-  }
-  .lib-rise-head {
-    color: var(--ink);
-    font-size: 14px;
-    letter-spacing: 0.14em;
-  }
-  .lib-rise .lib-nbl {
-    margin-top: auto;
-    padding: 0;
-  }
-  .lib-rise .lib-en:not(:last-child) {
-    opacity: 0.55;
-  }
-  .lib-nsheet .lib-nbl {
-    padding: 6px 18px 18px 42px;
-  }
-}
 @media (max-width: 719px) {
   .iv-q {
     font-size: 23px;
@@ -704,24 +321,15 @@
 
 /* Reduced motion: handwriting and strokes fade in, erasing is a short fade, lines open at once. */
 @media (prefers-reduced-motion: reduce) {
-  .lib-peek,
-  .lib-peek[data-away],
-  .lib-rise,
-  .lib-rise[data-on] {
-    transition-property: visibility, opacity;
-  }
   .lib-hand[data-life="writing"]:not([data-drawn]) .lib-g,
-  .lib-mark[data-life="writing"] .lib-stroke > i,
-  .lib-en[data-marking]::after,
-  .lib-en[data-marking] .lib-tick {
+  .lib-mark[data-life="writing"] .lib-stroke > i {
     -webkit-mask-image: none;
     mask-image: none;
     clip-path: none;
     animation: lib-fade-in 0.3s ease-out both;
   }
   .lib-hand[data-life="erasing"],
-  .lib-mark[data-life="erasing"] .lib-stroke,
-  .lib-en[data-life="erasing"] .lib-en-tx {
+  .lib-mark[data-life="erasing"] .lib-stroke {
     -webkit-mask-image: none;
     mask-image: none;
     animation: lib-fade-out 0.2s ease-in both;
@@ -735,5 +343,223 @@
 @keyframes lib-fade-out {
   to {
     opacity: 0;
+  }
+}
+
+/* ---------- Direction A (InterviewA, approved by Josef 2026-12-07) ----------
+   One screen for the whole interview: the spectacles at the head of the question, the answer box standing on the
+   floor of dot tone (ui/Floor.tsx), the red pencil only inside the box. */
+.iv-ask .iv-act {
+  gap: 0;
+  position: relative;
+  width: min(940px, 100% - 2 * var(--gutter));
+  padding-top: 70px;
+}
+.iv-qhead {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin-bottom: 14px;
+}
+.iv-qmark {
+  flex: none;
+  width: 46px;
+  color: var(--ink);
+}
+.iv-qmark svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.iv-ask .iv-qeye {
+  margin: 0;
+  font-size: 12px;
+}
+.iv-say.iv-q {
+  max-width: 860px;
+  font-size: 34px;
+}
+.iv-ask .iv-question {
+  margin-bottom: 42px;
+}
+.iv-ask .lib-main {
+  display: grid;
+  gap: 16px;
+  margin-top: 0;
+}
+/* The box: white, an ink line, no shadow (it stands on the floor). Its foot holds Speak, Skip and Send. */
+.iv-ask .lib-card.surf {
+  border: var(--line-heavy) solid var(--ink);
+  background: var(--white);
+}
+.iv-ask .lib-card.surf::before,
+.iv-ask .lib-card.surf::after,
+.iv-ask .lib-card-lab {
+  display: none;
+}
+.iv-ask .lib-card:focus-within {
+  outline: none;
+}
+/* No gap above the first line: a small top padding and an ordinary line height. Only a red pencil note opens its
+   own line (.lib-at[data-open]), so the box never carries room for notes that aren't there. */
+.iv-ask .lib-card .field.lib-answer .lib-field {
+  min-height: 300px;
+  padding: 18px 30px 26px;
+  line-height: 1.6;
+}
+.iv-ask .lib-afoot {
+  gap: 22px;
+  padding: 14px 24px;
+  border-top: var(--line-heavy) solid var(--ink);
+}
+/* "I've said enough. Show me my book.": beside the question's number on a wide screen, under the box on a phone. */
+.iv-ask .iv-exit {
+  padding: 0;
+  border: 0;
+}
+.iv-ask .iv-exit .iv-textlink {
+  font: 700 12px / 1 var(--font-display);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  text-underline-offset: 4px;
+}
+@media (min-width: 720px) {
+  .iv-ask .iv-exit {
+    position: absolute;
+    top: 70px;
+    right: 0;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    min-height: 24px;
+  }
+  .iv-ask .iv-exit .iv-textlink {
+    min-height: 0;
+  }
+  .iv-ask .iv-exit .iv-note {
+    margin: 0;
+    font-size: 13px;
+  }
+}
+/* While the question types in, the box waits empty. */
+.iv-act[data-typing] .lib-card {
+  pointer-events: none;
+}
+.iv-act[data-typing] .lib-field,
+.iv-act[data-typing] .lib-afoot > * {
+  visibility: hidden;
+}
+/* Sent: the words stay where they are, a shade lighter, and the foot shows three dots in place of Send. */
+.iv-act[data-sent] :is(.iv-q, .lib-field) {
+  color: var(--ink-2);
+  transition: color 200ms ease;
+}
+.iv-act[data-sent] .lib-afoot > * {
+  visibility: hidden;
+}
+.iv-act[data-sent] .lib-afoot {
+  position: relative;
+}
+.iv-act[data-sent] .lib-afoot::after {
+  content: "";
+  position: absolute;
+  right: 28px;
+  top: 50%;
+  width: 26px;
+  height: 6px;
+  margin-top: -3px;
+  background: radial-gradient(circle, var(--ink) 2.6px, transparent 3px) 0 0 / 10px 6px repeat-x;
+  animation: iv-dots 1.2s steps(3, end) infinite;
+}
+@keyframes iv-dots {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 -10% 0 0);
+  }
+}
+/* The end (InterviewEnd): the question and the box sink 12px and fade; the floor stays. */
+.iv-act[data-leaving] .iv-exit {
+  visibility: hidden;
+}
+.iv-act[data-leaving] :is(.iv-question, .lib-card) {
+  transform: translateY(12px);
+  opacity: 0;
+  transition:
+    transform 400ms ease-in,
+    opacity 400ms ease-in;
+}
+@media (max-width: 719px) {
+  .iv-ask .iv-act {
+    padding-top: 26px;
+  }
+  .iv-qhead {
+    gap: 12px;
+  }
+  .iv-qmark {
+    width: 30px;
+  }
+  .iv-say.iv-q {
+    font-size: 23px;
+  }
+  .iv-ask .iv-question {
+    margin-bottom: 24px;
+  }
+  .iv-ask .lib-afoot > .button-primary {
+    flex: none;
+    margin-left: auto;
+  }
+  .iv-ask .lib-afoot > .button {
+    min-height: 40px;
+    padding-inline: 14px;
+  }
+  .iv-ask .lib-afoot .iv-saved {
+    display: none;
+  }
+  .iv-ask .lib-card .field.lib-answer .lib-field {
+    min-height: 220px;
+    padding: 12px 16px 18px;
+  }
+  .iv-ask .lib-afoot {
+    gap: 14px;
+    padding: 12px 14px;
+  }
+  .iv-ask .iv-exit {
+    justify-self: center;
+    padding: 8px 12px;
+    background: var(--paper);
+  }
+}
+/* A phone with the keyboard up: no floor, a compact question, and the box down to the keys. */
+.iv-ask[data-keys] .floor,
+.iv-ask[data-keys] .iv-exit {
+  display: none;
+}
+.iv-ask[data-keys] .iv-act {
+  padding-top: 12px;
+  padding-bottom: 0;
+}
+.iv-ask[data-keys] .iv-qhead {
+  margin-bottom: 8px;
+}
+.iv-ask[data-keys] .iv-say.iv-q {
+  font-size: 19px;
+  line-height: 1.26;
+}
+.iv-ask[data-keys] .iv-question {
+  margin-bottom: 14px;
+}
+.iv-ask[data-keys] .lib-card .field.lib-answer .lib-field {
+  min-height: max(120px, calc(var(--iv-view-h, 100dvh) - 330px));
+}
+@media (prefers-reduced-motion: reduce) {
+  .iv-act[data-sent] .lib-afoot::after {
+    animation: none;
+  }
+  .iv-act[data-leaving] :is(.iv-question, .lib-card) {
+    transform: none;
+    transition: opacity 200ms ease;
   }
 }

@@ -301,6 +301,60 @@ function bridgeTarget(p: Parts, bb: number) {
   return { tx: (p.a[0] + p.b[0]) / 2, ty: cy + bb, lo: cy - 0.5, hi: cy + 3.5 };
 }
 
+/** The lowest point of one cubic's y, from its ends and where its slope is zero. */
+function cubicLowest(y0: number, y1: number, y2: number, y3: number): number {
+  let y = Math.max(y0, y3);
+  // y'(t)/3 = a t² + b t + c
+  const a = -y0 + 3 * y1 - 3 * y2 + y3;
+  const b = 2 * (y0 - 2 * y1 + y2);
+  const c = y1 - y0;
+  const at = (t: number) => {
+    if (t > 0 && t < 1) {
+      const u = 1 - t;
+      y = Math.max(y, u * u * u * y0 + 3 * u * u * t * y1 + 3 * u * t * t * y2 + t * t * t * y3);
+    }
+  };
+  if (Math.abs(a) < 1e-9) {
+    if (Math.abs(b) > 1e-9) at(-c / b);
+  } else {
+    const d = b * b - 4 * a * c;
+    if (d >= 0) {
+      at((-b + Math.sqrt(d)) / (2 * a));
+      at((-b - Math.sqrt(d)) / (2 * a));
+    }
+  }
+  return y;
+}
+
+/** The lowest ink of a lens's outline. */
+function lowest(lens: Lens): number {
+  let from = lens.fn(lens.out.start)[1];
+  let y = from;
+  for (const [c1, c2, end] of lens.out.segs) {
+    const to = lens.fn(end)[1];
+    y = Math.max(y, cubicLowest(from, lens.fn(c1)[1], lens.fn(c2)[1], to));
+    from = to;
+  }
+  return y;
+}
+
+/** The mark moved up by `by`. */
+function lifted(p: Parts, by: number): Parts {
+  const up =
+    (fn: (q: Pt) => Pt) =>
+    (q: Pt): Pt => {
+      const [x, y] = fn(q);
+      return [x, y - by];
+    };
+  return {
+    ...p,
+    l: { ...p.l, fn: up(p.l.fn) },
+    r: { ...p.r, fn: up(p.r.fn) },
+    a: [p.a[0], p.a[1] - by],
+    b: [p.b[0], p.b[1] - by],
+  };
+}
+
 /** A still frame: the approved glyph at rest, or with the lids set by o. */
 export function stillPaths(o: [number, number] = [1, 1]): RigPaths {
   const st = restPose();
@@ -309,6 +363,13 @@ export function stillPaths(o: [number, number] = [1, 1]): RigPaths {
   const t = bridgeTarget(p, st.bb);
   return draw(p, [t.tx, Math.max(t.lo, Math.min(t.hi, t.ty))]);
 }
+
+/** The frames' bottom line at rest: with `floor` on, no motion reaches below it. */
+const REST_FLOOR = (() => {
+  const st = restPose();
+  const p = parts(st, st);
+  return Math.max(lowest(p.l), lowest(p.r));
+})();
 
 type Then = ExpressionName | "hold";
 
@@ -322,6 +383,8 @@ export class RigState {
   private clock = 0;
   private random: () => number;
 
+  /** Whether the mark stays at or above its resting bottom line, whatever it plays (something sits just under it). */
+  floor = false;
   expression: ExpressionName = "listen";
   /** Seconds into the current expression's timeline. */
   t = 0;
@@ -403,10 +466,25 @@ export class RigState {
     }
   }
 
+  /** How far below the resting bottom line the drawn ink reaches now. */
+  belowRest(): number {
+    const { p } = this.drawn();
+    return Math.max(lowest(p.l), lowest(p.r)) - REST_FLOOR;
+  }
+
   paths(): RigPaths {
-    const p = parts(this.pose(), this.lagPose());
+    const { p, over } = this.drawn();
     const tg = bridgeTarget(p, this.springs.bb.x);
-    return draw(p, [this.midX.x, Math.max(tg.lo, Math.min(tg.hi, this.midY.x))]);
+    return draw(p, [this.midX.x, Math.max(tg.lo, Math.min(tg.hi, this.midY.x - over))]);
+  }
+
+  /** This frame's parts. With a floor, a tilt or a landing that would dip below the resting bottom line is lifted by
+   * the overshoot: the mark pivots on its lowest point, as if standing on the line (the welcome's label sits 2px under
+   * it). */
+  private drawn(): { p: Parts; over: number } {
+    const p = parts(this.pose(), this.lagPose());
+    const over = this.floor ? Math.max(0, Math.max(lowest(p.l), lowest(p.r)) - REST_FLOOR) : 0;
+    return { p: over > 0 ? lifted(p, over) : p, over };
   }
 
   pose(): Pose {

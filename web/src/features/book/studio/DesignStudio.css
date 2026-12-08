@@ -1,4 +1,4 @@
-/* The Design studio (StartStudio, approved by Josef 2026-12-07): the book large on its halo, the designs beside it in
+/* The Design studio (StartStudio, approved by Josef 2026-12-07): the book large on the floor of dots in its cover's colour (ui/Floor.tsx), the designs beside it in
    a grid that scrolls inside its panel (three rows in view, the next fading at the foot); on a phone, one row that
    scrolls sideways. */
 
@@ -151,14 +151,14 @@
   }
 }
 
-/* A phone: the book on its halo at the top, then the designs in one row you scroll sideways, and the buttons across
+/* A phone: the book on the floor at the top, then the designs in one row you scroll sideways, and the buttons across
    the page. */
 @media (max-width: 719px) {
   .ds-studio {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--s-5);
   }
-  /* The halo is wider than a phone: clipped, so the page never pans sideways. */
+  /* Clipped, so the page never pans sideways. */
   .ds-studio {
     overflow-x: clip;
   }
