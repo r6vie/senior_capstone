@@ -215,17 +215,6 @@ def test_dropped_mark_kinds_from_older_interviews_stop_showing():
     assert [(m.id, m.tone) for m in librarian.stored_marks(saved)] == [("m_3", "tease")]
 
 
-async def test_a_sharpened_phrase_gets_credit_on_its_own_mark():
-    old = Mark(id="m_old", move="underline", anchor="a lot more efficient", occurrence=1, note="says who?")
-    answer = "I cut the wait from forty minutes to nine."
-    credit = {"id": "m_old", "anchor": "forty minutes to nine", "occurrence": 1, "note": "there it is."}
-    claude = FakeClaude([text_message(notes_reply(credit=[credit]))])
-    notes = await librarian.look(claude, context(answer, lost_marks=[old]))
-    assert [(m.id, m.anchor, m.note, m.struck_note, m.tone) for m in notes.revised_marks] == [
-        ("m_old", "forty minutes to nine", "there it is.", "says who?", "praise")
-    ]
-
-
 async def test_the_model_can_declare_an_answer_silent():
     held = Mark(id="m_1", move="underline", anchor="intake form", occurrence=1, note="says who?")
     claude = FakeClaude([text_message(notes_reply(silent=True))])
@@ -326,6 +315,23 @@ async def test_marks_are_kept_with_the_turn_and_there_is_no_notebook(
     assert "notebook" not in view
 
 
+async def test_an_edited_mark_is_rubbed_out_and_the_next_look_never_hears_of_it(
+    client, database, headers, fake_claude, librarian_engine
+):
+    # Josef, 2026-12-07: no credit. The member changed the words, so they addressed it.
+    state = await start(client, headers)
+    fake_claude.notes.append(text_message(notes_reply(marks=[GOOD])))
+    first = "The intake form had nine pages nobody read."
+    reply = (await post_notes(client, headers, state, first)).json()
+    shown = [reply["marks"]["add"][0]["id"]]
+    fake_claude.notes.append(text_message(notes_reply()))
+    edited = "The intake form had one page, and people read it."
+    again = (await post_notes(client, headers, state, edited, previous=first, shown=shown)).json()
+    assert again["marks"] == {"keep": [], "add": [], "erase": shown}
+    sent = json.dumps(fake_claude.requests[-1]["messages"])
+    assert "a number would help" not in sent and "marks_whose_words_left" not in sent
+
+
 async def test_a_silent_answer_is_never_sent_and_rubs_out_what_it_had(
     client, database, headers, fake_claude, librarian_engine
 ):
@@ -337,7 +343,7 @@ async def test_a_silent_answer_is_never_sent_and_rubs_out_what_it_had(
     quiet = (await post_notes(client, headers, state, text, shown=shown)).json()
     calls = len(fake_claude.requests)
     assert quiet["silent"] is True
-    assert quiet["marks"] == {"keep": [], "add": [], "revise": [], "erase": shown}
+    assert quiet["marks"] == {"keep": [], "add": [], "erase": shown}
 
     await send_answer(client, headers, text)
     interview = await database.interviews.find_one({})
@@ -455,7 +461,7 @@ def test_a_prompt_example_with_one_word_swapped_is_still_a_copy():
 # The final look on the answer as sent (the red pencil catching up after Send).
 
 
-EMPTY_DELTA = {"keep": [], "add": [], "revise": [], "erase": []}
+EMPTY_DELTA = {"keep": [], "add": [], "erase": []}
 
 
 async def final_notes(client, headers, question_id: str) -> dict:

@@ -27,8 +27,6 @@ export interface DrawnMark {
   note: string | null;
   /** A tease or praise; the instant moves made here carry none. */
   tone?: MarkTone;
-  /** Its own earlier note, struck through, under the one that credits an edit. */
-  struckNote?: string | null;
   /** An instant move, made here rather than by the API. */
   scripted?: boolean;
 }
@@ -247,10 +245,9 @@ export function useLibrarian({ client, interviewId, questionId, view, text, say,
   );
 
   const draw = useCallback(
-    (added: DrawnMark[], again = false) => {
+    (added: DrawnMark[]) => {
       const have = new Set(current.current.filter((s) => s.life !== "erasing").map((s) => s.mark.id));
-      // A revised mark has the same id: it's drawn again, in place of the old one.
-      const fresh = again ? added : added.filter((mark) => !have.has(mark.id));
+      const fresh = added.filter((mark) => !have.has(mark.id));
       if (!fresh.length) return fresh;
       setMarks((all) => [
         ...all.filter((shown) => !fresh.some((mark) => mark.id === shown.mark.id)),
@@ -260,11 +257,9 @@ export function useLibrarian({ client, interviewId, questionId, view, text, say,
         const note = noteOf(mark);
         if (note)
           say(
-            mark.struckNote
-              ? `Librarian crossed out its note ${mark.struckNote}, wrote ${note}`
-              : mark.move === "strike"
-                ? `Librarian crossed out ${mark.anchor}, wrote ${note}`
-                : `Librarian: ${note}`,
+            mark.move === "strike"
+              ? `Librarian crossed out ${mark.anchor}, wrote ${note}`
+              : `Librarian: ${note}`,
           );
         settle(mark.id, "resting", drawTime(mark));
       }
@@ -361,15 +356,15 @@ export function useLibrarian({ client, interviewId, questionId, view, text, say,
         setServerSilent(true);
         return;
       }
-      const { keep, add, revise, erase } = reply.marks;
-      const staying = new Set([...keep, ...add.map((mark) => mark.id), ...revise.map((mark) => mark.id)]);
+      const { keep, add, erase } = reply.marks;
+      const staying = new Set([...keep, ...add.map((mark) => mark.id)]);
       rub([
         ...erase,
         ...current.current.filter((s) => !s.mark.scripted && !staying.has(s.mark.id)).map((s) => s.mark.id),
       ]);
       // Placed only while the anchor still matches what's in the field now.
       const fits = (marks: LibMark[]) => place(latestText.current, marks).map((p: Placed<LibMark>) => p.item);
-      const landed = [...draw(fits(add)), ...draw(fits(revise), true)];
+      const landed = draw(fits(add));
       const reaction = reactionTo(landed);
       if (reaction) reacting.current?.(reaction);
     } catch {

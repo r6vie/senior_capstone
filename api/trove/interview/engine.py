@@ -501,17 +501,16 @@ async def draft_book(
     titles: list[TitleOption] | None = None,
 ) -> Draft:
     """One shared pool of grounded chapters and a back-cover blurb; `titles` (from write_titles) are kept on
-    it. `leaks` says whether text carries a term from outside the member's answers: that forces one retry,
-    and after that the item is dropped. Raises NotEnoughMaterial if too few chapters survive, because then
-    only more answers can help."""
+    it. A chapter that fails a check (`leaks`, a term from outside the member's answers; a number they never
+    said; talk of the book or the call) is dropped. The call is asked again once only if fewer than
+    MIN_CHAPTERS survive or the blurb fails. Raises NotEnoughMaterial if too few chapters survive, because
+    then only more answers can help."""
     content = f"{_transcript(turns)}\n\nDraft the pool of chapters and the blurb."
     pool: list[DraftChapter] = []
-    for attempt in range(2):
+    for _ in range(2):
         raw = await _ask(claude, "interview/draft", content, _Draft, BOOK_EFFORT)
-        if attempt == 0 and (
-            leaks(raw.blurb) or any(_chapter_problems(c.title, c.text, turns, leaks) for c in raw.pool)
-        ):
-            continue
+        # A chapter that fails a check is dropped, not the whole draft: asking again costs about 30 s, and it
+        # only pays when too few chapters survive or the blurb fails.
         pool = []
         used: set[str] = set()
         for chapter in raw.pool:
@@ -624,8 +623,11 @@ def text_problems(text: str, turns: list[Turn], leaks: Callable[[str], bool] = _
         set(re.findall(r"\d+(?:[.,]\d+)?", text)) - set(re.findall(r"\d+(?:[.,]\d+)?", said))
     ):
         problems.append(f"the member never said the number {number}")
-    if found := _FRAMING.search(text):
-        problems.append(f"it talks about the book or the reader ({found.group(0)!r})")
+    # "a call" is framing unless the member said it themselves ("I got a call from the plant").
+    for found in _FRAMING.finditer(text):
+        if not re.search(rf"\b{re.escape(found.group(0))}\b", said, re.I):
+            problems.append(f"it talks about the book or the reader ({found.group(0)!r})")
+            break
     if leaks(text):
         problems.append("it uses a term the member never said")
     return problems
@@ -904,8 +906,13 @@ def _sentence_case(title: str, turns: list[Turn]) -> str:
     if sum(word[0].isupper() for word in rest) < 2:
         return title
     answers = " ".join(turn.answer for turn in turns)
-    named = set(re.findall(r"(?<=[a-z,;] )[A-Z][\w'-]*", answers))
-    return " ".join([first, *(word if word in named else word.lower() for word in rest)])
+    named = {_stem(w) for w in re.findall(r"(?<=[a-z,;] )[A-Z][\w'-]*", answers)}
+    return " ".join([first, *(word if _stem(word) in named else word.lower() for word in rest)])
+
+
+def _stem(word: str) -> str:
+    """The word without a plural or possessive ending, so "Monday" names "Mondays" and "Denise's"."""
+    return re.sub(r"(?:'s|s'|s)$", "", word.rstrip(".,;:!?"))
 
 
 def _usable_blurb(blurb: str) -> str | None:

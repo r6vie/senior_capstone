@@ -34,8 +34,6 @@ NOTE_CHARS = 32
 ANCHOR_WORDS = 8
 # Caps, per answer and per interview.
 MAX_MARKS_PER_ANSWER = 3
-# Lines the code writes itself, word for word, so they need no checking.
-CREDIT_NOTES = ("better.", "there it is.")
 # Cost controls.
 MAX_CALLS_PER_ANSWER = 8
 MAX_CALLS_PER_HOUR = 200
@@ -59,8 +57,6 @@ class Mark(BaseModel):
     # The handwritten note above the anchor. A strike's note is the better word.
     note: str | None
     tone: Tone = "tease"
-    # When the member sharpened the words this mark teased: its old note, struck, under the credit.
-    struck_note: str | None = None
 
 
 # What the model returns. Ids and every check are added in code.
@@ -76,18 +72,10 @@ class _NewMark(BaseModel):
     )
 
 
-class _Credit(BaseModel):
-    id: str = Field(description="The id of a mark whose words the member has since sharpened.")
-    anchor: str = Field(description="The sharpened words, 1-8, copied exactly from the answer now.")
-    occurrence: int = 1
-    note: Literal["better.", "there it is."]
-
-
 class _Notes(BaseModel):
     silent: bool = Field(description="True if the answer is about a subject that silences you.")
     keep_marks: list[str] = Field(description="Ids of current marks that still fit.")
     marks: list[_NewMark]
-    credit: list[_Credit] = Field(default_factory=list, description="Marks to credit for an edit.")
 
 
 class Notes(BaseModel):
@@ -97,8 +85,6 @@ class Notes(BaseModel):
     silent: bool
     marks: list[Mark]
     added_marks: list[Mark]
-    # Marks credited for an edit: same id, new anchor and note.
-    revised_marks: list[Mark] = []
 
 
 # Ids are stable hashes, so the same mark keeps its id across repeated calls.
@@ -343,9 +329,9 @@ class Context(BaseModel):
     silent_turns: list[int]
     answer: str
     pasted: bool
+    # The marks still showing on the answer. A mark whose words the member changed is gone (Josef,
+    # 2026-12-07: they addressed it); each look reads the text fresh, with no memory of it.
     marks: list[Mark]
-    # Marks whose words have left the answer since the last look, to credit an edit.
-    lost_marks: list[Mark] = []
 
 
 def _earlier_block(context: Context) -> str:
@@ -371,12 +357,10 @@ def _prefix(context: Context) -> str:
 def _now(context: Context) -> str:
     marks = [m.model_dump() for m in context.marks]
     room = MAX_MARKS_PER_ANSWER - len(context.marks)
-    lost = [m.model_dump(include={"id", "move", "anchor", "note"}) for m in context.lost_marks]
     counts = f"Marks on this answer: {len(context.marks)} of {MAX_MARKS_PER_ANSWER}."
     pasted = "\nThe member pasted some of this text." if context.pasted else ""
     return (
         f"<current_marks>\n{json.dumps(marks, indent=1)}\n</current_marks>\n\n"
-        f"<marks_whose_words_left>\n{json.dumps(lost, indent=1)}\n</marks_whose_words_left>\n\n"
         f"<counts>{counts}{' No room for new marks.' if room <= 0 else ''}{pasted}</counts>\n\n"
         f"<answer>\n{context.answer}\n</answer>\n\n"
         "Look at the answer as it stands. Usually write nothing new."
@@ -451,17 +435,11 @@ def _problems(raw: _Notes, context: Context) -> list[str]:
             f"mark {n}: {p}"
             for p in mark_problems(mark, answer=context.answer, earlier=earlier, member_text=member)
         ]
-    lost = {m.id: m for m in context.lost_marks}
-    for credit in raw.credit:
-        if credit.id not in lost:
-            listed.append(f"credit {credit.id}: only a mark whose words left the answer can be credited")
-        elif not anchor_holds(context.answer, credit.anchor, credit.occurrence):
-            listed.append(f"credit {credit.id}: {credit.anchor!r} isn't 1-8 whole words of the answer")
     return listed
 
 
 async def look(claude: Claude, context: Context, *, effort: str = NOTES_EFFORT, quick: bool = False) -> Notes:
-    """One look at the answer as it stands: which marks to keep, add and credit. Raises like the
+    """One look at the answer as it stands: which marks to keep and add. Raises like the
     engine (ClaudeRefused, SDK errors, ValueError); the service degrades to keeping everything.
     `quick` is the look after Send: no thinking and no retry, so it lands during the question wait."""
     messages = [
@@ -496,26 +474,6 @@ def _apply(raw: _Notes, context: Context) -> Notes:
     earlier = [t.answer for n, t in enumerate(context.earlier, start=1) if n not in context.silent_turns]
     keep = set(raw.keep_marks)
     marks = [m for m in context.marks if m.id in keep and mark_holds(m, context.answer)]
-    # A member who sharpened marked words gets credit: the mark comes back on the new words.
-    revised_marks = []
-    lost = {m.id: m for m in context.lost_marks}
-    for credit in raw.credit:
-        old = lost.pop(credit.id, None)
-        if old is None or not anchor_holds(context.answer, credit.anchor, credit.occurrence):
-            continue
-        if len(marks) >= MAX_MARKS_PER_ANSWER:
-            break
-        credited = old.model_copy(
-            update={
-                "anchor": credit.anchor,
-                "occurrence": credit.occurrence,
-                "note": credit.note,
-                "struck_note": old.note,
-                "tone": "praise",
-            }
-        )
-        marks.append(credited)
-        revised_marks.append(credited)
     added_marks = []
     for new in raw.marks:
         if len(marks) >= MAX_MARKS_PER_ANSWER:
@@ -540,7 +498,6 @@ def _apply(raw: _Notes, context: Context) -> Notes:
         silent=False,
         marks=marks,
         added_marks=added_marks,
-        revised_marks=revised_marks,
     )
 
 

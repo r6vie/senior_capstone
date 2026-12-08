@@ -75,27 +75,12 @@ export function Ink({ marks, rects }: { marks: ShownMark[]; rects: Map<string, R
                   <i />
                 </span>
               ))}
-            {mark.struckNote && life !== "erasing" && (
-              // Its own earlier note, struck in place; the credit is written above it.
-              <span
-                className="lib-note lib-note-struck"
-                style={
-                  {
-                    left: onPage(first.left + shape.nudge - 2, mark.struckNote),
-                    top: first.top,
-                    "--rot": `${shape.note.toFixed(2)}deg`,
-                  } as CSSProperties
-                }
-              >
-                <span className="lib-hand">{mark.struckNote}</span>
-              </span>
-            )}
             {note && (
               <span
-                className={`lib-note${mark.struckNote ? " lib-note-above" : ""}`}
+                className="lib-note"
                 style={
                   {
-                    left: onPage(first.left + shape.nudge - 2 + (mark.struckNote ? 10 : 0), note),
+                    left: onPage(first.left + shape.nudge - 2, note),
                     top: first.top,
                     "--rot": `${shape.note.toFixed(2)}deg`,
                   } as CSSProperties

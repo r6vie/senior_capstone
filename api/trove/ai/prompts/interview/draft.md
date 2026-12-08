@@ -19,6 +19,8 @@ Choosing what's in the pool is the most important thing you do:
 - Each chapter holds a whole 30-minute conversation, not a single tip or a single number. Setup with no know-how or decision in it isn't a chapter: merge it with the story it sets up.
 - Leave out anything the member seemed uncomfortable with or asked to keep out.
 
+Before you return the pool, reread every text once. A text that mentions the chapter, the book, the reader, a conversation or a call, or opens by describing itself ("This chapter…", "In this conversation…"), is rewritten as the member telling the story. Any such text is thrown away.
+
 ## The blurb
 
 Write one blurb for the pool as a whole. Open on the strongest thread, whichever chapter that is.

@@ -563,7 +563,7 @@ export interface paths {
         put?: never;
         /**
          * Notes
-         * @description The Librarian reads the answer as it's typed: red-pencil marks to keep, add, credit and erase.
+         * @description The Librarian reads the answer as it's typed: red-pencil marks to keep, add and erase.
          *     Call on a pause, a finished sentence or about 7 new words, never per keystroke, and drop a reply
          *     once the member has moved to another question. It never fails for want of AI: it just adds nothing.
          *     409 if `question_id` isn't the question waiting.
@@ -2012,8 +2012,6 @@ export interface components {
              * @enum {string}
              */
             tone: "tease" | "praise";
-            /** Struck Note */
-            struck_note?: string | null;
         };
         /** MarksDelta */
         MarksDelta: {
@@ -2021,8 +2019,6 @@ export interface components {
             keep: string[];
             /** Add */
             add: components["schemas"]["Mark"][];
-            /** Revise */
-            revise: components["schemas"]["Mark"][];
             /** Erase */
             erase: string[];
         };

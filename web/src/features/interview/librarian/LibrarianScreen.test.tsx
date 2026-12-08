@@ -15,7 +15,7 @@ import type {
 
 const QUIET: NotesReply = {
   silent: false,
-  marks: { keep: [], add: [], revise: [], erase: [] },
+  marks: { keep: [], add: [], erase: [] },
 };
 
 function asking(librarian: LibrarianView, questionId = "q2"): InterviewState {
@@ -77,7 +77,6 @@ describe("the Librarian", () => {
           add: [
             { id: "m1", move: "strike", tone: "tease", anchor: "leveraged", occurrence: 1, note: "used." },
           ],
-          revise: [],
           erase: [],
         },
       }),
@@ -114,7 +113,6 @@ describe("the Librarian", () => {
               note: "says who?",
             },
           ],
-          revise: [],
           erase: [],
         },
       }),
@@ -192,50 +190,6 @@ describe("the Librarian", () => {
       vi.advanceTimersByTime(25_000);
     });
     expect(document.querySelector(".lib-margin")).toBeNull();
-  });
-
-  it("credits an edit: its old note struck in place, the credit written above", async () => {
-    let look = 0;
-    const notes = vi.fn(async (_look: NotesLook): Promise<NotesReply> => {
-      look++;
-      const mark = {
-        id: "m1",
-        move: "underline" as const,
-        tone: "tease" as const,
-        anchor: "a long time",
-        occurrence: 1,
-        note: "how long?",
-      };
-      return look === 1
-        ? { ...QUIET, marks: { ...QUIET.marks, add: [mark] } }
-        : {
-            ...QUIET,
-            marks: {
-              ...QUIET.marks,
-              revise: [
-                {
-                  ...mark,
-                  tone: "praise",
-                  anchor: "11 weeks",
-                  note: "there it is.",
-                  struckNote: "how long?",
-                },
-              ],
-            },
-          };
-    });
-    renderWith(client({ notes }));
-    setAnswer(await field(), "It took a long time to find.");
-    await waitFor(() => expect(spoken()).toContain("Librarian: how long?"));
-    setAnswer(await field(), "It took 11 weeks to find.");
-    await waitFor(
-      () => expect(spoken()).toContain("Librarian crossed out its note how long?, wrote there it is."),
-      {
-        timeout: 4000,
-      },
-    );
-    expect(document.querySelector('span[data-mk="m1"]')?.textContent).toBe("11 weeks");
-    expect(spectacles()).toBe("surprise");
   });
 
   it("rubs a mark out as soon as its words are edited, without waiting for a look", async () => {

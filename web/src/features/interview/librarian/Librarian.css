@@ -217,9 +217,6 @@
 .lib-at[data-open="true"] {
   padding-top: var(--lib-open);
 }
-.lib-at[data-open="true"][data-move="credit"] {
-  padding-top: calc(2 * var(--lib-open) - 4px);
-}
 .lib-at[data-move="strike"] {
   color: var(--ink-2);
 }
@@ -282,15 +279,6 @@
   transform: translateY(-100%) rotate(var(--rot, -2deg));
   transform-origin: 0 100%;
   white-space: nowrap;
-}
-/* Crediting an edit: its old note struck where it was, "better." written just above it. */
-.lib-note-struck .lib-hand {
-  text-decoration: line-through;
-  text-decoration-thickness: 2px;
-  text-decoration-color: var(--lib);
-}
-.lib-note-above {
-  margin-top: calc(-1 * var(--lib-open) + 4px);
 }
 .lib-note .lib-hand {
   font-size: 23px;

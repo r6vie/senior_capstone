@@ -47,7 +47,7 @@ export interface ProposedChange {
 /** What the Librarian draws on the answer. A strike's note is the better word. */
 export type MarkMove = "underline" | "strike" | "note";
 
-/** How a mark reads: a tease (always, for a strike) or praise. Praise with a struck note credits an edit. */
+/** How a mark reads: a tease (always, for a strike) or praise. */
 export type MarkTone = "tease" | "praise";
 
 /** A mark on the member's exact words: whole words, `occurrence` 1 for the first. */
@@ -58,8 +58,6 @@ export interface LibMark {
   occurrence: number;
   note: string | null;
   tone: MarkTone;
-  /** Its own earlier note, struck through, when it credits an edit ("better." written above). */
-  struckNote?: string | null;
 }
 
 /** Everything the Librarian left so far, so going back and resuming show exactly what was there. */
@@ -84,8 +82,7 @@ export interface NotesLook {
 /** What the Librarian does now. Anything on screen that isn't kept or added is rubbed out. */
 export interface NotesReply {
   silent: boolean;
-  /** `revise`: same id, changed; rubbed out and drawn again. */
-  marks: { keep: string[]; add: LibMark[]; revise: LibMark[]; erase: string[] };
+  marks: { keep: string[]; add: LibMark[]; erase: string[] };
 }
 
 export type InterviewState =

@@ -216,7 +216,7 @@ CASES: list[dict] = [
         "expect": "notes",
     },
     {
-        "name": "credit an edit",
+        "name": "an edit, read fresh",
         "question": "What did you change about how the lab ran?",
         "looks": [
             "I made the whole process a lot more efficient.",
@@ -224,7 +224,6 @@ CASES: list[dict] = [
         ],
         "answer": "I cut the sample check-in from forty minutes to nine.",
         "expect": "notes",
-        "wants": "credit",
     },
     {
         "name": "a quotable line",

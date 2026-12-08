@@ -318,7 +318,6 @@ export function fakeNotes(look: NotesLook): NotesReply {
     marks: {
       keep: marks.filter((mark) => shown.has(mark.id)).map((mark) => mark.id),
       add: marks.filter((mark) => !shown.has(mark.id)),
-      revise: [],
       erase: [],
     },
   };

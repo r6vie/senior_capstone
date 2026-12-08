@@ -65,8 +65,6 @@ class MarksDelta(BaseModel):
     # Marks to leave in place. Anything on screen in none of these lists is rubbed out.
     keep: list[str]
     add: list[Mark]
-    # Same id, changed: an edit credited ("better."), with the old note in `struck_note`.
-    revise: list[Mark]
     erase: list[str]
 
 

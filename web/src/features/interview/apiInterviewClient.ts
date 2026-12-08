@@ -32,7 +32,6 @@ function toMark(mark: MarkResponse): LibMark {
     occurrence: mark.occurrence,
     note: mark.note,
     tone: mark.tone,
-    struckNote: mark.struck_note ?? null,
   };
 }
 
@@ -327,7 +326,6 @@ export const apiInterviewClient: InterviewClient = {
       marks: {
         keep: data.marks.keep,
         add: data.marks.add.map(toMark),
-        revise: data.marks.revise.map(toMark),
         erase: data.marks.erase,
       },
     };
