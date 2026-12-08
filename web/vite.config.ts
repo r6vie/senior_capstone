@@ -58,8 +58,45 @@ function preloadShelf(): Plugin {
   };
 }
 
+/** The fonts (ui/fonts) are found only once the app has rendered text in them, after its code has downloaded and
+ *  run, and the first screen waits for them (ui/Loading.tsx). Barlow Condensed 800, the titles every first screen
+ *  opens with, is asked for from the page's head. Only that one, and after the stylesheet: on a slow phone more
+ *  preloads, or earlier ones, took bandwidth from the app's own code and made the first paint later (2026-12-08). */
+const FIRST_FONTS = ["barlowcondensed-800-latin.woff2"];
+
+function preloadFonts(): Plugin {
+  return {
+    name: "trove-preload-fonts",
+    apply: "build",
+    transformIndexHtml: {
+      order: "post",
+      handler(html, context) {
+        const assets = Object.values(context.bundle ?? {}).filter(
+          (output): output is Rollup.OutputAsset => output.type === "asset",
+        );
+        const tags = FIRST_FONTS.map((font) => {
+          const asset = assets.find((output) => output.names.includes(font));
+          if (!asset) throw new Error(`The font ${font} to preload isn't in the build.`);
+          return {
+            tag: "link",
+            attrs: {
+              rel: "preload",
+              as: "font",
+              type: "font/woff2",
+              href: `/${asset.fileName}`,
+              crossorigin: "",
+            },
+            injectTo: "head" as const,
+          };
+        });
+        return { html, tags };
+      },
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react(), preloadShelf()],
+  plugins: [react(), preloadShelf(), preloadFonts()],
   server: {
     host: "127.0.0.1",
     port: 5173,
