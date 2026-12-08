@@ -140,6 +140,10 @@ Decisions Josef has made about Trove's look and feel. Newest first.
   an invite link." is removed from join.
 - **Centred.** The book and the form are one group, centred on the page, with the book level with the form's middle
   (Josef: the book was off centre).
+- **Motion (Josef).** The book bobs a few px, slowly, as it does elsewhere. Its cover plays the paint loop, and the
+  floor eases to each watercolour's colour as it paints.
+- **Phone (Josef).** The book gets its own band at the top, apart from the form. Its dots are densest just above
+  "Join Trove." and fade up behind the book. The form below sits on plain paper.
 - **The header.** The manga wordmark and the one link to the other page.
 - **Shade.** No dot shadows on the fields, the code boxes or the button.
 - **Unchanged:** the copy, the fields and the flows. The invite card and the reset page are not drawn; they keep
