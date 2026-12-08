@@ -458,3 +458,53 @@ async def test_a_block_on_a_waiting_request_reads_exactly_like_a_decline(client,
         )
 
     assert await seen(sam, declined) == await seen(ana, blocked)
+
+
+# Contact details after an end (Josef, 2026-12-07, boards E3/E4).
+
+
+async def contacts(client, maya, sam, checkout_id):
+    reading = (await client.get(f"/checkouts/{checkout_id}", headers=sam)).json()["reading"]
+    lending = (await client.get(f"/checkouts/{checkout_id}", headers=maya)).json()["lending"]
+    return reading["author_contact"], lending["reader_contact"]
+
+
+@pytest.mark.parametrize("canceller", ["reader", "author"])
+async def test_contact_details_stay_after_a_cancelled_meeting(client, database, canceller):
+    (_, maya), (_, sam) = await pair(client, database)
+    checkout_id = await asked(client, sam)
+    await client.post(f"/checkouts/{checkout_id}/accept", headers=maya)
+    await client.post(f"/checkouts/{checkout_id}/cancel", headers=sam if canceller == "reader" else maya)
+    author, reader = await contacts(client, maya, sam, checkout_id)
+    assert author is not None and reader is not None
+
+
+@pytest.mark.parametrize("closing", [{"cancel": True}, {"block": True}])
+async def test_a_report_or_block_hides_contact_details_for_both(client, database, closing):
+    (_, maya), (_, sam) = await pair(client, database)
+    checkout_id = await asked(client, sam)
+    await client.post(f"/checkouts/{checkout_id}/accept", headers=maya)
+    await client.post(f"/checkouts/{checkout_id}/report", json={"reason": "other", **closing}, headers=maya)
+    assert await contacts(client, maya, sam, checkout_id) == (None, None)
+
+
+async def test_a_report_after_a_cancel_hides_them_too(client, database):
+    (_, maya), (_, sam) = await pair(client, database)
+    checkout_id = await asked(client, sam)
+    await client.post(f"/checkouts/{checkout_id}/accept", headers=maya)
+    await client.post(f"/checkouts/{checkout_id}/cancel", headers=sam)
+    await client.post(
+        f"/checkouts/{checkout_id}/report", json={"reason": "other", "cancel": True}, headers=maya
+    )
+    assert await contacts(client, maya, sam, checkout_id) == (None, None)
+
+
+@pytest.mark.parametrize("end", ["decline", "cancel"])
+async def test_never_accepted_never_shows_contact_details(client, database, end):
+    (_, maya), (_, sam) = await pair(client, database)
+    checkout_id = await asked(client, sam)
+    if end == "decline":
+        await client.post(f"/checkouts/{checkout_id}/decline", headers=maya)
+    else:
+        await client.post(f"/checkouts/{checkout_id}/cancel", headers=sam)
+    assert await contacts(client, maya, sam, checkout_id) == (None, None)
