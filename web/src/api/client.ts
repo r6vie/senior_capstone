@@ -29,7 +29,27 @@ try {
 // another site can't add (trove/auth/service.py, CSRF_HEADER).
 const CSRF_HEADER = "X-Trove-CSRF";
 
-export const api = createClient<paths>({ baseUrl: "/api", credentials: "same-origin" });
+// index.html starts the first screen's reads while this code is still downloading (window.__troveEarly, keyed by path
+// and query). The first identical GET takes that answer instead of asking again, if it was started moments ago; every
+// later call asks the server as usual.
+const EARLY_MS = 10_000;
+type Early = Record<string, { at: number; response: Promise<Response> } | undefined>;
+
+function fetchOrEarly(request: Request): Promise<Response> {
+  const early = (window as { __troveEarly?: Early }).__troveEarly;
+  if (early && request.method === "GET") {
+    const url = new URL(request.url, window.location.origin);
+    const key = url.pathname + url.search;
+    const kept = early[key];
+    if (kept) {
+      delete early[key];
+      if (performance.now() - kept.at < EARLY_MS) return kept.response;
+    }
+  }
+  return fetch(request);
+}
+
+export const api = createClient<paths>({ baseUrl: "/api", credentials: "same-origin", fetch: fetchOrEarly });
 
 /** Sent when the server no longer knows this browser's session (it ran out, was ended elsewhere, or the server
  *  moved database): AuthProvider then signs the member out where they are, keeping their drafts. */

@@ -2,6 +2,7 @@ import { type RefObject, useCallback, useEffect, useLayoutEffect, useRef, useSta
 import { createPortal } from "react-dom";
 import { useLibrarianAway } from "../../../api/status";
 import { artFor, loadArt } from "../../../ui/art/bookArt";
+import { afterFirstScreen } from "../../../ui/Loading";
 import { Spectacles } from "../../../ui/Spectacles";
 import { useNarrow } from "../../../ui/useNarrow";
 import { reducedMotion } from "../../interview/librarian/pen";
@@ -66,12 +67,20 @@ export function LibrarianSearch({
   const [clipped, setClipped] = useState(false);
   const { setText } = search;
 
-  // The shelf is read while the browser is idle, so the hand is dealt the moment search opens.
+  // The shelf is read while the browser is idle, so the hand is dealt the moment search opens; but only after the
+  // first screen, so on a slow connection it doesn't hold that screen up.
   useEffect(() => {
     const idle = window.requestIdleCallback ?? ((run: () => void) => window.setTimeout(run, 1500));
     const cancel = window.cancelIdleCallback ?? window.clearTimeout;
-    const handle = idle(() => void loadCatalog().catch(() => undefined));
-    return () => cancel(handle);
+    let live = true;
+    let handle: number | undefined;
+    afterFirstScreen().then(() => {
+      if (live) handle = idle(() => void loadCatalog().catch(() => undefined));
+    });
+    return () => {
+      live = false;
+      if (handle !== undefined) cancel(handle);
+    };
   }, []);
 
   // Back from joining through the search's Join panel: the words they typed before joining.

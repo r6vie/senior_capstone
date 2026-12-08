@@ -73,9 +73,10 @@ export function AppShell({ children }: { children?: ReactNode } = {}) {
   // biome-ignore lint/correctness/useExhaustiveDependencies: the path changing is what closes it
   useEffect(() => setMenuOpen(false), [pathname]);
 
-  // Whose book is "my book" changes with who is signed in.
+  // Whose book is "my book" changes with who is signed in. Before paint rather than after: layout effects run before
+  // the page's own effects, so this never forgets what the shelf has just started reading (FrontDesk's preload).
   // biome-ignore lint/correctness/useExhaustiveDependencies: the member changing is what calls for a fresh look
-  useEffect(() => forgetOwnBook(), [user?.id]);
+  useLayoutEffect(() => forgetOwnBook(), [user?.id]);
 
   // Back from joining through the search panel: straight into search, with the field focused (Josef, 2026-12-06).
   const arrival = useLocation().state as { openSearch?: boolean; query?: string } | null;

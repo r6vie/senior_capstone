@@ -1,5 +1,6 @@
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { Button } from "../../ui/Button";
+import { DRAFT_PREFIX } from "./drafts";
 import { type LibrarianContext, LibrarianField, type LibrarianFieldHandle } from "./librarian/LibrarianField";
 import { speechSupported, useSpeech } from "./useSpeech";
 
@@ -417,8 +418,6 @@ export function clearDraft(key: string) {
   writeDraft(key, "");
 }
 
-const DRAFT_PREFIX = "trove_interview_draft:";
-
 /**
  * Words saved under any question but this one. Drafts are cleared once they're sent, so these were never
  * sent: another screen moved the interview on while they were being typed. Takes them out of storage.
@@ -443,13 +442,4 @@ export function draftKeyFor(userId: string, question: string): string {
   return `${DRAFT_PREFIX}${userId}:${question}`;
 }
 
-/** Remove every saved draft on this browser. For sign-out, on a computer members may share. */
-export function clearAllDrafts() {
-  try {
-    for (const key of Object.keys(localStorage)) {
-      if (key.startsWith(DRAFT_PREFIX)) localStorage.removeItem(key);
-    }
-  } catch {
-    // Nothing was stored, then.
-  }
-}
+export { clearAllDrafts } from "./drafts";

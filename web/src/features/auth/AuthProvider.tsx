@@ -11,7 +11,7 @@ import {
 import { api, SESSION_ENDED, session } from "../../api/client";
 import { errorMessage, pageErrorKind, requestRef, retryAfterMs } from "../../api/errors";
 import type { components } from "../../api/schema";
-import { clearAllDrafts } from "../interview/AnswerPanel";
+import { clearAllDrafts } from "../interview/drafts";
 import { useTimeZone } from "./useTimeZone";
 
 type User = components["schemas"]["UserResponse"];

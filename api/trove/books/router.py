@@ -35,7 +35,7 @@ async def shelf(
     """Books on the shelf, newest first. Open to visitors without an account (rate-limited by address)."""
     # Ask for one extra book to know whether there is another page.
     try:
-        books = await list_shelf(database, limit=limit + 1, after=after)
+        books = await list_shelf(database, limit=limit + 1, after=after, cards_only=True)
     except ValueError:
         raise HTTPException(status_code=422, detail="This shelf position is not valid.") from None
     page = books[:limit]

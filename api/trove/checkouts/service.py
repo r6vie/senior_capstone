@@ -96,6 +96,14 @@ async def ensure_indexes(database: AsyncDatabase) -> None:
         [("author_id", 1), ("reader_id", 1)], unique=True, name="checkout_blocks_pair"
     )
     await database.checkout_reports.create_index("checkout_id", name="checkout_reports_checkout")
+    # Reports between two members, either way round (reported_between, reported_pairs), read on every Checkouts
+    # page and every book's checkout state: each side of their `$or` has its own index instead of a full scan.
+    await database.checkout_reports.create_index(
+        [("reporter_id", 1), ("other_id", 1)], name="checkout_reports_reporter"
+    )
+    await database.checkout_reports.create_index(
+        [("other_id", 1), ("reporter_id", 1)], name="checkout_reports_other"
+    )
 
 
 async def close_expired(database: AsyncDatabase) -> None:

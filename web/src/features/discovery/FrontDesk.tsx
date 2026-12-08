@@ -5,9 +5,10 @@ import { errorMessage, NO_CONNECTION } from "../../api/errors";
 import type { components } from "../../api/schema";
 import { ArtImage } from "../../ui/art/ArtImage";
 import { artFor, coverInk } from "../../ui/art/bookArt";
+import { PageLoading } from "../../ui/Loading";
 import { useAuth } from "../auth/AuthProvider";
 import { markFinishLater } from "../auth/joinReturn";
-import { forgetOwnBook } from "./bookPreload";
+import { forgetOwnBook, loadOwnBook } from "./bookPreload";
 
 // Under the hero: one shelf block per member, following them through their book (open browsing, docs/design/system.md
 // Additions, approved by Josef 2026-12-06): Create your own book, Continue the interview, Finish and shelve, Your book,
@@ -16,26 +17,45 @@ import { forgetOwnBook } from "./bookPreload";
 // block of the same kind. Never a count: one request, by name. Signed out, there is no block.
 
 type MyCheckouts = components["schemas"]["MyCheckouts"];
-type MyBook = components["schemas"]["MyBookResponse"];
 export type BookState = components["schemas"]["MyBookState"]["state"];
 type OwnBook = { id: string; design?: string | null; title: string; authorName: string };
 
-function useWaiting(): string | null {
-  const [readerName, setReaderName] = useState<string | null>(null);
+/** Who first asked to check out the member's book and is still waiting, or null for no one. */
+async function readWaiting(): Promise<string | null> {
+  const { data } = await api.GET("/checkouts");
+  const lending = (data as MyCheckouts | undefined)?.lending;
+  if (!Array.isArray(lending)) return null;
+  const first = lending
+    .filter((checkout) => checkout.status === "waiting")
+    .sort((a, b) => a.created_at.localeCompare(b.created_at))[0];
+  return first ? first.reader_name : null;
+}
+
+// Read as the shelf opens, alongside the member's book state, rather than after it: the block then comes with the
+// page instead of a round trip later. A read is used once, by the block drawn just after it.
+const PRELOAD_MS = 10_000;
+let preloaded: { at: number; answer: Promise<string | null> } | null = null;
+
+/** Starts reading what the block needs; the shelf calls it as soon as it knows the visitor is a member. Its book is
+ *  read afresh, as the block always did (its title may have just changed on My book); the block then uses that read. */
+export function preloadFrontDesk(): void {
+  preloaded = { at: Date.now(), answer: readWaiting().catch(() => null) };
+  void loadOwnBook(0);
+}
+
+function takeWaiting(): Promise<string | null> {
+  const kept = preloaded && Date.now() - preloaded.at < PRELOAD_MS ? preloaded.answer : null;
+  preloaded = null;
+  return kept ?? readWaiting().catch(() => null);
+}
+
+/** undefined while reading. */
+function useWaiting(): string | null | undefined {
+  const [readerName, setReaderName] = useState<string | null | undefined>(undefined);
   useEffect(() => {
     let live = true;
     // It reads on its own and simply stays away if its read fails: the shelf is the page.
-    api
-      .GET("/checkouts")
-      .then(({ data }) => {
-        const lending = (data as MyCheckouts | undefined)?.lending;
-        if (!live || !Array.isArray(lending)) return;
-        const first = lending
-          .filter((checkout) => checkout.status === "waiting")
-          .sort((a, b) => a.created_at.localeCompare(b.created_at))[0];
-        setReaderName(first ? first.reader_name : null);
-      })
-      .catch(() => undefined);
+    takeWaiting().then((name) => live && setReaderName(name));
     return () => {
       live = false;
     };
@@ -49,18 +69,14 @@ function useOwnBook(wanted: boolean): OwnBook | null | undefined {
   useEffect(() => {
     if (!wanted) return;
     let live = true;
-    api
-      .GET("/books/me")
-      .then(({ data }) => {
-        if (!live) return;
-        const mine = data as MyBook | null | undefined;
-        setBook(
-          mine?.title
-            ? { id: mine.id, design: mine.design, title: mine.title, authorName: mine.author_name }
-            : null,
-        );
-      })
-      .catch(() => live && setBook(null));
+    loadOwnBook(PRELOAD_MS).then((mine) => {
+      if (!live) return;
+      setBook(
+        mine?.id && mine.title
+          ? { id: mine.id, design: mine.design, title: mine.title, authorName: mine.authorName ?? "" }
+          : null,
+      );
+    });
     return () => {
       live = false;
     };
@@ -240,8 +256,12 @@ export function FrontDesk({ state, onChanged }: { state: BookState; onChanged: (
     </button>
   );
 
+  // The block comes with the page, whole, rather than pushing the shelves down after it (ui/Loading.tsx).
+  const reading = waiting === undefined || (showsBook && book === undefined);
+
   return (
     <div className="front-desk">
+      {reading && <PageLoading />}
       {waiting && (
         <section className="blk blk-waiting" aria-label="Waiting on you">
           <span className="blk-tone" aria-hidden="true" />

@@ -150,8 +150,9 @@ screen · Sign in** (form screen). Copy their structure for new screens.
 ## Porting to the app
 
 `tokens.css` is the source until it is merged into `web/src/ui/styles.css`. The `--color-*` and `--space-*`
-variables the app already uses are aliased in it, so porting is a drop-in. Load the three fonts from Google
-Fonts (Barlow Condensed 500–800, Newsreader 400–700 + italic, IBM Plex Sans 400–600). When `styles.css` carries
+variables the app already uses are aliased in it, so porting is a drop-in. The fonts ship with the app
+(`web/src/ui/fonts/`: Google Fonts' own files, SIL OFL): Barlow Condensed 500–800, Newsreader 400–700 + italic, IBM
+Plex Sans 400–600, Caveat 600. When `styles.css` carries
 the tokens, this file stays the rulebook and `styles.css` the implementation.
 
 ## Handoff: build the shelf page (static, first screen)

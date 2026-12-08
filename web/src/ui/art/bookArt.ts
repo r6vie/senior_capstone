@@ -12,6 +12,13 @@ const covers = import.meta.glob<string>("./watercolor/covers/*.webp", {
   query: "?url",
   import: "default",
 });
+// The shelf-size copy of each cover (352 px wide, the shelf book at 2x; web/scripts/shelf-covers.sh), for the rows of
+// books on the shelf, where most covers are seen and the full cover would be about two-fifths more to download.
+const shelfCovers = import.meta.glob<string>("./watercolor/covers/shelf/*.webp", {
+  eager: true,
+  query: "?url",
+  import: "default",
+});
 const pages = import.meta.glob<string>("./watercolor/pages/*.webp", {
   eager: true,
   query: "?url",
@@ -48,6 +55,8 @@ export type BookArt = {
   /** The dot halo's colour behind the book at the reveal and in the Design studio, sampled from the cover. */
   halo: string;
   cover: string;
+  /** The cover at shelf size, or the full cover where there is no shelf copy. */
+  shelfCover: string;
   page: string;
   /** The cover painting itself in, as WebM and MP4 (the browser picks one). Null if this art has no clip yet. */
   anim: { webm: string; mp4: string } | null;
@@ -70,6 +79,10 @@ export const BOOK_ARTS: BookArt[] = watercolor.arts.map((art) => ({
   pageInk: art.pageInk,
   halo: art.halo,
   cover: covers[`./watercolor/${art.cover}`] ?? "",
+  shelfCover:
+    shelfCovers[`./watercolor/${art.cover.replace("covers/", "covers/shelf/")}`] ??
+    covers[`./watercolor/${art.cover}`] ??
+    "",
   page: pages[`./watercolor/${art.page}`] ?? "",
   anim: clip(clips, art.key, "quick"),
   loop: clip(loops, art.key, "loop"),
