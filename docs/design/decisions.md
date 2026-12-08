@@ -177,6 +177,20 @@ Decisions Josef has made about Trove's look and feel. Newest first.
   the spectacles look along the empty floor and turn back to say "Nothing on the shelf fits that yet." with up to
   three nearby words that have books). To confirm: whether nothing found offers more than nearby words. The
   question's copy ("Where are you thinking of going instead?" and its four answers) is placeholder.
+- **Approved for build (Josef, 2026-12-07): SearchAI and ShelfShadow, "everything here is approved".** Spec:
+  `system.md`, "Build handoff: Librarian search, round 2". With it, from Josef:
+  - **Stepping sideways** (row or chevron): the book is up top at once, with no flight from the shelf. It only turns
+    into place, easing round from the side it came from.
+  - **One Librarian:** the spectacles move and scale from place to place, never fading out and in. They slide in
+    from the left into the question's mark and into the hero's mark.
+  - **Timing:** each step waits for the one before. While a question waits, the books do not straighten into the
+    row.
+  - **Calls:** the implementation session asks the UI design session for anything undefined.
+  - **My design calls in the spec:**
+    - When the book up top has no note, the spectacles wait small at the end of the search field (Listen).
+    - The stepping turn starts 14° further round and runs 480ms.
+    - A moving book's shade hides while it travels.
+  - Board frame 5 now says that the spectacles park in the hero's words rather than fading behind the book.
 
 ## 2026-12-07: search at two speeds, two redesigns (Josef; waiting for his pick)
 

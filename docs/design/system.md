@@ -261,7 +261,174 @@ Patterns added after v1. Each entry: name, the task it solves, date, owner, snip
 - **Covers on the boards are lettered as in the app**: each watercolour cover in its art's `coverInk` (cream on
   city, mesa and lighthouse at dusk), its name on the paint with no knockout; strata covers in ink on a white knockout.
 
-### Build handoff: Librarian search (canvas page "Librarian search", boards `SearchHeader`, `SearchHand`, `SearchBar`, `SearchMain`, `LibrarianMark`; approved by Josef 2026-12-07; not built yet)
+### Build handoff: Librarian search, round 2: the wheel, then the best book; the bay and shadow 3 (canvas page "Librarian search", boards `SearchAI` and `ShelfShadow`; approved by Josef 2026-12-07; not built yet)
+
+Revises "Build handoff: Librarian search" below, which is already built on `josefbroz/librarian-search`. Where the two
+differ, this one wins. Kept from it: opening under the header (1), the prompt (2), the wheel's geometry (3, "the
+hand"), the question panel's choices, scale and choose-any (6), and "Kept from the system" (8). The reasons are in
+`decisions.md` (2026-12-07, "search at two speeds" and "shelves and book shadows"). Frames are 1440×900.
+
+**The most important thing is timing.** Each step waits for the one before it. Nothing moves on ahead: while the
+Librarian asks a question, the books do not straighten into the row and no book comes up. Use one timeline per
+transition, sequenced as written here, not separate animations started together. When something is not defined
+here, ask the UI design session; don't guess.
+
+**1. The flow** (`SearchAI` frames 1–7)
+1. **Search opens.** The books slide up from under the bottom edge into the wheel (the hand's fan). The middle book
+   goes first, the rest 40ms apart outwards, each on the spring (stiffness 260, damping 22), about 600ms in all.
+2. **The Librarian.** 200ms after the last book lands, the spectacles (150 wide) pop up from behind the middle book
+   to the centre (top 228) and play Hello. "What are you trying to figure out?" fades up under them (italic serif
+   44, top 366, 240ms). On the first key the line fades out (160ms) and the spectacles go to Read.
+3. **Typing turns the wheel.** Every key runs the instant word match and gives the wheel's nine places a new
+   target. The move is chosen per key (section 3).
+4. **The wheel holds the matches.** On Enter, or 1s with no key, the spectacles glide back to the centre (170 wide,
+   top 250) and play Write while the Librarian decides. Write holds for at least 600ms. Then either the best book
+   comes up (5) or the Librarian asks a question (section 4).
+5. **The best book comes up.** The spectacles play Watch above the wheel (110 wide, top 168). The best book rises
+   out of its place in the wheel, or up from under it if the words missed it (520ms on the spring). Once it clears
+   the wheel, about 260ms in, the other books straighten into the row: each travels to its row place (380–520ms by
+   distance, starting from the front 30ms apart) and loses the wheel's angle and tone. As it lands, the book turns
+   from flat to its three-quarter rest (400ms) and the floor recolours (6). Then the spectacles park in the book's
+   words (section 2).
+6. **Up top, and the row.** The best book stands turned three-quarters, with no shadow of its own, on a floor in its
+   cover's colour. Its words sit beside it. The rest stand in one long row on the bay's ledge, best first.
+7. **Another book.** A click on a row book or a chevron brings that book up top (section 5).
+
+**2. The book up top** (`SearchAI` "On its own floor, one group")
+- **The book:** the reveal's 3D book, 276 wide, yawed 24°. Its spine is the cover's art carried round the edge,
+  with no name and no title band. It has no shadow.
+- **The group:** book (276 + 40) and words (500 wide), 72px apart, centred together on the page. The words are
+  centred on the book's height, which is centred at y 338. The chevrons (56px squares) sit 64px outside the group.
+  Leave about 40px of floor between the book's foot and the row's tops.
+- **The words, top to bottom:**
+  - the spectacles mark (inline, ink) and "THE LIBRARIAN" in display caps 13, tracking .16em;
+  - the Librarian's note in italic serif 32/1.22, balanced;
+  - a `--rule` line;
+  - the author's own sentence in serif 22/1.45;
+  - "Jonah Weiss · Chapter 2" in display caps 11.5, `--ink-2`;
+  - one red button, "Open". Open opens the book exactly as it opens from the library.
+- Only the best book has the note. Every other book drops the mark, the label, the note and the line, and its
+  sentence moves up to stay centred.
+- **The floor:** the bottom 62% of the screen, dots in the cover's colour (the reveal's `--halo`), 1.7/2.1px on a
+  7px grid, fading up the screen as the interview's floor does. While typing, the floor is ink dots 1.1/1.5px on 6px
+  over the bottom 48%. Going from one to the other: the dots ease from small ink dots to the colour and size, 600ms.
+- **The row:** books at the library's size (176 wide, 196 apart, the first at x 48), standing on the bay's ink ledge
+  (16px, its top at y 872). The row runs on past the right edge and scrolls sideways like a shelf. In search the
+  ledge has no dot back and no shade under it, because the floor is already the shade. The book that is up leaves
+  an empty place in the row (section 6).
+
+**3. The wheel's moves while typing** (`SearchAI` "How the wheel moves as you type")
+- Choosing the move: compare each key's new target with what is showing.
+  - The count changed: open or close.
+  - One book gone: out.
+  - One new book: in.
+  - Five or more places differ: turn.
+  - Otherwise: swap those places.
+- **Turn:** every book steps one place along the arc, taking that place's size, height and angle. The book to the
+  right of the front one slides up over it and becomes the front, and there is always a front book. New matches feed
+  in at the right edge, one per step in rank order, until the best stops at the front. The first step takes 160ms,
+  the middle ones 90ms, and the last ones ease out onto a light spring, under 700ms in all. Delete turns it back to
+  the earlier hand (cached per word).
+- **Swap:** the leaving book sinks (180ms, eased in). The new one rises (260ms, on the spring), starting while the
+  old one is still going. Several swaps run middle first, 40ms apart. A book that changes rank is two swaps.
+- **Out:** a book sinks (180ms) and is not replaced. The books beyond it step one place in (260ms, starting as it
+  sinks), and the next match rises at the edge.
+- **In:** a book rises between two (260ms). The books beyond it step one place out, and the edge one slides off.
+- **Open and close:** the outermost places sink or rise, and the fan draws in or out (260ms).
+- The fan is one ranked list round the circle: the best at the front, the next to its right and onwards, the end of
+  the list coming round on the left. So books never pass each other.
+- Always the latest target: a running move is never stopped dead. Keys closer together than 90ms are gathered into
+  one target.
+- The spectacles alongside:
+  - Turn: they slide along the top of the wheel the way it turns, leaning (Read).
+  - Swap: they glance at the place that changed, for the middle three places only.
+  - After 600ms still: one Nod.
+  - Delete: Curious.
+  - They change place at most once every 600ms, at most 160px at a time, over 420ms.
+
+**4. One Librarian** (Josef: "there is one identity of the librarian")
+- There is only ever one pair of spectacles. They never fade out in one place and in at another. They move and scale
+  from place to place: a FLIP of one element, translate plus scale, 420–520ms by distance on
+  `cubic-bezier(.2,.8,.2,1)`, with no overshoot on the scale.
+- Their places and sizes:
+  - hello: 150 wide, centre, top 228;
+  - typing: 120 wide, along the wheel's top;
+  - writing: 170 wide, centre, top 250;
+  - watching the rise: 110 wide, top 168;
+  - the question's mark (in the bar panel);
+  - the hero's mark (beside "The Librarian").
+- **Into the question:** after Write, the spectacles tilt (Curious, held about 400ms). The panel unfolds from the
+  field (320ms; the choices follow 40ms apart) and the wheel lightens to .1 tone (200ms). The spectacles arrive
+  from the left and shrink into the question's mark, landing about 120ms after the panel is open. The question's
+  words then reveal left to right from behind them (clip, 260ms).
+- **Parking in the hero:** the same move. The spectacles come in from the left into the mark beside "The
+  Librarian", then the label and the note reveal left to right from behind them (260ms). The sentence, the chapter
+  line and Open fade up after them (200ms each, 60ms apart), and the chevrons come last (200ms).
+- **When the book up top has no note** (another book is up): the spectacles leave the words and wait small at the
+  end of the search field, where the reading dots sit, playing Listen. Stepping back to the best book brings them
+  back into its mark the same way. (A design call, made so they are always somewhere.)
+- Reduced motion is the one exception: the spectacles cross-fade to their new place (150ms).
+
+**5. Stepping sideways** (frame 7; Josef: "I don't want the books to fly up from the shelf")
+- A click on a row book, or a chevron, puts that book up top at once. It does not fly from the shelf. The book that
+  was up is back in its row place at once, and the empty place moves with it.
+- The new book only turns into place. It starts 14° further round, toward the side it came from (a book from the
+  right starts turned to the right), and eases into its 24° rest over 480ms on `cubic-bezier(.2,.8,.2,1)`. Only the
+  rotation animates.
+- At the same time the words cross-fade (160ms), and the floor recolours to the new cover over 300ms (the dots'
+  colour only).
+- Holding a chevron or a key steps once per 300ms, and each step restarts the turn from where it is.
+
+**6. The question, nothing found, and the timing between** (`SearchAI` "A question, and nothing found")
+- **When to ask:** only after Enter or the pause, and only when the matches fall into clear groups. At most one
+  question per search. The answers are built from the books that matched, as before.
+- **While the question waits, nothing else moves on.** The wheel holds as it is, a shade lighter. Hovering or
+  arrowing through an answer lifts that answer's books 46px out of the fan (200ms on the spring), and they drop back
+  when you leave it.
+- **Answered:**
+  1. The answer folds into a token (280ms) and the panel closes (240ms).
+  2. The spectacles travel out of the bar back to the watching place.
+  3. The wheel turns to that group (a turn).
+  4. Then step 5 of the flow runs: the best book comes up, the row forms, the spectacles park.
+- Esc closes the question and the best book comes up from the matches as they are.
+- **Nothing found** replaces the bar's "Nothing fits".
+  1. As matches drop away, the fan closes in.
+  2. On Enter, when the Librarian also finds nothing, the last books sink under the bottom edge (300ms, outer first,
+     40ms apart). The spectacles play Away along the empty floor (about 1.2s).
+  3. They travel to the hello place and Listen. "Nothing on the shelf fits that yet." fades up (240ms) in the hello's
+     serif. Under it come up to three nearby words, each with books behind it, as white chips with an ink line
+     (40ms apart).
+  4. Choosing a chip replaces the text, and the books rise as when search opens. Nothing else is offered.
+- **The empty place** in the row, where the book that is up stands, is the floor's own dots, darker (section 7). It
+  is not a second dot pattern.
+
+**7. The bay and shadow 3, everywhere books stand** (`ShelfShadow`)
+- **The rule (Josef):** wherever two dot patterns would lie one on top of the other, the lower one darkens instead,
+  on its own grid. Never stack a second pattern. This matters most on the library shelf.
+- **The library shelf is the bay:**
+  - a pale dot back behind the books: ink dots 1/1.4px on 5px at 16%, fading in over its top 22%, starting 26px
+    above the tallest book;
+  - a 16px ink ledge under them;
+  - 30px of dot shade under the ledge.
+  - It replaces the ledge with the hatch.
+- **Shadow 3, the book shadow everywhere:**
+  - A book has no shadow of its own, so drop the hard 8px dot block (`.book::before`).
+  - Instead, in the grid cells beside the book's right edge, the backdrop's own dots are drawn bigger and darker:
+    darkest at the edge, fading over 34px, and coming in over the book's top 40px. Toward ink by up to 38%, more
+    opaque where the backdrop has faded, growing to 39% of a cell.
+  - Each cell gets its own paper and one dot, so the texture itself darkens. The shade is whole cells only, so no dot
+    is ever cut at its edge.
+  - The shade sits under the ledge (z below it), so nothing of it shows on the ledge.
+  - Its colour follows the backdrop's: ink in the library, the cover's colour on the search floor.
+  - Reference code: `docs/design/shelf/tone.py` (the cell maths for both backdrops). Build it as one SVG or canvas per
+    shelf, worked out from the layout. A book that moves hides its shade while it travels and fades it back in on
+    landing (120ms).
+- The 3D book up top has no shadow.
+
+**8. Reduced motion:** books cross-fade in place (150ms), with no turning, travel or overshoot. The hero step is a
+cross-fade with no turn.
+
+### Build handoff: Librarian search (canvas page "Librarian search", boards `SearchHeader`, `SearchHand`, `SearchBar`, `SearchMain`, `LibrarianMark`; approved by Josef 2026-12-07; built on `josefbroz/librarian-search`; revised by round 2 above)
 
 Replaces "Searching the library (D2)" below. The boards are in `docs/design/shelf/project/`; the reasons are in
 `decisions.md` (2026-12-06 and 2026-12-07). Phone frames are 402×874, desktop 1440×900. `SearchHand` and `SearchBar`
