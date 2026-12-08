@@ -481,6 +481,36 @@
     clip-path: inset(0 -10% 0 0);
   }
 }
+/* At the limit: one red button in the box's place, waiting, like the box, until the line has typed in. Busy, three
+   white dots take the place of its label. */
+.iv-act[data-typing] .iv-limit {
+  visibility: hidden;
+}
+.iv-limit-go[aria-busy="true"] {
+  position: relative;
+  color: transparent;
+}
+.iv-limit-go[aria-busy="true"]::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 26px;
+  height: 6px;
+  margin: -3px 0 0 -13px;
+  background: radial-gradient(circle, var(--white) 2.6px, transparent 3px) 0 0 / 10px 6px repeat-x;
+  animation: iv-dots 1.2s steps(3, end) infinite;
+}
+@media (max-width: 719px) {
+  .iv-limit-go {
+    width: 100%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .iv-limit-go[aria-busy="true"]::after {
+    animation: none;
+  }
+}
 /* The end (InterviewEnd): the question and the box sink 12px and fade; the floor stays. */
 .iv-act[data-leaving] .iv-exit {
   visibility: hidden;

@@ -584,11 +584,19 @@ describe("InterviewPage", () => {
       expect(await screen.findByDisplayValue(bookWith(null).title)).toBeTruthy();
     });
 
-    it("not enough yet is never a dead end", async () => {
+    it("at the limit with too little, the Librarian says so in the question's place, and it's never a dead end", async () => {
       const client = at({ id: "me", stage: "notEnough" });
       const ask = vi.spyOn(client, "askAgain").mockResolvedValue(asking);
       renderWith(client);
-      expect(await screen.findByText(/I don't have enough yet for three chapters/)).toBeTruthy();
+      expect(
+        await screen.findByRole("heading", {
+          level: 1,
+          name: "I need a few more moments, in your own words, before I can write your book.",
+        }),
+      ).toBeTruthy();
+      expect(screen.getByText("The interview")).toBeTruthy();
+      expect(screen.queryByLabelText("Your answer")).toBeNull();
+      expect(screen.queryByText(/saved/)).toBeNull();
       fireEvent.click(screen.getByRole("button", { name: "Keep answering" }));
       expect(await screen.findByText(asking.question)).toBeTruthy();
       expect(ask).toHaveBeenCalledTimes(1);

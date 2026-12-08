@@ -417,6 +417,11 @@ export function InterviewPage({
   const typedPlaces = useRef(new Set<string>());
   const arrived = useRef(false);
   useLayoutEffect(() => {
+    // At the limit is a screen of the interview too: the question after "Keep answering" types in.
+    if (place === "notEnough") {
+      arrived.current = true;
+      return;
+    }
     if (!place.startsWith("asking:") || typedPlaces.current.has(place)) return;
     typedPlaces.current.add(place);
     // Coming back to a question already asked, it is simply there, and the Librarian says hello.
@@ -1009,20 +1014,14 @@ export function InterviewPage({
         );
       case "notEnough":
         return (
-          <Frame
+          <AtLimit
+            // Reached from a question in this visit, the line types in; coming back to it, it is simply there.
+            typeIn={arrived.current}
+            narrow={narrow}
             busy={Boolean(busy)}
-            say={say("I don't have enough yet for three chapters. Everything you've said is saved.")}
-          >
-            <ErrorMessage message={error} />
-            <div className="iv-row">
-              <Button
-                aria-busy={Boolean(busy)}
-                onClick={() => run("The Librarian is thinking…", () => client.askAgain(state.id))}
-              >
-                Keep answering
-              </Button>
-            </div>
-          </Frame>
+            error={error}
+            onKeep={() => run("The Librarian is thinking…", () => client.askAgain(state.id))}
+          />
         );
       case "writing":
         return (
@@ -1445,5 +1444,50 @@ function UpdatedScreen({
         </div>
       </div>
     </Frame>
+  );
+}
+
+const AT_LIMIT_LINE = "I need a few more moments, in your own words, before I can write your book.";
+
+/** At the question limit with too little for a book (UI Design, 2026-12-07): the ask screen with no question waiting.
+ *  The Librarian speaks in the question's place, and one red button stands where the box would be. The way out is the
+ *  header's "Leave for now". */
+function AtLimit({
+  typeIn,
+  narrow,
+  busy,
+  error,
+  onKeep,
+}: {
+  typeIn: boolean;
+  narrow: boolean;
+  busy: boolean;
+  error: string | null;
+  onKeep: () => void;
+}) {
+  const [typing, setTyping] = useState(() => typeIn && !reducedMotion());
+  // Curious once as the line types in, then listening; below 32px only listening plays.
+  const expression: ExpressionName = typing && !narrow ? "curious" : "listen";
+  return (
+    <AskFrame
+      eyebrow="The interview"
+      mark={<LibrarianRig expression={expression} />}
+      typing={typing}
+      busy={busy}
+      question={
+        typing ? (
+          <TypedQuestion text={AT_LIMIT_LINE} after={0} onDone={() => setTyping(false)} />
+        ) : (
+          AT_LIMIT_LINE
+        )
+      }
+    >
+      <ErrorMessage message={error} />
+      <div className="iv-limit">
+        <Button className="iv-limit-go" aria-busy={busy || undefined} onClick={onKeep}>
+          Keep answering
+        </Button>
+      </div>
+    </AskFrame>
   );
 }

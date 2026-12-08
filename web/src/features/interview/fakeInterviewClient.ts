@@ -385,7 +385,7 @@ export function createFakeInterviewClient(authorName: string, delay = 1200): Int
         if (stored.answers.length >= QUESTIONS.length) stored.stage = "choosing";
       }),
     askAgain: (id) => mutate(id, () => {}),
-    finish: (id, answer) =>
+    finish: (id) =>
       mutate(id, (stored) => {
         if (stored.stage === "adding") {
           stored.stage = "writing";

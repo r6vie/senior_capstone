@@ -754,6 +754,12 @@ code boxes are 46 x 58 at 28px, 7px apart, 6px extra after the third. Top bar 60
   card. The spectacles say hello in place (no entrance), "The Librarian" under them, one headline, "Welcome back.",
   then where they left off in the sans (19px; 16px on a phone), "Last time you were telling me about …", left out when
   there is no topic yet, then the one way back in, red "Back to the question". No "saved" note.
+- **At the limit** (`at_limit`: 18 questions with too little for a book; UI Design, 2026-12-07): the ask screen with
+  no question waiting. The eyebrow reads "The interview"; the Librarian's line takes the question's place and types in
+  as a question does, the spectacles curious once and then listening: "I need a few more moments, in your own words,
+  before I can write your book." No box: 42px under the line (24px on a phone) one red "Keep answering" (full width on
+  a phone), three white dots in its label's place while the next question comes. The way out is the header's "Leave
+  for now". Coming back to it, the line is simply there.
 - **The end:** when the Librarian has enough, the question and the box sink 12px and fade (400ms); the floor stays. The
   spectacles glide to the centre and grow to 230px (0.6s ease-out) and write, with "That's enough for a book." (serif,
   50px) under them. The wait is only for the titles, held at least 1.2s. Then the line fades (200ms), the spectacles
