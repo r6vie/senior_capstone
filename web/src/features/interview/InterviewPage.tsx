@@ -61,6 +61,8 @@ const WELCOME_BACK_AFTER_MS = 60 * 60 * 1000;
 // Once a waiting line shows, it stays at least this long, so it can be read.
 const WAIT_MIN_SHOWN_MS = 500;
 const LOST_DEFAULT = "That didn't reach the Librarian. Try again.";
+/** Ending an adding round didn't go through (AddingEnough). */
+const FINISH_LOST = "I couldn't write the changes. Your answers are kept.";
 const LOST_ANSWER = "That didn't reach the Librarian. Your answer is still here.";
 // How often to look while changes are written in the background.
 const LOOK_AGAIN_MS = 4000;
@@ -168,6 +170,9 @@ export function InterviewPage({
   const [welcomedBack, setWelcomedBack] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Ending an adding round: pressed (its button busy), and failed (the error goes under the answer, not above it).
+  const [finishing, setFinishing] = useState(false);
+  const [finishFailed, setFinishFailed] = useState(false);
   const [retry, setRetry] = useState<(() => void) | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const [loadProblem, setLoadProblem] = useState<string | null>(null);
@@ -431,7 +436,15 @@ export function InterviewPage({
   const typingNow = useRef<string | null>(null);
   const typedPlaces = useRef(new Set<string>());
   const arrived = useRef(false);
+  // The at-limit screen has said it needs more, so the questions after Keep answering don't say it again (QC).
+  const limitSaid = useRef(false);
   useLayoutEffect(() => {
+    // At the limit is a screen of the interview too: the question after "Keep answering" types in.
+    if (place === "notEnough") {
+      arrived.current = true;
+      limitSaid.current = true;
+      return;
+    }
     if (!place.startsWith("asking:") || typedPlaces.current.has(place)) return;
     typedPlaces.current.add(place);
     // Coming back to a question already asked, it is simply there, and the Librarian says hello.
@@ -526,6 +539,7 @@ export function InterviewPage({
       const began = Date.now();
       setBusy(waiting);
       setError(null);
+      setFinishFailed(false);
       setRetry(null);
       setNotice(null);
       // Where the interview really is, if it isn't where this screen thinks. Null if it's the same.
@@ -761,9 +775,11 @@ export function InterviewPage({
           );
         }
         const number = state.librarian ? state.librarian.answered + 1 : null;
-        const finishNow = (words: string | undefined) => {
-          setMood({ expression: "wink", next: "read" });
-          return run(
+        const finishNow = async (words: string | undefined) => {
+          // AddingEnough: the spectacles read while the changes are written.
+          setMood(inAdding ? { expression: "read" } : { expression: "wink", next: "read" });
+          setFinishing(true);
+          const done = await run(
             inAdding ? "The Librarian is writing the changes…" : "The Librarian is gathering what you said…",
             () =>
               lookThenSend(words, () => client.finish(state.id, words)).then(async (now) => {
@@ -778,8 +794,9 @@ export function InterviewPage({
                 return now;
               }),
             {
-              lost: words ? LOST_ANSWER : LOST_DEFAULT,
-              noRetry: Boolean(words),
+              lost: inAdding ? FINISH_LOST : words ? LOST_ANSWER : LOST_DEFAULT,
+              // Ending a round, the button itself is the retry.
+              noRetry: inAdding || Boolean(words),
               onLost: () => {
                 if (words) unsure.current = words;
               },
@@ -793,6 +810,9 @@ export function InterviewPage({
               retryWith: () => client.finish(state.id),
             },
           );
+          setFinishing(false);
+          if (done === false && inAdding) setFinishFailed(true);
+          return done;
         };
         const shownMood =
           narrow && !SMALL_MOODS.has(mood.expression) && !mood.reaction
@@ -800,9 +820,19 @@ export function InterviewPage({
             : mood;
         return (
           <AskFrame
-            eyebrow={inAdding ? "Adding to your book" : number ? `Question ${number}` : "Question"}
+            eyebrow={
+              inAdding
+                ? "Adding to your book"
+                : // Past the limit the count stops, as on the at-limit screen (UI Design, 2026-12-07).
+                  limitSaid.current
+                  ? "The interview"
+                  : number
+                    ? `Question ${number}`
+                    : "Question"
+            }
             mark={<LibrarianRig expression={shownMood.expression} then={shownMood.next} />}
             sent={Boolean(busy)}
+            finishing={finishing}
             question={
               typingHere ? (
                 <TypedQuestion
@@ -833,13 +863,13 @@ export function InterviewPage({
               {/* A reply that comes back at once says nothing. */}
               {busy && <Waiting holding=" ">{busy}</Waiting>}
             </p>
-            <ErrorMessage message={error} />
+            <ErrorMessage message={finishFailed ? null : error} />
             {notice && (
               <p className="iv-note" role="status">
                 {notice}
               </p>
             )}
-            {state.needsMore && (
+            {state.needsMore && !limitSaid.current && (
               <p className="iv-note iv-note-big">I need a little more before I can write your book.</p>
             )}
             <AnswerPanel
@@ -848,17 +878,23 @@ export function InterviewPage({
               busy={Boolean(busy)}
               onSend={(text) => moveOn("answer", text, () => client.answer(state.id, text))}
               onSkip={() => moveOn("skip", undefined, () => client.skip(state.id))}
-              progress={state.nearlyDone ? "Most of the way there." : undefined}
+              // The first interview ends when the Librarian has enough, with no way out early and no progress line
+              // (Josef, 2026-12-07). Adding to a book keeps its way to stop.
               exit={
-                state.canFinish
+                inAdding && state.canFinish
                   ? {
-                      label: inAdding
-                        ? "That's enough. Write the changes"
-                        : "I've said enough. Show me my book",
-                      labelWithWords: inAdding
-                        ? "Send this, then write the changes"
-                        : "Send this, then show me my book",
+                      label: "That's enough. Write the changes",
+                      labelWithWords: "Send this, then write the changes",
                       onFinish: finishNow,
+                      busy: finishing,
+                      // A failed end sits under the answer (under the button on a phone), not above the question.
+                      problem:
+                        finishFailed && error ? (
+                          <p className="iv-exit-m" role="alert">
+                            <b aria-hidden="true">!</b>
+                            {error}
+                          </p>
+                        ) : null,
                     }
                   : undefined
               }
@@ -1027,20 +1063,14 @@ export function InterviewPage({
         );
       case "notEnough":
         return (
-          <Frame
+          <AtLimit
+            // Reached from a question in this visit, the line types in; coming back to it, it is simply there.
+            typeIn={arrived.current}
+            narrow={narrow}
             busy={Boolean(busy)}
-            say={say("I don't have enough yet for three chapters. Everything you've said is saved.")}
-          >
-            <ErrorMessage message={error} />
-            <div className="iv-row">
-              <Button
-                aria-busy={Boolean(busy)}
-                onClick={() => run("The Librarian is thinking…", () => client.askAgain(state.id))}
-              >
-                Keep answering
-              </Button>
-            </div>
-          </Frame>
+            error={error}
+            onKeep={() => run("The Librarian is thinking…", () => client.askAgain(state.id))}
+          />
         );
       case "writing":
         return (
@@ -1463,5 +1493,50 @@ function UpdatedScreen({
         </div>
       </div>
     </Frame>
+  );
+}
+
+const AT_LIMIT_LINE = "I need a few more moments, in your own words, before I can write your book.";
+
+/** At the question limit with too little for a book (UI Design, 2026-12-07): the ask screen with no question waiting.
+ *  The Librarian speaks in the question's place, and one red button stands where the box would be. The way out is the
+ *  header's "Leave for now". */
+function AtLimit({
+  typeIn,
+  narrow,
+  busy,
+  error,
+  onKeep,
+}: {
+  typeIn: boolean;
+  narrow: boolean;
+  busy: boolean;
+  error: string | null;
+  onKeep: () => void;
+}) {
+  const [typing, setTyping] = useState(() => typeIn && !reducedMotion());
+  // Curious once as the line types in, then listening; below 32px only listening plays.
+  const expression: ExpressionName = typing && !narrow ? "curious" : "listen";
+  return (
+    <AskFrame
+      eyebrow="The interview"
+      mark={<LibrarianRig expression={expression} />}
+      typing={typing}
+      busy={busy}
+      question={
+        typing ? (
+          <TypedQuestion text={AT_LIMIT_LINE} after={0} onDone={() => setTyping(false)} />
+        ) : (
+          AT_LIMIT_LINE
+        )
+      }
+    >
+      <ErrorMessage message={error} />
+      <div className="iv-limit">
+        <Button className="iv-limit-go" aria-busy={busy || undefined} onClick={onKeep}>
+          Keep answering
+        </Button>
+      </div>
+    </AskFrame>
   );
 }

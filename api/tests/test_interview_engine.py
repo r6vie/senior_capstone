@@ -31,6 +31,24 @@ def reply(data: dict):
     return text_message(json.dumps(data))
 
 
+# Three threads, each with a moment and its own passage from ANSWERS: enough for a book.
+GROUNDED = [
+    {"thread": "texture", "has_moment": True, "missing": "", "quote": "Every recipe online used guar gum"},
+    {
+        "thread": "fermenting",
+        "has_moment": True,
+        "missing": "",
+        "quote": "I ferment the soy milk for eighteen hours",
+    },
+    {
+        "thread": "first store",
+        "has_moment": True,
+        "missing": "",
+        "quote": "walked in with cold samples at four",
+    },
+]
+
+
 def plan(**overrides) -> dict:
     return {
         "threads": [{"thread": "texture without gums", "has_moment": True, "missing": "the exact steps"}],
@@ -89,10 +107,60 @@ async def test_skipped_answers_dont_count_toward_the_reveal():
 
 
 async def test_the_reveal_is_forced_at_the_question_limit():
-    claude = FakeClaude([reply(plan(phase="shape", ready_for_reveal=False))])
-    result = await engine.next_turn(claude, turns=turns(engine.MAX_QUESTIONS), resume_text=None)
+    claude = FakeClaude([reply(plan(phase="shape", ready_for_reveal=False, threads=GROUNDED))])
+    result = await engine.next_turn(
+        claude,
+        turns=turns(engine.MAX_QUESTIONS),
+        resume_text=None,
+        threads=[engine.Thread.model_validate(t) for t in GROUNDED],
+    )
     assert result.ready_for_reveal is True
-    assert "limit" in sent(claude)
+    assert "That is the limit" in sent(claude)
+
+
+async def test_past_the_question_limit_thin_material_keeps_digging():
+    # No early finish (Josef, 2026-12-07): the interview ends only on material that holds a book.
+    claude = FakeClaude([reply(plan(phase="dig"))])
+    result = await engine.next_turn(claude, turns=turns(engine.MAX_QUESTIONS), resume_text=None)
+    assert result.ready_for_reveal is False
+    assert "Don't close" in sent(claude)
+    assert "That is the limit" not in sent(claude)
+
+
+async def test_a_close_on_thin_threads_is_asked_again_for_a_question():
+    claude = FakeClaude(
+        [
+            reply(plan(phase="shape", question="Thanks, I have enough.", ready_for_reveal=True)),
+            reply(plan(question="What happened the week the batch split?", ready_for_reveal=True)),
+        ]
+    )
+    result = await engine.next_turn(claude, turns=turns(engine.MIN_ANSWERS + 2), resume_text=None)
+    assert (result.ready_for_reveal, result.question) == (False, "What happened the week the batch split?")
+    assert len(claude.requests) == 2
+    assert "Not yet: your threads don't hold a book" in sent(claude)
+
+
+async def test_a_close_on_grounded_threads_ends_the_interview_in_one_call():
+    claude = FakeClaude([reply(plan(phase="shape", ready_for_reveal=True, threads=GROUNDED))])
+    result = await engine.next_turn(claude, turns=turns(engine.MIN_ANSWERS + 2), resume_text=None)
+    assert result.ready_for_reveal is True
+    assert len(claude.requests) == 1
+
+
+def test_the_material_holds_only_on_three_moments_each_on_its_own_checked_passage():
+    def threads(*changes: dict) -> list[engine.Thread]:
+        return [engine.Thread.model_validate(t | c) for t, c in zip(GROUNDED, changes, strict=True)]
+
+    history = turns(4)
+    assert engine.material_holds(threads({}, {}, {}), history)
+    # A thread without a moment, an invented quote, or a passage another thread already stands on.
+    assert not engine.material_holds(threads({}, {}, {"has_moment": False}), history)
+    assert not engine.material_holds(
+        threads({}, {}, {"quote": "I sold ten thousand jars in a week"}), history
+    )
+    assert not engine.material_holds(threads({}, {}, {"quote": GROUNDED[0]["quote"]}), history)
+    # Too short to show the thread is theirs.
+    assert not engine.material_holds(threads({}, {}, {"quote": "cold samples"}), history)
 
 
 async def test_shape_never_plays_anything_back():
@@ -348,7 +416,7 @@ async def test_a_skip_moves_to_other_ground_and_isnt_counted_or_thin():
     history = [*turns(engine.MAX_QUESTIONS - 1), *[skip] * 5]
     assert (await engine.next_turn(claude, turns=history, resume_text=None)).ready_for_reveal is False
 
-    claude = FakeClaude([reply(plan())])
+    claude = FakeClaude([reply(plan(threads=GROUNDED))])
     history = [*turns(10), *[skip] * (engine.MAX_TURNS - 10)]
     assert (await engine.next_turn(claude, turns=history, resume_text=None)).ready_for_reveal is True
 

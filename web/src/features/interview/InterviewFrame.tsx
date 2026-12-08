@@ -179,6 +179,7 @@ export function AskFrame({
   busy,
   mark,
   sent = false,
+  finishing = false,
   leaving = false,
   children,
 }: {
@@ -192,6 +193,8 @@ export function AskFrame({
   mark?: ReactNode;
   /** An answer was sent: the words go a shade lighter while the Librarian reads them. */
   sent?: boolean;
+  /** Ending an adding round: Send goes quiet and Speak and Skip step away, in place of the foot's dots. */
+  finishing?: boolean;
   /** The interview is ending: the question and the box sink and fade, and the floor stays. */
   leaving?: boolean;
   children?: ReactNode;
@@ -218,6 +221,7 @@ export function AskFrame({
         aria-busy={busy}
         data-typing={typing || undefined}
         data-sent={sent || undefined}
+        data-finishing={finishing || undefined}
         data-leaving={leaving || undefined}
       >
         <div className="iv-question">

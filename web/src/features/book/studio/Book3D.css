@@ -69,6 +69,14 @@
   background-position: 0 calc(-32px * var(--k));
   transition: opacity 400ms ease;
 }
+/* While the clip paints the front, the spine paints from the same frames (Book3D.tsx), over the still's place. */
+.b3-spine-clip {
+  position: absolute;
+  top: calc(-1 * var(--line));
+  left: calc(-1 * var(--line));
+  width: calc(100% + 2 * var(--line));
+  height: calc(100% + 2 * var(--line));
+}
 /* The page block's edges, in the paper's ruled tone. */
 .b3-edge {
   left: calc(var(--b3-w) - var(--b3-d) / 2);

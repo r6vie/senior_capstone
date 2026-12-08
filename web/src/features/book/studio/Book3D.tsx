@@ -173,6 +173,48 @@ export const Book3D = forwardRef<
     };
   }, [lingering, phase]);
 
+  // ---------- The spine paints with the cover ----------
+  // The art wraps round the spine, so while the clip paints the front, its frames are drawn onto the spine too: the
+  // spine fills in with the cover instead of staying white and turning at the end. The canvas stays (on its last
+  // frame, which is the still) until the book goes back to paper for another design.
+  const spineClip = useRef<HTMLCanvasElement>(null);
+  const [spinePainting, setSpinePainting] = useState(false);
+  useEffect(() => {
+    if (phase === "paint") setSpinePainting(true);
+    else if (phase === "paper") setSpinePainting(false);
+  }, [phase]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: restarts for each newly shown design
+  useEffect(() => {
+    if (phase !== "paint") return;
+    let frame = 0;
+    const draw = () => {
+      const clip = video.current;
+      const canvas = spineClip.current;
+      const face = front.current;
+      if (!clip || !canvas || !face || clip.readyState < 2) return;
+      const ratio = window.devicePixelRatio || 1;
+      const width = Math.round(canvas.clientWidth * ratio);
+      const height = Math.round(canvas.clientHeight * ratio);
+      if (canvas.width !== width || canvas.height !== height) {
+        canvas.width = width;
+        canvas.height = height;
+      }
+      // As .b3-spine-art places the still: the painting at 384 x 560 (x --k), 32 cut from its top.
+      const k = (face.offsetHeight / 496) * ratio;
+      canvas.getContext("2d")?.drawImage(clip, 0, -32 * k, 384 * k, 560 * k);
+    };
+    const loop = () => {
+      draw();
+      frame = requestAnimationFrame(loop);
+    };
+    frame = requestAnimationFrame(loop);
+    return () => {
+      cancelAnimationFrame(frame);
+      // The clip has ended (or given way): its last frame, so the spine ends where the cover does.
+      draw();
+    };
+  }, [phase, shown]);
+
   // ---------- The title: a new one crossfades on the same cover ----------
   const [titles, setTitles] = useState([{ text: title, key: 0 }]);
   const fading = useRef(fadeTitle);
@@ -267,6 +309,7 @@ export const Book3D = forwardRef<
               <span className="b3-face b3-edge" />
               <span className="b3-face b3-spine">
                 <span className="b3-spine-art" style={{ backgroundImage: `url(${shown.cover})` }} />
+                {spinePainting && shown.anim && <canvas ref={spineClip} className="b3-spine-clip" />}
               </span>
               <div ref={front} className="b3-face b3-front">
                 <span className="book">

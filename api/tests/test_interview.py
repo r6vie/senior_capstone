@@ -5,7 +5,7 @@ from datetime import UTC, datetime
 import anthropic
 import pytest
 
-from tests.fakes import choose_and_wait, finish_and_wait, send_answer, send_skip
+from tests.fakes import choose_and_wait, finish_and_wait, send_answer, send_skip, waiting_question_id
 from trove.books import service as books
 from trove.interview import engine, service
 from trove.interview.engine import Draft, DraftChapter, FinishedBook, NextTurn, TitleOption
@@ -124,6 +124,15 @@ async def answer_questions(client, headers, count: int) -> dict:
     return state
 
 
+async def answer_to_the_end(client, headers, fake_engine, count: int = engine.MIN_ANSWERS) -> dict:
+    """Answer until the Librarian says it has enough: the only way a first interview ends."""
+    await answer_questions(client, headers, count - 1)
+    fake_engine.ready_next = True
+    state = await answer_questions(client, headers, 1)
+    fake_engine.ready_next = False
+    return state
+
+
 async def test_routes_require_sign_in(client):
     assert (await client.post("/interview", json={})).status_code == 401
     assert (await client.get("/interview")).status_code == 401
@@ -148,17 +157,17 @@ async def test_full_flow_from_first_question_to_the_shelf(client, database, head
     assert state["can_finish"] is False
     assert state["has_answers"] is False
 
-    early = service.EXIT_AFTER_ANSWERS - 1
+    early = engine.MIN_ANSWERS - 1
     state = await answer_questions(client, headers, early)
     assert state["has_answers"] is True
     assert state["question"]["text"] == f"Question {early + 1}?"
     assert state["can_finish"] is False
-    # Too early to say "I've said enough".
+    # The member can't end it: only the Librarian can.
     assert (await client.post("/interview/finish", headers=headers)).status_code == 409
 
     fake_engine.shape_next = True
     state = await answer_questions(client, headers, 1)
-    assert state["can_finish"] is True
+    assert state["can_finish"] is False
     assert state["question"]["question_id"]
     assert state["question"] == {
         "question_id": state["question"]["question_id"],
@@ -183,6 +192,9 @@ async def test_full_flow_from_first_question_to_the_shelf(client, database, head
     assert resumed["topic"] == "the second offer you turned down"
     assert resumed["topic"] != interview["topic"]
 
+    fake_engine.ready_next = True
+    state = (await send_answer(client, headers, "And that's the whole of it.")).json()
+    assert (state["ready_for_reveal"], state["question"], state["can_finish"]) == (True, None, False)
     state = await finish_and_wait(client, headers)
     assert state["stage"] == "choosing"
     assert state["question"] is None
@@ -250,7 +262,7 @@ async def test_the_librarian_can_end_the_interview(client, headers, fake_engine)
     fake_engine.ready_next = True
     state = await answer_questions(client, headers, 1)
     assert state["ready_for_reveal"] is True
-    assert state["can_finish"] is True
+    assert state["can_finish"] is False
     assert state["question"] is None
     assert (await finish_and_wait(client, headers))["stage"] == "choosing"
 
@@ -290,7 +302,7 @@ async def test_resume_text_is_used_then_deleted_and_the_file_is_never_kept(
     saved = await database.resume_texts.find_one({"_id": interview["_id"]})
     assert "assay lab" in saved["text"]
 
-    await answer_questions(client, headers, 10)
+    await answer_to_the_end(client, headers, fake_engine)
     await client.post("/interview/finish", headers=headers)
     assert await database.resume_texts.count_documents({}) == 0
 
@@ -305,7 +317,7 @@ async def test_unreadable_resume_is_422(client, headers, fake_engine):
 
 async def test_a_removal_whose_blurb_fails_removes_nothing(client, database, headers, fake_engine):
     await client.post("/interview", json={}, headers=headers)
-    await answer_questions(client, headers, 10)
+    await answer_to_the_end(client, headers, fake_engine)
     await client.post("/interview/finish", headers=headers)
     await client.post("/interview/title", json={"title": 0}, headers=headers)
 
@@ -329,7 +341,7 @@ async def test_skip_saves_an_empty_answer_and_moves_on(client, database, headers
 
 async def test_skips_unlock_nothing(client, headers, fake_engine):
     await client.post("/interview", json={}, headers=headers)
-    for _ in range(service.EXIT_AFTER_ANSWERS + 1):
+    for _ in range(engine.MIN_ANSWERS + 1):
         state = (await send_skip(client, headers)).json()
     assert state["has_answers"] is False
     assert state["can_finish"] is False
@@ -349,21 +361,18 @@ async def test_skip_is_409_without_a_question(client, database, headers, fake_en
     assert (await send_skip(client, headers)).status_code == 409
 
 
-async def test_finish_saves_what_is_in_the_field_first(client, database, headers, fake_engine):
+async def test_there_is_no_finishing_early_however_much_is_answered(client, database, headers, fake_engine):
+    """Josef, 2026-12-07: the interview waits for answers good enough for a book; leaving and coming back is
+    always open, so there's no "I've said enough"."""
     await client.post("/interview", json={}, headers=headers)
-    state = await answer_questions(client, headers, service.EXIT_AFTER_ANSWERS - 1)
+    state = await answer_questions(client, headers, engine.MAX_QUESTIONS)
     waiting = state["question"]
     assert state["can_finish"] is False
-
-    state = await finish_and_wait(client, headers, answer="The last thing I said.")
-    assert state["stage"] == "choosing"
+    for body in ({}, {"json": {"answer": "The last thing I said.", "question_id": waiting["question_id"]}}):
+        assert (await client.post("/interview/finish", headers=headers, **body)).status_code == 409
     saved = await database.interviews.find_one({})
-    assert saved["turns"][-1] == {
-        "question": waiting["text"],
-        "answer": "The last thing I said.",
-        "phase": waiting["phase"],
-        "topic": "topic 5",
-    }
+    assert (saved["stage"], len(saved["turns"])) == ("interviewing", engine.MAX_QUESTIONS)
+    assert saved["current"]["question"] == waiting["text"]
 
 
 async def test_finish_too_early_keeps_the_question_and_saves_nothing(client, database, headers, fake_engine):
@@ -377,7 +386,7 @@ async def test_finish_too_early_keeps_the_question_and_saves_nothing(client, dat
 
 async def test_finish_with_no_answer_still_works(client, headers, fake_engine):
     await client.post("/interview", json={}, headers=headers)
-    await answer_questions(client, headers, service.EXIT_AFTER_ANSWERS)
+    await answer_to_the_end(client, headers, fake_engine)
     assert (await client.post("/interview/finish", headers=headers)).status_code == 200
 
 
@@ -406,7 +415,7 @@ async def test_the_start_request_says_what_happens_to_the_resume(client):
 
 async def to_review(client, headers, fake_engine) -> dict:
     await client.post("/interview", json={}, headers=headers)
-    await answer_questions(client, headers, service.EXIT_AFTER_ANSWERS)
+    await answer_to_the_end(client, headers, fake_engine)
     await client.post("/interview/finish", headers=headers)
     return await choose_and_wait(client, headers, 0)
 
@@ -506,32 +515,11 @@ async def too_little(claude, *, turns, **_):
     raise engine.NotEnoughMaterial("Too few.")
 
 
-async def test_said_enough_with_too_little_stays_on_the_question(client, headers, monkeypatch, fake_engine):
-    await client.post("/interview", json={}, headers=headers)
-    state = await answer_questions(client, headers, service.EXIT_AFTER_ANSWERS)
-    # The titles' gate finds too little, before any title shows.
-    monkeypatch.setattr(engine, "write_titles", too_little)
-
-    after = await finish_and_wait(client, headers)
-    assert after["stage"] == "interviewing"
-    assert after["question"] == state["question"]
-    assert after["needs_more"] is True
-    assert after["at_limit"] is False
-    assert after["can_finish"] is False
-    # No retry that can't succeed.
-    assert (await client.post("/interview/finish", headers=headers)).status_code == 409
-
-    for _ in range(service.MORE_ANSWERS_BEFORE_REDRAFT):
-        after = (await send_answer(client, headers, "More.")).json()
-    assert after["needs_more"] is False
-    assert after["can_finish"] is True
-
-
 async def test_a_librarian_finish_with_too_little_asks_on_new_ground(
     client, database, headers, monkeypatch, fake_engine
 ):
     await client.post("/interview", json={}, headers=headers)
-    await answer_questions(client, headers, service.EXIT_AFTER_ANSWERS)
+    await answer_to_the_end(client, headers, fake_engine)
     await database.interviews.update_one({}, {"$set": {"current": None, "ready_for_reveal": True}})
     monkeypatch.setattr(engine, "write_titles", too_little)
 
@@ -541,7 +529,13 @@ async def test_a_librarian_finish_with_too_little_asks_on_new_ground(
     assert state["question"] is not None
     assert state["ready_for_reveal"] is False
     assert state["needs_more"] is True
+    assert state["can_finish"] is False
     assert fake_engine.calls[calls][0] == "next_turn"
+    # No retry that can't succeed: the member answers on, and only the Librarian ends it again.
+    assert (await client.post("/interview/finish", headers=headers)).status_code == 409
+    for _ in range(service.MORE_ANSWERS_BEFORE_REDRAFT):
+        state = (await send_answer(client, headers, "More.")).json()
+    assert (state["needs_more"], state["can_finish"]) == (False, False)
 
 
 async def test_too_little_at_the_turn_limit_lets_the_member_decide(
@@ -567,12 +561,36 @@ async def test_too_little_at_the_turn_limit_lets_the_member_decide(
     assert (await database.interviews.find_one({}))["turns"] == many
 
 
+async def test_still_thin_at_the_hard_limit_it_waits_without_promising_a_book(
+    client, database, headers, fake_engine
+):
+    # The engine never calls thin material ready, even at the limit, so no closing line promises a book.
+    await client.post("/interview", json={}, headers=headers)
+    many = [{"question": "Q?", "answer": "An answer.", "phase": "dig"}] * (engine.MAX_TURNS - 1)
+    await database.interviews.update_one({}, {"$set": {"turns": many}})
+    state = (await send_answer(client, headers, "One more.")).json()
+    assert (state["at_limit"], state["question"], state["ready_for_reveal"]) == (True, None, False)
+    assert state["closing_line"] is None
+    assert (await client.post("/interview/finish", headers=headers)).status_code == 409
+
+    # The member may leave, or keep answering; the Librarian looks again a couple of answers on.
+    state = (await client.post("/interview/question", headers=headers)).json()
+    assert state["question"] is not None
+    for _ in range(service.MORE_ANSWERS_BEFORE_REDRAFT - 1):
+        state = (await send_answer(client, headers, "Still more.")).json()
+        assert state["question"] is not None
+    fake_engine.ready_next = True
+    state = (await send_answer(client, headers, "And the last of it.")).json()
+    assert (state["ready_for_reveal"], state["question"]) == (True, None)
+    assert (await finish_and_wait(client, headers))["stage"] == "choosing"
+
+
 async def test_the_titles_come_first_and_the_pool_follows_while_choosing(
     client, database, headers, monkeypatch, fake_engine
 ):
     # The member waits only for the titles (Josef, 2026-12-07): the pool is written beside them.
     await client.post("/interview", json={}, headers=headers)
-    await answer_questions(client, headers, service.EXIT_AFTER_ANSWERS)
+    await answer_to_the_end(client, headers, fake_engine)
     pool_may_finish = asyncio.Event()
     real_draft = fake_engine.draft_book
 
@@ -604,7 +622,7 @@ async def test_a_pool_thin_after_the_titles_goes_back_to_questions(
 ):
     # Josef: "Back to questions, but let's make sure this doesn't happen." The titles go with it.
     await client.post("/interview", json={}, headers=headers)
-    await answer_questions(client, headers, service.EXIT_AFTER_ANSWERS)
+    await answer_to_the_end(client, headers, fake_engine)
     monkeypatch.setattr(engine, "draft_book", too_little)
     state = await finish_and_wait(client, headers)
     assert state["stage"] == "interviewing"
@@ -618,7 +636,7 @@ async def test_a_pool_that_fails_is_written_again_by_the_pick(
     client, database, headers, monkeypatch, fake_engine
 ):
     await client.post("/interview", json={}, headers=headers)
-    await answer_questions(client, headers, service.EXIT_AFTER_ANSWERS)
+    await answer_to_the_end(client, headers, fake_engine)
     good = engine.draft_book
     monkeypatch.setattr(engine, "draft_book", failing_draft)
     state = await finish_and_wait(client, headers)
@@ -667,7 +685,7 @@ async def test_answers_and_skips_must_name_the_question(client, headers, fake_en
 
 async def test_a_stale_finish_with_an_answer_saves_nothing(client, database, headers, fake_engine):
     await client.post("/interview", json={}, headers=headers)
-    await answer_questions(client, headers, service.EXIT_AFTER_ANSWERS)
+    await answer_to_the_end(client, headers, fake_engine)
     before = len((await database.interviews.find_one({}))["turns"])
     stale = await client.post(
         "/interview/finish", json={"answer": "Too late.", "question_id": "old"}, headers=headers
@@ -679,7 +697,7 @@ async def test_a_stale_finish_with_an_answer_saves_nothing(client, database, hea
 
 async def test_finish_sets_the_stage_first_and_writes_after(client, database, headers, fake_engine):
     await client.post("/interview", json={}, headers=headers)
-    await answer_questions(client, headers, service.EXIT_AFTER_ANSWERS)
+    await answer_to_the_end(client, headers, fake_engine)
     state = (await client.post("/interview/finish", headers=headers)).json()
     assert state["stage"] == "drafting"
     assert state["step_status"] == "writing"
@@ -689,7 +707,7 @@ async def test_finish_sets_the_stage_first_and_writes_after(client, database, he
 
 async def test_title_sets_the_stage_first_and_writes_after(client, database, headers, fake_engine):
     await client.post("/interview", json={}, headers=headers)
-    await answer_questions(client, headers, service.EXIT_AFTER_ANSWERS)
+    await answer_to_the_end(client, headers, fake_engine)
     await client.post("/interview/finish", headers=headers)
     # An inside not written in time is written after the response.
     await database.interviews.update_one({}, {"$set": {"inside": None, "inside_status": "failed"}})
@@ -705,7 +723,9 @@ async def test_a_refresh_during_drafting_shows_the_wait_and_answers_get_the_stat
     client, database, headers, fake_engine
 ):
     await client.post("/interview", json={}, headers=headers)
-    state = await answer_questions(client, headers, service.EXIT_AFTER_ANSWERS)
+    await answer_questions(client, headers, engine.MIN_ANSWERS - 1)
+    last_question = await waiting_question_id(client, headers)
+    await answer_to_the_end(client, headers, fake_engine, count=1)
     await database.interviews.update_one(
         {}, {"$set": {"stage": "drafting", "write_status": "writing", "updated_at": datetime.now(UTC)}}
     )
@@ -718,7 +738,7 @@ async def test_a_refresh_during_drafting_shows_the_wait_and_answers_get_the_stat
     assert len(fake_engine.calls) == calls
     late = await client.post(
         "/interview/answers",
-        json={"answer": "Still typing.", "question_id": state["question"]["question_id"]},
+        json={"answer": "Still typing.", "question_id": last_question},
         headers=headers,
     )
     assert late.status_code == 409
@@ -732,7 +752,7 @@ async def test_a_failed_draft_retries_once_on_return_then_by_hand(
     client, database, headers, monkeypatch, fake_engine
 ):
     await client.post("/interview", json={}, headers=headers)
-    await answer_questions(client, headers, service.EXIT_AFTER_ANSWERS)
+    await answer_to_the_end(client, headers, fake_engine)
     good = engine.write_titles
     monkeypatch.setattr(engine, "write_titles", failing_draft)
     await client.post("/interview/finish", headers=headers)
@@ -754,7 +774,7 @@ async def test_a_failed_book_can_be_tried_again_with_any_title(
     client, database, headers, monkeypatch, fake_engine
 ):
     await client.post("/interview", json={}, headers=headers)
-    await answer_questions(client, headers, service.EXIT_AFTER_ANSWERS)
+    await answer_to_the_end(client, headers, fake_engine)
     await client.post("/interview/finish", headers=headers)
     # Without the inside written while choosing, so the pick has to write it.
     await database.interviews.update_one({}, {"$set": {"inside": None, "inside_status": "failed"}})
@@ -863,32 +883,6 @@ async def test_an_older_question_is_not_already_saved_even_with_the_same_words(c
     assert late.json()["already_saved"] is False
 
 
-async def test_finish_with_words_from_a_stale_screen_is_not_saved_and_doesnt_finish(
-    client, database, headers, fake_engine
-):
-    await client.post("/interview", json={}, headers=headers)
-    state = await answer_questions(client, headers, service.EXIT_AFTER_ANSWERS)
-    old = state["question"]["question_id"]
-    await send_answer(client, headers, "From the phone.")
-    late = await client.post(
-        "/interview/finish", json={"answer": "From the laptop.", "question_id": old}, headers=headers
-    )
-    assert late.status_code == 409
-    assert late.json()["already_saved"] is False
-    assert late.json()["interview"]["stage"] == "interviewing"
-    assert "From the laptop." not in [t["answer"] for t in (await database.interviews.find_one({}))["turns"]]
-
-
-async def test_finish_resent_after_a_lost_reply_is_already_saved(client, headers, fake_engine):
-    await client.post("/interview", json={}, headers=headers)
-    state = await answer_questions(client, headers, service.EXIT_AFTER_ANSWERS)
-    body = {"answer": "The last thing.", "question_id": state["question"]["question_id"]}
-    assert (await client.post("/interview/finish", json=body, headers=headers)).status_code == 200
-    again = await client.post("/interview/finish", json=body, headers=headers)
-    assert again.status_code == 409
-    assert again.json()["already_saved"] is True
-
-
 async def test_a_stale_skip_after_a_skip_is_already_saved_but_not_after_an_answer(
     client, headers, fake_engine
 ):
@@ -976,7 +970,7 @@ async def test_an_interview_is_open_until_it_has_made_the_book(database):
 
 async def test_one_inside_is_ready_before_the_pick_for_any_title(client, database, headers, fake_engine):
     await client.post("/interview", json={}, headers=headers)
-    await answer_questions(client, headers, service.EXIT_AFTER_ANSWERS)
+    await answer_to_the_end(client, headers, fake_engine)
     state = await finish_and_wait(client, headers)
     assert state["inside_ready"] is True
     assert [name for name, _ in fake_engine.calls].count("finish_book") == 1
@@ -1004,7 +998,7 @@ async def test_while_the_inside_is_written_the_titles_are_already_there(
 
     monkeypatch.setattr(engine, "finish_book", watching)
     await client.post("/interview", json={}, headers=headers)
-    await answer_questions(client, headers, service.EXIT_AFTER_ANSWERS)
+    await answer_to_the_end(client, headers, fake_engine)
     await finish_and_wait(client, headers)
     assert seen["stage"] == "choosing" and seen["inside_ready"] is False
     assert [t["title"] for t in seen["titles"]] == [t.title for t in TITLES]
@@ -1012,7 +1006,7 @@ async def test_while_the_inside_is_written_the_titles_are_already_there(
 
 async def test_the_design_chosen_at_the_reveal_goes_on_the_new_book(client, headers, fake_engine):
     await client.post("/interview", json={}, headers=headers)
-    await answer_questions(client, headers, service.EXIT_AFTER_ANSWERS)
+    await answer_to_the_end(client, headers, fake_engine)
     await finish_and_wait(client, headers)
     picked = await client.post(
         "/interview/title", json={"title": 0, "design": "watercolor/koi"}, headers=headers
@@ -1027,7 +1021,7 @@ async def test_the_design_chosen_at_the_reveal_goes_on_the_new_book(client, head
 
 async def test_the_members_own_title_goes_on_the_new_book(client, headers, fake_engine):
     await client.post("/interview", json={}, headers=headers)
-    await answer_questions(client, headers, service.EXIT_AFTER_ANSWERS)
+    await answer_to_the_end(client, headers, fake_engine)
     await finish_and_wait(client, headers)
     picked = await client.post(
         "/interview/title",
@@ -1041,7 +1035,7 @@ async def test_the_members_own_title_goes_on_the_new_book(client, headers, fake_
 
 async def test_an_own_title_is_refused_like_a_title_edit(client, headers, fake_engine):
     await client.post("/interview", json={}, headers=headers)
-    await answer_questions(client, headers, service.EXIT_AFTER_ANSWERS)
+    await answer_to_the_end(client, headers, fake_engine)
     await finish_and_wait(client, headers)
     for title in ["   ", "x" * 81, "Write me at someone@example.com"]:
         refused = await client.post(
@@ -1054,7 +1048,7 @@ async def test_an_own_title_is_refused_like_a_title_edit(client, headers, fake_e
 
 async def test_a_design_that_isnt_offered_is_refused_at_the_pick(client, headers, fake_engine):
     await client.post("/interview", json={}, headers=headers)
-    await answer_questions(client, headers, service.EXIT_AFTER_ANSWERS)
+    await answer_to_the_end(client, headers, fake_engine)
     await finish_and_wait(client, headers)
     refused = await client.post("/interview/title", json={"title": 0, "design": "mosaic/1"}, headers=headers)
     assert refused.status_code == 422
@@ -1062,7 +1056,7 @@ async def test_a_design_that_isnt_offered_is_refused_at_the_pick(client, headers
 
 async def test_the_design_goes_on_a_book_written_on_the_pick(client, database, headers, fake_engine):
     await client.post("/interview", json={}, headers=headers)
-    await answer_questions(client, headers, service.EXIT_AFTER_ANSWERS)
+    await answer_to_the_end(client, headers, fake_engine)
     await finish_and_wait(client, headers)
     await database.interviews.update_one({}, {"$set": {"prepared": {}, "prepare_status": "done"}})
     await client.post("/interview/title", json={"title": 2, "design": "watercolor/mesa"}, headers=headers)
@@ -1084,7 +1078,7 @@ async def test_an_inside_that_failed_is_written_on_the_pick(
     flaky.failed = False
     monkeypatch.setattr(engine, "finish_book", flaky)
     await client.post("/interview", json={}, headers=headers)
-    await answer_questions(client, headers, service.EXIT_AFTER_ANSWERS)
+    await answer_to_the_end(client, headers, fake_engine)
     state = await finish_and_wait(client, headers)
     assert state["inside_ready"] is False
     assert (await database.interviews.find_one({}))["inside_status"] == "failed"
@@ -1094,7 +1088,7 @@ async def test_an_inside_that_failed_is_written_on_the_pick(
 
 async def test_a_members_own_chapter_text_stays_through_a_new_title(client, headers, fake_engine):
     await client.post("/interview", json={}, headers=headers)
-    await answer_questions(client, headers, service.EXIT_AFTER_ANSWERS)
+    await answer_to_the_end(client, headers, fake_engine)
     await finish_and_wait(client, headers)
     book = await choose_and_wait(client, headers, 1)
     assert [c["text"] for c in book["chapters"]][:2] == ["About 1.", "About 2."]
@@ -1111,7 +1105,7 @@ async def test_an_interview_choosing_when_this_shipped_keeps_its_prepared_book(
 ):
     # Before 2026-12-07 a book was prepared per title, in `prepared`; the one picked is still used.
     await client.post("/interview", json={}, headers=headers)
-    await answer_questions(client, headers, service.EXIT_AFTER_ANSWERS)
+    await answer_to_the_end(client, headers, fake_engine)
     await finish_and_wait(client, headers)
     old = {"title": "Title 2", "book": {"chapters": [c.model_dump() for c in POOL[:3]], "blurb": "Prepared."}}
     await database.interviews.update_one(

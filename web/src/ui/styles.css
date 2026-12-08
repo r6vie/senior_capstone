@@ -263,6 +263,18 @@ html[data-touch] :is(:focus, :focus-visible, :focus-within) {
   cursor: progress;
   pointer-events: none;
 }
+/* A shorter label on a phone, where the full one would crowd its row. The control's aria-label keeps the full words. */
+.label-phone {
+  display: none;
+}
+@media (max-width: 719px) {
+  .label-wide {
+    display: none;
+  }
+  .label-phone {
+    display: inline;
+  }
+}
 
 /* ---------- Fields ---------- */
 .field {

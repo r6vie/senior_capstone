@@ -407,40 +407,155 @@
   padding: 18px 30px 26px;
   line-height: 1.6;
 }
+/* Listening, in the box: the ring and the words as they come, in the field's own room, so the foot stays put. */
+.iv-ask .lib-rec {
+  box-sizing: border-box;
+  align-content: center;
+  min-height: 300px;
+  padding: 18px 30px 26px;
+}
+.iv-ask .lib-rec .iv-live {
+  justify-self: stretch;
+}
+/* The microphone's own news (it stopped, or failed), inside the box over the foot, never on the floor. */
+.lib-msgs {
+  display: grid;
+  gap: 8px;
+  padding: 0 30px 14px;
+}
+.lib-msgs:empty {
+  display: none;
+}
 .iv-ask .lib-afoot {
   gap: 22px;
   padding: 14px 24px;
   border-top: var(--line-heavy) solid var(--ink);
 }
-/* "I've said enough. Show me my book.": beside the question's number on a wide screen, under the box on a phone. */
+/* Adding to a book, "That's enough. Write the changes" (AddingEnough): the Speak button's kind, never red. At the
+   right of the head row on a wide screen, centred on the spectacles; full width under the box on a phone. */
 .iv-ask .iv-exit {
+  display: grid;
+  margin: 0;
   padding: 0;
   border: 0;
+  transition:
+    opacity 300ms ease,
+    visibility 0s;
 }
-.iv-ask .iv-exit .iv-textlink {
-  font: 700 12px / 1 var(--font-display);
-  letter-spacing: 0.14em;
+.iv-ask .iv-exit-go {
+  min-height: 46px;
+  padding: 0 20px;
+  border: var(--line-heavy) solid var(--ink);
+  border-radius: var(--r);
+  background: var(--white);
+  color: var(--ink);
+  font: 700 15px / 1 var(--font-display);
+  letter-spacing: 0.16em;
   text-transform: uppercase;
-  text-underline-offset: 4px;
+}
+/* Hovered and pressed as Speak is: the ink face with paper text (QC 2026-12-07: a sunk face kept the paper text). */
+@media (hover: hover) {
+  .iv-ask .iv-exit-go:hover {
+    background: var(--ink);
+    color: var(--bg);
+  }
+}
+.iv-ask .iv-exit-go:active {
+  background: var(--ink);
+  color: var(--bg);
+}
+.iv-ask .iv-exit-go:focus-visible {
+  outline: var(--line-heavy) solid var(--ink);
+  outline-offset: 3px;
+}
+.iv-exit-label {
+  animation: iv-exit-label 120ms ease;
+}
+@keyframes iv-exit-label {
+  from {
+    opacity: 0;
+  }
+}
+/* Pressed: it holds its width, and three dots (ink at 100, 55 and 25%) take the label's place on sunk paper. */
+.iv-ask .iv-exit-go[aria-busy="true"] {
+  position: relative;
+  background: var(--paper-sunk);
+}
+.iv-ask .iv-exit-go[aria-busy="true"] .iv-exit-label {
+  visibility: hidden;
+}
+.iv-ask .iv-exit-go[aria-busy="true"]::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 26px;
+  height: 6px;
+  margin: -3px 0 0 -13px;
+  background:
+    radial-gradient(circle, var(--ink) 2.6px, transparent 3px) 0 0 / 6px 6px no-repeat,
+    radial-gradient(circle, color-mix(in srgb, var(--ink) 55%, transparent) 2.6px, transparent 3px) 10px 0 /
+    6px 6px no-repeat,
+    radial-gradient(circle, color-mix(in srgb, var(--ink) 25%, transparent) 2.6px, transparent 3px) 20px 0 /
+    6px 6px no-repeat;
+}
+/* A failed end: the sign-in page's error box, 14px under the answer box (under the button on a phone). */
+.iv-exit-m {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin: -2px 0 0;
+  padding: 12px 16px;
+  border: var(--line-heavy) solid var(--ink);
+  border-radius: var(--r);
+  background: var(--white);
+  color: var(--ink);
+  font: 600 15px / 1.4 var(--font-sans);
+  animation: iv-exit-error 200ms ease-out;
+}
+.iv-exit-m b {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--white);
+  font: 700 13px / 1 var(--font-sans);
+}
+@keyframes iv-exit-error {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
 }
 @media (min-width: 720px) {
   .iv-ask .iv-exit {
     position: absolute;
-    top: 70px;
+    /* Centred on the spectacles: the act's 70px top, half their 23px height, less half the button's 46. */
+    top: 58.5px;
     right: 0;
-    margin: 0;
-    display: flex;
-    align-items: center;
-    gap: 18px;
-    min-height: 24px;
   }
-  .iv-ask .iv-exit .iv-textlink {
-    min-height: 0;
-  }
-  .iv-ask .iv-exit .iv-note {
-    margin: 0;
-    font-size: 13px;
-  }
+}
+/* It waits until the question has typed in, then fades in. */
+.iv-act[data-typing] .iv-exit {
+  opacity: 0;
+  visibility: hidden;
+  transition: none;
+}
+/* Ending the round: Send goes to its off style and Speak and Skip step away, in place of the foot's dots. */
+.iv-act[data-sent][data-finishing] .lib-afoot > * {
+  visibility: hidden;
+}
+.iv-act[data-sent][data-finishing] .lib-afoot > .button-primary {
+  visibility: visible;
+  background: var(--rule);
+  border-color: var(--ink-3);
+  color: var(--ink-2);
+}
+.iv-act[data-sent][data-finishing] .lib-afoot::after {
+  display: none;
 }
 /* While the question types in, the box waits empty. */
 .iv-act[data-typing] .lib-card {
@@ -480,9 +595,47 @@
     clip-path: inset(0 -10% 0 0);
   }
 }
+/* At the limit: one red button in the box's place, waiting, like the box, until the line has typed in. Busy, three
+   white dots take the place of its label. */
+.iv-act[data-typing] .iv-limit {
+  visibility: hidden;
+}
+.iv-limit-go[aria-busy="true"] {
+  position: relative;
+  color: transparent;
+}
+.iv-limit-go[aria-busy="true"]::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 26px;
+  height: 6px;
+  margin: -3px 0 0 -13px;
+  background: radial-gradient(circle, var(--white) 2.6px, transparent 3px) 0 0 / 10px 6px repeat-x;
+  animation: iv-dots 1.2s steps(3, end) infinite;
+}
+@media (max-width: 719px) {
+  .iv-limit-go {
+    width: 100%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .iv-limit-go[aria-busy="true"]::after {
+    animation: none;
+  }
+}
 /* The end (InterviewEnd): the question and the box sink 12px and fade; the floor stays. */
 .iv-act[data-leaving] .iv-exit {
   visibility: hidden;
+}
+@media (prefers-reduced-motion: reduce) {
+  .iv-ask .iv-exit,
+  .iv-exit-label,
+  .iv-exit-m {
+    transition: none;
+    animation: none;
+  }
 }
 .iv-act[data-leaving] :is(.iv-question, .lib-card) {
   transform: translateY(12px);
@@ -522,14 +675,35 @@
     min-height: 220px;
     padding: 12px 16px 18px;
   }
+  .iv-ask .lib-rec {
+    gap: 12px;
+    min-height: 220px;
+    padding: 12px 16px 18px;
+  }
+  .iv-ask .lib-rec .iv-ring {
+    width: 120px;
+    height: 120px;
+  }
+  .iv-ask .lib-rec .iv-ring b {
+    width: 68px;
+    height: 68px;
+  }
+  .iv-ask .lib-rec .iv-live {
+    font-size: 16.5px;
+  }
+  .lib-msgs {
+    padding: 0 16px 12px;
+  }
   .iv-ask .lib-afoot {
     gap: 14px;
     padding: 12px 14px;
   }
   .iv-ask .iv-exit {
-    justify-self: center;
-    padding: 8px 12px;
-    background: var(--paper);
+    margin-top: -4px;
+  }
+  .iv-ask .iv-exit-go {
+    width: 100%;
+    font-size: 13px;
   }
 }
 /* A phone with the keyboard up: no floor, a compact question, and the box down to the keys. */

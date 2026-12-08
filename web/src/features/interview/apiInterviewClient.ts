@@ -333,6 +333,8 @@ export const apiInterviewClient: InterviewClient = {
   async askAgain() {
     return toState(unwrap<InterviewResponse>(await api.POST("/interview/question")));
   },
+  // The member's own finish, which only an adding round offers. The first interview is finished above, from toState,
+  // once the API says the Librarian is ready.
   async finish(_id, answer) {
     const init = answer ? { body: { answer, question_id: waitingQuestionId } } : {};
     return toState(unwrap<InterviewResponse>(await api.POST("/interview/finish", init)));
