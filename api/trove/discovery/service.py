@@ -168,6 +168,12 @@ async def forget_books(database: AsyncDatabase, book_ids: list[str]) -> None:
     await database.weekly_picks.delete_many({"book_id": {"$in": book_ids}})
 
 
+async def forget_chapters(database: AsyncDatabase, chapter_ids: list[str]) -> None:
+    """Drop the Librarian's tags for chapters whose text was replaced outside the editor (books/unclaimed.py), so
+    search doesn't match a chapter on words it no longer has. The chapter is untagged until it's tagged again."""
+    await database.catalogue.delete_many({"_id": {"$in": chapter_ids}})
+
+
 def _story(book: dict, *, candidate: bool = False) -> dict:
     """Only public story fields may shape a recommendation or be sent to Claude."""
     story = {

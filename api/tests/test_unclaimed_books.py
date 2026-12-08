@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 from tests.fakes import text_message
-from tests.test_checkouts import check_out, member
+from tests.test_checkouts import PASSWORD, check_out, member
 from trove.ai.scripted import ScriptedClaude
 from trove.books import seed_unclaimed, unclaimed
 from trove.core.config import get_settings
@@ -66,7 +66,15 @@ async def seed_people(database, tmp_path: Path, *people: dict) -> list[dict]:
 
 def args(folder: Path | None = None, **flags) -> argparse.Namespace:
     return argparse.Namespace(
-        **{"folder": folder, "write": False, "remove": False, "tag": False, "live": False, **flags}
+        **{
+            "folder": folder,
+            "write": False,
+            "remove": None,
+            "all": False,
+            "tag": False,
+            "live": False,
+            **flags,
+        }
     )
 
 
@@ -214,14 +222,116 @@ async def test_remove_takes_only_what_the_seeder_added(client, database, tmp_pat
     await database.weekly_picks.insert_one({"_id": "2026-W50", "book_id": BOOK_ID})
     before = await database.books.count_documents({})
 
-    assert await seed_unclaimed.run(database, args(remove=True)) == 0
+    assert await seed_unclaimed.run(database, args(remove=[], all=True)) == 0
     assert await database.books.count_documents({}) == before
-    assert await seed_unclaimed.run(database, args(remove=True, write=True)) == 0
+    assert await seed_unclaimed.run(database, args(remove=[], all=True, write=True)) == 0
     assert await database.books.count_documents({}) == samples + 1
     assert await database.books.count_documents({"unclaimed": True}) == 0
     assert await database.book_claims.count_documents({}) == 0
     assert await database.catalogue.count_documents({}) == 0
     assert await database.weekly_picks.count_documents({}) == 0
+
+
+async def test_remove_by_key_takes_only_that_persons_book_and_claim(database, tmp_path, capsys):
+    await seed_people(database, tmp_path, PERSON, OTHER)
+    await database.catalogue.insert_one({"_id": f"{BOOK_ID}-1", "book_id": BOOK_ID, "author_id": "x"})
+
+    assert await seed_unclaimed.run(database, args(remove=["ines-varga"])) == 0
+    assert 'remove ines-varga: Ines Varga, "Keeping a Small Press Alive"' in capsys.readouterr().out
+    assert await database.books.count_documents({}) == 2
+    assert await seed_unclaimed.run(database, args(remove=["ines-varga"], write=True)) == 0
+    assert [book["unclaimed_key"] async for book in database.books.find({})] == ["tomas-reyes"]
+    assert [claim["key"] async for claim in database.book_claims.find({})] == ["tomas-reyes"]
+    assert await database.catalogue.count_documents({}) == 0
+
+
+async def test_remove_with_an_unknown_key_removes_nothing(database, tmp_path, capsys):
+    await seed_people(database, tmp_path, PERSON, OTHER)
+    assert await seed_unclaimed.run(database, args(remove=["ines-varga", "ines-vraga"], write=True)) == 1
+    assert "ines-vraga" in capsys.readouterr().err
+    assert await database.books.count_documents({}) == 2
+
+
+@pytest.mark.parametrize(
+    "argv", [["--remove"], ["--remove", "--all", "ines-varga"], ["--all"], ["folder", "--remove", "x"], []]
+)
+def test_remove_needs_keys_or_all(argv):
+    with pytest.raises(SystemExit):
+        seed_unclaimed._arguments(argv)
+
+
+async def test_the_dry_run_lists_seeded_books_whose_file_is_gone(database, tmp_path, capsys):
+    await seed_people(database, tmp_path, PERSON, OTHER)
+    (tmp_path / "tomas-reyes.json").unlink()
+    assert await seed_unclaimed.run(database, args(tmp_path)) == 0
+    printed = capsys.readouterr().out
+    assert "tomas-reyes: Tomas Reyes" in printed and "--remove tomas-reyes" in printed
+    assert printed.count("has no file") == 1
+    assert await database.books.count_documents({}) == 2
+
+
+async def test_a_name_already_on_trove_is_warned_about_but_not_refused(client, database, tmp_path, capsys):
+    # The seed file has the alum's personal address; they joined with another one (edge report P1-8).
+    await client.post(
+        "/auth/signup",
+        json={"first_name": "Inés", "last_name": "VARGA", "email": "ixv12@case.edu", "password": PASSWORD},
+    )
+    await database.users.update_many({}, {"$set": {"is_active": True}})
+    namesake = {**copy.deepcopy(OTHER), "full_name": "Tomas  Reyes"}
+    await seed_people(database, tmp_path, OTHER)
+    (tmp_path / "tomas-reyes.json").unlink()
+    loaded = unclaimed.load_folder(
+        folder_of(tmp_path, PERSON, {**namesake, "key": "tomas-reyes-2", "email": "t@example.com"})
+    )
+    warnings = await unclaimed.name_warnings(database, loaded.people)
+    assert warnings == [
+        "ines-varga: a member is already called Ines Varga",
+        "tomas-reyes-2: a book on Trove is already by Tomas  Reyes",
+    ]
+    assert await unclaimed.check_against_database(database, loaded.people) == []
+    assert await seed_unclaimed.run(database, args(tmp_path)) == 0
+    assert "Check these names" in capsys.readouterr().out
+
+
+async def test_reseeding_the_same_person_is_not_a_name_match(database, tmp_path):
+    await seed_people(database, tmp_path, PERSON)
+    assert await unclaimed.name_warnings(database, unclaimed.load_folder(tmp_path).people) == []
+
+
+async def tag_every_chapter(database, book_id: str, count: int) -> None:
+    # As --tag or scripts/tag_books.py --write saves them: one catalogue document per chapter, keyed by chapter id.
+    for n in range(1, count + 1):
+        await database.catalogue.insert_one({"_id": f"{book_id}-{n}", "book_id": book_id, "author_id": "x"})
+
+
+async def tagged_chapters(database) -> list[str]:
+    return sorted([document["_id"] async for document in database.catalogue.find({})])
+
+
+async def test_reseeding_with_fewer_chapters_drops_the_removed_chapters_tags(database, tmp_path):
+    four = copy.deepcopy(PERSON)
+    four["chapters"].append(
+        {
+            "title": "Selling at readings",
+            "text": "Readings were where the books found their people.",
+            "quotes": ["q"],
+        }
+    )
+    await seed_people(database, tmp_path, four)
+    await tag_every_chapter(database, BOOK_ID, 4)
+    await seed_people(database, tmp_path, PERSON)
+    assert await tagged_chapters(database) == [f"{BOOK_ID}-1", f"{BOOK_ID}-2", f"{BOOK_ID}-3"]
+
+
+async def test_reseeding_a_rewritten_or_moved_chapter_drops_its_tags(database, tmp_path):
+    await seed_people(database, tmp_path, PERSON)
+    await tag_every_chapter(database, BOOK_ID, 3)
+    changed = copy.deepcopy(PERSON)
+    changed["chapters"][0], changed["chapters"][1] = changed["chapters"][1], changed["chapters"][0]
+    await seed_people(database, tmp_path, changed)
+    assert await tagged_chapters(database) == [f"{BOOK_ID}-3"]
+    await seed_people(database, tmp_path, changed)
+    assert await tagged_chapters(database) == [f"{BOOK_ID}-3"]
 
 
 async def test_samples_removal_never_touches_unclaimed_books(database, tmp_path):

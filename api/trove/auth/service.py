@@ -270,6 +270,12 @@ async def full_names_of(database: AsyncDatabase, user_ids: list[str]) -> dict[st
     return {user["_id"]: full_name(user) async for user in users}
 
 
+async def active_member_names(database: AsyncDatabase) -> list[str]:
+    """Every active member's full name, for the unclaimed-book seeder's dry run to warn about a likely match."""
+    users = database.users.find({"is_active": True}, {"first_name": 1, "last_name": 1})
+    return [full_name(user) async for user in users]
+
+
 async def user_id_by_email(database: AsyncDatabase, email: str) -> str | None:
     """For development scripts that take a member's email."""
     user = await database.users.find_one({"email": email.strip().lower()}, {"_id": 1})

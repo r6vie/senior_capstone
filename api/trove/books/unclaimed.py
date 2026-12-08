@@ -25,6 +25,8 @@ file per person, in the shape of `unclaimed_example/rosa-delgado.json`:
 """
 
 import json
+import re
+import unicodedata
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
@@ -35,7 +37,7 @@ from pydantic import BaseModel, ConfigDict, EmailStr, Field, ValidationError, fi
 from pymongo.asynchronous.database import AsyncDatabase
 
 from trove.auth.claims import claimed_emails, remove_claims, save_claim
-from trove.auth.service import user_id_by_email
+from trove.auth.service import active_member_names, user_id_by_email
 from trove.books.models import (
     DEFAULT_COPIES,
     MAX_BOOK_TITLE,
@@ -197,13 +199,29 @@ async def plan(database: AsyncDatabase, people: list[SeedPerson]) -> list[str]:
     return lines
 
 
+def _words(chapter: dict | None) -> tuple | None:
+    return (chapter["title"], chapter["text"]) if chapter else None
+
+
 async def seed(database: AsyncDatabase, people: list[SeedPerson]) -> list[dict]:
     """Add or refresh each person's book and claim record. Returns the books as written."""
     now = datetime.now(UTC)
     written = []
+    # Imported here because discovery imports this feature's service.
+    from trove.discovery.service import forget_chapters
+
     for person in people:
         document = book_document(person)
         book_id = document.pop("_id")
+        # Chapter ids are positions, so a chapter that is gone or rewritten keeps tags for text it no longer has.
+        before = await database.books.find_one({"_id": book_id}, {"chapters": 1})
+        now_written = {chapter["id"]: chapter for chapter in document["chapters"]}
+        if stale := [
+            chapter["id"]
+            for chapter in (before or {}).get("chapters", [])
+            if _words(chapter) != _words(now_written.get(chapter["id"]))
+        ]:
+            await forget_chapters(database, stale)
         await database.books.update_one(
             {"_id": book_id},
             {
@@ -217,21 +235,70 @@ async def seed(database: AsyncDatabase, people: list[SeedPerson]) -> list[dict]:
     return written
 
 
+async def seeded_books(database: AsyncDatabase) -> list[dict]:
+    """Every book this seeder added that is still unclaimed: id, key, title and name."""
+    found = database.books.find(
+        {"unclaimed": True, "unclaimed_key": {"$exists": True}},
+        {"unclaimed_key": 1, "title": 1, "author_name": 1},
+    )
+    return await found.to_list()
+
+
 async def seeded_book_ids(database: AsyncDatabase) -> list[str]:
-    """Every book this seeder added that is still unclaimed."""
-    found = database.books.find({"unclaimed": True, "unclaimed_key": {"$exists": True}}, {"_id": 1})
-    return [book["_id"] async for book in found]
+    return [book["_id"] for book in await seeded_books(database)]
 
 
-async def remove_seeded(database: AsyncDatabase) -> int:
+async def without_files(database: AsyncDatabase, people: list[SeedPerson]) -> list[str]:
+    """Seeded books whose person has no file in the folder any more. Seeding leaves them alone; the dry run lists
+    them so a person taken out of the folder is removed on purpose (`--remove KEY`), not forgotten on the shelf."""
+    keys = {person.key for person in people}
+    return [
+        f'{book["unclaimed_key"]}: {book["author_name"]}, "{book["title"]}" has no file here '
+        f"(--remove {book['unclaimed_key']} takes it off the shelf)"
+        for book in sorted(await seeded_books(database), key=lambda book: book["unclaimed_key"])
+        if book["unclaimed_key"] not in keys
+    ]
+
+
+def _name_key(name: str) -> str:
+    """A name compared loosely: no accents, case or punctuation, so "Zoë Ångström-Núñez" meets "zoe angstrom nunez"."""
+    plain = "".join(c for c in unicodedata.normalize("NFKD", name) if not unicodedata.combining(c))
+    return " ".join(re.sub(r"[^\w\s]", " ", plain.casefold()).split())
+
+
+async def name_warnings(database: AsyncDatabase, people: list[SeedPerson]) -> list[str]:
+    """People whose full name is already a member's or another book's author's. Often the same person under another
+    address, who should get their own interview rather than this book; but it may be a namesake, so this only
+    warns. What happens when a seeded person joins is not decided yet."""
+    members = {_name_key(name) for name in await active_member_names(database)}
+    authors: dict[str, set[str]] = {}
+    async for book in database.books.find({}, {"author_name": 1}):
+        authors.setdefault(_name_key(book.get("author_name") or ""), set()).add(book["_id"])
+    in_folder = [_name_key(person.full_name) for person in people]
+    warnings = []
+    for person, name in zip(people, in_folder, strict=True):
+        if not name:
+            continue
+        if name in members:
+            warnings.append(f"{person.key}: a member is already called {person.full_name}")
+        elif authors.get(name, set()) - {book_id_of(person.key)}:
+            warnings.append(f"{person.key}: a book on Trove is already by {person.full_name}")
+        if in_folder.count(name) > 1:
+            warnings.append(f"{person.key}: another file here is also {person.full_name}")
+    return warnings
+
+
+async def remove_seeded(database: AsyncDatabase, keys: list[str] | None = None) -> list[str]:
     """Delete what the seeder added and nothing else: its unclaimed books, their claim records, and the
-    Librarian's tags and weekly picks for them."""
+    Librarian's tags and weekly picks for them. With `keys`, only those people's. Returns the keys removed."""
     # Imported here because discovery imports this feature's service.
     from trove.discovery.service import forget_books
 
-    book_ids = await seeded_book_ids(database)
-    if not book_ids:
-        return 0
+    books = [book for book in await seeded_books(database) if keys is None or book["unclaimed_key"] in keys]
+    if not books:
+        return []
+    book_ids = [book["_id"] for book in books]
     await forget_books(database, book_ids)
     await remove_claims(database, book_ids)
-    return (await database.books.delete_many({"_id": {"$in": book_ids}, "unclaimed": True})).deleted_count
+    await database.books.delete_many({"_id": {"$in": book_ids}, "unclaimed": True})
+    return sorted(book["unclaimed_key"] for book in books)

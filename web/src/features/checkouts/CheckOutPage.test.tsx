@@ -110,6 +110,13 @@ describe("CheckOutPage", () => {
     expect(await screen.findByText("This book isn't available right now.")).toBeTruthy();
   });
 
+  it("says a book whose author hasn't joined isn't available, before a card is written", async () => {
+    api.GET.mockResolvedValue({ data: { ...book, unclaimed: true } });
+    renderPage();
+    expect(await screen.findByText("This book isn't available right now.")).toBeTruthy();
+    expect(screen.queryByRole("textbox")).toBeNull();
+  });
+
   it("offers to try again when the book couldn't be loaded, instead of calling it unavailable", async () => {
     api.GET.mockResolvedValueOnce({ error: { detail: "Unavailable" }, response: { status: 503 } });
     renderPage();

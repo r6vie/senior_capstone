@@ -92,7 +92,9 @@ export function CheckOutPage() {
       </main>
     );
   }
-  if (missing) {
+  // A book whose author hasn't joined can't be checked out (Josef, 2026-12-07): say so before a card is written,
+  // not with a refusal after it is sent.
+  if (missing || book?.unclaimed) {
     return (
       <main className="shell-page checkouts-page">
         <h1 className="page-title">Check out a book</h1>

@@ -399,6 +399,20 @@ describe("D1 shelf and reader", () => {
     expect(screen.getByText("The Librarian recommends")).toBeTruthy();
     expect(screen.getByText("“Soil remembers.”")).toBeTruthy();
   });
+  it("never features a book that can't be checked out, even if an old answer recommends one", async () => {
+    answering({
+      "/books/me/state": { state: "shelved" },
+      "/discovery/recommendation": {
+        state: "recommendation",
+        book: { ...changingCourse, unclaimed: true },
+        reason: "You both began again.",
+      },
+    });
+    renderShelf();
+    expect(await screen.findByRole("heading", { name: startingOver.title })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: changingCourse.title, level: 1 })).toBeNull();
+    expect(screen.queryByText("You both began again.")).toBeNull();
+  });
   it("never recommends a member's own book, even when it arrives after the pick (QC 2026-12-07)", async () => {
     // Every look at /books/me waits until after the pick has come.
     const waiting: ((value: unknown) => void)[] = [];
