@@ -51,9 +51,10 @@ type Search = ReturnType<typeof useLibrarianSearch>;
 const W = 300;
 /** The header: the stage starts under it, and the spec's numbers are the page's. */
 const HEADER = 80;
-// The row (round 2, 2): library-size books, 196 apart from x 48, on a 16px ink ledge whose top is 28px off the bottom.
-const ROW_W = 176;
-const ROW_STEP = 196;
+// The row (round 2, 2): library-size books, 20 between them from x 48, on a 16px ink ledge whose top is 28px off the
+// bottom. An eighth bigger than the lettered book, as every shelf row (ShelfScale, row A).
+const ROW_W = 198;
+const ROW_STEP = 218;
 const ROW_X = 48;
 const LEDGE_UP = 28;
 const ROW_MAX = 24;
@@ -119,8 +120,8 @@ const PHONE: Geometry = {
   phone: true,
   W: 196,
   header: 56,
-  rowW: 120,
-  rowStep: 132,
+  rowW: 135,
+  rowStep: 147,
   rowX: 24,
   ledgeUp: 16,
   ink: 0.4,
@@ -177,7 +178,7 @@ const BAND_TOP = 24;
 const BAND_BOTTOM = 40;
 
 /** Every number of the up-top layout, for a stage this size (round 2, 2). On a short screen the book and its words
- *  are centred in the free band, and when even the compact words don't fit there (under 620px), the page grows
+ *  are centred in the free band, and when even the compact words don't fit there (a 1024px window under about 710px, with a two-line note), the page grows
  *  past the stage and scrolls: Open never sits over the row. */
 export function heroLayout({ width, height }: Size, wordsHeight = 0) {
   const short = height + HEADER < SHORT_BELOW;

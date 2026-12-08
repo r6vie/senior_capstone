@@ -24,7 +24,7 @@ export function BookObject({
   onOpen?: (element: HTMLButtonElement) => void;
   /** Pointed at or focused: likely to be opened, so its contents can be fetched ahead. */
   onInterest?: () => void;
-  /** A book in a shelf's row, never drawn larger than the shelf book (176 px, 122 px on a phone): its cover may come
+  /** A book in a shelf's row, never drawn larger than the shelf book (198 px, 139 px on a phone): its cover may come
    *  from the shelf-size copy. Elsewhere a book can be scaled up, so it keeps the full cover. */
   shelf?: boolean;
   /** The book a screen is built around (the shelf's recommended book): its cover is fetched first. */
@@ -41,7 +41,7 @@ export function BookObject({
         className="book-art"
         src={art.cover}
         srcSet={small ? `${art.shelfCover} 352w, ${art.cover} 472w` : undefined}
-        sizes={small ? "(max-width: 719px) 122px, 176px" : undefined}
+        sizes={small ? "(max-width: 719px) 139px, 198px" : undefined}
         fetchPriority={featured ? "high" : undefined}
       />
       <span className="book-title">{book.title}</span>
@@ -55,7 +55,7 @@ export function BookObject({
         className="book-art"
         src={art.cover}
         srcSet={small ? `${art.shelfCover} 352w, ${art.cover} 472w` : undefined}
-        sizes={small ? "(max-width: 719px) 122px, 176px" : undefined}
+        sizes={small ? "(max-width: 719px) 139px, 198px" : undefined}
       />
     </span>
   );

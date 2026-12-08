@@ -1490,8 +1490,9 @@
   color: var(--ink);
   text-decoration: none;
 }
+/* An eighth bigger, as every shelf row (ShelfScale, row A). */
 .pm-book .book.book {
-  --bs: 0.915;
+  --bs: 1.0294;
 }
 
 /* ===== Phone ===== */
@@ -1657,6 +1658,6 @@
     gap: 18px;
   }
   .pm-book .book.book {
-    --bs: 0.65;
+    --bs: 0.7313;
   }
 }
