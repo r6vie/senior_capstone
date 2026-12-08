@@ -142,6 +142,10 @@ Decisions Josef has made about Trove's look and feel. Newest first.
      and fading out.
   2. **Cast:** a thin strip on the right only, with fine dots thinning to nothing 18px out, instead of the hard 8px
      block.
+- **Josef picked the bay for the library.** In search the bay keeps only its ink ledge, with no dot back and no shade
+  under it, because search already has its full-screen floor of dots. The search designs now use this. Flow frames 6
+  and 7 now show the picked hero (direction 1, tidied) on a floor in the cover's colour, with the row on the bay's
+  ledge. The book shadow is still open: the designs show contact (shadow 1) until Josef picks.
 
 ## 2026-12-07: search at two speeds, two redesigns (Josef; waiting for his pick)
 
