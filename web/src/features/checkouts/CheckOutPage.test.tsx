@@ -144,7 +144,7 @@ describe("Starting a checkout", () => {
       error: { detail: "This book can’t be checked out." },
     };
     renderPage();
-    expect(await screen.findByText("This book isn't available right now.")).toBeTruthy();
+    expect(await screen.findByText("This book isn’t available right now.")).toBeTruthy();
   });
 
   it("keeps a sample book from being checked out, on the book's own field", async () => {
