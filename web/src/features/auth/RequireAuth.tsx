@@ -1,11 +1,24 @@
 import { type ReactNode, useRef } from "react";
 import { type Location, Navigate, Outlet, useLocation } from "react-router-dom";
+import { ErrorPage } from "../../ui/ErrorPage";
 import { PageLoading } from "../../ui/Loading";
 import { useAuth } from "./AuthProvider";
 
 export function RequireAuth({ children }: { children: ReactNode }) {
-  const { user, loading, sessionEnded } = useAuth();
+  const { user, loading, sessionEnded, unreachable, retry } = useAuth();
   const location = useLocation();
+  // The account check failed for a reason other than a 401: the member may well be signed in, so this is an error
+  // page with a retry, never sign-in.
+  if (!loading && !user && unreachable)
+    return (
+      <ErrorPage
+        kind={unreachable.kind}
+        refId={unreachable.ref}
+        firstLookMs={unreachable.retryAfterMs}
+        onRetry={() => void retry()}
+        onBack={() => void retry()}
+      />
+    );
   // Sign-in brings the member back to this page afterwards, and says why they're there if the session ended.
   if (!loading && !user) return <Navigate to="/sign-in" replace state={{ from: location, sessionEnded }} />;
   // Signed in on this device: the page starts fetching now, alongside the account check, rather than after
