@@ -323,7 +323,7 @@ Replaces the `.iv-exit` text link in the adding round (`AnswerPanel`, `exit`). T
 finish. Ask the UI design session about anything not defined here.
 
 **The button.** The answer box's own Speak button, so the screen has one kind of secondary button: white, a
-`--line-heavy` ink line, `--r`, display caps 700 15px, .16em, 46px tall, 20px side padding. Hover and press:
+`--line-heavy` ink line, `--r`, display caps 700 15px, .16em, 46px tall, 20px side padding. Hover: ink fill, paper text, like Speak (decided 12-08 to match the build). Press:
 `--paper-sunk`. Focus: the `--line-heavy` ink outline, 3px out. Never red: red is Send answer.
 
 **Where.**
