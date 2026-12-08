@@ -412,7 +412,8 @@
   padding: 14px 24px;
   border-top: var(--line-heavy) solid var(--ink);
 }
-/* "I've said enough. Show me my book.": beside the question's number on a wide screen, under the box on a phone. */
+/* Adding to a book, "That's enough. Write the changes": beside the question's number on a wide screen, under the box
+   on a phone. */
 .iv-ask .iv-exit {
   padding: 0;
   border: 0;

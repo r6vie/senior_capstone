@@ -97,7 +97,7 @@ export type InterviewState =
       question: string;
       /** Tells a repeated question from the one before. */
       questionId?: string;
-      /** True once the member has answered enough to stop early ("I've said enough"). */
+      /** Adding to a book: "That's enough. Write the changes" may be offered. Always false in the first interview. */
       canFinish: boolean;
       /** True when there are answers from an earlier visit. */
       hasAnswers: boolean;
@@ -244,7 +244,7 @@ export interface InterviewClient {
   notes(look: NotesLook, signal?: AbortSignal): Promise<NotesReply>;
   /** Write the waiting question again, after an answer was saved but the next question failed. */
   askAgain(id: string): Promise<InterviewState>;
-  /** "I've said enough. Show me my book." Words still in the field are saved first. */
+  /** Adding to a book: "That's enough. Write the changes." Words still in the field are saved first. */
   finish(id: string, answer?: string): Promise<InterviewState>;
   /** The title, and the cover design chosen with it at the reveal (set on the new book as it is saved). `ownTitle`, the
    * member's own words, takes the place of the chosen title when given. */

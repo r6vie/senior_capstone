@@ -16,7 +16,6 @@ import type {
 // would, and keeps its state in localStorage so leaving and coming back works.
 
 const STORAGE_KEY = "trove_fake_interview";
-const CAN_FINISH_AFTER = 10;
 
 const QUESTIONS: { phase: Phase; text: string; topic: string }[] = [
   {
@@ -221,8 +220,9 @@ function view(stored: Stored, authorName: string): InterviewState {
         stage: "asking",
         phase: current.phase,
         question: current.text,
-        canFinish: answered(stored) >= CAN_FINISH_AFTER,
-        nearlyDone: answered(stored) >= CAN_FINISH_AFTER,
+        // No finishing early: the first interview ends when the Librarian has enough (here, the script runs out).
+        canFinish: false,
+        nearlyDone: false,
         hasAnswers: answered(stored) > 0,
         lastTopic: stored.answers.length > 0 ? previous.topic : null,
         librarian: {
@@ -391,9 +391,8 @@ export function createFakeInterviewClient(authorName: string, delay = 1200): Int
           stored.stage = "writing";
           return;
         }
-        if (answer) stored.answers.push(answer);
-        if (answered(stored) < CAN_FINISH_AFTER) throw new Error("Answer a few more questions first.");
-        stored.stage = "choosing";
+        // As the API: a first interview can't be finished until the Librarian has enough, and then it already has.
+        throw new Error("The Librarian ends the interview once it has enough.");
       }),
     chooseTitle: (id, titleId, design, ownTitle) =>
       mutate(id, (stored) => {
