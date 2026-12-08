@@ -407,6 +407,25 @@
   padding: 18px 30px 26px;
   line-height: 1.6;
 }
+/* Listening, in the box: the ring and the words as they come, in the field's own room, so the foot stays put. */
+.iv-ask .lib-rec {
+  box-sizing: border-box;
+  align-content: center;
+  min-height: 300px;
+  padding: 18px 30px 26px;
+}
+.iv-ask .lib-rec .iv-live {
+  justify-self: stretch;
+}
+/* The microphone's own news (it stopped, or failed), inside the box over the foot, never on the floor. */
+.lib-msgs {
+  display: grid;
+  gap: 8px;
+  padding: 0 30px 14px;
+}
+.lib-msgs:empty {
+  display: none;
+}
 .iv-ask .lib-afoot {
   gap: 22px;
   padding: 14px 24px;
@@ -652,6 +671,25 @@
   .iv-ask .lib-card .field.lib-answer .lib-field {
     min-height: 220px;
     padding: 12px 16px 18px;
+  }
+  .iv-ask .lib-rec {
+    gap: 12px;
+    min-height: 220px;
+    padding: 12px 16px 18px;
+  }
+  .iv-ask .lib-rec .iv-ring {
+    width: 120px;
+    height: 120px;
+  }
+  .iv-ask .lib-rec .iv-ring b {
+    width: 68px;
+    height: 68px;
+  }
+  .iv-ask .lib-rec .iv-live {
+    font-size: 16.5px;
+  }
+  .lib-msgs {
+    padding: 0 16px 12px;
   }
   .iv-ask .lib-afoot {
     gap: 14px;

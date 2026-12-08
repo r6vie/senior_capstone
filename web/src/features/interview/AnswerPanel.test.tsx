@@ -42,6 +42,30 @@ function click(name: string | RegExp) {
   fireEvent.click(screen.getByRole("button", { name }));
 }
 
+describe("AnswerPanel in the Librarian's box", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    FakeRecognition.instances = [];
+    vi.stubGlobal("SpeechRecognition", FakeRecognition);
+    const librarian = { client: {} as never, interviewId: "i1", questionId: "q1", view: null, say: () => {} };
+    render(
+      <AnswerPanel draftKey="draft" busy={false} onSend={() => {}} onSkip={() => {}} librarian={librarian} />,
+    );
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("listens inside the box, with Cancel and Stop in its foot and no words under it", () => {
+    click(/Speak/);
+    expect(document.querySelector(".lib-card .lib-afoot")?.textContent).toBe("CancelStop");
+    expect(screen.queryByText(/Speak naturally/)).toBeNull();
+    expect(screen.getByRole("status").textContent).toBe("Listening");
+    microphone().say("Words.");
+    click("Stop");
+    expect(screen.queryByText(/This is what I heard/)).toBeNull();
+    expect(document.querySelector(".lib-card ~ p")).toBeNull();
+  });
+});
+
 describe("AnswerPanel with the microphone", () => {
   beforeEach(() => {
     localStorage.clear();

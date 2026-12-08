@@ -144,6 +144,44 @@ export function AnswerPanel({ draftKey, busy, onSend, onSkip, note, aside, exit,
     onSend(text.trim());
   }
 
+  // The Librarian's box: listening happens inside it, Cancel and Stop in its foot where Type and Send were, so the foot
+  // doesn't move and no words sit on the floor below (UI Design, 2026-12-07). The ring and the words arriving say it's
+  // listening; only a screen reader is told.
+  if (mode === "recording" && librarian) {
+    return (
+      <div className="surf lib-card">
+        <p className="lib-card-lab" aria-hidden="true">
+          Your answer
+        </p>
+        <div className="iv-rec lib-rec">
+          <div className="iv-ring">
+            <b>
+              <MicIcon />
+            </b>
+          </div>
+          {speech.transcript && <p className="iv-live">{speech.transcript}</p>}
+          <p className="iv-visually-hidden" role="status">
+            Listening
+          </p>
+        </div>
+        <div className="iv-row lib-afoot">
+          <button type="button" className="button button-quiet" onClick={cancel}>
+            Cancel
+          </button>
+          <span className="iv-grow" />
+          <button
+            type="button"
+            ref={stopButton}
+            className="button button-primary"
+            onClick={() => speech.stop()}
+          >
+            Stop
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   if (mode === "recording") {
     return (
       <>
@@ -230,7 +268,9 @@ export function AnswerPanel({ draftKey, busy, onSend, onSkip, note, aside, exit,
   const messages = (
     <>
       {note && <p className="iv-note">{note}</p>}
-      {mode === "transcript" && text.includes(lastHeard.current) && (
+      {/* In the Librarian's box the heard words, and Again, Type and Send, say this already (UI Design, 2026-12-07);
+          only a microphone that stopped by itself is worth a line. */}
+      {mode === "transcript" && text.includes(lastHeard.current) && (micStopped || !librarian) && (
         <p className="iv-note">
           {micStopped
             ? "The microphone stopped. Here's what I heard."
@@ -311,12 +351,14 @@ export function AnswerPanel({ draftKey, busy, onSend, onSkip, note, aside, exit,
             Your answer
           </p>
           {fieldBlock}
+          {/* Nothing typographic sits on the floor under the box: what the microphone says goes inside it. */}
+          <div className="lib-msgs">{messages}</div>
           {buttons}
         </div>
       ) : (
         fieldBlock
       )}
-      {messages}
+      {!librarian && messages}
       {!librarian && buttons}
       {exit && (
         // AddingEnough: the Speak button's kind, never red. Beside "Adding to your book" on a wide screen, full width

@@ -264,6 +264,10 @@ Patterns added after v1. Each entry: name, the task it solves, date, owner, snip
 - **Shorter labels on a phone** (2026-12-07, Josef): where a full label would wrap or crowd its row under 720px, the
   control shows a shorter one that keeps the meaning (`<span class="label-wide">Send answer</span><span
   class="label-phone">Send</span>`), and its `aria-label` keeps the full words. Desktop labels never change.
+- **No words on the interview's floor** (2026-12-07, UI Design): every answer state keeps its controls in the answer
+  box's sunk foot, which never moves. Listening happens inside the box (the ring and the words as they come), with
+  Cancel left and a red Stop right in the foot. No "Listening…" or "This is what I heard" lines; the microphone's own
+  news (it stopped, or failed) sits inside the box over the foot.
 
 ### Build handoff: the Trove brand, manga lettering (canvas page "Brand", board `Brand`; approved by Josef 2026-12-05; not built yet)
 
