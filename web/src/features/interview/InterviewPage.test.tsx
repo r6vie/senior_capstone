@@ -1177,7 +1177,7 @@ describe("InterviewPage", () => {
   });
 
   it("after the own-book gate, the done screen leads back to that checkout", async () => {
-    setJoinReturn({ kind: "checkout", bookId: "book-ingrid", title: "Check the slats first" });
+    setJoinReturn({ kind: "checkout", bookId: "book-ingrid" });
     const client = at(reviewing());
     vi.spyOn(client, "putOnShelf").mockResolvedValue({
       id: "me",
@@ -1186,7 +1186,7 @@ describe("InterviewPage", () => {
     });
     renderWith(client);
     fireEvent.click(await screen.findByRole("button", { name: "Put it on the shelf" }));
-    const back = await screen.findByRole("link", { name: "Back to Check the slats first" });
+    const back = await screen.findByRole("link", { name: "Back to book" });
     expect(back.getAttribute("href")).toBe("/checkouts/new/book-ingrid");
     expect(screen.getByRole("link", { name: "See my book" })).toBeTruthy();
     fireEvent.click(back);
