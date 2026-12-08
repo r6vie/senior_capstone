@@ -127,7 +127,6 @@
 }
 .feature-book {
   grid-area: book;
-  position: relative;
   display: grid;
   place-items: center;
   margin: -36px 0 -32px;
@@ -141,14 +140,21 @@
 .feature-book .book::before {
   display: none;
 }
-/* The rays' own layer, clipped to the hero's right end so none spill past its edge. */
+/* The rays' own layer, on the hero's right: it starts a gap past where the words end and stops a gap above any words
+   under the cover, so the rays never reach the words at any width (raysClear.ts measures both edges). Until then it
+   assumes the words fill their column. Its right end is the hero's, so none spill past its edge. */
 .feature-rays {
+  --rays-gap: 32px;
   position: absolute;
-  inset: 0 0 0 -420px;
+  top: 0;
+  right: 0;
+  bottom: max(0px, 100% - var(--words-below, 100% + var(--rays-gap)) + var(--rays-gap));
+  left: calc(var(--words-end, 56px + min(640px, 100% - 496px)) + var(--rays-gap));
   overflow: hidden;
   border-radius: 0 var(--r) var(--r) 0;
   pointer-events: none;
 }
+/* The rays come in softly from the layer's left edge, and fade round the cover as before. */
 .feature .burst {
   --c: calc(100% - 220px) 50%;
   inset: 0;
@@ -159,20 +165,14 @@
     var(--white) 3deg 3.5deg,
     transparent 3.5deg 10deg
   );
-  -webkit-mask-image: radial-gradient(
-    circle at var(--c),
-    transparent 70px,
-    #000 260px,
-    #000 320px,
-    transparent 420px
-  );
-  mask-image: radial-gradient(
-    circle at var(--c),
-    transparent 70px,
-    #000 260px,
-    #000 320px,
-    transparent 420px
-  );
+  -webkit-mask-image:
+    linear-gradient(90deg, transparent, #000 48px),
+    radial-gradient(circle at var(--c), transparent 70px, #000 260px, #000 320px, transparent 420px);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(90deg, transparent, #000 48px),
+    radial-gradient(circle at var(--c), transparent 70px, #000 260px, #000 320px, transparent 420px);
+  mask-composite: intersect;
 }
 
 /* ---------- The shelf blocks (ShelfBlocks, approved by Josef 2026-12-05) ---------- */
@@ -286,7 +286,7 @@
 }
 /* The Librarian's spectacles in the interview's block, upright. 16 + 60 + 20 puts its words where Your book's start
    (34 + 42 + 20). */
-.blk-mine[data-state="in_progress"] {
+.blk-mine:is([data-state="in_progress"], [data-state="at_reveal"]) {
   padding-left: var(--s-4);
 }
 .blk-spx {
@@ -473,22 +473,17 @@ button.book {
     grid-template-columns: minmax(0, 1fr) 300px;
     padding-left: var(--s-7);
   }
+  .feature-rays {
+    left: calc(var(--words-end, var(--s-7) + min(640px, 100% - 344px)) + var(--rays-gap));
+  }
   .feature .burst {
     --c: calc(100% - 150px) 50%;
-    -webkit-mask-image: radial-gradient(
-      circle at var(--c),
-      transparent 70px,
-      #000 200px,
-      #000 240px,
-      transparent 300px
-    );
-    mask-image: radial-gradient(
-      circle at var(--c),
-      transparent 70px,
-      #000 200px,
-      #000 240px,
-      transparent 300px
-    );
+    -webkit-mask-image:
+      linear-gradient(90deg, transparent, #000 48px),
+      radial-gradient(circle at var(--c), transparent 70px, #000 200px, #000 240px, transparent 300px);
+    mask-image:
+      linear-gradient(90deg, transparent, #000 48px),
+      radial-gradient(circle at var(--c), transparent 70px, #000 200px, #000 240px, transparent 300px);
   }
   .feature-text .page-title {
     font-size: 40px;
@@ -498,7 +493,7 @@ button.book {
     padding: 0 var(--s-4) 0 var(--s-5);
   }
   /* The words still start where Your book's do: the mark is 18px wider than the cover. */
-  .blk-mine[data-state="in_progress"] {
+  .blk-mine:is([data-state="in_progress"], [data-state="at_reveal"]) {
     padding-left: calc(var(--s-5) - 18px);
   }
 }
@@ -575,10 +570,12 @@ button.book {
   .feature-book .book {
     --bs: 0.5;
   }
-  /* The streaks' layer: the cover's cell, reaching left and down so the rays can fade out past the cover; its top
-     and right edges are the hero's, so none spill outside it. */
+  /* The streaks' layer: a smaller gap, past the title beside the cover and above the reason under it. Until it is
+     measured there are no rays: under the cover nothing is known. */
   .feature-rays {
-    inset: 0 0 -200px -200px;
+    --rays-gap: var(--s-4);
+    bottom: max(0px, 100% - var(--words-below, 0px) + var(--rays-gap));
+    left: calc(var(--words-end, 100% - 118px) + var(--rays-gap));
     border-radius: 0 var(--r) 0 0;
   }
   .feature .burst {
@@ -589,13 +586,12 @@ button.book {
       var(--white) 0 2.4deg,
       transparent 2.4deg 10deg
     );
-    -webkit-mask-image: radial-gradient(
-      circle at var(--c),
-      #000 62px,
-      rgb(0 0 0 / 0.35) 86px,
-      transparent 110px
-    );
-    mask-image: radial-gradient(circle at var(--c), #000 62px, rgb(0 0 0 / 0.35) 86px, transparent 110px);
+    -webkit-mask-image:
+      linear-gradient(90deg, transparent, #000 24px), linear-gradient(0deg, transparent, #000 24px),
+      radial-gradient(circle at var(--c), #000 62px, rgb(0 0 0 / 0.35) 86px, transparent 110px);
+    mask-image:
+      linear-gradient(90deg, transparent, #000 24px), linear-gradient(0deg, transparent, #000 24px),
+      radial-gradient(circle at var(--c), #000 62px, rgb(0 0 0 / 0.35) 86px, transparent 110px);
   }
   .feature .feature-reason {
     max-width: none;
@@ -635,7 +631,7 @@ button.book {
     width: 34px;
     height: 50px;
   }
-  .blk-mine[data-state="in_progress"] {
+  .blk-mine:is([data-state="in_progress"], [data-state="at_reveal"]) {
     padding-left: var(--s-3);
   }
   .blk-spx,

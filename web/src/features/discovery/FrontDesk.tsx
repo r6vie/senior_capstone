@@ -130,6 +130,15 @@ function blockFor(state: BookState, book: OwnBook | null | undefined) {
         action: "Continue the interview",
         to: "/interview",
       };
+    case "at_reveal":
+      // Past the questions, the book waits at the reveal for a title (QA 12-07, area 3). Provisional words, the
+      // audit's: UI design is choosing the final copy.
+      return {
+        eyebrow: "Waiting for you",
+        name: "Your book",
+        action: "Finish and shelve",
+        to: "/interview",
+      };
     case "drafted":
       // The book opens at its review, where "Put it on the shelf" stays the red button.
       return {
@@ -224,7 +233,7 @@ export function FrontDesk({ state, onChanged }: { state: BookState; onChanged: (
           <span className="blk-tone" aria-hidden="true" />
           {state === "none" ? (
             <span className="blk-blank" aria-hidden="true" />
-          ) : state === "in_progress" ? (
+          ) : state === "in_progress" || state === "at_reveal" ? (
             <Spectacles />
           ) : (
             <Cover book={book} off={state === "taken_down"} />

@@ -3,6 +3,7 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeAuth, signedIn, signedOut } from "../../test/fakeAuth";
 import { artFor } from "../../ui/art/bookArt";
+import { LoadingGate } from "../../ui/Loading";
 import { finishingLater, markFinishLater } from "../auth/joinReturn";
 import { forgetLoadedBooks } from "./bookPreload";
 import { ShelfPage } from "./ShelfPage";
@@ -186,6 +187,17 @@ describe("D1 shelf and reader", () => {
       "/interview",
     );
     expect(api.GET).not.toHaveBeenCalledWith("/discovery/recommendation");
+  });
+
+  it("never tells a member whose book waits at the reveal to continue the interview", async () => {
+    answering({ "/books/me/state": { state: "at_reveal" } });
+    renderShelf();
+    const block = await screen.findByRole("region", { name: "Waiting for you" });
+    expect(block.textContent).not.toContain("Your interview");
+    expect(within(block).queryByRole("link", { name: "Continue the interview" })).toBeNull();
+    expect(within(block).getByRole("link", { name: "Finish and shelve" }).getAttribute("href")).toBe(
+      "/interview",
+    );
   });
 
   it("loads real books and invites a member without a book to create one", async () => {
@@ -412,6 +424,41 @@ describe("D1 shelf and reader", () => {
     // The same row, its words changed.
     expect(looking.textContent).toBe("The Librarian recommends");
     expect(looking.closest(".feature")?.hasAttribute("data-arriving")).toBe(true);
+  });
+  it("keeps the page up while an unavailable recommendation hands over to the pick", async () => {
+    let unavailable: (value: unknown) => void = () => undefined;
+    let picked: (value: unknown) => void = () => undefined;
+    const recommendation = new Promise((resolve) => {
+      unavailable = resolve;
+    });
+    const pick = new Promise((resolve) => {
+      picked = resolve;
+    });
+    const original = api.GET.getMockImplementation();
+    api.GET.mockImplementation(async (path: string) => {
+      if (path === "/books/me/state") return response({ state: "shelved" });
+      if (path === "/discovery/recommendation") return recommendation;
+      if (path === "/discovery/pick") return pick;
+      return original?.(path);
+    });
+    const { container } = render(
+      <MemoryRouter>
+        <LoadingGate>
+          <ShelfPage />
+        </LoadingGate>
+      </MemoryRouter>,
+    );
+    const page = () => container.querySelector(".loading-root");
+    await waitFor(() => expect(page()?.hasAttribute("data-hidden")).toBe(false));
+    expect(screen.getByText("The Librarian is looking")).toBeTruthy();
+    unavailable(response({ state: "unavailable", book: null, reason: null }));
+    await waitFor(() => expect(api.GET).toHaveBeenCalledWith("/discovery/pick"));
+    // The page isn't hidden again for the pick (QA 12-07, area 3): the Librarian goes on looking in place.
+    expect(page()?.hasAttribute("data-hidden")).toBe(false);
+    expect(screen.getByText("The Librarian is looking")).toBeTruthy();
+    picked(response({ book: startingOver, quote: "Soil remembers.", chapter_title: "Conversation 1" }));
+    expect(await screen.findByRole("heading", { name: startingOver.title })).toBeTruthy();
+    expect(page()?.hasAttribute("data-hidden")).toBe(false);
   });
   it("recommends the week's general pick to a shelved member whose recommendation couldn't be made", async () => {
     answering({

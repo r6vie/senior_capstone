@@ -173,12 +173,16 @@ STATE_OF_STATUS = {DRAFT: "drafted", ON_SHELF: "shelved", OFF_SHELF: "taken_down
 async def book_state_of(database: AsyncDatabase, user_id: str) -> str:
     """Where this member is with their own book: one of `models.BookState`."""
     # Imported here because the interview feature imports this module.
-    from trove.interview.service import has_open_interview
+    from trove.interview.service import REVEAL_STAGES, open_interview_stage
 
     book = await database.books.find_one({"author_id": user_id}, {"status": 1})
     if book is not None:
         return STATE_OF_STATUS[book["status"]]
-    return "in_progress" if await has_open_interview(database, user_id) else "none"
+    stage = await open_interview_stage(database, user_id)
+    if stage is None:
+        return "none"
+    # Past the questions, the book is saved only once a title is chosen: until then the reveal waits for them.
+    return "at_reveal" if stage in REVEAL_STAGES else "in_progress"
 
 
 class BookExists(Exception):

@@ -324,6 +324,19 @@ async def has_open_interview(database: AsyncDatabase, user_id: str) -> bool:
     return open_interview is not None
 
 
+# The interview is over and its book is being written, or waits at the reveal for a title: still no book record.
+REVEAL_STAGES = ("drafting", "choosing", "finishing")
+
+
+async def open_interview_stage(database: AsyncDatabase, user_id: str) -> str | None:
+    """The stage of the member's interview while it hasn't made their book yet, or None, for other features (the
+    shelf tells an interview still going from one waiting at the reveal)."""
+    open_interview = await database.interviews.find_one(
+        {"user_id": user_id, "stage": {"$nin": list(BOOK_STAGES)}}, {"stage": 1}
+    )
+    return open_interview["stage"] if open_interview else None
+
+
 async def get_interview(database: AsyncDatabase, user_id: str) -> dict:
     interview = await database.interviews.find_one({"user_id": user_id})
     if interview is None:

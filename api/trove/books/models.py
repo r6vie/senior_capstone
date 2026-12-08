@@ -148,9 +148,10 @@ class PublicBookResponse(BookCard):
 
 
 # Where a member is with their own book, for the shelf's block (docs/design/system.md, "Open browsing"):
-# none (no interview yet), in_progress (interviewing), drafted (written, not on the shelf yet), shelved, or
+# none (no interview yet), in_progress (interviewing), at_reveal (the interview is over and the book waits at the
+# reveal for a title), drafted (written, not on the shelf yet), shelved, or
 # taken_down (off the shelf by its author).
-BookState = Literal["none", "in_progress", "drafted", "shelved", "taken_down"]
+BookState = Literal["none", "in_progress", "at_reveal", "drafted", "shelved", "taken_down"]
 
 
 class MyBookState(BaseModel):
