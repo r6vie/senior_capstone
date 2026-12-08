@@ -8,7 +8,13 @@ import { clearAllDrafts, draftKeyFor } from "./AnswerPanel";
 import { answerOf, setAnswer } from "./answerField.testing";
 import { createFakeInterviewClient, resetFakeInterview } from "./fakeInterviewClient";
 import { InterviewPage, takesReaction } from "./InterviewPage";
-import { type DraftBook, type InterviewClient, InterviewError, type InterviewState } from "./interviewClient";
+import {
+  AwayError,
+  type DraftBook,
+  type InterviewClient,
+  InterviewError,
+  type InterviewState,
+} from "./interviewClient";
 
 function renderWith(
   client: InterviewClient,
@@ -623,6 +629,66 @@ describe("InterviewPage", () => {
       // And the count stops: the eyebrow stays "The interview".
       expect(screen.getByText("The interview")).toBeTruthy();
       expect(screen.queryByText(/^Question/)).toBeNull();
+    });
+
+    it("with the Librarian away mid-interview, dozes in the question's place and keeps nothing waiting", async () => {
+      const client = fake();
+      vi.spyOn(client, "current").mockRejectedValue(new AwayError(60_000));
+      renderWith(client);
+      expect(
+        await screen.findByRole("heading", {
+          level: 1,
+          name: "I’ve stepped away for a little while. Everything you’ve said is kept.",
+        }),
+      ).toBeTruthy();
+      expect(screen.getByText("The interview")).toBeTruthy();
+      expect(screen.getByRole("link", { name: "Browse the shelf" }).getAttribute("href")).toBe("/");
+      expect(screen.queryByLabelText("Your answer")).toBeNull();
+      // One pair of spectacles: the dozing one, none beside the line.
+      expect(document.querySelectorAll("svg[data-expression]")).toHaveLength(1);
+      expect(document.querySelector("svg[data-expression]")?.getAttribute("data-expression")).toBe("rest");
+    });
+
+    it("when the Librarian is back, the interview carries on where it was, with nothing to press", async () => {
+      stillMotion();
+      // /status says they're back; every other read through the API is left alone.
+      const read = api.GET;
+      vi.spyOn(api, "GET").mockImplementation(((path: string, ...rest: unknown[]) =>
+        path === "/status"
+          ? Promise.resolve({ data: { librarian: "ok" }, response: new Response(null, { status: 200 }) })
+          : (read as (...args: unknown[]) => unknown)(path, ...rest)) as never);
+      const client = fake();
+      vi.spyOn(client, "current").mockRejectedValueOnce(new AwayError(10)).mockResolvedValue(asking);
+      renderWith(client);
+      expect(await screen.findByText(/I’ve stepped away for a little while/)).toBeTruthy();
+      expect(await screen.findByText(asking.question)).toBeTruthy();
+      expect(screen.queryByText(/I’ve stepped away/)).toBeNull();
+      expect(screen.getByLabelText("Your answer")).toBeTruthy();
+    });
+
+    it("when an answer finds the Librarian away, the next question waits in place", async () => {
+      const client = at(asking);
+      vi.spyOn(client, "answer").mockRejectedValue(new AwayError(null));
+      renderWith(client);
+      await type("I keep the spare keys for the whole floor.");
+      // Long enough for the words to be kept as a draft.
+      await waitFor(() =>
+        expect(Object.keys(localStorage).some((key) => key.startsWith("trove_interview_draft:"))).toBe(true),
+      );
+      fireEvent.click(screen.getByRole("button", { name: "Send answer" }));
+      expect(await screen.findByText(/I’ve stepped away for a little while/)).toBeTruthy();
+      // The answer was saved before they went: no draft of it is left to come back after a refresh.
+      expect(Object.keys(localStorage).filter((key) => key.startsWith("trove_interview_draft:"))).toEqual([]);
+    });
+
+    it("writing that waits for the Librarian is the sitewide away page, under the site's header", async () => {
+      const client = at({ id: "me", stage: "drafting", about: "book", away: true });
+      renderWith(client);
+      expect(await screen.findByText("The Librarian is away")).toBeTruthy();
+      expect(
+        screen.getByRole("heading", { level: 1, name: "I’ve stepped away from my desk for a little while." }),
+      ).toBeTruthy();
+      expect(screen.getByRole("link", { name: "Your checkouts" })).toBeTruthy();
     });
 
     it("after a skip, doesn't claim an answer was saved", async () => {

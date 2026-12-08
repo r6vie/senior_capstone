@@ -121,14 +121,16 @@ export type InterviewState =
       book: DraftBook;
     }
   | { id: string; stage: "done"; book: DraftBook }
-  /** The changes are being written in the background. */
-  | { id: string; stage: "writing" }
+  /** The changes are being written in the background; `away`, they wait for the Librarian to come back. */
+  | { id: string; stage: "writing"; away?: boolean }
   /** The first book's titles or chapters are being written, and the page was refreshed or left. */
   | {
       id: string;
       stage: "drafting";
       about: "titles" | "book";
       failed?: boolean;
+      /** The writing stopped because the Librarian is away; it carries on once they're back and the page looks. */
+      away?: boolean;
       retryTitle?: string;
       /** While the book is written: the three titles and the design chosen at the reveal, for the waiting book. */
       titles?: TitleOption[];
@@ -232,6 +234,16 @@ export class InterviewError extends Error {
 
 /** The call may never have reached the API, or its reply never came back: nobody knows what was saved. */
 export class LostError extends Error {}
+
+/** The Librarian (the AI) is away: the API's 503 `ai_unavailable`. Whatever the member sent was saved first. */
+export class AwayError extends InterviewError {
+  constructor(
+    /** When to look again, from the 503's Retry-After; null when it gave none. */
+    readonly retryAfterMs: number | null = null,
+  ) {
+    super("The Librarian has stepped away for a little while.");
+  }
+}
 
 export interface InterviewClient {
   /** The member's interview in progress, or null if they haven't started one. */

@@ -2,8 +2,11 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { api } from "../../api/client";
 import { errorMessage } from "../../api/errors";
+import { useWhenBack } from "../../api/status";
+import { AppShell } from "../../ui/AppShell";
 import { artFor, type BookArt } from "../../ui/art/bookArt";
 import { Button } from "../../ui/Button";
+import { ErrorPage, useWaking } from "../../ui/ErrorPage";
 import { type ExpressionName, LibrarianRig } from "../../ui/rig";
 import { ONCE } from "../../ui/rig/expressions";
 import { useNarrow } from "../../ui/useNarrow";
@@ -25,6 +28,7 @@ import {
   Waiting,
 } from "./InterviewFrame";
 import {
+  AwayError,
   type BookEdit,
   type ChapterEdit,
   type DraftBook,
@@ -177,6 +181,9 @@ export function InterviewPage({
   const [loadFailed, setLoadFailed] = useState(false);
   const [loadProblem, setLoadProblem] = useState<string | null>(null);
   const [loadAttempt, setLoadAttempt] = useState(0);
+  // The Librarian is away (the API's 503 ai_unavailable): in the question's place mid-interview, or the whole page.
+  // `since` tells one stay away from the next, so a second one starts its watch afresh.
+  const [away, setAway] = useState<{ firstMs: number | null; inPlace: boolean; since: number } | null>(null);
   // The answer or skip is saved, but the next question didn't come through.
   const [interrupted, setInterrupted] = useState<"answer" | "skip" | null>(null);
   const latest = useRef(state);
@@ -321,11 +328,19 @@ export function InterviewPage({
         const seen = readSeen(seenKey);
         const away = seen === null || Date.now() - seen > WELCOME_BACK_AFTER_MS;
         setState(current);
+        setAway(null);
         setWelcomedBack(!justAnswered && away && current?.stage === "asking" && current.hasAnswers);
         writeSeen(seenKey);
       })
       .catch((reason) => {
         if (!live) return;
+        if (reason instanceof AwayError) {
+          // The interview is there; only its next question waits for the Librarian. The member has arrived, so
+          // the Librarian's return carries straight on rather than welcoming them back.
+          writeSeen(seenKey);
+          setAway({ firstMs: reason.retryAfterMs, inPlace: true, since: Date.now() });
+          return;
+        }
         setLoadFailed(true);
         // On a developer's machine the API's reason (often a missing key) is the fastest way to the fix.
         setLoadProblem(import.meta.env.DEV && reason instanceof InterviewError ? reason.message : null);
@@ -522,6 +537,8 @@ export function InterviewPage({
         retryWith?: () => Promise<InterviewState>;
         /** Instead of Try again, when the API says the member's part was saved and the rest failed. */
         onSavedButStuck?: () => void;
+        /** The Librarian is away; what was sent was saved before they went. */
+        onAway?: () => void;
         onSuccess?: () => void;
         /** The interview had already moved past this screen. */
         onMoved?: (now: InterviewState, alreadySaved: boolean) => void;
@@ -555,6 +572,7 @@ export function InterviewPage({
       };
       try {
         const now = await Promise.race([call(), giveUpAfter(GIVE_UP_AFTER_MS)]);
+        setAway(null);
         // A waiting line that did appear stays long enough to be read, rather than flickering away.
         const shownFor = Date.now() - began - WAIT_SHOWS_AFTER_MS;
         if (!options.noHold && shownFor > 0 && shownFor < WAIT_MIN_SHOWN_MS)
@@ -562,7 +580,17 @@ export function InterviewPage({
         arrive(now);
         return true;
       } catch (reason) {
-        if (isLost(reason)) {
+        if (reason instanceof AwayError) {
+          // Mid-interview the Librarian dozes in the question's place; anywhere else (starting, reopening, the
+          // writing) the whole page says they're away. What was sent was saved first.
+          const stage = latest.current?.stage;
+          options.onAway?.();
+          setAway({
+            firstMs: reason.retryAfterMs,
+            inPlace: stage === "asking" || stage === "notEnough",
+            since: Date.now(),
+          });
+        } else if (isLost(reason)) {
           setError(options.lost ?? LOST_DEFAULT);
           options.onLost?.();
           if (!options.noRetry) {
@@ -603,6 +631,10 @@ export function InterviewPage({
     [client, seenKey],
   );
 
+  // Back from away: read the interview afresh, which writes the next question or carries the writing on.
+  // The away screen stays, faded, until the interview is read: then the screen it left comes back in one step.
+  const lookAgain = () => setLoadAttempt((count) => count + 1);
+
   const screen = (() => {
     if (!loaded)
       return (
@@ -636,6 +668,18 @@ export function InterviewPage({
         </Frame>
       );
     }
+
+    // The Librarian away (ErrorPages, 2026-12-07). Starting, reopening and the writing wait on the sitewide page,
+    // under the site's own header; mid-interview the Librarian dozes in the question's place. Either way, once
+    // /status says they're back the page looks again, and the API carries on where it stopped.
+    const writingAway = (state?.stage === "drafting" || state?.stage === "writing") && Boolean(state.away);
+    if ((away && !away.inPlace) || writingAway)
+      return (
+        <AppShell>
+          <ErrorPage key={away?.since} kind="away" firstLookMs={away?.firstMs} onBack={lookAgain} />
+        </AppShell>
+      );
+    if (away) return <AwayInPlace key={away.since} firstLookMs={away.firstMs} onBack={lookAgain} />;
 
     // Reopening: from My book, on a book that's on the shelf. Nothing is open until they press Start.
     if (adding && (!state || state.stage === "done" || state.stage === "nothing")) {
@@ -742,6 +786,11 @@ export function InterviewPage({
               clearDraft(draftKey);
             },
             onMoved: onMoved(words),
+            // The answer was saved, so a refresh must not bring the words back as a draft.
+            onAway: () => {
+              unsure.current = null;
+              clearDraft(draftKey);
+            },
             onSavedButStuck: () => {
               clearDraft(draftKey);
               unsure.current = null;
@@ -1536,6 +1585,39 @@ function AtLimit({
         <Button className="iv-limit-go" aria-busy={busy || undefined} onClick={onKeep}>
           Keep answering
         </Button>
+      </div>
+    </AskFrame>
+  );
+}
+
+const AWAY_LINE = "I’ve stepped away for a little while. Everything you’ve said is kept.";
+/** The Librarian away mid-interview (ErrorPages, "The Librarian away, in place"): the line in the question's place
+ *  under "The interview", with no small spectacles beside it, one red Browse the shelf, and the dozing Librarian
+ *  where the answer box was, on a dusk-blue floor. Words typed in the box stay saved for the next visit. Once they're
+ *  back, Wake plays and the screen eases back to the interview's own (useWaking). */
+function AwayInPlace({ firstLookMs, onBack }: { firstLookMs: number | null; onBack: () => void }) {
+  const [typing, setTyping] = useState(() => !reducedMotion());
+  const [back, setBack] = useState(false);
+  useWhenBack(!back, () => setBack(true), firstLookMs);
+  const leaving = useWaking(back, onBack);
+  return (
+    <AskFrame
+      eyebrow="The interview"
+      typing={typing}
+      floor={leaving ? undefined : "var(--dusk)"}
+      aside={
+        <div className="iv-away" aria-hidden="true" data-leaving={leaving || undefined}>
+          <LibrarianRig className="iv-away-lib" expression={back ? "wake" : "rest"} then="listen" />
+        </div>
+      }
+      question={
+        typing ? <TypedQuestion text={AWAY_LINE} after={0} onDone={() => setTyping(false)} /> : AWAY_LINE
+      }
+    >
+      <div className="iv-limit">
+        <Link to="/" className="button button-primary iv-limit-go">
+          Browse the shelf
+        </Link>
       </div>
     </AskFrame>
   );

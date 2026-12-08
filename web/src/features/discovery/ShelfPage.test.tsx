@@ -45,7 +45,7 @@ const startingOver = {
   author_name: "Leah Szabo",
 };
 function response(data: unknown, status = 200) {
-  return { data, response: { status, ok: status < 400 } };
+  return { data, response: { status, ok: status < 400, headers: new Headers() } };
 }
 function renderShelf(path = "/") {
   return render(
@@ -333,15 +333,16 @@ describe("D1 shelf and reader", () => {
     fireEvent.click(screen.getByRole("button", { name: "Refresh shelf" }));
     expect(await screen.findByRole("button", { name: `${book.title}, by ${book.author_name}` })).toBeTruthy();
   });
-  it("shows an unavailable book without a checkout action", async () => {
+  it("a book that's gone is the not-on-the-shelf page, without a checkout action", async () => {
     const original = api.GET.getMockImplementation();
     api.GET.mockImplementation(async (path: string) =>
       path === "/books/{book_id}" ? response(null, 404) : original?.(path),
     );
     renderShelf("/books/gone");
-    const dialog = await screen.findByRole("dialog");
-    expect(await within(dialog).findByText(/This book isn't on the shelf anymore./)).toBeTruthy();
-    expect(within(dialog).queryByRole("link", { name: "Ask to check out" })).toBeNull();
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "That page isn’t on the shelf." }),
+    ).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Ask to check out" })).toBeNull();
   });
   it("retries a failed book request", async () => {
     let calls = 0;
@@ -352,8 +353,8 @@ describe("D1 shelf and reader", () => {
       return response(book);
     });
     renderShelf("/books/real-book");
+    fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
     const dialog = await screen.findByRole("dialog");
-    fireEvent.click(await within(dialog).findByRole("button", { name: "Try again" }));
     expect(await within(dialog).findByRole("button", { name: "Conversation 1" })).toBeTruthy();
   });
   it("opens a real Librarian recommendation in the existing reader", async () => {
