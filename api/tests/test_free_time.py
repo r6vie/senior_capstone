@@ -193,6 +193,39 @@ async def test_changing_free_time_puts_off_a_time_it_no_longer_holds(client, dat
     assert (reading["turn"], reading["step"]) == ("yours", "pick_time")
 
 
+async def test_a_yes_with_free_time_tells_the_checkouts_it_puts_off(client, database):
+    # QC 12-08: a yes painting only tomorrow dropped today's confirmed meetings without a word.
+    sam_checkout, maya, sam = await accepted(client, database)
+    _, ana = await member(client, database, "Ana")
+    thursday, friday = slot(3, 16), slot(4, 10)
+    await share(client, maya, sam_checkout, stretch(thursday, 1))
+    await pick(client, sam, sam_checkout, thursday)
+
+    ana_checkout = (await check_out(client, ana, "book-of-maya")).json()["id"]
+    yes = await client.post(
+        f"/checkouts/{ana_checkout}/accept", json={"stretches": [stretch(friday, 1)]}, headers=maya
+    )
+    assert yes.status_code == 200
+    # Sam's time is off, and his conversation says so, as when she changes her free time there.
+    assert (await notes(client, sam, sam_checkout))[-1] == ("free_time_changed", False, thursday)
+    reading = (await client.get("/checkouts", headers=sam)).json()["reading"][0]
+    assert (reading["turn"], reading["step"]) == ("yours", "pick_time")
+    # Ana's own conversation only hears the yes.
+    assert [kind for kind, _, _ in await notes(client, ana, ana_checkout)] == ["said_yes"]
+
+
+async def test_an_author_reads_her_own_free_time(client, database):
+    # So the yes starts from it: it replaces all of it.
+    checkout_id, maya, sam = await accepted(client, database)
+    assert (await client.get("/meetings/free-time", headers=maya)).json() == []
+    thursday = slot(3, 16)
+    await share(client, maya, checkout_id, stretch(thursday, 1))
+    mine = (await client.get("/meetings/free-time", headers=maya)).json()
+    assert spans(mine) == [(thursday, thursday + timedelta(hours=1))]
+    # A reader has none of their own outside a checkout.
+    assert (await client.get("/meetings/free-time", headers=sam)).json() == []
+
+
 async def test_their_times_have_passed(client, database):
     checkout_id, maya, sam = await accepted(client, database)
     start = slot(2, 10)

@@ -12,6 +12,7 @@ from trove.meetings.models import (
     FreeTimeUpdate,
     MeetingView,
     PickRequest,
+    Stretch,
     TimesUpdate,
 )
 from trove.meetings.service import MeetingRefused
@@ -39,6 +40,18 @@ async def view(database: AsyncDatabase, checkout: dict, meeting: dict | None, us
             meeting, checkout, user_id, now, await service.busy_times(database, checkout, now)
         ),
     )
+
+
+@router.get("/free-time", response_model=list[Stretch])
+async def my_free_time(
+    user: dict = Depends(get_current_user),
+    database: AsyncDatabase = Depends(get_database),
+) -> list[Stretch]:
+    """Your own free time as an author, the same in all your checkouts, so a yes starts from it rather than
+    from an empty week. Stretches already over are left out."""
+    now = datetime.now(UTC)
+    mine = (await service.free_time_of(database, [user["_id"]])).get(user["_id"], [])
+    return [Stretch(start=start, end=end) for start, end in mine if end > now]
 
 
 @router.get("/{checkout_id}", response_model=MeetingView)
