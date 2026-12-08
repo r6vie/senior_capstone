@@ -149,13 +149,7 @@ describe("AuthPage", () => {
     renderPage("sign-up");
     fillIn("sam@case.edu");
     expect(await screen.findByText("at /verify?email=sam%40case.edu")).toBeTruthy();
-    expect(auth.signUp).toHaveBeenCalledWith(
-      "Sam",
-      "Lee",
-      "sam@case.edu",
-      "a long test passphrase",
-      undefined,
-    );
+    expect(auth.signUp).toHaveBeenCalledWith("Sam", "Lee", "sam@case.edu", "a long test passphrase");
   });
 
   it("goes back to the page the member was on after the session ended", async () => {
