@@ -20,8 +20,9 @@ export function useRaysClearOfWords(feature: RefObject<HTMLElement | null>, cont
       let end = 0;
       let below = Number.POSITIVE_INFINITY;
       for (const rect of wordRects(hero)) {
-        // Words wholly left of the cover's column are beside it; the rest run under it.
-        if (rect.right <= cell.left + 1) end = Math.max(end, rect.right - box.left);
+        // Words wholly left of the cover's column and starting above its foot are beside it; the rest run under it.
+        // A short last line of the reason can end left of the column too: it is still under the cover.
+        if (rect.right <= cell.left + 1 && rect.top < cell.bottom) end = Math.max(end, rect.right - box.left);
         else below = Math.min(below, rect.top - box.top);
       }
       hero.style.setProperty("--words-end", `${Math.round(end)}px`);
