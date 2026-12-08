@@ -261,6 +261,20 @@ Patterns added after v1. Each entry: name, the task it solves, date, owner, snip
 - **Covers on the boards are lettered as in the app**: each watercolour cover in its art's `coverInk` (cream on
   city, mesa and lighthouse at dusk), its name on the paint with no knockout; strata covers in ink on a white knockout.
 
+### Build handoff: shelf books an eighth bigger (canvas page "The shelf · scale", board `ShelfScale`, row A; approved by Josef 2026-12-08; not built yet)
+
+Every book on a shelf row grows by 1.125: art, lettering, spine, crease and padding together, since they all scale
+by `--bs` (`ui/styles.css`, the lettered book).
+- **Desktop:** `--bs: 1.125` on shelf books, so 198 × 289 (was 176 × 257).
+- **Phone (≤719px):** `--bs: 0.7926` (0.7045 × 1.125), so 139 × 204 (was 124 × 181).
+- **Where:** every row of books that opens the book screen: the main shelf (`.shelf-row .shelf-books > .book`), the
+  search shelf, "past meets" and any other shelf row. Gaps between books stay as they are.
+- **Unchanged:** the hero's featured cover, the front-desk blocks' small covers, the reader's book, the studio and the
+  reveal.
+- The bay (ShelfShadow) and its dot tone already follow the books' measured size; check they still line up.
+- The hover handoff below gives its lengths for a 150px book. Scale them with the book (the hinge sits at 11/150 of
+  the width, the spine copy at 12.5/150).
+
 ### Build handoff: a book rises and opens on hover (canvas page "The shelf · hover", board `BookHover`, row C "Rises and opens"; approved by Josef 2026-12-08; not built yet)
 
 Replaces today's 4px hop (`ui/styles.css`, `.book:is(:hover, .is-hover)`) on every shelf book a member can open:
