@@ -395,8 +395,8 @@ except for two things in the question's box:
      50px tall (48px on a phone).
 3. **Email.** The On the shelf switch, with "Email me about checkouts and messages". Today's line about account
    emails goes.
-4. **Invite an alum**, with the line "Each link works once and lasts 14 days." (Josef: simple, no list of links.)
-   - One outlined button, "Copy an invite link". A press makes a new link and copies it to the clipboard; the button
+4. **Invite an alum**, with no line under it (Josef, 12-07: an invite is the plain sign-up link; simple, no list of links).
+   - One outlined button, "Copy an invite link", full width on a phone. A press copies the sign-up link to the clipboard; the button
      reads "✓ Copied" for 2s, then returns. The link itself is never shown, and open links are not listed.
    - Write the clipboard with a `ClipboardItem` built from the request's promise, so Safari keeps the press's user
      activation across the wait.
