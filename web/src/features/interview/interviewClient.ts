@@ -105,6 +105,8 @@ export type InterviewState =
       lastTopic: string | null;
       /** A draft found too little, so the Librarian is asking for more. */
       needsMore?: boolean;
+      /** Asking on past the turn-limit pause: no question count. The API's word, so a reload keeps it. */
+      pastLimit?: boolean;
       /** "Most of the way there." The API's word, never a count. */
       nearlyDone?: boolean;
     }

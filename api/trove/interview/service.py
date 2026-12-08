@@ -157,7 +157,13 @@ def interview_view(interview: dict, book: dict | None = None) -> InterviewRespon
     # A skip is saved as a turn with no answer. It unlocks nothing, and it's never counted or shown.
     answered = answered_count(interview)
     proposal = interview.get("proposal")
-    needs_more = stage == "interviewing" and needs_more_material(interview)
+    # Only below the floor: an older interview left thin at the limit with enough answers just closes now.
+    needs_more = (
+        stage == "interviewing"
+        and needs_more_material(interview)
+        and answered < engine.MIN_ANSWERS
+        and not interview.get("paused_at_limit")
+    )
     if stage == "adding":
         new = interview["turns"][interview["round_start"] :]
         can_finish = any(turn["answer"].strip() for turn in new)
@@ -190,6 +196,7 @@ def interview_view(interview: dict, book: dict | None = None) -> InterviewRespon
         else None,
         nearly_done=nearly_done(interview, answered),
         at_limit=at_limit(interview),
+        past_limit=stage == "interviewing" and bool(interview.get("paused_at_limit")),
         titles=interview["draft"]["titles"]
         if stage in ("choosing", "finishing", "reviewing") and interview.get("draft")
         else None,
