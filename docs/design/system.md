@@ -261,6 +261,38 @@ Patterns added after v1. Each entry: name, the task it solves, date, owner, snip
 - **Covers on the boards are lettered as in the app**: each watercolour cover in its art's `coverInk` (cream on
   city, mesa and lighthouse at dusk), its name on the paint with no knockout; strata covers in ink on a white knockout.
 
+### Build handoff: the Terms of Use and Privacy Policy pages (canvas page "Terms and Privacy", board `LegalPage`; approved by Josef 2026-12-08; not built yet)
+
+Pairs with the links handoff below (`LegalLinks`). The page uses the sign-in pages' language: the title on paper, a
+band of dots in a colour rising to an ink rule, then one serif column. Lake marks the Terms and green marks Privacy,
+so you always know which one you're in. The words are the legal session's. The board's text is a placeholder.
+
+**The top**
+- **Title:** serif 600 72/1, -.02em (44 on a phone), on paper, at the column's left edge. On desktop it sits 72 under
+  the header; on a phone, 28.
+- **Date:** "Updated December 2026", the month and year only, never the day. Display caps 13, .16em, `--ink-2`,
+  16 under the title (11px and 12 under on a phone).
+- **The band:** 110 tall (80 on a phone), 16 under the date (12 on a phone), across the full window.
+  - The dots are the floor's: `radial-gradient(circle, var(--halo) 1.7px, transparent 2.1px)` on a 7px grid, in the
+    page's colour.
+  - They fade in over the band's whole height with a long, soft start, using the mask
+    `linear-gradient(180deg, transparent, rgba(0,0,0,.18) 45%, #000)`.
+  - A 3px ink rule closes the band, across the full window.
+  - No words sit on the band.
+- **Colours:** Terms is lake `#779cc3`, Privacy is green `#94a05a`. Add them as tokens (for example
+  `--legal-terms`, `--legal-privacy`) unless a cover-palette token already matches.
+
+**The column**
+- One column, 680 wide, centred. On a phone it fills the width, inset 20.
+- **The switch** comes first, 28 under the rule (22 on a phone): "Terms of Use" and "Privacy Policy" in display
+  caps 15, .14em, 28 apart (13 and 20 apart on a phone).
+  - The current page is in ink with a 3px rule under it. The other is `--ink-2` and links to it.
+- **Section heads:** serif 600 28/1.2 (22 on a phone), 56 above each (36 on a phone), not uppercased.
+- **Body:** serif 19/1.6 (17 on a phone), paragraphs 16 apart. 80 of space at the foot (60 on a phone).
+
+**Gone from the old page:** no contents rail, no numbers, no margin notes, no rules between sections and no footer.
+Signed in or out, only the header changes: a visitor sees the visitor header with Join, and a member sees their own.
+
 ### Build handoff: loading, the Librarian fetches (canvas page "While Trove fetches", board `LoadingStates`; approved by Josef 2026-12-08; not built yet)
 
 Replaces the slow-load placeholder in `web/src/ui/Loading.tsx` (`LoadingScreen`: the T mark over the word
