@@ -261,6 +261,69 @@ Patterns added after v1. Each entry: name, the task it solves, date, owner, snip
 - **Covers on the boards are lettered as in the app**: each watercolour cover in its art's `coverInk` (cream on
   city, mesa and lighthouse at dusk), its name on the paint with no knockout; strata covers in ink on a white knockout.
 
+### Build handoff: your book and settings, one page (canvas page "My book", board `Profile`; approved by Josef 2026-12-07; not built yet)
+
+My book retires as its own nav page, and Settings moves under the book. Source of truth:
+`docs/design/shelf/project/Profile.dc.html`. The reasons are in `decisions.md` (2026-12-07, "your book and settings,
+one page"). Ask the UI design session about anything not defined here.
+
+**Routes and nav.**
+- "My book" leaves the desktop nav and the phone menu.
+- The avatar opens `/my-book`. It carries the nav's 3px ink underline while you are on that page.
+- `/settings` opens the same page, scrolled to Settings (`#settings`).
+- Today's separate Settings page goes. Any link to it lands on the anchor instead.
+
+**The top is My book as built.** The title, On the shelf, the open book and the Librarian's question are unchanged,
+except for two things in the question's box:
+- **The spectacles are the interview's animated Librarian** on its resting loop: it blinks and glances, 8s a round.
+  It holds still under reduced motion. Use the same Librarian component the interview uses, not the still mark.
+- **The box takes the book's colour.** The floor's dots (1.7/2.1px on 7px) in the cover's colour rise from the box's
+  bottom: opaque over the lowest 16%, gone by 70% of its height. The colour eases with the cover as it does
+  elsewhere. The answer box stays white over them.
+
+**Settings.**
+- **Placement:** 72px below the question, under "Settings" in serif 600 40px (32px on a phone), 22px above the block.
+- **One block:** the interview's setup card. White, `--line-heavy` ink, `--r`, no dot shadow, 8px × 40px padding
+  (16px on a phone).
+- **Rows** inside it, split by 1px `--rule`, 30px top and bottom (20px on a phone). The left column is 300 wide
+  with a 48px gap; on a phone the rows stack.
+  - At left: the row's label in display caps 700 14px, `.2em`, ink; then one short line where needed, sans 14px
+    ink-2, at most 280 wide.
+  - At right: the controls.
+- **Type scale:** field labels sans 500 14px. Every value, choice and switch label is 16px (15px for the phone's
+  chips and switch label). Nothing in a row outweighs its label.
+
+**The rows.**
+1. **Your place at CWRU.** The setup card's chips, in one row that wraps: Current student, Alumni, Not part of CWRU,
+   I am a founder. Each chip is 44px tall with a `--line-heavy` border, and its 22px box fills ink with a white
+   tick when on.
+2. **Contact details**, with the line "Shared only with someone whose checkout you accept, or the author who accepts
+   yours. Never on your book."
+   - Email is a locked field: the same label and size as the other fields, `--paper-sunk` fill, an `--ink-3` line,
+     and "Always shared" in display caps 11px ink-2 inside it at the right.
+   - Then LinkedIn (optional) and Phone (optional), side by side on desktop and stacked on a phone. Fields are
+     50px tall (48px on a phone).
+3. **Email.** The On the shelf switch, with "Email me about checkouts and messages". Today's line about account
+   emails goes.
+4. **Invite an alum**, with the line "Each link works once and lasts 14 days. Up to 5 open."
+   - The setup card's outlined button "Make an invite link". The open links are listed under it at full width,
+     split by 1px `--rule`: "Made 2 Dec", "ends 16 Dec" in ink-2, and Cancel at the right.
+   - A new link shows in a read-only field with Copy beside it, only right after it is made. Copy reads "Copied"
+     for 2s.
+- **The foot:** the card's sunk band, `--paper-sunk` with a `--line-heavy` rule above, as under Start the
+  interview. It holds the Sign out outlined button and the quiet link "Delete your account".
+  - "Delete your account" opens the confirmation inside the foot, which grows to hold it. It shows the caps label,
+    the warning line, "Type your email to confirm", then "Delete my account" (outlined, at 40% until the typed
+    email matches) and "Keep my account".
+  - On a phone the foot's buttons run full width, with the links centred under them.
+
+**Saving.**
+- There are no Save buttons. A chip or switch saves when it changes. A field saves on blur or after a 1s pause.
+- "✓ Saved" in sans 600 13px shows beside the row's label for 2s, then fades.
+- On a failure, the sign-in page's error box sits under the control, and the value stays as typed.
+
+**No red** anywhere in Settings. Red is the primary action, and nothing here is.
+
 ### Build handoff: sign in and join in the new language (canvas page "Sign in and join", board `AuthUp`; approved by Josef 2026-12-07; not built yet)
 
 Revises "Build handoff: joining, confirming and signing in" below (built in `web/src/features/auth/`). Where the two

@@ -2,7 +2,7 @@
 
 Decisions Josef has made about Trove's look and feel. Newest first.
 
-## 2026-12-07: your book and settings, one page (canvas page "My book", board Profile; waiting for Josef)
+## 2026-12-07: your book and settings, one page (canvas page "My book", board Profile; approved by Josef, with the merger of My book and the profile)
 
 - **Josef:** retire My book as its own page. Your profile (the avatar) opens your book, and the settings sit under
   it. My book looks good; the settings need polish.
