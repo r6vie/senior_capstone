@@ -9,7 +9,7 @@ import {
   useState,
 } from "react";
 import { api, SESSION_ENDED, session } from "../../api/client";
-import { errorMessage } from "../../api/errors";
+import { errorMessage, pageErrorKind, requestRef, retryAfterMs } from "../../api/errors";
 import type { components } from "../../api/schema";
 import { clearAllDrafts } from "../interview/AnswerPanel";
 import { useTimeZone } from "./useTimeZone";
@@ -23,9 +23,20 @@ export class NeedsVerification extends Error {
   }
 }
 
+/** The account check couldn't be answered (a 5xx, the Librarian away, or no connection). That never signs anyone out:
+ *  only a 401 does. Pages behind sign-in show the matching error page, with a retry, instead of sign-in. */
+export interface Unreachable {
+  kind: "broke" | "offline" | "away";
+  ref: string | null;
+  retryAfterMs: number | null;
+}
+
 interface AuthValue {
   user: User | null;
   loading: boolean;
+  unreachable: Unreachable | null;
+  // Asks the server again, after `unreachable`.
+  retry: () => Promise<void>;
   // The session ended on its own while the app was open (not a sign-out), so sign-in can say so.
   sessionEnded: boolean;
   signIn: (email: string, password: string) => Promise<void>;
@@ -61,6 +72,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // The session is an HttpOnly cookie, so only the server can say whether there is one.
   const [loading, setLoading] = useState(true);
   const [sessionEnded, setSessionEnded] = useState(false);
+  const [unreachable, setUnreachable] = useState<Unreachable | null>(null);
   // When this tab last knew the member was signed in.
   const signedInSeen = useRef(0);
 
@@ -76,18 +88,56 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener(SESSION_ENDED, ended);
   }, []);
 
-  const loadUser = useCallback(async () => {
-    const { data, response } = await api.GET("/auth/me");
-    if (data) signedInSeen.current = Date.now();
-    if (data) session.set();
-    else if (response.status === 401) session.clear();
-    setUser(data ?? null);
+  /** Asks the server who is signed in. Only a 401 means nobody: anything else (a 5xx, the Librarian away, no
+   *  connection) keeps whoever this tab knew and marks the check `unreachable` (design review, 2026-12-08: a 503
+   *  during a reload landed on sign-in). True once the member is known to be signed in. */
+  const loadUser = useCallback(async (): Promise<boolean> => {
+    // A request that never got an answer (no connection) rejects.
+    const answer = await api.GET("/auth/me").catch(() => null);
+    if (!answer) {
+      setUnreachable({ kind: "offline", ref: null, retryAfterMs: null });
+      return false;
+    }
+    const { data, error, response } = answer;
+    if (data) {
+      signedInSeen.current = Date.now();
+      session.set();
+      setUnreachable(null);
+      setUser(data);
+      return true;
+    }
+    if (response.status === 401) {
+      session.clear();
+      setUnreachable(null);
+      setUser(null);
+      return false;
+    }
+    const kind = pageErrorKind(error, response);
+    setUnreachable({
+      kind: kind === "away" || kind === "offline" ? kind : "broke",
+      ref: requestRef(response),
+      retryAfterMs: retryAfterMs(response),
+    });
+    return false;
   }, []);
 
   useEffect(() => {
-    loadUser()
-      .catch(() => setUser(null))
-      .finally(() => setLoading(false));
+    loadUser().finally(() => setLoading(false));
+  }, [loadUser]);
+
+  const retry = useCallback(async () => {
+    setLoading(true);
+    await loadUser().finally(() => setLoading(false));
+  }, [loadUser]);
+
+  const refreshUser = useCallback(async () => {
+    await loadUser();
+  }, [loadUser]);
+
+  /** After signing in or confirming: the account must load, or the form says why it couldn't. */
+  const loadSignedIn = useCallback(async () => {
+    if (!(await loadUser()))
+      throw new Error(errorMessage({ detail: "Something’s wrong on our side. Try again in a minute." }));
   }, [loadUser]);
 
   // The browser's zone is the member's: sent whenever the account holds another (reminder emails read in it).
@@ -102,9 +152,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       // The server set the session cookie.
       setSessionEnded(false);
-      await loadUser();
+      await loadSignedIn();
     },
-    [loadUser],
+    [loadSignedIn],
   );
 
   const signUp = useCallback(
@@ -124,9 +174,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     async (email: string, code: string) => {
       const { data, error } = await api.POST("/auth/verify", { body: { email, code } });
       if (!data) throw new Error(errorMessage(error));
-      await loadUser();
+      await loadSignedIn();
     },
-    [loadUser],
+    [loadSignedIn],
   );
 
   const signOut = useCallback(async () => {
@@ -146,8 +196,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ user, loading, sessionEnded, signIn, signUp, verifyEmail, signOut, refreshUser: loadUser }),
-    [user, loading, sessionEnded, signIn, signUp, verifyEmail, signOut, loadUser],
+    () => ({
+      user,
+      loading,
+      unreachable,
+      retry,
+      sessionEnded,
+      signIn,
+      signUp,
+      verifyEmail,
+      signOut,
+      refreshUser,
+    }),
+    [user, loading, unreachable, retry, sessionEnded, signIn, signUp, verifyEmail, signOut, refreshUser],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
