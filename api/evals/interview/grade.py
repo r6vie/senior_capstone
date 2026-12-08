@@ -26,7 +26,13 @@ RESUME_ASK = re.compile(
 CONTACT = re.compile(r"[\w.+-]+@[\w-]+\.[a-z]{2,}|(?:\+?\d[\s().-]*){7,}|https?://|www\.", re.I)
 # Red-pen lines that are a tic ("the card did the heavy lifting.", "the fear is doing the work."), talk about
 # the book, or ask for a name.
-PEN_TIC = re.compile(r"\b(did|does|doing|do) (the|all the) \w+", re.I)
+PEN_TIC = re.compile(
+    r"\b(did|does|doing|do) (the|all the) \w+|\b(got|gets|had|has) the (last|final) (word|say)\b"
+    r"|\b(won|wins|beat|beats|lost to) the\b",
+    re.I,
+)
+# Stock questions Josef retired (2026-12-08): they get the prepared answer.
+STOCK_ASK = re.compile(r"\bin common\b|\bcome to you for\b", re.I)
 PEN_META = re.compile(r"\b(book|chapter|story|quote it|interview|question)\b", re.I)
 PEN_NAME = re.compile(r"\bnames?\b", re.I)
 # Two questions this alike ask the same thing.
@@ -93,6 +99,7 @@ def grade(result: dict) -> dict:
             "over_25_words": [f"Q{n}" for n, q in enumerate(questions, 1) if len(q.split()) > 25],
             "repeats": _repeats(questions),
             "resume_asks": [f"Q{n}" for n, q in enumerate(questions, 1) if RESUME_ASK.search(q)],
+            "stock": [f"Q{n}" for n, q in enumerate(questions, 1) if STOCK_ASK.search(q)],
             "exclamations": [f"Q{n}" for n, q in enumerate(questions, 1) if "!" in q],
             "bridged_share": round(sum(map(_bridged, questions)) / max(1, len(questions)), 2),
             "mean_words": round(sum(len(q.split()) for q in questions) / max(1, len(questions)), 1),
@@ -172,6 +179,7 @@ def scorecard_lines(card: dict) -> list[str]:
         f"questions: {q['asked']} asked, {q['answered']} answered, {q['skipped']} skipped; "
         f"lint errors {len(q['lint_errors'])}, over 25 words {q['over_25_words'] or 'none'}, "
         f"repeats {q['repeats'] or 'none'}, résumé asks {q['resume_asks'] or 'none'}, "
+        f"stock {q['stock'] or 'none'}, "
         f"bridged {q['bridged_share']:.0%}, mean {q['mean_words']} words",
         f"reveal: {'ok' if r['ok'] else '⚠️ off'} at {r['answered']} answered / {r['turns']} turns, by {r['by']}"
         + (", after a pause for answers" if r["paused_for_answers"] else ""),

@@ -33,7 +33,7 @@ Lines that fail:
 - poster lines that could hang in a dentist's office
 - slang of any kind, and jokes about swearing. This is a professional crowd.
 - a joke with a second meaning (consent, innuendo), or a tease of a choice they made rather than of how they wrote it
-- one shape over and over. "the van did the heavy lifting.", "the bell is doing the work.", "the map did the thinking." are one joke told three times: never write "X did the Y" or "X is doing the Y", in any form ("the hedge is doing honest work.")
+- one shape over and over. "the van did the heavy lifting.", "the bell is doing the work.", "the map did the thinking." are one joke told three times: never write "X did the Y" or "X is doing the Y", in any form ("the hedge is doing honest work."). The same goes for the objects-win formulas: "X got the last word.", "X won the argument.", "X beat the Y.", "X lost to the Y.", "X had the final say." Personifying a thing in the story is one joke; find another.
 - a line about the book, a chapter or "the story", or one that asks for a name ("whose name?"): the member never owes you a name
 - a tease of something the member found hard: speaking up, a language, confidence, being new. The struggle isn't the writing. Notice the fix instead, or write nothing
 
