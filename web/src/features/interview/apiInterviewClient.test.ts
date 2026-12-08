@@ -22,6 +22,7 @@ function interview(overrides: Partial<InterviewResponse>): InterviewResponse {
     selection_blurb_status: null,
     selection_blurb: null,
     at_limit: false,
+    past_limit: false,
     titles: null,
     blurb: null,
     revision_status: null,

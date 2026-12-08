@@ -1752,6 +1752,11 @@ export interface components {
             needs_more: boolean;
             /** At Limit */
             at_limit: boolean;
+            /**
+             * Past Limit
+             * @default false
+             */
+            past_limit: boolean;
             /** Nearly Done */
             nearly_done: boolean;
             /** Closing Line */

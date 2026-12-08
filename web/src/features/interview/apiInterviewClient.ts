@@ -234,6 +234,7 @@ async function toState(response: InterviewResponse, retried = false): Promise<In
         hasAnswers: response.has_answers,
         lastTopic: response.topic,
         needsMore: response.needs_more,
+        pastLimit: response.past_limit,
         nearlyDone: response.nearly_done,
         librarian: toLibrarian(response.librarian),
       };

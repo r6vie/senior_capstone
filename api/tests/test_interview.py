@@ -1205,6 +1205,9 @@ async def test_too_few_answers_at_sixteen_turns_pauses_once_then_asks_on_to_six(
     assert state["question"] is not None and state["at_limit"] is False
     state = (await send_skip(client, headers)).json()
     assert state["question"] is not None and state["at_limit"] is False
+    # A reload past the pause reads the same from the API: no count, and no "I need a little more".
+    reloaded = (await client.get("/interview", headers=headers)).json()
+    assert (reloaded["past_limit"], reloaded["needs_more"], reloaded["at_limit"]) == (True, False, False)
     for _ in range(engine.MIN_ANSWERS - 3):
         state = (await send_answer(client, headers, "Something.")).json()
         assert state["question"] is not None
@@ -1231,5 +1234,6 @@ async def test_an_interview_paused_under_the_old_limit_closes_on_return(
     await client.post("/interview", json={}, headers=headers)
     old = [{"question": "Q?", "answer": "An answer.", "phase": "dig"}] * 18
     await database.interviews.update_one({}, {"$set": {"turns": old, "current": None, "thin_at": 18}})
+    assert (await client.get("/interview", headers=headers)).json()["needs_more"] is False
     state = (await client.post("/interview/question", headers=headers)).json()
     assert (state["ready_for_reveal"], state["question"]) == (True, None)

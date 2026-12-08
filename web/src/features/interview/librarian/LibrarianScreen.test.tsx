@@ -66,6 +66,15 @@ describe("the question count", () => {
     expect(await screen.findByText("Question 12")).toBeTruthy();
     expect(screen.queryByText("Question 15")).toBeNull();
   });
+
+  it("after a reload past the limit, shows no count and no needs-more note, from the API's state", async () => {
+    // A fresh visit: the at-limit screen was never seen on this page, so only the API can say it.
+    const reloaded = asking({ ...SECOND, answered: 18 }) as Extract<InterviewState, { stage: "asking" }>;
+    renderWith(client({}, { ...reloaded, pastLimit: true, needsMore: true }));
+    expect(await screen.findByText("The interview")).toBeTruthy();
+    expect(screen.queryByText(/^Question/)).toBeNull();
+    expect(screen.queryByText("I need a little more before I can write your book.")).toBeNull();
+  });
 });
 
 describe("the Librarian", () => {
