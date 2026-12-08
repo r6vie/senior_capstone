@@ -37,10 +37,12 @@ export function CheckOutPage() {
       ]);
       if (!data) return setFailed({ kind: pageErrorKind(error, response), ref: requestRef(response) });
       setBook(data);
+      // Unclaimed and sample books have no member to meet (S6).
+      if (!data.can_check_out) return setBlocked("unavailable");
       const open = opening.data;
       if (!open) {
-        // Your own book, or one nobody has claimed yet.
-        if (opening.response.status === 409 || data.unclaimed) return setBlocked("unavailable");
+        // Your own book.
+        if (opening.response.status === 409) return setBlocked("unavailable");
         return setFailed({
           kind: pageErrorKind(opening.error, opening.response),
           ref: requestRef(opening.response),

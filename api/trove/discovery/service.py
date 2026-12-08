@@ -21,6 +21,7 @@ from trove.auth.service import on_account_deleted
 from trove.books.models import BookCard
 from trove.books.service import (
     PUBLISHED,
+    can_be_checked_out,
     chapter_text,
     get_book_of,
     get_public_book,
@@ -283,7 +284,11 @@ async def _cached(
     book = await get_public_book(database, cache.get("book_id", ""))
     if book is None or cache.get("book_fingerprint") != _fingerprint(book, candidate=True):
         return None
-    if book["author_id"] == user_id or book.get("unclaimed") or await fully_checked_out(database, [book]):
+    if (
+        book["author_id"] == user_id
+        or not can_be_checked_out(book)
+        or await fully_checked_out(database, [book])
+    ):
         return None
     return book
 
@@ -319,8 +324,8 @@ async def librarian_recommendation(
         # (Josef, 2026-12-07). Search still finds those.
         candidates = [
             book
-            for book in await list_shelf(database, limit=CANDIDATE_LIMIT)
-            if book["author_id"] != user_id and not book.get("unclaimed")
+            for book in await list_shelf(database, limit=CANDIDATE_LIMIT, can_check_out_only=True)
+            if book["author_id"] != user_id and can_be_checked_out(book)
         ]
         if not candidates:
             return LibrarianRecommendation(state="empty_shelf")
@@ -418,7 +423,7 @@ async def _still_pickable(database: AsyncDatabase, book_id: str) -> dict | None:
     """The book if it can still be the pick: on the shelf, a copy free, and its author has joined (the pick leads
     to Ask to check out; Josef, 2026-12-07). A stored pick that fails this is chosen again."""
     book = await get_public_book(database, book_id)
-    if book is None or book.get("unclaimed") or await fully_checked_out(database, [book]):
+    if book is None or not can_be_checked_out(book) or await fully_checked_out(database, [book]):
         return None
     return book
 
@@ -468,8 +473,12 @@ async def _weekly_pick(
             )
             return pick, book
 
-    for book in await random_shelf_books(database, PICK_SAMPLE):
-        if book["author_id"] == skip_author or book.get("unclaimed") or not (quoted := book_quote(book)):
+    for book in await random_shelf_books(database, PICK_SAMPLE, can_check_out_only=True):
+        if (
+            book["author_id"] == skip_author
+            or not can_be_checked_out(book)
+            or not (quoted := book_quote(book))
+        ):
             continue
         quote, chapter_title = quoted
         chosen = {

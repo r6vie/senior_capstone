@@ -1664,6 +1664,11 @@ export interface components {
              * @default false
              */
             unclaimed: boolean;
+            /**
+             * Can Check Out
+             * @default true
+             */
+            can_check_out: boolean;
         };
         /**
          * BookEdit
@@ -2624,6 +2629,11 @@ export interface components {
              * @default false
              */
             unclaimed: boolean;
+            /**
+             * Can Check Out
+             * @default true
+             */
+            can_check_out: boolean;
             /** Chapters */
             chapters: components["schemas"]["Chapter"][];
         };

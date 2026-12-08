@@ -18,6 +18,7 @@ const book = {
   design: null,
   blurb: null,
   unclaimed: false,
+  can_check_out: true,
   chapters: [],
 };
 
@@ -130,10 +131,21 @@ describe("Starting a checkout", () => {
 
   it("keeps an unclaimed book from being checked out", async () => {
     Object.assign(api, fakeApi());
-    api.routes.GET["/books/{book_id}"] = { data: { ...book, unclaimed: true } };
+    api.routes.GET["/books/{book_id}"] = { data: { ...book, unclaimed: true, can_check_out: false } };
     api.routes.GET["/checkouts/for-book/{book_id}"] = { status: 409, error: { detail: "Not yet." } };
     renderPage();
     expect(await screen.findByText("This book isn't available right now.")).toBeTruthy();
+  });
+
+  it("keeps a sample book from being checked out, on the book's own field", async () => {
+    Object.assign(api, fakeApi());
+    api.routes.GET["/books/{book_id}"] = { data: { ...book, can_check_out: false } };
+    api.routes.GET["/checkouts/for-book/{book_id}"] = {
+      data: { checkout_id: null, open: false, refused: null },
+    };
+    renderPage();
+    expect(await screen.findByText("This book isn't available right now.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Ask to check out" })).toBeNull();
   });
 
   it("shows the site's lost page for a book that isn't there", async () => {

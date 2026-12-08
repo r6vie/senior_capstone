@@ -59,6 +59,7 @@ async def test_open_a_book(client, database):
         "design": None,
         "blurb": "A blurb.",
         "unclaimed": False,
+        "can_check_out": True,
         "chapters": [{"id": "c1", "title": "One thing", "text": "About it."}],
     }
 

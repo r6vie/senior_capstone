@@ -16,7 +16,7 @@ from trove.ai.client import Claude, ClaudeRefused, text_of
 from trove.ai.prompts import load_prompt
 from trove.ai.scripted import ScriptedClaude
 from trove.auth.service import first_name_of, full_names_of, on_account_deleted
-from trove.books.service import get_public_book
+from trove.books.service import can_be_checked_out, get_public_book
 from trove.checkouts import ends
 from trove.checkouts.ends import ACCOUNT_DELETED, REPORTED
 from trove.checkouts.models import MAX_CARD
@@ -211,7 +211,7 @@ async def check_out(database: AsyncDatabase, *, reader_id: str, book_id: str, ca
         raise CheckoutRefused(404, UNAVAILABLE)
     if book["author_id"] == reader_id:
         raise CheckoutRefused(409, "This is your own book.")
-    if book.get("unclaimed"):
+    if not can_be_checked_out(book):
         raise CheckoutRefused(409, NOT_JOINED)
     if await database.checkouts.find_one(
         {"reader_id": reader_id, "book_id": book_id, "open": True}, {"_id": 1}
@@ -1041,7 +1041,7 @@ async def card_book(database: AsyncDatabase, book_id: str, reader_id: str) -> tu
         raise CheckoutRefused(404, UNAVAILABLE)
     if book["author_id"] == reader_id:
         raise CheckoutRefused(409, "This is your own book.")
-    if book.get("unclaimed"):
+    if not can_be_checked_out(book):
         raise CheckoutRefused(409, NOT_JOINED)
     # Sample books have no account behind them; their stored name still gives a first name.
     first_name = await first_name_of(database, book["author_id"]) or book["author_name"].split(" ")[0]
