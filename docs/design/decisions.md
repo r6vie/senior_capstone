@@ -2,6 +2,24 @@
 
 Decisions Josef has made about Trove's look and feel. Newest first.
 
+## 2026-12-07: your book and settings, one page (canvas page "My book", board Profile; waiting for Josef)
+
+- **Josef:** retire My book as its own page. Your profile (the avatar) opens your book, and the settings sit under
+  it. My book looks good; the settings need polish.
+- **The page.** The top is My book as it is: the title, On the shelf, the open book, and the Librarian's question.
+  Settings starts under a 3px ink rule, 96px below. /settings lands on the same page at Settings.
+- **The nav.** "My book" leaves the nav and the phone menu. The avatar carries the nav's 3px underline while you are
+  on this page.
+- **The rows.** Today's two columns stay: the name and one short line at left, the controls at right, split by 1px
+  rules. The grey panels go; the controls sit on the paper.
+- **No Save buttons.** Settings save themselves, as the book's text does. A box saves when it is ticked; a field
+  saves when you leave it or pause for 1s. "✓ Saved" shows by the row's name for 2s.
+- **Email** uses the On the shelf switch, so the page has one kind of on/off. The line about account emails goes.
+- **Contact details.** The black "Always shared" badge becomes plain small caps beside the email.
+- **Invite an alum.** One outlined button, with the open links listed under it, each with its dates and Cancel.
+- **Account** closes the page: Sign out, and "Delete your account" as a quiet link that opens the confirmation in
+  place. No red in Settings: red is the primary action, and nothing here is.
+
 ## 2026-12-06: Librarian search is its own view, small and calm (Josef)
 
 - **Round 1 is scrapped.** The lean, desk and new-shelf boards are gone. Search opens its own view with the
