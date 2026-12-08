@@ -1003,7 +1003,7 @@ export interface paths {
         /**
          * My Checkouts
          * @description Books you've checked out, and checkouts of your book, each with whose turn it is; your private turn
-         *     figures; and checkouts closed because the other person left Trove (shown once).
+         *     figures; and checkouts closed because the other person left Trove (until dismissed, 14 days at most).
          */
         get: operations["my_checkouts_checkouts_get"];
         put?: never;

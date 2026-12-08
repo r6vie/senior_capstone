@@ -334,10 +334,13 @@ async def test_deleting_an_account_closes_its_open_checkouts_both_ways(client, d
         ("Maya's book", "author"),
         ("Sam's book", "reader"),
     ]
-    # Once: still there on a reload right after, gone on a later visit.
+    # It stays until dismissed, or 14 days after the checkout closed.
+    await database.checkouts.update_many(
+        {"closed_reason": "account_deleted"}, {"$set": {"closed_at": NOW - timedelta(days=13, hours=23)}}
+    )
     assert len((await client.get("/checkouts", headers=maya)).json()["closed"]) == 2
     await database.checkouts.update_many(
-        {"closed_reason": "account_deleted"}, {"$set": {"notice_seen_at": NOW - timedelta(hours=2)}}
+        {"closed_reason": "account_deleted"}, {"$set": {"closed_at": NOW - timedelta(days=14, minutes=1)}}
     )
     assert (await client.get("/checkouts", headers=maya)).json()["closed"] == []
     assert (

@@ -233,7 +233,7 @@ class MyCheckouts(BaseModel):
     # anyone else.
     your_turn: int = 0
     their_turn: int = 0
-    # Checkouts closed by the other person deleting their account, shown once.
+    # Checkouts closed by the other person deleting their account, until dismissed or for 14 days at most.
     closed: list[ClosedNotice] = []
 
 

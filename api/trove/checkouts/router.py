@@ -318,7 +318,7 @@ async def my_checkouts(
     database: AsyncDatabase = Depends(get_database),
 ) -> MyCheckouts:
     """Books you've checked out, and checkouts of your book, each with whose turn it is; your private turn
-    figures; and checkouts closed because the other person left Trove (shown once)."""
+    figures; and checkouts closed because the other person left Trove (until dismissed, 14 days at most)."""
     reading, lending = await service.checkouts_page_of(database, user["_id"])
     ids = [checkout["_id"] for checkout in [*reading, *lending]]
     reading_list, lending_list, unread, notices = await asyncio.gather(

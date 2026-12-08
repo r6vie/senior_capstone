@@ -31,9 +31,7 @@ RETURN_DAYS = (
     7  # an unanswered "Did you meet?" returns the copy this long after the meeting (Josef, 2026-12-07)
 )
 THANKS_DAYS = 7  # after a Past meet, the conversation stays open this long for thanks, then reads only
-NOTICE_HOURS = (
-    1  # "this checkout was closed" shows on the index for one visit: this long after it's first shown
-)
+NOTICE_DAYS = 14  # "this checkout was closed" stays on the index until dismissed, or this long at most
 
 REQUESTED = "requested"
 ACCEPTED = "accepted"
@@ -480,18 +478,15 @@ async def hide(database: AsyncDatabase, checkout_id: str, user_id: str) -> None:
 async def closed_notices(database: AsyncDatabase, user_id: str) -> list[dict]:
     """Checkouts closed because the other person deleted their account, for the index's one line each.
 
-    Shown once: from the first time they're served, for NOTICE_HOURS (so a reload or a second fetch right
-    after still has them), then dropped for good.
+    Each stays until the member dismisses it (`hide`) or NOTICE_DAYS after it closed, whichever comes first, so
+    a member who isn't online for a while still learns of it. Then it's deleted.
     """
     now = datetime.now(UTC)
     mine = {
         "closed_reason": ACCOUNT_DELETED,
         "$or": [{"reader_id": user_id}, {"author_id": user_id}],
     }
-    await database.checkouts.delete_many(
-        {**mine, "notice_seen_at": {"$lte": now - timedelta(hours=NOTICE_HOURS)}}
-    )
-    await database.checkouts.update_many({**mine, "notice_seen_at": None}, {"$set": {"notice_seen_at": now}})
+    await database.checkouts.delete_many({**mine, "closed_at": {"$lte": now - timedelta(days=NOTICE_DAYS)}})
     return await database.checkouts.find(mine).sort(NEWEST_FIRST).limit(LIST_LIMIT).to_list()
 
 
@@ -734,7 +729,6 @@ async def remove_checkouts_of(database: AsyncDatabase, user_id: str) -> None:
                     "message": "",
                     "author_name": "",
                     "answers": {},
-                    "notice_seen_at": None,
                 }
             },
         )
