@@ -1,6 +1,7 @@
 import {
   createContext,
   type ReactNode,
+  Suspense,
   useCallback,
   useContext,
   useEffect,
@@ -8,6 +9,13 @@ import {
   useRef,
   useState,
 } from "react";
+import {
+  type Location,
+  UNSAFE_LocationContext,
+  useLocation,
+  useNavigationType,
+  useOutlet,
+} from "react-router-dom";
 import "./Loading.css";
 import { LibrarianRig } from "./rig";
 
@@ -20,9 +28,13 @@ import { LibrarianRig } from "./rig";
 // for good. The top bar waits with the first page, then stays up while later pages load under it.
 //
 // The slow wait is the Librarian fetching (system.md, "Build handoff: loading"). Once it shows it stays at least
-// MIN_SHOWN_MS, so it never flashes; then it fades out as the page fades in whole.
+// MIN_SHOWN_MS, so it never flashes; then it fades out in place as the page fades in whole.
+//
+// Moving to another page under the header (HeldOutlet), the page you're on stays up, live, while the next one
+// loads its code and what it first needs out of sight; it swaps in whole the moment it's ready. Only a wait past
+// SLOW_MS hands over to the Librarian (Josef, 2026-12-08: loading fits the real waits).
 
-const SLOW_MS = 200;
+const SLOW_MS = 1_000;
 const GIVE_UP_MS = 10_000;
 const FONTS_MS = 1_000;
 const MIN_SHOWN_MS = 600;
@@ -31,6 +43,8 @@ const LEAVE_MS = 120;
 const CURIOUS_MS = 6_000 - SLOW_MS;
 
 const Register = createContext<() => () => void>(() => () => undefined);
+/** Tells the gate a page has already been waited for this long out of sight, so the Librarian comes on time. */
+const Waited = createContext<(ms: number) => void>(() => undefined);
 
 /** Most a first screen's pictures are waited for before `afterFirstScreen` lets other work start anyway. */
 const PICTURES_MS = 4_000;
@@ -77,6 +91,10 @@ export function LoadingGate({ children }: { children: ReactNode }) {
   // After the first screen, the top bar stays up while later pages load under it.
   const [settled, setSettled] = useState(false);
   const slowSince = useRef<number | null>(null);
+  const waited = useRef(0);
+  const setWaited = useCallback((ms: number) => {
+    waited.current = ms;
+  }, []);
 
   const register = useCallback(() => {
     setPending((count) => count + 1);
@@ -99,16 +117,21 @@ export function LoadingGate({ children }: { children: ReactNode }) {
       }
     };
     if (pending > 0) {
+      const already = waited.current;
+      waited.current = 0;
       setShown(false);
       timers.push(
-        setTimeout(() => {
-          if (!live) return;
-          slowSince.current = Date.now();
-          setSlow(true);
-          setLeaving(false);
-        }, SLOW_MS),
+        setTimeout(
+          () => {
+            if (!live) return;
+            slowSince.current = Date.now();
+            setSlow(true);
+            setLeaving(false);
+          },
+          Math.max(0, SLOW_MS - already),
+        ),
       );
-      timers.push(setTimeout(() => live && reveal(), GIVE_UP_MS));
+      timers.push(setTimeout(() => live && reveal(), Math.max(0, GIVE_UP_MS - already)));
     } else {
       fontsReady().then(() => {
         if (!live) return;
@@ -126,15 +149,17 @@ export function LoadingGate({ children }: { children: ReactNode }) {
 
   return (
     <Register.Provider value={register}>
-      <div
-        className="loading-root"
-        data-hidden={shown ? undefined : "true"}
-        data-settled={settled ? "true" : undefined}
-        data-arriving={leaving || undefined}
-      >
-        {children}
-      </div>
-      {((slow && !shown) || leaving) && <LoadingScreen page={settled} leaving={leaving} />}
+      <Waited.Provider value={setWaited}>
+        <div
+          className="loading-root"
+          data-hidden={shown ? undefined : "true"}
+          data-settled={settled ? "true" : undefined}
+          data-arriving={leaving || undefined}
+        >
+          {children}
+        </div>
+        {((slow && !shown) || leaving) && <LoadingScreen page={settled} leaving={leaving} />}
+      </Waited.Provider>
     </Register.Provider>
   );
 }
@@ -145,6 +170,117 @@ export function PageLoading() {
   // Before paint, so the page's empty frame never shows for even one frame.
   useLayoutEffect(() => register(), [register]);
   return null;
+}
+
+/** Which page an address shows: one page's addresses (the shelf and a book open over it, one checkout and another)
+ *  share it, so moving between them stays in the page, which handles that itself. */
+function pageOf(pathname: string): string {
+  if (pathname === "/" || pathname.startsWith("/books/")) return "/";
+  return pathname
+    .split("/")
+    .map((part) => (/\d/.test(part) && part.length >= 8 ? ":id" : part))
+    .join("/");
+}
+
+/** A page in the outlet: its address, which page that is, and (once it's no longer the address) what it showed. */
+type Held = { location: Location; key: string; element?: ReactNode };
+
+/** The routed page under the header. Moving to another page, the one on screen stays (with its own address) while
+ *  the next renders out of sight, fetching its code and what it first shows; it takes the screen once it renders
+ *  no <PageLoading />. A wait past SLOW_MS swaps it in under the Librarian instead. `onShown` hears which address
+ *  is on screen, for what follows it (scrolling to the top, focusing the heading). */
+export function HeldOutlet({ onShown }: { onShown?: (location: Location) => void }) {
+  const outlet = useOutlet();
+  const location = useLocation();
+  const navigationType = useNavigationType();
+  const gateRegister = useContext(Register);
+  const tellWaited = useContext(Waited);
+  const key = pageOf(location.pathname);
+  // What the outlet showed at the last commit: the page on screen's, until the address changes.
+  const lastOutlet = useRef(outlet);
+  const [state, setState] = useState<{ at: string; shown: Held; incoming: Held | null }>(() => ({
+    at: location.key,
+    shown: { location, key },
+    incoming: null,
+  }));
+  let { shown, incoming } = state;
+  if (state.at !== location.key) {
+    // A new address: the same page just takes it; another loads out of sight while this one stays.
+    const next = { location, key };
+    if (key === shown.key) {
+      shown = next;
+      incoming = null;
+    } else {
+      if (shown.element === undefined) shown = { ...shown, element: lastOutlet.current };
+      incoming = next;
+    }
+    setState({ at: location.key, shown, incoming });
+  }
+  useLayoutEffect(() => {
+    lastOutlet.current = outlet;
+  });
+
+  // The incoming page's waits, counted apart from the gate's.
+  const pending = useRef(0);
+  const incomingBox = useRef<HTMLDivElement>(null);
+  const swap = useCallback((anyway = false) => {
+    // A page that has drawn nothing (a redirect on its way) never takes the screen from one that has.
+    if (!anyway && !incomingBox.current?.childElementCount) return;
+    setState((now) => (now.incoming ? { ...now, shown: now.incoming, incoming: null } : now));
+  }, []);
+  const incomingRegister = useCallback(() => {
+    pending.current += 1;
+    let done = false;
+    return () => {
+      if (done) return;
+      done = true;
+      pending.current -= 1;
+      // After the commit: a fallback going and the page's own <PageLoading /> coming are one commit.
+      queueMicrotask(() => {
+        if (pending.current === 0) swap();
+      });
+    };
+  }, [swap]);
+  const waitingFor = incoming?.location.key;
+  useLayoutEffect(() => {
+    if (!waitingFor) return;
+    // Its children registered their waits before this runs: none means it's ready now, before paint.
+    if (pending.current === 0) {
+      swap();
+      return;
+    }
+    const started = Date.now();
+    const timer = setTimeout(() => {
+      tellWaited(Date.now() - started);
+      swap(true);
+    }, SLOW_MS);
+    return () => clearTimeout(timer);
+  }, [waitingFor, swap, tellWaited]);
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the address on screen changing is the event
+  useLayoutEffect(() => onShown?.(shown.location), [shown.location]);
+
+  const pages = incoming ? [shown, incoming] : [shown];
+  // One list, keyed by page, so the incoming page keeps its state as it takes the screen.
+  return pages.map((page) => {
+    const waiting = page === incoming;
+    return (
+      <div
+        key={page.key}
+        ref={waiting ? incomingBox : undefined}
+        className="held-page"
+        data-incoming={waiting || undefined}
+        aria-hidden={waiting || undefined}
+        inert={waiting || undefined}
+      >
+        <UNSAFE_LocationContext.Provider value={{ location: page.location, navigationType }}>
+          <Register.Provider value={waiting ? incomingRegister : gateRegister}>
+            <Suspense fallback={<PageLoading />}>{page.element ?? outlet}</Suspense>
+          </Register.Provider>
+        </UNSAFE_LocationContext.Provider>
+      </div>
+    );
+  });
 }
 
 /** The slow wait: the Librarian fetching, alone on the paper. On the first screen it's large, in the middle of the

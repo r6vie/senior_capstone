@@ -1,7 +1,8 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
+import { Link, MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { LoadingGate, PageLoading } from "./Loading";
+import { HeldOutlet, LoadingGate, PageLoading } from "./Loading";
 
 function Page({ ready }: { ready: boolean }) {
   return (
@@ -36,9 +37,9 @@ describe("LoadingGate", () => {
     expect(root().dataset.hidden).toBeUndefined();
   });
 
-  it("shows no placeholder for a fast page", async () => {
+  it("shows no placeholder for a wait under a second", async () => {
     render(<Harness />);
-    await act(async () => vi.advanceTimersByTime(150));
+    await act(async () => vi.advanceTimersByTime(950));
     expect(screen.queryByRole("status")).toBeNull();
     await act(async () => finish());
     expect(screen.queryByRole("status")).toBeNull();
@@ -46,7 +47,7 @@ describe("LoadingGate", () => {
 
   it("shows the Librarian fetching once a page is slow, and lets it go when the page is ready", async () => {
     render(<Harness />);
-    await act(async () => vi.advanceTimersByTime(250));
+    await act(async () => vi.advanceTimersByTime(1_050));
     expect(screen.getByRole("status", { name: "Loading" })).toBeTruthy();
     expect(document.querySelector("[data-expression]")?.getAttribute("data-expression")).toBe("fetch");
     await act(async () => vi.advanceTimersByTime(600));
@@ -58,7 +59,7 @@ describe("LoadingGate", () => {
 
   it("keeps the Librarian up at least 600ms, so it never flashes", async () => {
     render(<Harness />);
-    await act(async () => vi.advanceTimersByTime(250));
+    await act(async () => vi.advanceTimersByTime(1_050));
     await act(async () => finish());
     await act(async () => vi.advanceTimersByTime(100));
     expect(root().dataset.hidden).toBe("true");
@@ -69,8 +70,8 @@ describe("LoadingGate", () => {
 
   it("turns curious once at 6s into the wait", async () => {
     render(<Harness />);
-    await act(async () => vi.advanceTimersByTime(250));
-    await act(async () => vi.advanceTimersByTime(5_500));
+    await act(async () => vi.advanceTimersByTime(1_050));
+    await act(async () => vi.advanceTimersByTime(4_700));
     expect(document.querySelector("[data-expression]")?.getAttribute("data-expression")).toBe("fetch");
     await act(async () => vi.advanceTimersByTime(300));
     const glasses = document.querySelector("[data-expression]");
@@ -90,6 +91,75 @@ describe("LoadingGate", () => {
       </LoadingGate>,
     );
     await act(async () => undefined);
+    expect(root().dataset.hidden).toBeUndefined();
+  });
+});
+
+let finishNext: () => void = () => undefined;
+function Next() {
+  const [ready, setReady] = useState(false);
+  finishNext = () => setReady(true);
+  return (
+    <main>
+      <h1>Checkouts</h1>
+      {!ready && <PageLoading />}
+    </main>
+  );
+}
+
+function Frame() {
+  return (
+    <>
+      <Link to="/checkouts">Checkouts</Link>
+      <HeldOutlet />
+    </>
+  );
+}
+
+function App() {
+  return (
+    <MemoryRouter initialEntries={["/"]}>
+      <LoadingGate>
+        <Routes>
+          <Route element={<Frame />}>
+            <Route path="/" element={<h1>Shelf</h1>} />
+            <Route path="/checkouts" element={<Next />} />
+          </Route>
+        </Routes>
+      </LoadingGate>
+    </MemoryRouter>
+  );
+}
+
+const page = (name: string) =>
+  screen.getByRole("heading", { name, hidden: true }).closest(".held-page") as HTMLElement;
+
+describe("HeldOutlet", () => {
+  it("keeps the page on screen while the next one loads, then swaps it in whole", async () => {
+    render(<App />);
+    await act(async () => undefined);
+    await act(async () => fireEvent.click(screen.getByRole("link", { name: "Checkouts" })));
+    expect(page("Shelf").dataset.incoming).toBeUndefined();
+    expect(page("Checkouts").dataset.incoming).toBe("true");
+    expect(root().dataset.hidden).toBeUndefined();
+    await act(async () => vi.advanceTimersByTime(500));
+    await act(async () => finishNext());
+    expect(screen.queryByRole("heading", { name: "Shelf", hidden: true })).toBeNull();
+    expect(page("Checkouts").dataset.incoming).toBeUndefined();
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("hands a wait past a second to the Librarian, at once", async () => {
+    render(<App />);
+    await act(async () => undefined);
+    await act(async () => fireEvent.click(screen.getByRole("link", { name: "Checkouts" })));
+    await act(async () => vi.advanceTimersByTime(1_000));
+    await act(async () => vi.advanceTimersByTime(0));
+    expect(screen.queryByRole("heading", { name: "Shelf", hidden: true })).toBeNull();
+    expect(root().dataset.hidden).toBe("true");
+    expect(screen.getByRole("status", { name: "Loading" })).toBeTruthy();
+    await act(async () => vi.advanceTimersByTime(600));
+    await act(async () => finishNext());
     expect(root().dataset.hidden).toBeUndefined();
   });
 });

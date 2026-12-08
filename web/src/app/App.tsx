@@ -1,5 +1,5 @@
 import { type ComponentType, lazy, Suspense, useEffect } from "react";
-import { BrowserRouter, Navigate, Outlet, Route, Routes } from "react-router-dom";
+import { BrowserRouter, matchPath, Navigate, Outlet, Route, Routes } from "react-router-dom";
 import { AuthPage } from "../features/auth/AuthPage";
 import { AuthProvider } from "../features/auth/AuthProvider";
 import { RequireAuth, SignedOutOnly } from "../features/auth/RequireAuth";
@@ -12,26 +12,68 @@ import { afterFirstScreen, LoadingGate, PageLoading } from "../ui/Loading";
 
 // Pages load their code when first opened, so the first screen downloads only what it needs; the rest
 // are fetched quietly once it's up (with its pictures), so moving between pages doesn't wait on a download.
+// A link that's pointed at, focused or pressed fetches its page's code at once, ahead of the quiet fetch, so the
+// page it opens doesn't wait on it.
 const loaders: (() => Promise<unknown>)[] = [];
-function page<K extends string>(load: () => Promise<{ [key in K]: ComponentType }>, name: K) {
+const byPath: [string, () => Promise<unknown>][] = [];
+function page<K extends string>(
+  load: () => Promise<{ [key in K]: ComponentType }>,
+  name: K,
+  paths: string[],
+) {
   loaders.push(load);
+  for (const path of paths) byPath.push([path, load]);
   return lazy(() => load().then((module) => ({ default: module[name] })));
 }
-const MyBookPage = page(() => import("../features/book/MyBookPage"), "MyBookPage");
-const CheckOutPage = page(() => import("../features/checkouts/CheckOutPage"), "CheckOutPage");
-const CheckoutsPage = page(() => import("../features/checkouts/CheckoutsPage"), "CheckoutsPage");
-const CheckoutRoom = page(() => import("../features/checkouts/CheckoutRoom"), "CheckoutRoom");
-const PastMeetsAll = page(() => import("../features/checkouts/PastMeetsPage"), "PastMeetsAll");
-const PastMeetsPage = page(() => import("../features/checkouts/PastMeetsPage"), "PastMeetsPage");
-const ShelfPage = page(() => import("../features/discovery/ShelfPage"), "ShelfPage");
-const InterviewPage = page(() => import("../features/interview/InterviewPage"), "InterviewPage");
-const RemovalPage = page(() => import("../features/interview/RemovalPage"), "RemovalPage");
-const MeetingPage = page(() => import("../features/meetings/MeetingPage"), "MeetingPage");
-const MessagesPage = page(() => import("../features/messaging/MessagesPage"), "MessagesPage");
-const TermsPage = page(() => import("../features/legal/TermsPage"), "TermsPage");
-const PrivacyPage = page(() => import("../features/legal/PrivacyPage"), "PrivacyPage");
+const MyBookPage = page(() => import("../features/book/MyBookPage"), "MyBookPage", ["/my-book"]);
+const CheckOutPage = page(() => import("../features/checkouts/CheckOutPage"), "CheckOutPage", [
+  "/checkouts/new/:bookId",
+]);
+const CheckoutsPage = page(() => import("../features/checkouts/CheckoutsPage"), "CheckoutsPage", [
+  "/checkouts",
+]);
+const CheckoutRoom = page(() => import("../features/checkouts/CheckoutRoom"), "CheckoutRoom", [
+  "/checkouts/:checkoutId",
+]);
+const PastMeetsAll = page(() => import("../features/checkouts/PastMeetsPage"), "PastMeetsAll", [
+  "/checkouts/past-meets",
+]);
+const PastMeetsPage = page(() => import("../features/checkouts/PastMeetsPage"), "PastMeetsPage", [
+  "/past-meets",
+]);
+const ShelfPage = page(() => import("../features/discovery/ShelfPage"), "ShelfPage", ["/", "/books/:bookId"]);
+const InterviewPage = page(() => import("../features/interview/InterviewPage"), "InterviewPage", [
+  "/interview",
+]);
+const RemovalPage = page(() => import("../features/interview/RemovalPage"), "RemovalPage", [
+  "/my-book/remove/:chapterId",
+]);
+const MeetingPage = page(() => import("../features/meetings/MeetingPage"), "MeetingPage", [
+  "/checkouts/:checkoutId/meeting",
+]);
+const MessagesPage = page(() => import("../features/messaging/MessagesPage"), "MessagesPage", [
+  "/checkouts/:checkoutId/messages",
+]);
+const TermsPage = page(() => import("../features/legal/TermsPage"), "TermsPage", ["/terms"]);
+const PrivacyPage = page(() => import("../features/legal/PrivacyPage"), "PrivacyPage", ["/privacy"]);
 
 function PreloadPages() {
+  useEffect(() => {
+    const ahead = (event: Event) => {
+      const link =
+        event.target instanceof Element ? event.target.closest<HTMLAnchorElement>("a[href]") : null;
+      if (!link || link.origin !== window.location.origin) return;
+      // A fixed path before a pattern ("/checkouts/past-meets" before "/checkouts/:checkoutId").
+      const matching = byPath.filter(([path]) => matchPath(path, link.pathname));
+      const found = matching.find(([path]) => !path.includes(":")) ?? matching[0];
+      found?.[1]().catch(() => undefined);
+    };
+    const events = ["pointerover", "focusin", "pointerdown"] as const;
+    for (const name of events) document.addEventListener(name, ahead, { capture: true, passive: true });
+    return () => {
+      for (const name of events) document.removeEventListener(name, ahead, { capture: true });
+    };
+  }, []);
   useEffect(() => {
     let live = true;
     const start = () => {

@@ -7,6 +7,17 @@
   visibility: visible;
 }
 
+/* The next page renders out of sight while the one on screen stays (HeldOutlet): laid out at the screen's size, so
+   it measures itself as it will show, but never seen or reached. */
+.held-page[data-incoming] {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  visibility: hidden;
+  pointer-events: none;
+}
+
 /* The page fades in whole after a slow wait, as the Librarian fades out. */
 .loading-root[data-arriving] {
   animation: loading-in 200ms ease-out;
