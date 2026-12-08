@@ -27,6 +27,11 @@
 }
 .lib-g {
   display: inline-block;
+  /* Room for Caveat's ink, which reaches well past its line (ascenders, apostrophes, loops below): Safari draws a
+     letter with its own opacity and turn on a layer clipped to its box, which cut "you’d" to "you d" and "loud" to
+     "ioud" (Josef, 2026-12-08). The margins take the room back, so the line doesn't move. */
+  padding: 0.35em 0.12em;
+  margin: -0.35em -0.12em;
   opacity: var(--o, 1);
   transform: translateY(var(--y, 0)) rotate(var(--r, 0));
 }
@@ -285,11 +290,28 @@
   font-size: 23px;
   line-height: 1;
 }
-/* Below the answer: an idle line, or the line about contact details. */
+/* The Librarian's own line: an idle line, or the line about contact details. It is written inside the box as it is,
+   just under the words or under the placeholder of an empty box, starting where the words do (LibrarianField.tsx
+   measures the place), so the box never grows for it (Josef, 2026-12-08: the notes "appear in weird spots", "it
+   expanded the original textbox"). Its line is tall enough for the hand. */
 .lib-margin {
-  margin: var(--s-3) 0 0;
+  margin: 0;
+  line-height: 1.3;
   transform: rotate(-2deg);
   transform-origin: 0 100%;
+  pointer-events: none;
+}
+.lib-margin:is([data-at="in"], [data-at="measuring"]) {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+.lib-margin[data-at="measuring"] {
+  visibility: hidden;
+}
+/* Words that already run to the box's foot: the line gets room of its own under them, where the words start. */
+.lib-margin[data-at="below"] {
+  margin: -8px 30px 14px;
 }
 
 @media (max-width: 719px) {
@@ -317,6 +339,9 @@
   }
   .lib-note .lib-hand {
     font-size: 21px;
+  }
+  .lib-margin[data-at="below"] {
+    margin: -6px 16px 12px;
   }
 }
 
