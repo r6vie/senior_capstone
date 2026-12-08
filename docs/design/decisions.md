@@ -156,6 +156,12 @@ Decisions Josef has made about Trove's look and feel. Newest first.
   gradient and mask per book). Drawn close up, in search and on the library strip; not picked yet.
 - **Search hero clears the row (Josef: the gap was too small).** The 3D book is 276 wide (was 300) and its group
   sits at 338 (was 352), so about 40px of floor shows between it and the row.
+- **Shadow 3 picked, sitewide (Josef: "love shadow 3").** Not yet approved for build; when it goes over, the rule
+  goes with it: **wherever two dot patterns would lie one on the other, the lower one darkens instead**, on its own
+  grid (bigger, darker dots), never a second pattern on top. Above all on the library shelf as drawn on ShelfShadow
+  (the bay's back). In search the row's books now use it, and the empty place of the book that is up (the slot)
+  is the floor's own dots, darker, in place of its own 5px dot tone (which clashed with the floor's 7px grid).
+  Build note: the patch's colour must follow the floor's (the cover's colour), since the floor keeps --halo to itself.
 
 ## 2026-12-07: search at two speeds, two redesigns (Josef; waiting for his pick)
 
