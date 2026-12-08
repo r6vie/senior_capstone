@@ -658,8 +658,8 @@ export function InterviewPage({
         const draftKey = draftKeyFor(userId, state.questionId ?? state.question);
         const inAdding = state.round === "adding";
         const phase = inAdding ? undefined : state.phase;
-        if (welcomedBack && state.lastTopic) {
-          return <WelcomeBack error={error} onBack={() => setWelcomedBack(false)} />;
+        if (welcomedBack) {
+          return <WelcomeBack topic={state.lastTopic} error={error} onBack={() => setWelcomedBack(false)} />;
         }
         const moveOn = (
           kind: "answer" | "skip",

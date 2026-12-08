@@ -358,6 +358,8 @@ describe("InterviewPage", () => {
     });
 
     it("shows Saved only after this draft is saved, not because of earlier answers", async () => {
+      // Here a moment ago, so no welcome back.
+      localStorage.setItem("trove_interview_seen:anon", String(Date.now() - 60_000));
       renderWith(at({ ...asking, hasAnswers: true }));
       await screen.findByLabelText("Your answer");
       expect(screen.queryByText("Saved")).toBeNull();
@@ -749,9 +751,22 @@ describe("InterviewPage", () => {
     it("welcomes a member back after time away, with one way forward", async () => {
       renderWith(at(returning));
       expect(await screen.findByRole("heading", { name: "Welcome back." })).toBeTruthy();
+      expect(screen.getByText("Last time you were telling me about the machining schedule.")).toBeTruthy();
+      expect(screen.queryByText(/so far is saved/)).toBeNull();
+      // A return: hello in place, never the first visit's entrance.
+      expect(document.querySelector(".wl-mark svg")?.getAttribute("data-expression")).toBe("hello");
+      expect(document.querySelector(".iv-welcome[data-entrance]")).toBeNull();
       expect(screen.getAllByRole("button").map((button) => button.textContent)).toEqual([
         "Back to the question",
       ]);
+      fireEvent.click(screen.getByRole("button", { name: "Back to the question" }));
+      expect(await screen.findByText(asking.question)).toBeTruthy();
+    });
+
+    it("leaves out where they left off when there's no topic yet", async () => {
+      renderWith(at({ ...returning, lastTopic: null }));
+      expect(await screen.findByRole("heading", { name: "Welcome back." })).toBeTruthy();
+      expect(screen.queryByText(/Last time you were telling me/)).toBeNull();
       fireEvent.click(screen.getByRole("button", { name: "Back to the question" }));
       expect(await screen.findByText(asking.question)).toBeTruthy();
     });

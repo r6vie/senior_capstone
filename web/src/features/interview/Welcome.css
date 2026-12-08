@@ -12,14 +12,14 @@
 }
 /* "The Librarian" sits just under the spectacles, closer to them than to the headline. */
 .wl-who {
+  --wl-mark: 150px;
   display: grid;
   justify-items: center;
-  gap: 2px;
   margin-bottom: 30px;
 }
 .wl-mark {
   display: block;
-  width: 150px;
+  width: var(--wl-mark);
   color: var(--ink);
 }
 .wl-mark svg {
@@ -27,8 +27,10 @@
   width: 100%;
   height: auto;
 }
+/* The rig's drawing keeps about 11% of its width clear under the frames; the label tucks up into that, so its letters
+   sit about 2px below the ink (handoff §6). */
 .wl-name {
-  margin: 0;
+  margin: calc(var(--wl-mark) * -0.113) 0 0;
   font: 700 12px / 1 var(--font-display);
   letter-spacing: 0.2em;
   text-transform: uppercase;
@@ -40,6 +42,16 @@
   font-size: 46px;
   line-height: 1.08;
   letter-spacing: -0.02em;
+}
+/* Welcome back: where they left off, in the sans under the headline, closer to it than to the button. */
+.wl-back .iv-say.wl-say:has(+ .wl-line) {
+  margin-bottom: 14px;
+}
+.wl-line {
+  max-width: 520px;
+  margin: 0 0 32px;
+  font: 400 19px / 1.45 var(--font-sans);
+  color: var(--ink-2);
 }
 /* The setup: a white card with an ink line on the floor, its foot holding Start. */
 .wl-card {
@@ -148,14 +160,16 @@
     padding-top: 28px;
   }
   .wl-who {
+    --wl-mark: 86px;
     margin-bottom: 18px;
-  }
-  .wl-mark {
-    width: 86px;
   }
   .iv-say.wl-say {
     margin-bottom: 24px;
     font-size: 27px;
+  }
+  .wl-line {
+    margin-bottom: 24px;
+    font-size: 16px;
   }
   .wl-fields {
     padding: 16px 14px 18px;

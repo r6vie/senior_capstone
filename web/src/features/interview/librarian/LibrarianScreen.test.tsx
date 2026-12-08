@@ -56,6 +56,8 @@ describe("the Librarian", () => {
   beforeEach(() => {
     resetFakeInterview();
     localStorage.clear();
+    // Here a moment ago: straight to the question, with no welcome back.
+    localStorage.setItem("trove_interview_seen:anon", String(Date.now() - 60_000));
     sessionStorage.clear();
   });
   afterEach(() => {

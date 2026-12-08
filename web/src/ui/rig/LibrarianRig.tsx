@@ -94,6 +94,8 @@ export function LibrarianRig({
   return (
     <svg
       className={className}
+      // What it was asked to play, for tests and for reading the page.
+      data-expression={expression}
       viewBox={VIEW_BOX}
       fill="currentColor"
       focusable="false"

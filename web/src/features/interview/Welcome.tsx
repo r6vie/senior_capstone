@@ -185,8 +185,17 @@ export function Welcome({
 }
 
 /** Coming back to an unfinished interview: Welcome 1's language, a return. The spectacles say hello in place (no
- * entrance), one line in the serif, and one way back in. */
-export function WelcomeBack({ error, onBack }: { error: string | null; onBack: () => void }) {
+ * entrance), one line in the serif, where they left off in the sans, and one way back in. */
+export function WelcomeBack({
+  topic,
+  error,
+  onBack,
+}: {
+  /** What they were telling the Librarian last time; none when they left before saying anything of note. */
+  topic: string | null;
+  error: string | null;
+  onBack: () => void;
+}) {
   const titleId = useId();
   return (
     <div className="interview iv-welcome wl-back">
@@ -202,6 +211,7 @@ export function WelcomeBack({ error, onBack }: { error: string | null; onBack: (
         <h1 id={titleId} className="wl-say iv-say" tabIndex={-1}>
           Welcome back.
         </h1>
+        {topic && <p className="wl-line">Last time you were telling me about {topic}.</p>}
         <ErrorMessage message={error} />
         <Button onClick={onBack}>Back to the question</Button>
       </main>
