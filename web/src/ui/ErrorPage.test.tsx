@@ -97,6 +97,35 @@ describe("ErrorPage", () => {
     expect(back).toHaveBeenCalledTimes(1);
   });
 
+  it("away: the next screen is read while the Librarian wakes, and the pair stays up until it's ready", async () => {
+    vi.useFakeTimers();
+    vi.spyOn(api, "GET").mockResolvedValue(status("ok"));
+    let ready: (show: () => void) => void = () => {};
+    const prepare = vi.fn(() => new Promise<() => void>((resolve) => (ready = resolve)));
+    const shown = vi.fn();
+    const { container } = page(<ErrorPage kind="away" prepareBack={prepare} firstLookMs={1_000} />);
+    await act(() => vi.advanceTimersByTimeAsync(1_000));
+    // The read starts with Wake, not after the hold.
+    expect(prepare).toHaveBeenCalledTimes(1);
+    expect(container.querySelector(".err-lib")?.getAttribute("data-expression")).toBe("wake");
+    // The hold is over but the read isn't: nothing fades, the woken pair stays.
+    await act(() => vi.advanceTimersByTimeAsync(10_000));
+    expect(container.querySelector(".err")?.hasAttribute("data-leaving")).toBe(false);
+    await act(async () => ready(shown));
+    expect(container.querySelector(".err")?.hasAttribute("data-leaving")).toBe(true);
+    expect(shown).not.toHaveBeenCalled();
+    await act(() => vi.advanceTimersByTimeAsync(300));
+    expect(shown).toHaveBeenCalledTimes(1);
+  });
+
+  it("gives the tab its page's name back once the error has gone", () => {
+    document.title = "Keeping a Small Press Alive · Trove";
+    const { unmount } = page(<ErrorPage kind="broke" />);
+    expect(document.title).toBe("Something broke · Trove");
+    unmount();
+    expect(document.title).toBe("Keeping a Small Press Alive · Trove");
+  });
+
   it("away, with reduced motion: no Wake, the page simply comes back", async () => {
     vi.stubGlobal("matchMedia", (query: string) => ({
       matches: query === "(prefers-reduced-motion: reduce)",

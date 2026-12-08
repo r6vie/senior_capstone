@@ -49,6 +49,8 @@ const ERRORS: Record<string, string> = {
 
 // How many times in a row recognition may end by itself, with nothing new heard, before we say so.
 const MAX_QUIET_RESTARTS = 3;
+// How long Stop waits for the browser to end recognition before ending it here.
+export const STOP_GRACE_MS = 1500;
 
 function joined(left: string, right: string): string {
   return [left.trim(), right.trim()].filter(Boolean).join(" ");
@@ -61,10 +63,24 @@ export function useSpeech() {
   // True from Speak until Stop, Cancel or an error: any other end is the browser giving up by itself.
   const wanted = useRef(false);
   const quietRestarts = useRef(0);
+  const stopTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const [listening, setListening] = useState(false);
   const [transcript, setTranscript] = useState("");
   const [dropped, setDropped] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Ends this recognition here, keeping the words in flight, without waiting for its onend. Safari sends no onend
+  // after refusing the microphone ("Don't Allow"), so waiting for one would leave the box listening for good.
+  const settle = useCallback((which: Recognition) => {
+    if (recognition.current !== which) return;
+    clearTimeout(stopTimer.current);
+    finalText.current = joined(finalText.current, interimText.current);
+    interimText.current = "";
+    setTranscript(finalText.current);
+    recognition.current = null;
+    which.abort();
+    setListening(false);
+  }, []);
 
   const listen = useCallback(() => {
     const Constructor = recognitionConstructor();
@@ -90,6 +106,7 @@ export function useSpeech() {
       if (event.error === "aborted" || event.error === "no-speech") return;
       wanted.current = false;
       setError(ERRORS[event.error] ?? "Speech recognition stopped. You can type your answer instead.");
+      settle(next);
     };
     next.onend = () => {
       // Words still in flight when recognition ended are the last thing the member said. Keep them.
@@ -97,6 +114,7 @@ export function useSpeech() {
       interimText.current = "";
       setTranscript(finalText.current);
       if (recognition.current !== next) return;
+      clearTimeout(stopTimer.current);
       if (wanted.current) {
         quietRestarts.current += 1;
         if (quietRestarts.current <= MAX_QUIET_RESTARTS) {
@@ -114,9 +132,10 @@ export function useSpeech() {
     };
     recognition.current = next;
     next.start();
-  }, []);
+  }, [settle]);
 
   const start = useCallback(() => {
+    clearTimeout(stopTimer.current);
     recognition.current?.abort();
     finalText.current = "";
     interimText.current = "";
@@ -131,11 +150,20 @@ export function useSpeech() {
 
   const stop = useCallback(() => {
     wanted.current = false;
-    recognition.current?.stop();
-  }, []);
+    const current = recognition.current;
+    if (!current) {
+      setListening(false);
+      return;
+    }
+    current.stop();
+    // A browser that never ends still lets Stop work.
+    clearTimeout(stopTimer.current);
+    stopTimer.current = setTimeout(() => settle(current), STOP_GRACE_MS);
+  }, [settle]);
 
   const cancel = useCallback(() => {
     wanted.current = false;
+    clearTimeout(stopTimer.current);
     recognition.current?.abort();
     setListening(false);
   }, []);
@@ -143,6 +171,7 @@ export function useSpeech() {
   useEffect(
     () => () => {
       wanted.current = false;
+      clearTimeout(stopTimer.current);
       recognition.current?.abort();
     },
     [],

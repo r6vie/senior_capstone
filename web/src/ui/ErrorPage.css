@@ -124,9 +124,9 @@
 .err-words {
   position: relative;
   z-index: 1;
-  max-width: calc(640px + min(120px, 8vw));
+  max-width: calc(640px + min(120px, 8.34vw));
   /* The board's top 150 counts the 80px header. */
-  padding: 70px 0 var(--s-8) min(120px, 8vw);
+  padding: 70px 0 var(--s-8) min(120px, 8.34vw);
 }
 .err-label {
   margin: 0 0 18px;

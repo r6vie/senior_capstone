@@ -793,8 +793,9 @@
   }
 }
 
-/* Back (UI Design, 2026-12-07): after Wake and a short hold the line and its button fade (200ms), the dozing pair and
-   the dusk floor go (300ms), and the interview's own screen comes in where they were. */
+/* Back (UI Design, 2026-12-07): after Wake and a short hold the line and its button fade (200ms) and the dusk floor
+   goes (300ms). The interview's next screen is ready by then: it comes in under a header that doesn't move, and the
+   woken pair, handed over (Handover), fades as the head-row pair arrives. On a phone the band fades with the words. */
 .iv-ask:has(.iv-away) .iv-act {
   transition: opacity 200ms ease;
 }
@@ -804,15 +805,36 @@
 .iv-away {
   transition: opacity 300ms ease;
 }
-.iv-away[data-leaving] {
+.iv-away-ghost[data-leaving] {
   opacity: 0;
 }
 .iv-ask:has(.iv-away[data-leaving]) .floor {
   --floor-ease: 300ms;
 }
+.iv-root {
+  display: contents;
+}
+.iv-root[data-back] .iv-ask {
+  /* The arrive fade, already over: switching it off instead would replay it when the handover ends. */
+  animation-duration: 0s;
+}
+.iv-root[data-back] .iv-act {
+  animation: iv-arrive 300ms ease-out both;
+}
+@media (max-width: 719px) {
+  .iv-away[data-leaving] {
+    opacity: 0;
+  }
+  .iv-away-ghost {
+    display: none;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .iv-ask:has(.iv-away) .iv-act,
   .iv-away {
     transition: none;
+  }
+  .iv-root[data-back] .iv-act {
+    animation: none;
   }
 }
