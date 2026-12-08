@@ -18,6 +18,7 @@ from trove.checkouts import service as checkouts_service
 from trove.core.config import get_settings
 from trove.core.database import connect, get_database, setup_indexes
 from trove.discovery import concepts
+from trove.interview import ahead
 from trove.main import INDEX_SETUPS, app
 from trove.notifications import service as notification_service
 
@@ -58,6 +59,13 @@ def librarian_in():
     clear()
     yield
     clear()
+
+
+@pytest.fixture(autouse=True)
+def numbered_first_question(monkeypatch):
+    # The interview opens on one of a few fixed questions, at random. Tests number their questions, so here it is
+    # always "Question 1?"; the tests of the openers themselves (test_instant_start.py) put the real ones back.
+    monkeypatch.setattr(ahead, "pick", lambda: ahead.Opener("t", "Question 1?", "topic 0", "a test area"))
 
 
 @pytest.fixture(autouse=True)

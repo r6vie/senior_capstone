@@ -30,7 +30,7 @@ from trove.books import service as books
 from trove.books.models import MyBookResponse
 from trove.checkouts import service as checkouts
 from trove.core.config import get_settings
-from trove.interview import engine, librarian, resume_terms, silence
+from trove.interview import ahead, engine, librarian, resume_terms, silence
 from trove.interview.engine import Change, Draft, DraftChapter, Turn
 from trove.interview.librarian import Mark
 from trove.interview.models import (
@@ -483,6 +483,7 @@ async def write_question(
             more_material=needs_words(interview)
             or (needs_more_material(interview) and answered_count(interview) < engine.MIN_ANSWERS),
             threads=[engine.Thread.model_validate(t) for t in interview.get("threads") or []],
+            opened=opened_area(interview),
         )
     )
     ready = turn.ready_for_reveal
@@ -607,21 +608,28 @@ async def ask_next_question(database: AsyncDatabase, claude: Claude, interview: 
     return updated or await get_interview(database, interview["user_id"])
 
 
-async def start(database: AsyncDatabase, claude: Claude, user: dict, resume_pdf: str | None) -> dict:
+async def start(
+    database: AsyncDatabase, user: dict, resume_pdf: str | None, background: BackgroundTasks, claude: Claude
+) -> dict:
+    """Start with one of the fixed first questions, at once and with no AI call, résumé or not. The second
+    is written while the member answers it (`write_ahead`)."""
     # A member with a book adds to it (POST /interview/reopen). They can't start over.
     if await books.get_book_of(database, user["_id"]) is not None:
         raise conflict("You already have a book.")
     resume_text = await run_in_threadpool(read_resume, resume_pdf) if resume_pdf else None
     now = datetime.now(UTC)
     interview_id = str(uuid4())
+    opener = ahead.pick()
+    question = {"question": opener.question, "phase": "sweep", "question_id": str(uuid4())}
     interview = {
         "_id": interview_id,
         "user_id": user["_id"],
         "stage": "interviewing",
         "resume_terms": resume_terms.resume_terms(resume_text, interview_id) if resume_text else [],
         "turns": [],
-        "current": None,
-        "topic": None,
+        "current": question,
+        "topic": opener.topic,
+        "opener": opener.key,
         "ready_for_reveal": False,
         "draft": None,
         "created_at": now,
@@ -635,7 +643,174 @@ async def start(database: AsyncDatabase, claude: Claude, user: dict, resume_pdf:
         await database.resume_texts.insert_one(
             {"_id": interview_id, "text": resume_text, "last_activity_at": now}
         )
-    return await ask_next_question(database, claude, interview)
+    return await plan_ahead(database, claude, interview, background)
+
+
+def opened_area(interview: dict) -> str | None:
+    """The area of life the fixed first question opened, for the interviewer's Sweep."""
+    opener = ahead.openers().get(interview.get("opener") or "")
+    return opener.area if opener else None
+
+
+# An answer that arrives while its next question is still being written ahead waits this long for it, at most:
+# about what writing a fresh one would take. A write started longer ago than this is taken to have died.
+AHEAD_WAIT_SECONDS = 25.0
+AHEAD_POLL_SECONDS = 0.25
+
+
+async def plan_ahead(
+    database: AsyncDatabase, claude: Claude | None, interview: dict, background: BackgroundTasks | None
+) -> dict:
+    """If the question now waiting is an early Sweep one, start writing the one after it while the member
+    answers. Returns the interview as it is."""
+    current = interview.get("current")
+    if (
+        background is None
+        or claude is None
+        or current is None
+        or interview["stage"] != "interviewing"
+        or current.get("phase") != "sweep"
+        or len(interview["turns"]) + 2 > ahead.WRITE_AHEAD_UNTIL
+        or interview.get("ready_for_reveal")
+    ):
+        return interview
+    token = str(uuid4())
+    pending = {
+        "token": token,
+        "after": current["question_id"],
+        "asking": current["question"],
+        "turns": len(interview["turns"]),
+        "status": "writing",
+        "started_at": datetime.now(UTC),
+    }
+    updated = await database.interviews.find_one_and_update(
+        {"_id": interview["_id"], "current.question_id": current["question_id"]},
+        {"$set": {"ahead": pending}},
+        return_document=ReturnDocument.AFTER,
+    )
+    if updated is None:
+        return interview
+    background.add_task(write_ahead, database, claude, interview["_id"], token)
+    return updated
+
+
+async def write_ahead(database: AsyncDatabase, claude: Claude, interview_id: str, token: str) -> None:
+    """Write the next Sweep question while the member answers the one before. It can't depend on that answer:
+    the interviewer is told so, and `serve_ahead` checks it still fits before it is asked. Never raises."""
+    interview = await database.interviews.find_one({"_id": interview_id})
+    pending = (interview or {}).get("ahead") or {}
+    if pending.get("token") != token or pending.get("status") != "writing":
+        return
+    before = {**interview, "turns": interview["turns"][: pending["turns"]]}
+    try:
+        turn = await engine.next_turn(
+            claude,
+            turns=turns_of(before),
+            resume_text=await resume_text_of(database, interview),
+            sparks=await spark_cues(database, interview),
+            threads=[engine.Thread.model_validate(t) for t in interview.get("threads") or []],
+            asking=pending["asking"],
+            opened=opened_area(interview),
+        )
+    except Exception as error:  # The answer then waits for a fresh question, as without writing ahead.
+        logger.info("Writing ahead failed for interview %s: %s", interview_id, type(error).__name__)
+        turn = None
+    written = turn is not None and turn.question.strip() and not turn.ready_for_reveal
+    await database.interviews.update_one(
+        {"_id": interview_id, "ahead.token": token, "ahead.status": "writing"},
+        {
+            "$set": {
+                "ahead.status": "ready",
+                "ahead.question": {"question": turn.question, "phase": "sweep"},
+                "ahead.topic": turn.topic,
+                "ahead.spark_id": turn.spark_id,
+                "ahead.threads": [t.model_dump() for t in turn.threads],
+            }
+        }
+        if written
+        else {"$set": {"ahead.status": "failed"}},
+    )
+
+
+async def _wait_for_ahead(database: AsyncDatabase, interview: dict, token: str) -> dict | None:
+    pending = interview.get("ahead") or {}
+    deadline = _as_utc(pending["started_at"]) + timedelta(seconds=AHEAD_WAIT_SECONDS)
+    while pending.get("token") == token and pending.get("status") == "writing":
+        if datetime.now(UTC) >= deadline:
+            return None
+        await asyncio.sleep(AHEAD_POLL_SECONDS)
+        latest = await database.interviews.find_one({"_id": interview["_id"]}, {"ahead": 1})
+        pending = (latest or {}).get("ahead") or {}
+    return pending if pending.get("token") == token else None
+
+
+def _as_utc(moment: datetime) -> datetime:
+    return moment if moment.tzinfo else moment.replace(tzinfo=UTC)
+
+
+async def serve_ahead(
+    database: AsyncDatabase, claude: Claude, saved: dict, question_id: str | None, text: str
+) -> dict | None:
+    """The question written ahead behind the one just answered, saved as the waiting question, if it is ready
+    (or gets ready soon) and still fits the answer. None means write a fresh one; the written-ahead one is
+    then dropped, so it is never asked."""
+    pending = saved.get("ahead") or {}
+    if not pending or pending.get("after") != question_id or saved["stage"] != "interviewing":
+        return None
+    token = pending["token"]
+    if pending.get("status") == "writing":
+        pending = await _wait_for_ahead(database, saved, token) or {}
+    fits = pending.get("status") == "ready" and await ahead.still_fits(
+        claude, asked=pending["asking"], answer=text, ahead=pending["question"]["question"]
+    )
+    if not fits:
+        await database.interviews.update_one(
+            {"_id": saved["_id"], "ahead.token": token}, {"$set": {"ahead": None}}
+        )
+        return None
+    question = {**pending["question"], "question_id": str(uuid4())}
+    updated = await database.interviews.find_one_and_update(
+        # The same guards as a fresh question: no other question written meanwhile, no answer since.
+        {
+            "_id": saved["_id"],
+            "stage": "interviewing",
+            "current": None,
+            "turns": {"$size": len(saved["turns"])},
+            "ahead.token": token,
+        },
+        {
+            "$set": {
+                "current": question,
+                "topic": pending["topic"],
+                "closing_line": None,
+                "ready_for_reveal": False,
+                "threads": pending["threads"],
+                "ahead": None,
+                "updated_at": datetime.now(UTC),
+            }
+        },
+        return_document=ReturnDocument.AFTER,
+    )
+    if updated and pending.get("spark_id"):
+        updated = await use_spark(database, updated, pending["spark_id"])
+    return updated
+
+
+async def next_after_answer(
+    database: AsyncDatabase,
+    claude: Claude,
+    saved: dict,
+    question_id: str | None,
+    text: str,
+    background: BackgroundTasks | None,
+) -> dict:
+    """The question after an answer: the one written ahead if it still fits, else a fresh one. Then, in the
+    Sweep, the one after that starts being written."""
+    served = await serve_ahead(database, claude, saved, question_id, text)
+    if served is None:
+        latest = await database.interviews.find_one({"_id": saved["_id"]})
+        served = await ask_next_question(database, claude, latest or saved)
+    return await plan_ahead(database, claude, served, background)
 
 
 async def ask_again(database: AsyncDatabase, claude: Claude, user: dict) -> dict:
@@ -655,6 +830,7 @@ async def answer(
     text: str,
     *,
     question_id: str | None = None,
+    background: BackgroundTasks | None = None,
 ) -> dict:
     """Save the answer to the waiting question, then ask the next one. `question_id` is the question
     the member was looking at: a resend after a lost response must not land on the next one."""
@@ -688,27 +864,55 @@ async def answer(
     if saved is None:
         latest = await get_interview(database, user["_id"])
         raise StaleQuestion(latest, already_saved=_already_saved(latest, question_id, text))
+    answered_id = current.get("question_id")
     if not looking:
-        return await ask_next_question(database, claude, saved)
+        return await next_after_answer(database, claude, saved, answered_id, text, background)
+    if background is not None:
+        # The answer comes back as soon as its question is ready, which is at once for one written ahead: the
+        # look doesn't hold it up (GET /interview/notes/final waits for the look on its own). It still runs
+        # beside the question, kept to the request so it finishes, except just back from an away, when the
+        # question goes first so the look can't take the one probe call.
+        if breaker.reason is not None:
+            try:
+                asked = await next_after_answer(database, claude, saved, answered_id, text, background)
+            except BaseException:
+                # A failed request runs no background tasks: settle the look here.
+                await final_look(database, claude, interview, saved, text)
+                raise
+            background.add_task(final_look, database, claude, interview, saved, text)
+            return asked
+        looking_task = asyncio.create_task(final_look(database, claude, interview, saved, text))
+        _looks.add(looking_task)
+        looking_task.add_done_callback(_looks.discard)
+        background.add_task(_finish_look, looking_task)
+        return await next_after_answer(database, claude, saved, answered_id, text, background)
     if breaker.reason is not None:
         # Just back from an away, one call goes through as the probe while any other is held back. Run side
         # by side, the look could take it and the question would fail although the Librarian is back, so
         # the question goes first.
         try:
-            await ask_next_question(database, claude, saved)
+            await next_after_answer(database, claude, saved, answered_id, text, background)
         finally:
             await final_look(database, claude, interview, saved, text)
         return await get_interview(database, user["_id"])
     # The Librarian's last look at the words actually sent runs while the next question is written,
     # so a pasted or fast answer still gets its notes, and the member waits no longer for them.
     asked, _ = await asyncio.gather(
-        ask_next_question(database, claude, saved),
+        next_after_answer(database, claude, saved, answered_id, text, background),
         final_look(database, claude, interview, saved, text),
         return_exceptions=True,
     )
     if isinstance(asked, BaseException):
         raise asked
     return await get_interview(database, user["_id"])
+
+
+# Looks still running, so none is dropped before it finishes (a failed request never awaits its own).
+_looks: set[asyncio.Task] = set()
+
+
+async def _finish_look(task: asyncio.Task) -> None:
+    await task
 
 
 async def _open_for_answer(database: AsyncDatabase, interview: dict, question_id: str) -> dict:
@@ -725,13 +929,19 @@ async def _open_for_answer(database: AsyncDatabase, interview: dict, question_id
     return await open_round(database, interview, drawn) or await get_interview(database, interview["user_id"])
 
 
-async def skip(database: AsyncDatabase, claude: Claude, user: dict, question_id: str) -> dict:
+async def skip(
+    database: AsyncDatabase,
+    claude: Claude,
+    user: dict,
+    question_id: str,
+    background: BackgroundTasks | None = None,
+) -> dict:
     """Move past the waiting question, saved with an empty answer. Far past the turn limit a question can
     only be answered, so skipping can't run up questions forever."""
     interview = await get_interview(database, user["_id"])
     if interview["stage"] == "interviewing" and len(interview["turns"]) >= engine.MAX_TURNS_EVER:
         raise conflict("This one needs an answer.")
-    return await answer(database, claude, user, "", question_id=question_id)
+    return await answer(database, claude, user, "", question_id=question_id, background=background)
 
 
 async def save_last_answer(database: AsyncDatabase, interview: dict, text: str) -> dict:

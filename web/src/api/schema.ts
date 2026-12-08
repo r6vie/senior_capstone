@@ -442,7 +442,8 @@ export interface paths {
         put?: never;
         /**
          * Start
-         * @description Start the interview and get the first question. A member with a book can't start again (409).
+         * @description Start the interview and get the first question, at once: it is one of a few fixed ones. The second is
+         *     written while the member answers it. A member with a book can't start again (409).
          */
         post: operations["start_interview_post"];
         delete?: never;
@@ -484,7 +485,9 @@ export interface paths {
          * Answer
          * @description Answer the waiting question. The answer is saved first, then the next question is written. The
          *     question My book drew for the next round (GET /interview/next-question) counts as waiting: answering it
-         *     opens the round with that answer saved, and the Librarian's following question comes back.
+         *     opens the round with that answer saved, and the Librarian's following question comes back. In the Sweep that
+         *     question was written while the member answered, so it comes back at once. The Librarian's last look at the
+         *     answer isn't waited for: GET /interview/notes/final has it.
          */
         post: operations["answer_interview_answers_post"];
         delete?: never;
