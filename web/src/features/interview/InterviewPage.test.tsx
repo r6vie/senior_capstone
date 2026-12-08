@@ -7,7 +7,7 @@ import { AuthProvider } from "../auth/AuthProvider";
 import { clearAllDrafts, draftKeyFor } from "./AnswerPanel";
 import { answerOf, setAnswer } from "./answerField.testing";
 import { createFakeInterviewClient, resetFakeInterview } from "./fakeInterviewClient";
-import { InterviewPage } from "./InterviewPage";
+import { InterviewPage, takesReaction } from "./InterviewPage";
 import { type DraftBook, type InterviewClient, InterviewError, type InterviewState } from "./interviewClient";
 
 function renderWith(
@@ -1082,5 +1082,18 @@ describe("InterviewPage", () => {
     expect(screen.getByText(/Your contact details stay private until you say yes/)).toBeTruthy();
     expect(screen.getByRole("link", { name: "See my book" }).getAttribute("href")).toBe("/my-book");
     expect(screen.getByRole("link", { name: "Go to the shelf" }).getAttribute("href")).toBe("/");
+  });
+});
+
+describe("takesReaction", () => {
+  it("lets a mark react after Start's wink, on its way to the first question's tilt", () => {
+    expect(takesReaction({ expression: "wink", next: "curious" })).toBe(true);
+    expect(takesReaction({ expression: "curious" })).toBe(true);
+    expect(takesReaction({ expression: "hello", next: "listen" })).toBe(true);
+  });
+
+  it("never cuts a nod, a read or the end's wink short", () => {
+    expect(takesReaction({ expression: "nod" })).toBe(false);
+    expect(takesReaction({ expression: "wink", next: "read" })).toBe(false);
   });
 });

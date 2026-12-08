@@ -19,7 +19,7 @@ import hashlib
 import json
 import logging
 import re
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Iterator
 from datetime import UTC, datetime, timedelta
 from typing import Literal
 
@@ -33,10 +33,14 @@ from trove.ai.usage import BudgetExceeded
 from trove.books.service import chapter_text
 from trove.discovery import instant
 from trove.discovery.sentences import sentences
-from trove.discovery.service import _normalize
+from trove.discovery.service import _normalize, stands_alone
 
 ASK_MODEL = "claude-haiku-5-5"
 MAX_PICKS = 3
+# Near picks (an adjacent topic, a call would still help) show only when nothing exact came, and at most this
+# many (Josef, 2026-12-07: "I want some"). The heading then says plainly that they're near.
+MAX_NEAR = 2
+NEAR_EFFORT = "medium"
 # The member adds "Something else" as a last row to a choice, so the Librarian gives at most three. A scale
 # and a choose-any set may run to five.
 MAX_OPTIONS = {"choose": 3, "scale": 5, "any": 5}
@@ -297,7 +301,13 @@ async def _text(claude, params: dict) -> AsyncIterator[str]:
 
 
 def _request(
-    shelf_text: str, need: str, question: str | None, reply: str | None, *, answer_only: bool = False
+    shelf_text: str,
+    need: str,
+    question: str | None,
+    reply: str | None,
+    *,
+    answer_only: bool = False,
+    near_only: bool = False,
 ) -> dict:
     said = f"<need>\n{need[:MAX_NEED]}\n</need>"
     if question is not None:
@@ -305,15 +315,20 @@ def _request(
     elif answer_only:
         # The question the model wanted didn't hold up against the shelf, so this time it may not ask.
         said += "\n<no_question/>"
-    schema = _FollowUp if question is not None or answer_only else _Reply
+    if near_only:
+        # Nothing on the shelf is about the need itself: only a book next door may answer.
+        said += "\n<near_only/>"
+    schema = _FollowUp if question is not None or answer_only or near_only else _Reply
     return {
-        "max_tokens": 1000,
+        "max_tokens": 6000 if near_only else 1000,
         "system": [
             {"type": "text", "text": load_prompt("discovery/ask"), "cache_control": {"type": "ephemeral"}}
         ],
-        "thinking": {"type": "disabled"},
+        # Whether a book is next door is a judgment the first, fast pass gets wrong both ways, so that look
+        # thinks first. It runs only after a "nothing".
+        "thinking": {"type": "adaptive"} if near_only else {"type": "disabled"},
         "output_config": {
-            "effort": "low",
+            "effort": NEAR_EFFORT if near_only else "low",
             "format": {"type": "json_schema", "schema": transform_schema(schema)},
         },
         "messages": [
@@ -332,12 +347,12 @@ _indexes: dict[str, instant.Index] = {}
 
 
 def word_match(books: list[dict], need: str, limit: int = INSTANT_BOOKS) -> list[str]:
-    """The books a word match finds, best first: what the shelf shows while the Librarian reads."""
-    key = catalog_fingerprint(books)
-    if key not in _indexes:
-        _indexes.clear()
-        _indexes[key] = instant.Index(books)
-    return [r["book"]["_id"] for r in _indexes[key].search(need, limit)]
+    """The books a word match finds, best first: what the shelf shows while the Librarian reads. A name finds
+    only the books by that name."""
+    named = _index(books).names(need)
+    if named is not None:
+        return [book["_id"] for book, _ in named][:limit]
+    return [r["book"]["_id"] for r in _index(books).search(need, limit)]
 
 
 class _Reading:
@@ -348,14 +363,17 @@ class _Reading:
         self.decision: str | None = None
         self.picks: list[dict] = []
         self.taken: set[str] = set()
-        self.held: dict | None = None
+        self.held: list[dict] = []
         self.seen = self.rejected = 0
         self.closed = self.finished = False
         self.unsplit = False
 
 
-async def _read(claude, params: dict, shelf: "_Shelf", reading: _Reading) -> AsyncIterator[dict]:
-    """The events of one call. A question that doesn't hold up sets `unsplit` and sends nothing."""
+async def _read(
+    claude, params: dict, shelf: "_Shelf", reading: _Reading, *, near_only: bool = False
+) -> AsyncIterator[dict]:
+    """The events of one call. A question that doesn't hold up sets `unsplit` and sends nothing. With
+    `near_only`, every pick is near, whatever fit the model gave it: nothing exact is on the shelf."""
     async for chunk in _text(claude, params):
         reading.text += chunk
         text = reading.text
@@ -387,12 +405,15 @@ async def _read(claude, params: dict, shelf: "_Shelf", reading: _Reading) -> Asy
         if reading.decision == "answer" and not reading.finished:
             raw, reading.finished = _objects(text, "picks")
             for item in raw[reading.seen :]:
+                if near_only and isinstance(item, dict) and item.get("fit") == "exact":
+                    item = {**item, "fit": "close"}
                 pick = shelf.pick(item, reading.taken) if len(reading.picks) < MAX_PICKS else None
-                # A book that doesn't fit breaks the search's promise. An exact fit goes out at once. A close
-                # one is held, and goes out at the end only if nothing exact came.
+                # A book that doesn't fit breaks the search's promise. An exact fit goes out at once. A near
+                # one is held, and goes out at the end only if nothing exact came: real matches are never padded.
                 if pick is not None and pick.pop("fit") != "exact":
-                    if reading.held is None:
-                        reading.held = pick
+                    held_books = {held["book_id"] for held in reading.held}
+                    if len(reading.held) < MAX_NEAR and pick["book_id"] not in held_books:
+                        reading.held.append({**pick, "match": "near"})
                     else:
                         reading.rejected += 1
                     continue
@@ -400,20 +421,93 @@ async def _read(claude, params: dict, shelf: "_Shelf", reading: _Reading) -> Asy
                     reading.rejected += 1
                     continue
                 reading.taken.add(pick["book_id"])
+                pick = {**pick, "match": "exact"}
                 reading.picks.append(pick)
                 yield {"type": "pick", **pick}
             reading.seen = len(raw)
-            # Once the list has closed, nothing exact is coming: the held pick goes out now, before the
+            # Once the list has closed, nothing exact is coming: the held picks go out now, before the
             # heading is written.
-            if reading.finished and reading.held is not None:
+            if reading.finished and reading.held:
                 if reading.picks:
-                    reading.rejected += 1
+                    reading.rejected += len(reading.held)
                 else:
-                    reading.picks.append(reading.held)
-                    yield {"type": "pick", **reading.held}
-                reading.held = None
+                    for held in reading.held:
+                        reading.picks.append(held)
+                        yield {"type": "pick", **held}
+                reading.held = []
     if reading.decision is None:
         raise ValueError("The reply ended before its decision.")
+
+
+# A heading over near picks only has to say they're near, not exactly what was asked.
+_ADMITS = re.compile(
+    r"\b(nothing|no one|nobody|none|not\b.*\byet|isn'?t|aren'?t|closest|close|near|nearest|nearby|adjacent|"
+    r"related|next door|neighbou?r)",
+    re.I,
+)
+NEAR_HEADING = "Nothing on that exactly yet, but this is close."
+NEAR_HEADING_MANY = "Nothing on that exactly yet, but these are close."
+
+
+def _honest_heading(heading: str, picks: list[dict]) -> str:
+    """The heading as shown. Over near picks only, it must own up that they're near; a line that doesn't is
+    replaced with a plain one. Over an exact pick it must not say nothing fits."""
+    if picks and all(p["match"] == "near" for p in picks):
+        if heading and _ADMITS.search(heading):
+            return heading
+        return NEAR_HEADING if len(picks) == 1 else NEAR_HEADING_MANY
+    if picks and re.match(r"\s*(nothing|no one|nobody)\b", heading, re.I):
+        return ""
+    return heading
+
+
+def _index(books: list[dict]) -> instant.Index:
+    key = catalog_fingerprint(books)
+    if key not in _indexes:
+        _indexes.clear()
+        _indexes[key] = instant.Index(books)
+    return _indexes[key]
+
+
+def name_search(books: list[dict], need: str) -> list[tuple[dict, bool]] | None:
+    """The books by a member's name, if the need is one (instant.Index.names): never a book for its topic."""
+    return _index(books).names(need)
+
+
+def _name_pick(book: dict, exact: bool) -> dict | None:
+    """A book found by its author's name, with the first sentence of its first chapter that stands on its own.
+    Made in code: the Librarian never sees names, so it has nothing to add."""
+    for chapter in book.get("chapters", []):
+        found = next((s for s in sentences(chapter_text(chapter)) if stands_alone(s)), None)
+        if found:
+            return {
+                "match": "exact" if exact else "near",
+                "book_id": book["_id"],
+                "chapter_id": chapter["id"],
+                "chapter_title": chapter["title"],
+                "sentence": found,
+                "why": "Their book: you asked for them by name.",
+            }
+    return None
+
+
+def _named(found: list[tuple[dict, bool]]) -> Iterator[dict]:
+    picks = [p for book, exact in found if (p := _name_pick(book, exact))][:MAX_PICKS]
+    if not picks:
+        yield {"type": "done", "decision": "nothing", "rejected": 0, "failed": False}
+        return
+    yield {"type": "decision", "decision": "answer"}
+    for pick in picks:
+        yield {"type": "pick", **pick}
+    first = next(book for book, _ in found if book["_id"] == picks[0]["book_id"])
+    if len(picks) > 1:
+        heading = "Books by that name."
+    elif picks[0]["match"] == "exact":
+        heading = f"{first['author_name']}'s book."
+    else:
+        heading = f"{first['author_name']}'s book, if that's who you meant."
+    yield {"type": "heading", "heading": heading}
+    yield {"type": "done", "decision": "answer", "rejected": 0, "failed": False}
 
 
 def _nearby(text: str, books: list[dict], need: str) -> list[str]:
@@ -458,8 +552,9 @@ async def librarian(
       answer-only call, since books that don't split into groups shouldn't be asked about.
     - for "ask": `{"type": "question", "question", "kind": "choose" | "scale" | "any", "need_token",
       "options": [{"label", "token", "book_ids"}]}`
-    - for "answer": `{"type": "pick", "book_id", "chapter_id", "chapter_title", "sentence", "why"}`, each as
-      soon as it's checked
+    - for "answer": `{"type": "pick", "match": "exact" | "near", "book_id", "chapter_id", "chapter_title",
+      "sentence", "why"}`, each as soon as it's checked. Exact picks first; near ones (an adjacent topic) only
+      when nothing exact came, at most MAX_NEAR, and then the heading says they're near.
     - for "answer" or "nothing": `{"type": "heading", "heading": "..."}`, one line, when it's clean
     - for "nothing": `{"type": "try", "words": [...]}`: nearby searches that do find a book, when there are any
     - `{"type": "done", "decision": ..., "rejected": n, "failed": bool}`: the decision as it turned out. An
@@ -467,7 +562,8 @@ async def librarian(
 
     A failed call ends with a "nothing" done and `failed` true, never an error. `question` and `reply` are
     the member's answer to the one question; the reply then never asks again. `threads` are the labels of the
-    threads the member chose, read as part of the need.
+    threads the member chose, read as part of the need. A member's name is answered in code, without a call:
+    the books by that name (a close spelling is a near pick), and nothing else.
     """
     shown = [book for book in books if book["author_id"] != asker_id]
     asked = need
@@ -476,6 +572,11 @@ async def librarian(
     yield {"type": "words", "book_ids": word_match(shown, " ".join(filter(None, [need, reply])))}
     if not shown or not need.strip():
         yield {"type": "done", "decision": "nothing", "rejected": 0, "failed": False}
+        return
+    if question is None and not threads and (found := name_search(shown, need)) is not None:
+        # A name is answered by the name alone, never padded with books on a topic (Josef, 2026-12-07).
+        for event in _named(found):
+            yield event
         return
     shelf = _Shelf(shown)
     shelf_text = catalog_text(shown)
@@ -492,7 +593,27 @@ async def librarian(
                 claude, _request(shelf_text, need, None, None, answer_only=True), shelf, reading
             ):
                 yield event
+        if reading.decision == "nothing":
+            # The first call decides before it weighs picks, so a book next door is looked for apart (Josef,
+            # 2026-12-07: "some" loosely related books). The first call's nearby searches stay if none is found.
+            near = _Reading()
+            near_request = _request(shelf_text, need, question, reply, near_only=True)
+            try:
+                async for event in _read(claude, near_request, shelf, near, near_only=True):
+                    if event["type"] == "decision" and event["decision"] != "answer":
+                        continue
+                    yield event
+            except (APIError, ClaudeRefused, BudgetExceeded, ValueError) as error:
+                # The honest "nothing" already stands.
+                logger.warning("Looking for a book next door failed: %s", type(error).__name__)
+            if near.picks:
+                rejected += reading.rejected
+                reading = near
+            else:
+                rejected += near.rejected
         heading = _clean_line(_string(reading.text, "heading"), MAX_HEADING)
+        if reading.decision == "answer":
+            heading = _honest_heading(heading, reading.picks)
         if heading and reading.decision in ("answer", "nothing"):
             yield {"type": "heading", "heading": heading}
     except (APIError, ClaudeRefused, BudgetExceeded, ValueError) as error:
@@ -512,7 +633,7 @@ async def librarian(
 
 
 # Bumped when the events change shape, so an answer stored in the old shape is asked again.
-EVENTS_VERSION = 2
+EVENTS_VERSION = 3
 
 
 def answer_key(

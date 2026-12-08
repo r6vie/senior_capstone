@@ -147,6 +147,32 @@ export const Book3D = forwardRef<
     };
   }, [phase, shown]);
 
+  // The clip over: it stays on its last frame, over the still, until the still has painted. Safari otherwise shows
+  // the white cover for a frame or three between the two (QC 30251d0).
+  const [lingering, setLingering] = useState(false);
+  useEffect(() => {
+    if (!lingering) return;
+    if (phase !== "still") {
+      setLingering(false);
+      return;
+    }
+    let frame = 0;
+    let gone = false;
+    const still = front.current?.querySelector<HTMLImageElement>("img.book-art");
+    const decoded = still?.decode ? still.decode().catch(() => undefined) : Promise.resolve();
+    decoded.then(() => {
+      if (gone) return;
+      // Two frames: one for the still to be drawn, one for it to be on screen.
+      frame = requestAnimationFrame(() => {
+        frame = requestAnimationFrame(() => setLingering(false));
+      });
+    });
+    return () => {
+      gone = true;
+      cancelAnimationFrame(frame);
+    };
+  }, [lingering, phase]);
+
   // ---------- The title: a new one crossfades on the same cover ----------
   const [titles, setTitles] = useState([{ text: title, key: 0 }]);
   const fading = useRef(fadeTitle);
@@ -246,7 +272,7 @@ export const Book3D = forwardRef<
                 <span className="book">
                   <span className="book-cover" style={ink}>
                     <ArtImage className="book-art" src={shown.cover} />
-                    {phase === "paint" && shown.anim && (
+                    {(phase === "paint" || lingering) && shown.anim && (
                       <video
                         key={shown.id}
                         ref={video}
@@ -256,7 +282,10 @@ export const Book3D = forwardRef<
                         preload="auto"
                         disablePictureInPicture
                         tabIndex={-1}
-                        onEnded={() => setPhase("still")}
+                        onEnded={() => {
+                          setLingering(true);
+                          setPhase("still");
+                        }}
                         onError={() => setPhase("still")}
                       >
                         {/* H.264 first: Safari on iPhone picks the WebM if listed first but can't decode its 4:4:4 VP9. */}

@@ -184,6 +184,49 @@ describe("useLibrarianSearch", () => {
     finish();
   });
 
+  it("keeps looking through the slow look for a book next door, then settles once, with no flip", async () => {
+    // The first call says nothing, and a second looks for a near book: about 5s more before a pick or done.
+    const slow = (tail: StreamEvent[]) =>
+      vi.fn<Ask>(async (_path, _body, onEvent) => {
+        onEvent({ event: "words", data: { book_ids: [] } });
+        onEvent({ event: "decision", data: { decision: "nothing" } });
+        await new Promise((resolve) => setTimeout(resolve, 5000));
+        for (const event of tail) onEvent(event);
+      });
+    for (const [tail, settled] of [
+      [
+        [
+          { ...pick("b9"), data: { ...pick("b9").data, match: "near" } },
+          { event: "heading", data: { heading: "Nothing exact; these are near." } },
+          { event: "done", data: { decision: "answer" } },
+        ],
+        "answer",
+      ],
+      [
+        [
+          { event: "heading", data: { heading: "Nothing on that yet." } },
+          { event: "try", data: { words: ["nights"] } },
+          { event: "done", data: { decision: "nothing" } },
+        ],
+        "nothing",
+      ],
+    ] as [StreamEvent[], string][]) {
+      const { result, unmount } = renderHook(() => useLibrarianSearch({ ask: slow(tail), words: none }));
+      act(() => result.current.setText("underwater welding"));
+      const seen: string[] = [];
+      for (let ms = 0; ms < 7000; ms += 250) {
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(250);
+        });
+        if (seen.at(-1) !== result.current.phase) seen.push(result.current.phase);
+        if (ms === 4000) expect(result.current.looking).toBe(true);
+      }
+      expect(seen).toEqual(["typing", "reading", settled]);
+      expect(result.current.looking).toBe(false);
+      unmount();
+    }
+  });
+
   it("says nothing fits when the Librarian fails or finds nothing", async () => {
     const failing = vi.fn<Ask>(async () => {
       throw new Error("down");

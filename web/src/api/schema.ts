@@ -2290,6 +2290,12 @@ export interface components {
              * @enum {string}
              */
             type: "pick";
+            /**
+             * Match
+             * @default exact
+             * @enum {string}
+             */
+            match: "exact" | "near";
             /** Book Id */
             book_id: string;
             /** Chapter Id */
@@ -2694,6 +2700,8 @@ export interface components {
             book_ids: string[];
             /** Threads */
             threads: components["schemas"]["SearchThread"][];
+            /** Near */
+            near?: string[];
         };
     };
     responses: never;

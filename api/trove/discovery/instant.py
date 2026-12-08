@@ -60,6 +60,29 @@ SYNONYMS = [
     "degree major",
     "job career",
 ]
+# Short forms of first names, each group one person: "Chris" finds "Christopher". Kept to the common ones.
+NICKNAMES = [
+    "chris christopher christine christina",
+    "ben benjamin",
+    "sam samuel samantha",
+    "eli elijah elias",
+    "dan danny daniel",
+    "mike michael",
+    "matt matthew",
+    "nick nicholas",
+    "alex alexander alexandra",
+    "kate katie katherine kathryn",
+    "liz beth elizabeth",
+    "jen jenny jennifer",
+    "tom thomas",
+    "joe joseph",
+    "will bill william",
+    "bob rob robert",
+]
+_NICKNAMES = [frozenset(group.split()) for group in NICKNAMES]
+# An agent noun meets its subject: "researcher" and "research". Only for a stem this long, so "founder" never
+# meets "found", "starter" never meets "start" and "later" never meets "late".
+AGENT_STEM = 6
 # A synonym, a corrected typo or a word still being typed counts for less than the word itself.
 SYNONYM_WEIGHT = 0.6
 TYPO_WEIGHT = 0.8
@@ -177,6 +200,15 @@ class Index:
                         entry.weights[term] += FIELD_WEIGHTS[name]
                 entry.length = sum(entry.weights.values())
                 self.chapters.append(entry)
+        # Every word of a book except its author's name: a word here is a topic, whoever else it names.
+        self.topic_words = {
+            w
+            for book in books
+            for value in [book["title"], book.get("blurb") or ""]
+            + [f"{c['title']} {chapter_text(c)}" for c in book.get("chapters", [])]
+            for w in words(value)
+        }
+        self.books = books
         count = len(self.chapters) or 1
         self.average = sum(c.length for c in self.chapters) / count or 1.0
         frequency = Counter(term for c in self.chapters for term in c.weights)
@@ -186,6 +218,12 @@ class Index:
     def _alternatives(self, term: str) -> dict[str, float]:
         """What one query term may match, with how much each counts."""
         found = {term: 1.0}
+        # "research" finds "researchers" too, and "researcher" finds "research", even when both are on the shelf.
+        base = term[:-2] if term.endswith("er") else term
+        if len(base) >= AGENT_STEM:
+            for other in {base, base + "er"} - {term}:
+                if other in self.vocabulary:
+                    found.setdefault(other, 1.0)
         if term not in self.vocabulary and len(term) >= 5 and not term.isdigit():
             limit = 1 if len(term) < 8 else 2
             for known in self.vocabulary:
@@ -277,6 +315,41 @@ class Index:
             if len(results) >= limit:
                 break
         return results
+
+    def names(self, query: str) -> list[tuple[dict, bool]] | None:
+        """When the query is a member's name, the books by that name, best first, each with whether its author's
+        name matched exactly (or by a common short form) rather than by a close spelling. None when it isn't a
+        name: then it's a topic. A name search never brings in a book for its topic.
+
+        A query is a name when every word in it is a word of one author's name. A word that is also a topic on
+        the shelf ("grant") makes it a topic search, unless the query has a second name word with it; a close
+        spelling counts only for a word that isn't on the shelf at all."""
+        asked = [w for w in words(query) if w not in STOP_WORDS]
+        if not asked or len(asked) > 4:
+            return None
+        found = []
+        for book in self.books:
+            name = set(words(book.get("author_name", "")))
+            if not name:
+                continue
+            exact = all(w in name or any(w in g and g & name for g in _NICKNAMES) for w in asked)
+            close = exact or all(
+                w in name
+                or (
+                    len(w) >= 4
+                    and w not in self.vocabulary
+                    and any(
+                        n[0] == w[0] and _edits(w, n, 1 if len(w) < 8 else 2) <= (1 if len(w) < 8 else 2)
+                        for n in name
+                    )
+                )
+                for w in asked
+            )
+            if close:
+                found.append((book, exact))
+        if not found or (len(asked) == 1 and asked[0] in self.topic_words):
+            return None
+        return sorted(found, key=lambda item: not item[1])
 
 
 def _excerpt(text: str, matched: set[str]) -> str:
