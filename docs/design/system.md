@@ -261,6 +261,45 @@ Patterns added after v1. Each entry: name, the task it solves, date, owner, snip
 - **Covers on the boards are lettered as in the app**: each watercolour cover in its art's `coverInk` (cream on
   city, mesa and lighthouse at dusk), its name on the paint with no knockout; strata covers in ink on a white knockout.
 
+### Build handoff: a book rises and opens on hover (canvas page "The shelf · hover", board `BookHover`, row C "Rises and opens"; approved by Josef 2026-12-08; not built yet)
+
+Replaces today's 4px hop (`ui/styles.css`, `.book:is(:hover, .is-hover)`) on every shelf book a member can open:
+the main shelf, the search shelf, "past meets" and any other row of books that opens the book screen. Not on covers
+that are choices rather than books (the design studio's options, the reveal's title picks): they keep their own hover.
+Values are for the 150px desktop shelf book; scale lengths with the book's width.
+
+**The rise.** The whole book lifts 6px: spine, pages and cover together, on one timing, so the spine never runs ahead
+of the cover. Use the `translate` property for the rise on all three and keep `transform` for the cover's swing, so
+the two never share a transition.
+- In: 60ms wait (a pointer passing over the shelf doesn't ripple every book), then 280ms
+  `cubic-bezier(.45,.05,.25,1)`.
+- Out: 210ms `cubic-bezier(.45,0,.55,1)`.
+
+**The opening.** The board in front of the hinge swings to `rotateY(-27deg)`; the spine stays square to the shelf.
+- Hinge 11px in from the left edge: `transform-origin: 11px 50%`, `perspective: 1400px`, `perspective-origin: 11px 50%`
+  on the book.
+- The spine is a still copy of the cover clipped to the first 12.5px. It overlaps the swinging board by 1.5px (the
+  board is clipped from 11px), so no paper shows through at the hinge while it turns.
+- In: 60ms wait, then 380ms `cubic-bezier(.45,.05,.3,1.06)`. Out: 250ms `cubic-bezier(.45,0,.55,1)`.
+- **Inside:** the first page in warm paper (`color-mix(in srgb, var(--paper) 88%, #d8c79c)`), a 7px fore-edge and a
+  3px foot of fine ink lines, text lines from 74% across, and the cover's shade on the page in 4px dots, fading in
+  to .42 over 300ms after 80ms.
+
+**The shadow.** The dot shadow beside the book stays on the shelf's grid: its dots never move. As the book rises
+they shrink in place from 1.5px to 1.1px while the shadow widens from 44px to 58px, so it pales and spreads.
+Animate the dot radius through a registered custom property (`@property --r { syntax: "<length>" }`) and the width,
+on the rise's timings. Never `transform` the shadow.
+
+**Opening the book from the hover.** A click starts the book screen's opening (`BookReader.css`, "the book opens")
+from exactly where the hover is at that moment, lifted and part-open, even mid-transition, never from a flat book.
+Read the book's live rise and cover angle when it is clicked and start the opening's first keyframe from them.
+Closing ends in the same hovered state when the pointer is still on the book, and settles flat when it isn't, so
+nothing snaps.
+
+**Keys, touch, reduced motion.** Keyboard focus shows exactly the hovered state, plus the focus ring. Phones and
+tablets have no hover: a tap opens the book as now. Reduced motion: no rise, no swing; only the shadow's dots change,
+over 150ms.
+
 ### Build handoff: the Terms of Use and Privacy Policy pages (canvas page "Terms and Privacy", board `LegalPage`; approved by Josef 2026-12-08; not built yet)
 
 Pairs with the links handoff below (`LegalLinks`). The page uses the sign-in pages' language: the title on paper, a
