@@ -453,13 +453,16 @@
   letter-spacing: 0.16em;
   text-transform: uppercase;
 }
+/* Hovered and pressed as Speak is: the ink face with paper text (QC 2026-12-07: a sunk face kept the paper text). */
 @media (hover: hover) {
   .iv-ask .iv-exit-go:hover {
-    background: var(--paper-sunk);
+    background: var(--ink);
+    color: var(--bg);
   }
 }
 .iv-ask .iv-exit-go:active {
-  background: var(--paper-sunk);
+  background: var(--ink);
+  color: var(--bg);
 }
 .iv-ask .iv-exit-go:focus-visible {
   outline: var(--line-heavy) solid var(--ink);

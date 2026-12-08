@@ -421,10 +421,13 @@ export function InterviewPage({
   const typingNow = useRef<string | null>(null);
   const typedPlaces = useRef(new Set<string>());
   const arrived = useRef(false);
+  // The at-limit screen has said it needs more, so the questions after Keep answering don't say it again (QC).
+  const limitSaid = useRef(false);
   useLayoutEffect(() => {
     // At the limit is a screen of the interview too: the question after "Keep answering" types in.
     if (place === "notEnough") {
       arrived.current = true;
+      limitSaid.current = true;
       return;
     }
     if (!place.startsWith("asking:") || typedPlaces.current.has(place)) return;
@@ -802,7 +805,16 @@ export function InterviewPage({
             : mood;
         return (
           <AskFrame
-            eyebrow={inAdding ? "Adding to your book" : number ? `Question ${number}` : "Question"}
+            eyebrow={
+              inAdding
+                ? "Adding to your book"
+                : // Past the limit the count stops, as on the at-limit screen (UI Design, 2026-12-07).
+                  limitSaid.current
+                  ? "The interview"
+                  : number
+                    ? `Question ${number}`
+                    : "Question"
+            }
             mark={<LibrarianRig expression={shownMood.expression} then={shownMood.next} />}
             sent={Boolean(busy)}
             finishing={finishing}
@@ -842,7 +854,7 @@ export function InterviewPage({
                 {notice}
               </p>
             )}
-            {state.needsMore && (
+            {state.needsMore && !limitSaid.current && (
               <p className="iv-note iv-note-big">I need a little more before I can write your book.</p>
             )}
             <AnswerPanel

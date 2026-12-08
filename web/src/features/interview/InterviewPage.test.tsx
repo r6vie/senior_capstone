@@ -604,7 +604,7 @@ describe("InterviewPage", () => {
 
     it("at the limit with too little, the Librarian says so in the question's place, and it's never a dead end", async () => {
       const client = at({ id: "me", stage: "notEnough" });
-      const ask = vi.spyOn(client, "askAgain").mockResolvedValue(asking);
+      const ask = vi.spyOn(client, "askAgain").mockResolvedValue({ ...asking, needsMore: true });
       renderWith(client);
       expect(
         await screen.findByRole("heading", {
@@ -618,6 +618,11 @@ describe("InterviewPage", () => {
       fireEvent.click(screen.getByRole("button", { name: "Keep answering" }));
       expect(await screen.findByText(asking.question)).toBeTruthy();
       expect(ask).toHaveBeenCalledTimes(1);
+      // The limit has just said it needs more: the question doesn't say it again.
+      expect(screen.queryByText(/I need a little more/)).toBeNull();
+      // And the count stops: the eyebrow stays "The interview".
+      expect(screen.getByText("The interview")).toBeTruthy();
+      expect(screen.queryByText(/^Question/)).toBeNull();
     });
 
     it("after a skip, doesn't claim an answer was saved", async () => {
