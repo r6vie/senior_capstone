@@ -132,6 +132,13 @@ def needs_more_material(interview: dict) -> bool:
     return thin_at is not None and answered_count(interview) < thin_at + MORE_ANSWERS_BEFORE_REDRAFT
 
 
+def needs_words(interview: dict) -> bool:
+    """Paused at the stop because nothing could ground even one chapter (Josef, 2026-12-07, "Come back and add"),
+    and nothing quotable has been answered since. Until then the Librarian asks on and doesn't close."""
+    since = interview.get("quotes_from")
+    return since is not None and not engine.quotable(turns_of(interview)[since:])
+
+
 def at_limit(interview: dict) -> bool:
     """Paused at the turn limit with fewer than MIN_ANSWERS and no question waiting: the come-back-later
     screen, everything saved. "Keep answering" (POST /interview/question) asks on until MIN_ANSWERS."""
@@ -140,7 +147,7 @@ def at_limit(interview: dict) -> bool:
         and interview.get("paused_at_limit")
         and interview.get("current") is None
         and not interview.get("ready_for_reveal")
-        and answered_count(interview) < engine.MIN_ANSWERS
+        and (answered_count(interview) < engine.MIN_ANSWERS or needs_words(interview))
     )
 
 
@@ -460,7 +467,8 @@ async def write_question(
             turns=turns_of(interview),
             resume_text=await resume_text_of(database, interview),
             sparks=sparks,
-            more_material=needs_more_material(interview),
+            more_material=needs_words(interview)
+            or (needs_more_material(interview) and answered_count(interview) < engine.MIN_ANSWERS),
             threads=[engine.Thread.model_validate(t) for t in interview.get("threads") or []],
         )
     )
@@ -472,6 +480,31 @@ async def write_question(
 
 def _round_answered(interview: dict) -> bool:
     return any(turn["answer"].strip() for turn in interview["turns"][interview["round_start"] :])
+
+
+async def pause_for_words(database: AsyncDatabase, interview: dict, stage: str) -> dict:
+    """The come-back-later pause (`at_limit`) when nothing yet can ground a chapter, from the stop or from a write
+    that found nothing. Everything is saved; Keep answering asks on until an answer can be quoted, then the
+    interview closes and the book is written. Only for the turn count it was decided on."""
+    return await database.interviews.find_one_and_update(
+        {"_id": interview["_id"], "stage": stage, "turns": {"$size": len(interview["turns"])}},
+        {
+            "$set": {
+                "stage": "interviewing",
+                "paused_at_limit": True,
+                "quotes_from": len(interview["turns"]),
+                "current": None,
+                "ready_for_reveal": False,
+                "closing_line": None,
+                "draft": None,
+                "write_status": None,
+                "inside": None,
+                "inside_status": None,
+                "updated_at": datetime.now(UTC),
+            }
+        },
+        return_document=ReturnDocument.AFTER,
+    ) or await get_interview(database, interview["user_id"])
 
 
 async def ask_next_question(database: AsyncDatabase, claude: Claude, interview: dict) -> dict:
@@ -501,6 +534,15 @@ async def ask_next_question(database: AsyncDatabase, claude: Claude, interview: 
             },
             return_document=ReturnDocument.AFTER,
         ) or await get_interview(database, interview["user_id"])
+    if (
+        interview["stage"] == "interviewing"
+        and answered_count(interview) >= engine.MIN_ANSWERS
+        and engine.at_stop(turns_of(interview))
+        and interview.get("quotes_from") is None
+        and not engine.quotable(turns_of(interview))
+    ):
+        # At the stop with nothing that could ground a chapter: no book yet, so come back and add.
+        return await pause_for_words(database, interview, "interviewing")
     question, topic, ready, spark_id, closing_line, threads = await write_question(
         database, claude, interview
     )
@@ -767,8 +809,13 @@ async def write_draft(database: AsyncDatabase, claude: Claude, interview_id: str
             leaks=leak_check(interview),
             min_chapters=engine.MIN_SHORT_CHAPTERS,
         )
+    except engine.NotEnoughMaterial:
+        # Not even one grounded passage: Try again would fail the same way, so come back and add.
+        pool.cancel()
+        await pause_for_words(database, interview, "drafting")
+        return
     except Exception:
-        # Not even one grounded passage, or no usable titles: stopped, and Try again writes it afresh.
+        # No usable titles: stopped, and Try again writes them afresh.
         pool.cancel()
         await _write_failed(database, interview_id, "drafting")
         return
