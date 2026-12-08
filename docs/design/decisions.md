@@ -2,6 +2,14 @@
 
 Decisions Josef has made about Trove's look and feel. Newest first.
 
+## 2026-12-07: ending the adding round early (canvas page "Interview, redesigned", board AddingEnough; approved by Josef)
+
+- **Only the adding round can end early.** Once one real answer is in, "That's enough. Write the changes" appears.
+- **A button, not a link,** styled like Speak, so the screen has one kind of secondary button. Red stays Send answer.
+- **Placement:** the head row's right end on a desktop; full width under the box on a phone.
+- **Words aren't lost:** with words in the box it reads "Send this, then write the changes".
+- **Pressed:** three dots in the button and everything else waits; a failure shows the error box and keeps the words.
+
 ## 2026-12-07: your book and settings, one page (canvas page "My book", board Profile; approved by Josef, with the merger of My book and the profile)
 
 - **Josef:** retire My book as its own page. Your profile (the avatar) opens your book, and the settings sit under
@@ -25,7 +33,9 @@ Decisions Josef has made about Trove's look and feel. Newest first.
   shared" in small caps inside it at the right. The black badge goes. (Josef: the email was too loud for its label.)
 - **One type scale (Josef: polish the hierarchy).** Row label in caps, 14px, ink; its line 14px, ink-2; field
   labels 14px 500; every value, choice and switch label 16px. Nothing in a row outweighs its label.
-- **Invite an alum.** One outlined button, with the open links listed under it, each with its dates and Cancel.
+- **Invite an alum (Josef: simple, it's not a big deal).** One outlined button, "Copy an invite link": it makes a new
+  link and copies it. No list of links.
+- **The switch (Josef).** Redrawn: 56×32, a 22px knob rounded 3px, exactly 3px in from the edges.
 - **No red in Settings:** red is the primary action, and nothing here is.
 
 ## 2026-12-06: Librarian search is its own view, small and calm (Josef)

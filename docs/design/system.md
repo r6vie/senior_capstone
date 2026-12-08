@@ -261,6 +261,40 @@ Patterns added after v1. Each entry: name, the task it solves, date, owner, snip
 - **Covers on the boards are lettered as in the app**: each watercolour cover in its art's `coverInk` (cream on
   city, mesa and lighthouse at dusk), its name on the paint with no knockout; strata covers in ink on a white knockout.
 
+### Build handoff: ending the adding round early (canvas page "Interview, redesigned", board `AddingEnough`; approved by Josef 2026-12-07; not built yet)
+
+Replaces the `.iv-exit` text link in the adding round (`AnswerPanel`, `exit`). The first interview has no early
+finish. Ask the UI design session about anything not defined here.
+
+**The button.** The answer box's own Speak button, so the screen has one kind of secondary button: white, a
+`--line-heavy` ink line, `--r`, display caps 700 15px, .16em, 46px tall, 20px side padding. Hover and press:
+`--paper-sunk`. Focus: the `--line-heavy` ink outline, 3px out. Never red: red is Send answer.
+
+**Where.**
+- Desktop: at the right end of the head row ("Adding to your book" beside the spectacles), vertically centred on the
+  spectacles. It replaces today's absolutely placed link.
+- Phone: under the answer box, full width, 46px, 13px type, 12px below the box. The box gives up the height.
+- Phone with the keyboard up: it is under the keys with the rest of the page, not moved above them.
+
+**When.** Only in the adding round, and only while the API says `can_finish` (a real answer this round; a skip
+doesn't count). It fades in (300ms) once the next question has typed in, never mid-question. No progress line in this
+round: "Most of the way there." belongs to the first interview.
+
+**Labels.**
+- Empty box: "That's enough. Write the changes".
+- Words in the box (typed or spoken): "Send this, then write the changes". The label cross-fades (120ms) on the first
+  character and back when the box empties. The button keeps its right edge and grows to the left.
+
+**Pressed.** One press only. The button holds its width, shows the three busy dots (6px, ink at 100/55/25%) on
+`--paper-sunk`, and gets `aria-busy`; the screen reader hears "Writing the changes". The question and the answer go a
+shade lighter (`--ink-2`), Send answer goes to its off style, Speak and Skip hide, and the spectacles play Read. Words
+in the box are sent as an answer first. Then the round's writing screen follows as built ("The Librarian is writing the
+changes…", then the changes to look over).
+
+**If it fails.** The sign-in error box (white, `--line-heavy`, `--r`, the ink disc with "!") sits 14px under the answer
+box (under the button on a phone): "I couldn't write the changes. Your answers are kept." It rises in (200ms), the
+button returns to its label, nothing typed is lost, and a second press tries again.
+
 ### Build handoff: your book and settings, one page (canvas page "My book", board `Profile`; approved by Josef 2026-12-07; not built yet)
 
 My book retires as its own nav page, and Settings moves under the book. Source of truth:
