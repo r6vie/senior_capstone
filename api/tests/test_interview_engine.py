@@ -518,7 +518,7 @@ async def test_one_quote_grounds_only_one_chapter():
         await engine.draft_book(claude, turns=answers)
 
 
-async def test_more_material_asks_on_with_a_status_note_until_the_stop():
+async def test_more_material_asks_on_and_holds_the_close_even_at_the_stop():
     claude = FakeClaude([reply(plan(ready_for_reveal=True, phase="shape"))])
     result = await engine.next_turn(
         claude, turns=turns(engine.MAX_QUESTIONS - 1), resume_text=None, more_material=True
@@ -527,11 +527,18 @@ async def test_more_material_asks_on_with_a_status_note_until_the_stop():
     assert result.phase == "dig"
     assert "can't yet make three distinct chapters" in sent(claude)
 
-    claude = FakeClaude([reply(plan(ready_for_reveal=False, phase="dig"))])
+    # Held even at the stop: nothing yet can ground a chapter ("Come back and add", Josef 2026-12-07).
+    claude = FakeClaude([reply(plan(ready_for_reveal=True, phase="dig", threads=GROUNDED))])
     result = await engine.next_turn(
         claude, turns=turns(engine.MAX_QUESTIONS), resume_text=None, more_material=True
     )
-    assert result.ready_for_reveal is True
+    assert result.ready_for_reveal is False
+    assert "in their words" in sent(claude)
+
+
+def test_an_answer_is_quotable_from_five_words():
+    assert not engine.quotable([Turn(question="Q?", answer="Not much, honestly.", phase="dig")])
+    assert engine.quotable([Turn(question="Q?", answer="I fixed it by hand twice.", phase="dig")])
 
 
 def test_a_quote_needs_five_words():
