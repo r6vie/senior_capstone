@@ -263,6 +263,8 @@ function SpreadReader({ bookId, card, origin, example, onDismiss, onNavigate, ch
         frame = requestAnimationFrame(() => {
           for (const animation of animationsIn(dialog.current))
             if (animation.playState === "paused") animation.play();
+          // The shelf book's cover goes in the frame the flight starts, never before (ShelfPage.css).
+          delete document.querySelector<HTMLElement>(".book[data-out]")?.dataset.under;
         });
       });
     };
@@ -349,6 +351,10 @@ function SpreadReader({ bookId, card, origin, example, onDismiss, onNavigate, ch
       // are in, it waits closed in its place on the shelf, where it looks just like the book it replaced.
       // Even when they are, it holds until its first frame is drawn (the effect on `whole` below starts it).
       for (const animation of animationsIn(modal)) animation.pause();
+      // Until then the shelf book keeps its cover under the reader's: the reader's first frame can come a frame or
+      // more after the click (most in Low Power Mode), and hiding the cover at once showed neither for that frame.
+      const shelfBook = document.querySelector<HTMLElement>(".book[data-out]");
+      if (shelfBook) shelfBook.dataset.under = "true";
     }
     // Once it has arrived the opening is over: pages mounted later (a turn) must not replay its take-over.
     const arrived = (event: AnimationEvent) => {
@@ -357,6 +363,7 @@ function SpreadReader({ bookId, card, origin, example, onDismiss, onNavigate, ch
     element?.addEventListener("animationend", arrived);
     return () => {
       element?.removeEventListener("animationend", arrived);
+      delete document.querySelector<HTMLElement>(".book[data-under]")?.dataset.under;
       modal.close();
       root.style.overflow = before.overflow;
       root.style.scrollbarGutter = before.gutter;

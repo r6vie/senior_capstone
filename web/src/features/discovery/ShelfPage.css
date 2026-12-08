@@ -724,8 +724,9 @@ button.book {
 /* ---------- A book open in front of the shelf (BookReader.css) ---------- */
 /* The shelf stays where it is, dimmed under the reader's dots (.br-dots). The open book's cover goes at once (the
    book itself is in flight); its shadow stays in its place, so the gap reads as where it will return (Josef,
-   2026-12-08). */
-.book[data-out] .book-cover {
+   2026-12-08). It goes in the frame the flight starts: until the reader's book is drawn over it (data-under,
+   BookReader.tsx), it stays, so no frame shows neither. */
+.book[data-out]:not([data-under]) .book-cover {
   visibility: hidden;
 }
 
