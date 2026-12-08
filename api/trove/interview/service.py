@@ -24,8 +24,7 @@ from pymongo.errors import DuplicateKeyError
 from pypdf import PdfReader
 from starlette.concurrency import run_in_threadpool
 
-from trove.ai.client import Claude, ClaudeRefused, ai_not_set_up
-from trove.ai.usage import BudgetExceeded
+from trove.ai.client import Claude, ClaudeRefused, ai_not_set_up, breaker, librarian_status
 from trove.auth.service import full_names_of, on_account_deleted
 from trove.books import service as books
 from trove.books.models import MyBookResponse
@@ -153,9 +152,9 @@ def interview_view(interview: dict, book: dict | None = None) -> InterviewRespon
         new = interview["turns"][interview["round_start"] :]
         can_finish = any(turn["answer"].strip() for turn in new)
     elif stage == "revising":
-        can_finish = revision_status(interview) == "failed"
+        can_finish = revision_status(interview) in STOPPED
     elif stage == "drafting":
-        can_finish = write_state(interview) == "failed"
+        can_finish = write_state(interview) in STOPPED
     else:
         can_finish = stage == "interviewing" and not needs_more and (ready or answered >= EXIT_AFTER_ANSWERS)
     selection_status, selection_blurb = selection_blurb_state(proposal)
@@ -212,6 +211,16 @@ def _timed_out(started: datetime) -> bool:
     return datetime.now(UTC) - started > WRITING_TIMEOUT
 
 
+# A background write that stopped: "failed", or "away" when the Librarian was away (the AI unavailable),
+# which carries on once the AI is back without counting as the one retry. Both can be retried by the member.
+STOPPED = ("failed", "away")
+
+
+def stopped_status() -> str:
+    """What a background write that just failed is marked: away while the AI is held back, else failed."""
+    return "away" if breaker.is_open() else "failed"
+
+
 def write_state(interview: dict) -> str:
     """`write_status`, with writing that died with the server counted as failed."""
     status = interview.get("write_status") or "failed"
@@ -256,12 +265,14 @@ async def current_view(
     if interview is None:
         # Not started yet is an answer, not an error: a new member's page asks this on every visit.
         return None
-    failed = (
-        revision_status(interview) == "failed"
-        if interview["stage"] == "revising"
-        else interview["stage"] in WRITERS and write_state(interview) == "failed"
-    )
-    if claude and failed and not interview.get("write_retried"):
+    if interview["stage"] == "revising":
+        status = revision_status(interview)
+    else:
+        status = write_state(interview) if interview["stage"] in WRITERS else None
+    if claude and status == "away" and librarian_status() == "ok":
+        # The Librarian is back: carry on where the writing stopped. Not the one retry a failure gets.
+        interview = await restart_writing(database, claude, interview, background, counted=False)
+    elif claude and status == "failed" and not interview.get("write_retried"):
         # The member came back to a failed write: try once more without asking them to.
         interview = await restart_writing(database, claude, interview, background)
     return await view_with_book(database, interview)
@@ -324,7 +335,8 @@ async def ask_engine(call):
         # Not a failure to retry: the caller asks for more answers instead.
         raise
     # ValueError covers pydantic's ValidationError.
-    except (ClaudeRefused, BudgetExceeded, anthropic.APIError, ValueError) as error:
+    # An away Librarian (ai.client.AIAway) isn't caught: it is the shared 503 `ai_unavailable`.
+    except (ClaudeRefused, anthropic.APIError, ValueError) as error:
         # The member only sees "try again", so the log is the one place the real cause shows up.
         logger.warning("Interview AI call failed: %s: %s", type(error).__name__, str(error)[:300])
         raise HTTPException(
@@ -660,7 +672,7 @@ async def finish(
     if interview["stage"] in ("adding", "revising"):
         return await finish_round(database, claude, interview, background)
     if interview["stage"] == "drafting":
-        if write_state(interview) == "failed":
+        if write_state(interview) in STOPPED:
             return await restart_writing(database, claude, interview, background)
         return interview
     if interview["stage"] != "interviewing":
@@ -692,7 +704,7 @@ async def _write_failed(database: AsyncDatabase, interview_id: str, stage: str) 
     logger.exception("Couldn't finish the %s step for interview %s", stage, interview_id)
     await database.interviews.update_one(
         {"_id": interview_id, "stage": stage},
-        {"$set": {"write_status": "failed", "updated_at": datetime.now(UTC)}},
+        {"$set": {"write_status": stopped_status(), "updated_at": datetime.now(UTC)}},
     )
 
 
@@ -922,7 +934,7 @@ async def choose_title(
         except books.EditRefused as refused:
             raise HTTPException(status_code=refused.status_code, detail=refused.detail) from None
     interview = await get_interview(database, user["_id"])
-    failed = interview["stage"] == "finishing" and write_state(interview) == "failed"
+    failed = interview["stage"] == "finishing" and write_state(interview) in STOPPED
     if interview["stage"] == "finishing" and not failed:
         return interview
     if interview["stage"] != "choosing" and not failed:
@@ -1264,12 +1276,19 @@ async def finish_round(
 
 
 async def restart_writing(
-    database: AsyncDatabase, claude: Claude, interview: dict, background: BackgroundTasks
+    database: AsyncDatabase,
+    claude: Claude,
+    interview: dict,
+    background: BackgroundTasks,
+    *,
+    counted: bool = True,
 ) -> dict:
-    """Run a failed background step again. Only one request gets to, however many arrive."""
+    """Run a failed background step again. Only one request gets to, however many arrive. `counted` uses up
+    the one retry made without the member asking."""
+    retried = {"write_retried": True} if counted else {}
     moved = await database.interviews.find_one_and_update(
         {"_id": interview["_id"], "stage": interview["stage"], "updated_at": interview["updated_at"]},
-        {"$set": {"write_status": "writing", "write_retried": True, "updated_at": datetime.now(UTC)}},
+        {"$set": {"write_status": "writing", **retried, "updated_at": datetime.now(UTC)}},
         return_document=ReturnDocument.AFTER,
     )
     if moved is None:
@@ -1316,7 +1335,7 @@ async def write_proposal(database: AsyncDatabase, claude: Claude, interview_id: 
         logger.exception("Couldn't write the proposed changes for interview %s", interview_id)
         await database.interviews.update_one(
             {"_id": interview_id, "stage": "revising", "proposal": None},
-            {"$set": {"write_status": "failed", "updated_at": datetime.now(UTC)}},
+            {"$set": {"write_status": stopped_status(), "updated_at": datetime.now(UTC)}},
         )
         return
     if revision.changes:
@@ -2022,7 +2041,8 @@ async def notes(
         rate = {**rate, "count": rate["count"] + 1}
         try:
             looked = await librarian.look(librarian.on_notes_model(claude), context)
-        except (ClaudeRefused, BudgetExceeded, anthropic.APIError, ValueError):
+        # An away Librarian isn't caught: the red pen answers the shared 503 `ai_unavailable`.
+        except (ClaudeRefused, anthropic.APIError, ValueError):
             logger.warning("The Librarian's notes call failed for interview %s", interview["_id"])
         else:
             silent = looked.silent

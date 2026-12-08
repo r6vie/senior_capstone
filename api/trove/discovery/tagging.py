@@ -29,9 +29,8 @@ from anthropic import APIError, transform_schema
 from pydantic import BaseModel, Field, ValidationError
 from pymongo.asynchronous.database import AsyncDatabase
 
-from trove.ai.client import Claude, ClaudeRefused, text_of
+from trove.ai.client import AIAway, Claude, ClaudeRefused, text_of
 from trove.ai.prompts import load_prompt
-from trove.ai.usage import BudgetExceeded
 from trove.books.service import chapter_text
 from trove.discovery.sentences import sentences
 
@@ -310,7 +309,7 @@ async def tag_book(claude, book: dict) -> Tagged:
             ],
         )
         raw = _Book.model_validate_json(text_of(response))
-    except (APIError, ClaudeRefused, BudgetExceeded, ValidationError, ValueError) as error:
+    except (APIError, AIAway, ClaudeRefused, ValidationError, ValueError) as error:
         logger.warning("Tagging failed for a book: %s", type(error).__name__)
         return Tagged(chapters=[], dropped=dropped, failed=True)
     return Tagged(chapters=check_book(raw, book, dropped), dropped=dropped)

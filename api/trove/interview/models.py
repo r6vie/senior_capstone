@@ -215,8 +215,10 @@ class InterviewResponse(BaseModel):
     # The back-cover blurb, first person, 2-4 sentences: the draft's while choosing, then the book's.
     blurb: str | None
     # While drafting or finishing: the writing is going on, or failed. Poll GET /interview. A failure
-    # is retried once when the member comes back; after that the same POST tries again.
-    step_status: Literal["writing", "failed"] | None
+    # is retried once when the member comes back; after that the same POST tries again. `away`: it stopped
+    # because the Librarian is away (GET /status). It carries on when the member comes back and the AI is
+    # back, and the same POST tries again.
+    step_status: Literal["writing", "failed", "away"] | None
     # While finishing: the title being written.
     chosen_title: str | None
     # While choosing and finishing: whether the one inside of the book is written. Open my book waits only
@@ -224,7 +226,8 @@ class InterviewResponse(BaseModel):
     inside_ready: bool | None = None
     # While revising: the changes are being written, are ready, or failed. A failure is retried
     # once on its own when the member comes back; after that POST /interview/finish tries again.
-    revision_status: Literal["writing", "ready", "failed"] | None
+    # `away` as for step_status.
+    revision_status: Literal["writing", "ready", "failed", "away"] | None
     # The proposed changes once ready. Nothing changes on the shelf until POST /interview/revision.
     changes: list[Change] | None
     # The proposed back cover, if every change is approved.

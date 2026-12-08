@@ -14,7 +14,7 @@ from pydantic import BaseModel, Field, ValidationError
 from pymongo.asynchronous.database import AsyncDatabase
 from pymongo.errors import DuplicateKeyError
 
-from trove.ai.client import Claude, ClaudeRefused, text_of
+from trove.ai.client import AIAway, Claude, ClaudeRefused, text_of
 from trove.ai.prompts import load_prompt
 from trove.ai.scripted import ScriptedClaude
 from trove.auth.service import on_account_deleted
@@ -234,7 +234,8 @@ async def _ask_librarian(
                 messages=[{"role": "user", "content": json.dumps(payload, ensure_ascii=False)}],
             )
         choice = _Choice.model_validate_json(_json_object(text_of(response)))
-    except (APIError, ClaudeRefused, TimeoutError, ValidationError, ValueError) as error:
+    # AIAway too: away, the recommendation waits and asks again later, like any failure.
+    except (APIError, AIAway, ClaudeRefused, TimeoutError, ValidationError, ValueError) as error:
         logger.warning("Librarian recommendation failed: %s", type(error).__name__)
         return None
 

@@ -2,7 +2,7 @@
 
 from anthropic.types.beta import BetaMessage, BetaTextBlock, BetaUsage
 
-from trove.ai.client import Claude
+from trove.ai.client import Claude, ClaudeRefused, calling
 from trove.ai.prompts import prompt_name
 
 
@@ -37,16 +37,19 @@ class FakeClaude(Claude):
         self.requests: list[dict] = []
 
     async def create(self, **params) -> BetaMessage:
-        queue = self.responses
-        self.requests.append(self.request(params))
-        if self.notes is not None and prompt_name(params.get("system")) == "interview/notes":
-            queue = self.notes
-        if not queue:
-            raise AssertionError("FakeClaude ran out of scripted responses.")
-        response = queue.pop(0)
+        """The next scripted reply. A queued exception (an SDK error, BudgetExceeded) is raised instead, through
+        the same `calling` guard as the real client, so it is classified and held back the same way."""
+        with calling():
+            queue = self.responses
+            self.requests.append(self.request(params))
+            if self.notes is not None and prompt_name(params.get("system")) == "interview/notes":
+                queue = self.notes
+            if not queue:
+                raise AssertionError("FakeClaude ran out of scripted responses.")
+            response = queue.pop(0)
+            if isinstance(response, BaseException):
+                raise response
         if response.stop_reason == "refusal":
-            from trove.ai.client import ClaudeRefused
-
             raise ClaudeRefused()
         return response
 
