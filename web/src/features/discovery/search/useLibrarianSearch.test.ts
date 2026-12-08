@@ -293,4 +293,26 @@ describe("useLibrarianSearch", () => {
     });
     expect(words.mock.calls.length).toBe(calls);
   });
+
+  it("keeps the last books while a word is unfinished, and empties only on a finished word that finds nothing", async () => {
+    const words = vi.fn(async (need: string) => ({ book_ids: need === "night" ? ["b1"] : [], threads: [] }));
+    const { ask } = librarian([]);
+    const { result } = renderHook(() => useLibrarianSearch({ ask, words, askAfter: 60_000 }));
+    act(() => result.current.setText("night"));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(100);
+    });
+    expect(result.current.matched).toEqual(["b1"]);
+    act(() => result.current.setText("nightx"));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(100);
+    });
+    expect(words).toHaveBeenLastCalledWith("nightx", [], expect.anything());
+    expect(result.current.matched).toEqual(["b1"]);
+    act(() => result.current.setText("nightx "));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(100);
+    });
+    expect(result.current.matched).toEqual([]);
+  });
 });

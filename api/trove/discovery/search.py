@@ -162,7 +162,11 @@ def words(snapshot: Shelf, query: str, chosen: list[str], *, asker_id: str) -> d
     books = [b for b in snapshot.books if b["author_id"] != asker_id]
     if query.strip():
         allowed = {b["_id"] for b in books}
-        ids = [r["book"]["_id"] for r in snapshot.index.search(query, MATCHES) if r["book"]["_id"] in allowed]
+        ids = [
+            r["book"]["_id"]
+            for r in snapshot.index.search(query, MATCHES, typing=True)
+            if r["book"]["_id"] in allowed
+        ]
     else:
         ids = [b["_id"] for b in books]
     ids = [i for i in ids if all(_has(snapshot.tags.get(i, []), t, loose=True) for t in chosen)]

@@ -64,6 +64,23 @@ def test_nothing_related_finds_nothing(index):
     assert index.search("the and of") == []
 
 
+def test_a_word_still_being_typed_matches_as_the_start_of_a_word(index):
+    # QC 2026-12-07: "lea", "learnin" and "start a c" matched nothing, so the wheel emptied at every key.
+    for typed in ["lea", "learnin", "learning to cod", "start a c", "start a com", "pre-m", "urban farmin"]:
+        assert index.search(typed, typing=True), typed
+    assert titles(index.search("pre-m", typing=True))[0] == "From Pre-Med to Product"
+    assert titles(index.search("urban farmin", typing=True))[0] == "Growing Food in the City"
+
+
+def test_a_finished_word_is_matched_whole_and_a_single_letter_waits(index):
+    # After a space the word is done, and only whole words (with forms, typos and synonyms) match it.
+    assert index.search("pre-m ", typing=True) != index.search("pre-m", typing=True)
+    # One letter would match nearly everything, so it counts for nothing until it grows.
+    assert titles(index.search("startup f", typing=True)) == titles(index.search("startup"))
+    # Searches that aren't typing (the Librarian's) never treat a word as unfinished.
+    assert index.search("urban farmin") != index.search("urban farmin", typing=True)
+
+
 def test_each_book_appears_once_with_its_matching_sentence(index):
     results = index.search("urban farming")
     assert len(titles(results)) == len(set(titles(results)))

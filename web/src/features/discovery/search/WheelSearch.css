@@ -161,7 +161,12 @@
     opacity 200ms ease calc(var(--at) * 60ms),
     transform 200ms ease calc(var(--at) * 60ms);
 }
-/* Stepping sideways: the words simply cross-fade (160ms). */
+/* Stepping sideways: the words simply cross-fade (160ms): the old ones fade out under the new ones fading in. */
+.sw-words[data-leaving] {
+  z-index: 3;
+  pointer-events: none;
+  animation: sw-out 160ms ease both;
+}
 .sw-words[data-stepped] .sw-reveal,
 .sw-words[data-stepped] .sw-fade {
   clip-path: none;
@@ -354,8 +359,10 @@
   touch-action: pan-y;
 }
 @media (max-width: 719px) {
+  /* The visible screen, not the window: on iOS Safari the window runs on under the toolbar (QC 2026-12-07). */
   .sw-layer {
-    inset: 56px 0 0;
+    inset: 56px 0 auto;
+    height: calc(100svh - 56px);
   }
   .sw-say {
     top: calc(268px - 56px);

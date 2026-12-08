@@ -60,9 +60,14 @@ SYNONYMS = [
     "degree major",
     "job career",
 ]
-# A synonym or a corrected typo counts for less than the word itself.
+# A synonym, a corrected typo or a word still being typed counts for less than the word itself.
 SYNONYM_WEIGHT = 0.6
 TYPO_WEIGHT = 0.8
+PREFIX_WEIGHT = 0.8
+# An unfinished word this short ("l") would match nearly everything: it is left out until it grows.
+MIN_PREFIX = 2
+# A typed word may run a few letters past the stem it is becoming ("learnin" is on its way to "learn").
+PREFIX_OVERRUN = 3
 # Field weights: a word in a chapter's title says more about the chapter than one in its text.
 FIELD_WEIGHTS = {"author": 3.0, "book_title": 2.0, "chapter_title": 3.0, "blurb": 1.0, "text": 1.0}
 BM25_K1 = 1.2
@@ -193,6 +198,17 @@ class Index:
                         found.setdefault(other, weight * SYNONYM_WEIGHT)
         return found
 
+    def _prefixes(self, partial: str) -> dict[str, float]:
+        """What an unfinished word may match: the word itself as typed, with its forms and synonyms, and every
+        known term it is the start of, or that it has just run past (a stem with an ending begun)."""
+        found = self._alternatives(stem(partial)) if stem(partial) in self.vocabulary else {}
+        for known in self.vocabulary:
+            if known.startswith(partial) or (
+                len(known) >= 3 and partial.startswith(known) and len(partial) - len(known) <= PREFIX_OVERRUN
+            ):
+                found.setdefault(known, PREFIX_WEIGHT)
+        return found
+
     def _score(self, chapter: Chapter, term: str) -> float:
         tf = chapter.weights.get(term, 0.0)
         if not tf:
@@ -200,16 +216,30 @@ class Index:
         norm = BM25_K1 * (1 - BM25_B + BM25_B * chapter.length / self.average)
         return self.idf.get(term, 0.0) * tf * (BM25_K1 + 1) / (tf + norm)
 
-    def search(self, query: str, limit: int = RESULT_LIMIT) -> list[dict]:
-        """Books, best first, each once with its best chapter and the sentence that matched."""
-        split = [w for w in words(query) if w not in STOP_WORDS]
+    def search(self, query: str, limit: int = RESULT_LIMIT, *, typing: bool = False) -> list[dict]:
+        """Books, best first, each once with its best chapter and the sentence that matched. `typing`: the
+        query is what a member has typed so far, so a last word with no space after it is unfinished and
+        matches as the start of a word ("lea" finds "leadership")."""
+        raw = words(query)
+        partial = raw.pop() if typing and raw and not query[-1:].isspace() else None
+        if partial is not None and len(partial) < MIN_PREFIX:
+            partial = None
+        split = [w for w in raw if w not in STOP_WORDS]
         asked = [t for t in dict.fromkeys(stem(w) for w in split) if t not in STOP_WORDS]
+        # The unfinished word is one more thing asked for, under a key no whole word can have.
+        unfinished = f"{partial}*" if partial is not None else None
+        if unfinished:
+            asked.append(unfinished)
         if not asked:
             return []
         # A word joined from two neighbours, like "pre med", is one more way to match. It repeats its two
         # words, so it can add to a score but never to the coverage asked for.
         joined = [stem(a + b) for a, b in pairwise(split) if len(a) <= 4 or len(b) <= 4]
-        options = {term: self._alternatives(term) for term in dict.fromkeys(asked + joined)}
+        options = {
+            term: self._alternatives(term) for term in dict.fromkeys(asked + joined) if term != unfinished
+        }
+        if unfinished and partial is not None:
+            options[unfinished] = self._prefixes(partial) or {unfinished: 1.0}
         # How much each query word matters: a word nobody wrote counts as much as the rarest word there is.
         rarest = max(self.idf.values(), default=1.0)
         importance = {

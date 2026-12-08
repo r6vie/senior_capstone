@@ -27,7 +27,8 @@ const GLYPH_W = 106;
 const PAD_X = 16;
 const PAD_Y = 14;
 
-type Box = { left: number; top: number; width: number };
+/** `clip`: how much of the glyph's top is hidden, when its mark has scrolled under the header with its page. */
+type Box = { left: number; top: number; width: number; clip?: number };
 
 function boxOf(spot: Spot): Box | null {
   if (spot.kind === "hidden") return null;
@@ -44,7 +45,10 @@ function boxOf(spot: Spot): Box | null {
   } else ({ x, y, w } = spot);
   const width = (w * VIEW_W) / GLYPH_W;
   const unit = width / VIEW_W;
-  return { left: x - width / 2, top: y - PAD_Y * unit, width };
+  const top = y - PAD_Y * unit;
+  const edge =
+    spot.kind === "mark" ? spot.mark.current?.closest(".sw-layer")?.getBoundingClientRect().top : undefined;
+  return { left: x - width / 2, top, width, clip: edge !== undefined && edge > top ? edge - top : 0 };
 }
 
 export function Specs({
@@ -89,6 +93,7 @@ export function Specs({
     node.style.left = `${next.left}px`;
     node.style.top = `${next.top}px`;
     node.style.width = `${next.width}px`;
+    node.style.clipPath = next.clip ? `inset(${next.clip}px 0 0 0)` : "";
     node.style.visibility = "visible";
     // No Web Animations (a test's DOM): the spectacles simply stand in their place.
     if (typeof node.animate !== "function") return;
@@ -156,6 +161,7 @@ export function Specs({
     top: `${box?.top ?? 0}px`,
     width: `${box?.width ?? 0}px`,
     visibility: box ? "visible" : "hidden",
+    clipPath: box?.clip ? `inset(${box.clip}px 0 0 0)` : undefined,
   } as CSSProperties;
   const node = (
     <div className="sh-specs" ref={element} style={style} data-expression={expression}>

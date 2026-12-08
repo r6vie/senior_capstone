@@ -117,6 +117,20 @@ export function LibrarianSearch({
     return () => viewport.removeEventListener("resize", update);
   }, [open]);
 
+  // On a phone the page under the search must not scroll: its own height would carry the search's page on into
+  // blank paper (QC 2026-12-07, iOS Safari).
+  useEffect(() => {
+    if (!open || !narrow) return;
+    const root = document.documentElement;
+    const was = [root.style.overflow, document.body.style.overflow];
+    root.style.overflow = "hidden";
+    document.body.style.overflow = "hidden";
+    return () => {
+      root.style.overflow = was[0] ?? "";
+      document.body.style.overflow = was[1] ?? "";
+    };
+  }, [open, narrow]);
+
   // Esc closes search (the question's panel takes Esc first while it is open).
   useEffect(() => {
     if (!open) return;
@@ -157,8 +171,17 @@ export function LibrarianSearch({
   else if (search.phase !== "typing") asked.current = true;
   const chosen = new Set(search.tokens.flatMap((token) => (token.kind === "thread" ? [token.id] : [])));
   const available = open && !picks.length ? search.threads.filter((thread) => !chosen.has(thread.id)) : [];
+  // Once the Librarian has spoken (a question, nothing fits, an answer), the threads wait for the next key: going
+  // back to typing after Esc or an answer is not a key (QC 2026-12-07).
+  const typed = `${search.text}|${search.tokens.length}`;
+  const spokeAt = useRef<string | null>(null);
+  if (search.phase !== "typing") spokeAt.current = typed;
+  else if (spokeAt.current !== null && spokeAt.current !== typed) spokeAt.current = null;
   const threadsOn =
-    available.length > 0 && search.phase === "typing" && (/\s$/.test(search.text) || asked.current);
+    available.length > 0 &&
+    search.phase === "typing" &&
+    spokeAt.current === null &&
+    (/\s$/.test(search.text) || asked.current);
   // The last threads shown stay drawn while they fade out.
   const lastThreads = useRef(available);
   if (available.length) lastThreads.current = available;

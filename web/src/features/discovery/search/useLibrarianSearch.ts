@@ -227,10 +227,20 @@ export function useLibrarianSearch({
         setState((now) => ({ ...now, matched: [], threads: [] }));
         return;
       }
-      const key = `${need.trim().toLowerCase()}|${threads.join(",")}`;
+      // A last word with no space after it is still being typed: the API matches it as the start of a word, and
+      // if even that finds nothing the wheel keeps the last books it had, rather than emptying at every key. Only
+      // a finished word that matches nothing empties it (QC 2026-12-07).
+      const unfinished = !/\s$/.test(need);
+      const show = (found: WordsResponse) =>
+        setState((now) =>
+          unfinished && !found.book_ids.length && now.matched.length
+            ? now
+            : { ...now, matched: found.book_ids, threads: found.threads },
+        );
+      const key = `${need.trimStart().replace(/\s+/g, " ").toLowerCase()}|${threads.join(",")}`;
       const known = cache.current.get(key);
       if (known) {
-        setState((now) => ({ ...now, matched: known.book_ids, threads: known.threads }));
+        show(known);
         return;
       }
       wordsTimer.current = setTimeout(() => {
@@ -239,8 +249,7 @@ export function useLibrarianSearch({
         words(need, threads, controller.signal)
           .then((found) => {
             cache.current.set(key, found);
-            if (!controller.signal.aborted)
-              setState((now) => ({ ...now, matched: found.book_ids, threads: found.threads }));
+            if (!controller.signal.aborted) show(found);
           })
           .catch(() => undefined);
       }, WORDS_AFTER_MS);

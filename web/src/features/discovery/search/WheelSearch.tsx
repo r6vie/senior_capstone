@@ -73,6 +73,8 @@ const PANEL_MS = 320;
 const MARK_LAND = 120;
 const REVEAL_MS = 260;
 const CLOSE_MS = 240;
+/** The answer folds into the field's token (its own 280ms rise) before the panel closes. */
+const FOLD_MS = 280;
 const RISE_MS = 520;
 const ROW_AFTER = 260;
 const ROW_APART = 30;
@@ -82,6 +84,8 @@ const AWAY_MS = 1200;
 const GATHER_MS = 90;
 const STILL_MS = 600;
 const STEP_REPEAT = 300;
+/** Stepping sideways, the words cross-fade over this long. */
+const STEP_FADE_MS = 160;
 /** A horizontal swipe this long steps to the next book (a phone). */
 const SWIPE = 40;
 
@@ -275,12 +279,22 @@ export function WheelSearch({
   const [chevrons, setChevrons] = useState(false);
   const [hello, setHello] = useState<"off" | "on" | "out">("off");
   const [nothing, setNothing] = useState(false);
+  // Stepping sideways: the words of the book that was up stay a moment, fading out under the new ones (a
+  // cross-fade, 160ms; QC 2026-12-07).
+  const [ghost, setGhost] = useState<{ id: string; turn: number } | null>(null);
   const [floor, setFloor] = useState<{ colour: string | null; ms: number }>({ colour: null, ms: 600 });
-  const [question, setQuestion] = useState<{ open: boolean; closing: boolean; words: boolean }>({
-    open: false,
-    closing: false,
-    words: false,
-  });
+  // The question is the director's own while it shows: answering or Esc clears the search's at once, and the
+  // panel still has its exit to play (QC 2026-12-07).
+  type Asked = NonNullable<Search["question"]>;
+  const [question, setQuestion] = useState<{
+    open: boolean;
+    closing: boolean;
+    words: boolean;
+    exiting?: boolean;
+    asked?: Asked | null;
+  }>({ open: false, closing: false, words: false });
+  const askedRef = useRef(search.question);
+  askedRef.current = search.question;
   const keyCount = useRef(0);
   const freshKey = useCallback((id: string) => `${id}~${++keyCount.current}`, []);
 
@@ -327,7 +341,16 @@ export function WheelSearch({
   const hero = phone ? phoneHero(size, wordsHeight) : { ...heroLayout(size), wordsTop: 0, page: size.height };
   const pageH = hero.page;
   // A phone's keyboard: the wheel rises so the front book stays whole, its foot 12px above the keyboard.
-  const lift = phone && keyboard > 0 ? keyboard + 12 + 0.08 * H2 : 0;
+  // Measured against the layer's own bottom (iOS Safari: the layer ends above its toolbar, where the window's
+  // height does not), so the keyboard is counted only where it covers the search.
+  const viewport = typeof window !== "undefined" ? window.visualViewport : null;
+  const covered =
+    phone && keyboard > 0 && viewport
+      ? Math.max(0, HEADER + size.height - (viewport.offsetTop + viewport.height))
+      : phone
+        ? keyboard
+        : 0;
+  const lift = covered > 0 ? covered + 12 + 0.08 * H2 : 0;
   const unit = W / 300;
   const places = phone
     ? {
@@ -356,6 +379,9 @@ export function WheelSearch({
   placesRef.current = places;
 
   // ---------- The wheel's target, and the moves to it (round 2, 3) ----------
+  // While the last word is unfinished, a match of nothing keeps the books the wheel had (the shelf, at the first
+  // key): only a finished word that matches nothing closes the fan (QC 2026-12-07).
+  const held = useRef<BookCard[]>([]);
   const target = useMemo(() => {
     const typed = search.text.trim() || search.tokens.length;
     const ids = typed ? [...search.favoured, ...search.matched] : catalog.map((card) => card.id);
@@ -368,6 +394,9 @@ export function WheelSearch({
       list.push(card);
       if (list.length === WHEEL_SIZE) break;
     }
+    const unfinished = Boolean(search.text.trim()) && !/\s$/.test(search.text);
+    if (!list.length && unfinished && held.current.length) return held.current;
+    if (list.length) held.current = list;
     return list;
   }, [search.text, search.tokens.length, search.favoured, search.matched, catalog, byId]);
 
@@ -555,7 +584,7 @@ export function WheelSearch({
     // After an answer, the wheel turns to its group only once the panel has closed.
     const wait = Math.max(
       since < GATHER_MS ? GATHER_MS - since : 0,
-      scene.current === "answered" ? answeredAt.current + CLOSE_MS - performance.now() : 0,
+      scene.current === "answered" ? answeredAt.current + FOLD_MS + CLOSE_MS - performance.now() : 0,
     );
     if (wait > 0) gather.current = setTimeout(apply, wait);
     else apply();
@@ -616,7 +645,7 @@ export function WheelSearch({
     // Curious first, held; then the panel unfolds, the wheel lightens, and the spectacles fly in from the left.
     play("curious");
     at(CURIOUS_MS, () => {
-      setQuestion({ open: true, closing: false, words: false });
+      setQuestion({ open: true, closing: false, words: false, asked: askedRef.current });
       setHushed(true);
       go({ kind: "mark", mark: questionMark }, { kind: "left" });
       play("listen");
@@ -632,22 +661,25 @@ export function WheelSearch({
     setLifted(new Set());
     // The answer folds into a token (the field's), the panel closes, the spectacles come out to watch, and the
     // wheel turns to the answer's group; only then does the best book come up.
-    setQuestion((now) => ({ ...now, closing: true }));
-    at(CLOSE_MS, () => {
+    // The panel holds (no longer answerable) while the answer folds into the token, then closes; only after
+    // that do the spectacles leave.
+    setQuestion((now) => ({ ...now, exiting: true }));
+    at(FOLD_MS, () => setQuestion((now) => ({ ...now, closing: true })));
+    at(FOLD_MS + CLOSE_MS, () => {
       setQuestion({ open: false, closing: false, words: false });
       setHushed(false);
       go(placesRef.current.watching);
       play("watch");
     });
     answeredAt.current = performance.now();
-    answeredUntil.current = answeredAt.current + CLOSE_MS + 700;
+    answeredUntil.current = answeredAt.current + FOLD_MS + CLOSE_MS + 700;
   }
 
   function dismissed() {
     // Esc: the question closes and the best book comes up from the matches as they are.
     clear();
     setLifted(new Set());
-    setQuestion({ open: false, closing: true, words: true });
+    setQuestion((now) => ({ ...now, open: false, closing: true, exiting: true }));
     at(CLOSE_MS, () => {
       setQuestion({ open: false, closing: false, words: false });
       setHushed(false);
@@ -859,6 +891,10 @@ export function WheelSearch({
   useEffect(() => {
     if (!up || !upCard || up.turn === 0) return;
     clear();
+    if (up.back) {
+      setGhost({ id: up.back, turn: up.turn });
+      at(STEP_FADE_MS, () => setGhost(null));
+    }
     const art = artFor(upCard.id, upCard.design);
     setFloor({ colour: art.halo, ms: 300 });
     setWords("all");
@@ -1074,8 +1110,8 @@ export function WheelSearch({
           <div
             className="sw-nothing"
             role="status"
-            style={phone && keyboard ? ({ "--kb": `${keyboard}px` } as CSSProperties) : undefined}
-            data-keyboard={(phone && keyboard > 0) || undefined}
+            style={covered ? ({ "--kb": `${covered}px` } as CSSProperties) : undefined}
+            data-keyboard={covered > 0 || undefined}
           >
             <p className="sw-say">{search.heading || "Nothing on the shelf fits that yet."}</p>
             {search.tries.length > 0 && (
@@ -1123,6 +1159,40 @@ export function WheelSearch({
             style={heroStyle}
           />
         )}
+        {mode === "up" &&
+          up &&
+          ghost &&
+          (() => {
+            const card = byId.get(ghost.id);
+            if (!card) return null;
+            const said = search.picks.find((one) => one.book_id === card.id);
+            return (
+              <article
+                className="sw-words"
+                key={`ghost-${card.id}-${ghost.turn}`}
+                data-shown="all"
+                data-stepped
+                data-leaving
+                aria-hidden="true"
+                inert
+                style={
+                  {
+                    left: `${hero.wordsLeft}px`,
+                    top: `${phone ? hero.wordsTop : hero.centre}px`,
+                    width: `${hero.words}px`,
+                  } as CSSProperties
+                }
+              >
+                <HeroWords
+                  card={card}
+                  pick={said ?? null}
+                  note={Boolean(said && up.best === card.id)}
+                  mark={() => undefined}
+                  onOpen={() => undefined}
+                />
+              </article>
+            );
+          })()}
         {mode === "up" && up && upCard && (
           <article
             className="sw-words"
@@ -1207,16 +1277,18 @@ export function WheelSearch({
   );
 
   // The question unfolds from the field's bottom edge (round 1's panel), the spectacles flying into its mark.
-  const questionShown = (question.open || question.closing) && search.question;
+  const asked = question.asked ?? search.question;
+  const questionShown = (question.open || question.closing) && asked;
   const questionNode = questionShown ? (
     <div
       className="sh-question-place sw-question"
       data-closing={question.closing || undefined}
       data-words={question.words || undefined}
+      inert={question.exiting || undefined}
     >
       <QuestionPanel
-        key={search.question?.question}
-        question={search.question as NonNullable<typeof search.question>}
+        key={asked.question}
+        question={asked}
         mark={(element) => {
           questionMark.current = element;
         }}
