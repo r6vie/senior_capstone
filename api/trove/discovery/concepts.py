@@ -136,7 +136,7 @@ async def expand_book(claude, book: dict) -> dict[str, list[Concept]] | None:
                     "cache_control": {"type": "ephemeral"},
                 }
             ],
-            thinking={"type": "disabled"},
+            thinking={"type": "adaptive"},
             output_config={
                 "effort": "low",
                 "format": {"type": "json_schema", "schema": transform_schema(_Book)},

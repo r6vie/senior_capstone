@@ -140,7 +140,7 @@ async def test_one_retry_with_the_broken_rules_then_bad_items_are_dropped():
     assert retry["messages"][1]["role"] == "assistant"
 
 
-async def test_the_quick_look_after_send_doesnt_think_or_retry():
+async def test_the_quick_look_after_send_thinks_little_and_doesnt_retry():
     # It has to land while the next question is written, so bad items are just dropped.
     answer = TURNS[2]
     bad = {"move": "underline", "anchor": "eleven pages", "occurrence": 1, "note": "says who?"}
@@ -149,7 +149,9 @@ async def test_the_quick_look_after_send_doesnt_think_or_retry():
     notes = await librarian.look(librarian.on_notes_model(claude), context(answer), quick=True)
     assert [m.anchor for m in notes.marks] == ["nine pages"]
     [only] = claude.requests
-    assert only["thinking"] == {"type": "disabled"}
+    # Haiku 5.5 refuses "disabled" thinking with a 400, so the quick look is adaptive at low effort.
+    assert only["thinking"] == {"type": "adaptive"}
+    assert only["output_config"]["effort"] == "low"
     assert only["max_tokens"] == librarian.QUICK_MAX_TOKENS
 
 

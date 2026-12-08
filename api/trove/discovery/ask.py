@@ -365,13 +365,13 @@ def _request(
         said += f"\n{hints}"
     schema = _FollowUp if question is not None or answer_only or near_only else _Reply
     return {
-        "max_tokens": 6000 if near_only else 1000,
+        "max_tokens": 6000 if near_only else 2000,
         "system": [
             {"type": "text", "text": load_prompt("discovery/ask"), "cache_control": {"type": "ephemeral"}}
         ],
-        # Whether a book is next door is a judgment the first, fast pass gets wrong both ways, so that look
-        # thinks first. It runs only after a "nothing".
-        "thinking": {"type": "adaptive"} if near_only else {"type": "disabled"},
+        # Haiku 5.5 takes only adaptive thinking (a "disabled" call is a 400). The fast pass keeps it short with
+        # low effort; the next-door look, which runs only after a "nothing", thinks harder.
+        "thinking": {"type": "adaptive"},
         "output_config": {
             "effort": NEAR_EFFORT if near_only else "low",
             "format": {"type": "json_schema", "schema": transform_schema(schema)},
@@ -667,7 +667,7 @@ async def _fallback(
     author lived the need's very situation (a stage of life, a feeling), else near."""
     text, codes = compact_text(books, index)
     params = {
-        "max_tokens": 600,
+        "max_tokens": 2000,
         "system": [
             {
                 "type": "text",
@@ -675,7 +675,7 @@ async def _fallback(
                 "cache_control": {"type": "ephemeral"},
             }
         ],
-        "thinking": {"type": "disabled"},
+        "thinking": {"type": "adaptive"},
         "output_config": {
             "effort": "low",
             "format": {"type": "json_schema", "schema": transform_schema(_Fallback)},
