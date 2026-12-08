@@ -89,9 +89,9 @@ async def still_fits(claude: Claude, *, asked: str, answer: str, ahead: str) -> 
     )
     try:
         response = await on_notes_model(claude).create(
-            max_tokens=2000,
+            max_tokens=400,
             system=load_prompt("interview/ahead_check"),
-            thinking={"type": "adaptive"},
+            thinking={"type": "disabled"},
             output_config={
                 "effort": "low",
                 "format": {"type": "json_schema", "schema": transform_schema(_Fit)},

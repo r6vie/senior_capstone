@@ -29,7 +29,7 @@ NOTES_EFFORT = "low"
 NOTES_MAX_TOKENS = 8000
 # The look after Send has to land while the next question is still being written (about 3 s), so it
 # doesn't think, has a small budget and drops what fails the checks instead of trying again.
-QUICK_MAX_TOKENS = 2000
+QUICK_MAX_TOKENS = 1500
 NOTE_CHARS = 32
 ANCHOR_WORDS = 8
 # Caps, per answer and per interview.
@@ -394,7 +394,7 @@ async def _ask(
         system=[
             {"type": "text", "text": load_prompt("interview/notes"), "cache_control": {"type": "ephemeral"}}
         ],
-        thinking={"type": "adaptive"},
+        thinking={"type": "disabled"} if quick else {"type": "adaptive"},
         output_config={
             "effort": effort,
             "format": {"type": "json_schema", "schema": transform_schema(_Notes)},
