@@ -105,6 +105,107 @@ function reduced(): boolean {
   return Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
 }
 
+// ---------- The hover's pose (docs/design/system.md, "a book rises and opens on hover") ----------
+/** A shelf book's live hover: how far it has lifted (px) and how far its board has swung (deg, negative is open). */
+type Pose = { lift: number; angle: number };
+const FLAT: Pose = { lift: 0, angle: 0 };
+/** The hovered book's swing, and the perspective it swings in (ui/styles.css, .book-rise). */
+const HOVER_ANGLE = -27;
+const HOVER_PERSPECTIVE = 1400;
+
+/** Where a shelf book's hover is right now, even mid-transition (a flat book, or one that doesn't rise, is FLAT). */
+function poseOf(book: Element | null): Pose {
+  const lift = book?.querySelector<HTMLElement>(":scope > .book-lift");
+  if (!lift || typeof DOMMatrix === "undefined") return FLAT;
+  const style = getComputedStyle(lift);
+  const y = Number.parseFloat(style.translate.split(" ")[1] ?? "0") || 0;
+  let angle = 0;
+  if (style.transform && style.transform !== "none") {
+    const matrix = new DOMMatrix(style.transform);
+    angle = (Math.atan2(-matrix.m13, matrix.m11) * 180) / Math.PI;
+  }
+  return { lift: y, angle };
+}
+
+/** The fully risen pose of a shelf book this wide: up 6px on the 150px board book. */
+function risenPose(width: number): Pose {
+  return { lift: (-6 * width) / 150, angle: HOVER_ANGLE };
+}
+
+/** How far right of a shelf book's left edge its swung board reaches, in its 1400px perspective about the hinge. */
+function hoverEdge(width: number, angle: number): number {
+  const hinge = 2 + 8.75 * (width / 176);
+  const reach = width - hinge;
+  const turn = (angle * Math.PI) / 180;
+  const toward = -reach * Math.sin(turn);
+  return hinge + (reach * Math.cos(turn) * HOVER_PERSPECTIVE) / (HOVER_PERSPECTIVE - toward);
+}
+
+/** The reader's closed cover swings in its own, much deeper perspective at a larger size, so the same angle looks
+ *  wider open. This finds the angle at which its edge reaches where the shelf book's swung board does. */
+function matchedSwing(element: HTMLElement, place: BookOrigin, angle: number): number {
+  const cover = element.querySelector<HTMLElement>(".br-cover");
+  if (!cover || !angle) return 0;
+  const target = place.x + hoverEdge(place.width, angle);
+  let open = 0;
+  let shut = -90;
+  for (let step = 0; step < 14; step++) {
+    const middle = (open + shut) / 2;
+    element.style.setProperty("--reader-open", `${middle}deg`);
+    if (cover.getBoundingClientRect().right > target) open = middle;
+    else shut = middle;
+  }
+  const found = (open + shut) / 2;
+  element.style.setProperty("--reader-open", `${found}deg`);
+  return found;
+}
+
+// Where the pointer last was, and whether keys were used since: a closing book lands risen under the pointer or for
+// a keyboard reader (whose focus comes back to it), flat otherwise.
+let pointer: { x: number; y: number; mouse: boolean } | null = null;
+let keyed = false;
+if (typeof window !== "undefined") {
+  window.addEventListener(
+    "pointermove",
+    (event) => {
+      pointer = { x: event.clientX, y: event.clientY, mouse: event.pointerType === "mouse" };
+    },
+    { passive: true, capture: true },
+  );
+  window.addEventListener("keydown", () => (keyed = true), { capture: true });
+  window.addEventListener("pointerdown", () => (keyed = false), { capture: true });
+}
+function pointerOver(box: BookOrigin): boolean {
+  const hovers = typeof window.matchMedia === "function" && window.matchMedia("(hover: hover)").matches;
+  if (!pointer?.mouse || !hovers) return false;
+  return (
+    pointer.x >= box.x &&
+    pointer.x <= box.x + box.width &&
+    pointer.y >= box.y &&
+    pointer.y <= box.y + box.height
+  );
+}
+/** Keeps a book that the closing landed risen in its hovered state until the pointer leaves it or focus does. */
+function holdRisen(book: HTMLElement) {
+  book.dataset.hold = "true";
+  const release = () => {
+    delete book.dataset.hold;
+    window.removeEventListener("pointermove", moved);
+    book.removeEventListener("focusout", release);
+  };
+  const moved = (event: PointerEvent) => {
+    const box = book.getBoundingClientRect();
+    const inside =
+      event.clientX >= box.left &&
+      event.clientX <= box.right &&
+      event.clientY >= box.top &&
+      event.clientY <= box.bottom;
+    if (!inside) release();
+  };
+  window.addEventListener("pointermove", moved);
+  book.addEventListener("focusout", release);
+}
+
 export interface ReaderProps {
   bookId: string;
   card?: BookCard;
@@ -193,8 +294,8 @@ function SpreadReader({ bookId, card, origin, example, onDismiss, onNavigate, ch
   /** Points the opening (and the closing, which is the opening played backwards) at a book on the shelf: closed,
    *  the book is its right half (the cover over the page block), exactly where and as big as the shelf book. The
    *  move and the scale are about the spine, the book's centre. Measured at rest, so the old aim is cleared first. */
-  function aim(element: HTMLElement, shelf: BookOrigin): boolean {
-    for (const name of ["--reader-x", "--reader-y", "--reader-scale-x", "--reader-scale-y"])
+  function aim(element: HTMLElement, shelf: BookOrigin, pose: Pose = FLAT): boolean {
+    for (const name of ["--reader-x", "--reader-y", "--reader-scale-x", "--reader-scale-y", "--reader-open"])
       element.style.removeProperty(name);
     const target = element.getBoundingClientRect();
     if (!target.width || !target.height || !shelf.width) return false;
@@ -210,7 +311,7 @@ function SpreadReader({ bookId, card, origin, example, onDismiss, onNavigate, ch
     );
     element.style.setProperty(
       "--reader-y",
-      `${shelf.y + shelf.height / 2 - (target.y + target.height / 2)}px`,
+      `${shelf.y + shelf.height / 2 - (target.y + target.height / 2) + pose.lift}px`,
     );
     element.style.setProperty("--reader-scale-x", String(scaleX));
     element.style.setProperty("--reader-scale-y", String(scaleY));
@@ -223,6 +324,22 @@ function SpreadReader({ bookId, card, origin, example, onDismiss, onNavigate, ch
    *  measure times the move's start scale (across for sizes, so lines break as there; the type box is pressed
    *  to the down scale), so at the start the cover is that book's print, letter for letter. */
   function printCover(element: HTMLElement, book: HTMLElement) {
+    // A risen book's cover is lifted and swung: its print is measured flat, then put back without a transition.
+    const lift = book.querySelector<HTMLElement>(":scope > .book-lift");
+    if (lift) {
+      lift.style.transition = "none";
+      lift.style.translate = "none";
+      lift.style.transform = "none";
+    }
+    printFlat(element, book);
+    if (lift) {
+      lift.style.removeProperty("translate");
+      lift.style.removeProperty("transform");
+      lift.getBoundingClientRect();
+      lift.style.removeProperty("transition");
+    }
+  }
+  function printFlat(element: HTMLElement, book: HTMLElement) {
     const box = book.getBoundingClientRect();
     const cover = book.querySelector<HTMLElement>(".book-cover");
     const title = book.querySelector<HTMLElement>(".book-title");
@@ -282,6 +399,7 @@ function SpreadReader({ bookId, card, origin, example, onDismiss, onNavigate, ch
 
   // ---------- Closing: the opening backwards, so the book goes back to its place on the shelf and closes. ----------
   const leaving = useRef(false);
+  const landSwing = useRef<number | null>(null);
   function closeBook() {
     if (leaving.current) return;
     const modal = dialog.current;
@@ -304,17 +422,24 @@ function SpreadReader({ bookId, card, origin, example, onDismiss, onNavigate, ch
     }
     // Its place's shadow dissolves back in while it flies home (ShelfPage.css).
     if (shelfBook) shelfBook.dataset.returning = "true";
+    // Still under the pointer (or the keyboard's), it lands as hovered: lifted and part-open, so nothing snaps.
+    const risen =
+      shelfBook?.classList.contains("book-rise") && (pointerOver(place) || keyed)
+        ? risenPose(place.width)
+        : null;
     let done = false;
     const finish = () => {
       if (done) return;
       done = true;
       if (shelfBook) delete shelfBook.dataset.returning;
+      if (shelfBook && risen) holdRisen(shelfBook);
       onDismiss();
     };
     if (element.dataset.arrive) {
       // Still opening: play what has happened so far backwards, from where it is.
       for (const animation of animationsIn(modal)) animation.reverse();
-    } else if (aim(element, place)) {
+    } else if (aim(element, place, risen ? { ...risen, angle: 0 } : FLAT)) {
+      if (risen) element.style.setProperty("--reader-open", `${landSwing.current ?? 0}deg`);
       modal.dataset.leave = "true";
     } else {
       finish();
@@ -345,12 +470,19 @@ function SpreadReader({ bookId, card, origin, example, onDismiss, onNavigate, ch
     const element = object.current;
     // A second run (React's development double-run) restarts the opening cleanly.
     if (element) delete element.dataset.arrive;
-    if (element && origin && aim(element, origin)) {
+    // Opened from a hover, the opening starts from the book as it is that moment: lifted, its cover part-open.
+    const pose = poseOf(document.querySelector(".book[data-out]"));
+    if (element && origin && aim(element, origin, pose)) {
       element.dataset.arrive = "true";
       // Its pages must be whole before they show: until the book's contents (and whether it is the member's own)
       // are in, it waits closed in its place on the shelf, where it looks just like the book it replaced.
       // Even when they are, it holds until its first frame is drawn (the effect on `whole` below starts it).
       for (const animation of animationsIn(modal)) animation.pause();
+      if (!reduced()) {
+        // The swing a closing lands on, and the one this opening starts from, matched to the shelf book's.
+        landSwing.current = matchedSwing(element, origin, HOVER_ANGLE);
+        matchedSwing(element, origin, pose.angle);
+      }
       // Until then the shelf book keeps its cover under the reader's: the reader's first frame can come a frame or
       // more after the click (most in Low Power Mode), and hiding the cover at once showed neither for that frame.
       const shelfBook = document.querySelector<HTMLElement>(".book[data-out]");

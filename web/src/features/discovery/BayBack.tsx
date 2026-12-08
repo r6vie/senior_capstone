@@ -1,5 +1,5 @@
 import { type RefObject, useLayoutEffect, useRef, useState } from "react";
-import { bayGrid, bookShade } from "../../ui/shade";
+import { bayGrid, bookShade, risenBookShade } from "../../ui/shade";
 import { pageColours, Tone, type ToneGroup } from "../../ui/Tone";
 
 // The library shelf is the bay (docs/design/system.md, "The bay and shadow 3", ShelfShadow; Josef 2026-12-07): a pale
@@ -14,6 +14,8 @@ type Bay = { top: number; width: number; height: number; groups: ToneGroup[] };
 
 export function BayBack({ row, books }: { row: RefObject<HTMLDivElement | null>; books: unknown }) {
   const [bay, setBay] = useState<Bay | null>(null);
+  // The book that has risen (pointed at, focused by keys, or held as the book screen closes onto it), by its index.
+  const [risen, setRisen] = useState<number | null>(null);
   const [page] = useState(pageColours);
   // The row's own ref is attached only after this component's layout effect runs (a parent's ref comes after its
   // children's effects), so on a first render that never repeats it would be null and the bay never drawn. A marker
@@ -48,10 +50,36 @@ export function BayBack({ row, books }: { row: RefObject<HTMLDivElement | null>;
         groups: boxes.map((box, index) => ({
           key: String(index),
           cells: bookShade(grid, box.x, box.y - top, box.w, box.h),
+          risenCells: shelved[index]?.classList.contains("book-rise")
+            ? risenBookShade(grid, box.x, box.y - top, box.w, box.h)
+            : undefined,
         })),
       });
     };
+    // The book under a mouse, from the pointer's own events (:hover may not have caught up when they fire).
+    let pointedAt: Element | null = null;
+    const rising = () => {
+      const shelved = [...element.querySelectorAll<HTMLElement>(":scope > .book")];
+      const index = shelved.findIndex(
+        (book) =>
+          book.classList.contains("book-rise") &&
+          !book.hasAttribute("data-out") &&
+          (book.hasAttribute("data-hold") || book.matches(":focus-visible") || book === pointedAt),
+      );
+      setRisen(index < 0 ? null : index);
+    };
+    const pointed = (event: PointerEvent) => {
+      if (event.pointerType !== "mouse") return;
+      const to = event.type === "pointerover" ? event.target : event.relatedTarget;
+      pointedAt = to instanceof Element ? to.closest(".book") : null;
+      rising();
+    };
     measure();
+    rising();
+    element.addEventListener("pointerover", pointed);
+    element.addEventListener("pointerout", pointed);
+    element.addEventListener("focusin", rising);
+    element.addEventListener("focusout", rising);
     // Books arrive, leave and are taken out (data-out) after the first look; a row can also be laid out late.
     const sized = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
     sized?.observe(element);
@@ -66,10 +94,17 @@ export function BayBack({ row, books }: { row: RefObject<HTMLDivElement | null>;
               !ours(record.target) &&
               (record.type === "attributes" ||
                 [...record.addedNodes, ...record.removedNodes].some((node) => !ours(node)));
-            if (records.some(book)) measure();
+            if (records.some(book)) {
+              measure();
+              rising();
+            }
           });
-    changed?.observe(element, { childList: true, subtree: true, attributeFilter: ["data-out"] });
+    changed?.observe(element, { childList: true, subtree: true, attributeFilter: ["data-out", "data-hold"] });
     return () => {
+      element.removeEventListener("pointerover", pointed);
+      element.removeEventListener("pointerout", pointed);
+      element.removeEventListener("focusin", rising);
+      element.removeEventListener("focusout", rising);
       sized?.disconnect();
       changed?.disconnect();
     };
@@ -81,7 +116,12 @@ export function BayBack({ row, books }: { row: RefObject<HTMLDivElement | null>;
     <>
       <span ref={marker} className="bay-marker" hidden />
       <span className="bay-back" style={box} aria-hidden="true" />
-      <Tone className="bay-tone" grid={bayGrid(bay.height, page)} groups={bay.groups} style={box} />
+      <Tone
+        className="bay-tone"
+        grid={bayGrid(bay.height, page)}
+        groups={bay.groups.map((group, index) => (index === risen ? { ...group, risen: true } : group))}
+        style={box}
+      />
     </>
   );
 }

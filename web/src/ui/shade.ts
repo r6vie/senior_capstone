@@ -91,14 +91,28 @@ export function patch(
 /** A book's shade in the backdrop: beside its right edge, darkest at the edge and fading out over `reach`, coming in
  *  over the book's top 40px (the light falls from the upper left). Cells behind the book are drawn too; the book
  *  hides them. */
-export function bookShade(grid: Grid, x: number, top: number, w: number, h: number, reach = 34): Cell[] {
+export function bookShade(
+  grid: Grid,
+  x: number,
+  top: number,
+  w: number,
+  h: number,
+  reach = 34,
+  strength = 1,
+): Cell[] {
   const edge = x + w;
   return patch(grid, [edge - 2 * grid.step, top, edge + reach, top + h], (cx, cy) => {
     const d = cx - edge;
     const sx = d > 0 ? clamp(1 - d / reach) ** 0.7 : 1;
     const sy = clamp((cy - top - 4) / 40);
-    return sx * sy;
+    return sx * sy * strength;
   });
+}
+
+/** A risen book's shade (BookHover, row C): the same dots on the same grid, paler and spreading further, as the
+ *  board's shadow does from 44px to 58px while its dots shrink from 1.5px to 1.1px. */
+export function risenBookShade(grid: Grid, x: number, top: number, w: number, h: number): Cell[] {
+  return bookShade(grid, x, top, w, h, 34 * (58 / 44), 1.1 / 1.5);
 }
 
 /** An empty place: every whole cell inside it, darker. */

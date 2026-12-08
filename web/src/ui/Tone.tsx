@@ -1,11 +1,18 @@
 import type { CSSProperties } from "react";
-import type { Cell, Grid } from "./shade";
+import { type Cell, dot, type Grid } from "./shade";
 
 // Shadow 3 drawn: one SVG per backdrop, in the backdrop's own coordinates, holding a group of whole cells per book (or
 // per empty place). Each cell's paper overlaps its neighbours by half a pixel, so no hairline seams show between
 // cells. A book that moves hides its group while it travels, and it fades back in on landing (120ms).
 
-export type ToneGroup = { key: string; cells: Cell[]; hidden?: boolean };
+export type ToneGroup = {
+  key: string;
+  cells: Cell[];
+  hidden?: boolean;
+  /** Its shade when the book above it has risen (a hover): drawn on the same cells, so the dots only resize. */
+  risenCells?: Cell[];
+  risen?: boolean;
+};
 
 export function Tone({
   grid,
@@ -39,18 +46,49 @@ export function Tone({
               />
             ))}
           </g>
-          {group.cells.map((cell) => (
-            <circle
-              key={`${cell.cx},${cell.cy}`}
-              cx={cell.cx}
-              cy={cell.cy}
-              r={cell.r.toFixed(2)}
-              fill={cell.fill}
-            />
-          ))}
+          {group.risenCells ? (
+            <RisingDots grid={grid} group={group} />
+          ) : (
+            group.cells.map((cell) => (
+              <circle
+                key={`${cell.cx},${cell.cy}`}
+                cx={cell.cx}
+                cy={cell.cy}
+                r={cell.r.toFixed(2)}
+                fill={cell.fill}
+              />
+            ))
+          )}
         </g>
       ))}
     </svg>
+  );
+}
+
+/** A shade that rises with its book: every cell of either state, each dot easing between its two sizes and colours
+ *  in place (--rise, ui/styles.css), so the dots never move. A cell missing from one state is the backdrop's own dot
+ *  there. */
+function RisingDots({ grid, group }: { grid: Grid; group: ToneGroup }) {
+  const at = (cells: Cell[]) => new Map(cells.map((cell) => [`${cell.cx},${cell.cy}`, cell]));
+  const rest = at(group.cells);
+  const risen = at(group.risenCells ?? []);
+  const keys = [...new Set([...rest.keys(), ...risen.keys()])];
+  return (
+    <g data-rising="" data-risen={group.risen || undefined}>
+      {keys.map((key) => {
+        const [cx, cy] = key.split(",").map(Number) as [number, number];
+        const plain = { cx, cy, ...dot(grid, 0, cy) };
+        const a = rest.get(key) ?? plain;
+        const b = risen.get(key) ?? plain;
+        const style = {
+          "--r0": `${a.r.toFixed(2)}px`,
+          "--r1": `${b.r.toFixed(2)}px`,
+          "--f0": a.fill,
+          "--f1": b.fill,
+        } as CSSProperties;
+        return <circle key={key} cx={cx} cy={cy} style={style} />;
+      })}
+    </g>
   );
 }
 

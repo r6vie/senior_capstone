@@ -11,6 +11,7 @@ export function BookObject({
   onInterest,
   shelf,
   featured,
+  rise = Boolean(onOpen),
 }: {
   /** Chooses the book's art (ui/art/bookArt.ts). */
   id: string;
@@ -28,6 +29,9 @@ export function BookObject({
   shelf?: boolean;
   /** The book a screen is built around (the shelf's recommended book): its cover is fetched first. */
   featured?: boolean;
+  /** Pointed at or focused, it rises and its cover opens a little (docs/design/system.md, "a book rises and opens on
+   *  hover"): every book that opens the book screen. Choices that aren't books (the studio, the reveal) keep theirs. */
+  rise?: boolean;
 }) {
   const art = artFor(id, design);
   const small = shelf && size !== "lg" && art.shelfCover !== art.cover;
@@ -44,24 +48,55 @@ export function BookObject({
       <span className="book-author">{book.authorName}</span>
     </span>
   );
+  // The spine's copy: the cover's first 12.5px show, where no type reaches, so it carries the art alone.
+  const spine = (
+    <span className="book-cover" style={coverInk(art)}>
+      <ArtImage
+        className="book-art"
+        src={art.cover}
+        srcSet={small ? `${art.shelfCover} 352w, ${art.cover} 472w` : undefined}
+        sizes={small ? "(max-width: 719px) 122px, 176px" : undefined}
+      />
+    </span>
+  );
+  const className = ["book", size === "lg" && "book-lg", rise && "book-rise"].filter(Boolean).join(" ");
+  // A rising book is three layers on one lift: the first page behind, the cover (it swings on its hinge) and a still
+  // copy of the cover's first 12.5px, the spine, which stays square to the shelf. The real cover comes first, so
+  // whatever measures a book's cover finds it.
+  const body = rise ? (
+    <>
+      <span className="book-lift">{cover}</span>
+      <span className="book-pages" aria-hidden="true">
+        <i className="book-page-text" />
+        <i className="book-page-shade" />
+        <i className="book-page-fore" />
+        <i className="book-page-foot" />
+      </span>
+      <span className="book-spine" aria-hidden="true">
+        {spine}
+      </span>
+    </>
+  ) : (
+    cover
+  );
   if (!onOpen) {
     return (
-      <div className={size === "lg" ? "book book-lg" : "book"} aria-hidden="true">
-        {cover}
+      <div className={className} aria-hidden="true">
+        {body}
       </div>
     );
   }
   return (
     <button
       type="button"
-      className={size === "lg" ? "book book-lg" : "book"}
+      className={className}
       data-out={out || undefined}
       aria-label={`${book.title}, by ${book.authorName}`}
       onClick={(event) => onOpen(event.currentTarget)}
       onPointerEnter={onInterest}
       onFocus={onInterest}
     >
-      {cover}
+      {body}
     </button>
   );
 }

@@ -865,7 +865,8 @@
 /* The cover lifts as soon as the book does and slows the whole way down into the open spread. */
 @keyframes br-open {
   0% {
-    transform: rotateY(0deg) translateZ(calc(var(--cover-t) / 2));
+    /* Opened from a hover, the cover starts as far open as the shelf book's was (BookReader.tsx, matchedSwing). */
+    transform: rotateY(var(--reader-open, 0deg)) translateZ(calc(var(--cover-t) / 2));
   }
   99.9% {
     visibility: visible;

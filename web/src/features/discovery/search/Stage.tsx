@@ -164,6 +164,7 @@ export function Stage({
                 id={book.card.id}
                 design={book.card.design}
                 book={{ title: book.card.title, authorName: book.card.author_name }}
+                rise
               />
               <span className="sh-tone" aria-hidden="true" />
             </button>

@@ -502,6 +502,7 @@ export function PastRow({ past, stacked = false }: { past: PastMeet[]; stacked?:
                     id={id}
                     design={design}
                     book={{ title: meet.other_book?.title ?? "", authorName: meet.other_name }}
+                    rise
                   />
                 </Link>
               );
