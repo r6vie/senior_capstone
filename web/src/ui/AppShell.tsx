@@ -19,7 +19,6 @@ export const NAV_ITEMS = [
   { to: "/", label: "Shelf" },
   { to: "/my-book", label: "My book" },
   { to: "/checkouts", label: "Checkouts" },
-  { to: "/past-meets", label: "Past meets" },
 ];
 
 /** The shelf and a book open over it are one place: moving between them keeps the shelf where it was. */
