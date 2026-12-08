@@ -162,6 +162,19 @@ Decisions Josef has made about Trove's look and feel. Newest first.
   (the bay's back). In search the row's books now use it, and the empty place of the book that is up (the slot)
   is the floor's own dots, darker, in place of its own 5px dot tone (which clashed with the floor's 7px grid).
   Build note: the patch's colour must follow the floor's (the cover's colour), since the floor keeps --halo to itself.
+- **Shadow 3 redrawn in the dots themselves (Josef: the first version only layered more cleverly).** The shade no
+  longer lies over the backdrop: each grid cell it touches gets its own paper and one dot drawn bigger and darker
+  (toward ink, and more opaque where the backdrop fades up the screen), so the texture itself darkens. The patch is
+  whole cells only, so no dot is ever cut at its edge; the empty slot is the same, its cells inside the slot
+  darker. Books with shadow 3 drop the old block shadow. Reference code: `docs/design/shelf/tone.py` (the cell maths
+  for the search floor and the bay's back); the build can draw the same thing as an SVG or canvas per shelf.
+- **Two more search states (Josef asked; waiting for him), on SearchAI:** *the Librarian asks* (after Enter, only
+  when the matches fall into clear groups: the spectacles tilt, curious, then fly up into the bar as the question's
+  mark; the wheel stays a shade lighter and hovering an answer lifts its books; the answer folds into a token and
+  the best book of that group comes up) and *nothing on the shelf fits* (the fan draws in, the last books sink away,
+  the spectacles look along the empty floor and turn back to say "Nothing on the shelf fits that yet." with up to
+  three nearby words that have books). To confirm: whether nothing found offers more than nearby words. The
+  question's copy ("Where are you thinking of going instead?" and its four answers) is placeholder.
 
 ## 2026-12-07: search at two speeds, two redesigns (Josef; waiting for his pick)
 
