@@ -712,8 +712,26 @@ def _tagging(text: str) -> dict:
     return {"chapters": chapters}
 
 
+def _concepts(text: str) -> dict:
+    """Search concepts: each chapter's title words, as if they were other words for it."""
+    chapters = re.findall(r'<chapter id="([^"]+)">\n([^\n]*)', text)
+    return {
+        "chapters": [
+            {"chapter_id": chapter_id, "concepts": [{"text": title.casefold(), "sentence": 1}]}
+            for chapter_id, title in chapters
+        ]
+    }
+
+
+def _fallback(_text: str) -> dict:
+    """The look over the whole shelf when no word matched: the demo says nothing fits."""
+    return {"decision": "nothing", "chapter": "", "about": "", "why": "", "heading": ""}
+
+
 REPLIES = {
     "discovery/ask": _librarian,
+    "discovery/fallback": _fallback,
+    "discovery/concepts": _concepts,
     "discovery/tagging": _tagging,
     "interview/notes": _notes,
     "interview/adding": _adding,

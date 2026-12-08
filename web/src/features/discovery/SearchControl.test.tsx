@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { joinReturn } from "../auth/joinReturn";
 import { SearchControl } from "./SearchControl";
+import { BOOK_RATIO } from "./search/hand";
 import { clearCatalog } from "./search/useCatalog";
 
 const api = vi.hoisted(() => ({ GET: vi.fn() }));
@@ -168,12 +169,140 @@ describe("a member's search", () => {
         signal: expect.anything(),
       }),
     );
-    expect(await screen.findByText("She worked nights for six years.", {}, { timeout: 3000 })).toBeTruthy();
+    // Round 2 waits a second for the pause, then writes, rises and turns before the words come out.
+    expect(await screen.findByText("She worked nights for six years.", {}, { timeout: 6000 })).toBeTruthy();
     const librarian = fetchMock.mock.calls.find(([url]) => url === "/api/discovery/librarian");
     expect(JSON.parse(String(librarian?.[1]?.body))).toEqual({ need: "working nights", threads: [] });
     expect(screen.getByText("“At 2 a.m. the ward is yours.”")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Open Maya’s book" }));
+    // One match: no row, ledge or chevrons, only the book up top (UI Design, 2026-12-07).
+    expect(document.querySelector(".sw-ledge")).toBeNull();
+    expect(screen.queryByRole("button", { name: "The next book" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Open" }));
     expect(screen.getByRole("dialog", { name: "Open book: Night Shifts" })).toBeTruthy();
+  }, 10000);
+
+  it("says a near pick is near, and answers it with its own books only, never one the wheel held while typing", async () => {
+    const concerts = {
+      id: "concerts",
+      title: "Concerts in Empty Rooms",
+      author_name: "Ada Lind",
+      blurb: "Playing to no one.",
+      design: null,
+    };
+    const shelf = [...books, concerts];
+    const original = api.GET.getMockImplementation();
+    api.GET.mockImplementation(async (path: string, init?: { params?: { query?: { q?: string } } }) => {
+      if (path === "/books")
+        return { data: { books: shelf, next: null }, response: { status: 200, ok: true } };
+      if (path === "/discovery/words") {
+        // "hur" starts "hurdy-gurdy" in the concert book; "hurricanes" matches nothing, and the wheel holds.
+        const typed = init?.params?.query?.q ?? "";
+        const found = typed === "hur" ? ["concerts"] : [];
+        return { data: { book_ids: found, threads: [], open: true }, response: { status: 200, ok: true } };
+      }
+      return original?.(path);
+    });
+    fetchMock.mockImplementation(async (url: string) => {
+      if (url !== "/api/discovery/librarian") return new Response("{}", { status: 404 });
+      return stream([
+        ["words", { book_ids: [] }],
+        ["decision", { decision: "nothing" }],
+        [
+          "pick",
+          {
+            match: "near",
+            book_id: "garden",
+            chapter_id: "c1",
+            chapter_title: "Weather on a roof",
+            sentence: "The wind decides what grows.",
+            why: "Learned to read storms from a rooftop farm.",
+          },
+        ],
+        ["heading", { heading: "Nothing on hurricanes yet, but this book on rooftop weather is close." }],
+        ["done", { decision: "answer" }],
+      ]);
+    });
+    renderSearch(false);
+    fireEvent.focus(screen.getByRole("searchbox", { name: "Search books and people" }));
+    await screen.findByRole("button", { name: "Night Shifts, by Maya Chen" });
+    const field = screen.getByRole("searchbox", { name: "Ask anything" });
+    fireEvent.change(field, { target: { value: "hur" } });
+    await waitFor(() =>
+      expect(api.GET).toHaveBeenCalledWith(
+        "/discovery/words",
+        expect.objectContaining({ params: expect.anything() }),
+      ),
+    );
+    fireEvent.change(field, { target: { value: "hurricanes" } });
+    expect(
+      await screen.findByText("The wind decides what grows.", { exact: false }, { timeout: 6000 }),
+    ).toBeTruthy();
+    // The Librarian owns up that the book is near, in place of the pick's own line (QC 2026-12-07).
+    expect(
+      screen.getByText("Nothing on hurricanes yet, but this book on rooftop weather is close."),
+    ).toBeTruthy();
+    expect(screen.queryByText("Learned to read storms from a rooftop farm.")).toBeNull();
+    // The near book alone: no row, so no ledge, and the held concert book is nowhere.
+    expect(document.querySelector(".sw-ledge")).toBeNull();
+    // The wheel's books have left (faded, out of the tab order); the concert book isn't in the row.
+    const reachable = [...document.querySelectorAll<HTMLElement>(".sw-books .sh-book-open")].filter(
+      (book) => book.tabIndex >= 0,
+    );
+    expect(reachable.map((book) => book.getAttribute("aria-label"))).not.toContain(
+      "Concerts in Empty Rooms, by Ada Lind",
+    );
+  }, 10000);
+
+  describe("stepping sideways between near picks", () => {
+    const near = (book_id: string, why: string) => [
+      "pick",
+      {
+        match: "near",
+        book_id,
+        chapter_id: "c1",
+        chapter_title: "A chapter",
+        sentence: `The sentence from ${book_id}.`,
+        why,
+      },
+    ];
+    async function answer(heading: string) {
+      fetchMock.mockImplementation(async (url: string) =>
+        url === "/api/discovery/librarian"
+          ? stream([
+              ["words", { book_ids: [] }],
+              near("garden", "Grew food on a roof.") as [string, unknown],
+              near("night", "Worked the night ward.") as [string, unknown],
+              ["heading", { heading }],
+              ["done", { decision: "answer" }],
+            ])
+          : new Response("{}", { status: 404 }),
+      );
+      renderSearch(false);
+      fireEvent.focus(screen.getByRole("searchbox", { name: "Search books and people" }));
+      await screen.findByRole("button", { name: "Night Shifts, by Maya Chen" });
+      fireEvent.change(screen.getByRole("searchbox", { name: "Ask anything" }), {
+        target: { value: "storms" },
+      });
+      await screen.findByText("“The sentence from garden.”", {}, { timeout: 6000 });
+      const next = await screen.findByRole("button", { name: "The next book" }, { timeout: 4000 });
+      fireEvent.pointerDown(next);
+      fireEvent.pointerUp(next);
+      await screen.findByText("“The sentence from night.”");
+    }
+    const line = () => document.querySelector(".sw-words:not([data-leaving]) .sw-note");
+
+    it("keeps a heading about the question over every near pick, holding it still", async () => {
+      await answer("Nothing on storms yet, but these are close.");
+      expect(line()?.textContent).toBe("Nothing on storms yet, but these are close.");
+      expect(line()?.hasAttribute("data-hold")).toBe(true);
+      expect(screen.queryByText("Worked the night ward.")).toBeNull();
+    }, 15000);
+
+    it("gives a heading that names a person to that person's book only", async () => {
+      await answer("Sam Ortiz's book, if that's who you meant.");
+      expect(line()?.textContent).toBe("Worked the night ward.");
+      expect(line()?.hasAttribute("data-hold")).toBe(false);
+    }, 15000);
   });
 
   it("closes on Esc, back to the resting field", async () => {
@@ -186,4 +315,69 @@ describe("a member's search", () => {
     );
     expect(screen.queryByRole("button", { name: "Night Shifts, by Maya Chen" })).toBeNull();
   });
+});
+
+describe("a member's search on a phone", () => {
+  it("runs round 2 at the phone's sizes: the pick comes up with its words under it, and Enter lets the keyboard down", async () => {
+    vi.stubGlobal(
+      "matchMedia",
+      (query: string) =>
+        ({
+          matches: query.includes("max-width: 719px"),
+          media: query,
+          addEventListener() {},
+          removeEventListener() {},
+        }) as unknown as MediaQueryList,
+    );
+    renderSearch(false);
+    fireEvent.focus(screen.getByRole("searchbox", { name: "Search books and people" }));
+    await screen.findByRole("button", { name: "Night Shifts, by Maya Chen" });
+    expect(document.querySelector(".sw-layer")?.hasAttribute("data-phone")).toBe(true);
+    const field = screen.getByRole("searchbox", { name: "Ask anything" });
+    field.focus();
+    fireEvent.change(field, { target: { value: "working nights" } });
+    fireEvent.keyDown(field, { key: "Enter" });
+    expect(document.activeElement).not.toBe(field);
+    expect(await screen.findByText("She worked nights for six years.", {}, { timeout: 6000 })).toBeTruthy();
+    // No chevrons on a phone: a swipe steps.
+    expect(screen.queryByRole("button", { name: "The next book" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Open" }));
+    expect(screen.getByRole("dialog", { name: "Open book: Night Shifts" })).toBeTruthy();
+  }, 10000);
+
+  it("lifts the wheel over the keyboard, never under the header, and leaves the row of a book up where it is", async () => {
+    vi.stubGlobal(
+      "matchMedia",
+      (query: string) =>
+        ({
+          matches: query.includes("max-width: 719px"),
+          media: query,
+          addEventListener() {},
+          removeEventListener() {},
+        }) as unknown as MediaQueryList,
+    );
+    // The window is 768 tall; the layer under the 56px header is 712, and the front book is 196 wide.
+    const keyboard = { height: 468, offsetTop: 0, addEventListener() {}, removeEventListener() {} };
+    vi.stubGlobal("visualViewport", keyboard);
+    const lift = () => {
+      const moved = /translateY\((-?[\d.]+)px\)/.exec(
+        document.querySelector<HTMLElement>(".sw-books")?.style.transform ?? "",
+      );
+      return moved ? -Number(moved[1]) : 0;
+    };
+    const tall = 196 * BOOK_RATIO;
+    renderSearch(false);
+    fireEvent.focus(screen.getByRole("searchbox", { name: "Search books and people" }));
+    await screen.findByRole("button", { name: "Night Shifts, by Maya Chen" });
+    // The front book's foot 12px above a 300px keyboard.
+    expect(lift()).toBeCloseTo(300 + 12 + 0.08 * tall);
+    const field = screen.getByRole("searchbox", { name: "Ask anything" });
+    fireEvent.change(field, { target: { value: "working nights" } });
+    expect(await screen.findByText("She worked nights for six years.", {}, { timeout: 6000 })).toBeTruthy();
+    expect(lift()).toBe(0);
+    // A keyboard taller than the wheel has room for: the front book's top stops 8px under the header.
+    keyboard.height = 120;
+    fireEvent.change(field, { target: { value: "working nights at" } });
+    await waitFor(() => expect(lift()).toBeCloseTo(712 - 0.92 * tall - 8));
+  }, 10000);
 });

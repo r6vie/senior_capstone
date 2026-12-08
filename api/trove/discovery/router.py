@@ -7,7 +7,7 @@ from pymongo.asynchronous.database import AsyncDatabase
 from trove.ai.client import optional_claude
 from trove.auth.service import get_current_user, get_reader
 from trove.core.database import get_database
-from trove.discovery import ask
+from trove.discovery import ask, concepts
 from trove.discovery import search as hand
 from trove.discovery.models import (
     ExamplesResponse,
@@ -93,8 +93,9 @@ async def librarian(
     database: AsyncDatabase = Depends(get_database),
 ):
     """Ask the Librarian, streamed as server-sent events: words at once, then decision, then a question or
-    the picks (each verified as it arrives), a heading, nearby searches when nothing fits, and done. A failure
-    ends in done "nothing", never an error. 429 before the stream past the hour's fresh calls; a cached
+    the pick (verified as it arrives), a heading, nearby searches when nothing fits, and done. A failure (the
+    Librarian away, a broken or slow call) ends in done "nothing" with `failed`, never an error: the words event's
+    books are then the results. 429 before the stream past the hour's fresh calls; a cached
     answer doesn't count. Cancel the request when the member types again."""
     snapshot = await hand.shelf(database)
     reply = "; ".join(body.reply) if isinstance(body.reply, list) else body.reply
@@ -102,25 +103,38 @@ async def librarian(
     labels = [hand.thread_label(t) for t in thread_ids]
     asked = {"asker_id": user["_id"], "question": body.question, "reply": reply, "threads": labels}
     claude = optional_claude(request)
-    fresh = not await ask.has_answer(database, ask.answer_key(snapshot.books, body.need, **asked))
-    if fresh and claude is not None:
+    # Books edited a minute ago and since quiet get their search concepts now, in the background.
+    concepts.sweep_soon(database, claude)
+    shown = [b for b in snapshot.books if b["author_id"] != user["_id"]]
+    # A name is answered in code, with no call to count or to need.
+    named = not body.question and not labels and ask.name_search(shown, body.need) is not None
+    fresh = not await ask.has_answer(
+        database, ask.answer_key(snapshot.books, body.need, **asked, index=snapshot.index)
+    )
+    if fresh and claude is not None and not named:
         await hand.count_librarian_call(database, user["_id"])
     dealt = hand.words(snapshot, " ".join(filter(None, [body.need, reply])), thread_ids, asker_id=user["_id"])
 
     async def events():
-        if claude is None:
-            # No AI set up: the hand still deals, and the Librarian says nothing fits.
+        if claude is None and not named:
+            # No AI to ask: the hand still deals, and the Librarian is away, never "nothing fits".
             yield _sse({"type": "words", "book_ids": dealt["book_ids"]})
-            yield _sse({"type": "done", "decision": "nothing"})
+            yield _sse({"type": "done", "decision": "nothing", "failed": True})
             return
-        stream = ask.cached_librarian(database, ask.on_ask_model(claude), snapshot.books, body.need, **asked)
+        stream = ask.cached_librarian(
+            database, ask.on_ask_model(claude), snapshot.books, body.need, **asked, index=snapshot.index
+        )
         try:
             async for event in stream:
                 if event["type"] == "words":
                     # The same hand as /words deals, threads and all.
                     event = {"type": "words", "book_ids": dealt["book_ids"]}
                 elif event["type"] == "done":
-                    event = {"type": "done", "decision": event["decision"]}
+                    # `failed`: the Librarian was away or the call broke. The member sees the word match, never
+                    # "nothing fits".
+                    event = {"type": "done", "decision": event["decision"]} | (
+                        {"failed": True} if event.get("failed") else {}
+                    )
                 yield _sse(event)
                 if await request.is_disconnected():
                     break

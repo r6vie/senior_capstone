@@ -1,0 +1,178 @@
+import { type CSSProperties, type RefObject, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { type ExpressionName, LibrarianRig } from "../../../ui/rig";
+import { reducedMotion } from "../../interview/librarian/pen";
+import { TRAVEL } from "./Stage";
+
+// One Librarian (docs/design/system.md, round 2, 4; Josef: "there is one identity of the librarian"): there is only
+// ever one pair of spectacles. They never fade out in one place and in at another; they move and scale from place to
+// place, a FLIP of this one element, translate plus scale, 420–520ms by distance on the travel curve, with no
+// overshoot. Into a mark (the question's, the hero's) they arrive from the left. Reduced motion cross-fades them
+// (150ms).
+
+/** Where the spectacles are: hidden, a point on the screen (x is the glyph's centre, y its top, w its width), or the
+ *  box of a mark on the page, which they fill. */
+export type Spot =
+  | { kind: "hidden" }
+  | { kind: "point"; x: number; y: number; w: number }
+  | { kind: "mark"; mark: RefObject<HTMLElement | null> };
+
+/** How they get there: a straight move, in from the left into a mark, or up from behind a book's top edge. */
+export type Approach = { kind: "move" } | { kind: "left" } | { kind: "pop"; edge: number };
+
+// The rig draws the glyph inside room for its moves: viewBox -16 -14 136 68, the glyph 106 x 40 at (0, 0).
+const VIEW_W = 136;
+const VIEW_H = 68;
+const GLYPH_W = 106;
+const PAD_X = 16;
+const PAD_Y = 14;
+
+/** `clip`: how much of the glyph's top is hidden, when its mark has scrolled under the header with its page. */
+type Box = { left: number; top: number; width: number; clip?: number };
+
+function boxOf(spot: Spot): Box | null {
+  if (spot.kind === "hidden") return null;
+  let x: number;
+  let y: number;
+  let w: number;
+  if (spot.kind === "mark") {
+    if (!spot.mark.current) return null;
+    const rect = spot.mark.current.getBoundingClientRect();
+    if (!rect.width) return null;
+    w = rect.width;
+    x = rect.left + rect.width / 2;
+    y = rect.top + (rect.height - (w * 40) / GLYPH_W) / 2;
+  } else ({ x, y, w } = spot);
+  const width = (w * VIEW_W) / GLYPH_W;
+  const unit = width / VIEW_W;
+  const top = y - PAD_Y * unit;
+  const edge =
+    spot.kind === "mark" ? spot.mark.current?.closest(".sw-layer")?.getBoundingClientRect().top : undefined;
+  return { left: x - width / 2, top, width, clip: edge !== undefined && edge > top ? edge - top : 0 };
+}
+
+export function Specs({
+  spot,
+  approach = { kind: "move" },
+  expression,
+  then,
+  label,
+  measure,
+}: {
+  spot: Spot;
+  approach?: Approach;
+  expression: ExpressionName;
+  then?: ExpressionName;
+  label?: string;
+  /** Changes when a mark may have moved on its page without the page itself moving (a step to another book whose
+   *  words sit higher): the spectacles measure it again and glide there (QC 2026-12-07, 9ad8b08 must-fix 6). */
+  measure?: number;
+}) {
+  const element = useRef<HTMLDivElement>(null);
+  const [box, setBox] = useState<Box | null>(null);
+  const last = useRef<Box | null>(null);
+  const spotKey =
+    spot.kind === "hidden"
+      ? "hidden"
+      : spot.kind === "mark"
+        ? spot.mark
+        : `${Math.round(spot.x)},${Math.round(spot.y)},${Math.round(spot.w)}`;
+
+  // A new place: the element is put there at once, then played from where it was (FLIP).
+  // biome-ignore lint/correctness/useExhaustiveDependencies: moves only when the place itself changes
+  useLayoutEffect(() => {
+    const next = boxOf(spot);
+    const node = element.current;
+    let was = last.current;
+    // Caught mid-move: the next move starts from where they are now, never from a jump.
+    const running = node?.getAnimations?.() ?? [];
+    if (node && was && running.length) {
+      const rect = node.getBoundingClientRect();
+      was = { left: rect.left, top: rect.top, width: rect.width };
+    }
+    for (const animation of running) animation.cancel();
+    last.current = next;
+    setBox(next);
+    if (!node || !next) return;
+    node.style.left = `${next.left}px`;
+    node.style.top = `${next.top}px`;
+    node.style.width = `${next.width}px`;
+    node.style.clipPath = next.clip ? `inset(${next.clip}px 0 0 0)` : "";
+    node.style.visibility = "visible";
+    // No Web Animations (a test's DOM): the spectacles simply stand in their place.
+    if (typeof node.animate !== "function") return;
+    if (!was) {
+      if (approach.kind === "pop" && !reducedMotion()) {
+        // Up from behind the book: clipped at its top edge until it clears it.
+        const height = (next.width * VIEW_H) / VIEW_W;
+        const rise = Math.max(height, approach.edge - next.top);
+        const clear = Math.min(1, height / rise);
+        node.animate(
+          [
+            { transform: `translateY(${rise}px)`, clipPath: `inset(0 0 ${height}px 0)` },
+            { transform: `translateY(${rise - height}px)`, clipPath: "inset(0 0 0px 0)", offset: clear },
+            { transform: "none", clipPath: "inset(0 0 0px 0)" },
+          ],
+          { duration: 520, easing: TRAVEL },
+        );
+      } else node.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 150, easing: "ease" });
+      return;
+    }
+    if (reducedMotion()) {
+      node.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 150, easing: "ease" });
+      return;
+    }
+    const dx = was.left - next.left;
+    const dy = was.top - next.top;
+    const scale = was.width / next.width;
+    if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5 && Math.abs(scale - 1) < 0.01) return;
+    const distance = Math.hypot(dx, dy);
+    const duration = Math.round(420 + Math.min(100, distance / 6));
+    const from = `translate(${dx}px, ${dy}px) scale(${scale})`;
+    const frames: Keyframe[] =
+      approach.kind === "left"
+        ? [
+            { transform: from },
+            // Just left of the mark, nearly its size, then in.
+            {
+              transform: `translate(${-Math.max(64, next.width * 2.2)}px, 0px) scale(${1 + (scale - 1) * 0.2})`,
+              offset: 0.62,
+            },
+            { transform: "none" },
+          ]
+        : [{ transform: from }, { transform: "none" }];
+    node.animate(frames, { duration, easing: TRAVEL });
+  }, [spotKey, measure]);
+
+  // A mark moves with its page (a resize): the spectacles follow it, at once.
+  useLayoutEffect(() => {
+    if (spot.kind !== "mark") return;
+    const follow = () => {
+      const next = boxOf(spot);
+      last.current = next;
+      setBox(next);
+    };
+    window.addEventListener("resize", follow);
+    document.addEventListener("scroll", follow, true);
+    return () => {
+      window.removeEventListener("resize", follow);
+      document.removeEventListener("scroll", follow, true);
+    };
+  }, [spot]);
+
+  const style = {
+    left: `${box?.left ?? 0}px`,
+    top: `${box?.top ?? 0}px`,
+    width: `${box?.width ?? 0}px`,
+    visibility: box ? "visible" : "hidden",
+    clipPath: box?.clip ? `inset(${box.clip}px 0 0 0)` : undefined,
+  } as CSSProperties;
+  const node = (
+    <div className="sh-specs" ref={element} style={style} data-expression={expression}>
+      <LibrarianRig expression={expression} then={then} label={label} />
+    </div>
+  );
+  return typeof document === "undefined" ? null : createPortal(node, document.body);
+}
+
+export const SPECS_PAD = { x: PAD_X, y: PAD_Y };

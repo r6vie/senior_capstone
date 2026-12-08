@@ -7,6 +7,7 @@ import { type ErrorKind, ErrorPage } from "../../ui/ErrorPage";
 import { PageLoading } from "../../ui/Loading";
 import { useNarrow } from "../../ui/useNarrow";
 import { useAuth } from "../auth/AuthProvider";
+import { BayBack } from "./BayBack";
 import { BookObject } from "./BookObject";
 import { type BookCard, type BookOrigin, BookReader } from "./BookReader";
 import { loadBook, loadedOwnBook, loadOwnBook } from "./bookPreload";
@@ -85,7 +86,7 @@ function Arrow({ back }: { back?: boolean }) {
 }
 
 /** A shelf: its name and rule, arrows that move the row in place a book at a time, and the books on
- * one ink ledge. The next book peeks in at the edge. There is no separate "whole shelf" page. */
+ * one ink ledge, in the bay (BayBack.tsx). The next book peeks in at the edge. There is no separate "whole shelf" page. */
 function ShelfRow({ name, children, busy }: { name: string; children: ReactNode; busy?: boolean }) {
   const row = useRef<HTMLDivElement>(null);
   useBookStepping(row);
@@ -158,9 +159,10 @@ function ShelfRow({ name, children, busy }: { name: string; children: ReactNode;
         </div>
       </div>
       <div className="shelf-books" ref={row}>
+        <BayBack row={row} books={children} />
         {children}
       </div>
-      <div className="ledge" />
+      <div className="ledge ledge-bay" />
     </section>
   );
 }

@@ -16,6 +16,7 @@ from trove.ai.client import breaker, get_claude
 from trove.auth.service import CSRF_HEADER
 from trove.core.config import get_settings
 from trove.core.database import connect, get_database, setup_indexes
+from trove.discovery import concepts
 from trove.main import INDEX_SETUPS, app
 from trove.notifications import service as notification_service
 
@@ -52,6 +53,13 @@ def librarian_in():
     clear()
     yield
     clear()
+
+
+@pytest.fixture(autouse=True)
+def no_concepts_on_edit(monkeypatch):
+    # Writing search concepts after a book changes is one more AI call, which would use up the scripted replies
+    # other features' tests count on. Its own tests (test_search_usecases.py) turn it back on.
+    monkeypatch.setattr(concepts, "ON_EDIT", False)
 
 
 @pytest.fixture(scope="session")

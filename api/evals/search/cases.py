@@ -7,14 +7,19 @@
 - "keyword": a topic word or two, as typed in a search box.
 - "name": an author's name, whole or in part.
 - "variant": a spelling a literal match misses: a typo, a joined or split word, another word form.
+- "near": nothing in the samples is about it, but a book on a genuinely adjacent topic is. The word match finds
+  nothing; the Librarian should offer that book as near, and its heading should say so (Josef, 2026-12-07).
 - "none": nothing in the samples answers it, so the right answer is no result.
+
+`plenty` marks a topic several books are about: its picks must all be exact, never padded with near ones.
 
 `expect` lists (book title, chapter title) pairs; any one of them is a hit. A name search expects the book,
 with chapter None. `also` lists chapters that are a fair answer too, but not the best one.
 
 The Librarian should ask its one question on a vague need and answer a clear one, without asking. `ask`
 marks a clear need where asking is fair too ("may"). It should say nothing fits on a "none" case. Names are
-scored on the word match that answers as the member types, since the Librarian doesn't see names.
+scored on the word match that answers as the member types, since the Librarian doesn't see names; a name to the
+Librarian is answered in code with only the books by that name.
 """
 
 CASES: list[dict] = [
@@ -231,6 +236,19 @@ CASES: list[dict] = [
     # Names.
     {"query": "Kofi", "kind": "name", "expect": [("From Pre-Med to Product", None)]},
     {"query": "Hannah Brennan", "kind": "name", "expect": [("Arguing for a Living", None)]},
+    # A typo in a name finds the close spelling, and no book on a topic.
+    {"query": "Hanah Brenan", "kind": "name", "expect": [("Arguing for a Living", None)]},
+    # A topic several books are about: no padding.
+    {
+        "query": "teaching",
+        "kind": "keyword",
+        "ask": "may",
+        "plenty": True,
+        "expect": [("Teaching Kids Who Hate Math", None), ("The Second Language Classroom", None)],
+    },
+    # Nothing is about these, but a book next door is.
+    {"query": "hurricanes", "kind": "near", "expect": [("Weather Is a Business", None)]},
+    {"query": "climate change", "kind": "near", "expect": [("Weather Is a Business", None)]},
     # Spellings a literal match misses.
     {
         "query": "premed",
@@ -265,4 +283,5 @@ CASES: list[dict] = [
     # Nothing in the samples answers these.
     {"query": "deep sea diving certification", "kind": "none", "expect": []},
     {"query": "help me with my tax return", "kind": "none", "expect": []},
+    {"query": "baking sourdough bread", "kind": "none", "expect": []},
 ]

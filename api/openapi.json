@@ -3523,7 +3523,7 @@
           "Discovery"
         ],
         "summary": "Librarian",
-        "description": "Ask the Librarian, streamed as server-sent events: words at once, then decision, then a question or\nthe picks (each verified as it arrives), a heading, nearby searches when nothing fits, and done. A failure\nends in done \"nothing\", never an error. 429 before the stream past the hour's fresh calls; a cached\nanswer doesn't count. Cancel the request when the member types again.",
+        "description": "Ask the Librarian, streamed as server-sent events: words at once, then decision, then a question or\nthe pick (verified as it arrives), a heading, nearby searches when nothing fits, and done. A failure (the\nLibrarian away, a broken or slow call) ends in done \"nothing\" with `failed`, never an error: the words event's\nbooks are then the results. 429 before the stream past the hour's fresh calls; a cached\nanswer doesn't count. Cancel the request when the member types again.",
         "operationId": "librarian_discovery_librarian_post",
         "requestBody": {
           "content": {
@@ -4679,6 +4679,10 @@
               "nothing"
             ],
             "title": "Decision"
+          },
+          "failed": {
+            "type": "boolean",
+            "title": "Failed"
           }
         },
         "type": "object",
@@ -6560,6 +6564,15 @@
             "title": "Type",
             "default": "pick"
           },
+          "match": {
+            "type": "string",
+            "enum": [
+              "exact",
+              "near"
+            ],
+            "title": "Match",
+            "default": "exact"
+          },
           "book_id": {
             "type": "string",
             "title": "Book Id"
@@ -8016,6 +8029,17 @@
             },
             "type": "array",
             "title": "Threads"
+          },
+          "near": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Near"
+          },
+          "open": {
+            "type": "boolean",
+            "title": "Open"
           }
         },
         "type": "object",

@@ -374,7 +374,7 @@ async def test_search_falls_back_to_the_plain_word_matches(client, database, fak
         for block in response.text.strip().split("\n\n")
     ]
     assert [e["type"] for e in found] == ["words", "done"]
-    assert found[0]["book_ids"] and found[-1] == {"type": "done", "decision": "nothing"}
+    assert found[0]["book_ids"] and found[-1] == {"type": "done", "decision": "nothing", "failed": True}
     # Away now: the next search doesn't call, and still deals the words.
     again = await client.post("/discovery/librarian", json={"need": "nonprofit"}, headers=signed_in)
     assert again.status_code == 200 and len(fake_claude.requests) == 1

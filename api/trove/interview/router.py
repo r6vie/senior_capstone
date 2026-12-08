@@ -7,6 +7,7 @@ from trove.ai.client import Claude, get_claude, optional_claude
 from trove.auth.service import get_current_user
 from trove.books.models import MyBookResponse
 from trove.core.database import get_database
+from trove.discovery.service import refresh_search_concepts
 from trove.interview import service
 from trove.interview.models import (
     AnswerRequest,
@@ -204,11 +205,16 @@ async def change_title(
 
 @router.post("/book/shelve", response_model=MyBookResponse)
 async def put_on_shelf(
+    background: BackgroundTasks,
     user: dict = Depends(get_current_user),
     database: AsyncDatabase = Depends(get_database),
+    claude: Claude | None = Depends(optional_claude),
 ) -> MyBookResponse:
     """Put the finished book on the shelf. The interview is then done."""
-    return await service.put_on_shelf(database, user)
+    shelved = await service.put_on_shelf(database, user)
+    # Its search concepts, written in the background (discovery/concepts.py).
+    background.add_task(refresh_search_concepts, database, claude, user["_id"])
+    return shelved
 
 
 @router.get("/next-question", response_model=NextQuestionResponse | None)
@@ -266,7 +272,9 @@ async def apply_revision(
 ) -> MyBookResponse:
     """Apply the approved changes to the book on the shelf. The rest are dropped and not proposed
     again. A reading answer saved meanwhile then gets its own proposal."""
-    return await service.apply_revision(database, claude, user, data.approved, data.blurb, background)
+    revised = await service.apply_revision(database, claude, user, data.approved, data.blurb, background)
+    background.add_task(refresh_search_concepts, database, claude, user["_id"])
+    return revised
 
 
 @router.post("/removal", response_model=InterviewResponse)
@@ -292,11 +300,15 @@ async def cancel_removal(
 
 @router.post("/book/undo", response_model=MyBookResponse)
 async def undo_revision(
+    background: BackgroundTasks,
     user: dict = Depends(get_current_user),
     database: AsyncDatabase = Depends(get_database),
+    claude: Claude | None = Depends(optional_claude),
 ) -> MyBookResponse:
     """Take back the last applied revision (`can_undo`), until the next one is applied."""
-    return await service.undo_revision(database, user)
+    undone = await service.undo_revision(database, user)
+    background.add_task(refresh_search_concepts, database, claude, user["_id"])
+    return undone
 
 
 @router.post("/sparks", response_model=SparkResponse)

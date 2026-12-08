@@ -23,7 +23,7 @@ from pymongo.asynchronous.database import AsyncDatabase
 from pymongo.errors import DuplicateKeyError
 
 from trove.books.service import list_shelf, shelf_cursor
-from trove.discovery import instant, tagging
+from trove.discovery import concepts, instant, tagging
 
 SETTINGS_PATH = Path(__file__).with_name("search.yaml")
 HAND = 9
@@ -42,16 +42,46 @@ def settings() -> dict:
 
 @dataclass
 class Shelf:
-    """The shelf as readers see it, in shelf order, with its word index and its chapters' tags."""
+    """The shelf as readers see it, in shelf order, with its word index, its chapters' tags and their search
+    concepts."""
 
     books: list[dict]
     tags: dict[str, list[dict]]
     read_at: float
     database: str
+    concepts: dict[str, list[tuple[str, int]]] = field(default_factory=dict)
     index: instant.Index = field(init=False)
 
     def __post_init__(self):
-        self.index = instant.Index(self.books)
+        self.index = instant.Index(
+            self.books,
+            concepts=self.concepts,
+            tags={c["_id"]: tag_words(c) for chapters in self.tags.values() for c in chapters},
+        )
+
+
+@cache
+def _tag_words() -> dict[tuple[str, str], str]:
+    """(facet, tag id) -> the tag's label and the words a member might type for it (taxonomy.yaml)."""
+    return {
+        (facet, tag["id"]): " ".join([tag["label"], *tag.get("aliases", [])])
+        for facet, tags in tagging.vocabulary()["facets"].items()
+        for tag in tags
+        if tag["id"] != "other"
+    }
+
+
+def tag_words(chapter: dict) -> str:
+    """A catalogued chapter in a member's words: its tags' labels and aliases, the needs it serves, and its
+    specifics. Only for matching; the word match never shows them."""
+    found = [
+        _tag_words().get((facet, t["tag"]), "")
+        for facet in ("moment", "world", "takeaway")
+        for t in chapter.get(facet, [])
+    ]
+    found += [need["text"] for need in chapter.get("needs", [])]
+    found += [specific["text"] for specific in chapter.get("specifics", [])]
+    return " ; ".join(f for f in found if f)
 
 
 _shelf: Shelf | None = None
@@ -75,7 +105,8 @@ async def shelf(database: AsyncDatabase) -> Shelf:
         tags: dict[str, list[dict]] = {}
         async for chapter in database.catalogue.find({"book_id": {"$in": [b["_id"] for b in books]}}):
             tags.setdefault(chapter["book_id"], []).append(chapter)
-        _shelf = Shelf(books=books, tags=tags, read_at=now, database=database.name)
+        found = await concepts.load(database, books)
+        _shelf = Shelf(books=books, tags=tags, read_at=now, database=database.name, concepts=found)
     return _shelf
 
 
@@ -157,18 +188,44 @@ def _threads(snapshot: Shelf, hand: list[str], query: str, chosen: list[str]) ->
 
 def words(snapshot: Shelf, query: str, chosen: list[str], *, asker_id: str) -> dict:
     """The hand for what's typed so far: up to nine books, best first, and up to four threads to narrow it.
-    Nothing typed and no thread chosen deals the library's first books."""
+    Nothing typed and no thread chosen deals the library's first books. A member's name deals only the books by
+    that name; `near` holds those found by a close spelling rather than the name itself."""
     chosen = [t for t in dict.fromkeys(chosen) if t in _thread_names()]
     books = [b for b in snapshot.books if b["author_id"] != asker_id]
-    if query.strip():
+    named = snapshot.index.names(query) if query.strip() else None
+    near: list[str] = []
+    if named is not None:
+        ids = [b["_id"] for b, _ in named if b["author_id"] != asker_id]
+        near = [b["_id"] for b, exact in named if not exact]
+    elif query.strip():
         allowed = {b["_id"] for b in books}
-        ids = [r["book"]["_id"] for r in snapshot.index.search(query, MATCHES) if r["book"]["_id"] in allowed]
+        ids = [
+            r["book"]["_id"]
+            for r in snapshot.index.search(query, MATCHES, typing=True)
+            if r["book"]["_id"] in allowed
+        ]
     else:
         ids = [b["_id"] for b in books]
     ids = [i for i in ids if all(_has(snapshot.tags.get(i, []), t, loose=True) for t in chosen)]
     hand = ids[:HAND]
     offered = _threads(snapshot, hand, query, chosen) if hand and (query.strip() or chosen) else []
-    return {"book_ids": hand, "threads": offered}
+    return {
+        "book_ids": hand,
+        "threads": offered,
+        "near": [i for i in near if i in hand],
+        "open": _open(query),
+    }
+
+
+def _open(query: str) -> bool:
+    """Whether what's typed may still be on its way to asking something: its last word is unfinished, or too common
+    to search on, so a query of common words alone ("learning to ") is open too (QC 2026-12-07)."""
+    typed = instant.words(query)
+    if not typed:
+        return False
+    last = typed[-1]
+    unfinished = not query[-1:].isspace()
+    return unfinished or last in instant.STOP_WORDS or instant.stem(last) in instant.STOP_WORDS
 
 
 def examples(snapshot: Shelf, *, asker_id: str) -> list[str]:

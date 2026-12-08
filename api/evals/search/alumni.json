@@ -1,0 +1,767 @@
+[
+ {
+  "key": "eval-vikram-desai",
+  "full_name": "Vikram Desai",
+  "email": "eval-vikram@example.com",
+  "title": "Electrons, Patients and Patience",
+  "blurb": "From an oxygen sensor in a CWRU lab to running a small medical device company, and the slow parts nobody warns you about.",
+  "design": "watercolor/lake",
+  "chapters": [
+   {
+    "title": "Sensors that would not hold",
+    "text": "My doctorate in chemical engineering was about electrochemical oxygen sensors for wound care. For two years every sensor I built drifted after a few hundred hours, and I kept changing the chemistry when the problem was how I dried the coatings. My advisor made me write down every step I did by habit. The fix was a humidity chamber built from a picnic cooler and a fish tank pump. That cooler taught me more about process than any course did.",
+    "quotes": [
+     "The fix was a humidity chamber built from a picnic cooler and a fish tank pump."
+    ]
+   },
+   {
+    "title": "From a lab bench to a hospital bed",
+    "text": "A nurse at a conference asked whether the sensor on my lab bench could measure oxygen in a wound dressing. I said no, and then spent the flight home realizing the answer was yes. I started a medical device company with one co-founder and that sensor. The first year was regulatory work, not engineering: a 510(k) plan, a quality system, and learning that the FDA wants to see how you decide things, not only what you built. Our first pilot ran at a hospital in Cleveland on twelve patients.",
+    "quotes": [
+     "The FDA wants to see how you decide things, not only what you built."
+    ]
+   },
+   {
+    "title": "Raising money slowly on purpose",
+    "text": "We raised our first money from an SBIR grant, not investors, because a grant let us keep testing without promising a launch date. When we did pitch angels, I brought the pilot data and the list of things that could still kill the company. Two investors walked out. The three who stayed are still with us. A medical startup moves at the speed of the clinic, and I would rather have investors who know that from day one.",
+    "quotes": [
+     "A medical startup moves at the speed of the clinic."
+    ]
+   },
+   {
+    "title": "Keeping a small team steady",
+    "text": "We are nine people, and the hardest weeks are the ones when a test fails and nobody did anything wrong. I learned to say what went wrong on Monday morning and then stop talking about it. On Fridays everyone writes one line on the whiteboard about what they would do differently, and nobody is allowed to answer it. People started reading the board before the meeting. It turned out to be the most honest status report we have.",
+    "quotes": [
+     "It turned out to be the most honest status report we have."
+    ]
+   }
+  ]
+ },
+ {
+  "key": "eval-rohan-kulkarni",
+  "full_name": "Rohan Kulkarni",
+  "email": "eval-rohan@example.com",
+  "title": "Lassi Between Lab Shifts",
+  "blurb": "A fuel cell PhD, four years of varsity tennis, and a plant-based lassi company that started as a favour for my teammates.",
+  "design": "watercolor/bloom",
+  "chapters": [
+   {
+    "title": "Electrodes, hydrogen and a stubborn PhD",
+    "text": "I did my bachelor's and master's in chemical and biomedical engineering, and stayed for a PhD on hydrogen fuel cells. My research is about the structure of the electrode: how the pores are arranged decides how fast the reaction can breathe. My first paper on electrode structure took three rejections before it was accepted. Winning the graduate energy research award that spring mattered less than learning to read a harsh review twice before answering it.",
+    "quotes": [
+     "How the pores are arranged decides how fast the reaction can breathe."
+    ]
+   },
+   {
+    "title": "Four years of varsity tennis",
+    "text": "I played varsity tennis all four years of college. Practice was at six in the morning, so I learned to plan my lab work around early mornings and long bus rides to away matches. Tennis taught me to lose a set and still play the next point well. My teammates were also my first customers, though none of us knew that yet.",
+    "quotes": [
+     "Tennis taught me to lose a set and still play the next point well."
+    ]
+   },
+   {
+    "title": "The lassi that started at practice",
+    "text": "I grew up eating Indian food, and the drink I missed most at school was lassi. My teammates could not have dairy, so I made a plant-based version from soy yogurt, one mango and one rose, with no gums or thickeners. A food product design class gave me the words for what I was doing: shelf life, sourcing, a recipe that scales. By sophomore year we were selling bottles from a stall at home games. I started a company by accident, because people kept asking where to buy it.",
+    "quotes": [
+     "I started a company by accident, because people kept asking where to buy it."
+    ]
+   },
+   {
+    "title": "Independent grocers and word of mouth",
+    "text": "Our lassi is now in independent grocers around Cleveland. I walked into each store with a cooler and asked the owner to taste it, and we have never paid for marketing: every store found us through someone who drank it at a game. I have no business background, so I learned pricing, food safety rules and invoices from library books and from asking other founders. I run the company alongside my PhD, which means Sunday is production day and the lab gets my weekdays.",
+    "quotes": [
+     "We have never paid for marketing: every store found us through someone who drank it at a game."
+    ]
+   },
+   {
+    "title": "Leftovers worth saving",
+    "text": "Before the business, I volunteered with a food recovery group, cooking dining hall leftovers into meals for shelters nearby. It was the first time I cooked for a hundred people, and it is where I learned that most food waste is a scheduling problem. My advice to anyone starting something: learn on your own before you wait to be taught, and get comfortable being uncomfortable.",
+    "quotes": [
+     "Most food waste is a scheduling problem."
+    ]
+   }
+  ]
+ },
+ {
+  "key": "eval-elena-varga",
+  "full_name": "Elena Varga",
+  "email": "eval-elena@example.com",
+  "title": "Hydrogen, Slowly",
+  "blurb": "A fuel cell researcher on why I chose a national lab over a startup, and what a PhD in catalysts is like.",
+  "design": "watercolor/rain",
+  "chapters": [
+   {
+    "title": "Why fuel cells and not batteries",
+    "text": "My PhD is on catalysts for hydrogen fuel cells, the part that makes platinum go further. I chose fuel cells over batteries because heavy trucks cannot wait four hours to charge. Most of my days are spent in a glovebox, and most of my results are small. A good week moves a number by two percent.",
+    "quotes": [
+     "A good week moves a number by two percent."
+    ]
+   },
+   {
+    "title": "Choosing a national lab over a startup",
+    "text": "Two classmates asked me to start a company with them in my fourth year. I said no. I like research that takes ten years and I did not want to raise money every eighteen months. I took a postdoc at a national lab instead, and I have never regretted choosing the slower path.",
+    "quotes": [
+     "I like research that takes ten years and I did not want to raise money every eighteen months."
+    ]
+   },
+   {
+    "title": "Teaching thermodynamics to sophomores",
+    "text": "I was a teaching assistant for thermodynamics three times. The students who struggled were not bad at math; they had never been told what entropy is for. I started every recitation with a kitchen example, like ice in a drink, before any equation.",
+    "quotes": [
+     "I started every recitation with a kitchen example, like ice in a drink, before any equation."
+    ]
+   }
+  ]
+ },
+ {
+  "key": "eval-tomas-ibanez",
+  "full_name": "Tomás Ibáñez",
+  "email": "eval-tomas@example.com",
+  "title": "The Insole That Taught Me Engineering",
+  "blurb": "A premed who switched to biomedical engineering, built a student venture around a diabetic foot sensor, and watched it end.",
+  "design": "watercolor/prairie",
+  "chapters": [
+   {
+    "title": "Leaving premed in my second year",
+    "text": "I came to Case as a premed because everyone at home expected a doctor. In my second year I realized I liked the lab sections of biology more than anything about patients. I switched to biomedical engineering after one long phone call with my mother, who was quieter about it than I feared. The MCAT books went to a friend.",
+    "quotes": [
+     "I liked the lab sections more than anything about patients."
+    ]
+   },
+   {
+    "title": "A student venture that never became a company",
+    "text": "In my junior year three of us built a pressure sensing insole for people with diabetes, so a foot ulcer could be caught before it started. We entered a campus pitch competition and won second place and a small grant. We never incorporated. The clinical testing we needed cost more than every prize we could win, and none of us wanted to leave school to chase it. Ending it was the right call and it still stings.",
+    "quotes": [
+     "The clinical testing we needed cost more than every prize we could win."
+    ]
+   },
+   {
+    "title": "ENGR 145 and learning to fail on paper",
+    "text": "My first engineering design course, ENGR 145, made us write down three ways each design would fail before we built anything. I thought it was busywork. Two years later the insole failed in exactly the way I had written on page four and ignored. Now I write the failure list first on every project at work.",
+    "quotes": [
+     "The insole failed in exactly the way I had written on page four."
+    ]
+   }
+  ]
+ },
+ {
+  "key": "eval-hannah-osei",
+  "full_name": "Hannah Osei",
+  "email": "eval-hannah@example.com",
+  "title": "Residency, Rounds and the Long Middle",
+  "blurb": "A physician on getting through medical school and residency without losing the reason you started.",
+  "design": "watercolor/lighthouse-day",
+  "chapters": [
+   {
+    "title": "Applying to medical school twice",
+    "text": "I was rejected from every medical school the first time I applied. My application was a list of activities with no story. In my gap year I worked as a scribe in an emergency department and wrote down, every night, one patient I could not stop thinking about. The second application was built from that notebook, and I was accepted at two schools.",
+    "quotes": [
+     "The second application was built from that notebook."
+    ]
+   },
+   {
+    "title": "The intern year",
+    "text": "Internal medicine residency at Cleveland Clinic was the hardest year of my life. I learned to write a sign-out that a tired person could read at four in the morning, and to ask for help before I was sure I needed it. The residents who struggled most were the ones who thought asking was weakness.",
+    "quotes": [
+     "Ask for help before you are sure you need it."
+    ]
+   },
+   {
+    "title": "Global health without the savior story",
+    "text": "I spent a month at a district hospital in Ghana, where my parents grew up. I expected to teach. Instead the clinical officers taught me how to examine a patient with almost no tests, and how much of medicine is listening. I came home and ordered fewer scans.",
+    "quotes": [
+     "I came home and ordered fewer scans."
+    ]
+   }
+  ]
+ },
+ {
+  "key": "eval-marco-bellini",
+  "full_name": "Marco Bellini",
+  "email": "eval-marco@example.com",
+  "title": "Leaving a Good Job for a Bad Idea",
+  "blurb": "Six years in insurance analytics, then a fintech startup, and what I would do differently.",
+  "design": "watercolor/city",
+  "chapters": [
+   {
+    "title": "Six good years at Progressive",
+    "text": "After my statistics degree I joined Progressive as a pricing analyst. It was a great place to learn how a big company makes decisions with data, and I was promoted twice. I left because I kept building side projects at night and could not stop thinking about one of them.",
+    "quotes": [
+     "I kept building side projects at night."
+    ]
+   },
+   {
+    "title": "The fintech startup",
+    "text": "The idea was a budgeting app for gig workers whose income changes every week. I quit, raised a small pre-seed round from friends and two angels, and hired a contractor to build it. We got four thousand users and almost no revenue. I learned that a startup needs a customer who will pay, not just one who will download.",
+    "quotes": [
+     "A startup needs a customer who will pay, not just one who will download."
+    ]
+   },
+   {
+    "title": "Pickup soccer on Sundays",
+    "text": "The thing that kept me sane during the startup was pickup soccer at a park in Lakewood every Sunday morning. Nobody there cared about my company. Losing a game to teenagers is a good way to remember your problems are small.",
+    "quotes": [
+     "Losing a game to teenagers is a good way to remember your problems are small."
+    ]
+   }
+  ]
+ },
+ {
+  "key": "eval-claire-whitfield",
+  "full_name": "Claire Dubois-Whitfield",
+  "email": "eval-claire@example.com",
+  "title": "The Paperwork That Keeps Patients Safe",
+  "blurb": "Regulatory affairs at a large medical device maker: the job nobody dreams of and everybody needs.",
+  "design": "watercolor/rain",
+  "chapters": [
+   {
+    "title": "Falling into regulatory affairs",
+    "text": "I studied biology and assumed I would go to graduate school. A recruiter at a career fair asked whether I liked reading rules closely, and I said yes before I knew what the job was. Regulatory affairs at a large device manufacturer turned out to be detective work: proving a product does what it claims.",
+    "quotes": [
+     "Regulatory affairs turned out to be detective work."
+    ]
+   },
+   {
+    "title": "Writing a submission the FDA can follow",
+    "text": "My first submission came back with ninety questions. Most of them were not about the device. They were about whether a reviewer could follow our reasoning. I rewrote it so every claim pointed to a test, and the next one came back with six.",
+    "quotes": [
+     "Every claim should point to a test."
+    ]
+   },
+   {
+    "title": "French at home, English at work",
+    "text": "I grew up in Montréal speaking French at home, and I still dream in it. When our company opened an office in Lyon I became the person who translated not just words but expectations between the two teams.",
+    "quotes": [
+     "I translated not just words but expectations."
+    ]
+   }
+  ]
+ },
+ {
+  "key": "eval-lan-nguyen",
+  "full_name": "Lan Nguyễn",
+  "email": "eval-lan@example.com",
+  "title": "Counting What Matters",
+  "blurb": "An accountant who left a big firm to be a nonprofit's finance director, and the ballroom floor that kept her sane.",
+  "design": "watercolor/bloom",
+  "chapters": [
+   {
+    "title": "Busy season at EY",
+    "text": "My first busy season at EY I worked until midnight for eleven weeks straight auditing a manufacturer in Akron. I learned more about how a business really runs from its inventory counts than from any class. I also learned that I could not do that for ten years.",
+    "quotes": [
+     "I learned more from inventory counts than from any class."
+    ]
+   },
+   {
+    "title": "Running the books for a food bank",
+    "text": "I left the firm to be finance director of a regional food bank. Nonprofit accounting is restricted grants, in-kind donations of canned goods, and explaining to a board why a surplus is not a sin. I built them their first real budget.",
+    "quotes": [
+     "A surplus is not a sin."
+    ]
+   },
+   {
+    "title": "Ballroom on Tuesday nights",
+    "text": "I started ballroom dancing at a studio in Garfield Heights to have one night a week where nobody asked me about money. Three years later I compete in the waltz and the foxtrot. Dancing taught me to follow a lead without losing my own balance.",
+    "quotes": [
+     "Dancing taught me to follow a lead without losing my own balance."
+    ]
+   }
+  ]
+ },
+ {
+  "key": "eval-zoe-abernathy",
+  "full_name": "Zoë Abernathy",
+  "email": "eval-zoe@example.com",
+  "title": "Case Interviews and Honey Jars",
+  "blurb": "Getting into management consulting from an engineering school, five years at McKinsey, and the bees that came after.",
+  "design": "watercolor/prairie",
+  "chapters": [
+   {
+    "title": "Breaking into consulting from Case",
+    "text": "Consulting firms did not recruit heavily at Case when I was there, so I wrote to alumni at McKinsey and Bain and asked each one for fifteen minutes. Two of them agreed to give me practice case interviews. I did forty practice cases with classmates over one semester, out loud, timed, until structuring a market sizing question felt boring. I got one offer, and it was the one I wanted.",
+    "quotes": [
+     "I did forty practice cases, out loud, timed, until it felt boring."
+    ]
+   },
+   {
+    "title": "What the first year of consulting is really like",
+    "text": "My first engagement was a hospital system's supply costs. I spent most of it building spreadsheets and learning to write a slide whose title says the answer. The travel was Monday to Thursday every week. The skill that mattered most was not analysis but knowing which client person to ask.",
+    "quotes": [
+     "A slide's title should say the answer."
+    ]
+   },
+   {
+    "title": "Keeping bees in Shaker Heights",
+    "text": "When I left consulting I took up beekeeping in my backyard in Shaker Heights. Two hives, about sixty thousand bees in summer. A hive does not care about your deadline, and that was the point. Last year I bottled forty jars of honey and gave most of them away.",
+    "quotes": [
+     "A hive does not care about your deadline."
+    ]
+   }
+  ]
+ },
+ {
+  "key": "eval-kwame-mensah",
+  "full_name": "Kwame Mensah-Boateng",
+  "email": "eval-kwame@example.com",
+  "title": "Every Client Gets a Defense",
+  "blurb": "Law school, the public defender's office in Cuyahoga County, and teaching chess to kids on Saturdays.",
+  "design": "watercolor/city",
+  "chapters": [
+   {
+    "title": "Choosing public defense over a firm",
+    "text": "I had a summer offer from a large firm downtown and turned it down to intern at the public defender's office. The pay difference was enormous and my parents did not understand it. My first client was nineteen and had been in jail for two months on a charge that was dismissed in ten minutes once someone read the file.",
+    "quotes": [
+     "Someone just had to read the file."
+    ]
+   },
+   {
+    "title": "Trial nerves",
+    "text": "Before my first jury trial I could not eat for two days. An older attorney told me to stop rehearsing my closing and start rehearsing my cross-examination, because that is where trials turn. I lost that trial. I won the next one.",
+    "quotes": [
+     "Stop rehearsing your closing. Rehearse your cross."
+    ]
+   },
+   {
+    "title": "Chess on Saturday mornings",
+    "text": "I coach a chess club at a library branch on Saturday mornings. Most of the kids have never had an adult take their thinking seriously for an hour. Chess is the one place where a ten-year-old can beat me fairly, and they love it.",
+    "quotes": [
+     "Chess is the one place where a ten-year-old can beat me fairly."
+    ]
+   }
+  ]
+ },
+ {
+  "key": "eval-siobhan-oreilly",
+  "full_name": "Siobhan O'Reilly",
+  "email": "eval-siobhan@example.com",
+  "title": "Thrust, Drag and Early Mornings",
+  "blurb": "An aerospace engineer at a NASA research center, and the rowing team that taught her to show up.",
+  "design": "watercolor/rain",
+  "chapters": [
+   {
+    "title": "Getting into NASA Glenn",
+    "text": "I got my internship at NASA Glenn Research Center by applying three times. The third time I had a co-op on my resume and a project where I had tested a small turbine in a wind tunnel on campus. Now I work on electric propulsion for aircraft, and I review the intern applications myself.",
+    "quotes": [
+     "I got my internship by applying three times."
+    ]
+   },
+   {
+    "title": "Rowing on the Cuyahoga",
+    "text": "I rowed for four years, practices at five in the morning on the Cuyahoga River. Rowing taught me that a boat goes fastest when nobody is the hero. I still erg three mornings a week.",
+    "quotes": [
+     "A boat goes fastest when nobody is the hero."
+    ]
+   },
+   {
+    "title": "Being the only woman in the test cell",
+    "text": "For my first two years I was the only woman in our test cell. I stopped waiting to be invited into decisions and started bringing data to every meeting. Data is hard to talk over.",
+    "quotes": [
+     "Data is hard to talk over."
+    ]
+   }
+  ]
+ },
+ {
+  "key": "eval-rahul-iyer",
+  "full_name": "Rahul Iyer",
+  "email": "eval-rahul@example.com",
+  "title": "From Big Tech to a High School Classroom",
+  "blurb": "Software engineering at Google, then teaching computer science in Akron public schools.",
+  "design": "watercolor/lighthouse-day",
+  "chapters": [
+   {
+    "title": "Landing the Google offer",
+    "text": "I prepared for software interviews by solving two problems a day for four months and explaining each one out loud to a rubber duck on my desk. The Google interviews felt like conversations because I had already had them with the duck.",
+    "quotes": [
+     "I explained each one out loud to a rubber duck."
+    ]
+   },
+   {
+    "title": "Why I left to teach",
+    "text": "After five years I was a senior engineer and bored. I volunteered to teach a weekend coding class and realized I looked forward to Saturday more than any launch. I got a teaching license and now teach computer science at a public high school in Akron.",
+    "quotes": [
+     "I looked forward to Saturday more than any launch."
+    ]
+   },
+   {
+    "title": "Cricket in a parking lot",
+    "text": "On summer evenings I play in a cricket league that started in a church parking lot. Half the players are engineers who grew up in Chennai or Lahore. It is the only place I hear my childhood nicknames.",
+    "quotes": [
+     "It is the only place I hear my childhood nicknames."
+    ]
+   }
+  ]
+ },
+ {
+  "key": "eval-meilin-zhao",
+  "full_name": "Mei-Lin Zhao",
+  "email": "eval-meilin@example.com",
+  "title": "The Chemistry of Paint",
+  "blurb": "A chemistry PhD who went into coatings research instead of academia.",
+  "design": "watercolor/bloom",
+  "chapters": [
+   {
+    "title": "Industry instead of a postdoc",
+    "text": "Everyone in my chemistry PhD program assumed a postdoc came next. I took a research job at Sherwin-Williams instead, working on coatings that resist mildew. In industry a result matters when a product ships, not when a paper appears, and I like that clock better.",
+    "quotes": [
+     "A result matters when a product ships."
+    ]
+   },
+   {
+    "title": "Watercolor at the kitchen table",
+    "text": "I paint watercolors at night, which my colleagues find funny since I spend all day on paint. In the lab I fight how pigment spreads; at home I let it spread. It is the same chemistry with the opposite goal.",
+    "quotes": [
+     "It is the same chemistry with the opposite goal."
+    ]
+   },
+   {
+    "title": "Defending a thesis in a second language",
+    "text": "I came from Chengdu for graduate school and wrote my thesis in my second language. My committee was patient, but I rehearsed my defense in front of a mirror for a month, mostly to make my answers short. Short answers in English sounded more confident than long ones.",
+    "quotes": [
+     "Short answers sounded more confident than long ones."
+    ]
+   }
+  ]
+ },
+ {
+  "key": "eval-daniel-okonkwo",
+  "full_name": "Daniel Okonkwo",
+  "email": "eval-daniel@example.com",
+  "title": "Sound You Do Not Notice",
+  "blurb": "A music and engineering double major who designs headphones, and brews kombucha on weekends.",
+  "design": "watercolor/lake",
+  "chapters": [
+   {
+    "title": "A double major nobody recommended",
+    "text": "I studied electrical engineering and music at the same time, and advisors in both departments told me to pick one. The overlap is acoustics, and it got me my job tuning headphones at Bose. I listen to the same twelve songs on every prototype.",
+    "quotes": [
+     "I listen to the same twelve songs on every prototype."
+    ]
+   },
+   {
+    "title": "Circuits for audio",
+    "text": "Most of my work is analog circuit design: amplifiers and filters that disappear into the sound. A good circuit is one you never hear. I learned more about circuits building guitar pedals in my dorm than in any lecture.",
+    "quotes": [
+     "A good circuit is one you never hear."
+    ]
+   },
+   {
+    "title": "Fermenting on weekends",
+    "text": "I brew kombucha in my apartment, six gallons at a time, and trade bottles with a neighbor who makes sourdough. Fermentation is patience with a timer. A batch that goes wrong smells wrong, which is more feedback than most of my circuits give me.",
+    "quotes": [
+     "Fermentation is patience with a timer."
+    ]
+   }
+  ]
+ },
+ {
+  "key": "eval-fatima-alsayed",
+  "full_name": "Fatima Al-Sayed",
+  "email": "eval-fatima@example.com",
+  "title": "Robots in the Operating Room",
+  "blurb": "A robotics PhD who designs surgical robot arms, and what surgeons taught her about engineering.",
+  "design": "watercolor/city",
+  "chapters": [
+   {
+    "title": "A robotics PhD that started with a toy arm",
+    "text": "My robotics research started with a three-dollar toy arm I took apart in high school. At Case I worked on control systems for legged robots, and I learned that most of robotics is calibration. A robot that works once is a demo; one that works ten thousand times is a product.",
+    "quotes": [
+     "A robot that works once is a demo."
+    ]
+   },
+   {
+    "title": "Surgeons as users",
+    "text": "Now I design instruments for a surgical robot company. Surgeons are the hardest users I have ever had, because they will not tell you what is wrong, they will just stop using it. I spend a day a month in an operating room watching.",
+    "quotes": [
+     "Surgeons will not tell you what is wrong, they will just stop using it."
+    ]
+   },
+   {
+    "title": "Teaching a robot to walk on ice",
+    "text": "My favourite experiment in graduate school was a walking robot on an ice rink. It fell over two hundred times. Every fall was logged, and the controller that finally worked came from those logs, not from my clever ideas.",
+    "quotes": [
+     "The controller that worked came from the logs, not from my clever ideas."
+    ]
+   }
+  ]
+ },
+ {
+  "key": "eval-beatriz-souza",
+  "full_name": "Beatriz Souza",
+  "email": "eval-beatriz@example.com",
+  "title": "Streets Are for People",
+  "blurb": "From São Paulo to Cleveland city planning, and a long fight over one bike lane.",
+  "design": "watercolor/prairie",
+  "chapters": [
+   {
+    "title": "Growing up in São Paulo traffic",
+    "text": "I grew up in São Paulo, where my mother spent three hours a day in traffic. That is why I studied urban planning. When I moved to Cleveland for graduate school, the empty roads looked like a gift nobody was using.",
+    "quotes": [
+     "The empty roads looked like a gift nobody was using."
+    ]
+   },
+   {
+    "title": "The bike lane that took four years",
+    "text": "My first project in the city planning office was one protected bike lane on a single avenue. It took four years, thirty public meetings, and a lot of listening to business owners worried about parking. What finally worked was counting how many of their customers actually drove.",
+    "quotes": [
+     "What finally worked was counting how many customers actually drove."
+    ]
+   },
+   {
+    "title": "Portuguese with my daughter",
+    "text": "I speak only Portuguese with my daughter at home, even when she answers in English. Language is the one thing from home I can give her every day.",
+    "quotes": [
+     "Language is the one thing from home I can give her every day."
+    ]
+   }
+  ]
+ },
+ {
+  "key": "eval-jonah-feldman",
+  "full_name": "Jonah Feldman",
+  "email": "eval-jonah@example.com",
+  "title": "Not Going to Medical School",
+  "blurb": "A premed who took the MCAT, said no to medicine, and found a home in data science.",
+  "design": "watercolor/rain",
+  "chapters": [
+   {
+    "title": "Telling my parents no",
+    "text": "I took the MCAT, scored well, and then did not apply. Telling my parents, both doctors, was the hardest conversation I have had. I had done everything right for a life I did not want.",
+    "quotes": [
+     "I had done everything right for a life I did not want."
+    ]
+   },
+   {
+    "title": "Teaching myself data science",
+    "text": "I taught myself Python from free courses while working as a research assistant, and built a portfolio from public health data. My first data science job was at Progressive, on the claims team. The statistics from my biology courses turned out to be the most useful thing I learned.",
+    "quotes": [
+     "The statistics from my biology courses were the most useful thing I learned."
+    ]
+   },
+   {
+    "title": "Improv on Thursday nights",
+    "text": "I take improv classes on Thursday nights. Improv taught me to say yes to the idea in front of me instead of the one I planned, which is also how good analysis works.",
+    "quotes": [
+     "Say yes to the idea in front of you instead of the one you planned."
+    ]
+   }
+  ]
+ },
+ {
+  "key": "eval-priscilla-adeyemi",
+  "full_name": "Priscilla Adeyemi",
+  "email": "eval-priscilla@example.com",
+  "title": "Managing People You Have Never Met",
+  "blurb": "An MBA from Weatherhead, product management at Microsoft, and leading teams across five time zones.",
+  "design": "watercolor/lighthouse-day",
+  "chapters": [
+   {
+    "title": "Why I went back for an MBA",
+    "text": "I was an engineer for four years and kept being the person who explained the product to everyone else. I did an MBA at Weatherhead to learn the language of the people who made decisions about my work. The best class was negotiation.",
+    "quotes": [
+     "I wanted the language of the people who made decisions about my work."
+    ]
+   },
+   {
+    "title": "Product management at Microsoft",
+    "text": "As a product manager at Microsoft I own no code and no people, only decisions. My team spans five time zones. I write everything down, because a decision made in a call at nine in Seattle does not exist for the engineers in Dublin.",
+    "quotes": [
+     "A decision made in a call does not exist for the people who were not on it."
+    ]
+   },
+   {
+    "title": "Training for the Boston Marathon",
+    "text": "I ran my first marathon at thirty and qualified for Boston at thirty-four. Training is the only part of my life where effort and result line up exactly.",
+    "quotes": [
+     "Training is where effort and result line up exactly."
+    ]
+   }
+  ]
+ },
+ {
+  "key": "eval-ethan-kowalczyk",
+  "full_name": "Ethan Kowalczyk",
+  "email": "eval-ethan@example.com",
+  "title": "From the Army to the Hospital Basement",
+  "blurb": "ROTC at Case, eight years as an Army officer, then running operations for a hospital.",
+  "design": "watercolor/lake",
+  "chapters": [
+   {
+    "title": "ROTC and a commission",
+    "text": "I did Army ROTC at Case and was commissioned the week I graduated. Leading a platoon at twenty-two taught me that people follow the person who carries the same weight they do.",
+    "quotes": [
+     "People follow the person who carries the same weight they do."
+    ]
+   },
+   {
+    "title": "Leaving the Army for hospital operations",
+    "text": "When I left the Army after eight years, I found that hospital operations is logistics under pressure, which I knew. I run supply and facilities for University Hospitals now. Translating military experience for civilian interviews took me a year to learn.",
+    "quotes": [
+     "Hospital operations is logistics under pressure."
+    ]
+   },
+   {
+    "title": "Woodworking in the garage",
+    "text": "I build furniture in my garage, mostly tables, with hand tools. A dovetail joint either fits or it does not, and there is no meeting where you can argue it fits.",
+    "quotes": [
+     "A dovetail joint either fits or it does not."
+    ]
+   }
+  ]
+ },
+ {
+  "key": "eval-aisha-rahman",
+  "full_name": "Aisha Rahman",
+  "email": "eval-aisha@example.com",
+  "title": "Opening My Own Practice",
+  "blurb": "Dental school at Case, buying a practice at twenty-nine, and running a small business with patients.",
+  "design": "watercolor/bloom",
+  "chapters": [
+   {
+    "title": "Dental school was the easy part",
+    "text": "I went to the School of Dental Medicine at Case after a biochemistry degree. Clinic taught me hands; nobody taught me business. When I graduated I knew how to place a crown and nothing about payroll.",
+    "quotes": [
+     "I knew how to place a crown and nothing about payroll."
+    ]
+   },
+   {
+    "title": "Buying a practice at twenty-nine",
+    "text": "I bought a retiring dentist's practice with a bank loan larger than my parents' house. The first year I learned billing, hiring, and how to keep the staff who knew the patients better than I did. A practice is a small business that happens to involve teeth.",
+    "quotes": [
+     "A practice is a small business that happens to involve teeth."
+    ]
+   },
+   {
+    "title": "Cooking my mother's recipes",
+    "text": "On Sundays I cook the Bangladeshi dishes my mother taught me, like biryani and mishti doi, the sweet yogurt she set in clay pots. I write the recipes down now because she never measured anything.",
+    "quotes": [
+     "She never measured anything."
+    ]
+   }
+  ]
+ },
+ {
+  "key": "eval-gabriel-thompson",
+  "full_name": "Gabriel Thompson",
+  "email": "eval-gabriel@example.com",
+  "title": "Sitting With the Dying",
+  "blurb": "A philosophy major who became a hospice chaplain, and the saxophone that came along.",
+  "design": "watercolor/prairie",
+  "chapters": [
+   {
+    "title": "What a philosophy degree is for",
+    "text": "People asked what I would do with philosophy. Nobody guessed hospice. The degree taught me to sit inside a question without rushing to answer it, which is most of what a chaplain does.",
+    "quotes": [
+     "Sit inside a question without rushing to answer it."
+    ]
+   },
+   {
+    "title": "My first death",
+    "text": "The first patient who died while I was in the room was a retired steelworker who wanted to hear a baseball game. I held the radio. I had prepared prayers and used none of them.",
+    "quotes": [
+     "I had prepared prayers and used none of them."
+    ]
+   },
+   {
+    "title": "Jazz saxophone after a hard week",
+    "text": "I play tenor saxophone in a jazz jam on Wednesday nights. After a week of sitting with grief, improvising is how I put it down.",
+    "quotes": [
+     "Improvising is how I put it down."
+    ]
+   }
+  ]
+ },
+ {
+  "key": "eval-yuki-tanaka",
+  "full_name": "Yuki Tanaka-Brooks",
+  "email": "eval-yuki@example.com",
+  "title": "Physics, Probability and Rock Walls",
+  "blurb": "A physics major who became a quantitative trader in Chicago after a year in Kyoto.",
+  "design": "watercolor/city",
+  "chapters": [
+   {
+    "title": "A year in Kyoto",
+    "text": "I studied abroad in Kyoto in my third year and took physics in Japanese, badly. Learning to be slow in a language taught me patience I needed later.",
+    "quotes": [
+     "Learning to be slow in a language taught me patience."
+    ]
+   },
+   {
+    "title": "Physics to quantitative trading",
+    "text": "Trading firms in Chicago hire physicists because we are comfortable with noisy data. The interviews were probability puzzles and mental math. My job now is mostly deciding which patterns are real and which are luck.",
+    "quotes": [
+     "My job is deciding which patterns are real and which are luck."
+    ]
+   },
+   {
+    "title": "Climbing to clear my head",
+    "text": "I boulder at a climbing gym three nights a week. On a wall you cannot think about the market, only the next hold.",
+    "quotes": [
+     "On a wall you can only think about the next hold."
+    ]
+   }
+  ]
+ },
+ {
+  "key": "eval-sofia-petrova",
+  "full_name": "Sofia Petrova",
+  "email": "eval-sofia@example.com",
+  "title": "Nights in the ICU",
+  "blurb": "A nurse from the Frances Payne Bolton School of Nursing on intensive care during the pandemic, and teaching new nurses.",
+  "design": "watercolor/rain",
+  "chapters": [
+   {
+    "title": "The first pandemic spring",
+    "text": "I had been an ICU nurse for two years when the pandemic started. That spring I learned to hold a phone up so families could say goodbye. I also learned that the people who survive a hard season are the ones who eat lunch together.",
+    "quotes": [
+     "The people who survive a hard season are the ones who eat lunch together."
+    ]
+   },
+   {
+    "title": "Teaching new nurses",
+    "text": "Now I am a nurse educator, teaching new graduates on their first units. The biggest gap is not skills but speaking up to a doctor when something looks wrong. We practice it out loud.",
+    "quotes": [
+     "The biggest gap is speaking up when something looks wrong."
+    ]
+   },
+   {
+    "title": "Figure skating at dawn",
+    "text": "I skated competitively as a girl in Saint Petersburg and still skate at an ice rink at six in the morning twice a week. Falling on ice teaches you to get up without drama.",
+    "quotes": [
+     "Falling on ice teaches you to get up without drama."
+    ]
+   }
+  ]
+ },
+ {
+  "key": "eval-leo-fitzgerald",
+  "full_name": "Leo Fitzgerald",
+  "email": "eval-leo@example.com",
+  "title": "Engines, Old and New",
+  "blurb": "A mechanical engineer at Ford working on electric drivetrains, who restores motorcycles at home.",
+  "design": "watercolor/lighthouse-day",
+  "chapters": [
+   {
+    "title": "EMAE 160 and my first engine",
+    "text": "In my mechanical engineering intro course, EMAE 160, we took apart a lawnmower engine and put it back together. Mine ran. I was hooked on the feeling of a machine I understood completely.",
+    "quotes": [
+     "A machine I understood completely."
+    ]
+   },
+   {
+    "title": "Electric drivetrains at Ford",
+    "text": "At Ford I work on electric drivetrains. The hardest part of moving from engines to batteries was not the physics but unlearning twenty years of intuition from the people around me.",
+    "quotes": [
+     "The hardest part was unlearning intuition."
+    ]
+   },
+   {
+    "title": "Restoring a 1972 motorcycle",
+    "text": "I am restoring a 1972 motorcycle in my garage, the same model my grandfather rode. Every part I clean tells me how someone fixed it before me.",
+    "quotes": [
+     "Every part tells me how someone fixed it before me."
+    ]
+   }
+  ]
+ }
+]

@@ -54,7 +54,7 @@ def answer(books, title, chapter_title) -> str:
         "why": "Did it.",
     }
     reply = {"decision": "answer", "kind": "choose", "question": "", "need_token": "", "options": []}
-    return json.dumps({**reply, "picks": [pick], "heading": "These authors have been there.", "nearby": []})
+    return json.dumps({**reply, "picks": [pick], "heading": "This author has been there.", "nearby": []})
 
 
 async def test_search_needs_sign_in(client):
@@ -68,14 +68,17 @@ async def test_the_hand_follows_the_words_typed(client, shelf):
     hand = (await client.get("/discovery/words", params={"q": "premed"}, headers=headers)).json()
     assert hand["book_ids"][0] == book_id(shelf, "From Pre-Med to Product")
     assert len(hand["book_ids"]) <= 9
-    nothing = (await client.get("/discovery/words", params={"q": "deep sea diving"}, headers=headers)).json()
-    assert nothing == {"book_ids": [], "threads": []}
+    # A finished query that finds nothing is an answer; one still being typed, or ending on a common word, is open.
+    nothing = (await client.get("/discovery/words", params={"q": "deep sea diving "}, headers=headers)).json()
+    assert nothing == {"book_ids": [], "threads": [], "near": [], "open": False}
+    for typed in ("deep sea diving", "learning to "):
+        assert (await client.get("/discovery/words", params={"q": typed}, headers=headers)).json()["open"]
 
 
 async def test_nothing_typed_deals_the_shelf_without_threads(client, shelf):
     _, headers = await sign_in(client)
     hand = (await client.get("/discovery/words", headers=headers)).json()
-    assert hand == {"book_ids": [b["_id"] for b in shelf[:9]], "threads": []}
+    assert hand == {"book_ids": [b["_id"] for b in shelf[:9]], "threads": [], "near": [], "open": False}
 
 
 async def test_threads_come_from_the_catalogue_and_narrow_the_hand(client, database, shelf):
@@ -131,6 +134,21 @@ async def test_the_librarian_streams_its_answer(client, shelf, fake_claude):
     assert found[-1] == {"type": "done", "decision": "answer"}
 
 
+async def test_a_name_is_answered_without_a_call_and_without_topic_books(
+    client, database, shelf, fake_claude
+):
+    _, headers = await sign_in(client)
+    hand = (await client.get("/discovery/words", params={"q": "Hanah Brenan"}, headers=headers)).json()
+    brennan = book_id(shelf, "Arguing for a Living")
+    assert (hand["book_ids"], hand["near"]) == ([brennan], [brennan])
+    response = await client.post("/discovery/librarian", json={"need": "Hanah Brenan"}, headers=headers)
+    found = events(response)
+    assert [e["type"] for e in found] == ["words", "decision", "pick", "heading", "done"]
+    assert (found[2]["book_id"], found[2]["match"]) == (brennan, "near")
+    assert fake_claude.requests == []
+    assert await database.librarian_calls.count_documents({}) == 0
+
+
 async def test_a_reply_may_list_several_answers(client, shelf, fake_claude):
     _, headers = await sign_in(client)
     fake_claude.responses.append(
@@ -148,7 +166,8 @@ async def test_without_ai_the_hand_still_deals_and_nothing_is_said(client, shelf
     found = events(response)
     assert [e["type"] for e in found] == ["words", "done"]
     assert found[0]["book_ids"][0] == book_id(shelf, "From Pre-Med to Product")
-    assert found[-1] == {"type": "done", "decision": "nothing"}
+    # No AI to ask is the Librarian away, never "nothing fits".
+    assert found[-1] == {"type": "done", "decision": "nothing", "failed": True}
 
 
 async def test_fresh_calls_are_limited_but_cached_answers_are_not(client, database, shelf, fake_claude):
