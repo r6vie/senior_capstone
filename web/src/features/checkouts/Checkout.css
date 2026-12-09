@@ -522,7 +522,8 @@
   color: var(--ink);
   resize: none;
 }
-/* "Write to Ingrid until December 15" stays on one line, so the empty box is one line high. */
+/* "Write to Ingrid until December 15" stays on one line, so the empty box is one line high (where it hasn't room,
+   Thread.tsx shortens it to an ellipsis). */
 .cmp-in:placeholder-shown {
   overflow: hidden;
   white-space: nowrap;

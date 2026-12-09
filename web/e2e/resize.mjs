@@ -18,14 +18,16 @@
 //   TROVE_SESSION_REVIEWING  a member reading their new book before it goes on the shelf (stage "reviewing")
 //   TROVE_CHECKOUT           a checkout of TROVE_SESSION's member (the checkout room)
 //   TROVE_BOOK               a book on the shelf to open (default: the first book on the shelf)
-// Chrome is the installed Google Chrome; WebKit is Playwright's (npx playwright-core install webkit). Motion is
+// Chrome and WebKit are Playwright's own (npx playwright-core install chromium webkit). Motion is
 // reduced, so the measures are of pages at rest. ENGINES=chromium (or webkit) runs one; PAGES=shelf,lost runs some.
 // Exits 1 when any check fails.
 
 import { chromium, webkit } from "playwright-core";
 
 const origin = process.env.TROVE_ORIGIN ?? "http://localhost:5173";
-const CHROME = process.env.CHROME_PATH ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
+// Playwright's own headless Chromium unless CHROME_PATH names a browser: the installed Chrome app shows on the
+// screen and takes focus on macOS, even headless.
+const CHROME = process.env.CHROME_PATH;
 const engines = (process.env.ENGINES ?? "chromium,webkit").split(",");
 const only = process.env.PAGES?.split(",");
 const tokens = {

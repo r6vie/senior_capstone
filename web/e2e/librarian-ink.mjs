@@ -19,7 +19,9 @@ const origin = process.env.TROVE_ORIGIN ?? "http://localhost:5173";
 const token = process.env.TROVE_SESSION_INTERVIEW;
 if (!token)
   throw new Error("Set TROVE_SESSION_INTERVIEW to the sign-in token of a member at an interview question.");
-const CHROME = process.env.CHROME_PATH ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
+// Playwright's own headless Chromium unless CHROME_PATH names a browser: the installed Chrome app shows on the
+// screen and takes focus on macOS, even headless.
+const CHROME = process.env.CHROME_PATH;
 const engines = (process.env.ENGINES ?? "chromium,webkit").split(",");
 const sizes = (process.env.SIZES ?? "1440x900,390x664").split(",").map((size) => size.split("x").map(Number));
 const ways = (process.env.WAYS ?? "typed,dictated,reduced").split(",");

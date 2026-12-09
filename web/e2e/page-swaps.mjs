@@ -17,7 +17,9 @@ import { build, preview } from "vite";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, "..");
-const CHROME = process.env.CHROME_PATH ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
+// Playwright's own headless Chromium unless CHROME_PATH names a browser: the installed Chrome app shows on the
+// screen and takes focus on macOS, even headless.
+const CHROME = process.env.CHROME_PATH;
 const PORT = Number(process.env.TROVE_PREVIEW_PORT ?? 4318);
 const FRAMES = process.env.TROVE_FRAMES_DIR; // keep Chrome's painted frames here, if given
 const only = process.argv.slice(2);

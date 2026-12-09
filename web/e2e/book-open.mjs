@@ -7,8 +7,8 @@
 //
 // It builds the app and serves the build (vite preview, the production code), talking to the API on TROVE_API_PORT
 // (default 8000), so run the API first (python3 scripts/dev.py). TROVE_SESSION, a sign-in token, signs the browser
-// in; without one it runs signed out, and the search case is skipped (search is for members). Chrome is the installed Google Chrome; WebKit is Playwright's
-// (npx playwright-core install webkit). CPU is slowed 4× in Chrome as a stand-in for Low Power Mode (WebKit has no
+// in; without one it runs signed out, and the search case is skipped (search is for members). Chrome and WebKit are Playwright's own
+// (npx playwright-core install chromium webkit). CPU is slowed 4× in Chrome as a stand-in for Low Power Mode (WebKit has no
 // such switch). Exits 1 when any check fails.
 
 import { mkdtempSync, rmSync } from "node:fs";
@@ -20,7 +20,9 @@ import { build, preview } from "vite";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, "..");
-const CHROME = process.env.CHROME_PATH ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
+// Playwright's own headless Chromium unless CHROME_PATH names a browser: the installed Chrome app shows on the
+// screen and takes focus on macOS, even headless.
+const CHROME = process.env.CHROME_PATH;
 const PORT = Number(process.env.TROVE_PREVIEW_PORT ?? 4317);
 const only = process.argv.slice(2);
 
