@@ -664,8 +664,10 @@ export function WheelSearch({
 
   // ---------- 1. Search opens: the books rise into the wheel, then the Librarian says hello ----------
   const opened = useRef(false);
+  // Dealt before search's first frame is painted (a layout effect, not an effect): the hand is a large render, and
+  // drawn a frame later it held up the search field's glide midway (Josef 2026-12-09: "choppy").
   // biome-ignore lint/correctness/useExhaustiveDependencies: once, when the shelf is there to deal from
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (opened.current || !catalog.length || !size.width) return;
     opened.current = true;
     const first = target;

@@ -1,4 +1,4 @@
-import { type ReactNode, type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type ReactNode, type RefObject, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link, NavLink, useLocation, useNavigationType } from "react-router-dom";
 import { useAuth } from "../features/auth/AuthProvider";
 import { setJoinReturn } from "../features/auth/joinReturn";
@@ -45,6 +45,12 @@ export function AppShell({ children }: { children?: ReactNode } = {}) {
   const navigationType = useNavigationType();
   // The address whose page is on screen: while the next page loads out of sight (HeldOutlet), the last one stays.
   const [shownAt, setShownAt] = useState({ path: pathname, key: locationKey });
+  // The page itself, the same element across the shell's own changes: opening search (or the menu) re-renders the
+  // shell, and the page under it, a shelf of books, would be drawn again in the frames the search field glides.
+  const outlet = useMemo(
+    () => <HeldOutlet onShown={(location) => setShownAt({ path: location.pathname, key: location.key })} />,
+    [],
+  );
   const shownPath = shownAt.path;
   usePageFocus(page, topBar, children ? pathname : shownPath);
 
@@ -206,9 +212,7 @@ export function AppShell({ children }: { children?: ReactNode } = {}) {
       )}
       <div ref={page} className="shell-room" inert={menuOpen || searching || undefined}>
         <ErrorBoundary resetKey={pathname} fallback={PageBroke}>
-          {children ?? (
-            <HeldOutlet onShown={(location) => setShownAt({ path: location.pathname, key: location.key })} />
-          )}
+          {children ?? outlet}
         </ErrorBoundary>
       </div>
     </div>

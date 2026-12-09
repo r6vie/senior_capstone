@@ -70,5 +70,7 @@ export function useCatalog(active: boolean): BookCard[] {
       live = false;
     };
   }, [active]);
-  return books;
+  // A shelf already read is there in search's first render, not one render later: the hand is dealt before search's
+  // first frame rather than in the middle of the search field's glide (WheelSearch).
+  return active && !books.length ? last : books;
 }

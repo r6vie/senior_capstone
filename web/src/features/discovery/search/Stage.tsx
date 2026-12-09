@@ -1,4 +1,4 @@
-import { type CSSProperties, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type CSSProperties, memo, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { reducedMotion } from "../../interview/librarian/pen";
 import { BookObject } from "../BookObject";
 import type { BookCard } from "../BookReader";
@@ -208,12 +208,7 @@ export function Stage({
               aria-hidden={book.hidden || undefined}
               onClick={(event) => onOpen?.(book.card, event.currentTarget)}
             >
-              <BookObject
-                id={book.card.id}
-                design={book.card.design}
-                book={{ title: book.card.title, authorName: book.card.author_name }}
-                rise
-              />
+              <Cover card={book.card} />
               <span className="sh-tone" aria-hidden="true" />
             </button>
           </div>
@@ -222,3 +217,16 @@ export function Stage({
     </section>
   );
 }
+
+/** A book's cover, drawn once per card: the stage redraws its books' places on every move (the rise begins two frames
+ * after search opens, while the search field glides), and the covers under them don't change. */
+const Cover = memo(function Cover({ card }: { card: BookCard }) {
+  return (
+    <BookObject
+      id={card.id}
+      design={card.design}
+      book={{ title: card.title, authorName: card.author_name }}
+      rise
+    />
+  );
+});
