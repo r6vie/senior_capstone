@@ -150,6 +150,11 @@ def grade(result: dict) -> dict:
             "titles": [t["title"] for t in book["titles"]],
         }
 
+    card["breadth"] = breadth(result)
+    if card.get("book"):
+        quoted = [c["grounded_quotes"] for c in card["book"]["chapters_detail"]]
+        card["breadth"]["quotes_per_chapter"] = round(sum(quoted) / max(1, len(quoted)), 1)
+
     looks = [s for s in asked if s.get("answer") and "red_pen" in s]
     marks = [m for s in looks for m in s["red_pen"]["marks"]]
     unmarked = [s for s in looks if not s["red_pen"]["marks"]]
@@ -170,6 +175,27 @@ def grade(result: dict) -> dict:
     }
     card["cost"] = round(sum(v for k, v in result["cost"].items() if k != "lines"), 3)
     return card
+
+
+def breadth(result: dict) -> dict:
+    """Breadth and depth from the labelling pass (label.py): the distinct parts of their life that answered
+    questions reached, the longest run of questions on one thread, and how many threads reached know-how."""
+    labels = result.get("labels") or {"questions": [], "threads": []}
+    turns = result["turns"]
+    by_n = {q["n"]: q for q in labels["questions"]}
+    answered = [by_n[n] for n, t in enumerate(turns, 1) if t["answer"].strip() and n in by_n]
+    longest, run, last = 0, 0, None
+    for n in range(1, len(turns) + 1):
+        thread = " ".join(by_n[n]["thread"].split()).casefold() if n in by_n else None
+        run = run + 1 if thread is not None and thread == last else 1
+        last = thread
+        longest = max(longest, run)
+    return {
+        "areas_covered": len({" ".join(q["life_area"].split()).casefold() for q in answered}),
+        "threads_answered": len({" ".join(q["thread"].split()).casefold() for q in answered}),
+        "longest_run_on_thread": longest,
+        "threads_with_know_how": sum(t["know_how"] for t in labels["threads"]),
+    }
 
 
 def scorecard_lines(card: dict) -> list[str]:
@@ -197,5 +223,15 @@ def scorecard_lines(card: dict) -> list[str]:
         )
         for error in b["lint_errors"]:
             lines.append(f"  {error}")
+    if br := card.get("breadth"):
+        lines.append(
+            f"breadth: {br['areas_covered']} areas, {br['threads_answered']} threads answered, longest run on one "
+            f"thread {br['longest_run_on_thread']}, {br['threads_with_know_how']} threads reach know-how"
+            + (
+                f", {br['quotes_per_chapter']} grounded quotes a chapter"
+                if "quotes_per_chapter" in br
+                else ""
+            )
+        )
     lines.append(f"cost: ${card['cost']:.2f}")
     return lines

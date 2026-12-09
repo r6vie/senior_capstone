@@ -255,6 +255,10 @@ def test_a_saved_output_has_no_lint_errors():
 # Distinctive words from every persona. An example lifted from one would make every run of that persona look
 # better than a real member's interview, and the holdouts (saved.HOLDOUTS) must stay unseen altogether.
 PERSONA_WORDS = [
+    "hardware store",
+    "laminated",
+    "bouldering",
+    "derailleur",
     "batch",
     "tasted",
     "print bed",

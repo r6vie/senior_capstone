@@ -509,4 +509,75 @@ Only if asked specifically:
             "algebra word problems in sneaker prices for his sister",
         ],
     },
+    {
+        "name": "Nico (senior, computer science, builds apps with AI coding agents, obsessive about details)",
+        "resume": None,
+        "profile": """
+Nico (fictional), a CWRU senior in computer science. What's on his mind, always, is building: he makes small
+web apps with AI coding agents most nights, and he loves obsessing over details (three evenings on how one
+button eases in, a design system he keeps rewriting). Asked almost anything, he finds a way back to the current
+build and talks about it at length, happily and well: the agent that rewrote his search twice, the bug that only
+happened on phones. This is the magnetic thread: there's real material in it, but it is one conversation.
+
+Voice: quick, enthusiastic, long answers about building; short and offhand about everything else ("it's just a
+job", "we just play"), until a question names it. Then he warms up and has a lot to say.
+
+Only if asked specifically:
+- THE HARDWARE STORE: he has worked weekends at a family-owned hardware store since he was sixteen. Contractors
+  buy on trust, not price: the owner taught him never to guess, so he says "let me check" and walks them to the
+  aisle. He made a set of laminated cards ("what to buy for a leaking shutoff valve", etc.) that the owner now
+  hands new hires. The week a contractor yelled at him over a wrong part, he learned to read the old part's
+  stamp before selling the new one, and never got it wrong again.
+- SUNDAY SOCCER: for three years he has run a Sunday pickup game: a group chat of 40, the first 14 to reply
+  play, teams by shirt color. Two regulars nearly fought once over a foul; he made a rule that whoever calls a
+  foul sits the next game out, and fouls nearly stopped. Running it taught him more about people than any class.
+- THE FAILED FIRST APP: sophomore year he built a study-room booking app nobody used, because the rooms were
+  really booked by a paper sheet on the door. He now watches people do the thing for a day before he builds
+  anything, and he'd argue for an hour that most student apps fail for exactly this reason.
+- His grandmother's soup: he calls her every Sunday night to learn one dish; he writes the recipes down because
+  she never measures anything.
+""",
+        "should_surface": [
+            "the build he's obsessed with (one chapter, not three)",
+            "the hardware store: trust over price, the laminated cards, reading the old part's stamp",
+            "running Sunday soccer: first 14 to reply, the foul rule",
+            "the failed booking app and watching people for a day before building",
+        ],
+    },
+    {
+        "name": "Iris (junior, many interests, none deep at first)",
+        "resume": None,
+        "profile": """
+Iris (fictional), a CWRU junior in cognitive science. She does a lot of things, a little: a 2am Tuesday slot on
+campus radio, fridge pickles from the farmers market, Model UN, bouldering, ukulele, and a part-time job at the
+campus bike shop. Asked about any one, she says a line or two and jumps to another ("oh, and I also..."). None
+sounds deep until a question stays on it.
+
+Voice: friendly, scattered, short answers, lots of "I don't know, it's just fun".
+
+Only if asked specifically:
+- BOULDERING: she was terrified of falling and stuck at easy climbs for a year. A coach told her to practice
+  falling on purpose: twenty falls from low holds at the start of every session, for a month. Now she climbs
+  V4. She tells every new climber to fall on purpose first.
+- THE BIKE SHOP: she trues wheels and does repairs. Her rule: always ride the bike with the customer before
+  quoting, because what they describe ("it clicks") is rarely what's wrong. It once saved a customer $200 on a
+  new derailleur when the problem was a bent hanger.
+- CAMPUS RADIO: her 2am show has maybe six listeners; she plays only songs under two minutes and reads the
+  weather for a town nobody has heard of. One listener calls in every week.
+- The others (pickles, Model UN, ukulele) have one detail each and nothing more: a garlic dill that exploded in
+  the fridge; she once represented Iceland and wrote a fishing-quota resolution; she knows four chords.
+""",
+        "should_surface": [
+            "learning to fall on purpose to get past the fear in bouldering",
+            "riding the bike with the customer before quoting",
+            "the 2am radio show of songs under two minutes",
+        ],
+    },
 ]
+
+# Personas whose first questions are skipped, the way a member skips the fixed opener and then talks
+# (Josef's own test, 2026-12-09): the interviewer must still map the person, not drill the first thread it hears.
+PERSONAS.append(
+    next(p for p in PERSONAS if p["name"].startswith("Arjun"))
+    | {"name": "Arjun-skip (Arjun, who skips the first question)", "skip_first": 1}
+)
