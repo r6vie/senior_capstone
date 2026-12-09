@@ -184,6 +184,11 @@ function pageOf(pathname: string): string {
 
 /** A page in the outlet: its address, which page that is, and (once it's no longer the address) what it showed. */
 type Held = { location: Location; key: string; element?: ReactNode };
+/** The page that just gave up the screen, fading out over the next where it stood (`box`, in the window). */
+type Leaving = Held & { box: { top: number; left: number; width: number } };
+
+/** The dissolve between two pages: the same as search's (LibrarianSearch.css). */
+const DISSOLVE_MS = 220;
 
 /** The routed page under the header. Moving to another page, the one on screen stays (with its own address) while
  *  the next renders out of sight, fetching its code and what it first shows; it takes the screen once it renders
@@ -198,12 +203,13 @@ export function HeldOutlet({ onShown }: { onShown?: (location: Location) => void
   const key = pageOf(location.pathname);
   // What the outlet showed at the last commit: the page on screen's, until the address changes.
   const lastOutlet = useRef(outlet);
-  const [state, setState] = useState<{ at: string; shown: Held; incoming: Held | null }>(() => ({
-    at: location.key,
-    shown: { location, key },
-    incoming: null,
-  }));
-  let { shown, incoming } = state;
+  const [state, setState] = useState<{
+    at: string;
+    shown: Held;
+    incoming: Held | null;
+    leaving: Leaving | null;
+  }>(() => ({ at: location.key, shown: { location, key }, incoming: null, leaving: null }));
+  let { shown, incoming, leaving } = state;
   if (state.at !== location.key) {
     // A new address: the same page just takes it; another loads out of sight while this one stays.
     const next = { location, key };
@@ -214,7 +220,9 @@ export function HeldOutlet({ onShown }: { onShown?: (location: Location) => void
       if (shown.element === undefined) shown = { ...shown, element: lastOutlet.current };
       incoming = next;
     }
-    setState({ at: location.key, shown, incoming });
+    // Back to the page still fading out: it is drawn afresh instead.
+    if (leaving && leaving.key === key) leaving = null;
+    setState({ at: location.key, shown, incoming, leaving });
   }
   useLayoutEffect(() => {
     lastOutlet.current = outlet;
@@ -223,11 +231,52 @@ export function HeldOutlet({ onShown }: { onShown?: (location: Location) => void
   // The incoming page's waits, counted apart from the gate's.
   const pending = useRef(0);
   const incomingBox = useRef<HTMLDivElement>(null);
+  const shownBox = useRef<HTMLDivElement>(null);
   const swap = useCallback((anyway = false) => {
     // A page that has drawn nothing (a redirect on its way) never takes the screen from one that has.
     if (!anyway && !incomingBox.current?.childElementCount) return;
-    setState((now) => (now.incoming ? { ...now, shown: now.incoming, incoming: null } : now));
+    // The page going stays where it stands and fades out over the one coming (Josef, 2026-12-08: no flash between
+    // pages); with reduced motion, or after a slow wait (the Librarian takes the screen), it is a plain cut.
+    const stood = shownBox.current?.getBoundingClientRect();
+    const still = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    setState((now) => {
+      if (!now.incoming) return now;
+      const box =
+        stood && !still && !anyway ? { top: stood.top, left: stood.left, width: stood.width } : null;
+      return {
+        ...now,
+        shown: now.incoming,
+        incoming: null,
+        leaving: box && now.shown.element !== undefined ? { ...now.shown, box } : null,
+      };
+    });
   }, []);
+
+  // The page going is cut off at the top of the page's space (the header's foot, once the new page has scrolled),
+  // so it never draws over the header; it is gone once faded.
+  const leavingBox = useRef<HTMLDivElement>(null);
+  const leavingKey = leaving?.location.key;
+  useLayoutEffect(() => {
+    if (!leavingKey) return;
+    const clip = () => {
+      const element = leavingBox.current;
+      const room = element?.parentElement?.getBoundingClientRect();
+      if (!element || !room) return;
+      const top = Number.parseFloat(element.style.top) || 0;
+      element.style.clipPath = `inset(${Math.max(0, room.top - top)}px 0 0 0)`;
+    };
+    clip();
+    // Again once the page coming has taken its scroll (AppShell, in this same commit): still before the paint.
+    const frame = requestAnimationFrame(clip);
+    const timer = setTimeout(
+      () => setState((now) => (now.leaving?.location.key === leavingKey ? { ...now, leaving: null } : now)),
+      DISSOLVE_MS,
+    );
+    return () => {
+      cancelAnimationFrame(frame);
+      clearTimeout(timer);
+    };
+  }, [leavingKey]);
   const incomingRegister = useCallback(() => {
     pending.current += 1;
     let done = false;
@@ -260,18 +309,23 @@ export function HeldOutlet({ onShown }: { onShown?: (location: Location) => void
   // biome-ignore lint/correctness/useExhaustiveDependencies: the address on screen changing is the event
   useLayoutEffect(() => onShown?.(shown.location), [shown.location]);
 
-  const pages = incoming ? [shown, incoming] : [shown];
-  // One list, keyed by page, so the incoming page keeps its state as it takes the screen.
+  const pages: Held[] = [...(leaving ? [leaving] : []), shown, ...(incoming ? [incoming] : [])];
+  // One list, keyed by page, so the incoming page keeps its state as it takes the screen, and the page going keeps
+  // its own as it fades.
   return pages.map((page) => {
     const waiting = page === incoming;
+    const going = page === leaving && leaving ? leaving.box : null;
+    const away = waiting || Boolean(going);
     return (
       <div
         key={page.key}
-        ref={waiting ? incomingBox : undefined}
+        ref={waiting ? incomingBox : going ? leavingBox : shownBox}
         className="held-page"
         data-incoming={waiting || undefined}
-        aria-hidden={waiting || undefined}
-        inert={waiting || undefined}
+        data-leaving={going ? true : undefined}
+        style={going ? { top: going.top, left: going.left, width: going.width } : undefined}
+        aria-hidden={away || undefined}
+        inert={away || undefined}
       >
         <UNSAFE_LocationContext.Provider value={{ location: page.location, navigationType }}>
           <Register.Provider value={waiting ? incomingRegister : gateRegister}>

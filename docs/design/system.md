@@ -1153,6 +1153,14 @@ Superseded where they differ by "Build handoff: My book D2" above (fields by def
   boxes, no spinner and no loop, since nothing animates on load. The top bar waits with the first page, then stays up while later pages load.
   Something slow and optional (the Librarian's pick) keeps its own placeholder in place instead of holding the
   page.
+- **Between pages** (Josef, 2026-12-08, `HeldOutlet` in `web/src/ui/Loading.tsx`). Task: changing page never
+  flashes. The page on screen stays while the next one renders out of sight; when it is ready, the old one fades out
+  over it where it stood, 220ms (search's dissolve), so the two overlap and no frame shows bare paper. It is cut off at
+  the header's foot, so the header and wordmark never move. The new page takes its scroll under the fade: its top, or
+  where it was on Back and Forward, or the shelf's own place on coming home. Reduced motion, or a slow wait handed to
+  the Librarian, is a plain cut. The shelf keeps what it drew (books, the band's book, the block under it) for the
+  visit and draws it at once on coming back, reading it again behind and changing only what changed; a cover seen
+  once this visit shows from its first frame.
 - **Contact line** (2026-11-22, Ellie, `ContactDetails.tsx`). The reveal as one wrapping line: a small display-caps
   "Reach <name>" in `--ink-2`, then the email, LinkedIn profile and phone as links. Used on Checkouts and Past meets.
 - **Date-due slip** (2026-11-22, Ellie, `web/src/features/checkouts/Slips.tsx`). Task: see a checkout's one date at

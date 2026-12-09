@@ -67,6 +67,13 @@ export function loadOwnBook(within = FRESH_MS): Promise<Own | null> {
   return answer;
 }
 
+let ownChanges = 0;
+
+/** Counts the times the member's own book was forgotten (it changed): what was drawn of it before is out of date. */
+export function ownBookChanges(): number {
+  return ownChanges;
+}
+
 export function loadedOwnBook(): Own | null {
   return own && Date.now() - own.at < FRESH_MS ? ownReady : null;
 }
@@ -75,6 +82,7 @@ export function loadedOwnBook(): Own | null {
 export function forgetOwnBook(): void {
   own = null;
   ownReady = null;
+  ownChanges += 1;
 }
 
 /** Forgets everything fetched, so each test starts from nothing. */

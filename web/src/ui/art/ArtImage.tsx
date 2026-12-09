@@ -1,5 +1,10 @@
 import { useLayoutEffect, useRef, useState } from "react";
 
+// Pictures that have arrived once this visit. Coming back to a page, its covers are in the browser's cache but a new
+// <img> may not say `complete` until it has decoded them again; one already seen is shown from its first frame
+// rather than hidden for one.
+const arrivedOnce = new Set<string>();
+
 /** A book's picture, kept hidden until it has fully arrived: on a slow connection it then appears whole instead
  *  of being drawn in strip by strip over the cover or page. One that fails shows nothing, as before. */
 export function ArtImage({
@@ -18,10 +23,15 @@ export function ArtImage({
   fetchPriority?: "high";
 }) {
   const image = useRef<HTMLImageElement>(null);
-  const [arrived, setArrived] = useState<string | null>(null);
+  const [arrived, setArrived] = useState<string | null>(() => (arrivedOnce.has(src) ? src : null));
+  const arrive = () => {
+    arrivedOnce.add(src);
+    setArrived(src);
+  };
   // Before paint: a picture already in the cache never shows hidden, even for a frame.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new picture is what asks again
   useLayoutEffect(() => {
-    if (image.current?.complete) setArrived(src);
+    if (arrivedOnce.has(src) || image.current?.complete) arrive();
   }, [src]);
   return (
     <img
@@ -33,8 +43,8 @@ export function ArtImage({
       fetchPriority={fetchPriority}
       alt=""
       draggable={false}
-      data-pending={arrived === src ? undefined : "true"}
-      onLoad={() => setArrived(src)}
+      data-pending={arrived === src || arrivedOnce.has(src) ? undefined : "true"}
+      onLoad={arrive}
       onError={() => setArrived(src)}
     />
   );

@@ -19,6 +19,14 @@ describe("ArtImage", () => {
     expect(image(container).dataset.pending).toBe("true");
   });
 
+  it("shows a picture already seen this visit from its first frame, on a page drawn again", () => {
+    const first = render(<ArtImage className="book-art" src="/c.webp" />);
+    fireEvent.load(image(first.container));
+    first.unmount();
+    const { container } = render(<ArtImage className="book-art" src="/c.webp" />);
+    expect(image(container).dataset.pending).toBeUndefined();
+  });
+
   it("doesn't hide one that failed, so it can't hold anything back", () => {
     const { container } = render(<ArtImage className="book-art" src="/missing.webp" />);
     fireEvent.error(image(container));

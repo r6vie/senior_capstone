@@ -144,9 +144,23 @@ describe("HeldOutlet", () => {
     expect(root().dataset.hidden).toBeUndefined();
     await act(async () => vi.advanceTimersByTime(500));
     await act(async () => finishNext());
-    expect(screen.queryByRole("heading", { name: "Shelf", hidden: true })).toBeNull();
+    // The page going fades out over the new one where it stood, then is gone.
+    expect(page("Shelf").dataset.leaving).toBe("true");
+    expect(page("Shelf").getAttribute("aria-hidden")).toBe("true");
     expect(page("Checkouts").dataset.incoming).toBeUndefined();
     expect(screen.queryByRole("status")).toBeNull();
+    await act(async () => vi.advanceTimersByTime(220));
+    expect(screen.queryByRole("heading", { name: "Shelf", hidden: true })).toBeNull();
+  });
+
+  it("cuts without the fade when motion is reduced", async () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({ matches: query.includes("reduce"), media: query }));
+    render(<App />);
+    await act(async () => undefined);
+    await act(async () => fireEvent.click(screen.getByRole("link", { name: "Checkouts" })));
+    await act(async () => finishNext());
+    expect(screen.queryByRole("heading", { name: "Shelf", hidden: true })).toBeNull();
+    vi.unstubAllGlobals();
   });
 
   it("hands a wait past a second to the Librarian, at once", async () => {

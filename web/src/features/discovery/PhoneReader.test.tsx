@@ -5,6 +5,7 @@ import { fakeAuth, signedIn } from "../../test/fakeAuth";
 import { BookReader } from "./BookReader";
 import { forgetLoadedBooks } from "./bookPreload";
 import { ShelfPage } from "./ShelfPage";
+import { forgetShelf } from "./useShelf";
 
 vi.mock("../auth/AuthProvider", async (original) => ({
   ...(await original<typeof import("../auth/AuthProvider")>()),
@@ -80,6 +81,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   forgetLoadedBooks();
+  forgetShelf();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });

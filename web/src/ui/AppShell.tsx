@@ -4,6 +4,7 @@ import { useAuth } from "../features/auth/AuthProvider";
 import { setJoinReturn } from "../features/auth/joinReturn";
 import { forgetOwnBook } from "../features/discovery/bookPreload";
 import { SearchControl } from "../features/discovery/SearchControl";
+import { rememberShelfFor } from "../features/discovery/useShelf";
 import { LegalShort } from "../features/legal/LegalLinks";
 import "./AppShell.css";
 import { ErrorBoundary, PageBroke } from "./ErrorBoundary";
@@ -39,23 +40,42 @@ export function AppShell({ children }: { children?: ReactNode } = {}) {
   // A member's search is open: the header stays, its field is the search bar, and the page under it steps away.
   const [searching, setSearching] = useState(false);
   const scrolled = useRef(0);
-  const { pathname } = useLocation();
+  const { pathname, key: locationKey } = useLocation();
   const navigationType = useNavigationType();
   // The address whose page is on screen: while the next page loads out of sight (HeldOutlet), the last one stays.
-  const [shownPath, setShownPath] = useState(pathname);
+  const [shownAt, setShownAt] = useState({ path: pathname, key: locationKey });
+  const shownPath = shownAt.path;
   usePageFocus(page, topBar, children ? pathname : shownPath);
 
   // A new page starts at its top, not wherever the last one (or the keyboard on the sign-in page) left the
-  // window: when it takes the screen, not before. Back and forward keep the browser's place.
+  // window: when it takes the screen, not before, under the old page as it fades (HeldOutlet). Back and forward
+  // return to where that page was, and coming home returns to the shelf's place (Josef, 2026-12-08). The app keeps
+  // these places itself: the browser's own would scroll the page still on screen while the next one loads.
   const lastPath = useRef<string | null>(null);
   const onScreen = children ? pathname : shownPath;
+  const onScreenKey = children ? locationKey : shownAt.key;
+  const places = useRef(new Map<string, number>());
+  const shelfPlace = useRef(0);
+  const placeOf = useRef({ path: onScreen, key: onScreenKey });
+  useEffect(() => {
+    if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+    const note = () => {
+      places.current.set(placeOf.current.key, window.scrollY);
+      if (onShelf(placeOf.current.path)) shelfPlace.current = window.scrollY;
+    };
+    window.addEventListener("scroll", note, { passive: true });
+    return () => window.removeEventListener("scroll", note);
+  }, []);
   useLayoutEffect(() => {
     const before = lastPath.current;
     lastPath.current = onScreen;
+    placeOf.current = { path: onScreen, key: onScreenKey };
     if (before === onScreen) return;
-    if (before !== null && (navigationType === "POP" || (onShelf(before) && onShelf(onScreen)))) return;
-    window.scrollTo(0, 0);
-  }, [onScreen, navigationType]);
+    if (before !== null && onShelf(before) && onShelf(onScreen)) return;
+    const back = navigationType === "POP" ? places.current.get(onScreenKey) : undefined;
+    const home = before !== null && onShelf(onScreen) ? shelfPlace.current : undefined;
+    window.scrollTo(0, back ?? home ?? 0);
+  }, [onScreen, onScreenKey, navigationType]);
 
   // Search holds the page where it was, and puts it back there on closing (system.md, "Opening search").
   useLayoutEffect(() => {
@@ -80,7 +100,10 @@ export function AppShell({ children }: { children?: ReactNode } = {}) {
   // Whose book is "my book" changes with who is signed in. Before paint rather than after: layout effects run before
   // the page's own effects, so this never forgets what the shelf has just started reading (FrontDesk's preload).
   // biome-ignore lint/correctness/useExhaustiveDependencies: the member changing is what calls for a fresh look
-  useLayoutEffect(() => forgetOwnBook(), [user?.id]);
+  useLayoutEffect(() => {
+    forgetOwnBook();
+    rememberShelfFor(user?.id ?? null);
+  }, [user?.id]);
 
   // Back from joining through the search panel: straight into search, with the field focused (Josef, 2026-12-06).
   const arrival = useLocation().state as { openSearch?: boolean; query?: string } | null;
@@ -176,7 +199,9 @@ export function AppShell({ children }: { children?: ReactNode } = {}) {
       )}
       <div ref={page} className="shell-room" inert={menuOpen || searching || undefined}>
         <ErrorBoundary resetKey={pathname} fallback={PageBroke}>
-          {children ?? <HeldOutlet onShown={(location) => setShownPath(location.pathname)} />}
+          {children ?? (
+            <HeldOutlet onShown={(location) => setShownAt({ path: location.pathname, key: location.key })} />
+          )}
         </ErrorBoundary>
       </div>
     </div>
