@@ -29,6 +29,12 @@ const PAD_X = 16;
 const PAD_Y = 14;
 
 /** `clip`: how much of the glyph's top is hidden, when its mark has scrolled under the header with its page. */
+// A clip cuts only the edge it means to: the spectacles draw past their box (the hello's lift, the nod, curious; the
+// rig's ROOM), so the other sides of an inset stand well outside it (Josef 2026-12-08: the hello lost its top as
+// search opened, cut by the rise's own inset).
+const OUTSIDE = "-50%";
+const cutTop = (px: number) => `inset(${px}px ${OUTSIDE} ${OUTSIDE} ${OUTSIDE})`;
+const cutBottom = (px: number) => `inset(${OUTSIDE} ${OUTSIDE} ${px}px ${OUTSIDE})`;
 type Box = { left: number; top: number; width: number; clip?: number };
 
 function boxOf(spot: Spot): Box | null {
@@ -109,7 +115,7 @@ export function Specs({
     node.style.left = `${next.left}px`;
     node.style.top = `${next.top}px`;
     node.style.width = `${next.width}px`;
-    node.style.clipPath = next.clip ? `inset(${next.clip}px 0 0 0)` : "";
+    node.style.clipPath = next.clip ? cutTop(next.clip) : "";
     node.style.visibility = "visible";
     // No Web Animations (a test's DOM): the spectacles simply stand in their place.
     if (typeof node.animate !== "function") return;
@@ -121,9 +127,9 @@ export function Specs({
         const clear = Math.min(1, height / rise);
         node.animate(
           [
-            { transform: `translateY(${rise}px)`, clipPath: `inset(0 0 ${height}px 0)` },
-            { transform: `translateY(${rise - height}px)`, clipPath: "inset(0 0 0px 0)", offset: clear },
-            { transform: "none", clipPath: "inset(0 0 0px 0)" },
+            { transform: `translateY(${rise}px)`, clipPath: cutBottom(height) },
+            { transform: `translateY(${rise - height}px)`, clipPath: cutBottom(0), offset: clear },
+            { transform: "none", clipPath: cutBottom(0) },
           ],
           { duration: 520, easing: TRAVEL },
         );
@@ -219,7 +225,7 @@ export function Specs({
     top: `${box?.top ?? 0}px`,
     width: `${box?.width ?? 0}px`,
     visibility: box ? "visible" : "hidden",
-    clipPath: box?.clip ? `inset(${box.clip}px 0 0 0)` : undefined,
+    clipPath: box?.clip ? cutTop(box.clip) : undefined,
     "--specs-tilt": `${tilt}deg`,
   } as CSSProperties;
   const node = (
