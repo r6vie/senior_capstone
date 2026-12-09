@@ -283,6 +283,28 @@ no such example, the dozing spectacles alone. Known to be away before Enter, the
 through the whole search. The search asks again once `GET /status` says the Librarian is back,
 or on the next query. A dropped connection reads the same way. Only the Librarian's own "nothing" says nothing fits.
 
+## What the spectacles do, state by state (Josef, 2026-12-08)
+
+The spectacles show only what the Librarian is doing right now. Reading means keys are coming; writing means the
+Librarian has been asked and hasn't answered. Neither lasts past the thing it shows.
+
+| State | When | Spectacles |
+|---|---|---|
+| Idle | search opens, or the field is emptied (deleted, cut, the last chip out), or reopened, even inside the dissolve | at the hello place over the wheel, a hello once on open, then listening, under the opening line |
+| Typing | each key | along the wheel's top, reading (curious on a delete) |
+| Paused, nothing asked | 600ms with no key, the words too short or mid-phrase, or the Librarian resting | a nod, then listening |
+| Asked | the pause ends in an ask, or Enter | writing, held at least 600ms |
+| Question | the Librarian asks one | curious, then listening at the panel's mark |
+| Answered | a pick (or the search's own best on Esc) | watching it rise, then listening in its words or at the field's end |
+| Nothing fits | the Librarian's own "nothing" | looking along the floor, then listening over the nearby searches |
+| Away | the call failed, broke or ran out of time; or `/status` says away | dozing (rest) at the field's end |
+| Resting | past the hour's calls (429) | an ask in flight stops writing and listens; after an answer the best comes up as on Esc |
+| Visitor | signed out | browsing the wheel until the first key, then a nod and listening; never asks |
+
+A key, a chip added or taken out, or the field emptied stops the ask in flight; its late events are dropped, so a
+stale answer can't bring a book up or start the writing again. An answer folding into the field is the question's
+own step, not a new search.
+
 ## Large shelves
 
 The Librarian reads only stage one's shortlist, so a search costs the same at 40, 300 or 1,000 books: the shelf's

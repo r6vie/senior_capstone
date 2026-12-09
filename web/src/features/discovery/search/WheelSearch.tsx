@@ -25,7 +25,7 @@ import { loadCheckedExamples } from "./Prompt";
 import { QuestionPanel } from "./QuestionPanel";
 import { type Approach, Specs, type Spot } from "./Specs";
 import { Stage, type StagedBook, TRAVEL } from "./Stage";
-import type { useLibrarianSearch } from "./useLibrarianSearch";
+import type { Token, useLibrarianSearch } from "./useLibrarianSearch";
 import "./WheelSearch.css";
 import {
   chooseMove,
@@ -84,6 +84,9 @@ const TURN_MS = 400;
 const SINK_MS = 300;
 const AWAY_MS = 1200;
 const GATHER_MS = 90;
+/** The chips in the field, as a key: a thread's id, or an answer's question and reply. */
+const chipsKey = (tokens: Token[]) =>
+  tokens.map((token) => (token.kind === "thread" ? token.id : `${token.question}=${token.label}`)).join("|");
 const STILL_MS = 600;
 const STEP_REPEAT = 300;
 /** Stepping sideways, the words cross-fade over this long. */
@@ -572,6 +575,7 @@ export function WheelSearch({
   const lastMove = useRef(0);
   const gather = useRef<ReturnType<typeof setTimeout>>(undefined);
   const lastText = useRef(search.text);
+  const lastChips = useRef(chipsKey(search.tokens));
   const scene = useRef<
     "opening" | "hello" | "typing" | "writing" | "asking" | "answered" | "rising" | "up" | "nothing" | "away"
   >("opening");
@@ -644,20 +648,43 @@ export function WheelSearch({
     const deleting = search.text.length < lastText.current.length;
     const textChanged = search.text !== lastText.current;
     lastText.current = search.text;
-    if (textChanged) {
-      // A key: the hello line goes, and anything up goes back into the wheel.
-      if (scene.current === "opening" || scene.current === "hello") {
-        clear();
-        setHello((now) => (now === "on" ? "out" : now));
-        at(LINE_OUT_MS, () => setHello("off"));
-      }
+    // A chip added or taken out is a new search, as a key is; an answer joining the field is the question's own step.
+    const chips = chipsKey(search.tokens);
+    const chipsChanged = chips !== lastChips.current && !["asking", "answered"].includes(scene.current);
+    lastChips.current = chips;
+    const empty = !search.text.trim() && !search.tokens.length;
+    if (textChanged || chipsChanged) {
       if (["up", "rising", "nothing", "asking", "answered", "away"].includes(scene.current)) backToWheel();
-      if (scene.current !== "typing") {
-        scene.current = "typing";
-        go(placesRef.current.typing);
-        play("read");
+      if (empty) {
+        // Cleared (deleted, cut, or the last chip out): nothing is being read and nothing asked, so the Librarian is
+        // back where search opened, listening under the opening line (Josef 2026-12-08).
+        clear();
+        clearTimeout(stillTimer.current);
+        lean.current = 0;
+        if (scene.current !== "hello") {
+          scene.current = "hello";
+          go(placesRef.current.hello);
+          setHello("on");
+        }
+        play("listen");
+      } else {
+        // A key: the hello line goes, and the spectacles read along.
+        if (scene.current === "opening" || scene.current === "hello") {
+          clear();
+          setHello((now) => (now === "on" ? "out" : now));
+          at(LINE_OUT_MS, () => setHello("off"));
+        }
+        if (scene.current !== "typing") {
+          scene.current = "typing";
+          go(placesRef.current.typing);
+        }
+        play(deleting ? "curious" : "read", "read");
+        // Typing pauses: a nod, and then they listen. Reading goes on only while keys come; asking is the writing.
+        clearTimeout(stillTimer.current);
+        stillTimer.current = setTimeout(() => {
+          if (scene.current === "typing") play("nod", "listen");
+        }, STILL_MS);
       }
-      if (deleting) play("curious", "read");
     }
     if (scene.current !== "typing" && scene.current !== "hello" && scene.current !== "answered") return;
     clearTimeout(gather.current);
@@ -682,7 +709,7 @@ export function WheelSearch({
       }
       clearTimeout(stillTimer.current);
       stillTimer.current = setTimeout(() => {
-        if (scene.current === "typing") play("nod", "read");
+        if (scene.current === "typing") play("nod", "listen");
       }, STILL_MS);
     };
     // After an answer, the wheel turns to its group only once the panel has closed.
@@ -692,7 +719,7 @@ export function WheelSearch({
     );
     if (wait > 0) gather.current = setTimeout(apply, wait);
     else apply();
-  }, [search.text, target]);
+  }, [search.text, search.tokens, target]);
 
   // ---------- 4. The wheel holds the matches: the Librarian writes ----------
   const writeSince = useRef(0);
@@ -709,6 +736,21 @@ export function WheelSearch({
     // Enter before the word match for the last key landed: the wheel turns to it first, then the Librarian writes
     // (UI Design 2026-12-08, drift 4). This effect runs again when it lands.
     if (phase !== "typing" && scene.current === "typing" && search.pending) return;
+    // The ask ended with nothing to show and no key since (past the hour's calls, the search resting): the Librarian
+    // isn't writing any more. Before an answer, back to listening at the wheel; after one, the best comes up from
+    // the matches as they are, as on Esc from the question.
+    if (phase === "typing" && scene.current === "writing") {
+      clear();
+      scene.current = "typing";
+      go(placesRef.current.typing);
+      play("listen");
+      return;
+    }
+    if (phase === "typing" && scene.current === "answered" && search.resting) {
+      scene.current = "rising";
+      at(Math.max(0, answeredUntil.current - performance.now()), () => rise(null));
+      return;
+    }
     // Reading, or an answer quick enough to skip it: the Librarian writes first, and holds it.
     if (phase !== "typing" && scene.current === "typing") {
       clear();
@@ -773,7 +815,7 @@ export function WheelSearch({
         });
       });
     }
-  }, [search.phase, search.picks.length, search.question, search.pending]);
+  }, [search.phase, search.picks.length, search.question, search.pending, search.resting]);
 
   // Later picks join the row behind the best, in their order.
   // biome-ignore lint/correctness/useExhaustiveDependencies: each new pick
