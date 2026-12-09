@@ -193,8 +193,12 @@
   outline: none;
   cursor: text;
 }
-.field.iv-answer-edit .lib-field {
-  min-height: 210px;
+/* Words still being heard while dictating: greyed until the browser settles them, and never marked. */
+.lib-field .lib-live {
+  color: var(--ink-2);
+}
+.lib-field[aria-readonly="true"] {
+  cursor: default;
 }
 .field.lib-answer .lib-field:focus-visible,
 .field.lib-answer .lib-field:focus {
@@ -436,16 +440,6 @@
   min-height: 300px;
   padding: 18px 30px 26px;
   line-height: 1.6;
-}
-/* Listening, in the box: the ring and the words as they come, in the field's own room, so the foot stays put. */
-.iv-ask .lib-rec {
-  box-sizing: border-box;
-  align-content: center;
-  min-height: 300px;
-  padding: 18px 30px 26px;
-}
-.iv-ask .lib-rec .iv-live {
-  justify-self: stretch;
 }
 /* The microphone's own news (it stopped, or failed), inside the box over the foot, never on the floor. */
 .lib-msgs {
@@ -706,22 +700,6 @@
     min-height: 220px;
     padding: 12px 16px 18px;
   }
-  .iv-ask .lib-rec {
-    gap: 12px;
-    min-height: 220px;
-    padding: 12px 16px 18px;
-  }
-  .iv-ask .lib-rec .iv-ring {
-    width: 120px;
-    height: 120px;
-  }
-  .iv-ask .lib-rec .iv-ring b {
-    width: 68px;
-    height: 68px;
-  }
-  .iv-ask .lib-rec .iv-live {
-    font-size: 16.5px;
-  }
   .lib-msgs {
     padding: 0 16px 12px;
   }
@@ -778,7 +756,7 @@
     flex: 1 0 auto;
     flex-direction: column;
   }
-  .iv-ask:not([data-keys]) .lib-card > :is(.field.lib-answer, .lib-rec) {
+  .iv-ask:not([data-keys]) .lib-card > .field.lib-answer {
     flex: 1 0 auto;
     grid-template-rows: 1fr;
   }

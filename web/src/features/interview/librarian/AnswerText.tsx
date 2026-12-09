@@ -17,9 +17,13 @@ export interface Span {
   id: string;
   start: number;
   end: number;
-  /** What's drawn on it, so the field can grey a struck word and open the right height. */
+  /** What's drawn on it, so the field can grey a struck word and open the right height. "live" is the words still
+   *  being heard while the member dictates: greyed, and never marked. */
   move?: string;
 }
+
+/** The span id of the words still being heard. */
+export const LIVE = "live";
 
 export interface Rect {
   left: number;
@@ -31,6 +35,10 @@ export interface Rect {
 export interface AnswerTextHandle {
   focus(): void;
   element(): HTMLDivElement | null;
+  /** Where the caret is in the text, or null when the field doesn't have it. */
+  caret(): number | null;
+  /** Puts the caret at this place in the text, with the field focused. */
+  placeCaret(at: number): void;
 }
 
 interface Props {
@@ -49,6 +57,8 @@ interface Props {
   handle?: Ref<AnswerTextHandle>;
   invalid?: boolean;
   labelledBy?: string;
+  /** While the member dictates: the words are being written in, so the field can't be typed in. */
+  readOnly?: boolean;
 }
 
 function supportsPlainText(): boolean {
@@ -118,7 +128,7 @@ function render(root: HTMLElement, value: string, spans: Span[]) {
     if (span.start > at) parts.append(value.slice(at, span.start));
     const element = document.createElement("span");
     element.dataset.mk = span.id;
-    element.className = "lib-at";
+    element.className = span.id === LIVE ? "lib-live" : "lib-at";
     element.append(value.slice(span.start, span.end));
     parts.append(element);
     at = span.end;
@@ -230,6 +240,7 @@ export function AnswerText({
   handle,
   invalid,
   labelledBy,
+  readOnly,
 }: Props) {
   const root = useRef<HTMLDivElement>(null);
   const composing = useRef(false);
@@ -238,6 +249,16 @@ export function AnswerText({
   useImperativeHandle(handle, () => ({
     focus: () => root.current?.focus(),
     element: () => root.current,
+    caret: () => {
+      const element = root.current;
+      return element && document.activeElement === element ? (caretOf(element)?.[1] ?? null) : null;
+    },
+    placeCaret: (at: number) => {
+      const element = root.current;
+      if (!element) return;
+      element.focus({ preventScroll: true });
+      setCaret(element, [at, at]);
+    },
   }));
 
   const measure = useCallback(() => {
@@ -321,8 +342,8 @@ export function AnswerText({
     const element = root.current;
     if (!element) return;
     plain.current ??= supportsPlainText();
-    element.contentEditable = plain.current ? "plaintext-only" : "true";
-  }, []);
+    element.contentEditable = readOnly ? "false" : plain.current ? "plaintext-only" : "true";
+  }, [readOnly]);
 
   const emit = () => {
     const element = root.current;
@@ -357,6 +378,7 @@ export function AnswerText({
       aria-multiline="true"
       aria-labelledby={labelledBy}
       aria-invalid={invalid || undefined}
+      aria-readonly={readOnly || undefined}
       aria-placeholder={placeholder}
       data-placeholder={placeholder}
       className="lib-field"

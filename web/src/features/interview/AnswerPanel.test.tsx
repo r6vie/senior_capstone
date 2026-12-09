@@ -55,15 +55,30 @@ describe("AnswerPanel in the Librarian's box", () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it("listens inside the box, with Cancel and Stop in its foot and no words under it", () => {
+  it("listens with the answer in view: the ink microphone, the waveform, Cancel and Stop in the foot", () => {
     click(/Speak/);
-    expect(document.querySelector(".lib-card .lib-afoot")?.textContent).toBe("CancelStop");
-    expect(screen.queryByText(/Speak naturally/)).toBeNull();
+    const foot = document.querySelector(".lib-card .lib-afoot");
+    expect(foot?.querySelector('[role="img"][aria-label="Listening"]')).toBeTruthy();
+    expect(foot?.querySelector("canvas.iv-wave")).toBeTruthy();
+    expect([...(foot?.querySelectorAll("button") ?? [])].map((b) => b.textContent)).toEqual([
+      "Cancel",
+      "Stop",
+    ]);
     expect(screen.getByRole("status").textContent).toBe("Listening");
+    expect(screen.getByRole("textbox", { name: "Your answer" })).toBeTruthy();
     microphone().say("Words.");
+    expect(screen.getByRole("textbox", { name: "Your answer" }).textContent).toBe("Words.");
     click("Stop");
     expect(screen.queryByText(/This is what I heard/)).toBeNull();
     expect(document.querySelector(".lib-card ~ p")).toBeNull();
+  });
+
+  it("greys the words still being heard, and only those", () => {
+    click(/Speak/);
+    microphone().say("Settled words.");
+    microphone().say("still coming", false);
+    const live = document.querySelector(".lib-field .lib-live");
+    expect(live?.textContent).toBe("still coming");
   });
 });
 
@@ -83,12 +98,9 @@ describe("AnswerPanel with the microphone", () => {
     click(/Speak/);
     microphone().say("Words.");
     click("Stop");
-    expect(
-      screen.getByRole("button", { name: "Record again" }).querySelector(".label-phone")?.textContent,
-    ).toBe("Again");
-    expect(
-      screen.getByRole("button", { name: "Type instead" }).querySelector(".label-phone")?.textContent,
-    ).toBe("Type");
+    // After Stop the foot is Speak and Send again: no Record again or Type instead.
+    expect(screen.getByRole("button", { name: /Speak/ })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Record again|Type instead/ })).toBeNull();
   });
 
   it("adds what was said after what was typed", () => {
@@ -96,7 +108,34 @@ describe("AnswerPanel with the microphone", () => {
     click(/Speak/);
     microphone().say("One more thought.");
     click("Stop");
-    expect(field().value).toBe("Three paragraphs I typed.\n\nOne more thought.");
+    expect(field().value).toBe("Three paragraphs I typed. One more thought.");
+  });
+
+  it("keeps the typed words in the field while listening, with the heard ones after them", () => {
+    fireEvent.change(field(), { target: { value: "Typed." } });
+    click(/Speak/);
+    microphone().say("Heard", false);
+    expect(field().value).toBe("Typed. Heard");
+    expect(field().readOnly).toBe(true);
+  });
+
+  it("starts a new paragraph only when the typed text ended in a line break", () => {
+    fireEvent.change(field(), { target: { value: "Typed.\n" } });
+    click(/Speak/);
+    microphone().say("Said.");
+    click("Stop");
+    expect(field().value).toBe("Typed.\nSaid.");
+  });
+
+  it("puts what was said in at the caret when it isn't at the end", () => {
+    fireEvent.change(field(), { target: { value: "First. Last." } });
+    field().focus();
+    field().setSelectionRange(6, 6);
+    click(/Speak/);
+    microphone().say("Middle.");
+    click("Stop");
+    expect(field().value).toBe("First. Middle. Last.");
+    expect(field().selectionStart).toBe(14);
   });
 
   it("leaves typed words alone when nothing was heard", () => {
@@ -107,42 +146,22 @@ describe("AnswerPanel with the microphone", () => {
     expect(screen.getByRole("button", { name: /Speak/ })).toBeTruthy();
   });
 
-  it("Record again replaces only the last recording", () => {
+  it("Speak again adds to the answer, and Cancel takes away only that recording", () => {
     fireEvent.change(field(), { target: { value: "Typed." } });
     click(/Speak/);
     microphone().say("First try.");
     click("Stop");
-    click(/Record again/);
-    microphone().say("Second try.");
-    click("Stop");
-    expect(field().value).toBe("Typed.\n\nSecond try.");
-  });
-
-  it("Record again keeps a recording the member has since edited", () => {
     click(/Speak/);
-    microphone().say("First try.");
-    click("Stop");
-    fireEvent.change(field(), { target: { value: "First try, fixed by hand" } });
-    click(/Record again/);
     microphone().say("Second try.");
-    click("Stop");
-    expect(field().value).toBe("First try, fixed by hand\n\nSecond try.");
-  });
-
-  it("drops the transcript note once the words are all replaced", () => {
-    click(/Speak/);
-    microphone().say("What I said.");
-    click("Stop");
-    expect(screen.getByText(/This is what I heard/)).toBeTruthy();
-    fireEvent.change(field(), { target: { value: "Something else entirely" } });
-    expect(screen.queryByText(/This is what I heard/)).toBeNull();
+    click("Cancel");
+    expect(field().value).toBe("Typed. First try.");
   });
 
   it("saves dictated words as they arrive, so leaving mid-recording loses nothing", () => {
     fireEvent.change(field(), { target: { value: "Typed." } });
     click(/Speak/);
     microphone().say("Heard so far");
-    expect(localStorage.getItem("draft")).toBe("Typed.\n\nHeard so far");
+    expect(localStorage.getItem("draft")).toBe("Typed. Heard so far");
   });
 
   it("Cancel puts the draft back to what was typed", () => {
@@ -161,12 +180,13 @@ describe("AnswerPanel with the microphone", () => {
     expect(field().value).toBe("Typed.");
   });
 
-  it("shows the words as they're heard, with no made-up levels", () => {
+  it("listens in the same foot without the Librarian: microphone, waveform, Cancel, Stop", () => {
     click(/Speak/);
     microphone().say("Words so far", false);
-    expect(screen.getByText("Words so far")).toBeTruthy();
-    expect(screen.getByText(/Speak naturally/)).toBeTruthy();
-    expect(document.querySelector(".iv-wave")).toBeNull();
+    expect(field().value).toBe("Words so far");
+    expect(screen.getByRole("img", { name: "Listening" })).toBeTruthy();
+    expect(document.querySelector("canvas.iv-wave")).toBeTruthy();
+    expect(document.querySelector(".iv-rec")).toBeNull();
   });
 
   it("puts a space between final results", () => {

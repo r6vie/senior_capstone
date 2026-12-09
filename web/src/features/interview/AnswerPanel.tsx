@@ -1,22 +1,31 @@
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { Button } from "../../ui/Button";
 import { DRAFT_PREFIX } from "./drafts";
-import { type LibrarianContext, LibrarianField, type LibrarianFieldHandle } from "./librarian/LibrarianField";
+import {
+  type Dictation,
+  type LibrarianContext,
+  LibrarianField,
+  type LibrarianFieldHandle,
+} from "./librarian/LibrarianField";
+import { type Heard, hear, STEADY_MS, steady } from "./librarian/looks";
 import { speechSupported, useSpeech } from "./useSpeech";
+import { Waveform } from "./Waveform";
 
-// The member's answer to one question: typed, or spoken and then corrected before sending.
-// Drafts are kept in localStorage per question, so leaving mid-answer loses nothing.
+// The member's answer to one question, typed or spoken. Speaking writes into the field as the words are heard
+// (DictateInline2, Josef 2026-12-08): the answer stays in view, the words still being heard are greyed, and after Stop
+// they are simply part of the answer. Drafts are kept in localStorage per question, so leaving mid-answer loses
+// nothing.
 
-type Mode = "typing" | "recording" | "transcript";
+type Mode = "typing" | "recording";
 
 // The API's limit on one answer. A long dictation can pass it, and it's likely the member's best one.
 export const MAX_ANSWER_LENGTH = 5000;
 
-function MicIcon() {
+function MicIcon({ size = 18 }: { size?: number }) {
   return (
     <svg
-      width="18"
-      height="18"
+      width={size}
+      height={size}
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
@@ -30,9 +39,39 @@ function MicIcon() {
   );
 }
 
-function withSpeech(prior: string, heard: string): string {
-  return prior ? `${prior}\n\n${heard}` : heard;
+/** The words said, put in between what was before the caret and after it: one space either side, and none where the
+ *  text already breaks there (so words said after a line break start the new paragraph). */
+export function withSpeech(before: string, words: string, after: string): string {
+  if (!words) return before + after;
+  const lead = before && !/\s$/.test(before) ? " " : "";
+  const tail = after && !/^\s/.test(after) ? " " : "";
+  return before + lead + words + tail + after;
 }
+
+/** The answer while dictating: the words shown, and what the Librarian may read of them (looks.ts: a word counts once
+ *  it has stood for STEADY_MS), with the words still being heard (not yet final) marked to be greyed. */
+export function dictating(
+  before: string,
+  after: string,
+  heard: Heard,
+  settledWords: number,
+  now: number,
+): { shown: string; dictation: Dictation } {
+  const words = heard.words.join(" ");
+  const shown = withSpeech(before, words, after);
+  const read = steady(heard, now);
+  const text = withSpeech(before, read, after);
+  const start = before.length + (before && words && !/\s$/.test(before) ? 1 : 0);
+  const from = read ? start + read.length : before.length;
+  let live: Dictation["live"] = null;
+  if (settledWords < heard.words.length) {
+    const offset = heard.words.slice(0, settledWords).reduce((sum, word) => sum + word.length + 1, 0);
+    live = { start: start + offset, end: start + words.length };
+  }
+  return { shown, dictation: { text, from, by: shown.length - text.length, live } };
+}
+
+const NO_ONE_HEARD: Heard = { words: [], since: [] };
 
 /** The way out of the questions. It never drops words: anything in the field goes with it. */
 export interface AnswerExit {
@@ -75,9 +114,31 @@ export function AnswerPanel({ draftKey, busy, onSend, onSkip, note, aside, exit,
   const focusField = () => (librarian ? marked.current?.focus() : field.current?.focus());
   const stopButton = useRef<HTMLButtonElement>(null);
   const previousMode = useRef<Mode>(mode);
-  // What was in the field when Speak was pressed, and what the last recording added to it.
-  const prior = useRef("");
-  const lastHeard = useRef("");
+  // The answer on either side of the caret when Speak was pressed: what's said goes in between.
+  const around = useRef({ before: "", after: "" });
+  // Where the caret goes once listening ends: after the last word said.
+  const caretAfter = useRef<number | null>(null);
+  // Each word heard and when it last changed (looks.ts), and a clock so words become steady without new results.
+  const [heard, setHeard] = useState<Heard>(NO_ONE_HEARD);
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    if (mode !== "recording") return;
+    setHeard((before) => hear(before, speech.transcript, Date.now()));
+    setNow(Date.now());
+  }, [mode, speech.transcript]);
+  useEffect(() => {
+    if (mode !== "recording" || !librarian) return;
+    const timer = setInterval(() => setNow(Date.now()), STEADY_MS / 6);
+    return () => clearInterval(timer);
+  }, [mode, librarian]);
+
+  const settledWords = speech.settled.split(/\s+/).filter(Boolean).length;
+  const live =
+    mode === "recording"
+      ? dictating(around.current.before, around.current.after, heard, settledWords, now)
+      : null;
+  const shown = live ? live.shown : text;
 
   // Save the draft quietly a moment after the member stops typing.
   useEffect(() => {
@@ -90,35 +151,58 @@ export function AnswerPanel({ draftKey, busy, onSend, onSkip, note, aside, exit,
   }, [draftKey, text]);
 
   // Dictated words count as typed: leaving or refreshing mid-recording mustn't lose them.
+  const shownWhileListening = live?.shown;
   useEffect(() => {
-    const heard = speech.transcript.trim();
-    if (mode === "recording" && heard) writeDraft(draftKey, withSpeech(prior.current, heard));
-  }, [mode, speech.transcript, draftKey]);
+    if (shownWhileListening !== undefined && speech.transcript.trim())
+      writeDraft(draftKey, shownWhileListening);
+  }, [shownWhileListening, speech.transcript, draftKey]);
 
-  // Final results can arrive just after Stop, so bring the words in once listening has really ended.
-  // The field only ever gains words here: an empty recording leaves what the member typed alone.
+  // Final results can arrive just after Stop, so the words become the answer once listening has really ended. The
+  // field only ever gains words here: an empty recording leaves what the member typed alone.
   useEffect(() => {
     if (mode !== "recording" || speech.listening) return;
-    const heard = speech.transcript.trim();
-    lastHeard.current = heard;
-    setText(heard ? withSpeech(prior.current, heard) : prior.current);
+    const words = speech.transcript.split(/\s+/).filter(Boolean).join(" ");
+    const { before, after } = around.current;
+    const next = withSpeech(before, words, after);
+    caretAfter.current = next.length - after.length - (words && after && !/^\s/.test(after) ? 1 : 0);
+    setText(next);
     setMicStopped(speech.dropped);
-    setMode(heard ? "transcript" : "typing");
+    setHeard(NO_ONE_HEARD);
+    setMode("typing");
   }, [mode, speech.listening, speech.transcript, speech.dropped]);
 
-  // Speak, Stop and Cancel unmount as the mode changes; keep keyboard focus where the member is working.
+  // Speak, Stop and Cancel change places as the mode changes; keep keyboard focus where the member is working, with
+  // the caret after the last word said.
   // biome-ignore lint/correctness/useExhaustiveDependencies: only a change of mode moves focus
   useEffect(() => {
     if (previousMode.current === mode) return;
     previousMode.current = mode;
-    if (mode === "recording") stopButton.current?.focus();
-    else focusField();
+    if (mode === "recording") {
+      stopButton.current?.focus();
+      return;
+    }
+    const at = caretAfter.current;
+    caretAfter.current = null;
+    if (at === null) focusField();
+    else if (librarian) marked.current?.placeCaret(at);
+    else {
+      field.current?.focus();
+      field.current?.setSelectionRange(at, at);
+    }
   }, [mode]);
 
   function record() {
-    // "Record again" replaces only the last recording, unless the member has since edited it.
-    const again = mode === "transcript" && lastHeard.current && text.endsWith(lastHeard.current);
-    prior.current = again ? text.slice(0, -lastHeard.current.length).trimEnd() : text.trimEnd();
+    // What's said goes in at the caret, or after everything when the field doesn't have it.
+    const caret = librarian
+      ? marked.current?.caret()
+      : document.activeElement === field.current
+        ? field.current?.selectionEnd
+        : null;
+    const at = caret ?? text.length;
+    around.current = { before: text.slice(0, at), after: text.slice(at) };
+    caretAfter.current = null;
+    setHeard(NO_ONE_HEARD);
+    setNow(Date.now());
     setMicStopped(false);
     speech.start();
     setMode("recording");
@@ -126,8 +210,9 @@ export function AnswerPanel({ draftKey, busy, onSend, onSkip, note, aside, exit,
 
   function cancel() {
     speech.cancel();
-    // Back to what was typed before: what was heard so far was only ever a draft of this recording.
+    // Back to what the field held before Speak: what was heard was only ever a draft of this recording.
     writeDraft(draftKey, text);
+    setHeard(NO_ONE_HEARD);
     setMode("typing");
   }
 
@@ -135,11 +220,12 @@ export function AnswerPanel({ draftKey, busy, onSend, onSkip, note, aside, exit,
   function type(next: string) {
     setText(next);
     if (speech.error) speech.clearError();
-    if (micStopped && mode === "typing") setMicStopped(false);
+    if (micStopped) setMicStopped(false);
   }
 
-  const tooLong = text.length > MAX_ANSWER_LENGTH;
+  const tooLong = shown.length > MAX_ANSWER_LENGTH;
   const empty = !text.trim();
+  const listening = mode === "recording";
 
   function send() {
     if (tooLong) return;
@@ -152,179 +238,89 @@ export function AnswerPanel({ draftKey, busy, onSend, onSkip, note, aside, exit,
     onSend(text.trim());
   }
 
-  // The Librarian's box: listening happens inside it, Cancel and Stop in its foot where Type and Send were, so the foot
-  // doesn't move and no words sit on the floor below (UI Design, 2026-12-07). The ring and the words arriving say it's
-  // listening; only a screen reader is told.
-  if (mode === "recording" && librarian) {
-    return (
-      <div className="surf lib-card">
-        <p className="lib-card-lab" aria-hidden="true">
-          Your answer
-        </p>
-        <div className="iv-rec lib-rec">
-          <div className="iv-ring">
-            <b>
-              <MicIcon />
-            </b>
-          </div>
-          {speech.transcript && <p className="iv-live">{speech.transcript}</p>}
-          <p className="iv-visually-hidden" role="status">
-            Listening
-          </p>
-        </div>
-        <div className="iv-row lib-afoot">
-          <button type="button" className="button button-quiet" onClick={cancel}>
-            Cancel
-          </button>
-          <span className="iv-grow" />
-          <button
-            type="button"
-            ref={stopButton}
-            className="button button-primary"
-            onClick={() => speech.stop()}
-          >
-            Stop
-          </button>
-        </div>
-      </div>
-    );
-  }
-
-  if (mode === "recording") {
-    return (
-      <>
-        <div className="panel iv-rec">
-          <div className="iv-ring">
-            <b>
-              <MicIcon />
-            </b>
-          </div>
-          {/* The words appearing are the honest sign that the microphone is working. */}
-          {speech.transcript && <p className="iv-live">{speech.transcript}</p>}
-          <p className="iv-note" role="status">
-            Listening. Speak naturally. You can fix the words before anything is sent.
-          </p>
-        </div>
-        <div className="iv-row">
-          <button
-            type="button"
-            ref={stopButton}
-            className="button button-primary"
-            onClick={() => speech.stop()}
-          >
-            Stop
-          </button>
-          <span className="iv-grow" />
-          <button type="button" className="button button-quiet" onClick={cancel}>
-            Cancel
-          </button>
-        </div>
-      </>
-    );
-  }
+  const keys = (event: { key: string; metaKey: boolean; ctrlKey: boolean; preventDefault(): void }) => {
+    if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
+      event.preventDefault();
+      if (!listening) send();
+    }
+  };
 
   const fieldBlock = (
-    <>
-      <div
-        className={`field iv-answer${mode === "transcript" ? " iv-answer-edit" : ""}${librarian ? " lib-answer" : ""}`}
-        data-invalid={tooLong || undefined}
-      >
-        <label htmlFor={fieldId} id={labelId} className="iv-visually-hidden">
-          Your answer
-        </label>
-        {librarian ? (
-          <LibrarianField
-            id={fieldId}
-            labelId={labelId}
-            handle={marked}
-            value={text}
-            invalid={tooLong}
-            librarian={librarian}
-            onChange={type}
-            onKeyDown={(event) => {
-              if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
-                event.preventDefault();
-                send();
-              }
-            }}
-          />
-        ) : (
-          <textarea
-            id={fieldId}
-            ref={field}
-            value={text}
-            onChange={(event) => type(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
-                event.preventDefault();
-                send();
-              }
-            }}
-          />
-        )}
-        {tooLong && (
-          <span className="hint" role="status">
-            That’s longer than I can take in one go. Trim it, or send the first part and I’ll ask for the
-            rest.
-          </span>
-        )}
-      </div>
-    </>
+    <div className={`field iv-answer${librarian ? " lib-answer" : ""}`} data-invalid={tooLong || undefined}>
+      <label htmlFor={fieldId} id={labelId} className="iv-visually-hidden">
+        Your answer
+      </label>
+      {librarian ? (
+        <LibrarianField
+          id={fieldId}
+          labelId={labelId}
+          handle={marked}
+          value={shown}
+          invalid={tooLong}
+          librarian={librarian}
+          dictation={live?.dictation ?? null}
+          onChange={type}
+          onKeyDown={keys}
+        />
+      ) : (
+        <textarea
+          id={fieldId}
+          ref={field}
+          value={shown}
+          readOnly={listening}
+          onChange={(event) => type(event.target.value)}
+          onKeyDown={keys}
+        />
+      )}
+      {tooLong && (
+        <span className="hint" role="status">
+          That’s longer than I can take in one go. Trim it, or send the first part and I’ll ask for the rest.
+        </span>
+      )}
+    </div>
   );
   const messages = (
     <>
       {note && <p className="iv-note">{note}</p>}
-      {/* In the Librarian's box the heard words, and Again, Type and Send, say this already (UI Design, 2026-12-07);
-          only a microphone that stopped by itself is worth a line. */}
-      {mode === "transcript" && text.includes(lastHeard.current) && (micStopped || !librarian) && (
-        <p className="iv-note">
-          {micStopped
-            ? "The microphone stopped. Here’s what I heard."
-            : "This is what I heard. Fix anything, then send it."}
-        </p>
+      {micStopped && !listening && text.trim() && (
+        <p className="iv-note">The microphone stopped. Here’s what I heard.</p>
       )}
       {speech.error && (
         <p className="message" role="status">
           {speech.error}
         </p>
       )}
-      {micStopped && mode === "typing" && (
+      {micStopped && !listening && !text.trim() && (
         <p className="message" role="status">
           The microphone stopped before I heard anything. You can try again or type your answer.
         </p>
       )}
     </>
   );
-  const buttons = (
-    <div className={librarian ? "iv-row lib-afoot" : "iv-row"}>
+  const footClass = librarian ? "iv-row lib-afoot" : "iv-row";
+  // Listening: the ink microphone where Speak was (a sign, not a button), the waveform, then Cancel and the red Stop.
+  const buttons = listening ? (
+    <div className={`${footClass} iv-listening`}>
+      <span className="iv-mic" role="img" aria-label="Listening">
+        <MicIcon size={20} />
+      </span>
+      <Waveform />
+      <span className="iv-visually-hidden" role="status">
+        Listening
+      </span>
+      <button type="button" className="button button-quiet" onClick={cancel}>
+        Cancel
+      </button>
+      <button type="button" ref={stopButton} className="button button-primary" onClick={() => speech.stop()}>
+        Stop
+      </button>
+    </div>
+  ) : (
+    <div className={footClass}>
       {canSpeak && (
-        <Button
-          variant="secondary"
-          onClick={record}
-          aria-label={mode === "transcript" ? "Record again" : undefined}
-        >
-          <MicIcon />{" "}
-          {mode === "transcript" ? (
-            // On a phone the full labels put Send on a second row; the microphone already says "record".
-            <>
-              <span className="label-wide">Record again</span>
-              <span className="label-phone">Again</span>
-            </>
-          ) : (
-            "Speak"
-          )}
+        <Button variant="secondary" onClick={record}>
+          <MicIcon /> Speak
         </Button>
-      )}
-      {mode === "transcript" && (
-        <button
-          type="button"
-          className="button button-quiet"
-          aria-label="Type instead"
-          onClick={() => setMode("typing")}
-        >
-          <span className="label-wide">Type instead</span>
-          <span className="label-phone">Type</span>
-        </button>
       )}
       {/* Only while the field is empty: a mis-tap beside Send must never cost the member their words. */}
       {empty && onSkip && (
@@ -373,7 +369,7 @@ export function AnswerPanel({ draftKey, busy, onSend, onSkip, note, aside, exit,
           <Button
             variant="secondary"
             className="iv-exit-go"
-            disabled={tooLong}
+            disabled={tooLong || listening}
             aria-busy={exit.busy || undefined}
             // While busy the label is hidden, so the button keeps a name.
             aria-label={exit.busy ? "Writing the changes" : undefined}
