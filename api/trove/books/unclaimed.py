@@ -19,7 +19,7 @@ file per person, in the shape of `unclaimed_example/rosa-delgado.json`:
 
     key        stable id for the person: lowercase letters, digits and hyphens. Keep it when anything else changes.
     full_name  as the book shows it
-    email      for the claim email later; private
+    email      optional: for the claim email later; private. Leave it out when we don't have one yet.
     title, blurb
     design     a watercolour cover, "watercolor/<name>" (books/models.py, Design)
     chapters   3 to 5 of {title, text, quotes}: each chapter needs at least one grounding quote, the person's own
@@ -71,7 +71,7 @@ class SeedChapter(_Strict):
 class SeedPerson(_Strict):
     key: str = Field(pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$", max_length=80)
     full_name: Text = Field(max_length=120)
-    email: EmailStr
+    email: EmailStr | None = None
     title: Text = Field(max_length=MAX_BOOK_TITLE)
     blurb: Text = Field(max_length=MAX_BLURB)
     design: Design
@@ -80,8 +80,8 @@ class SeedPerson(_Strict):
 
     @field_validator("email")
     @classmethod
-    def lowercase(cls, value: str) -> str:
-        return value.lower()
+    def lowercase(cls, value: str | None) -> str | None:
+        return value.lower() if value else None
 
     @model_validator(mode="after")
     def no_contact_details(self) -> "SeedPerson":
@@ -157,7 +157,7 @@ def load_folder(folder: Path) -> Loaded:
                 loaded.problems.append(f"{path.name}: {where}: {problem['msg']}")
     for label, values in (
         ("key", [person.key for person in loaded.people]),
-        ("email", [person.email for person in loaded.people]),
+        ("email", [person.email for person in loaded.people if person.email]),
     ):
         for value in {value for value in values if values.count(value) > 1}:
             loaded.problems.append(
@@ -178,7 +178,8 @@ async def check_against_database(database: AsyncDatabase, people: list[SeedPerso
     skipped anyway (a book claimed since, or removed for good) are not checked."""
     problems = []
     passed_over = await skipped(database, people)
-    people = [person for person in people if person.key not in passed_over]
+    # Without an address there is nothing to clash, so only people with one are checked.
+    people = [person for person in people if person.key not in passed_over and person.email]
     claimed = await claimed_emails(database, [person.email for person in people])
     for person in people:
         book_id = book_id_of(person.key)
@@ -235,7 +236,8 @@ async def plan(database: AsyncDatabase, people: list[SeedPerson]) -> list[str]:
         verb = "update" if exists else "add"
         lines.append(
             f'{verb:6} {person.key}: {person.full_name}, "{person.title}" ({plural(len(person.chapters), "chapter")}, '
-            f"{person.design}), claim email {mask(person.email)}"
+            f"{person.design}), "
+            + (f"claim email {mask(person.email)}" if person.email else "no claim email yet")
         )
     return lines
 

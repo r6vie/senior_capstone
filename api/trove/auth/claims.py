@@ -7,7 +7,7 @@ which is account territory, and because the email is contact information like th
 
     _id         the book's id
     key         the seed file's stable key for the person
-    email       where the claim email will go; lowercased, one book per address
+    email       where the claim email will go; lowercased, one book per address. Absent until we have one.
     token_hash  the claim token's hash once one is sent; null until then
     source      free-form notes on the person and their interview material, to personalise their interview later
     created_at, updated_at
@@ -19,17 +19,35 @@ from pymongo.asynchronous.database import AsyncDatabase
 
 
 async def ensure_claim_indexes(database: AsyncDatabase) -> None:
-    # One unclaimed book per person: two seed files with one address are a mistake, not two people.
-    await database.book_claims.create_index("email", unique=True, name="book_claims_email_unique")
+    # One unclaimed book per person: two seed files with one address are a mistake, not two people. Partial, because
+    # a book can be seeded before we have its person's address (Josef, 2026-12-09).
+    existing = await database.book_claims.index_information()
+    if "book_claims_email_unique" in existing:
+        await database.book_claims.drop_index("book_claims_email_unique")
+    await database.book_claims.create_index(
+        "email",
+        unique=True,
+        partialFilterExpression={"email": {"$type": "string"}},
+        name="book_claims_email_unique_present",
+    )
 
 
-async def save_claim(database: AsyncDatabase, *, book_id: str, key: str, email: str, source: object) -> None:
+async def save_claim(
+    database: AsyncDatabase, *, book_id: str, key: str, email: str | None, source: object
+) -> None:
     """Add or refresh the claim record for an unclaimed book. A token already sent is kept."""
     now = datetime.now(UTC)
     await database.book_claims.update_one(
         {"_id": book_id},
         {
-            "$set": {"key": key, "email": email.strip().lower(), "source": source, "updated_at": now},
+            "$set": {
+                "key": key,
+                "source": source,
+                "updated_at": now,
+                **({"email": email.strip().lower()} if email else {}),
+            },
+            # A file whose address was taken out drops it here too.
+            **({} if email else {"$unset": {"email": ""}}),
             "$setOnInsert": {"token_hash": None, "created_at": now},
         },
         upsert=True,
