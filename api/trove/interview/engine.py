@@ -533,16 +533,11 @@ TOO_EARLY = "\n\nThe interview can't end yet. Set ready_for_reveal to false and 
 
 def not_grounded(threads: list[Thread], turns: list[Turn]) -> str:
     """What the code found missing in the candidate chapters it was asked to close on: facts, not a nudge."""
-    used: set[str] = set()
-    gaps = []
-    for thread in threads:
-        quotes = _unused(grounded_quotes([thread.quote], turns), used)
-        if quotes:
-            used |= {_normalize(quote) for quote in quotes}
-            if not thread.has_moment:
-                gaps.append(f"{thread.thread}: no moment yet")
-        else:
-            gaps.append(f"{thread.thread}: no quote of theirs from a passage of its own")
+    gaps = [
+        f"{thread.thread}: {problem or 'no moment yet'}"
+        for thread, problem in grounding(threads, turns)
+        if problem or not thread.has_moment
+    ]
     return (
         f"\n\nNot a book yet: a book needs {MIN_CHAPTERS} candidate chapters with a moment and a quote of the "
         f"member's own, and one more with a quote, each from a passage of its own. "
@@ -570,14 +565,30 @@ def material_holds(threads: list[Thread], turns: list[Turn]) -> bool:
 
 def _grounded_candidates(threads: list[Thread], turns: list[Turn]) -> tuple[int, int]:
     """How many threads stand on a checked passage of their own: with a moment, and without one yet."""
+    grounded = [thread for thread, problem in grounding(threads, turns) if problem is None]
+    solid = sum(thread.has_moment for thread in grounded)
+    return solid, len(grounded) - solid
+
+
+def grounding(threads: list[Thread], turns: list[Turn]) -> list[tuple[Thread, str | None]]:
+    """Each thread with why its quote doesn't ground it, or None if it does: found word for word in one answer,
+    long enough, and on a passage no other thread already stands on. Threads with a moment claim passages first."""
     used: set[str] = set()
-    solid = spare = 0
+    checked = []
     for thread in sorted(threads, key=lambda t: not t.has_moment):
-        quotes = _unused(grounded_quotes([thread.quote], turns), used)
-        if quotes:
-            used |= {_normalize(quote) for quote in quotes}
-            solid, spare = (solid + 1, spare) if thread.has_moment else (solid, spare + 1)
-    return solid, spare
+        quote = thread.quote.strip()
+        if not quote:
+            checked.append((thread, "no quote yet"))
+        elif len(_normalize(quote).split()) < MIN_QUOTE_WORDS:
+            checked.append((thread, "its quote is too short"))
+        elif not grounded_quotes([quote], turns):
+            checked.append((thread, "its quote isn't word for word in one of their answers"))
+        elif not _unused([quote], used):
+            checked.append((thread, "its quote is another thread's"))
+        else:
+            used.add(_normalize(quote))
+            checked.append((thread, None))
+    return checked
 
 
 def _never(_text: str) -> bool:
@@ -974,8 +985,10 @@ def _new_round(turns: list[Turn], round_start: int) -> str:
     return "\n".join(["<new_round>", *rendered, "</new_round>"])
 
 
-def _threads_block(threads: list[Thread] | None) -> str:
-    """The interviewer's own ranking from the question before, so it carries on from it."""
+def _threads_block(threads: list[Thread] | None, turns: list[Turn] | None = None) -> str:
+    """The interviewer's own ranking from the question before, so it carries on from it, and what the code
+    finds when it checks each quote against the answers: a plain fact, so its idea of how much grounded
+    material it has can't drift from the check that decides whether the book holds (material_holds)."""
     if not threads:
         return ""
     listed = "\n".join(
@@ -983,7 +996,18 @@ def _threads_block(threads: list[Thread] | None) -> str:
         + (f' Their words: "{t.quote}"' if t.quote else "")
         for t in threads
     )
-    return f"\n\n<your_threads>\n{listed}\n</your_threads>"
+    checked = grounding(threads, turns or [])
+    solid = [t.thread for t, problem in checked if problem is None and t.has_moment]
+    spare = [t.thread for t, problem in checked if problem is None and not t.has_moment]
+    failing = [f"{t.thread} ({problem})" for t, problem in checked if problem]
+    facts = [
+        f"Grounded, with a moment: {', '.join(solid) or 'none'}.",
+        *([f"Grounded, no moment yet: {', '.join(spare)}."] if spare else []),
+        *([f"Not grounded: {'; '.join(failing)}."] if failing else []),
+    ]
+    return (
+        f"\n\n<your_threads>\n{listed}\n\nChecked against their answers: {' '.join(facts)}\n</your_threads>"
+    )
 
 
 def _key(name: str) -> str:
@@ -1197,7 +1221,7 @@ def _turn_blocks(
     blocks.append(
         {
             "type": "text",
-            "text": f"</interview>\n\n{status}{_sparks_block(sparks)}{_threads_block(threads)}"
+            "text": f"</interview>\n\n{status}{_sparks_block(sparks)}{_threads_block(threads, turns)}"
             f"{_breadth_block(breadth, turns)}",
         }
     )

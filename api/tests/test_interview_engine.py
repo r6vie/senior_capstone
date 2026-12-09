@@ -196,7 +196,7 @@ async def test_a_close_on_thin_threads_is_asked_again_for_a_question():
     assert (result.ready_for_reveal, result.question) == (False, "What happened the week the batch split?")
     assert len(claude.requests) == 2
     # Facts, not a nudge: what the code found missing.
-    assert "Not a book yet" in sent(claude) and "texture without gums: no quote of theirs" in sent(claude)
+    assert "Not a book yet" in sent(claude) and "texture without gums: no quote yet" in sent(claude)
 
 
 async def test_a_close_on_grounded_threads_ends_the_interview_in_one_call():
@@ -224,6 +224,33 @@ def test_the_material_holds_only_on_three_moments_each_on_its_own_checked_passag
     assert not engine.material_holds(threads({}, {}, {"quote": GROUNDED[0]["quote"]}, {}), history)
     # Too short to show the thread is theirs.
     assert not engine.material_holds(threads({}, {}, {"quote": "cold samples"}, {}), history)
+
+
+def test_the_threads_come_back_with_what_the_quote_check_finds():
+    # So the interviewer's sense of its grounded material can't drift from material_holds (Josef, 2026-12-09).
+    threads = [
+        engine.Thread.model_validate(t)
+        for t in [
+            *GROUNDED[:2],
+            GROUNDED[3],
+            {
+                "thread": "invented",
+                "has_moment": True,
+                "missing": "",
+                "quote": "I sold ten thousand jars in a week",
+            },
+            {"thread": "twin", "has_moment": True, "missing": "", "quote": GROUNDED[0]["quote"]},
+            {"thread": "short", "has_moment": True, "missing": "", "quote": "cold samples"},
+            {"thread": "unquoted", "has_moment": False, "missing": "everything"},
+        ]
+    ]
+    block = engine._threads_block(threads, turns(4))
+    assert "Grounded, with a moment: texture, fermenting." in block
+    assert "Grounded, no moment yet: Sunday mornings." in block
+    assert "invented (its quote isn't word for word in one of their answers)" in block
+    assert "twin (its quote is another thread's)" in block
+    assert "short (its quote is too short)" in block and "unquoted (no quote yet)" in block
+    assert not engine.material_holds(threads, turns(4))
 
 
 async def test_shape_never_plays_anything_back():

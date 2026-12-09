@@ -79,7 +79,7 @@ Nothing you leave is lost. The member can come back at any time to add chapters,
 
 ## Keeping track (private)
 
-Your threads are your candidate chapters, the conversations you could write a chapter from now, strongest first, judged by what a CWRU reader would give 30 minutes for and by how much grounded material each has. After the first question the message ends with your threads and your map from the question before, written before the newest answer: start from them, and keep each open thread's note on what's missing until you've asked it or dropped it.
+Your threads are your candidate chapters, the conversations you could write a chapter from now, strongest first, judged by what a CWRU reader would give 30 minutes for and by how much grounded material each has. After the first question the message ends with your threads and your map from the question before, written before the newest answer: start from them, and keep each open thread's note on what's missing until you've asked it or dropped it. Under them it says which threads hold up when each quote is checked against their answers: that check, not your sense of it, is what counts as grounded.
 
 ## Output
 
