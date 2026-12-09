@@ -446,13 +446,17 @@ function SpreadReader({ bookId, card, origin, example, onDismiss, onNavigate, ch
     const go = () => {
       frame = requestAnimationFrame(() => {
         frame = requestAnimationFrame(() => {
+          const shelfBook = document.querySelector<HTMLElement>(".book[data-out]");
+          const source = shelfBook ?? document.querySelector<HTMLElement>("[data-reader-source]");
+          // Fitted again as both are now drawn: WebKit can draw the held pose a pixel off what it measured before
+          // the first paint (its 3D matrices), and the swap must be exact (book-open test, WebKit 1440 hero).
+          if (source && object.current && object.current.dataset.arrive) fitToCover(object.current, source);
           for (const animation of animationsIn(dialog.current))
             if (animation.playState === "paused") animation.play();
           // The shelf book's cover goes in the frame the flight starts, never before (ShelfPage.css). Hidden, it
           // is let go of its held pose.
-          const shelfBook = document.querySelector<HTMLElement>(".book[data-out]");
           if (shelfBook) delete shelfBook.dataset.under;
-          unpinPose(shelfBook ?? document.querySelector<HTMLElement>("[data-reader-source]"));
+          unpinPose(source);
         });
       });
     };

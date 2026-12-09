@@ -7,7 +7,7 @@
 //
 // It builds the app and serves the build (vite preview, the production code), talking to the API on TROVE_API_PORT
 // (default 8000), so run the API first (python3 scripts/dev.py). TROVE_SESSION, a sign-in token, signs the browser
-// in; without one it runs signed out. Chrome is the installed Google Chrome; WebKit is Playwright's
+// in; without one it runs signed out, and the search case is skipped (search is for members). Chrome is the installed Google Chrome; WebKit is Playwright's
 // (npx playwright-core install webkit). CPU is slowed 4× in Chrome as a stand-in for Low Power Mode (WebKit has no
 // such switch). Exits 1 when any check fails.
 
@@ -56,11 +56,25 @@ function installSampler() {
     const source = document.querySelector("[data-test-source]");
     const cover = source?.querySelector(".book-lift > .book-cover") ?? source?.querySelector(".book-cover");
     let stop = false;
+    const readerCover = () => {
+      const dialog = document.querySelector("dialog[open]");
+      return dialog?.querySelector(".br-cover-front") ?? dialog?.querySelector(".pr-leaf");
+    };
+    // The moment the shelf's cover goes, caught as it happens (within the app's own frame callback, before that
+    // frame is drawn): animation-frame samples can't say whether they ran before or after the app's callback in a
+    // frame, and WebKit runs them in either order.
+    let held = null;
+    const watch = new MutationObserver(() => {
+      if (window.__swapAt || !source || source.dataset.under !== undefined || !held) return;
+      const reader = readerCover();
+      window.__swapAt = { reader: reader && shown(reader) ? rect(reader) : null, held };
+    });
+    if (source) watch.observe(source, { attributes: true, attributeFilter: ["data-under"] });
     const tick = (now) => {
       if (stop) return;
-      const dialog = document.querySelector("dialog[open]");
-      const reader = dialog?.querySelector(".br-cover-front") ?? dialog?.querySelector(".pr-leaf");
+      const reader = readerCover();
       const art = reader?.querySelector("img");
+      if (cover && shown(cover) && source?.dataset.under !== undefined) held = rect(cover);
       frames.push({
         t: now,
         shelf: cover && shown(cover) ? rect(cover) : null,
@@ -73,6 +87,8 @@ function installSampler() {
     requestAnimationFrame(tick);
     window.__stopSampling = () => {
       stop = true;
+      watch.disconnect();
+      if (window.__swapAt) frames.swapAt = window.__swapAt;
       return frames;
     };
     return target;
@@ -116,7 +132,17 @@ async function openSearch(page, kind) {
   await page.waitForSelector(".sh-book:not([data-hidden]) .book-cover img", { timeout: 30_000 });
   await page.waitForTimeout(3500);
   if (kind === "hero") {
-    await page.getByText("Started on it, with a first hire").first().click();
+    // The first of the Librarian's offered answers, whatever it asked (scripted or real AI).
+    // A list's first answer, or a scale's middle label.
+    const choice = page
+      .locator(".sh-choice:not(.sh-choice-own):not(.sh-choice-else), .sh-scale-labels button:not([data-end])")
+      .first();
+    const asked = await choice.waitFor({ timeout: 30_000 }).then(
+      () => true,
+      () => false,
+    );
+    if (!asked) return "the Librarian asked no question to answer";
+    await choice.click();
     await page.waitForSelector(".sh-hero-book .book-cover img", { timeout: 30_000 }).catch(() => undefined);
     await page.waitForTimeout(3500);
     return;
@@ -153,7 +179,13 @@ async function runCase(browser, engine, width, test) {
     await page.goto(`${origin}/`);
     await page.waitForSelector(".shelf-row .book-cover img", { timeout: 60_000 });
     await page.waitForTimeout(1500);
-    if (test.search) await openSearch(page, test.search);
+    // Search is for members: without a session there is no search to open (Josef, 2026-12-06).
+    if (test.search && !process.env.TROVE_SESSION)
+      return { skipped: "search needs a signed-in member: set TROVE_SESSION to a member's sign-in token" };
+    if (test.search) {
+      const why = await openSearch(page, test.search);
+      if (why) return { skipped: why };
+    }
     const place = page.locator(test.find).first();
     if (!(await place.count())) return { skipped: "nothing to press" };
     const button = test.open ? page.getByRole("button", { name: test.open, exact: true }).first() : place;
@@ -201,15 +233,16 @@ async function runCase(browser, engine, width, test) {
     else if (test.press === "plain") await button.evaluate((element) => element.click());
     else await page.mouse.click(centre.x, centre.y);
     await page.waitForTimeout(2500);
-    const { frames, timeOrigin } = await page.evaluate(() => ({
+    const { frames, swapAt, timeOrigin } = await page.evaluate(() => ({
       frames: window.__stopSampling(),
+      swapAt: window.__swapAt ?? null,
       timeOrigin: performance.timeOrigin,
     }));
     if (cdp) {
       await cdp.send("Page.stopScreencast");
       await cdp.send("Emulation.setCPUThrottlingRate", { rate: 1 });
     }
-    const checked = judge(frames);
+    const checked = judge(frames, swapAt);
     const until = timeOrigin + (frames[Math.min(checked.frames, frames.length - 1)]?.t ?? 0);
     return { ...checked, paperFrames: await blankFrames(browser, painted, start, { frames, until }) };
   } finally {
@@ -218,7 +251,7 @@ async function runCase(browser, engine, width, test) {
 }
 
 /** The checks on the DOM's frames: from the press until the reader's cover has moved 20px. */
-function judge(frames) {
+function judge(frames, swapAt) {
   const failures = [];
   const first = frames.find((frame) => frame.reader)?.reader;
   const place = frames[0]?.shelfRect;
@@ -236,9 +269,11 @@ function judge(frames) {
       );
     if (swap === null && index > 0 && frames[index - 1].shelf && !frame.shelf) {
       swap = index;
-      if (!near(frame.reader, frame.shelfRect))
+      // At the moment the cover went when it was caught (shelf books), else in the first frame without it.
+      const [reader, cover] = swapAt ? [swapAt.reader, swapAt.held] : [frame.reader, frame.shelfRect];
+      if (!near(reader, cover))
         failures.push(
-          `frame ${index}, the swap: reader ${show(frame.reader)} vs shelf ${show(frame.shelfRect)} (place ${show(place)})`,
+          `frame ${index}, the swap: reader ${show(reader)} vs shelf ${show(cover)} (place ${show(place)})`,
         );
     }
   }
