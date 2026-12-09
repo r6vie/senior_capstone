@@ -14,6 +14,7 @@ import { coverInk, pageInk } from "../../ui/art/bookArt";
 import { Button } from "../../ui/Button";
 import { type ReaderProps, useStartChapter } from "./BookReader";
 import "./PhoneReader.css";
+import { CoverTitle } from "../../ui/CoverTitle";
 import { JoinSheet } from "../auth/JoinSheet";
 import { AskButton } from "./AskButton";
 import { useReaderBook } from "./useReaderBook";
@@ -678,7 +679,7 @@ export function PhoneReader({
           style={{ "--bs": (closing.current ? flight.to : flight.from).width / 176 } as CSSProperties}
         >
           <span className="book-cover">
-            <span className="book-title">{book?.title ?? card?.title}</span>
+            <CoverTitle title={book?.title ?? card?.title ?? ""} />
             <span className="book-author">{author}</span>
           </span>
         </span>

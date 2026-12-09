@@ -1,6 +1,7 @@
 import { type CSSProperties, Fragment, type ReactNode, useEffect, useRef, useState } from "react";
 import { ArtImage } from "../../ui/art/ArtImage";
 import { type BookArt, coverInk, pageInk } from "../../ui/art/bookArt";
+import { CoverTitle } from "../../ui/CoverTitle";
 import { useNarrow } from "../../ui/useNarrow";
 import type { BookEdit, ChapterEdit, DraftBook } from "../interview/interviewClient";
 import { AutoField, OpenBook } from "../interview/RevealParts";
@@ -216,7 +217,7 @@ export function OwnBook({
               <span className="book mb-cover-book" aria-hidden="true">
                 <span className="book-cover" style={art ? coverInk(art) : undefined}>
                   {art && <ArtImage className="book-art" src={art.cover} />}
-                  <span className="book-title">{book.title}</span>
+                  <CoverTitle title={book.title} />
                   <span className="book-author">{book.authorName}</span>
                 </span>
               </span>

@@ -6,6 +6,7 @@ import { useWhenBack } from "../../api/status";
 import { AppShell } from "../../ui/AppShell";
 import { artFor, type BookArt } from "../../ui/art/bookArt";
 import { Button } from "../../ui/Button";
+import { CoverTitle } from "../../ui/CoverTitle";
 import { ErrorPage, type PrepareBack, useWaking } from "../../ui/ErrorPage";
 import { type ExpressionName, LibrarianRig } from "../../ui/rig";
 import { ONCE } from "../../ui/rig/expressions";
@@ -1688,7 +1689,7 @@ function UpdatedScreen({
       <div className="panel iv-done">
         <span className="book" aria-hidden="true">
           <span className="book-cover">
-            <span className="book-title">{book.title}</span>
+            <CoverTitle title={book.title} />
             <span className="book-author">{book.authorName}</span>
           </span>
         </span>

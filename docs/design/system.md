@@ -321,6 +321,12 @@ them as their own marks, in `Ink.tsx` / `Librarian.css`, in `--red` like every o
   - **Placeholders** start where the caret stands or right of it: an italic placeholder never leans left of the caret.
   - **Checked by** `web/e2e/text-ink.mjs`: every field (with a probe "Mensah Č “gyj”") and every clipping box (as it
     is and with "Čgj" in front of its words) on every page, in Chrome and WebKit at the resize walk's windows.
+- **A cover's title is set whole** (Josef, 2026-12-09). A title whose longest word is wider than the cover's measure
+  ("TRANSLATING" in "Translating for My Parents") gets smaller type, just enough for that word to fit, measured on the
+  real font in the cover's own type; every other title is exactly as it was. Words never break or hyphenate. The fit is
+  a ratio of the cover's type, so it holds wherever a lettered cover is drawn (`web/src/ui/CoverTitle.tsx`, used by
+  every `.book-title`), and `api/trove/books/covers.py` draws the emails' covers the same way. `text-ink.mjs` renames
+  every book "Translating for My Parents" and checks each word lies whole inside its title at every window.
 - **A question is one view** (2026-12-08, Josef). The question, the answer box and its foot stay on one screen however
   long the answer:
   - **The box grows, easing** (220ms), with the words, as tall as the page's own rules make it, until the page would no

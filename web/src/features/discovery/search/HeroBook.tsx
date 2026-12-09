@@ -5,6 +5,7 @@ import { reducedMotion } from "../../interview/librarian/pen";
 import type { BookCard } from "../BookReader";
 import { TRAVEL } from "./Stage";
 import "../../book/studio/Book3D.css";
+import { CoverTitle } from "../../../ui/CoverTitle";
 
 // The book up top (docs/design/system.md, round 2, 2): the reveal's 3D book, 276 wide, yawed 24°. Its spine is the
 // cover's art carried round the edge, with no name and no title band. It has no shadow and no halo: it stands on
@@ -67,7 +68,7 @@ export const HeroBook = forwardRef<
                 <span className="book-cover" style={coverInk(art)}>
                   <ArtImage className="book-art" src={art.cover} />
                   <span className="b3-titles">
-                    <span className="book-title">{card.title}</span>
+                    <CoverTitle title={card.title} />
                   </span>
                   <span className="book-author">{card.author_name}</span>
                 </span>

@@ -5,6 +5,7 @@ import { errorMessage, NO_CONNECTION } from "../../api/errors";
 import type { components } from "../../api/schema";
 import { ArtImage } from "../../ui/art/ArtImage";
 import { artFor, coverInk } from "../../ui/art/bookArt";
+import { CoverTitle } from "../../ui/CoverTitle";
 import { PageLoading } from "../../ui/Loading";
 import { useAuth } from "../auth/AuthProvider";
 import { markFinishLater } from "../auth/joinReturn";
@@ -171,7 +172,7 @@ function Cover({ book, off }: { book: OwnBook | null | undefined; off?: boolean 
       {book ? (
         <span className="book-cover" style={coverInk(artFor(book.id, book.design))}>
           <ArtImage className="book-art" src={artFor(book.id, book.design).cover} />
-          {book.title && <span className="book-title">{book.title}</span>}
+          {book.title && <CoverTitle title={book.title} />}
           <span className="book-author">{book.authorName}</span>
         </span>
       ) : (

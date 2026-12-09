@@ -16,6 +16,7 @@ import type { BookEdit, ChapterEdit, DraftBook, TitleOption } from "./interviewC
 import { reducedMotion } from "./librarian/pen";
 import "./IntroBook.css";
 import "./RevealParts.css";
+import { CoverTitle } from "../../ui/CoverTitle";
 
 // The reveal (StartReveal, approved by Josef 2026-11-23/24): the three titles as white books on a shelf,
 // the chosen book open while it's written, and review in that same open book.
@@ -235,7 +236,7 @@ export function OpenBook({
                 <span className="book">
                   <span className="book-cover" style={coverInk(opening.art)}>
                     <ArtImage className="book-art" src={opening.art.cover} />
-                    <span className="book-title">{opening.title}</span>
+                    <CoverTitle title={opening.title} />
                     <span className="book-author">{opening.author}</span>
                   </span>
                 </span>

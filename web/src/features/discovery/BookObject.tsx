@@ -1,5 +1,6 @@
 import { ArtImage } from "../../ui/art/ArtImage";
 import { artFor, coverInk } from "../../ui/art/bookArt";
+import { CoverTitle } from "../../ui/CoverTitle";
 
 export function BookObject({
   id,
@@ -44,7 +45,7 @@ export function BookObject({
         sizes={small ? "(max-width: 719px) 139px, 198px" : undefined}
         fetchPriority={featured ? "high" : undefined}
       />
-      <span className="book-title">{book.title}</span>
+      <CoverTitle title={book.title} />
       <span className="book-author">{book.authorName}</span>
     </span>
   );

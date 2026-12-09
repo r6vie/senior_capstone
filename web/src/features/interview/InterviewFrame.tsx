@@ -17,6 +17,7 @@ import { LeftoverWords } from "./LeftoverWords";
 import { reducedMotion } from "./librarian/pen";
 import "./InterviewPage.css";
 import "../../ui/AppShell.css";
+import { CoverTitle } from "../../ui/CoverTitle";
 import { Floor } from "../../ui/Floor";
 import { TypedInk } from "../../ui/TypedInk";
 import { Wordmark } from "../../ui/Wordmark";
@@ -443,7 +444,7 @@ export function SmallBook({ title, author }: { title: string; author: string }) 
     // The title and name are printed beside it, so a screen reader shouldn't hear them twice.
     <span className="book book-sm" aria-hidden="true">
       <span className="book-cover">
-        <span className="book-title">{title}</span>
+        <CoverTitle title={title} />
         <span className="book-author">{author}</span>
       </span>
     </span>

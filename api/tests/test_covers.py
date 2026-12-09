@@ -107,3 +107,16 @@ async def test_the_welcome_shelf_holds_members_books_and_a_slot_with_the_name(cl
     assert Image.open(BytesIO(found.content)).size == (2 * 356, 2 * 160)
     assert covers.welcome_shelf_size(2) == (356, 160)
     assert (await client.get("/notifications/welcome/nobody.png?books=b1,b2")).status_code == 404
+
+
+def test_a_title_whose_longest_word_is_too_wide_gets_just_enough_smaller_type():
+    k = covers.SCALE
+    room = (covers.BOOK_W - 2 * covers.LINE - 18 - 13) * k
+    # Every word of an ordinary title fits at the cover's own type, which it keeps.
+    assert covers._title_size("A QUIET TRADE", 29 * k, 0.01, room) == 29 * k
+    size = covers._title_size("TRANSLATING FOR MY PARENTS", 29 * k, 0.01, room)
+    assert size < 29 * k
+    widest = covers._width(covers._font(800, size), "TRANSLATING", 0.01 * size)
+    # Whole, and only as much smaller as it takes: a pixel more and it would not fit.
+    assert widest <= room
+    assert covers._width(covers._font(800, size + 1), "TRANSLATING", 0.01 * (size + 1)) > room
