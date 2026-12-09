@@ -98,9 +98,7 @@ describe("the Librarian", () => {
         silent: false,
         marks: {
           keep: [],
-          add: [
-            { id: "m1", move: "strike", tone: "tease", anchor: "leveraged", occurrence: 1, note: "used." },
-          ],
+          add: [{ id: "m1", move: "strike", anchor: "leveraged", occurrence: 1, note: "used." }],
           erase: [],
         },
       }),
@@ -131,7 +129,7 @@ describe("the Librarian", () => {
             {
               id: "m1",
               move: "underline",
-              tone: "tease",
+
               anchor: "Everyone",
               occurrence: 1,
               note: "says who?",
@@ -161,16 +159,16 @@ describe("the Librarian", () => {
     expect(notes).not.toHaveBeenCalled();
   });
 
-  it("never looks per keystroke: one look after a pause", async () => {
+  it("never looks per keystroke: one look after a five-second pause", async () => {
     const notes = vi.fn(async (_look: NotesLook) => QUIET);
     renderWith(client({ notes }));
     const answer = await field();
     for (const text of ["The", "The build", "The build kept", "The build kept failing"])
       setAnswer(answer, text);
     expect(notes).not.toHaveBeenCalled();
-    await waitFor(() => expect(notes).toHaveBeenCalledTimes(1), { timeout: 2000 });
-    expect(notes.mock.calls[0]?.[0]).toMatchObject({ text: "The build kept failing" });
-  });
+    await waitFor(() => expect(notes).toHaveBeenCalledTimes(1), { timeout: 7000 });
+    expect(notes.mock.calls[0]?.[0]).toMatchObject({ text: "The build kept failing", paused: true });
+  }, 10_000);
 
   it("highlights a long paste at once, with no AI, and the member can still send", async () => {
     const answer = vi.fn(async () => asking(SECOND, "q3"));
@@ -225,9 +223,7 @@ describe("the Librarian", () => {
             ...QUIET,
             marks: {
               ...QUIET.marks,
-              add: [
-                { id: "m1", move: "underline", tone: "tease", anchor: "fix", occurrence: 1, note: "how?" },
-              ],
+              add: [{ id: "m1", move: "underline", anchor: "fix", occurrence: 1, note: "how?" }],
             },
           }
         : new Promise(() => undefined);
@@ -248,11 +244,11 @@ describe("the Librarian", () => {
         marks: {
           ...QUIET.marks,
           add: [
-            { id: "m1", move: "strike", tone: "tease", anchor: "leveraged", occurrence: 1, note: "used." },
+            { id: "m1", move: "strike", anchor: "leveraged", occurrence: 1, note: "used." },
             {
               id: "m2",
               move: "underline",
-              tone: "praise",
+
               anchor: "11 weeks",
               occurrence: 1,
               note: "there it is.",
@@ -274,9 +270,7 @@ describe("the Librarian", () => {
         ...QUIET,
         marks: {
           ...QUIET.marks,
-          add: [
-            { id: "m1", move: "underline", tone: "praise", anchor: "11 weeks", occurrence: 1, note: "yes." },
-          ],
+          add: [{ id: "m1", move: "underline", anchor: "11 weeks", occurrence: 1, note: "yes." }],
         },
       }),
     );

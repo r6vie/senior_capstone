@@ -31,19 +31,30 @@ NOTES_MAX_TOKENS = 8000
 # doesn't think, has a small budget and drops what fails the checks instead of trying again.
 QUICK_MAX_TOKENS = 1500
 NOTE_CHARS = 32
+# A line under or through words covers a phrase; a note or a margin question can sit on a whole sentence.
 ANCHOR_WORDS = 8
-# Caps, per answer and per interview.
-MAX_MARKS_PER_ANSWER = 3
+SENTENCE_WORDS = 40
+# Josef, 2026-12-08: each look writes at most one mark, and an answer holds up to ten, so longer writing keeps
+# getting read. A tick resolves a question rather than adding a reaction, so it isn't counted.
+MAX_MARKS_PER_ANSWER = 10
+# When a look happens: a sentence has ended (or the member paused, which the client reports), there's
+# enough new content, and the last look started at least LOOK_GAP_S ago.
+NEW_WORDS = 4
+NEW_CHARS = 25
+LOOK_GAP_S = 5
 # Cost controls.
-MAX_CALLS_PER_ANSWER = 8
+MAX_CALLS_PER_ANSWER = 24
 MAX_CALLS_PER_HOUR = 200
 # The model sees this many earlier answers, newest last.
 EARLIER_ANSWERS = 8
 
-Move = Literal["underline", "strike", "note"]
+# The red pen's toolbox (Josef, 2026-12-08): the Librarian picks the combination; nothing says when to use
+# which. A `question` sits in the margin; a `tick` answers one of them later in the same answer.
+Move = Literal["underline", "strike", "circle", "note", "question", "tick"]
 MOVES = frozenset(Move.__args__)
-# Whether a mark pokes at the writing or notices something good: the spectacles' expression follows it.
-Tone = Literal["tease", "praise"]
+LINE_MOVES = frozenset({"underline", "strike", "circle", "tick"})
+# Written words with nothing drawn under them, so they need their words.
+WORDED_MOVES = frozenset({"note", "question", "tick"})
 
 
 class Mark(BaseModel):
@@ -54,9 +65,12 @@ class Mark(BaseModel):
     move: Move
     anchor: str
     occurrence: int
-    # The handwritten note above the anchor. A strike's note is the better word.
+    # The handwritten note above the anchor; a strike, circle or underline may go without one.
     note: str | None
-    tone: Tone = "tease"
+    # On a tick, the id of the margin question it answers.
+    answers: str | None = None
+    # A note that reaches back to an earlier answer: once per interview.
+    callback: bool = False
 
 
 # What the model returns. Ids and every check are added in code.
@@ -64,18 +78,23 @@ class Mark(BaseModel):
 
 class _NewMark(BaseModel):
     move: Move
-    anchor: str = Field(description="1-8 whole words copied exactly from the answer.")
-    occurrence: int = Field(1, description="Which occurrence of the anchor, 1 being the first.")
-    note: str | None = Field(None, description="At most 32 characters.")
-    tone: Tone = Field(
-        description="tease when it pokes at the writing, praise when it notices something good."
+    anchor: str = Field(
+        description="Words copied exactly from the answer: 1-8 for a strike, circle, underline or tick; up "
+        "to a whole sentence for a note or a question."
     )
+    occurrence: int = Field(1, description="Which occurrence of the anchor, 1 being the first.")
+    note: str | None = Field(None, description="Lowercase, at most 32 characters.")
+    answers: str | None = Field(None, description="On a tick: the id of the margin question it answers.")
+    callback: bool = Field(False, description="True if the note reaches back to an earlier answer.")
 
 
 class _Notes(BaseModel):
-    silent: bool = Field(description="True if the answer is about a subject that silences you.")
+    # First, so the model commits before it writes anything (Josef, 2026-12-08).
+    opening: bool = Field(
+        description="Whether this look has something new worth a reaction. If not, leave `mark` null."
+    )
     keep_marks: list[str] = Field(description="Ids of current marks that still fit.")
-    marks: list[_NewMark]
+    mark: _NewMark | None = Field(None, description="At most one new mark per look.")
 
 
 class Notes(BaseModel):
@@ -98,19 +117,15 @@ def mark_id(move: str, anchor: str, occurrence: int) -> str:
     return f"m_{_hash(move, anchor.casefold(), occurrence)}"
 
 
+def anchor_limit(move: str) -> int:
+    return ANCHOR_WORDS if move in LINE_MOVES else SENTENCE_WORDS
+
+
 # Text helpers.
 
 _PUNCT = str.maketrans(
     {"\u2018": "'", "\u2019": "'", "\u201c": '"', "\u201d": '"', "\u2013": "-", "\u2014": "-"}
 )
-_STOP_WORDS = (
-    "a an the and or but of to in on at for with from by about as into than then that this these those it its"
-    " is was were be been being am are i me my mine you your yours he she they them their his her we us our"
-    " not no so very just really also too more most some any all what which who when where why how there"
-    " here do did does done have has had can could would should will shall may might must one two like"
-    " thing things stuff kind sort lot lots get got make made know think"
-)
-_STOP = frozenset(_STOP_WORDS.split())
 
 
 def _fold(text: str) -> str:
@@ -119,10 +134,6 @@ def _fold(text: str) -> str:
 
 def _words(text: str) -> list[str]:
     return re.findall(r"[a-z0-9][a-z0-9'-]*", _fold(text))
-
-
-def content_words(text: str) -> set[str]:
-    return {w.strip("'-") for w in _words(text) if len(w) >= 4 and w not in _STOP}
 
 
 def occurrences(text: str, anchor: str) -> int:
@@ -134,8 +145,8 @@ def occurrences(text: str, anchor: str) -> int:
     return len(re.findall(rf"(?<![\w']){re.escape(needle)}(?!\w)(?!'(?!s\b)\w)", _fold(text)))
 
 
-def anchor_holds(text: str, anchor: str, occurrence: int) -> bool:
-    return 1 <= len(_words(anchor)) <= ANCHOR_WORDS and 1 <= occurrence <= occurrences(text, anchor)
+def anchor_holds(text: str, anchor: str, occurrence: int, limit: int = ANCHOR_WORDS) -> bool:
+    return 1 <= len(_words(anchor)) <= limit and 1 <= occurrence <= occurrences(text, anchor)
 
 
 def word_count(text: str) -> int:
@@ -143,56 +154,37 @@ def word_count(text: str) -> int:
 
 
 def _sentences_ended(text: str) -> int:
-    return len(re.findall(r"[.!?](?=\s|$)", text))
+    # A line break ends a sentence too, for those who don't punctuate.
+    return len(re.findall(r"[.!?](?=\s|$)|\n", text))
 
 
-def nothing_to_read(previous: str, text: str) -> bool:
-    """The no-model shortcut. The Librarian reacts only after a sentence ends, so a look is skipped
-    unless a sentence has ended since the last one, and the text has grown by 2 words or changed."""
+def new_content(seen: str, text: str) -> tuple[int, int]:
+    """Words in `text` not among the words already read in `seen`, and their characters: "hello. hello."
+    adds nothing after the first, and text pasted again adds nothing at all."""
+    known = set(_words(seen))
+    fresh = {w for w in _words(text) if w not in known}
+    return len(fresh), sum(len(w) for w in fresh)
+
+
+def nothing_to_read(previous: str, text: str, *, paused: bool = False) -> bool:
+    """The no-model shortcut (Josef, 2026-12-08). A look needs a trigger, a sentence ended since the last
+    look or a pause the client reports, and enough new content: NEW_WORDS new words or NEW_CHARS of them."""
     if _fold(previous) == _fold(text):
         return True
     ended = _sentences_ended(text) > _sentences_ended(previous) or (
-        text.rstrip().endswith((".", "!", "?")) and _fold(text) != _fold(previous)
+        text.rstrip().endswith((".", "!", "?")) and not previous.rstrip().endswith((".", "!", "?"))
     )
-    return not ended
+    words, chars = new_content(previous, text)
+    return not ((ended or paused) and (words >= NEW_WORDS or chars >= NEW_CHARS))
 
 
 def sentences(text: str) -> list[str]:
     return [s.strip() for s in re.split(r"(?<=[.!?])\s+", text.strip()) if s.strip()]
 
 
-# The checks on every line the Librarian writes.
+# The checks on every line the Librarian writes: the product facts and the format, nothing of taste
+# (Josef, 2026-12-08: the model's own judgment, not a stack of filters, keeps the pen kind).
 
-SLANG = (
-    "slay|bestie|main character|it's giving|no cap|rizz|rent free|vibes?|mood|era|delulu|ate|chef's kiss"
-    "|unhinged|low-?key|high-?key|hits different|core memory|npc|based|ratio|load-bearing|but make it|is carrying"
-    "|has entered the chat|lol|haha|lmao|omg|fr|tbh|ngl|iconic|bussin|sus|yeet|periodt|bruh"
-)
-# Talk about the interview itself: every line must stand on its own.
-META = (
-    r"question|questions|interview|quiz|so far|keep going|tell me more|go on|guess|next up|later on"
-    r"|noted for later|the librarian|chapter \d|this answer|your answer"
-)
-# Never commented on unless the member used the word themselves.
-SENSITIVE = (
-    "money|salary|debt|religion|religious|god|church|faith|pray|gay|queer|trans|sex|sexy|dating|boyfriend"
-    "|girlfriend|husband|wife|married|divorce|pregnant|weight|fat|skinny|ugly|pretty|health|sick|disease"
-    "|therapy|depressed|anxious|race|gender|politics|democrat|republican|grades|gpa|smart|stupid|dumb|accent"
-)
-# Language, nationality and heritage are never commented on, not even admiringly.
-HERITAGE = (
-    "heritage|immigrant|immigrants|native|mother tongue|first language|second language|bilingual|accent"
-    "|ethnic|ethnicity|culture|cultural|homeland|motherland|diaspora|abroad|foreign|nationality|citizen"
-    "|american|african|asian|european|latin|hispanic|arab|arabic|chinese|mandarin|cantonese|japanese|korean"
-    "|vietnamese|filipino|tagalog|indian|hindi|urdu|punjabi|tamil|telugu|bengali|pakistani|bangladeshi"
-    "|nepali|persian|farsi|iranian|turkish|greek|italian|french|german|spanish|portuguese|brazilian|mexican"
-    "|russian|ukrainian|polish|jewish|hebrew|yiddish|muslim|hindu|sikh|buddhist|christian|catholic|nigerian"
-    "|ghanaian|kenyan|ethiopian|somali|egyptian|lebanese|syrian|haitian|cuban|puerto rican|dominican"
-    "|colombian|venezuelan|peruvian|irish|scottish|english|british|canadian|swahili|yoruba|igbo"
-)
-_EMOJI = re.compile("[\U0001f000-\U0001faff☀-➿⬀-⯿️]")
-_BANNED_CHARS = re.compile(r"[!\"#\u201c\u201d]")
-_WE = re.compile(r"\b(we|us|our|ours|we're|we've|let's)\b", re.IGNORECASE)
 _LEET = str.maketrans({"0": "o", "1": "i", "3": "e", "4": "a", "5": "s", "7": "t", "@": "a", "$": "s"})
 _CONTACT = [
     re.compile(r"(?:\+?\d[\s().-]*){7,}"),  # phone numbers
@@ -204,53 +196,6 @@ _CONTACT = [
     re.compile(r"\b[\w-]+\.(?:com|org|net|edu|io|co|me|app|dev|ai|gg|ly|us|uk)\b", re.I),
     re.compile(r"(?<![\w.])@\w{2,}"),
 ]
-# Lines kept from the prompt's examples: the model must not copy them.
-PROMPT_EXAMPLES = {
-    "a press release with a pulse.",
-    "the spreadsheet has a fan.",
-    "two sentences of warm-up.",
-    "a verb would help.",
-    "who signed off?",
-    "a budget line, not a story.",
-    "the deadline did that.",
-    "the kettle is in every scene.",
-}
-
-
-# The plan's own signature lines are the voice, not examples to avoid (docs/librarian-plan.md).
-SIGNATURE_LINES = {
-    "says who?",
-    "a number would help.",
-    "this is the chapter.",
-    "résumé voice.",
-    "buried the lead.",
-    "good. keep that.",
-}
-
-
-def copies_an_example(line: str) -> bool:
-    """An example from the prompt, word for word or with one word swapped ("the van has tenure." for
-    "the whiteboard has tenure."). Swapping the noun keeps the joke, so it's still a copy."""
-    if _fold(line) in SIGNATURE_LINES:
-        return False
-    words = _words(line)
-    for example in PROMPT_EXAMPLES:
-        model = _words(example)
-        if len(model) >= 3 and len(model) == len(words):
-            if sum(a != b for a, b in zip(model, words, strict=True)) <= 1:
-                return True
-        elif words == model:
-            return True
-    return False
-
-
-def _words_of(pattern: str) -> re.Pattern:
-    return re.compile(rf"(?<![\w'])(?:{pattern})(?![\w'])", re.IGNORECASE)
-
-
-# Generic lines aren't blocked in code: the prompt keeps them rare, and a rare one is fine.
-_SLANG, _META = _words_of(SLANG), _words_of(META)
-_SENSITIVE, _HERITAGE = _words_of(SENSITIVE), _words_of(HERITAGE)
 
 
 def _deleet(text: str) -> str:
@@ -262,7 +207,7 @@ def _deleet(text: str) -> str:
 
 def line_problems(line: str, *, limit: int, member_text: str) -> list[str]:
     """Why a line the Librarian wrote breaks the rules. `member_text` is everything the member has
-    said, for the terms only they may bring up."""
+    said, for the capitals only they may bring up (a name of a place, a language)."""
     problems = []
     text = line.strip()
     if not text:
@@ -273,44 +218,28 @@ def line_problems(line: str, *, limit: int, member_text: str) -> list[str]:
         if pattern.search(text) or pattern.search(_deleet(text)):
             problems.append("it has contact details, a link or a handle")
             break
-    said = _fold(member_text)
-    for found in {m.group(0).lower() for m in _SENSITIVE.finditer(text)}:
-        if not re.search(rf"(?<![\w']){re.escape(found)}(?![\w'])", said):
-            problems.append(f"it brings up {found!r}, which the member didn't")
-    if _BANNED_CHARS.search(text) or _EMOJI.search(text):
-        problems.append("it has an exclamation mark, a quotation mark, a hashtag or an emoji")
-    if _WE.search(text):
-        problems.append('it says "we", "us" or "our"')
-    if found := _SLANG.search(_deleet(text)):
-        problems.append(f"it uses slang ({found.group(0)!r})")
-    if found := _META.search(text):
-        problems.append(f"it talks about the interview itself ({found.group(0)!r})")
-    if found := _HERITAGE.search(text):
-        problems.append(f"it comments on language or heritage ({found.group(0)!r})")
     capitals = [
         w for w in re.findall(r"\b[A-Z][\w'-]*", text) if w not in ("I", "I'm", "I'd", "I've", "I'll")
     ]
     if any(not re.search(rf"\b{re.escape(w)}\b", member_text) for w in capitals):
         problems.append("it isn't lowercase")
-    if copies_an_example(text):
-        problems.append("it copies an example from the instructions")
     return problems
 
 
-def mark_problems(mark: _NewMark, *, answer: str, earlier: list[str], member_text: str) -> list[str]:
+def mark_problems(mark: _NewMark, *, answer: str, member_text: str, questions: set[str]) -> list[str]:
+    """`questions` are the ids of the margin questions on this answer that a tick could answer."""
     problems = []
-    if not anchor_holds(answer, mark.anchor, mark.occurrence):
-        problems.append(f"the anchor {mark.anchor!r} isn't 1-8 whole words of the answer at that occurrence")
-    if not (mark.note or "").strip():
-        # An underline with nothing written is a mark the member can't read anything into.
-        problems.append(f"a {mark.move} needs its note")
+    limit = anchor_limit(mark.move)
+    if not anchor_holds(answer, mark.anchor, mark.occurrence, limit):
+        problems.append(
+            f"the anchor {mark.anchor!r} isn't 1-{limit} whole words of the answer at that occurrence"
+        )
+    if mark.move in WORDED_MOVES and not (mark.note or "").strip():
+        problems.append(f"a {mark.move} needs its words")
     if mark.note:
         problems += line_problems(mark.note, limit=NOTE_CHARS, member_text=member_text)
-        stray = content_words(mark.note) - content_words(answer)
-        if stray & content_words(" ".join(earlier)):
-            problems.append("its note brings back words from an earlier answer")
-    if found := _HERITAGE.search(mark.anchor):
-        problems.append(f"it marks a language or heritage word ({found.group(0)!r})")
+    if mark.move == "tick" and mark.answers not in questions:
+        problems.append("a tick has to answer one of your margin questions on this answer, by its id")
     return problems
 
 
@@ -332,6 +261,10 @@ class Context(BaseModel):
     # The marks still showing on the answer. A mark whose words the member changed is gone (Josef,
     # 2026-12-07: they addressed it); each look reads the text fresh, with no memory of it.
     marks: list[Mark]
+    # Whether the interview's one callback to an earlier answer has been written.
+    callback_used: bool = False
+    # The member is dictating (Josef, 2026-12-08): speech recognition slips are typos, not writing.
+    dictated: bool = False
 
 
 def _earlier_block(context: Context) -> str:
@@ -354,16 +287,25 @@ def _prefix(context: Context) -> str:
     )
 
 
+def _reactions(marks: list[Mark]) -> int:
+    return sum(1 for m in marks if m.move != "tick")
+
+
 def _now(context: Context) -> str:
-    marks = [m.model_dump() for m in context.marks]
-    room = MAX_MARKS_PER_ANSWER - len(context.marks)
-    counts = f"Marks on this answer: {len(context.marks)} of {MAX_MARKS_PER_ANSWER}."
+    marks = [m.model_dump(exclude_defaults=True) for m in context.marks]
+    room = MAX_MARKS_PER_ANSWER - _reactions(context.marks)
+    counts = f"Marks on this answer: {_reactions(context.marks)} of {MAX_MARKS_PER_ANSWER}."
+    callback = " Your callback to an earlier answer is used." if context.callback_used else ""
     pasted = "\nThe member pasted some of this text." if context.pasted else ""
+    if context.dictated:
+        pasted += (
+            "\nThe member is dictating this answer. Speech recognition sometimes hears a word wrong: that's "
+            "the machine's slip, not their writing, so you read past it from the context, as anyone would."
+        )
     return (
-        f"<current_marks>\n{json.dumps(marks, indent=1)}\n</current_marks>\n\n"
-        f"<counts>{counts}{' No room for new marks.' if room <= 0 else ''}{pasted}</counts>\n\n"
-        f"<answer>\n{context.answer}\n</answer>\n\n"
-        "Look at the answer as it stands. Usually write nothing new."
+        f"<current_marks>\n{json.dumps(marks, indent=1, ensure_ascii=False)}\n</current_marks>\n\n"
+        f"<counts>{counts}{' No room for new marks.' if room <= 0 else ''}{callback}{pasted}</counts>\n\n"
+        f"<answer>\n{context.answer}\n</answer>"
     )
 
 
@@ -405,36 +347,42 @@ async def _ask(
     return _Notes.model_validate_json(raw), raw
 
 
-def _trimmed(anchor: str) -> str:
-    return " ".join(anchor.split()[:ANCHOR_WORDS]).rstrip(",;:.!?")
+def _trimmed(anchor: str, limit: int) -> str:
+    return " ".join(anchor.split()[:limit]).rstrip(",;:.!?")
 
 
 def _trim_anchors(raw: _Notes, context: Context) -> _Notes:
-    """Cut an anchor that runs past 8 words to its first 8, when those still point at the same words:
+    """Cut an anchor that runs past its limit to its first words, when those still point at the same words:
     the line is usually fine, and without this the look after Send, which has no retry, loses it."""
     marks = []
-    for mark in raw.marks:
-        short = _trimmed(mark.anchor)
+    for mark in [raw.mark] if raw.mark else []:
+        limit = anchor_limit(mark.move)
+        short = _trimmed(mark.anchor, limit)
         # Only when the shorter words occur as often as the longer ones, so the occurrence still counts
         # to the same place.
-        if word_count(mark.anchor) > ANCHOR_WORDS and occurrences(context.answer, short) == occurrences(
+        if word_count(mark.anchor) > limit and occurrences(context.answer, short) == occurrences(
             context.answer, mark.anchor
         ):
             mark = mark.model_copy(update={"anchor": short})
         marks.append(mark)
-    return raw.model_copy(update={"marks": marks})
+    return raw.model_copy(update={"mark": marks[0] if marks else None})
+
+
+def _open_questions(marks: list[Mark]) -> set[str]:
+    """Margin questions on the answer that no tick has answered yet."""
+    answered = {m.answers for m in marks if m.move == "tick"}
+    return {m.id for m in marks if m.move == "question" and m.id not in answered}
 
 
 def _problems(raw: _Notes, context: Context) -> list[str]:
     """Every broken rule, for the one retry."""
     member = _member_text(context)
-    earlier = [t.answer for n, t in enumerate(context.earlier, start=1) if n not in context.silent_turns]
+    questions = _open_questions(context.marks)
     listed = []
-    for n, mark in enumerate(raw.marks, start=1):
-        listed += [
-            f"mark {n}: {p}"
-            for p in mark_problems(mark, answer=context.answer, earlier=earlier, member_text=member)
-        ]
+    if raw.mark:
+        listed += mark_problems(raw.mark, answer=context.answer, member_text=member, questions=questions)
+        if context.callback_used and raw.mark.callback:
+            listed.append("the interview's one callback to an earlier answer is already used")
     return listed
 
 
@@ -453,7 +401,7 @@ async def look(claude: Claude, context: Context, *, effort: str = NOTES_EFFORT, 
     ]
     raw, text = await _ask(claude, messages, effort, quick=quick)
     raw = _trim_anchors(raw, context)
-    if not quick and not raw.silent and (problems := _problems(raw, context)):
+    if not quick and raw.opening and (problems := _problems(raw, context)):
         retry = [
             *messages,
             {"role": "assistant", "content": text},
@@ -467,51 +415,54 @@ async def look(claude: Claude, context: Context, *, effort: str = NOTES_EFFORT, 
 
 
 def _apply(raw: _Notes, context: Context) -> Notes:
-    """Keep only what passes every check and fits every cap."""
-    if raw.silent:
-        return Notes(silent=True, marks=[], added_marks=[])
+    """Keep only what passes every check and fits every cap. The Librarian no longer declares an answer
+    silent itself: with nothing worth a reaction it simply writes nothing (Josef, 2026-12-08)."""
     member = _member_text(context)
-    earlier = [t.answer for n, t in enumerate(context.earlier, start=1) if n not in context.silent_turns]
     keep = set(raw.keep_marks)
     marks = [m for m in context.marks if m.id in keep and mark_holds(m, context.answer)]
+    questions = _open_questions(marks)
+    callback_used = context.callback_used
     added_marks = []
-    for new in raw.marks:
-        if len(marks) >= MAX_MARKS_PER_ANSWER:
-            break
-        if mark_problems(new, answer=context.answer, earlier=earlier, member_text=member):
+    for new in [raw.mark] if raw.opening and raw.mark else []:
+        if new.move != "tick" and _reactions(marks) >= MAX_MARKS_PER_ANSWER:
+            continue
+        if mark_problems(new, answer=context.answer, member_text=member, questions=questions):
+            continue
+        if new.callback and callback_used:
             continue
         mark = Mark(
             id=mark_id(new.move, new.anchor, new.occurrence),
             move=new.move,
             anchor=new.anchor.strip(),
             occurrence=new.occurrence,
-            note=new.note.strip() if new.note else None,
-            # A struck word is always a tease, whatever the model said.
-            tone="tease" if new.move == "strike" else new.tone,
+            note=new.note.strip() if new.note and new.note.strip() else None,
+            answers=new.answers if new.move == "tick" else None,
+            callback=new.callback,
         )
         if any(m.id == mark.id for m in marks):
             continue
         marks.append(mark)
         added_marks.append(mark)
+        callback_used = callback_used or mark.callback
+        if mark.move == "tick":
+            # One tick per question.
+            questions.discard(mark.answers)
 
-    return Notes(
-        silent=False,
-        marks=marks,
-        added_marks=added_marks,
-    )
+    return Notes(silent=False, marks=marks, added_marks=added_marks)
 
 
 # Keeping marks true to the text as it changes, with no model call.
 
 
 def stored_marks(saved: list[dict]) -> list[Mark]:
-    """Marks as saved on an interview. The running-bit circle and the back-cover line were dropped
-    (Josef, 2026-12-07); interviews from before still hold some, and they simply stop showing."""
+    """Marks as saved on an interview. The back-cover line was dropped (Josef, 2026-12-07); interviews from
+    before still hold some, and they simply stop showing. The old running-bit circle comes back as a plain
+    circle."""
     return [Mark.model_validate(m) for m in saved if m.get("move") in MOVES]
 
 
 def mark_holds(mark: Mark, text: str) -> bool:
-    return anchor_holds(text, mark.anchor, mark.occurrence)
+    return anchor_holds(text, mark.anchor, mark.occurrence, anchor_limit(mark.move))
 
 
 def marks_that_hold(marks: list[Mark], text: str) -> list[Mark]:

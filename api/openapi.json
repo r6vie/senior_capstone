@@ -5538,7 +5538,10 @@
             "enum": [
               "underline",
               "strike",
-              "note"
+              "circle",
+              "note",
+              "question",
+              "tick"
             ],
             "title": "Move"
           },
@@ -5561,14 +5564,21 @@
             ],
             "title": "Note"
           },
-          "tone": {
-            "type": "string",
-            "enum": [
-              "tease",
-              "praise"
+          "answers": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
             ],
-            "title": "Tone",
-            "default": "tease"
+            "title": "Answers"
+          },
+          "callback": {
+            "type": "boolean",
+            "title": "Callback",
+            "default": false
           }
         },
         "type": "object",
@@ -6261,6 +6271,18 @@
             "type": "boolean",
             "title": "Pasted",
             "description": "Whether some of the text was pasted.",
+            "default": false
+          },
+          "paused": {
+            "type": "boolean",
+            "title": "Paused",
+            "description": "The member stopped typing (or speaking) for a while: a look without a finished sentence.",
+            "default": false
+          },
+          "dictated": {
+            "type": "boolean",
+            "title": "Dictated",
+            "description": "The answer is being dictated: transcription slips are read past, never marked.",
             "default": false
           },
           "shown": {

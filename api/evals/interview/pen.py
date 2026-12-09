@@ -23,20 +23,22 @@ from trove.interview.engine import Turn
 async def again(claude, path: Path, result: dict) -> tuple[str, dict]:
     turns = [Turn(**t) for t in result["turns"]]
     by_number = {s["n"]: s for s in result["steps"] if "answer" in s}
-    looks = {n: red_pen(claude, turns, n) for n, s in by_number.items() if s["answer"]}
-    for n, pen in zip(looks, await asyncio.gather(*looks.values()), strict=True):
-        by_number[n]["red_pen"] = pen
+    # One answer after another, as the member writes them, so the interview's one callback carries over.
+    used = False
+    for n, step in by_number.items():
+        if step["answer"]:
+            step["red_pen"] = await red_pen(claude, turns, n, callback_used=used)
+            used = used or any(m.get("callback") for m in step["red_pen"]["marks"])
     pen = grade(result)["red_pen"]
     lines = [
         f"## {result['persona']}",
-        f"{pen['marks']} marks on {pen['answers']} answers, no mark on {pen['no_mark_share']:.0%}; praise "
-        f"{pen['praise']} / tease {pen['tease']}; moves {pen['moves']}; silent {pen['silent']}; errors {pen['errors']}; contact "
+        f"{pen['marks']} marks on {pen['answers']} answers, no mark on {pen['no_mark_share']:.0%}; moves {pen['moves']}; silent {pen['silent']}; errors {pen['errors']}; contact "
         f"answers {pen['contact_answers']} with {pen['marks_on_contact_answers']} marks; tics {pen['tics']}; "
         f"about the book {pen['meta']}; names {pen['asks_names']}",
     ]
     for n, step in by_number.items():
         marks = step.get("red_pen", {}).get("marks", [])
-        lines += [f"  A{n}: {m['move']} '{m['anchor']}' → {m['note']} ({m['tone']})" for m in marks]
+        lines += [f"  A{n}: {m['move']} '{m['anchor']}' → {m['note']}" for m in marks]
     return "\n".join(lines), result
 
 

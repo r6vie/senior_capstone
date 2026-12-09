@@ -500,18 +500,19 @@ def _notes(text: str) -> dict:
     answer = _between(text, "answer")
     words = [w for w in re.findall(r"[A-Za-z]{6,}", answer)]
     current = json.loads(_between(text, "current_marks") or "[]")
-    reply = {"silent": False, "keep_marks": [mark["id"] for mark in current], "marks": []}
+    reply = {
+        "opening": bool(words) and not current,
+        "keep_marks": [mark["id"] for mark in current],
+        "mark": None,
+    }
     if words and not current:
         word = max(words, key=len)
-        reply["marks"] = [
-            {
-                "move": "underline",
-                "anchor": word,
-                "occurrence": 1,
-                "note": "a number would help.",
-                "tone": "tease",
-            }
-        ]
+        reply["mark"] = {
+            "move": "underline",
+            "anchor": word,
+            "occurrence": 1,
+            "note": "a number would help.",
+        }
     return reply
 
 

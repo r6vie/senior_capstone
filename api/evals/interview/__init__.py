@@ -68,7 +68,7 @@ async def answer(claude: Claude, persona: dict, turns: list[Turn], question: str
     raise ValueError(f"The simulated member broke character: {reply.answer[:120]!r}")
 
 
-async def red_pen(claude: Claude, turns: list[Turn], number: int) -> dict:
+async def red_pen(claude: Claude, turns: list[Turn], number: int, *, callback_used: bool = False) -> dict:
     """The red pen on answer `number` (1-based) as the member types it, the way service.read_notes calls it:
     a look each time a sentence ends, carrying the marks that still hold, then the quick look after Send if
     the sent words weren't read yet. Silent answers get nothing."""
@@ -86,7 +86,7 @@ async def red_pen(claude: Claude, turns: list[Turn], number: int) -> dict:
         calls += 1
         looked_at = text
         try:
-            notes = await librarian.look(claude, _context(turns, number, text, marks))
+            notes = await librarian.look(claude, _context(turns, number, text, marks, callback_used))
         except Exception as error:  # the app degrades to keeping what holds; the eval says so
             return {"silent": False, "marks": [m.model_dump() for m in marks], "error": f"{error}"[:200]}
         if notes.silent:
@@ -94,7 +94,9 @@ async def red_pen(claude: Claude, turns: list[Turn], number: int) -> dict:
         marks = notes.marks
     if turn.answer.strip() != looked_at.strip():
         calls += 1
-        notes = await librarian.look(claude, _context(turns, number, turn.answer, marks), quick=True)
+        notes = await librarian.look(
+            claude, _context(turns, number, turn.answer, marks, callback_used), quick=True
+        )
         if notes.silent:
             return {"silent": True, "marks": [], "by": "model", "looks": calls}
         marks = notes.marks
@@ -102,7 +104,9 @@ async def red_pen(claude: Claude, turns: list[Turn], number: int) -> dict:
     return {"silent": False, "marks": [m.model_dump() for m in marks], "by": "model", "looks": calls}
 
 
-def _context(turns: list[Turn], number: int, text: str, marks: list) -> librarian.Context:
+def _context(
+    turns: list[Turn], number: int, text: str, marks: list, callback_used: bool = False
+) -> librarian.Context:
     return librarian.Context(
         question=turns[number - 1].question,
         question_number=number,
@@ -112,6 +116,7 @@ def _context(turns: list[Turn], number: int, text: str, marks: list) -> libraria
         answer=text,
         pasted=False,
         marks=marks,
+        callback_used=callback_used or any(m.callback for m in marks),
     )
 
 
@@ -261,9 +266,7 @@ def render(result: dict) -> str:
                 entry.append(
                     "✎ "
                     + (
-                        " · ".join(
-                            f"{m['move']} “{m['anchor']}” → {m['note']} ({m['tone']})" for m in pen["marks"]
-                        )
+                        " · ".join(f"{m['move']} “{m['anchor']}” → {m['note']}" for m in pen["marks"])
                         or "*(no mark)*"
                     )
                 )

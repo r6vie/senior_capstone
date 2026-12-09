@@ -56,6 +56,13 @@ class NotesRequest(RequestBody):
     text: str = Field(max_length=5000, description="The answer as it stands.")
     previous_text: str = Field("", max_length=5000, description="The answer at the last call.")
     pasted: bool = Field(False, description="Whether some of the text was pasted.")
+    paused: bool = Field(
+        False,
+        description="The member stopped typing (or speaking) for a while: a look without a finished sentence.",
+    )
+    dictated: bool = Field(
+        False, description="The answer is being dictated: transcription slips are read past, never marked."
+    )
     shown: list[str] = Field(
         default_factory=list, max_length=200, description="Ids of the marks on screen now."
     )

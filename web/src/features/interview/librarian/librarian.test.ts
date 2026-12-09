@@ -101,13 +101,13 @@ describe("the spectacles' reaction to marks", () => {
     ...extra,
   });
 
-  it("tilts at a tease, and lifts and blinks at praise", () => {
-    expect(reactionTo([mark({ move: "strike", tone: "tease" })])).toBe("curious");
-    expect(reactionTo([mark({ tone: "praise" })])).toBe("surprise");
+  it("tilts at a strike, and lifts and blinks at anything else", () => {
+    expect(reactionTo([mark({ move: "strike" })])).toBe("curious");
+    expect(reactionTo([mark({ move: "note" })])).toBe("surprise");
   });
 
   it("reacts once to a batch, the stronger winning", () => {
-    expect(reactionTo([mark({ id: "a", tone: "tease" }), mark({ id: "b", tone: "praise" })])).toBe(
+    expect(reactionTo([mark({ id: "a", move: "strike" }), mark({ id: "b", move: "underline" })])).toBe(
       "surprise",
     );
   });

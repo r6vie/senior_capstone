@@ -2,7 +2,7 @@
 
 import asyncio
 import json
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -36,39 +36,46 @@ def test_silence_is_about_the_subject_not_a_passing_word(text, silent):
     assert silence.is_silent(text) is silent
 
 
-def test_the_librarian_only_reads_once_a_sentence_has_ended():
-    assert librarian.nothing_to_read("I fixed the", "I fixed the printer twice over and over")
-    assert not librarian.nothing_to_read("I fixed the printer", "I fixed the printer.")
-    assert not librarian.nothing_to_read("One. Two", "One. Two. Three")
+def test_a_look_needs_a_finished_sentence_or_a_pause_and_enough_new_words():
+    # Josef, 2026-12-08. A sentence ending is a trigger; so is a line break, for those who don't punctuate.
+    assert not librarian.nothing_to_read("", "I fixed the office printer.")
+    assert not librarian.nothing_to_read("", "i fixed the office printer\n")
+    assert librarian.nothing_to_read("", "I fixed the office printer twice over and over")
+    # A pause the client reports is a trigger too, with no sentence end.
+    assert not librarian.nothing_to_read("", "I fixed the office printer twice over", paused=True)
+    # Enough new content: about four new words or 25 characters, never seen before.
+    assert librarian.nothing_to_read("I fixed the office printer.", "I fixed the office printer. It ran.")
+    assert not librarian.nothing_to_read("I fixed it.", "I fixed it. Then the whole floor called me.")
     assert librarian.nothing_to_read("same text.", "same text.")
+
+
+def test_hello_said_three_times_is_read_once():
+    first = "hello. hello there everyone, good morning."
+    assert not librarian.nothing_to_read("", first)
+    assert librarian.nothing_to_read(first, first + " hello. hello. hello.")
+    # Text pasted again adds nothing new either.
+    assert librarian.nothing_to_read(first, first + " " + first)
 
 
 @pytest.mark.parametrize(
     ("line", "problem"),
     [
-        ("this one is great!", "exclamation"),
-        ("we should talk.", '"we"'),
-        ("slay.", "slang"),
-        ("good next question.", "interview itself"),
-        ("very spanish of you.", "heritage"),
-        ("a salary would help.", "salary"),
         ("email me at jo (at) mail (dot) com", "contact details"),
         ("Says who?", "lowercase"),
         ("a very long note that goes on past the limit.", "characters"),
-        ("a verb would help.", "copies an example"),
     ],
 )
-def test_every_line_is_checked(line, problem):
+def test_every_line_is_checked_for_the_product_facts_and_format(line, problem):
     problems = librarian.line_problems(line, limit=librarian.NOTE_CHARS, member_text="I fixed the press.")
     assert any(problem in p for p in problems), problems
 
 
-def test_a_line_passes_when_it_keeps_the_rules():
-    assert librarian.line_problems("says who?", limit=32, member_text="Everyone loved it.") == []
+def test_taste_is_left_to_the_librarian():
+    # Josef, 2026-12-08: no word filters. Language, swearing struck with a laugh, "we": all the model's call.
+    for line in ("czech, then english. nice.", "we'll allow it.", "this one is great!", "a verb would help."):
+        assert librarian.line_problems(line, limit=32, member_text="I grew up speaking Czech.") == []
     # A capital is fine when the member wrote the word that way.
     assert librarian.line_problems("ask the PI.", limit=32, member_text="My PI said no.") == []
-    # A sensitive word the member raised themselves can come back.
-    assert librarian.line_problems("salary, then.", limit=32, member_text="I took a salary cut.") == []
 
 
 TURNS = {
@@ -82,19 +89,26 @@ def test_marks_are_anchored_to_the_answer():
     member = answer
 
     def check(**fields):
-        mark = _NewMark(
-            **{"move": "underline", "occurrence": 1, "note": "says who?", "tone": "tease"} | fields
-        )
-        return librarian.mark_problems(
-            mark, answer=answer, earlier=["The van.", "That van again."], member_text=member
-        )
+        mark = _NewMark(**{"move": "underline", "occurrence": 1, "note": "says who?"} | fields)
+        return librarian.mark_problems(mark, answer=answer, member_text=member, questions={"m_q"})
 
     assert check(anchor="the van", occurrence=2) == []
     assert check(anchor="the van", occurrence=3)
     assert check(anchor="the truck")
-    assert check(anchor="van", move="strike", note=None)
-    # A note can't reach back for words from an earlier answer.
-    assert check(anchor="van", note="that van again.")
+    # A strike, circle or underline may go without words; a note or a question may not.
+    assert check(anchor="van", move="strike", note=None) == []
+    assert check(anchor="van", move="circle", note=None) == []
+    assert check(anchor="van", move="question", note=None)
+    # A note or a margin question can sit on a whole sentence; a line can't.
+    assert (
+        check(anchor="The van broke down, and the van came back", move="question", note="who fixed it?") == []
+    )
+    assert check(anchor="The van broke down, and the van came back", move="underline")
+    # A note may reach back to an earlier answer now: the callback.
+    assert check(anchor="van", note="that van again.") == []
+    # A tick answers one of the margin questions on this answer, by its id.
+    assert check(anchor="came back", move="tick", note="there it is.", answers="m_q") == []
+    assert check(anchor="came back", move="tick", note="there it is.", answers="m_other")
 
 
 def context(answer: str, **fields) -> Context:
@@ -114,19 +128,15 @@ def context(answer: str, **fields) -> Context:
 
 
 def notes_reply(**fields) -> str:
-    base = {"silent": False, "keep_marks": [], "marks": []}
-    reply = base | fields
-    reply["marks"] = [{"tone": "tease"} | mark for mark in reply["marks"]]
-    return json.dumps(reply)
+    base = {"opening": True, "keep_marks": [], "mark": None}
+    return json.dumps(base | fields)
 
 
 async def test_one_retry_with_the_broken_rules_then_bad_items_are_dropped():
     answer = TURNS[2]
     bad = {"move": "underline", "anchor": "eleven pages", "occurrence": 1, "note": "says who?"}
     good = {"move": "underline", "anchor": "nine pages", "occurrence": 1, "note": "a number would help."}
-    claude = FakeClaude(
-        [text_message(notes_reply(marks=[bad, good])), text_message(notes_reply(marks=[bad, good]))]
-    )
+    claude = FakeClaude([text_message(notes_reply(mark=bad)), text_message(notes_reply(mark=good))])
     notes = await librarian.look(librarian.on_notes_model(claude), context(answer))
     assert [m.anchor for m in notes.marks] == ["nine pages"]
     first, retry = claude.requests
@@ -144,10 +154,9 @@ async def test_the_quick_look_after_send_doesnt_think_or_retry():
     # It has to land while the next question is written, so bad items are just dropped.
     answer = TURNS[2]
     bad = {"move": "underline", "anchor": "eleven pages", "occurrence": 1, "note": "says who?"}
-    good = {"move": "underline", "anchor": "nine pages", "occurrence": 1, "note": "a number would help."}
-    claude = FakeClaude([text_message(notes_reply(marks=[bad, good]))])
+    claude = FakeClaude([text_message(notes_reply(mark=bad))])
     notes = await librarian.look(librarian.on_notes_model(claude), context(answer), quick=True)
-    assert [m.anchor for m in notes.marks] == ["nine pages"]
+    assert notes.marks == []
     [only] = claude.requests
     assert only["thinking"] == {"type": "disabled"}
     assert only["max_tokens"] == librarian.QUICK_MAX_TOKENS
@@ -158,7 +167,7 @@ async def test_an_anchor_past_eight_words_is_cut_back_rather_than_lost():
     answer = "I fix wobbly bed frames and printers on my floor sometimes, which takes more time."
     long = "I fix wobbly bed frames and printers on my floor sometimes"
     mark = {"move": "underline", "anchor": long, "occurrence": 1, "note": "the real job."}
-    claude = FakeClaude([text_message(notes_reply(marks=[mark]))])
+    claude = FakeClaude([text_message(notes_reply(mark=mark))])
     notes = await librarian.look(claude, context(answer), quick=True)
     assert [m.anchor for m in notes.marks] == ["I fix wobbly bed frames and printers on"]
 
@@ -171,57 +180,126 @@ async def test_an_anchor_past_eight_words_is_cut_back_rather_than_lost():
         "note": "x.",
     }
     trimmed = librarian._trim_anchors(
-        librarian._Notes.model_validate_json(notes_reply(marks=[mark])), context(twice)
+        librarian._Notes.model_validate_json(notes_reply(mark=mark)), context(twice)
     )
-    assert trimmed.marks[0].anchor == mark["anchor"]
+    assert trimmed.mark.anchor == mark["anchor"]
 
 
-async def test_caps_on_marks():
-    answer = "The intake form had nine pages, nine fields, and nobody read the nine pages at all."
-    marks = [
-        {"move": "underline", "anchor": "nobody read", "occurrence": 1, "note": "says who?"},
-        {"move": "note", "anchor": "nine fields", "occurrence": 1, "note": "a number, at last."},
-        {"move": "underline", "anchor": "intake form", "occurrence": 1, "note": "says who?"},
-        {"move": "underline", "anchor": "nine pages", "occurrence": 2, "note": "a number would help."},
-        {"move": "underline", "anchor": "at all", "occurrence": 1, "note": "buried the lead."},
+def test_one_mark_per_look_is_the_schema():
+    # Josef, 2026-12-08: each look writes at most one mark, so the reply has room for one.
+    schema = librarian._Notes.model_json_schema()
+    assert next(iter(schema["properties"])) == "opening"
+    assert "mark" in schema["properties"] and "marks" not in schema["properties"]
+
+
+async def test_an_answer_holds_up_to_ten_marks():
+    words = [
+        "one",
+        "two",
+        "three",
+        "four",
+        "five",
+        "six",
+        "seven",
+        "eight",
+        "nine",
+        "ten",
+        "eleven",
+        "twelve",
     ]
-    claude = FakeClaude([text_message(notes_reply(marks=marks))])
-    notes = await librarian.look(claude, context(answer))
-    assert len(notes.marks) == librarian.MAX_MARKS_PER_ANSWER
+    answer = " ".join(words) + "."
+    held = [
+        Mark(id=f"m_{w}", move="underline", anchor=w, occurrence=1, note=None)
+        for w in words[: librarian.MAX_MARKS_PER_ANSWER]
+    ]
+    new = {"move": "underline", "anchor": "eleven", "occurrence": 1, "note": "and one more."}
+    claude = FakeClaude([text_message(notes_reply(keep_marks=[m.id for m in held], mark=new))])
+    notes = await librarian.look(claude, context(answer, marks=held))
+    assert len(notes.marks) == librarian.MAX_MARKS_PER_ANSWER == 10 and notes.added_marks == []
+    # With room, it lands.
+    claude = FakeClaude([text_message(notes_reply(keep_marks=[m.id for m in held[:9]], mark=new))])
+    notes = await librarian.look(claude, context(answer, marks=held[:9]))
+    assert [m.anchor for m in notes.added_marks] == ["eleven"]
 
 
-async def test_each_mark_says_whether_it_teases_or_praises():
-    answer = "I sat in on the clinic. The intake form had nine pages nobody read. I cut it to one."
-    marks = [
+async def test_a_mark_from_an_older_interview_with_a_tone_still_loads():
+    saved = [
         {
+            "id": "m_1",
             "move": "underline",
-            "anchor": "cut it to one",
+            "anchor": "cut it",
             "occurrence": 1,
-            "note": "the whole job.",
+            "note": "yes.",
             "tone": "praise",
-        },
-        {"move": "strike", "anchor": "sat in", "occurrence": 1, "note": "sat.", "tone": "praise"},
+        }
     ]
-    claude = FakeClaude([text_message(notes_reply(marks=marks))])
+    assert [m.id for m in librarian.stored_marks(saved)] == ["m_1"]
+
+
+async def test_with_no_opening_nothing_new_is_written():
+    held = Mark(id="m_1", move="underline", anchor="intake form", occurrence=1, note="says who?")
+    mark = {"move": "underline", "anchor": "nine pages", "occurrence": 1, "note": "a number."}
+    claude = FakeClaude([text_message(notes_reply(opening=False, keep_marks=["m_1"], mark=mark))])
+    notes = await librarian.look(claude, context(TURNS[2], marks=[held]))
+    assert not notes.silent and notes.marks == [held] and notes.added_marks == []
+
+
+async def test_a_tick_answers_a_margin_question_once_and_isnt_counted():
+    answer = "The intake form had nine pages nobody read. I cut it to one page in a week."
+    question = Mark(id="m_q", move="question", anchor="nobody read", occurrence=1, note="how do you know?")
+    other = Mark(id="m_u", move="underline", anchor="intake form", occurrence=1, note=None)
+    tick = {"move": "tick", "anchor": "one page", "occurrence": 1, "note": "there it is.", "answers": "m_q"}
+    again = {"move": "tick", "anchor": "in a week", "occurrence": 1, "note": "and again.", "answers": "m_q"}
+    claude = FakeClaude([text_message(notes_reply(keep_marks=["m_q", "m_u"], mark=tick))])
+    notes = await librarian.look(claude, context(answer, marks=[question, other]))
+    assert [(m.move, m.answers) for m in notes.added_marks] == [("tick", "m_q")]
+    # A tick doesn't count toward the cap, and a question is ticked once.
+    assert all(m.move == "tick" for m in notes.added_marks)
+    claude = FakeClaude([text_message(notes_reply(keep_marks=[m.id for m in notes.marks], mark=again))] * 2)
+    notes = await librarian.look(claude, context(answer, marks=notes.marks))
+    assert notes.added_marks == []
+
+
+async def test_one_callback_per_interview():
+    answer = "The intake form had nine pages nobody read."
+    back = {
+        "move": "note",
+        "anchor": "nine pages",
+        "occurrence": 1,
+        "note": "the clinic again.",
+        "callback": True,
+    }
+    again = {
+        "move": "underline",
+        "anchor": "nobody read",
+        "occurrence": 1,
+        "note": "and again.",
+        "callback": True,
+    }
+    claude = FakeClaude([text_message(notes_reply(mark=back))])
     notes = await librarian.look(claude, context(answer))
-    # A struck word is always a tease.
-    assert [(m.move, m.tone) for m in notes.marks] == [("underline", "praise"), ("strike", "tease")]
+    assert [m.anchor for m in notes.added_marks] == ["nine pages"]
+    assert again["callback"]
+    # Once it's used, the prompt says so and a second is dropped.
+    claude = FakeClaude([text_message(notes_reply(mark=back))] * 2)
+    notes = await librarian.look(claude, context(answer, callback_used=True))
+    assert notes.added_marks == []
+    assert "callback to an earlier answer is used" in claude.requests[0]["messages"][0]["content"][1]["text"]
+
+
+async def test_a_dictated_answer_tells_the_model_to_read_past_slips():
+    claude = FakeClaude([text_message(notes_reply(opening=False))])
+    await librarian.look(claude, context("We count the stock every Fry day.", dictated=True))
+    sent = claude.requests[0]["messages"][0]["content"][1]["text"]
+    assert "dictating" in sent and "the machine's slip, not their writing" in sent
 
 
 def test_dropped_mark_kinds_from_older_interviews_stop_showing():
     saved = [
-        {"id": "m_1", "move": "circle", "anchor": "van", "occurrence": 1, "note": "tenure.", "count": 3},
         {"id": "m_2", "move": "back_cover", "anchor": "Nobody reads it.", "occurrence": 1, "note": None},
         {"id": "m_3", "move": "underline", "anchor": "nine pages", "occurrence": 1, "note": "says who?"},
     ]
-    assert [(m.id, m.tone) for m in librarian.stored_marks(saved)] == [("m_3", "tease")]
-
-
-async def test_the_model_can_declare_an_answer_silent():
-    held = Mark(id="m_1", move="underline", anchor="intake form", occurrence=1, note="says who?")
-    claude = FakeClaude([text_message(notes_reply(silent=True))])
-    notes = await librarian.look(claude, context(TURNS[2], marks=[held]))
-    assert notes.silent and notes.marks == []
+    assert [m.id for m in librarian.stored_marks(saved)] == ["m_3"]
 
 
 async def test_earlier_silent_answers_are_masked_in_the_prompt():
@@ -291,11 +369,32 @@ async def post_notes(client, headers, state, text, previous="", shown=None):
 GOOD = {"move": "underline", "anchor": "nine pages", "occurrence": 1, "note": "a number would help."}
 
 
+async def test_looks_start_at_least_five_seconds_apart(
+    client, database, headers, fake_claude, librarian_engine
+):
+    state = await start(client, headers)
+    fake_claude.notes.append(text_message(notes_reply(mark=GOOD)))
+    first = "The intake form had nine pages nobody read."
+    await post_notes(client, headers, state, first)
+    calls = len(fake_claude.requests)
+    # A second sentence a moment later is too early: no call (the client holds it and sends it later).
+    later = first + " I cut it down to a single page in a week."
+    held = await post_notes(client, headers, state, later, previous=first)
+    assert held.status_code == 200 and len(fake_claude.requests) == calls
+    # Five seconds on, the same text gets its look.
+    await database.interviews.update_one(
+        {}, {"$set": {"current.librarian.last_look_at": datetime.now(UTC) - timedelta(seconds=6)}}
+    )
+    fake_claude.notes.append(text_message(notes_reply()))
+    await post_notes(client, headers, state, later, previous=first)
+    assert len(fake_claude.requests) == calls + 1
+
+
 async def test_marks_are_kept_with_the_turn_and_there_is_no_notebook(
     client, database, headers, fake_claude, librarian_engine
 ):
     state = await start(client, headers)
-    fake_claude.notes.append(text_message(notes_reply(marks=[GOOD])))
+    fake_claude.notes.append(text_message(notes_reply(mark=GOOD)))
     reply = (await post_notes(client, headers, state, "The intake form had nine pages nobody read.")).json()
     assert reply["silent"] is False and "notebook" not in reply
     assert [m["anchor"] for m in reply["marks"]["add"]] == ["nine pages"]
@@ -323,7 +422,7 @@ async def test_an_edited_mark_is_rubbed_out_and_the_next_look_never_hears_of_it(
 ):
     # Josef, 2026-12-07: no credit. The member changed the words, so they addressed it.
     state = await start(client, headers)
-    fake_claude.notes.append(text_message(notes_reply(marks=[GOOD])))
+    fake_claude.notes.append(text_message(notes_reply(mark=GOOD)))
     first = "The intake form had nine pages nobody read."
     reply = (await post_notes(client, headers, state, first)).json()
     shown = [reply["marks"]["add"][0]["id"]]
@@ -339,7 +438,7 @@ async def test_a_silent_answer_is_never_sent_and_rubs_out_what_it_had(
     client, database, headers, fake_claude, librarian_engine
 ):
     state = await start(client, headers)
-    fake_claude.notes.append(text_message(notes_reply(marks=[GOOD])))
+    fake_claude.notes.append(text_message(notes_reply(mark=GOOD)))
     reply = (await post_notes(client, headers, state, "The intake form had nine pages nobody read.")).json()
     shown = [reply["marks"]["add"][0]["id"]]
     text = "The intake form had nine pages nobody read. Then my dad died that winter."
@@ -365,7 +464,17 @@ async def test_notes_stop_calling_the_model_past_the_caps(
 ):
     state = await start(client, headers)
     await database.interviews.update_one(
-        {}, {"$set": {"current.librarian": {"marks": [], "calls": 8, "silent": False, "last_text": ""}}}
+        {},
+        {
+            "$set": {
+                "current.librarian": {
+                    "marks": [],
+                    "calls": librarian.MAX_CALLS_PER_ANSWER,
+                    "silent": False,
+                    "last_text": "",
+                }
+            }
+        },
     )
     reply = await post_notes(client, headers, state, "The intake form had nine pages nobody read.")
     assert reply.status_code == 200 and fake_claude.requests == []
@@ -422,7 +531,7 @@ async def test_nothing_from_the_librarian_goes_to_the_draft_or_under_the_title(
     from tests.fakes import choose_and_wait, finish_and_wait
 
     state = await start(client, headers)
-    fake_claude.notes.append(text_message(notes_reply(marks=[GOOD])))
+    fake_claude.notes.append(text_message(notes_reply(mark=GOOD)))
     await post_notes(client, headers, state, "The intake form had nine pages nobody read.")
     await send_answer(client, headers, "The intake form had nine pages nobody read.")
     for n in range(8):
@@ -456,15 +565,6 @@ async def test_the_eval_cases_run_end_to_end_on_the_scripted_stand_in():
         assert typed["silent"] is (case["expect"] == "silent"), case["name"]
 
 
-def test_a_prompt_example_with_one_word_swapped_is_still_a_copy():
-    assert librarian.copies_an_example("the kettle is in every scene.")
-    assert librarian.copies_an_example("the van is in every scene.")
-    assert not librarian.copies_an_example("the van keeps getting upgrades.")
-    assert "copies an example" in " ".join(
-        librarian.line_problems("the toaster is in every scene.", limit=32, member_text="")
-    )
-
-
 # The final look on the answer as sent (the red pencil catching up after Send).
 
 
@@ -485,7 +585,7 @@ async def test_a_pasted_answer_gets_its_notes_after_send(
     state = await start(client, headers)
     question_id = state["question"]["question_id"]
     # Pasted in one go: no look while typing ever saw it.
-    fake_claude.notes.append(text_message(notes_reply(marks=[GOOD])))
+    fake_claude.notes.append(text_message(notes_reply(mark=GOOD)))
     await send_answer(client, headers, "The intake form had nine pages nobody read.")
     assert any(r["model"] == librarian.NOTES_MODEL for r in fake_claude.requests)
     # The answer comes back without waiting for the look (its question may be ready at once); the interview
@@ -505,7 +605,7 @@ async def test_no_final_look_when_the_words_were_already_read(
 ):
     state = await start(client, headers)
     text = "The intake form had nine pages nobody read."
-    fake_claude.notes.append(text_message(notes_reply(marks=[GOOD])))
+    fake_claude.notes.append(text_message(notes_reply(mark=GOOD)))
     await post_notes(client, headers, state, text)
     calls = len(fake_claude.requests)
     await send_answer(client, headers, text)
@@ -549,23 +649,11 @@ async def test_right_after_an_away_the_next_question_goes_before_the_final_look(
     monkeypatch.setattr(interview_service, "final_look", look)
     breaker.trip("outage")
     breaker.until = 0.0  # The hold is over: the next call through is the probe.
-    fake_claude.notes.append(text_message(notes_reply(marks=[GOOD])))
+    fake_claude.notes.append(text_message(notes_reply(mark=GOOD)))
     response = await send_answer(client, headers, "The intake form had nine pages nobody read.")
     assert response.status_code == 200, response.text
     assert order == ["question starts", "question done", "look starts"]
     assert (await final_notes(client, headers, state["question"]["question_id"]))["status"] == "done"
-
-
-async def test_a_final_look_that_goes_silent_rubs_the_answer_out(
-    client, database, headers, fake_claude, librarian_engine
-):
-    state = await start(client, headers)
-    fake_claude.notes.append(text_message(notes_reply(silent=True)))
-    await send_answer(client, headers, "The intake form had nine pages nobody read.")
-    final = await final_notes(client, headers, state["question"]["question_id"])
-    assert final["status"] == "done" and final["silent"] is True
-    turn = (await database.interviews.find_one({}))["turns"][0]
-    assert turn["silent"] is True and "marks" not in turn
 
 
 async def test_final_notes_are_none_for_a_skip_or_an_unknown_question(

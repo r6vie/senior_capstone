@@ -2,8 +2,8 @@
 
 What code can check of the rules for the interview (Josef, 2026-12-07): when the reveal comes under the caps,
 that every chapter stands on the member's own words (a verbatim quote of 5 words or more, and the text
-carrying at least one 5-word run of them), that a thin interview makes a shorter book, the red pen's rate,
-tone and silence on contact details, and the question flags from lints.py. Whether a question is funny or a
+carrying at least one 5-word run of them), that a thin interview makes a shorter book, the red pen's rate
+and silence on contact details, and the question flags from lints.py. Whether a question is funny or a
 book is worth a call is for a reader with evals/rubric.md.
 """
 
@@ -158,8 +158,6 @@ def grade(result: dict) -> dict:
         "answers": len(looks),
         "no_mark_share": round(len(unmarked) / max(1, len(looks)), 2),
         "marks": len(marks),
-        "praise": sum(m["tone"] == "praise" for m in marks),
-        "tease": sum(m["tone"] == "tease" for m in marks),
         "moves": {move: sum(m["move"] == move for m in marks) for move in sorted(librarian.MOVES)},
         "silent": sum(bool(s["red_pen"].get("silent")) for s in looks),
         "errors": sum(bool(s["red_pen"].get("error")) for s in looks),
@@ -185,7 +183,7 @@ def scorecard_lines(card: dict) -> list[str]:
         f"reveal: {'ok' if r['ok'] else '⚠️ off'} at {r['answered']} answered / {r['turns']} turns, by {r['by']}"
         + (", after a pause for answers" if r["paused_for_answers"] else ""),
         f"red pen: {pen['marks']} marks on {pen['answers']} answers, no mark on {pen['no_mark_share']:.0%}; "
-        f"praise {pen['praise']} / tease {pen['tease']}; moves {pen['moves']}; silent {pen['silent']}; "
+        f"moves {pen['moves']}; silent {pen['silent']}; "
         f"errors {pen['errors']}; contact answers {pen['contact_answers']} with "
         f"{pen['marks_on_contact_answers']} marks; tics {len(pen['tics'])}, about the book {len(pen['meta'])}, "
         f"asks a name {len(pen['asks_names'])}",
