@@ -276,6 +276,27 @@ Patterns added after v1. Each entry: name, the task it solves, date, owner, snip
   box's sunk foot, which never moves. Listening happens inside the box (the ring and the words as they come), with
   Cancel left and a red Stop right in the foot. No "Listening…" or "This is what I heard" lines; the microphone's own
   news (it stopped, or failed) sits inside the box over the foot.
+- **Short windows** (2026-12-08, Josef: "books, spectacles and heading pile on top of each other when the books
+  should get smaller"). Layouts switch by width (720, 960, 1100), but a window can be wide and short: a laptop
+  window at 1024 × 640, a phone on its side at 844 × 390. Screens with large art scale it with the height too:
+  - **The rule.** Where the design puts the main action on the first screen (the shelf hero's button, the
+    interview's Start and Send, the reveal's Open my book, the done screen's buttons, the no-book card, an error
+    page's ways out, the form on sign-in and join), it stays there on a short window, down to the height the
+    screen's art allows (600px for the welcome and the reveal, 640px for the done screen, 500px for the rest),
+    and the art gets smaller rather than pushing it down. Below that the page scrolls; nothing overlaps.
+  - **How.** `max-height` media queries in steps (from `860px` down to `480px`), each taking sizes the
+    screen's narrower layouts already use (the phone's spectacles, the tablet's `--k`), so a short window shows
+    no new look. Only where the room depends on content (the answer box under a question of any length) is it
+    measured, and then again on every resize and change (`useAnswerRoom`).
+  - **Below 1100 and short, the reveal stands side by side**, the book beside its page of options as on a desktop,
+    rather than stacked with the options a screen below.
+  - **Documents scroll.** The review, My book's open book and the legal pages are reading pages at the reader's
+    size; they are not scaled to fit (the legal head takes the phone's sizes on a short window).
+  - **Anything placed by measuring** (a fixed overlay, a portal, a FLIP's start) measures again on resize, or
+    measures at the moment it moves. The phone's ☰ menu closes when the window widens past the phone layout.
+  - `web/e2e/resize.mjs` (`npm --prefix web run test:resize`) walks every page through eight windows live, in
+    Chrome and WebKit, and checks overlaps, clipping, the first screen, and that a live resize lands where a fresh
+    load does.
 
 ### Build handoff: the Librarian's new marks (canvas page "Interview, redesigned", board `LibMarks`; approved by Josef 2026-12-08; built 2026-12-08, client side: `Ink.tsx`, `shapes.ts` and `Librarian.css` in `web/src/features/interview/librarian/`)
 

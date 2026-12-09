@@ -14,8 +14,8 @@
   --err-drop: 0.31;
   --err-tilt: 0deg;
   position: relative;
-  /* The board's 820px body at least: on a short screen the layout holds and the page scrolls, so the dots never
-     rise behind the words (UI Design review 12-08). */
+  /* The board's 820px body at least, so the dots never rise behind the words (UI Design review 12-08); a short
+     window scales the spectacles to fit instead (below, "A short window"). */
   min-height: max(820px, calc(100dvh - 80px));
   overflow: hidden;
 }
@@ -220,6 +220,39 @@
     width: 100%;
     min-height: var(--control);
     font-size: 13px;
+  }
+}
+
+/* ---------- A short window (docs/design/system.md, "Short windows") ----------
+   The board's 820px body doesn't fit: the spectacles get smaller with the height and stand under the words (whose
+   buttons end about 300px into the body, and the drawing's box has room above the frames), their shadow near the
+   foot of the screen. The body grows past the screen
+   only when even the smallest pair (160) wouldn't fit under the words, and then the page scrolls. */
+@media (min-width: 720px) and (max-height: 860px) {
+  .err[data-kind] {
+    --err-w: clamp(160px, calc(100dvh - 345px), min(600px, 42vw));
+    --err-body: max(calc(320px + var(--err-w) * 0.85), calc(100dvh - 80px));
+    --err-y: calc(var(--err-body) - var(--err-w) * 0.6);
+    min-height: var(--err-body);
+  }
+}
+/* A phone on its side: the words start higher, so the buttons are on the first screen. */
+@media (min-width: 720px) and (max-height: 480px) {
+  .err-words {
+    padding-top: 36px;
+  }
+}
+/* A short phone: the band of floor and its spectacles smaller, so the buttons are on the first screen. */
+@media (max-width: 719px) and (max-height: 620px) {
+  .err[data-kind] {
+    --err-w: 200px;
+    --err-y: 112px;
+  }
+  .err-floor {
+    height: 262px;
+  }
+  .err-words {
+    padding-top: 272px;
   }
 }
 
