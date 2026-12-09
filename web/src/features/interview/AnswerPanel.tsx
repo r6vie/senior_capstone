@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useId, useRef, useState } from "react";
+import { type ReactNode, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { Button } from "../../ui/Button";
 import { DRAFT_PREFIX } from "./drafts";
 import {
@@ -13,7 +13,8 @@ import { Waveform } from "./Waveform";
 
 // The member's answer to one question, typed or spoken. Speaking writes into the field as the words are heard
 // (DictateInline2, Josef 2026-12-08): the answer stays in view, the words still being heard are greyed, and after Stop
-// they are simply part of the answer. Drafts are kept in localStorage per question, so leaving mid-answer loses
+// they are simply part of the answer. What's heard always goes on at the end, wherever the caret is, so the member can
+// go back and fix a word mid-dictation and keep talking (Josef, 2026-12-08). Drafts are kept in localStorage per question, so leaving mid-answer loses
 // nothing.
 
 type Mode = "typing" | "recording";
@@ -71,6 +72,41 @@ export function dictating(
   return { shown, dictation: { text, from, by: shown.length - text.length, live } };
 }
 
+/** An edit to the field while dictating. `shown` is the answer (`typedLength` characters of it) with the words heard
+ *  after it; `next` is the field after the edit. Words heard that the edit reached, and any before them, become the
+ *  member's (`taken`); the words after the edit stay the recognizer's, still to be settled, and `text` is how they
+ *  end the field. An edit in the typed part leaves all of them coming. */
+export function keptDictation(
+  shown: string,
+  typedLength: number,
+  words: string[],
+  next: string,
+): { taken: number; text: string } {
+  let prefix = 0;
+  while (prefix < shown.length && prefix < next.length && shown[prefix] === next[prefix]) prefix++;
+  let suffix = 0;
+  while (
+    suffix < shown.length - prefix &&
+    suffix < next.length - prefix &&
+    shown[shown.length - 1 - suffix] === next[next.length - 1 - suffix]
+  )
+    suffix++;
+  const editEnd = shown.length - suffix;
+  // Where each word heard starts in `shown`, after the space that joins it on.
+  let at = shown.length - words.join(" ").length;
+  const starts = words.map((word) => {
+    const start = at;
+    at += word.length + 1;
+    return start;
+  });
+  const taken = editEnd <= typedLength ? 0 : starts.filter((start) => start < editEnd).length;
+  if (taken === words.length) return { taken, text: "" };
+  // From the edge of the typed text, or from the space before the first word still coming.
+  const from = taken === 0 ? typedLength : (starts[taken] ?? shown.length) - 1;
+  const text = shown.slice(from);
+  return next.endsWith(text) ? { taken, text } : { taken: words.length, text: "" };
+}
+
 const NO_ONE_HEARD: Heard = { words: [], since: [] };
 
 /** The way out of the questions. It never drops words: anything in the field goes with it. */
@@ -114,10 +150,13 @@ export function AnswerPanel({ draftKey, busy, onSend, onSkip, note, aside, exit,
   const focusField = () => (librarian ? marked.current?.focus() : field.current?.focus());
   const stopButton = useRef<HTMLButtonElement>(null);
   const previousMode = useRef<Mode>(mode);
-  // The answer on either side of the caret when Speak was pressed: what's said goes in between.
-  const around = useRef({ before: "", after: "" });
+  // How many of the words heard this recording are already part of `text`: the member edited into the words being
+  // dictated (or typed after them), and from then on those are theirs. What's heard after them goes on at the end.
+  const [taken, setTaken] = useState(0);
   // Where the caret goes once listening ends: after the last word said.
   const caretAfter = useRef<number | null>(null);
+  // The textarea's selection while dictating, kept across the words put in at the end.
+  const selection = useRef<[number, number] | null>(null);
   // Each word heard and when it last changed (looks.ts), and a clock so words become steady without new results.
   const [heard, setHeard] = useState<Heard>(NO_ONE_HEARD);
   const [now, setNow] = useState(() => Date.now());
@@ -134,21 +173,23 @@ export function AnswerPanel({ draftKey, busy, onSend, onSkip, note, aside, exit,
   }, [mode, librarian]);
 
   const settledWords = speech.settled.split(/\s+/).filter(Boolean).length;
+  const tail: Heard = { words: heard.words.slice(taken), since: heard.since.slice(taken) };
   const live =
-    mode === "recording"
-      ? dictating(around.current.before, around.current.after, heard, settledWords, now)
-      : null;
+    mode === "recording" ? dictating(text, "", tail, Math.max(0, settledWords - taken), now) : null;
   const shown = live ? live.shown : text;
 
-  // Save the draft quietly a moment after the member stops typing.
+  // Save the draft quietly a moment after the member stops typing. While dictating, the draft is the words shown,
+  // saved as they come (below): an edit then mustn't save the answer without them.
+  const dictatingNow = mode === "recording";
   useEffect(() => {
+    if (dictatingNow) return;
     setDraftSaved(false);
     const timer = setTimeout(() => {
       writeDraft(draftKey, text);
       setDraftSaved(text.trim().length > 0);
     }, 600);
     return () => clearTimeout(timer);
-  }, [draftKey, text]);
+  }, [draftKey, text, dictatingNow]);
 
   // Dictated words count as typed: leaving or refreshing mid-recording mustn't lose them.
   const shownWhileListening = live?.shown;
@@ -161,15 +202,22 @@ export function AnswerPanel({ draftKey, busy, onSend, onSkip, note, aside, exit,
   // field only ever gains words here: an empty recording leaves what the member typed alone.
   useEffect(() => {
     if (mode !== "recording" || speech.listening) return;
-    const words = speech.transcript.split(/\s+/).filter(Boolean).join(" ");
-    const { before, after } = around.current;
-    const next = withSpeech(before, words, after);
-    caretAfter.current = next.length - after.length - (words && after && !/^\s/.test(after) ? 1 : 0);
+    const words = speech.transcript.split(/\s+/).filter(Boolean).slice(taken).join(" ");
+    const next = withSpeech(text, words, "");
+    caretAfter.current = next.length;
     setText(next);
     setMicStopped(speech.dropped);
     setHeard(NO_ONE_HEARD);
     setMode("typing");
-  }, [mode, speech.listening, speech.transcript, speech.dropped]);
+  }, [mode, speech.listening, speech.transcript, speech.dropped, taken, text]);
+
+  // Words put in at the end mustn't move the member's caret in the textarea (the marked field keeps its own).
+  useLayoutEffect(() => {
+    const area = field.current;
+    const at = selection.current;
+    if (!shownWhileListening || !area || !at || document.activeElement !== area) return;
+    area.setSelectionRange(at[0], at[1]);
+  }, [shownWhileListening]);
 
   // Speak, Stop and Cancel change places as the mode changes; keep keyboard focus where the member is working, with
   // the caret after the last word said.
@@ -192,14 +240,7 @@ export function AnswerPanel({ draftKey, busy, onSend, onSkip, note, aside, exit,
   }, [mode]);
 
   function record() {
-    // What's said goes in at the caret, or after everything when the field doesn't have it.
-    const caret = librarian
-      ? marked.current?.caret()
-      : document.activeElement === field.current
-        ? field.current?.selectionEnd
-        : null;
-    const at = caret ?? text.length;
-    around.current = { before: text.slice(0, at), after: text.slice(at) };
+    setTaken(0);
     caretAfter.current = null;
     setHeard(NO_ONE_HEARD);
     setNow(Date.now());
@@ -210,7 +251,7 @@ export function AnswerPanel({ draftKey, busy, onSend, onSkip, note, aside, exit,
 
   function cancel() {
     speech.cancel();
-    // Back to what the field held before Speak: what was heard was only ever a draft of this recording.
+    // What was heard was only ever a draft of this recording: it goes, and what the member typed or fixed stays.
     writeDraft(draftKey, text);
     setHeard(NO_ONE_HEARD);
     setMode("typing");
@@ -218,7 +259,11 @@ export function AnswerPanel({ draftKey, busy, onSend, onSkip, note, aside, exit,
 
   // Typing answers what the microphone said: its line goes on the first keystroke (QC 2026-12-07).
   function type(next: string) {
-    setText(next);
+    if (live) {
+      const kept = keptDictation(live.shown, text.length, tail.words, next);
+      setText(next.slice(0, next.length - kept.text.length));
+      setTaken(taken + kept.taken);
+    } else setText(next);
     if (speech.error) speech.clearError();
     if (micStopped) setMicStopped(false);
   }
@@ -267,8 +312,10 @@ export function AnswerPanel({ draftKey, busy, onSend, onSkip, note, aside, exit,
           id={fieldId}
           ref={field}
           value={shown}
-          readOnly={listening}
           onChange={(event) => type(event.target.value)}
+          onSelect={(event) => {
+            selection.current = [event.currentTarget.selectionStart, event.currentTarget.selectionEnd];
+          }}
           onKeyDown={keys}
         />
       )}

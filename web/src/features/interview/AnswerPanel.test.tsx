@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { AnswerPanel } from "./AnswerPanel";
+import { AnswerPanel, keptDictation } from "./AnswerPanel";
 import { STOP_GRACE_MS } from "./useSpeech";
 
 // A stand-in for the browser's speech recognition, driven by hand.
@@ -116,7 +116,7 @@ describe("AnswerPanel with the microphone", () => {
     click(/Speak/);
     microphone().say("Heard", false);
     expect(field().value).toBe("Typed. Heard");
-    expect(field().readOnly).toBe(true);
+    expect(field().readOnly).toBe(false);
   });
 
   it("starts a new paragraph only when the typed text ended in a line break", () => {
@@ -127,15 +127,40 @@ describe("AnswerPanel with the microphone", () => {
     expect(field().value).toBe("Typed.\nSaid.");
   });
 
-  it("puts what was said in at the caret when it isn't at the end", () => {
+  it("puts what was said on at the end, wherever the caret is", () => {
     fireEvent.change(field(), { target: { value: "First. Last." } });
     field().focus();
     field().setSelectionRange(6, 6);
     click(/Speak/);
-    microphone().say("Middle.");
+    microphone().say("After.");
     click("Stop");
-    expect(field().value).toBe("First. Middle. Last.");
-    expect(field().selectionStart).toBe(14);
+    expect(field().value).toBe("First. Last. After.");
+    expect(field().selectionStart).toBe(19);
+  });
+
+  it("keeps an edit made while dictating, and goes on writing at the end", () => {
+    fireEvent.change(field(), { target: { value: "I wrok at a store." } });
+    click(/Speak/);
+    microphone().say("We count", false);
+    // The member fixes the typo while the words keep coming.
+    fireEvent.change(field(), { target: { value: "I work at a store. We count" } });
+    microphone().say("We count every shelf.");
+    expect(field().value).toBe("I work at a store. We count every shelf.");
+    microphone().say("It takes hours.");
+    click("Stop");
+    expect(field().value).toBe("I work at a store. We count every shelf. It takes hours.");
+  });
+
+  it("an edit into the words being heard makes them the member's, up to the edit; the rest stay the recognizer's", () => {
+    click(/Speak/);
+    microphone().say("We count every shelf on fried", false);
+    fireEvent.change(field(), { target: { value: "We count each shelf on fried" } });
+    expect(field().value).toBe("We count each shelf on fried");
+    // The recognizer settles the words after the edit, and goes on: the member's word stays.
+    microphone().say("We count every shelf on Friday morning", false);
+    expect(field().value).toBe("We count each shelf on Friday morning");
+    click("Stop");
+    expect(field().value).toBe("We count each shelf on Friday morning");
   });
 
   it("leaves typed words alone when nothing was heard", () => {
@@ -209,12 +234,73 @@ describe("AnswerPanel with the microphone", () => {
     expect(field().value).toBe("Before the gap. After the gap.");
   });
 
-  it("says so when the microphone really has stopped, and keeps what it heard", () => {
-    click(/Speak/);
-    microphone().say("What I got out.");
-    for (let i = 0; i < 4; i++) microphone().die();
-    expect(field().value).toBe("What I got out.");
-    expect(screen.getByText("The microphone stopped. Here’s what I heard.")).toBeTruthy();
+  it("keeps listening through long silences: every end the browser makes by itself starts it again", () => {
+    vi.useFakeTimers();
+    try {
+      click(/Speak/);
+      microphone().say("Before a long pause.");
+      // Chrome gives up after some seconds of silence, again and again.
+      for (let i = 0; i < 12; i++) {
+        act(() => {
+          vi.advanceTimersByTime(8000);
+          microphone().onerror?.({ error: "no-speech" });
+          microphone().onend?.();
+        });
+      }
+      expect(screen.getByRole("button", { name: "Stop" })).toBeTruthy();
+      microphone().say("And after it.");
+      click("Stop");
+      expect(field().value).toBe("Before a long pause. And after it.");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("pauses while the page is hidden and picks up when the member is back, keeping every word", () => {
+    let state: DocumentVisibilityState = "visible";
+    const visibility = vi.spyOn(document, "visibilityState", "get").mockImplementation(() => state);
+    try {
+      click(/Speak/);
+      microphone().say("Before I left", false);
+      const before = microphone();
+      const aborted = vi.spyOn(before, "abort");
+      state = "hidden";
+      act(() => {
+        document.dispatchEvent(new Event("visibilitychange"));
+      });
+      expect(aborted).toHaveBeenCalled();
+      expect(screen.getByRole("button", { name: "Stop" })).toBeTruthy();
+      expect(field().value).toBe("Before I left");
+      state = "visible";
+      act(() => {
+        document.dispatchEvent(new Event("visibilitychange"));
+      });
+      expect(microphone()).not.toBe(before);
+      microphone().say("and came back.");
+      click("Stop");
+      expect(field().value).toBe("Before I left and came back.");
+    } finally {
+      visibility.mockRestore();
+    }
+  });
+
+  it("says so when the microphone really has stopped (it ends as soon as it starts), and keeps what it heard", () => {
+    vi.useFakeTimers();
+    try {
+      click(/Speak/);
+      microphone().say("What I got out.");
+      microphone().die();
+      for (let i = 0; i < 8; i++) {
+        microphone().die();
+        act(() => {
+          vi.advanceTimersToNextTimer();
+        });
+      }
+      expect(field().value).toBe("What I got out.");
+      expect(screen.getByText("The microphone stopped. Here’s what I heard.")).toBeTruthy();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("a refused microphone stops listening at once, though the browser never ends (iOS Don't Allow)", () => {
@@ -271,5 +357,25 @@ describe("AnswerPanel with the microphone", () => {
     });
     expect(field().value).toBe("Heard this much.");
     expect(screen.getByText(/Speech recognition needs a connection/)).toBeTruthy();
+  });
+});
+
+describe("keptDictation", () => {
+  const shown = "Typed. We count every shelf";
+  const words = ["We", "count", "every", "shelf"];
+  it("leaves every word heard coming after an edit in the typed part", () => {
+    expect(keptDictation(shown, 6, words, "Typed! We count every shelf")).toEqual({
+      taken: 0,
+      text: " We count every shelf",
+    });
+  });
+  it("takes the words up to an edit among them, and leaves the rest", () => {
+    expect(keptDictation(shown, 6, words, "Typed. We count each shelf")).toEqual({
+      taken: 3,
+      text: " shelf",
+    });
+  });
+  it("takes them all after an edit at the end", () => {
+    expect(keptDictation(shown, 6, words, "Typed. We count every shelf.")).toEqual({ taken: 4, text: "" });
   });
 });

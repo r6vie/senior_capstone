@@ -351,11 +351,21 @@ disappear until Stop. Now the answer field stays as it is, and what's said is wr
 **The answer while listening**
 - The field (`LibrarianField` / the textarea) stays mounted and visible, with everything typed before Speak.
 - Heard words are added after the typed text, in the same paragraph, joined with one space. They start a new
-  paragraph only if the typed text already ended in a line break. They're added where the caret is when that's
-  not the end.
+  paragraph only if the typed text already ended in a line break. They always go on at the **end**, wherever the
+  caret is (Josef, 2026-12-08, replacing "at the caret"): while dictating, the member can click back into earlier
+  text and fix it, in a pause or mid-sentence, and what's heard next still lands at the end. An edit before the words
+  being heard leaves them coming; an edit into them makes the words heard so far the member's, and the words heard
+  after them go on at the end.
 - Settled words are `--ink`, like typed text. Words still being heard (interim results) are `--ink-2` until the
   browser settles them.
-- The caret sits after the last word, as when typing. Nothing else goes inside the field: no microphone, no marks.
+- The caret sits after the last word, as when typing, until the member moves it. Nothing else goes inside the field:
+  no microphone.
+- Dictation stays on until Stop or Cancel. The browser ending recognition by itself (Chrome after a few seconds'
+  silence, Safari sooner) starts it again quietly, keeping every word; only a recognizer that ends as soon as it
+  starts, seven times running, gets "The microphone stopped". Leaving the tab or window pauses listening, and coming
+  back picks it up again.
+- A note's opened line stays open while words stream in below it: the field keeps each marked phrase's element
+  across the words being added, so its line never closes and eases open again.
 - The draft keeps saving while listening, as today.
 
 **The foot while listening**, left to right:
@@ -388,8 +398,8 @@ dots)
 - The words stay in the field as typed text, and the foot goes back to Speak, Saved and Send answer, as before
   anything was said.
 - So "Record again" / "Again" and "Type instead" / "Type" go, along with the `transcript` mode's notes ("This is
-  what I heard…"). The answer is always editable, and Speak again adds at the caret.
-- Cancel takes out only what this recording added, and the field goes back to what it held before Speak.
+  what I heard…"). The answer is always editable, and Speak again adds at the end.
+- Cancel takes out the words heard that the member hadn't made their own; their edits stay.
 - The microphone-stopped, no-words and error messages stay as they are (in `.lib-msgs`).
 
 **Not changed**
