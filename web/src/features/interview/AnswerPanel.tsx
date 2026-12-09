@@ -22,6 +22,15 @@ type Mode = "typing" | "recording";
 // The API's limit on one answer. A long dictation can pass it, and it's likely the member's best one.
 export const MAX_ANSWER_LENGTH = 5000;
 
+/** Stop: a square, as on any recorder. */
+function StopIcon({ size = 14 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 14 14" aria-hidden="true">
+      <rect x="1.5" y="1.5" width="11" height="11" rx="1.5" fill="currentColor" />
+    </svg>
+  );
+}
+
 function MicIcon({ size = 18 }: { size?: number }) {
   return (
     <svg
@@ -219,8 +228,8 @@ export function AnswerPanel({ draftKey, busy, onSend, onSkip, note, aside, exit,
     area.setSelectionRange(at[0], at[1]);
   }, [shownWhileListening]);
 
-  // Speak, Stop and Cancel change places as the mode changes; keep keyboard focus where the member is working, with
-  // the caret after the last word said.
+  // Speak becomes Stop and back; keep keyboard focus where the member is working: on the button while listening, then
+  // in the field with the caret after the last word said.
   // biome-ignore lint/correctness/useExhaustiveDependencies: only a change of mode moves focus
   useEffect(() => {
     if (previousMode.current === mode) return;
@@ -247,14 +256,6 @@ export function AnswerPanel({ draftKey, busy, onSend, onSkip, note, aside, exit,
     setMicStopped(false);
     speech.start();
     setMode("recording");
-  }
-
-  function cancel() {
-    speech.cancel();
-    // What was heard was only ever a draft of this recording: it goes, and what the member typed or fixed stays.
-    writeDraft(draftKey, text);
-    setHeard(NO_ONE_HEARD);
-    setMode("typing");
   }
 
   // Typing answers what the microphone said: its line goes on the first keystroke (QC 2026-12-07).
@@ -345,42 +346,55 @@ export function AnswerPanel({ draftKey, busy, onSend, onSkip, note, aside, exit,
     </>
   );
   const footClass = librarian ? "iv-row lib-afoot" : "iv-row";
-  // Listening: the ink microphone where Speak was (a sign, not a button), the waveform, then Cancel and the red Stop.
-  const buttons = listening ? (
-    <div className={`${footClass} iv-listening`}>
-      <span className="iv-mic" role="img" aria-label="Listening">
-        <MicIcon size={20} />
-      </span>
-      <Waveform />
-      <span className="iv-visually-hidden" role="status">
-        Listening
-      </span>
-      <button type="button" className="button button-quiet" onClick={cancel}>
-        Cancel
-      </button>
-      <button type="button" ref={stopButton} className="button button-primary" onClick={() => speech.stop()}>
-        Stop
-      </button>
-    </div>
-  ) : (
-    <div className={footClass}>
+  // One foot, listening or not (Josef, 2026-12-09): Speak itself turns into Stop while listening, the waveform beside it,
+  // and Send where it always is. No Cancel: dictated words are never thrown away by a button; they are edited like any.
+  const buttons = (
+    <div className={listening ? `${footClass} iv-listening` : footClass}>
       {canSpeak && (
-        <Button variant="secondary" onClick={record}>
-          <MicIcon /> Speak
-        </Button>
+        <button
+          type="button"
+          ref={stopButton}
+          className="button button-secondary iv-speak"
+          onClick={listening ? () => speech.stop() : record}
+        >
+          {/* Both labels in one place, the other unseen, so the button is as wide either way. */}
+          <span
+            className="iv-speak-label"
+            data-shown={!listening || undefined}
+            aria-hidden={listening || undefined}
+          >
+            <MicIcon /> Speak
+          </span>
+          <span
+            className="iv-speak-label"
+            data-shown={listening || undefined}
+            aria-hidden={!listening || undefined}
+          >
+            <StopIcon /> Stop
+          </span>
+        </button>
+      )}
+      {listening && (
+        <>
+          <Waveform />
+          <span className="iv-visually-hidden" role="status">
+            Listening
+          </span>
+        </>
       )}
       {/* Only while the field is empty: a mis-tap beside Send must never cost the member their words. */}
-      {empty && onSkip && (
+      {empty && onSkip && !listening && (
         <button type="button" className="button button-quiet" onClick={onSkip}>
           Skip
         </button>
       )}
-      {aside}
-      <span className="iv-grow" />
-      {draftSaved && <span className="iv-saved">Saved</span>}
+      {!listening && aside}
+      {!listening && <span className="iv-grow" />}
+      {draftSaved && !listening && <span className="iv-saved">Saved</span>}
+      {/* While listening, the last words are still on their way: Stop first, then Send. */}
       <Button
         onClick={send}
-        disabled={tooLong}
+        disabled={tooLong || listening}
         aria-busy={busy}
         aria-label="Send answer"
         aria-keyshortcuts="Meta+Enter Control+Enter"

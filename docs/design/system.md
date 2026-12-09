@@ -273,8 +273,8 @@ Patterns added after v1. Each entry: name, the task it solves, date, owner, snip
   control shows a shorter one that keeps the meaning (`<span class="label-wide">Send answer</span><span
   class="label-phone">Send</span>`), and its `aria-label` keeps the full words. Desktop labels never change.
 - **No words on the interview's floor** (2026-12-07, UI Design): every answer state keeps its controls in the answer
-  box's sunk foot, which never moves. Listening happens inside the box (the ring and the words as they come), with
-  Cancel left and a red Stop right in the foot. No "Listening…" or "This is what I heard" lines; the microphone's own
+  box's sunk foot, which never moves. Listening happens inside the box (the words as they come), with Speak turned
+  into Stop in its place (Josef, 2026-12-09). No "Listening…" or "This is what I heard" lines; the microphone's own
   news (it stopped, or failed) sits inside the box over the foot.
 - **A screen fits a short window in one order** (2026-12-08, Josef; search): a screen whose art stands on the bottom
   edge under a stack hanging from the header closes the stack up first (it moves toward the header and its type gets
@@ -440,7 +440,7 @@ disappear until Stop. Now the answer field stays as it is, and what's said is wr
   browser settles them.
 - The caret sits after the last word, as when typing, until the member moves it. Nothing else goes inside the field:
   no microphone.
-- Dictation stays on until Stop or Cancel. The browser ending recognition by itself (Chrome after a few seconds'
+- Dictation stays on until Stop. The browser ending recognition by itself (Chrome after a few seconds'
   silence, Safari sooner) starts it again quietly, keeping every word; only a recognizer that ends as soon as it
   starts, seven times running, gets "The microphone stopped". Leaving the tab or window pauses listening, and coming
   back picks it up again.
@@ -448,14 +448,17 @@ disappear until Stop. Now the answer field stays as it is, and what's said is wr
   across the words being added, so its line never closes and eases open again.
 - The draft keeps saving while listening, as today.
 
-**The foot while listening**, left to right:
-- **The microphone:** a 48px square with `--r` corners, `--ink` fill and the white microphone icon (20px), where Speak
-  was. Never red. It isn't a button. `role="img"`, `aria-label="Listening"`, plus today's visually hidden
-  `role="status"` "Listening".
-- **The waveform** (below), filling the space between the microphone and Cancel, 12px from each.
-- Cancel (`button-quiet`), then Stop (`button-primary`, red) on the right.
+**The foot while listening** (Josef 2026-12-09: no Cancel; Speak toggles to Stop), left to right:
+- **Speak becomes Stop:** the same button in the same place (`button-secondary`, never red), its microphone and
+  "Speak" turned into a filled square and "Stop", at one width either way (both labels share one grid cell, the
+  other hidden), so nothing beside it moves. Press it again to stop. Focus stays on it. A visually hidden
+  `role="status"` says "Listening".
+- **The waveform** (below), filling the space between Stop and Send, 12px from each.
+- **Send answer** where it always is, disabled until Stop (the last words are still on their way).
+- No Cancel, and no separate microphone square: dictated words are never thrown away by a button; the member edits
+  them like any words ("I don't want a cancel button that loses all my dictated stuff").
 - **Phone (≤719px):** the waveform takes its own full-width row at the top of the foot (34px tall, 10px above the
-  buttons). The microphone, Cancel and Stop sit in one row under it.
+  buttons), easing open; Stop and Send sit under it, where Speak and Send were.
 
 **The waveform: whole dots in columns** (Josef: a set number of dots in each column, never smooth peaks or cut
 dots)
@@ -470,16 +473,16 @@ dots)
 - The ends fade by **column opacity**: the outer 14% of columns on each side step down to 0, with every dot in a
   column at the same opacity. No dot is ever cut.
 - Loudness comes from the microphone itself: a `getUserMedia` audio stream into a Web Audio `AnalyserNode` (RMS of
-  the time-domain data), opened alongside the speech recognition and closed on Stop or Cancel. If the stream
+  the time-domain data), opened alongside the speech recognition and closed on Stop. If the stream
   can't be had, the waveform stays as the dotted line and dictation works as before.
-- Reduced motion: no scrolling. The dotted line stays still, and the square microphone is the sign it's listening.
+- Reduced motion: no scrolling. The dotted line stays still, and the Stop button is the sign it's listening.
 
 **After Stop**
 - The words stay in the field as typed text, and the foot goes back to Speak, Saved and Send answer, as before
   anything was said.
 - So "Record again" / "Again" and "Type instead" / "Type" go, along with the `transcript` mode's notes ("This is
   what I heard…"). The answer is always editable, and Speak again adds at the end.
-- Cancel takes out the words heard that the member hadn't made their own; their edits stay.
+- Every word heard stays; there is nothing that takes them out but the member's own editing.
 - The microphone-stopped, no-words and error messages stay as they are (in `.lib-msgs`).
 
 **Not changed**

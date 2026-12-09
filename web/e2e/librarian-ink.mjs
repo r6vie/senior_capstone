@@ -240,8 +240,9 @@ for (const engine of engines) {
       };
       for (let index = 1; index < frames.length; index++) {
         const [before, after] = [frames[index - 1], frames[index]];
-        // Never less than a frame's time, at 60 frames a second.
-        const step = speed * Math.max(1000 / 60, after.at - before.at);
+        // Never less than a frame's time, at 60 frames a second, plus a pixel: WebKit's uneven frames overshoot by a
+        // fraction now and then, where a snap is a whole line.
+        const step = speed * Math.max(1000 / 60, after.at - before.at) + 1;
         // The last line is still being written (and, dictating, revised): only the lines above it are held still.
         const held = Math.min(before.lines.length, after.lines.length) - 1;
         for (let line = 0; line < held; line++) {

@@ -160,8 +160,17 @@ for (const engine of engines) {
     await field.click();
     await page.keyboard.press("Meta+A");
     await page.keyboard.press("Backspace");
-    await page.getByRole("button", { name: "Speak" }).click();
+    const speak = page.getByRole("button", { name: "Speak" });
+    const speakAt = await speak.boundingBox();
+    await speak.click();
     await page.evaluate(record);
+    // Josef, 2026-12-09: Speak itself becomes Stop, in its place and at its size; there is no Cancel.
+    const stopAt = await page.getByRole("button", { name: "Stop" }).boundingBox();
+    check(
+      `Stop isn't where Speak was (${JSON.stringify(speakAt)} → ${JSON.stringify(stopAt)})`,
+      ["x", "y", "width", "height"].every((key) => Math.abs(speakAt[key] - stopAt[key]) < 0.5),
+    );
+    check("a Cancel button is shown", (await page.getByRole("button", { name: "Cancel" }).count()) === 0);
 
     // Mid-dictation, fix a word in the first sentence while the words keep coming.
     await page.waitForFunction(() => window.__heard >= 14, null, { timeout: 30000 });

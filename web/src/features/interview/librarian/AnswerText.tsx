@@ -293,6 +293,17 @@ export function AnswerText({
       if (!element) return;
       element.focus({ preventScroll: true });
       setCaret(element, [at, at]);
+      // In view in the box it scrolls in, as a textarea keeps its caret: WebKit's focus drops a scrolled box back to its
+      // top, preventScroll or not, with the caret far below.
+      const holder = element.parentElement?.closest<HTMLElement>("[data-scroll]");
+      const selection = document.getSelection();
+      if (!holder || !selection?.rangeCount) return;
+      const caret =
+        selection.getRangeAt(0).getClientRects()[0] ?? selection.getRangeAt(0).getBoundingClientRect();
+      const box = holder.getBoundingClientRect();
+      const room = Number.parseFloat(getComputedStyle(element).paddingBottom) || 0;
+      if (caret.bottom + room > box.bottom) holder.scrollTop += caret.bottom + room - box.bottom;
+      else if (caret.top < box.top) holder.scrollTop -= box.top - caret.top;
     },
   }));
 
