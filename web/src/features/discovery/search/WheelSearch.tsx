@@ -19,7 +19,7 @@ import { reducedMotion } from "../../interview/librarian/pen";
 import type { BookCard } from "../BookReader";
 import { useChapterNumber } from "./chapterNumber";
 import { HERO_H, HERO_W, type HeroArrival, HeroBook } from "./HeroBook";
-import { BOOK_RATIO, type Place, standing } from "./hand";
+import { BOOK_RATIO, leaving, type Place, standing } from "./hand";
 import { spring } from "./motion";
 import { loadCheckedExamples } from "./Prompt";
 import { QuestionPanel } from "./QuestionPanel";
@@ -27,13 +27,17 @@ import { type Approach, Specs, type Spot } from "./Specs";
 import { Stage, type StagedBook, TRAVEL } from "./Stage";
 import type { Token, useLibrarianSearch } from "./useLibrarianSearch";
 import "./WheelSearch.css";
+import { springAt } from "./motion";
 import {
+  arrange,
   chooseMove,
-  type Slot,
+  depthPath,
+  leavingDepth,
+  type Seat,
   sides,
   stepOf,
-  turnFrames,
-  turnTimings,
+  stretched,
+  travelMs,
   WHEEL_SIZE,
   wheelPlace,
 } from "./wheel";
@@ -143,8 +147,16 @@ const PHONE_YAW = 18;
 const PHONE_INSET = 24;
 
 type Size = { width: number; height: number };
-type Keyed = { card: BookCard; key: string };
-type Look = { motion?: string; delay?: number; enterMs?: number; from?: Place; exit?: Place };
+/** A book on show. On the wheel it has its place along the fan (`step`), which a change of the results keeps if it can;
+ *  in the row (a book up) it has none. */
+type Keyed = { card: BookCard; key: string; step?: number };
+
+/** A wheel book's place: its own, or (laid out from the row) its rank's. */
+const stepIn = (list: Keyed[], index: number) => list[index]?.step ?? stepOf(index, list.length);
+/** The front first, then out from it, right before left: so index 0 is always the front book. */
+const byPlace = (a: { step: number }, b: { step: number }) =>
+  Math.abs(a.step) - Math.abs(b.step) || b.step - a.step;
+type Look = Pick<StagedBook, "motion" | "delay" | "enterMs" | "from" | "exit" | "depth">;
 
 /** The book up top and the row it came out of. */
 type Up = {
@@ -483,91 +495,101 @@ export function WheelSearch({
     byId,
   ]);
 
-  /** Shows a list on the wheel by the move its change calls for. Returns how long it takes. */
-  const moveWheel = useCallback(
-    (next: BookCard[], back = false): number => {
-      const showing = wheelRef.current;
-      const ids = showing.map((book) => book.card.id);
-      const nextIds = next.map((card) => card.id);
-      const move = chooseMove(ids, nextIds);
-      if (move === "none") return 0;
-      const n = next.length;
-      const stepNow = (rank: number) => stepOf(rank, showing.length);
-      const stepNext = (rank: number) => stepOf(rank, n);
-      const cardOf = (id: string) => byId.get(id) ?? next.find((card) => card.id === id);
+  // Where each book goes when it leaves this move (Stage asks as it leaves), and the places each set of results had,
+  // so a delete or clearing back to the shelf puts books back where they were (smart-search.md, "How the wheel's
+  // books move").
+  const exits = useRef(new Map<string, Place>());
+  const remembered = useRef(new Map<string, Map<string, number>>());
+  const moveCount = useRef(0);
+  const exitOf = useCallback((key: string) => exits.current.get(key), []);
 
-      if (move === "turn" && !reducedMotion()) {
-        const frames = turnFrames(ids, nextIds, back);
-        const times = turnTimings(frames.length);
-        let keys = showing.map((book) => book.key);
-        let elapsed = 0;
-        const { right, left } = sides(n);
-        frames.forEach((frame: Slot[], index) => {
-          const ms = times[index] ?? 90;
-          const easing =
-            index === 0
-              ? "cubic-bezier(0.4, 0, 1, 1)"
-              : index >= frames.length - 2
-                ? spring(ms, 300, 26)
-                : "linear";
-          const frameKeys = frame.map((slot) =>
-            slot.from >= 0 ? (keys[slot.from] ?? freshKey(slot.id)) : freshKey(slot.id),
-          );
-          keys = frameKeys;
-          const run = () => {
-            const look = new Map<string, Look>();
-            const list: Keyed[] = [];
-            frame.forEach((slot, rank) => {
-              const card = cardOf(slot.id);
-              const key = frameKeys[rank];
-              if (!card || !key) return;
-              list.push({ card, key });
-              look.set(key, {
-                motion: `transform ${ms}ms ${easing}, --tone ${ms}ms ease`,
-                // Fed in past the edge it comes from; going off past the other.
-                from: wheelPlace(back ? -(left + 1) : right + 1, W),
-                exit: wheelPlace(back ? right + 1 : -(left + 1), W),
-              });
-            });
-            setLooks(look);
-            setWheel(list);
-          };
-          if (index === 0) run();
-          else at(elapsed, run);
-          elapsed += ms;
+  /** Shows a list on the wheel by one rule (smart-search.md, "How the wheel's books move"). Returns how long it
+   *  takes. */
+  const moveWheel = useCallback(
+    (next: BookCard[]): number => {
+      const showing = wheelRef.current;
+      const nextIds = next.map((card) => card.id);
+      const resultsKey = nextIds.join(" ");
+      const cardOf = (id: string) => byId.get(id) ?? next.find((card) => card.id === id);
+      const keyOf = new Map(showing.map((book) => [book.card.id, book.key]));
+      const still = reducedMotion();
+      const look = new Map<string, Look>();
+
+      // Back from the row (a book was up): the books there travel to their ranks' places, the rest rise.
+      if (showing.some((book) => book.step === undefined)) {
+        const list = next.map((card, rank) => {
+          const step = stepOf(rank, next.length);
+          const key = keyOf.get(card.id) ?? freshKey(card.id);
+          look.set(key, keyOf.has(card.id) ? travel(420) : { enterMs: 260, delay: 60 + Math.abs(step) * 40 });
+          return { card, key, step };
         });
-        return elapsed;
+        remembered.current.set(resultsKey, new Map(list.map((book) => [book.card.id, book.step])));
+        setLooks(look);
+        setWheel(list);
+        return 420;
       }
 
-      // One frame: a book that stays in place stays; one that moves a place travels; one that moves further, or
-      // changes side, is two swaps (it sinks there and rises here).
-      const look = new Map<string, Look>();
-      const list: Keyed[] = [];
-      const used = new Set<string>();
-      next.forEach((card, rank) => {
-        const was = showing.findIndex((book) => book.card.id === card.id);
-        const from = was >= 0 ? stepNow(was) : null;
-        const to = stepNext(rank);
-        const near =
-          from !== null && Math.abs(from - to) <= 1 && (Math.sign(from) === Math.sign(to) || !from || !to);
-        const order = Math.abs(to);
-        if (near && was >= 0) {
-          const key = showing[was]?.key ?? freshKey(card.id);
-          used.add(key);
-          list.push({ card, key });
-          look.set(key, from === to && n === showing.length ? {} : landing(260));
-        } else {
-          const key = freshKey(card.id);
-          list.push({ card, key });
-          // Swaps run middle first, 40ms apart; a new book rises while the old one is still going.
-          look.set(key, { enterMs: 260, delay: (move === "swap" ? 80 : 60) + order * 40 });
+      const seats: Seat[] = showing.map((book, index) => ({
+        id: book.card.id,
+        step: stepIn(showing, index),
+      }));
+      const seating = arrange(seats, nextIds, remembered.current.get(resultsKey));
+      const relaid = new Set(seating.relaid);
+      const was = new Map(seats.map((seat) => [seat.id, seat.step]));
+      const unchanged =
+        seating.seats.length === seats.length &&
+        seating.seats.every((seat) => was.get(seat.id) === seat.step && !relaid.has(seat.id));
+      if (unchanged) return 0;
+
+      const ms = travelMs(seating.turn);
+      const { stiffness, damping } = stretched(ms);
+      const progress = (t: number) => springAt(t / 1000, stiffness, damping);
+      const moveId = ++moveCount.current;
+      // New books wait for the travelling ones to be nearly there, so none rises where one is passing.
+      const passed = (() => {
+        if (!seating.moves.length) return 0;
+        let t = 0;
+        while (t < ms && progress(t) < 0.85) t += 4;
+        return t;
+      })();
+
+      const placed = [...seating.seats].sort(byPlace);
+      let rising = 0;
+      const list: Keyed[] = placed.map(({ id, step }) => {
+        const card = cardOf(id) as BookCard;
+        const from = was.get(id);
+        if (from !== undefined && !relaid.has(id)) {
+          const key = keyOf.get(id) as string;
+          if (from !== step)
+            look.set(key, {
+              motion: `transform ${ms}ms ${spring(ms, stiffness, damping)}, --tone ${ms}ms ease`,
+              depth: still ? undefined : { id: moveId, path: depthPath(from, step, ms, progress) },
+            });
+          else look.set(key, {});
+          return { card, key, step };
         }
+        const key = freshKey(id);
+        look.set(key, { enterMs: 260, delay: Math.max(passed, 60 + rising++ * 40) });
+        return { card, key, step };
       });
+      // The books going (and the relaid ones' old selves) sink where they stand, under the book rising there and the
+      // ones nearer the front, still over the ones further out.
+      for (const [index, book] of showing.entries()) {
+        if (list.some((other) => other.key === book.key)) continue;
+        const step = stepIn(showing, index);
+        exits.current.set(book.key, { ...leaving(wheelPlace(step, W), W), z: leavingDepth(step) });
+      }
+      remembered.current.set(resultsKey, new Map(list.map((book) => [book.card.id, book.step as number])));
+      if (remembered.current.size > 40)
+        remembered.current.delete(remembered.current.keys().next().value as string);
       setLooks(look);
       setWheel(list);
-      return 260 + 4 * 40 + 80;
+      return Math.max(
+        seating.moves.length ? ms : 0,
+        rising ? Math.max(passed, 60 + (rising - 1) * 40) + 260 : 0,
+      );
     },
-    [at, byId, freshKey, W],
+    [byId, freshKey, W],
   );
 
   // Keys closer together than 90ms are gathered into one target; a running move is never stopped dead (the CSS
@@ -600,8 +622,12 @@ export function WheelSearch({
         delay: Math.abs(step) * OPEN_APART,
         from: under(wheelPlace(step, W)),
       });
-      return { card, key };
+      return { card, key, step };
     });
+    remembered.current.set(
+      first.map((card) => card.id).join(" "),
+      new Map(list.map((book) => [book.card.id, book.step])),
+    );
     setLooks(look);
     setWheel(list);
     if (search.text || search.tokens.length) {
@@ -696,7 +722,7 @@ export function WheelSearch({
         ids,
         target.map((card) => card.id),
       );
-      moveWheel(target, deleting);
+      moveWheel(target);
       if (scene.current !== "typing") return;
       // The spectacles alongside: along the wheel's top the way it turns, at most once every 600ms, 160px at most.
       const now = performance.now();
@@ -919,9 +945,7 @@ export function WheelSearch({
     // The rest straighten into the row once the best clears the wheel, front first, 30ms apart.
     const look = new Map<string, Look>();
     const order = [...showing].sort(
-      (a, b) =>
-        Math.abs(stepOf(showing.indexOf(a), showing.length)) -
-        Math.abs(stepOf(showing.indexOf(b), showing.length)),
+      (a, b) => Math.abs(stepIn(showing, showing.indexOf(a))) - Math.abs(stepIn(showing, showing.indexOf(b))),
     );
     let last = RISE_MS;
     for (const card of row) {
@@ -937,7 +961,7 @@ export function WheelSearch({
       const wheelRank = order.findIndex((book) => book.card.id === card.id);
       const index = row.indexOf(card);
       if (wheelRank >= 0 && key) {
-        const was = wheelPlace(stepOf(showing.indexOf(order[wheelRank] as Keyed), showing.length), W);
+        const was = wheelPlace(stepIn(showing, showing.indexOf(order[wheelRank] as Keyed)), W);
         const to = rowPlace(index);
         const distance = Math.hypot(was.x - to.x, H2 - to.y);
         const ms = Math.round(380 + 140 * Math.min(1, distance / 1100));
@@ -998,7 +1022,7 @@ export function WheelSearch({
     const outer = sides(showing.length).right;
     const look = new Map<string, Look>();
     showing.forEach((book, rank) => {
-      const step = stepOf(rank, showing.length);
+      const step = stepIn(showing, rank);
       look.set(book.key, {
         motion: `transform ${SINK_MS}ms cubic-bezier(0.4, 0, 1, 1)`,
         delay: (outer - Math.abs(step)) * 40,
@@ -1159,7 +1183,7 @@ export function WheelSearch({
         shiftMs: phone && !dragging ? 260 : 0,
       };
     }
-    const step = stepOf(rank, wheel.length);
+    const step = stepIn(wheel, rank);
     let place = wheelPlace(step, W);
     if (mode === "gone") place = under(place);
     if (hushed) place = { ...place, tone: place.tone + 0.1 };
@@ -1385,6 +1409,7 @@ export function WheelSearch({
             books={staged}
             width={W}
             label="Books"
+            exitOf={exitOf}
             onOpen={(card) => {
               if (mode !== "up" || !up || dragged.current) return;
               const index = up.row.findIndex((other) => other.id === card.id);

@@ -305,6 +305,78 @@ A key, a chip added or taken out, or the field emptied stops the ask in flight; 
 stale answer can't bring a book up or start the writing again. An answer folding into the field is the question's
 own step, not a new search.
 
+## How the wheel's books move (Josef, 2026-12-08)
+
+Josef: deleting "founder" a letter at a time, the last delete looked broken. The front book stayed while the wheel
+spun behind it, fast, through other books. He asked for one logic for every change of the results. The art and the
+feel stay the same.
+
+### Before: four moves chosen by comparing lists (round 2, `wheel.ts` `chooseMove`)
+
+The wheel was the ranked list, laid round the fan in rank order: rank 0 at the front, 1 to its right, 2 to its left
+side's far end, and so on (`stepOf`). Each change of the results compared the list on show with the new one and
+picked one move:
+
+| Change | Move | What moves |
+|---|---|---|
+| more or fewer books, one gone, one new, or fewer than five ranks differ | open, close, out, in, swap | one frame: a book that moves one place on its own side travels there (260ms, on the spring); a book that moves further, or changes side, sinks (200ms) and rises again in its new place (260ms, on the spring), middle first, 40ms apart |
+| five or more ranks differ | turn | every book steps one place along the arc per frame (160ms, then 90ms each, the last two on a spring, under 700ms in all); new books are fed in at one edge and old ones go off the other; a delete turns the other way |
+
+Depth: each book's z-index is its place's, set as its move starts.
+
+What the frames showed (Chrome and WebKit, 1440 and 390, "founder" typed and deleted):
+- **The last delete.** The turn steps until the new best is at the front (about 420ms). Then one last frame puts
+  every book where it belongs. When deleting, that frame takes the whole right side, four books, in from the left
+  edge. They fly about 1,400px behind the front book in about 150ms, through the books on the left. The front book
+  is already in place and still, so the wheel seems to spin behind it. Any turn whose new books aren't all fed in by
+  the time the best reaches the front ends the same way; the last delete was just the most visible case.
+- **Depth pops.** A book's depth changes the frame its move starts, so in every turn the book coming to the front
+  covers the one leaving the front before it has moved.
+- **Ranked places move every book.** With the fan in rank order, one new book near the top shifts every book after
+  it, so most keys turn or swap the whole wheel even when the same books are still there.
+
+### Now: one rule for every change (`wheel.ts` `arrange`)
+
+Each change (a key, a delete, a chip, clearing back to the shelf) goes through the same steps. Each book carries its
+own place along the fan, and index 0 is always the front book.
+
+1. **The best is at the front.** Rank 0 of the new results takes step 0.
+2. **The books still in the results turn together, by one number of places, usually none.** Because they all move
+   the same distance at the same time, they keep their order and spacing, so none passes another. The turn chosen
+   is the one that moves the fewest places in all, counting a book that sinks and rises again as three places; of
+   two equal turns, the smaller. A book sinks where it is and rises in a free place instead of travelling when the
+   turn would:
+   - take it off the fan;
+   - put it on the front, when it isn't the best;
+   - carry it across a front that the new best is rising into.
+
+   On a full fan a new best usually rises at the front, and the book that was there sinks and rises in a free
+   place. A small fan turns.
+3. **New books fill the free places.** If these same results were on show a moment ago, each book goes back to the
+   place it had then, if that place is free. That is how a delete, or clearing back to the shelf, returns to the hand
+   that was there before. The rest go by rank into the free places nearest the front, right before left. Past the
+   front, the fan isn't in rank order: a book's place says it matches, and the front says it's the best.
+4. **How each one moves:**
+   - a book that stays doesn't move;
+   - a book that turns travels along the arc. One place takes 260ms, and each further place adds 90ms, up to 530ms.
+     It moves on the wheel's spring (stiffness 260, damping 22), stretched to that time, so a longer turn is slower
+     all the way rather than quick with a still tail;
+   - a book that goes sinks where it stands (200ms);
+   - a new book rises in its place (260ms, on the spring), the nearest the front first, 40ms apart. When books are
+     turning, new ones wait until the turn is 85% done, so none rises where one is passing.
+5. **Depth follows position.** A turning book always has its nearest place's depth (played as its own short
+   animation), so two neighbours swap depth exactly when they are equally far from the front. A book that goes sits
+   under the book rising in its place and under the books nearer the front, and stays over the books further out,
+   as it was.
+6. **Reduced motion:** the same places, with the usual fades and no depth animation.
+
+What changes for the eye: the turn's step-by-step spin is gone. A whole new set of results sinks and rises in
+place, middle first, as round 2's swaps did, and the spectacles still lean along the wheel on a big change. With the
+same "founder" run, every frame in Chrome and WebKit, at 1440 and 390: no overlapping pair has the wrong depth for its
+position, no going book is over a nearer one, and no book moves faster than 8px/ms, where the old last frame moved
+books at about 7px/ms through the others.
+`npm --prefix web run test:search-wheel` runs that check (web/e2e/search-wheel.mjs); against the old wheel it fails on the first key.
+
 ## Large shelves
 
 The Librarian reads only stage one's shortlist, so a search costs the same at 40, 300 or 1,000 books: the shelf's
