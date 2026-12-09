@@ -5,8 +5,8 @@
   display: flex;
   align-items: center;
   gap: calc(var(--s-6) + var(--s-1));
-  height: 80px;
-  padding: var(--s-4) calc(var(--s-6) + var(--s-1));
+  height: var(--bar-height);
+  padding: 0 var(--bar-inline);
 }
 .top-bar-end {
   display: flex;
@@ -171,7 +171,6 @@
 
 @media (max-width: 1099px) {
   .top-bar {
-    padding-inline: var(--s-5);
     gap: var(--s-5);
   }
   .top-bar .search {
@@ -203,8 +202,6 @@
 
 @media (max-width: 719px) {
   .top-bar {
-    height: 56px;
-    padding: 0 var(--s-4);
     gap: var(--s-3);
   }
   .top-bar-end {
@@ -261,8 +258,8 @@
   display: flex;
   align-items: center;
   gap: var(--s-2);
-  height: 56px;
-  padding: 0 var(--s-4);
+  height: var(--bar-height);
+  padding: 0 var(--bar-inline);
 }
 .phone-menu-bar .wordmark {
   margin-right: auto;
@@ -385,7 +382,9 @@
   position: fixed;
   z-index: 90;
   inset: 0 0 auto;
-  border-bottom: 1px solid var(--rule);
+  /* The rule is drawn under the bar, not inside it: a border would take a pixel from its height and lift the
+     wordmark by half of one. */
+  box-shadow: 0 1px 0 var(--rule);
   background: var(--paper);
 }
 .top-bar[data-searching] .nav,

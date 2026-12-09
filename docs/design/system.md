@@ -130,6 +130,13 @@ All in `tokens.css`; see the canvas for every state. Markup is in the boards' so
   120ms, no bounce. `prefers-reduced-motion` turns transitions off.
 - Focus is a 3px ink ring (white on dark), always visible for keyboard use.
 - Check new UI against [ai-tells.md](ai-tells.md): did a person choose this, or did a default?
+- **The wordmark never moves between pages** (Josef, 2026-12-08). Every bar that carries it is `--bar-height` tall
+  with `--bar-inline` side padding (`ui/styles.css`) and centres it: 80 / 36px at 1100 and up (the wordmark at x 36,
+  y 18), 80 / 24px from 720, 56 / 16px on a phone (x 16, y 6). A bar that wraps to a second row keeps the first at
+  that height. Don't give a bar its own height or padding, and draw a bar's rule as a shadow under it, not a border
+  inside it, which would lift the wordmark by half a pixel. Exceptions, by design: search on a phone swaps the word
+  for the mark in the same place; the sign-in, join, verify and reset pages follow their own approved bar (60px,
+  18px padding, the word at 88px on a phone; 80px, 44px padding at 960 and up).
 
 ## Before you call a screen done
 
