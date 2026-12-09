@@ -49,8 +49,14 @@ export function fitting(examples: string[], element: HTMLElement, room: number):
   if (!room) return examples;
   const context = document.createElement("canvas").getContext?.("2d");
   if (!context) return examples;
-  context.font = getComputedStyle(element).font;
-  const wide = (example: string) => context.measureText(`Ask anything, like “${example}”`).width;
+  const style = getComputedStyle(element);
+  context.font = style.font;
+  // Its ink, not its advance: an italic line's last glyph reaches past it. And the prompt's own room on each side.
+  const sides = (Number.parseFloat(style.paddingLeft) || 0) + (Number.parseFloat(style.paddingRight) || 0);
+  const wide = (example: string) => {
+    const line = context.measureText(`Ask anything, like “${example}”`);
+    return Math.max(line.width, line.actualBoundingBoxRight ?? 0) + sides;
+  };
   return examples.filter((example) => wide(example) <= room);
 }
 
