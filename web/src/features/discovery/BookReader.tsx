@@ -145,6 +145,8 @@ function hoverEdge(width: number, angle: number): number {
  *  wider open. This finds the angle at which its edge reaches where the shelf book's swung board does. */
 function matchedSwing(element: HTMLElement, place: BookOrigin, angle: number): number {
   const cover = element.querySelector<HTMLElement>(".br-cover");
+  // Flat is flat: a swing left from an earlier match (the closing's, found first) would open a flat book part-way.
+  element.style.setProperty("--reader-open", "0deg");
   if (!cover || !angle) return 0;
   const target = place.x + hoverEdge(place.width, angle);
   let open = 0;
@@ -158,6 +160,71 @@ function matchedSwing(element: HTMLElement, place: BookOrigin, angle: number): n
   const found = (open + shut) / 2;
   element.style.setProperty("--reader-open", `${found}deg`);
   return found;
+}
+
+/** Holds a shelf book in the pose it has this moment, risen, flat or in between. Opening the book screen takes the
+ *  pointer's hover off it, and without this it would sink while the reader's copy, aimed at the pose it had, waits
+ *  over it: the jump when the two swap was the flash on opening (Josef, 2026-12-08). */
+function pinPose(book: HTMLElement) {
+  const lift = book.querySelector<HTMLElement>(":scope > .book-lift");
+  if (!lift) return;
+  for (const part of book.querySelectorAll<HTMLElement>(
+    ":scope > :is(.book-lift, .book-pages, .book-spine)",
+  )) {
+    const style = getComputedStyle(part);
+    const at = { translate: style.translate, transform: style.transform };
+    part.style.transition = "none";
+    part.style.translate = at.translate;
+    part.style.transform = at.transform;
+  }
+  // Its shadow follows --risen: held at how far the book has risen.
+  const width = book.getBoundingClientRect().width;
+  const lifted = poseOf(book).lift;
+  book.style.setProperty(
+    "--risen",
+    String(width ? Math.min(1, Math.max(0, lifted / risenPose(width).lift)) : 0),
+  );
+  book.style.setProperty("--rise-time", "0ms");
+  book.style.setProperty("--rise-wait", "0ms");
+  book.dataset.pinned = "true";
+}
+function unpinPose(book: HTMLElement | null) {
+  if (!book?.dataset.pinned) return;
+  delete book.dataset.pinned;
+  for (const part of book.querySelectorAll<HTMLElement>(":scope > :is(.book-lift, .book-pages, .book-spine)"))
+    for (const name of ["transition", "translate", "transform"]) part.style.removeProperty(name);
+  for (const name of ["--risen", "--rise-time", "--rise-wait"]) book.style.removeProperty(name);
+}
+
+/** The shelf book's cover as it is drawn: the swinging board of a book that rises, else the cover itself. */
+function coverOf(book: HTMLElement): HTMLElement | null {
+  return book.querySelector(":scope > .book-lift > .book-cover") ?? book.querySelector(".book-cover");
+}
+
+/** Lands the reader's closed cover on the shelf book's cover as both are drawn, edge for edge. The aim works from a
+ *  model of the two books; what is on screen is the truth, so the move's start is corrected until the reader's
+ *  cover covers exactly the box the shelf's does, whatever pose, size or 3D depth either has. */
+function fitToCover(element: HTMLElement, book: HTMLElement) {
+  const front = element.querySelector<HTMLElement>(".br-cover-front");
+  const target = coverOf(book)?.getBoundingClientRect();
+  if (!front || !target?.width) return;
+  const read = (name: string, fallback: number) =>
+    Number.parseFloat(element.style.getPropertyValue(name)) || fallback;
+  for (let step = 0; step < 4; step++) {
+    let box = front.getBoundingClientRect();
+    if (!box.width || !box.height) return;
+    element.style.setProperty(
+      "--reader-scale-x",
+      String((read("--reader-scale-x", 1) * target.width) / box.width),
+    );
+    element.style.setProperty(
+      "--reader-scale-y",
+      String((read("--reader-scale-y", 1) * target.height) / box.height),
+    );
+    box = front.getBoundingClientRect();
+    element.style.setProperty("--reader-x", `${read("--reader-x", 0) + target.left - box.left}px`);
+    element.style.setProperty("--reader-y", `${read("--reader-y", 0) + target.top - box.top}px`);
+  }
 }
 
 // Where the pointer last was, and whether keys were used since: a closing book lands risen under the pointer or for
@@ -381,8 +448,11 @@ function SpreadReader({ bookId, card, origin, example, onDismiss, onNavigate, ch
         frame = requestAnimationFrame(() => {
           for (const animation of animationsIn(dialog.current))
             if (animation.playState === "paused") animation.play();
-          // The shelf book's cover goes in the frame the flight starts, never before (ShelfPage.css).
-          delete document.querySelector<HTMLElement>(".book[data-out]")?.dataset.under;
+          // The shelf book's cover goes in the frame the flight starts, never before (ShelfPage.css). Hidden, it
+          // is let go of its held pose.
+          const shelfBook = document.querySelector<HTMLElement>(".book[data-out]");
+          if (shelfBook) delete shelfBook.dataset.under;
+          unpinPose(shelfBook ?? document.querySelector<HTMLElement>("[data-reader-source]"));
         });
       });
     };
@@ -471,8 +541,13 @@ function SpreadReader({ bookId, card, origin, example, onDismiss, onNavigate, ch
     const element = object.current;
     // A second run (React's development double-run) restarts the opening cleanly.
     if (element) delete element.dataset.arrive;
-    // Opened from a hover, the opening starts from the book as it is that moment: lifted, its cover part-open.
-    const pose = poseOf(document.querySelector(".book[data-out]"));
+    // Opened from a hover, the opening starts from the book as it is that moment: lifted, its cover part-open. It is
+    // held there until the flight starts, so the two stay one.
+    const shelfBook = document.querySelector<HTMLElement>(".book[data-out]");
+    // Opened from search, the book pressed stays where it is, under the one that flies.
+    const source = shelfBook ?? document.querySelector<HTMLElement>("[data-reader-source]");
+    if (source && !reduced()) pinPose(source);
+    const pose = poseOf(source);
     if (element && origin && aim(element, origin, pose)) {
       element.dataset.arrive = "true";
       // Until its pictures are in, it waits closed in its place on the shelf, where it looks just like the book it
@@ -483,9 +558,9 @@ function SpreadReader({ bookId, card, origin, example, onDismiss, onNavigate, ch
         landSwing.current = matchedSwing(element, origin, HOVER_ANGLE);
         matchedSwing(element, origin, pose.angle);
       }
+      if (source) fitToCover(element, source);
       // Until then the shelf book keeps its cover under the reader's: the reader's first frame can come a frame or
       // more after the click (most in Low Power Mode), and hiding the cover at once showed neither for that frame.
-      const shelfBook = document.querySelector<HTMLElement>(".book[data-out]");
       if (shelfBook) shelfBook.dataset.under = "true";
     }
     // Once it has arrived the opening is over: pages mounted later (a turn) must not replay its take-over.
@@ -495,6 +570,8 @@ function SpreadReader({ bookId, card, origin, example, onDismiss, onNavigate, ch
     element?.addEventListener("animationend", arrived);
     return () => {
       element?.removeEventListener("animationend", arrived);
+      unpinPose(source);
+      source?.removeAttribute("data-reader-source");
       delete document.querySelector<HTMLElement>(".book[data-under]")?.dataset.under;
       modal.close();
       root.style.overflow = before.overflow;

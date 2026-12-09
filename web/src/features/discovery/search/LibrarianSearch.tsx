@@ -85,6 +85,12 @@ export function LibrarianSearch({
   const settled = useRef<Animation | null>(null);
 
   function openBook(card: BookCard, element: HTMLElement, chapter?: string) {
+    // The book pressed, for the book screen to start from exactly as it is drawn (BookReader.tsx).
+    const source =
+      element.closest(".sh-hero-book")?.querySelector(".b3-front .book") ?? element.querySelector(".book");
+    for (const old of document.querySelectorAll("[data-reader-source]"))
+      old.removeAttribute("data-reader-source");
+    source?.setAttribute("data-reader-source", "");
     loadBook(card.id);
     loadArt(artFor(card.id, card.design));
     const turn = element.closest(".sh-hero-book")?.querySelector<HTMLElement>(".b3-book");
