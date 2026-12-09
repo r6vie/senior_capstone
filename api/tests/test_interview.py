@@ -65,6 +65,8 @@ class FakeEngine:
         self.fail_blurb = False
         self.threads_next: list = []
         self.fits_next = True
+        # When set, each question is on its own entry of a map that grows by one entry a question.
+        self.mapping = False
 
     async def next_turn(
         self,
@@ -78,6 +80,7 @@ class FakeEngine:
         asking=None,
         opened=None,
         skipped=None,
+        breadth=None,
     ):
         self.calls.append(
             (
@@ -90,6 +93,7 @@ class FakeEngine:
                     "asking": asking,
                     "opened": opened,
                     "skipped": skipped,
+                    "breadth": breadth,
                 },
             )
         )
@@ -115,6 +119,13 @@ class FakeEngine:
             ready_for_reveal=(self.ready_next or stop) and asking is None,
             topic=f"topic {number - 1}",
             threads=self.threads_next,
+            breadth=[
+                engine.MapEntry(name=f"area {n}", kind="area", note=f"Note {n}.")
+                for n in range(2, number + 1)
+            ]
+            if self.mapping
+            else [],
+            area=f"area {number}" if self.mapping else None,
         )
 
     async def still_fits(self, claude, *, asked, answer, ahead):

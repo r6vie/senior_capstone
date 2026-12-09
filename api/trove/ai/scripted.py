@@ -348,6 +348,8 @@ def _threads(text: str, topic: str) -> list[dict]:
 def _plan(text: str, phase: str, question: str, topic: str, *, ready: bool = False) -> dict:
     return {
         "threads": _threads(text, topic),
+        "breadth": [{"name": topic, "kind": "area", "note": "What the question is about."}],
+        "area": topic,
         "phase": phase,
         "question": question,
         "topic": topic,

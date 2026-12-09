@@ -1153,6 +1153,8 @@ async def test_a_spark_title_stays_out_of_a_first_book(client, database, author,
             json.dumps(
                 {
                     "threads": [],
+                    "breadth": [],
+                    "area": "t",
                     "phase": "sweep",
                     "question": "You saved Chapter 0. Yours?",
                     "topic": "t",
@@ -1169,7 +1171,15 @@ async def test_a_spark_title_stays_out_of_a_first_book(client, database, author,
     fake_claude.responses.append(
         text_message(
             json.dumps(
-                {"threads": [], "phase": "sweep", "question": "Q3?", "topic": "t", "ready_for_reveal": False}
+                {
+                    "threads": [],
+                    "breadth": [],
+                    "area": "t",
+                    "phase": "sweep",
+                    "question": "Q3?",
+                    "topic": "t",
+                    "ready_for_reveal": False,
+                }
             )
         )
     )

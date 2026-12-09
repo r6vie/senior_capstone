@@ -24,8 +24,8 @@ Phase = Literal["sweep", "dig", "shape"]
 # Turns after the first interview: a question of an adding round (I3), or the question after a reading (I6).
 TurnPhase = Literal["sweep", "dig", "shape", "adding", "reading"]
 
-# The interview is about 8 questions (Josef, 2026-11-23). From SHAPE_BY the Librarian is told to
-# wrap up. Before MIN_ANSWERS a book is never written. There is no finishing early (Josef, 2026-12-07): the
+# The interview is about 8 questions (Josef, 2026-11-23). From SHAPE_BY the Librarian is told whether its
+# threads hold a book. Before MIN_ANSWERS a book is never written. There is no finishing early (Josef, 2026-12-07): the
 # engine alone ends the interview. Before the stop it ends only once its threads hold a book (material_holds).
 # At the stop, MAX_QUESTIONS answered or MAX_TURNS in all, it always ends (Josef, 2026-12-07, a hard stop):
 # the book is written from what's there, a shorter book of 1 or 2 grounded chapters if that's all it holds
@@ -39,7 +39,7 @@ MAX_QUESTIONS = 12
 MAX_TURNS = 16
 # Past the pause a skip still costs a question, so past this many turns a question can only be answered.
 MAX_TURNS_EVER = 30
-# Sweep covers at least this many questions before Dig, whatever the first answer offers.
+# The interviewer hears which area the fixed first question opened while it writes this many more.
 MIN_SWEEP = 2
 # Answers run thin (docs/trove.md §4, §9.9) when this many of the last few are short or unsure.
 # The signal is internal: it changes the angle of the next question and is never shown.
@@ -195,9 +195,6 @@ _FRAMING = re.compile(
     r"\b(this chapter|the chapter|the reader|readers|this book|my book|the call|a call)\b", re.I
 )
 
-# Shape is 0-1 questions, and following a hedge can stretch it, so it gets a nudge to close here.
-MAX_SHAPE = 2
-
 # Questions are on the member's critical path, so they think less than the one-off book steps. Low
 # answers in about 3 s against medium's 5-6 s, and the 8-question evals found the questions as good
 # (2026-11-23).
@@ -219,6 +216,9 @@ class Turn(BaseModel):
     # Empty when the member skipped the question.
     answer: str
     phase: TurnPhase
+    # The entry of the interviewer's map the question was on, for counting questions per entry. None on turns
+    # saved before the map, on fixed questions and in rounds of adding.
+    area: str | None = None
 
 
 class Thread(BaseModel):
@@ -232,6 +232,14 @@ class Thread(BaseModel):
     )
 
 
+class MapEntry(BaseModel):
+    name: str = Field(description="A few words naming a part of their life or a quality; reused exactly.")
+    kind: Literal["area", "quality"]
+    note: str = Field(
+        description="One line: what you know of it, and what a chapter from it would still need."
+    )
+
+
 class NextTurn(BaseModel):
     question: str
     phase: Phase
@@ -242,6 +250,10 @@ class NextTurn(BaseModel):
     spark_id: str | None = None
     # The private thread ranking behind this question, handed to the next one so it builds on it.
     threads: list[Thread] = []
+    # The private map of the member (their areas and qualities), handed on the same way, and the entry this
+    # question is on.
+    breadth: list[MapEntry] = []
+    area: str | None = None
 
 
 class AddingTurn(BaseModel):
@@ -342,6 +354,8 @@ class Revision(BaseModel):
 
 class TurnPlan(BaseModel):
     threads: list[Thread] = Field(description="Private ranking, strongest first.")
+    breadth: list[MapEntry] = Field(description="Private map of the member: their areas and qualities.")
+    area: str = Field(description="The name of the map entry this question is on.")
     phase: Phase
     question: str
     topic: str
@@ -426,13 +440,14 @@ async def next_turn(
     asking: str | None = None,
     opened: str | None = None,
     skipped: list[str] | None = None,
+    breadth: list[MapEntry] | None = None,
 ) -> NextTurn:
     """The Librarian's next question, given every turn so far. `more_material` means a draft has just
     found too little, so the interview carries on past its usual limits. `threads` is the ranking the
     last question was chosen by: the question call keeps its own state, with no second pass beside it.
     `asking` is a question the member is answering right now: the question is then written ahead, to follow
     it whatever they say. `opened` is the area of life the fixed first question opened, `skipped` those of the
-    fixed questions the member skipped."""
+    fixed questions the member skipped. `breadth` is the map of the member from the question before."""
     plan = await plan_turn(
         claude,
         turns=turns,
@@ -443,6 +458,7 @@ async def next_turn(
         asking=asking,
         opened=opened,
         skipped=skipped,
+        breadth=breadth,
     )
     return NextTurn(
         question=plan.question,
@@ -451,6 +467,8 @@ async def next_turn(
         topic=plan.topic,
         spark_id=plan.spark_id,
         threads=plan.threads,
+        breadth=plan.breadth,
+        area=plan.area.strip() or None,
     )
 
 
@@ -465,9 +483,12 @@ async def plan_turn(
     asking: str | None = None,
     opened: str | None = None,
     skipped: list[str] | None = None,
+    breadth: list[MapEntry] | None = None,
 ) -> TurnPlan:
     """next_turn plus the private thread ranking, which the evals read."""
-    blocks = _turn_blocks(turns, resume_text, sparks, more_material, threads, asking, opened, skipped)
+    blocks = _turn_blocks(
+        turns, resume_text, sparks, more_material, threads, asking, opened, skipped, breadth
+    )
     plan = await _ask(claude, "interview/interviewer", blocks, TurnPlan, QUESTION_EFFORT)
     answered = sum(1 for turn in turns if turn.answer.strip())
     stop = at_stop(turns)
@@ -931,6 +952,43 @@ def _threads_block(threads: list[Thread] | None) -> str:
     return f"\n\n<your_threads>\n{listed}\n</your_threads>"
 
 
+def _key(name: str) -> str:
+    return " ".join(name.split()).casefold()
+
+
+def _breadth_block(breadth: list[MapEntry] | None, turns: list[Turn]) -> str:
+    """The interviewer's map from the question before, with the questions each entry has had counted here from
+    the turns (never trusted to the model), and how long the latest run on one entry is. No cap: it decides."""
+    labelled = [turn for turn in turns if turn.area]
+    if not breadth and not labelled:
+        return ""
+    asked: dict[str, int] = {}
+    answered: dict[str, int] = {}
+    for turn in labelled:
+        asked[_key(turn.area)] = asked.get(_key(turn.area), 0) + 1
+        if not _skipped(turn):
+            answered[_key(turn.area)] = answered.get(_key(turn.area), 0) + 1
+
+    def count(key: str) -> str:
+        n, a = asked.get(key, 0), answered.get(key, 0)
+        if n == 0:
+            return "no questions yet"
+        return f"{n} question{'s' * (n > 1)}" + ("" if a == n else f", {a} answered")
+
+    lines = [f"- {e.name} ({e.kind}): {count(_key(e.name))}. {e.note}" for e in breadth or []]
+    mapped = {_key(e.name) for e in breadth or []}
+    names = {_key(turn.area): turn.area for turn in labelled}
+    lines += [f"- {names[key]}: {count(key)}. No longer on your map." for key in asked if key not in mapped]
+    run = 0
+    for turn in reversed(turns):
+        if not turn.area or _key(turn.area) != _key(turns[-1].area or ""):
+            break
+        run += 1
+    if run >= 2:
+        lines.append(f"The last {run} questions in a row were on {turns[-1].area}.")
+    return "\n\n<your_map>\n" + "\n".join(lines) + "\n</your_map>"
+
+
 def _sparks_block(sparks: list[dict] | None) -> str:
     """Only titles of other people's chapters, as a cue. The prompts say none of it is about the member."""
     if not sparks:
@@ -1078,6 +1136,7 @@ def _turn_blocks(
     asking: str | None = None,
     opened: str | None = None,
     skipped: list[str] | None = None,
+    breadth: list[MapEntry] | None = None,
 ) -> list[dict]:
     """The transcript as one content block per turn, with a cache breakpoint on the newest turn.
     Each request then extends the previous one's prefix, so the interview so far is read from
@@ -1101,7 +1160,8 @@ def _turn_blocks(
     blocks.append(
         {
             "type": "text",
-            "text": f"</interview>\n\n{status}{_sparks_block(sparks)}{_threads_block(threads)}",
+            "text": f"</interview>\n\n{status}{_sparks_block(sparks)}{_threads_block(threads)}"
+            f"{_breadth_block(breadth, turns)}",
         }
     )
     return blocks
@@ -1157,40 +1217,25 @@ def _status(
             "mention the skip."
         )
     elif _running_thin(turns):
-        notes.append(
-            'Answers are running thin. Change the angle now (see "When answers run thin"), and treat this '
-            "area as closed until Dig."
-        )
+        # A fact, not a mode: the interviewer decides what to do about it (see Reframe).
+        notes.append("Answers are running thin: most of the last few were short or unsure.")
     skipped = [turn.question for turn in turns if _skipped(turn)]
     if skipped:
         notes.append("Skipped so far, so stay off these subjects: " + " | ".join(skipped))
-    shaped = sum(1 for turn in turns if turn.phase == "shape")
-    if shaped >= MAX_SHAPE:
-        notes.append("Shape has run its course: set ready_for_reveal to true and close.")
-    # Only answered ones: a skipped question (the fixed ones above all) opens no area.
-    swept = sum(1 for turn in turns if turn.phase == "sweep" and not _skipped(turn))
-    if swept < MIN_SWEEP and all(turn.phase == "sweep" for turn in turns):
-        notes.append(
-            f"Sweep questions answered so far: {swept}. Stay in Sweep and open a different area of their life "
-            "before you dig, however promising the last answer was."
-        )
     holds = material_holds(threads or [], turns)
     if answered < MIN_ANSWERS:
         notes.append("It's too early for the reveal.")
     elif at_stop(turns):
         notes.append("That is the limit: set ready_for_reveal to true and close.")
     elif asked >= SHAPE_BY and holds:
-        # Josef, 2026-12-08: from here the interview closes only when nothing big is left, not as soon as it
-        # could; the stop is still the limit.
         notes.append(
-            "Wrap up: close only when no big thread is left unasked. If one is (a thread opened and dropped, "
-            "or big material a thread's note says is missing), ask it now: the interview can run to "
-            f"{MAX_QUESTIONS} answers. When nothing big is left, set ready_for_reveal to true and close."
+            f"Your threads hold a book. The interview can run to {MAX_QUESTIONS} answers: close when nothing big "
+            "is left unasked."
         )
     elif asked >= SHAPE_BY:
         notes.append(
-            "Wrap up, but don't close yet: your threads don't hold three with a moment and the member's own "
-            "words. Ask for the one that's missing, on new ground if need be."
+            "Your threads don't yet hold three with a moment and the member's own words, each from its own "
+            f"passage. The interview can run to {MAX_QUESTIONS} answers."
         )
     return " ".join(notes)
 

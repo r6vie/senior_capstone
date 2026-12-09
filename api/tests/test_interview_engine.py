@@ -52,6 +52,8 @@ GROUNDED = [
 def plan(**overrides) -> dict:
     return {
         "threads": [{"thread": "texture without gums", "has_moment": True, "missing": "the exact steps"}],
+        "breadth": [{"name": "the sourdough", "kind": "area", "note": "The texture, without gums."}],
+        "area": "the sourdough",
         "phase": "dig",
         "question": "What did the first batch that worked look like?",
         "topic": "the batch that finally worked",
@@ -131,7 +133,7 @@ async def test_before_the_stop_thin_material_is_told_not_to_close_yet():
     claude = FakeClaude([reply(plan(phase="dig"))])
     result = await engine.next_turn(claude, turns=turns(engine.MAX_QUESTIONS - 1), resume_text=None)
     assert result.ready_for_reveal is False
-    assert "don't close yet" in sent(claude)
+    assert "Your threads don't yet hold three" in sent(claude)
     assert "That is the limit" not in sent(claude)
 
 
@@ -500,41 +502,42 @@ async def test_a_skip_moves_to_other_ground_and_isnt_counted_or_thin():
     assert (await engine.next_turn(claude, turns=history, resume_text=None)).ready_for_reveal is True
 
 
-async def test_the_status_keeps_the_sweep_wide_until_enough_areas_are_covered():
+async def test_the_map_comes_back_with_the_questions_counted_in_code():
+    # The generalist interviewer (Josef, 2026-12-09): no phase forcing, but its own map of the member comes back
+    # each turn with how many questions each entry has had, counted from the turns, never from the model.
     claude = FakeClaude([reply(plan())])
-    await engine.next_turn(claude, turns=turns(engine.MIN_SWEEP - 1, phase="sweep"), resume_text=None)
-    assert "Stay in Sweep" in sent(claude)
+    first = await engine.next_turn(claude, turns=turns(1), resume_text=None)
+    assert first.area == "the sourdough" and first.breadth[0].name == "the sourdough"
+    assert "<your_map>" not in sent(claude)
 
-    claude = FakeClaude([reply(plan())])
-    await engine.next_turn(claude, turns=turns(engine.MIN_SWEEP, phase="sweep"), resume_text=None)
-    assert "Stay in Sweep" not in sent(claude)
-
-
-@pytest.mark.parametrize(
-    "skipped",
-    [1, 4],  # a skipped first question; the whole fixed bank skipped (three first questions and the fallback)
-)
-async def test_skipped_questions_open_no_area_of_the_sweep(skipped):
-    skips = [Turn(question=f"Fixed {n}?", answer="", phase="sweep") for n in range(skipped)]
-    claude = FakeClaude([reply(plan())])
-    await engine.next_turn(claude, turns=skips, resume_text=None)
-    assert "Sweep questions answered so far: 0. Stay in Sweep" in sent(claude)
-
+    on = [
+        Turn(question=f"Q{n}?", answer=ANSWERS[n % 2], phase="dig", area="The sourdough ") for n in range(3)
+    ]
+    skipped = Turn(question="Q?", answer="", phase="dig", area="the sourdough")
+    breadth = [
+        *first.breadth,
+        engine.MapEntry(name="the night shift", kind="area", note="Named once, never asked."),
+    ]
     claude = FakeClaude([reply(plan())])
     await engine.next_turn(
-        claude, turns=[*skips, *turns(engine.MIN_SWEEP - 1, phase="sweep")], resume_text=None
+        claude,
+        turns=[Turn(question="Q0?", answer=ANSWERS[0], phase="sweep", area="the farm"), *on, skipped],
+        resume_text=None,
+        breadth=breadth,
     )
-    assert "Stay in Sweep" in sent(claude)
-
-    claude = FakeClaude([reply(plan())])
-    await engine.next_turn(claude, turns=[*skips, *turns(engine.MIN_SWEEP, phase="sweep")], resume_text=None)
-    assert "Stay in Sweep" not in sent(claude)
+    text = sent(claude)
+    assert "- the sourdough (area): 4 questions, 3 answered. The texture, without gums." in text
+    assert "- the night shift (area): no questions yet. Named once, never asked." in text
+    assert "- the farm: 1 question. No longer on your map." in text
+    assert "The last 4 questions in a row were on the sourdough." in text
+    # Nothing tells it to stay wide or wrap up: it decides.
+    assert "Stay in Sweep" not in text and "Wrap up" not in text
 
 
 def test_the_interviewer_bans_small_talk_and_reassurance():
     prompt = load_prompt("interview/interviewer")
-    assert "When answers run thin" in prompt
-    assert "no reassurance" in prompt and "No small talk" in prompt
+    assert "no small talk, no reassurance" in prompt
+    assert "**Reframe.**" in prompt and "**Widen.**" in prompt
 
 
 async def test_one_quote_grounds_only_one_chapter():
@@ -764,14 +767,6 @@ def test_book_titles_get_one_case_and_names_keep_theirs():
         engine._sentence_case("One Month On Mondays And Tuesdays", said)
         == "One month on Mondays and Tuesdays"
     )
-
-
-def test_shape_is_told_to_close_after_it_has_run_long():
-    shaped = [
-        engine.Turn(question="Is this you?", answer="Mostly.", phase="shape") for _ in range(engine.MAX_SHAPE)
-    ]
-    assert "run its course" in engine._status(turns(8) + shaped)
-    assert "run its course" not in engine._status(turns(8) + shaped[:1])
 
 
 def test_a_long_text_is_cut_at_a_sentence_that_fits():

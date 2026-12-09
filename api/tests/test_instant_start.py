@@ -329,3 +329,26 @@ async def test_the_check_asks_the_small_model_about_a_full_answer(fits):
 async def test_a_failed_check_writes_a_fresh_question():
     claude = FakeClaude([ValueError("unusable")])
     assert not await ahead.still_fits(claude, asked="Q?", answer=LONG_ANSWER, ahead="Next?")
+
+
+# The interviewer's map of the member (Josef, 2026-12-09).
+
+
+async def test_the_map_is_kept_with_the_interview_and_each_turn_keeps_its_entry(
+    client, database, headers, fake_engine
+):
+    fake_engine.mapping = True
+    await client.post("/interview", json={}, headers=headers)
+    await send_answer(client, headers, LONG_ANSWER)  # question 2, written ahead with its map entry
+    await send_answer(client, headers, LONG_ANSWER)  # question 3, likewise
+    state = await send_answer(client, headers, LONG_ANSWER)  # question 4, written after its answer
+    interview = await database.interviews.find_one({})
+    # The fixed first question is on no entry; each written one keeps its own.
+    assert [t.get("area") for t in interview["turns"]] == [None, "area 2", "area 3"]
+    assert interview["current"]["area"] == "area 4"
+    assert [e["name"] for e in interview["breadth"]] == ["area 2", "area 3", "area 4"]
+    # Each question call gets the map from the question before.
+    last = question_calls(fake_engine)[-1]
+    assert [e.name for e in last["breadth"]] == ["area 2", "area 3"]
+    # Private: none of it reaches the member.
+    assert "breadth" not in state.text and "area 2" not in state.text

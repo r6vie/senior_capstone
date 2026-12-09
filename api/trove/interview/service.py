@@ -485,12 +485,30 @@ async def write_question(
             threads=[engine.Thread.model_validate(t) for t in interview.get("threads") or []],
             opened=opened_area(interview),
             skipped=skipped_fixed(interview),
+            breadth=breadth_of(interview),
         )
     )
     ready = turn.ready_for_reveal
-    question = None if ready else turn.model_dump(include={"question", "phase"})
-    threads = [t.model_dump() for t in turn.threads]
-    return question, turn.topic, ready, turn.spark_id, closing_line_of(turn) if ready else None, threads
+    question = None if ready else _asked(turn)
+    state = private_state(turn)
+    return question, turn.topic, ready, turn.spark_id, closing_line_of(turn) if ready else None, state
+
+
+def _asked(turn: engine.NextTurn) -> dict:
+    """The question as saved, with the map entry it's on, which its turn keeps for counting."""
+    return turn.model_dump(include={"question", "phase"}) | ({"area": turn.area} if turn.area else {})
+
+
+def private_state(turn: engine.NextTurn) -> dict:
+    """The interviewer's own state, read back by the next question: its threads and its map of the member."""
+    return {
+        "threads": [t.model_dump() for t in turn.threads],
+        "breadth": [entry.model_dump() for entry in turn.breadth],
+    }
+
+
+def breadth_of(interview: dict) -> list[engine.MapEntry]:
+    return [engine.MapEntry.model_validate(entry) for entry in interview.get("breadth") or []]
 
 
 def _round_answered(interview: dict) -> bool:
@@ -558,9 +576,7 @@ async def ask_next_question(database: AsyncDatabase, claude: Claude, interview: 
     ):
         # At the stop with nothing that could ground a chapter: no book yet, so come back and add.
         return await pause_for_words(database, interview, "interviewing")
-    question, topic, ready, spark_id, closing_line, threads = await write_question(
-        database, claude, interview
-    )
+    question, topic, ready, spark_id, closing_line, state = await write_question(database, claude, interview)
     if interview["stage"] == "adding" and ready and not _round_answered(interview):
         # A round skipped to its limit has nothing to work from: say so plainly and close it.
         return await database.interviews.find_one_and_update(
@@ -599,7 +615,7 @@ async def ask_next_question(database: AsyncDatabase, claude: Claude, interview: 
                 "ready_for_reveal": ready,
                 "updated_at": datetime.now(UTC),
                 # The interviewer's own state, read back by the next question (no notebook beside it).
-                **({"threads": threads} if threads is not None else {}),
+                **(state or {}),
             }
         },
         return_document=ReturnDocument.AFTER,
@@ -728,6 +744,7 @@ async def write_ahead(database: AsyncDatabase, claude: Claude, interview_id: str
             resume_text=await resume_text_of(database, interview),
             sparks=await spark_cues(database, interview),
             threads=[engine.Thread.model_validate(t) for t in interview.get("threads") or []],
+            breadth=breadth_of(interview),
             asking=pending["asking"],
             opened=opened_area(interview),
             skipped=skipped_fixed(interview),
@@ -741,10 +758,10 @@ async def write_ahead(database: AsyncDatabase, claude: Claude, interview_id: str
         {
             "$set": {
                 "ahead.status": "ready",
-                "ahead.question": {"question": turn.question, "phase": "sweep"},
+                "ahead.question": _asked(turn) | {"phase": "sweep"},
                 "ahead.topic": turn.topic,
                 "ahead.spark_id": turn.spark_id,
-                "ahead.threads": [t.model_dump() for t in turn.threads],
+                **{f"ahead.{key}": value for key, value in private_state(turn).items()},
             }
         }
         if written
@@ -805,6 +822,7 @@ async def serve_ahead(
                 "closing_line": None,
                 "ready_for_reveal": False,
                 "threads": pending["threads"],
+                "breadth": pending.get("breadth") or [],
                 "ahead": None,
                 "updated_at": datetime.now(UTC),
             }
@@ -2357,6 +2375,8 @@ def final_notes(interview: dict, text: str) -> dict:
         ]
     )
     turn = {"question": _question_text(current), "answer": text, "phase": current["phase"]}
+    if current.get("area"):
+        turn["area"] = current["area"]
     # What the question was about, for "Last time you were telling me about…" once it's answered.
     if interview.get("topic") and text.strip():
         turn["topic"] = interview["topic"]
