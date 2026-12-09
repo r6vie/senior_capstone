@@ -84,7 +84,13 @@ export function glide(element: HTMLElement, from: Box, to: Box, anchor: Anchor):
     style.removeProperty("transform");
     style.removeProperty("width");
     style.removeProperty("height");
+    if (element.hasAttribute("data-gliding")) {
+      element.removeAttribute("data-gliding");
+      element.dispatchEvent(new Event("glideend"));
+    }
   };
+  // What measures itself against the field's size waits for its end size, not every frame of the way (Prompt.tsx).
+  element.setAttribute("data-gliding", "");
   // Held at the start until the first painted frame.
   put(0);
   let start: number | null = null;

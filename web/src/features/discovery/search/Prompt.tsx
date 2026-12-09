@@ -71,14 +71,27 @@ export function Prompt() {
     const node = element.current;
     const room = node?.parentElement;
     if (!node || !room) return;
-    const measure = () => setShown(fitting(examples, node, room.clientWidth));
+    // Measured as the field glides open (every frame its width changes), but drawn again only when what fits changes.
+    const field = node.closest("label");
+    const measure = () => {
+      // Not while the field glides open or shut: once, at its end size (glide.ts).
+      if (field?.hasAttribute("data-gliding")) return;
+      const fits = fitting(examples, node, room.clientWidth);
+      setShown((now) =>
+        now.length === fits.length && now.every((one, index) => one === fits[index]) ? now : fits,
+      );
+    };
     measure();
     // The serif may still be loading: measured again once it has.
     void document.fonts?.ready.then(measure);
     if (typeof ResizeObserver === "undefined") return;
+    field?.addEventListener("glideend", measure);
     const observer = new ResizeObserver(measure);
     observer.observe(room);
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      field?.removeEventListener("glideend", measure);
+    };
   }, [examples]);
 
   useEffect(() => {
