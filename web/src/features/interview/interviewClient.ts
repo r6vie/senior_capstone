@@ -44,8 +44,9 @@ export interface ProposedChange {
 
 // ---------- The Librarian (docs/librarian-plan.md) ----------
 
-/** What the Librarian draws on the answer. A strike's note is the better word. */
-export type MarkMove = "underline" | "strike" | "note";
+/** What the Librarian draws on the answer. A strike's note is the better word; a question's note is the question,
+ *  over a dotted underline; a circle is a loop around a short phrase (LibMarks, Josef 2026-12-08). */
+export type MarkMove = "underline" | "strike" | "note" | "circle" | "question";
 
 /** A mark on the member's exact words: whole words, `occurrence` 1 for the first. */
 export interface LibMark {

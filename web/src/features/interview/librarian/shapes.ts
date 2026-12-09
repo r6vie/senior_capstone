@@ -39,3 +39,33 @@ export function strokeOf(kind: Kind, seed: string): string {
   cache.set(key, url);
   return url;
 }
+
+/** A pen's loop around a phrase's line, `width` x `height` (the words' line box), in that box's own coordinates: an
+ *  ellipse 7px clear of the words on every side, its radius wobbling about 2.5% and growing about 3% along the
+ *  stroke, so the end runs some 22 degrees past its start, outside it (LibMarks). */
+export function loopOf(width: number, height: number, seed: string): string {
+  const random = seeded(`loop:${seed}`);
+  const cx = width / 2;
+  const cy = height / 2;
+  const rx = width / 2 + 7;
+  // 7px above and below, or taller where a long phrase needs it: the corners of its letters (a little inside the line
+  // box, which has room above the capitals) stay inside the loop, so it never cuts the circled words.
+  const [cornerX, cornerY] = [Math.max(0, width / 2 - 2), Math.max(0, height / 2 - 3)];
+  const inside = 1 - (cornerX / rx) ** 2;
+  const ry = Math.max(height / 2 + 7, inside > 0 ? cornerY / Math.sqrt(inside) + 2 : height / 2 + 7);
+  // A pen starts a loop up and to the left of the words, and goes round the top first (clockwise on screen).
+  const start = Math.PI * (1.08 + random() * 0.08);
+  const sweep = Math.PI * 2 + (22 * Math.PI) / 180;
+  const phase = random() * Math.PI * 2;
+  const steps = 72;
+  const points: string[] = [];
+  for (let step = 0; step <= steps; step++) {
+    const along = step / steps;
+    const angle = start + sweep * along;
+    const grow = 1 + 0.03 * along + 0.025 * Math.sin(phase + along * Math.PI * 3);
+    points.push(
+      `${(cx + rx * grow * Math.cos(angle)).toFixed(1)} ${(cy + ry * grow * Math.sin(angle)).toFixed(1)}`,
+    );
+  }
+  return `M${points.join("L")}`;
+}

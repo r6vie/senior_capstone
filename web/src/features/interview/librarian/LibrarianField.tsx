@@ -67,7 +67,7 @@ interface Props {
 }
 
 // Notes need room above their words.
-const OPENS = new Set(["underline", "strike", "note", "highlight"]);
+const OPENS = new Set(["underline", "strike", "note", "highlight", "circle", "question"]);
 
 export function LibrarianField({
   id,

@@ -3,7 +3,7 @@ import { useRef } from "react";
 import type { Rect } from "./AnswerText";
 import { Hand, rubTime } from "./Hand";
 import { seeded } from "./pen";
-import { strokeOf } from "./shapes";
+import { loopOf, strokeOf } from "./shapes";
 import { NOTE_AFTER_S, noteOf, type ShownMark } from "./useLibrarian";
 
 /** A note's line eases open over this long (.lib-at in Librarian.css): the space comes first, then the ink. */
@@ -13,7 +13,10 @@ const LINE_OPENS_S = 0.24;
 // at pen pace after them, and rubbed out from the left, line first and then the note. A mark whose
 // words were deleted is rubbed out where they last were.
 
-const STROKED = new Set(["underline", "strike", "highlight"]);
+const STROKED = new Set(["underline", "strike", "highlight", "question"]);
+/** A question's dots: 3px across on a 6px pitch, the row ending on the last whole dot that fits. */
+const DOT = 3;
+const DOT_PITCH = 6;
 
 // Each mark's own hand-drawn stroke, seeded from its id: never the same line twice, never a ruler.
 const SHAPE: Record<string, "under" | "strike"> = {
@@ -55,7 +58,7 @@ export function Ink({ marks, rects }: { marks: ShownMark[]; rects: Map<string, R
           ...(kind ? { "--shape": strokeOf(kind, mark.id) } : {}),
         } as CSSProperties;
         const strokes =
-          mark.move === "highlight" || mark.move === "underline"
+          mark.move === "highlight" || mark.move === "underline" || mark.move === "question"
             ? lines
             : mark.move === "strike"
               ? [first]
@@ -75,8 +78,29 @@ export function Ink({ marks, rects }: { marks: ShownMark[]; rects: Map<string, R
                     height: line.height,
                   }}
                 >
-                  <i />
+                  <i
+                    style={
+                      mark.move === "question"
+                        ? { width: Math.max(0, Math.floor((line.width - DOT) / DOT_PITCH)) * DOT_PITCH + DOT }
+                        : undefined
+                    }
+                  />
                 </span>
+              ))}
+            {mark.move === "circle" &&
+              lines.map((line, index) => (
+                <svg
+                  // biome-ignore lint/suspicious/noArrayIndexKey: one loop per line of the phrase
+                  key={index}
+                  className="lib-loop"
+                  style={{ left: line.left - 12, top: line.top - 12 }}
+                  width={line.width + 24}
+                  height={line.height + 24}
+                  viewBox={`-12 -12 ${line.width + 24} ${line.height + 24}`}
+                  aria-hidden="true"
+                >
+                  <path d={loopOf(line.width, line.height, `${mark.id}:${index}`)} pathLength={1} />
+                </svg>
               ))}
             {note && (
               <span
