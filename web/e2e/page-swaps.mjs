@@ -8,7 +8,7 @@
 //
 // Exits 1 when any check fails.
 
-import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -24,14 +24,20 @@ const only = process.argv.slice(2);
 
 const outDir = mkdtempSync(path.join(tmpdir(), "trove-page-swaps-"));
 await build({ root, logLevel: "warn", build: { outDir, emptyOutDir: true } });
-const server = await preview({ root, logLevel: "warn", build: { outDir }, preview: { port: PORT, strictPort: true } });
+const server = await preview({
+  root,
+  logLevel: "warn",
+  build: { outDir },
+  preview: { port: PORT, strictPort: true },
+});
 const origin = `http://localhost:${PORT}`;
 
 function installSampler() {
   const visible = (element) => {
     for (let at = element; at; at = at.parentElement) {
       const style = getComputedStyle(at);
-      if (style.display === "none" || style.visibility === "hidden" || Number(style.opacity) === 0) return false;
+      if (style.display === "none" || style.visibility === "hidden" || Number(style.opacity) === 0)
+        return false;
     }
     return true;
   };
@@ -53,7 +59,11 @@ function installSampler() {
         return (
           !image.closest("[data-incoming]") &&
           /\/art\//.test(image.currentSrc || image.src) &&
-          r.width > 20 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth &&
+          r.width > 20 &&
+          r.bottom > 0 &&
+          r.top < innerHeight &&
+          r.right > 0 &&
+          r.left < innerWidth &&
           visible(image.parentElement)
         );
       });
@@ -62,17 +72,20 @@ function installSampler() {
         path: location.pathname,
         page: pages.length > 0 && !librarian,
         librarian,
-        hidden: covers.filter((image) => image.dataset.pending || !(image.complete && image.naturalWidth)).length,
+        hidden: covers.filter((image) => image.dataset.pending || !(image.complete && image.naturalWidth))
+          .length,
         covers: covers.length,
         // The band still reading or fading its book in: on coming back, it should already hold it.
-        looking: [...document.querySelectorAll(".held-page:not([data-incoming]):not([data-leaving]) .feature")].some(
-          (band) => {
-            const title = band.querySelector("#feature-title");
-            return !title || Number(getComputedStyle(title).opacity) < 0.99;
-          },
-        ),
+        looking: [
+          ...document.querySelectorAll(".held-page:not([data-incoming]):not([data-leaving]) .feature"),
+        ].some((band) => {
+          const title = band.querySelector("#feature-title");
+          return !title || Number(getComputedStyle(title).opacity) < 0.99;
+        }),
         // In the document, so the page scrolling under it isn't counted as the header moving.
-        mark: box ? [box.x, box.y + scrollY, box.width, box.height].map((v) => Math.round(v * 2) / 2).join(",") : null,
+        mark: box
+          ? [box.x, box.y + scrollY, box.width, box.height].map((v) => Math.round(v * 2) / 2).join(",")
+          : null,
       });
       requestAnimationFrame(tick);
     };
@@ -89,7 +102,9 @@ function installSampler() {
 const press = (page, selector, text) =>
   page.evaluate(
     ([selector, text]) =>
-      [...document.querySelectorAll(selector)].find((element) => !text || element.textContent.includes(text)).click(),
+      [...document.querySelectorAll(selector)]
+        .find((element) => !text || element.textContent.includes(text))
+        .click(),
     [selector, text],
   );
 
@@ -105,10 +120,23 @@ async function go(page, label) {
 }
 
 const CASES = {
-  "home -> my book -> home": [["My book", "/my-book"], ["home", "/"]],
-  "home -> checkouts -> home": [["Checkouts", "/checkouts"], ["home", "/"]],
-  "open a book, close it": [["open", "/books/"], ["close", "/"]],
-  "back and forward": [["Checkouts", "/checkouts"], ["back", "/"], ["forward", "/checkouts"]],
+  "home -> my book -> home": [
+    ["My book", "/my-book"],
+    ["home", "/"],
+  ],
+  "home -> checkouts -> home": [
+    ["Checkouts", "/checkouts"],
+    ["home", "/"],
+  ],
+  "open a book, close it": [
+    ["open", "/books/"],
+    ["close", "/"],
+  ],
+  "back and forward": [
+    ["Checkouts", "/checkouts"],
+    ["back", "/"],
+    ["forward", "/checkouts"],
+  ],
 };
 
 async function step(page, action) {
@@ -120,7 +148,10 @@ async function step(page, action) {
 }
 
 const results = [];
-const engines = { chromium: () => chromium.launch({ executablePath: CHROME, headless: true }), webkit: () => webkit.launch({ headless: true }) };
+const engines = {
+  chromium: () => chromium.launch({ executablePath: CHROME, headless: true }),
+  webkit: () => webkit.launch({ headless: true }),
+};
 for (const [engineName, launch] of Object.entries(engines)) {
   if (only.length && !only.some((word) => word === engineName)) continue;
   const browser = await launch();
@@ -134,7 +165,9 @@ for (const [engineName, launch] of Object.entries(engines)) {
         hasTouch: phone,
       });
       if (process.env.TROVE_SESSION)
-        await context.addCookies([{ name: "trove_session", value: process.env.TROVE_SESSION, domain: "localhost", path: "/" }]);
+        await context.addCookies([
+          { name: "trove_session", value: process.env.TROVE_SESSION, domain: "localhost", path: "/" },
+        ]);
       const page = await context.newPage();
       await page.addInitScript(installSampler);
       let cdp = null;
@@ -158,12 +191,19 @@ for (const [engineName, launch] of Object.entries(engines)) {
             painted.push(frame.data);
             cdp.send("Page.screencastFrameAck", { sessionId: frame.sessionId }).catch(() => undefined);
           });
-          await cdp.send("Page.startScreencast", { format: "png", everyNthFrame: 1, maxWidth: width, maxHeight: 900 });
+          await cdp.send("Page.startScreencast", {
+            format: "png",
+            everyNthFrame: 1,
+            maxWidth: width,
+            maxHeight: 900,
+          });
         }
         const before = await page.evaluate(() => scrollY);
         await page.evaluate(() => window.__start());
         await step(page, action);
-        await page.waitForURL((url) => url.pathname.startsWith(expect) || url.pathname === expect, { timeout: 15000 });
+        await page.waitForURL((url) => url.pathname.startsWith(expect) || url.pathname === expect, {
+          timeout: 15000,
+        });
         await page.waitForTimeout(1500);
         const frames = await page.evaluate(() => window.__stop());
         const after = await page.evaluate(() => scrollY);
@@ -182,9 +222,17 @@ for (const [engineName, launch] of Object.entries(engines)) {
           painted: painted.length,
         };
         if (FRAMES && painted.length) {
-          const dir = path.join(FRAMES, `${engineName}-${width}-${name.replace(/\W+/g, "_")}-${action.replace(/\W+/g, "_")}`);
+          const dir = path.join(
+            FRAMES,
+            `${engineName}-${width}-${name.replace(/\W+/g, "_")}-${action.replace(/\W+/g, "_")}`,
+          );
           mkdirSync(dir, { recursive: true });
-          painted.forEach((data, index) => writeFileSync(path.join(dir, `${String(index).padStart(3, "0")}.png`), Buffer.from(data, "base64")));
+          painted.forEach((data, index) => {
+            writeFileSync(
+              path.join(dir, `${String(index).padStart(3, "0")}.png`),
+              Buffer.from(data, "base64"),
+            );
+          });
         }
         record.steps.push(result);
       }
@@ -192,7 +240,10 @@ for (const [engineName, launch] of Object.entries(engines)) {
       console.log(
         `${engineName} ${width} ${name}: ` +
           record.steps
-            .map((s) => `${s.action} [${s.frames}f blank ${s.blank} lib ${s.librarian} covers-hidden ${s.coverFrames}f/max ${s.hiddenCovers} looking ${s.looking} marks ${s.marks.length} scroll ${s.scroll.join("->")}]`)
+            .map(
+              (s) =>
+                `${s.action} [${s.frames}f blank ${s.blank} lib ${s.librarian} covers-hidden ${s.coverFrames}f/max ${s.hiddenCovers} looking ${s.looking} marks ${s.marks.length} scroll ${s.scroll.join("->")}]`,
+            )
             .join(" · "),
       );
       await context.close();
@@ -202,5 +253,7 @@ for (const [engineName, launch] of Object.entries(engines)) {
 }
 await server.close();
 writeFileSync(path.join(FRAMES ?? outDir, "results.json"), JSON.stringify(results, null, 2));
-const failed = results.some((r) => r.steps.some((s) => s.blank || s.librarian || s.coverFrames || s.looking || s.marks.length > 1));
+const failed = results.some((r) =>
+  r.steps.some((s) => s.blank || s.librarian || s.coverFrames || s.looking || s.marks.length > 1),
+);
 process.exit(failed ? 1 : 0);
