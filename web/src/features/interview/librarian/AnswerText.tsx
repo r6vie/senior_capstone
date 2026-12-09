@@ -65,7 +65,9 @@ interface Props {
  *  the note's room too. Chrome and Firefox draw it as tall as the words. */
 function tallCaret(): boolean {
   const agent = typeof navigator === "undefined" ? "" : navigator.userAgent;
-  return /AppleWebKit/.test(agent) && !/Chrome\/|Chromium|Edg\//.test(agent);
+  // jsdom says AppleWebKit too but can't measure a range, so it keeps the native caret.
+  const measures = typeof Range !== "undefined" && typeof Range.prototype.getClientRects === "function";
+  return measures && /AppleWebKit/.test(agent) && !/Chrome\/|Chromium|Edg\//.test(agent);
 }
 
 function supportsPlainText(): boolean {
