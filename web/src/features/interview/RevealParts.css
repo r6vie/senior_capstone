@@ -782,6 +782,11 @@
   .ib-left:has(.rv-page-art) {
     padding-bottom: 210px;
   }
+  /* Its content's height, said outright: WebKit otherwise keeps a narrower window's height after a resize, and the
+     scene rides up over the author's name (web/e2e/resize.mjs). */
+  .rv-open .ib-left {
+    height: max-content;
+  }
   .rv-page-art {
     top: auto;
     height: 200px;

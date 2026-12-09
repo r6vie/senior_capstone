@@ -750,10 +750,12 @@ a:has(> .book) {
 }
 .book-author {
   margin-top: auto;
-  /* Full names wrap (at the hyphen too) and stop at 4 lines; the aria-label carries the whole name. */
+  /* Full names wrap (at the hyphen too) and stop at 4 lines; the aria-label carries the whole name. Room above the
+     first line for an accent over a capital (the name sits on the cover's foot, so it grows up into it). */
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 4;
+  padding-top: 0.25em;
   overflow: hidden;
   overflow-wrap: anywhere;
   font: 600 9.5px / 1.3 var(--font-sans);
@@ -943,8 +945,9 @@ video.book-art {
 }
 .book-cover:has(> .book-art) .book-author {
   align-self: flex-start;
-  margin: 0.7em 0 0 -0.3em;
-  padding: 0 0.3em 0.05em;
+  /* The room above for an accent (see .book-author) comes out of the margin, so the name doesn't move. */
+  margin: 0.45em 0 0 -0.3em;
+  padding: 0.25em 0.3em 0.05em;
   background: var(--art-knockout, var(--white));
 }
 /* A book's picture still arriving (ui/art/ArtImage.tsx): hidden, so it appears whole rather than drawn in strips. */
@@ -983,8 +986,9 @@ img[data-pending] {
   position: relative;
   z-index: 1;
   align-self: flex-start;
-  margin: calc(10px * var(--bs)) 0 0 calc(-3px * var(--bs));
-  padding: 0 calc(3px * var(--bs)) calc(1px * var(--bs));
+  /* Room above the name for an accent over a capital, out of the margin so the name doesn't move. */
+  margin: calc(8px * var(--bs)) 0 0 calc(-3px * var(--bs));
+  padding: calc(2px * var(--bs)) calc(3px * var(--bs)) calc(1px * var(--bs));
   background: var(--art-knockout, var(--white));
   font: 700 calc(13px * var(--bs)) / 1.15 var(--font-display);
   letter-spacing: 0.16em;
