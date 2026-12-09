@@ -9,6 +9,7 @@ import { reducedMotion } from "./librarian/pen";
 import "./InterviewPage.css";
 import "../../ui/AppShell.css";
 import { Floor } from "../../ui/Floor";
+import { TypedInk } from "../../ui/TypedInk";
 import { Wordmark } from "../../ui/Wordmark";
 
 // The Librarian's line and its top bar, shared by every interview screen: the first interview, adding to
@@ -333,8 +334,7 @@ export function TypedQuestion({ text, after, onDone }: { text: string; after: nu
     <span className="iv-typed">
       <span className="iv-typed-full">{text}</span>
       <span className="iv-typed-now" aria-hidden="true">
-        {text.slice(0, count)}
-        {count < text.length && <span className="iv-caret" />}
+        <TypedInk text={text} count={count} caret={<span className="iv-caret" />} />
       </span>
     </span>
   );

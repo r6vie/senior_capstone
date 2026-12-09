@@ -161,6 +161,8 @@
   width: 2px;
   height: 0.72em;
   margin-left: 2px;
+  /* It takes no room on the line, so it never moves where the line breaks (ui/TypedInk.tsx). */
+  margin-right: -4px;
   background: var(--ink);
   vertical-align: -0.12em;
 }

@@ -11,6 +11,7 @@ import { useLocation } from "react-router-dom";
 import { ArtImage } from "../../ui/art/ArtImage";
 import { type BookArt, coverInk, pageInk } from "../../ui/art/bookArt";
 import { Button } from "../../ui/Button";
+import { TypedInk } from "../../ui/TypedInk";
 import type { BookEdit, ChapterEdit, DraftBook, TitleOption } from "./interviewClient";
 import { reducedMotion } from "./librarian/pen";
 import "./IntroBook.css";
@@ -65,7 +66,7 @@ function WhiteBook({ title, author, typed }: { title: string; author: string; ty
         {/* The whole title holds its place; the typed letters are ink. */}
         <span className="rv-full">{title}</span>
         <span className="rv-typed" aria-hidden="true">
-          {title.slice(0, typed ?? title.length)}
+          <TypedInk text={title} count={typed ?? title.length} />
         </span>
       </span>
       <span className="rv-author">{author}</span>

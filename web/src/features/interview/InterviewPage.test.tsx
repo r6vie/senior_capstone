@@ -149,7 +149,9 @@ describe("InterviewPage", () => {
       const question = document.querySelector(".iv-q");
       expect(question?.hasAttribute("data-typing")).toBe(true);
       expect(question?.querySelector(".iv-caret")).toBeTruthy();
-      expect(screen.getByText(/spent years getting good at/)).toBeTruthy();
+      expect(question?.querySelector(".iv-typed-full")?.textContent).toMatch(/spent years getting good at/);
+      // The typed layer carries the rest of the question unseen, so each word starts on the line it ends on.
+      expect(question?.querySelector(".iv-typed-now .typed-rest")?.textContent).toMatch(/getting good at/);
     });
 
     it("with reduced motion, shows the whole question at once", async () => {

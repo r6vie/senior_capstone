@@ -5,6 +5,7 @@ import { useWhenBack } from "../api/status";
 import "./ErrorPage.css";
 import { type ExpressionName, LibrarianRig } from "./rig";
 import { ONCE } from "./rig/expressions";
+import { TypedInk } from "./TypedInk";
 import { usePageTitle } from "./usePageTitle";
 
 // When something goes wrong, sitewide (docs/design/system.md, Additions; board ErrorPages, approved by Josef
@@ -262,7 +263,7 @@ function TypedLine({ text, onDone }: { text: string; onDone: () => void }) {
     <span className="err-typed">
       <span className="err-typed-full">{text}</span>
       <span className="err-typed-now" aria-hidden="true">
-        {text.slice(0, count)}
+        <TypedInk text={text} count={count} />
       </span>
     </span>
   );

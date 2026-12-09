@@ -1131,3 +1131,9 @@ img[data-pending] {
     --bar-inline: var(--s-4);
   }
 }
+
+/* The rest of a line that types itself in (ui/TypedInk.tsx): in place, so the line breaks where it will end, but
+   unseen. */
+.typed-rest {
+  visibility: hidden;
+}
