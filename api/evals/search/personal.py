@@ -28,6 +28,10 @@ QUERIES = [
     "I want to sell my mom's hot sauce",
     "my accent makes me nervous in interviews",
     "how do I tell my advisor my project isn't working",
+    # Ambiguous on their own: who is asking should change the pick.
+    "how do I explain things better",
+    "I'm nervous about my first one",
+    "how do I keep up with school and a job",
 ]
 
 # Invented members searching, as their own book would describe them to the Librarian.
@@ -57,6 +61,9 @@ WITH_SEARCHER = {
     "I want to start teaching Czech",
     "my accent makes me nervous in interviews",
     "nobody comes to my club meetings",
+    "how do I explain things better",
+    "I'm nervous about my first one",
+    "how do I keep up with school and a job",
 }
 
 

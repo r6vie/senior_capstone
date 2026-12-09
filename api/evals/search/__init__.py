@@ -214,6 +214,10 @@ def _median(values: list[float]) -> str:
     return f"{statistics.median(values):.2f}s" if values else "-"
 
 
+def _p90(values: list[float]) -> str:
+    return f"{statistics.quantiles(values, n=10)[-1]:.2f}s" if len(values) > 1 else _median(values)
+
+
 async def run_ask(
     books: list[dict], only: list[str], all_cases: list[dict] = CASES, index: instant.Index | None = None
 ) -> tuple[list[str], list[str], list[str]]:
@@ -362,9 +366,10 @@ async def run_ask(
         f"| **must-pass cases missed** | {', '.join(missed_musts) or 'none'} |",
         f"| unverified quotes shown | {unverified} |",
         "",
-        f"Time to the decision: median {_median(decided)}. To the question: median {_median(asked_at)}.",
-        f"Time to the first verified pick: median {_median(first_pick)}, slowest "
-        f"{max(first_pick, default=0):.2f}s. Whole answer: median {_median(totals)}.",
+        f"Time to the decision: median {_median(decided)}, p90 {_p90(decided)}. To the question: median "
+        f"{_median(asked_at)}.",
+        f"Time to the first verified pick: median {_median(first_pick)}, p90 {_p90(first_pick)}, slowest "
+        f"{max(first_pick, default=0):.2f}s. Whole answer: median {_median(totals)}, p90 {_p90(totals)}.",
         f"Cold first call (writes the shelf to the cache): {warm['seconds']['done']:.2f}s.",
         f"Calls: {calls}, ${spent:.4f} by the ledger (${spent / max(calls, 1):.5f} a call). Picks and choices "
         f"dropped by the checks: {rejected}. Failed calls: {failed}. Decisions the checks turned into nothing: "
