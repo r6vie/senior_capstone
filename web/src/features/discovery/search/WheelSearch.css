@@ -278,10 +278,10 @@
   z-index: 3;
   left: 0;
   right: 0;
-  top: calc(366px - 80px);
+  top: var(--say-top, calc(366px - 80px));
   margin: 0;
   text-align: center;
-  font: italic 400 44px / 1.2 var(--font-serif);
+  font: italic 400 var(--say-size, 44px) / 1.2 var(--font-serif);
   animation: sw-up 240ms ease both;
 }
 .sw-say[data-out] {
@@ -295,7 +295,7 @@
   z-index: 3;
   left: 0;
   right: 0;
-  top: calc(366px - 80px);
+  top: var(--say-top, calc(366px - 80px));
   display: grid;
   justify-items: center;
   gap: 26px;
@@ -426,15 +426,15 @@
     height: calc(100svh - 56px);
   }
   .sw-say {
-    top: calc(268px - 56px);
+    top: var(--say-top, calc(268px - 56px));
     max-width: 340px;
     margin: 0 auto;
     padding: 0 var(--s-4);
-    font-size: 28px;
+    font-size: var(--say-size, 28px);
     line-height: 1.2;
   }
   .sw-nothing {
-    top: calc(268px - 56px);
+    top: var(--say-top, calc(268px - 56px));
     gap: 20px;
     padding: 0 var(--s-4);
   }

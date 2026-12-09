@@ -19,7 +19,12 @@ export type Spot =
 
 /** How they get there: a straight move (over `ms`, else by distance), in from the left into a mark, or up from behind
  *  a book's top edge. */
-export type Approach = { kind: "move"; ms?: number } | { kind: "left" } | { kind: "pop"; edge: number };
+/** How they come to a new place. `follow`: the place moved under them (the window changed), so they are simply there. */
+export type Approach =
+  | { kind: "move"; ms?: number }
+  | { kind: "left" }
+  | { kind: "pop"; edge: number }
+  | { kind: "follow" };
 
 // The rig draws the glyph inside room for its moves: viewBox -16 -14 136 68, the glyph 106 x 40 at (0, 0).
 const VIEW_W = 136;
@@ -118,7 +123,7 @@ export function Specs({
     node.style.clipPath = next.clip ? cutTop(next.clip) : "";
     node.style.visibility = "visible";
     // No Web Animations (a test's DOM): the spectacles simply stand in their place.
-    if (typeof node.animate !== "function") return;
+    if (typeof node.animate !== "function" || approach.kind === "follow") return;
     if (!was) {
       if (approach.kind === "pop" && !reducedMotion()) {
         // Up from behind the book: clipped at its top edge until it clears it.
@@ -185,22 +190,35 @@ export function Specs({
         node.style.width = `${next.width}px`;
       }
     };
-    window.addEventListener("resize", follow);
+    let frame = 0;
+    // Once the page has laid out again: a resize reaches here before the search lays itself out at the new size
+    // (Josef 2026-12-08: with a book up, a resize left them over the book, where the mark had been).
+    const later = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        frame = requestAnimationFrame(follow);
+      });
+    };
+    const resized = () => {
+      follow();
+      later();
+    };
+    window.addEventListener("resize", resized);
     document.addEventListener("scroll", follow, true);
     const field = spot.mark.current?.closest(".search");
-    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(follow);
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(resized);
     if (field) observer?.observe(field);
+    // The mark and the block it sits in: the words reflow when the window changes, and move the mark.
+    const mark = spot.mark.current;
+    const block = mark?.closest(".sw-words, .sw-layer");
+    if (mark) observer?.observe(mark);
+    if (block) observer?.observe(block);
     // The header changing its layout moves the field without resizing it: on a phone the field keeps its width
     // while the avatar steps aside and the row reflows (UI Design re-check 12-08: the dozing pair was left at x 450,
     // off a 390 screen). Any state change in the header is measured again once it has laid out.
     const header = field?.closest("header") ?? field?.parentElement ?? null;
     // Its neighbours' transitions too (the wordmark and the row reflowing), which end in the header, not the field.
     header?.addEventListener("transitionend", follow);
-    let frame = 0;
-    const later = () => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(follow);
-    };
     const changes = typeof MutationObserver === "undefined" ? null : new MutationObserver(later);
     if (header)
       changes?.observe(header, {
@@ -211,7 +229,7 @@ export function Specs({
     const app = header?.parentElement;
     if (app) changes?.observe(app, { attributes: true, attributeFilter: ["data-searching"] });
     return () => {
-      window.removeEventListener("resize", follow);
+      window.removeEventListener("resize", resized);
       document.removeEventListener("scroll", follow, true);
       header?.removeEventListener("transitionend", follow);
       observer?.disconnect();

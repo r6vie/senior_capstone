@@ -276,6 +276,12 @@ Patterns added after v1. Each entry: name, the task it solves, date, owner, snip
   box's sunk foot, which never moves. Listening happens inside the box (the ring and the words as they come), with
   Cancel left and a red Stop right in the foot. No "Listening…" or "This is what I heard" lines; the microphone's own
   news (it stopped, or failed) sits inside the box over the foot.
+- **A screen fits a short window in one order** (2026-12-08, Josef; search): a screen whose art stands on the bottom
+  edge under a stack hanging from the header closes the stack up first (it moves toward the header and its type gets
+  smaller), then makes the art smaller down to a set minimum, then drops the least needed words (a member's opening
+  line, whose question the field's prompt already asks). Nothing overlaps on the way. Something placed over a layout,
+  such as the spectacles, is placed by name and goes to its new place at once when the window changes. Search's
+  numbers and checks: `docs/design/smart-search.md`, "Fitting the window"; `web/src/features/discovery/search/fit.ts`.
 
 ### Build handoff: the Librarian's new marks (canvas page "Interview, redesigned", board `LibMarks`; approved by Josef 2026-12-08; built 2026-12-08, client side: `Ink.tsx`, `shapes.ts` and `Librarian.css` in `web/src/features/interview/librarian/`)
 
