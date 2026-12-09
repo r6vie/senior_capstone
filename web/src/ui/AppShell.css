@@ -47,10 +47,13 @@
 .search input::-webkit-search-cancel-button {
   display: none;
 }
+/* As tall as the bar, with 2px inside its sides: an input clips what it draws to its own box, and at the bar's
+   15px / 1 type that box cut the descenders of what was typed and of the placeholder (Josef 2026-12-08). */
 .search input {
   flex: 1;
+  align-self: stretch;
   min-width: 0;
-  padding: 0;
+  padding: 0 2px;
   border: 0;
   outline: 0;
   background: transparent;

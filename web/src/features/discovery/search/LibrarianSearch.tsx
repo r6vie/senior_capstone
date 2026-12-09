@@ -368,6 +368,7 @@ export function LibrarianSearch({
     ) : null;
 
   const showPrompt = open && !words && !search.tokens.length;
+  const placeholder = useFittingPlaceholder(triggerRef, open);
   const fieldNode = (
     <label className="search" ref={field} data-open={open || undefined}>
       <Magnifier />
@@ -385,7 +386,7 @@ export function LibrarianSearch({
           // (UI Design 2026-12-08, drift 8).
           value={open ? words : ""}
           readOnly={!open}
-          placeholder={open ? "" : "Search books and people"}
+          placeholder={open ? "" : placeholder}
           aria-label={open ? "Ask anything" : "Search books and people"}
           aria-keyshortcuts="/"
           autoComplete="off"
@@ -533,4 +534,35 @@ function RestingLine() {
       <span>{RESTING_LINE}</span>
     </p>
   );
+}
+
+const PLACEHOLDER = "Search books and people";
+/** Where the whole placeholder would be cut off (a narrow desktop's closed field is 180px wide), the field says only
+ *  "Search", as a phone's controls take shorter labels (system.md, Additions); its aria-label keeps the full words
+ *  (Josef 2026-12-08: text in the bar was clipped at its sides). */
+const SHORT_PLACEHOLDER = "Search";
+function useFittingPlaceholder(input: RefObject<HTMLInputElement | null>, open: boolean): string {
+  const [fits, setFits] = useState(true);
+  useLayoutEffect(() => {
+    const node = input.current;
+    if (!node || open || typeof ResizeObserver === "undefined") return;
+    const context = document.createElement("canvas").getContext?.("2d");
+    if (!context) return;
+    const measure = () => {
+      const style = getComputedStyle(node);
+      context.font = style.font;
+      const line = context.measureText(PLACEHOLDER);
+      const room =
+        node.clientWidth -
+        (Number.parseFloat(style.paddingLeft) || 0) -
+        (Number.parseFloat(style.paddingRight) || 0);
+      setFits(Math.max(line.width, line.actualBoundingBoxRight ?? 0) <= room);
+    };
+    measure();
+    void document.fonts?.ready.then(measure);
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [input, open]);
+  return fits ? PLACEHOLDER : SHORT_PLACEHOLDER;
 }
