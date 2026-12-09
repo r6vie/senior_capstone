@@ -48,7 +48,7 @@ const ERRORS: Record<string, string> = {
 };
 
 // Recognition ends by itself all the time: Chrome after a pause or a few seconds of silence, Safari sooner, and both
-// when the page is hidden. While the member hasn't pressed Stop or Cancel, each end starts it again, quietly, keeping
+// when the page is hidden. While the member hasn't pressed Stop, each end starts it again, quietly, keeping
 // the words. Only a recognizer that keeps ending as soon as it starts, with nothing heard, is given up on.
 const MAX_QUICK_ENDS = 6;
 const QUICK_END_MS = 1000;
@@ -70,7 +70,7 @@ export function useSpeech() {
   const recognition = useRef<Recognition | null>(null);
   const finalText = useRef("");
   const interimText = useRef("");
-  // True from Speak until Stop, Cancel or an error: any other end is the browser giving up by itself.
+  // True from Speak until Stop or an error: any other end is the browser giving up by itself.
   const wanted = useRef(false);
   // Ends in a row that came right after a start, with nothing heard: a recognizer that can't run here.
   const quickEnds = useRef(0);

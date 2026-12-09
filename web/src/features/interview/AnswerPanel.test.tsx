@@ -55,15 +55,15 @@ describe("AnswerPanel in the Librarian's box", () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it("listens with the answer in view: the ink microphone, the waveform, Cancel and Stop in the foot", () => {
+  it("listens with the answer in view: Speak turns into Stop in its place, the waveform beside it, and no Cancel", () => {
+    const speak = screen.getByRole("button", { name: /Speak/ });
     click(/Speak/);
     const foot = document.querySelector(".lib-card .lib-afoot");
-    expect(foot?.querySelector('[role="img"][aria-label="Listening"]')).toBeTruthy();
     expect(foot?.querySelector("canvas.iv-wave")).toBeTruthy();
-    expect([...(foot?.querySelectorAll("button") ?? [])].map((b) => b.textContent)).toEqual([
-      "Cancel",
-      "Stop",
-    ]);
+    // The same button, now Stop; Send still there, waiting.
+    expect(screen.getByRole("button", { name: "Stop" })).toBe(speak);
+    expect(screen.queryByRole("button", { name: "Cancel" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Send answer" })).toHaveProperty("disabled", true);
     expect(screen.getByRole("status").textContent).toBe("Listening");
     expect(screen.getByRole("textbox", { name: "Your answer" })).toBeTruthy();
     microphone().say("Words.");
@@ -171,15 +171,15 @@ describe("AnswerPanel with the microphone", () => {
     expect(screen.getByRole("button", { name: /Speak/ })).toBeTruthy();
   });
 
-  it("Speak again adds to the answer, and Cancel takes away only that recording", () => {
+  it("Speak again adds to the answer, and every word said is kept", () => {
     fireEvent.change(field(), { target: { value: "Typed." } });
     click(/Speak/);
     microphone().say("First try.");
     click("Stop");
     click(/Speak/);
     microphone().say("Second try.");
-    click("Cancel");
-    expect(field().value).toBe("Typed. First try.");
+    click("Stop");
+    expect(field().value).toBe("Typed. First try. Second try.");
   });
 
   it("saves dictated words as they arrive, so leaving mid-recording loses nothing", () => {
@@ -189,27 +189,21 @@ describe("AnswerPanel with the microphone", () => {
     expect(localStorage.getItem("draft")).toBe("Typed. Heard so far");
   });
 
-  it("Cancel puts the draft back to what was typed", () => {
+  it("has no button that throws dictated words away: the member edits them like any words", () => {
     fireEvent.change(field(), { target: { value: "Typed." } });
     click(/Speak/);
     microphone().say("Never mind.");
-    click("Cancel");
-    expect(localStorage.getItem("draft")).toBe("Typed.");
+    expect(screen.queryByRole("button", { name: "Cancel" })).toBeNull();
+    click("Stop");
+    expect(field().value).toBe("Typed. Never mind.");
+    expect(localStorage.getItem("draft")).toBe("Typed. Never mind.");
   });
 
-  it("Cancel keeps what was typed", () => {
-    fireEvent.change(field(), { target: { value: "Typed." } });
-    click(/Speak/);
-    microphone().say("Never mind.");
-    click("Cancel");
-    expect(field().value).toBe("Typed.");
-  });
-
-  it("listens in the same foot without the Librarian: microphone, waveform, Cancel, Stop", () => {
+  it("listens in the same foot without the Librarian: Stop where Speak was, and the waveform", () => {
     click(/Speak/);
     microphone().say("Words so far", false);
     expect(field().value).toBe("Words so far");
-    expect(screen.getByRole("img", { name: "Listening" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Stop" })).toBeTruthy();
     expect(document.querySelector("canvas.iv-wave")).toBeTruthy();
     expect(document.querySelector(".iv-rec")).toBeNull();
   });

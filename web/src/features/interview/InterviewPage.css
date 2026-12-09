@@ -183,6 +183,9 @@
 }
 .iv-act {
   display: grid;
+  /* One column, the page's width and never its content's: the dictation waveform is as wide as its row, and a column
+     sized by its content would take the canvas's last drawing and run the page off a phone's screen. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 20px;
   align-content: start;
   width: min(var(--act-width), 100% - 2 * var(--gutter));
@@ -276,21 +279,26 @@
   flex: 1;
 }
 
-/* Listening (DictateInline2): the answer stays in its field; the foot holds the ink microphone where Speak was, the
-   waveform between it and Cancel, then Stop. */
+/* Listening (DictateInline2; Josef 2026-12-09: no Cancel, Speak toggles to Stop): the answer stays in its field; in the
+   foot, Speak itself has become Stop, in its place and at its width, with the waveform beside it, then Send. */
 .iv-listening,
 .iv-ask .lib-afoot.iv-listening {
   gap: 12px;
 }
-.iv-mic {
-  display: grid;
-  flex: none;
+/* Speak and Stop are one button, as wide as the wider label either way, so nothing beside it moves when it turns. */
+.iv-speak {
+  display: inline-grid;
   place-items: center;
-  width: 48px;
-  height: 48px;
-  border-radius: var(--r);
-  background: var(--ink);
-  color: var(--white);
+}
+.iv-speak-label {
+  display: inline-flex;
+  grid-area: 1 / 1;
+  align-items: center;
+  justify-content: center;
+  gap: inherit;
+}
+.iv-speak-label:not([data-shown]) {
+  visibility: hidden;
 }
 /* Whole dots in columns (Waveform.tsx), drawn in the ink colour. */
 .iv-wave {
@@ -300,7 +308,7 @@
   color: var(--ink);
 }
 @media (max-width: 719px) {
-  /* The waveform takes its own row at the top of the foot; the microphone, Cancel and Stop sit under it. */
+  /* The waveform takes its own row at the top of the foot; Stop and Send sit under it, where Speak and Send were. */
   .iv-listening,
   .iv-ask .lib-afoot.iv-listening {
     flex-wrap: wrap;
@@ -323,13 +331,6 @@
 @media (max-width: 719px) and (prefers-reduced-motion: reduce) {
   .iv-listening .iv-wave {
     animation: none;
-  }
-  .iv-listening .iv-mic {
-    margin-right: auto;
-  }
-  /* Cancel and Stop together on the right: Stop's own push to the right would split the space with the microphone. */
-  .iv-ask .lib-afoot.iv-listening > .button-primary {
-    margin-left: 0;
   }
 }
 
