@@ -10,6 +10,7 @@ import "./AppShell.css";
 import { ErrorBoundary, PageBroke } from "./ErrorBoundary";
 import { OPEN_SEARCH } from "./ErrorPage";
 import { HeldOutlet, PageLoading } from "./Loading";
+import { useNarrow } from "./useNarrow";
 import { usePageFocus } from "./usePageFocus";
 import { Wordmark } from "./Wordmark";
 
@@ -96,6 +97,12 @@ export function AppShell({ children }: { children?: ReactNode } = {}) {
   // Moving to another place closes the menu.
   // biome-ignore lint/correctness/useExhaustiveDependencies: the path changing is what closes it
   useEffect(() => setMenuOpen(false), [pathname]);
+  // The menu is the phone's: a window widened past the phone layout (a rotated tablet, a resized window) has the
+  // places in its top bar again, so the menu closes rather than staying over a page it has made inert.
+  const narrow = useNarrow();
+  useEffect(() => {
+    if (!narrow) setMenuOpen(false);
+  }, [narrow]);
 
   // Whose book is "my book" changes with who is signed in. Before paint rather than after: layout effects run before
   // the page's own effects, so this never forgets what the shelf has just started reading (FrontDesk's preload).

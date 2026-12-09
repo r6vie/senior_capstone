@@ -104,6 +104,22 @@
     justify-self: stretch;
   }
 }
+/* A short window (docs/design/system.md, "Short windows"): the card's spectacles and padding at the phone's sizes, so
+   Start the interview is on the first screen. */
+@media (min-width: 720px) and (max-height: 620px) {
+  .mb-nobook .mb-title {
+    margin-bottom: var(--s-5);
+  }
+  .mb-nb {
+    padding: 24px 40px 28px;
+  }
+  .mb-nb-mark {
+    width: 110px;
+  }
+  .mb-nb-say {
+    margin-top: 20px;
+  }
+}
 .mb-page .iv-leftovers {
   width: auto;
   margin: 0 0 var(--s-5);
@@ -448,8 +464,10 @@
   align-self: stretch;
   min-width: 0;
   min-height: 0;
-  margin: 0;
-  padding: 0;
+  /* A textarea clips to its box: room inside it for an accent over the first line and the italic's lean, taken back
+     outside so the words stay where they were. */
+  margin: -4px -3px;
+  padding: 4px 3px;
   border: 0;
   outline: none;
   background: none;

@@ -90,7 +90,8 @@
   border-radius: var(--r);
   background: var(--white);
   color: var(--ink);
-  font: 400 16px / 1 var(--font-sans);
+  /* A field clips its text to its line: 1.4 keeps descenders and accents whole in the same 50px field. */
+  font: 400 16px / 1.4 var(--font-sans);
 }
 .set-card .field input:disabled {
   background: var(--paper-sunk);
@@ -151,7 +152,7 @@
   border-radius: var(--r);
   background: var(--white);
   color: var(--ink);
-  font: 400 16px / 1 var(--font-sans);
+  font: 400 16px / 1.4 var(--font-sans);
 }
 .set-link:focus-visible {
   outline: var(--line-heavy) solid var(--ink);

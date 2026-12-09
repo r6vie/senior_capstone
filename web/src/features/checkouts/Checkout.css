@@ -1447,6 +1447,9 @@
 .pm-row {
   display: flex;
   overflow-x: auto;
+  /* A scrolling row clips its top too: room for an accent over the first line's capitals, taken back outside. */
+  margin-top: -6px;
+  padding-top: 6px;
   padding-bottom: 36px;
 }
 .pm-row[data-stacked] {
@@ -1540,6 +1543,9 @@
     min-width: 0;
   }
   .cp-ph-t b {
+    /* Room inside the clip for an accent or a descender in the name, taken back outside. */
+    margin: -0.2em -3px;
+    padding: 0.2em 3px;
     overflow: hidden;
     font: 600 17px / 1.2 var(--font-serif);
     text-overflow: ellipsis;

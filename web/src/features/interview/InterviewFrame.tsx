@@ -1,4 +1,13 @@
-import { createContext, type ReactNode, useContext, useEffect, useRef, useState } from "react";
+import {
+  createContext,
+  type ReactNode,
+  type RefObject,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { Link, NavLink } from "react-router-dom";
 import { Button } from "../../ui/Button";
 import { useAuth } from "../auth/AuthProvider";
@@ -244,9 +253,11 @@ export function AskFrame({
     return () => clearTimeout(timer);
   }, [busy]);
   const keys = useKeyboardUp();
+  const frame = useRef<HTMLDivElement>(null);
+  useAnswerRoom(frame);
 
   return (
-    <div className="interview iv-ask" data-keys={keys || undefined}>
+    <div ref={frame} className="interview iv-ask" data-keys={keys || undefined}>
       <IvTop links={leaving ? "fading" : "shown"} />
       <Floor halo={floor} />
       {aside}
@@ -280,6 +291,37 @@ export function AskFrame({
       </main>
     </div>
   );
+}
+
+/** On a window, the answer box is its full 300px where the screen has room and gives way (to 140) where it hasn't, so
+ * the foot with Send stays on the first screen of a short window: the room left under the question, measured again
+ * whenever the window or anything above the box changes size. (A phone packs the screen in CSS: Librarian.css.) */
+function useAnswerRoom(frame: RefObject<HTMLDivElement | null>) {
+  useLayoutEffect(() => {
+    const element = frame.current;
+    if (!element) return;
+    const look = () => {
+      const field = element.querySelector<HTMLElement>(".lib-field");
+      if (!field) return;
+      // Layout offsets, not the drawn box: the arrival moves the card with a transform that mustn't be counted.
+      let top = 0;
+      for (let at: HTMLElement | null = field; at; at = at.offsetParent as HTMLElement | null)
+        top += at.offsetTop;
+      const foot = element.querySelector<HTMLElement>(".lib-afoot")?.offsetHeight ?? 0;
+      const room = Math.floor(window.innerHeight - top - foot - 24);
+      element.style.setProperty("--iv-room", `${room}px`);
+    };
+    look();
+    window.addEventListener("resize", look);
+    // The question changing length, the box arriving after the typing, a message over the foot.
+    const watch = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(look);
+    const act = element.querySelector(".iv-act");
+    if (act) watch?.observe(act);
+    return () => {
+      window.removeEventListener("resize", look);
+      watch?.disconnect();
+    };
+  }, [frame]);
 }
 
 /** On a phone with the keyboard up, the screen packs above the keys (InterviewA): the visual viewport is what's left. */

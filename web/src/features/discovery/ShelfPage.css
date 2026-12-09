@@ -233,7 +233,9 @@
 }
 .blk-words b {
   display: block;
-  margin-top: 6px;
+  /* Room inside the clip for the letters' overhang (a T's arm, an accent, a descender), taken back outside. */
+  margin: calc(6px - 0.2em) -3px -0.2em;
+  padding: 0.2em 3px;
   overflow: hidden;
   font: 600 22px / 1.15 var(--font-serif);
   letter-spacing: -0.01em;
@@ -666,7 +668,7 @@ button.book {
     white-space: nowrap;
   }
   .blk-words b {
-    margin-top: var(--s-1);
+    margin-top: calc(var(--s-1) - 0.2em);
     font-size: 18px;
   }
   .blk .blk-cover {
@@ -693,6 +695,9 @@ button.book {
   }
   .blk-name-phone {
     display: block;
+    /* Room inside the clip for an accent or a descender in the name, taken back outside. */
+    margin: -0.2em -3px;
+    padding: 0.2em 3px;
     overflow: hidden;
     text-overflow: ellipsis;
   }
@@ -735,6 +740,27 @@ button.book {
   /* A finger swipes the row; the arrows are for a mouse (audit m9). */
   .shelf-nav {
     display: none;
+  }
+}
+/* A short window: the hero and its cover smaller, so the first shelf still shows on the first screen
+   (docs/design/system.md, "Short windows"). */
+@media (min-width: 720px) and (max-height: 700px) {
+  .feature {
+    min-height: 248px;
+    padding-top: 26px;
+    padding-bottom: 24px;
+  }
+  .feature-book {
+    margin: -26px 0 -24px;
+  }
+  .feature-book .book {
+    --bs: 0.82;
+  }
+  .feature-text .page-title {
+    font-size: 38px;
+  }
+  .feature-action {
+    margin-top: var(--s-4);
   }
 }
 /* The narrowest phones wrap the title and the reason sooner: a taller reserve. */

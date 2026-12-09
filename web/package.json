@@ -16,6 +16,8 @@
     "test:page-swaps": "node e2e/page-swaps.mjs",
     "test:search-resize": "node e2e/search-resize.mjs",
     "test:search-wheel": "node e2e/search-wheel.mjs",
+    "test:text-ink": "node e2e/text-ink.mjs",
+    "test:resize": "node e2e/resize.mjs",
     "test:wordmark": "node e2e/wordmark.mjs"
   },
   "dependencies": {
