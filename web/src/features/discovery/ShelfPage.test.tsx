@@ -341,6 +341,21 @@ describe("D1 shelf and reader", () => {
     expect(document.documentElement.style.overflow).not.toBe("hidden");
     expect(document.activeElement).toBe(trigger);
   });
+  it("closes on a click beside the book, but not on the book or after selecting its text", async () => {
+    renderShelf();
+    const { dialog } = await openBook();
+    const page = dialog.querySelector(".br-book") as HTMLElement;
+    fireEvent.pointerDown(page);
+    fireEvent.click(page);
+    expect(screen.getByRole("dialog")).toBeTruthy();
+    // A drag from a page that's let go beside the book keeps it open.
+    fireEvent.pointerDown(page);
+    fireEvent.click(dialog);
+    expect(screen.getByRole("dialog")).toBeTruthy();
+    fireEvent.pointerDown(dialog);
+    fireEvent.click(dialog);
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
   it("opens a direct link and reaches the existing checkout form", async () => {
     renderShelf("/books/real-book");
     const dialog = await screen.findByRole("dialog", { name: book.title });

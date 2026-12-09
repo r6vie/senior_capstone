@@ -302,6 +302,11 @@ export function useStartChapter(
 }
 
 /** An open book: the spread on desktop, a page at a time on a phone (a width change mid-read swaps one for the other). */
+/** Whether a press landed off the book itself: on the dots or the room around it, not a page, cover or control. */
+function offBook(target: EventTarget | null): boolean {
+  return target instanceof Element && !target.closest(".br-book, button, a, input, textarea, select, label");
+}
+
 export function BookReader(props: ReaderProps) {
   return useNarrow() ? <PhoneReader {...props} /> : <SpreadReader {...props} />;
 }
@@ -475,6 +480,8 @@ function SpreadReader({ bookId, card, origin, example, onDismiss, onNavigate, ch
   // ---------- Closing: the opening backwards, so the book goes back to its place on the shelf and closes. ----------
   const leaving = useRef(false);
   const landSwing = useRef<number | null>(null);
+  const pressedOff = useRef(false);
+
   function closeBook() {
     if (leaving.current) return;
     const modal = dialog.current;
@@ -812,6 +819,16 @@ function SpreadReader({ bookId, card, origin, example, onDismiss, onNavigate, ch
       onCancel={(event) => {
         event.preventDefault();
         closeBook();
+      }}
+      // A press that starts and ends off the book closes it, as Esc does (Josef, 2026-12-08). Both ends count, so
+      // a drag that selects text on a page and is let go beside the book keeps it open.
+      onPointerDown={(event) => {
+        pressedOff.current = offBook(event.target);
+      }}
+      onClick={(event) => {
+        const off = pressedOff.current && offBook(event.target);
+        pressedOff.current = false;
+        if (off && !window.getSelection()?.toString()) closeBook();
       }}
       onKeyDown={(event) => {
         if (event.target instanceof HTMLInputElement) return;
