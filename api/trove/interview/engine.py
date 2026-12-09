@@ -243,8 +243,8 @@ class MapEntry(BaseModel):
     note: str = Field(
         description="One line: what you know of it, and what a chapter from it would still need."
     )
-    # An open door left for the member's next round, so calling the book loses nothing. Kept with the interview;
-    # rounds of adding don't read it yet.
+    # An open door left for the member's next round, so calling the book loses nothing. Kept with the interview,
+    # and handed to each round of adding (`left_open`).
     next_time: bool = Field(False, description="An open door you're leaving for the member's next round.")
 
 
@@ -789,8 +789,10 @@ async def next_adding_turn(
     chapters: list[DraftChapter],
     sparks: list[dict],
     off_limits: list[dict] | None = None,
+    left_open: list[MapEntry] | None = None,
 ) -> AddingTurn:
-    """The next question of a round of adding to a book on the shelf, or the end of the round."""
+    """The next question of a round of adding to a book on the shelf, or the end of the round. `left_open` is
+    what the first interview's map kept for next time when it called the book."""
     new = turns[round_start:]
     answered = sum(1 for turn in new if not _skipped(turn))
     # At the limit there's nothing to ask Claude, so nothing is spent.
@@ -799,7 +801,7 @@ async def next_adding_turn(
     plan = await _ask(
         claude,
         "interview/adding",
-        _adding_blocks(turns, round_start, chapters, sparks, off_limits),
+        _adding_blocks(turns, round_start, chapters, sparks, off_limits, left_open),
         AddingTurn,
         QUESTION_EFFORT,
     )
@@ -974,6 +976,14 @@ def _echoes_title(chapter_title: str, book_title: str) -> bool:
     return chapter == book or inside
 
 
+def _left_open_block(left_open: list[MapEntry] | None) -> str:
+    """The doors the interviewer left open when it called the book (Josef, 2026-12-09): calling it loses nothing."""
+    if not left_open:
+        return ""
+    listed = "\n".join(f"- {entry.name}: {entry.note}" for entry in left_open)
+    return f"\n\n<left_for_next_time>\n{listed}\n</left_for_next_time>"
+
+
 def _off_limits_block(off_limits: list[dict] | None) -> str:
     if not off_limits:
         return ""
@@ -1064,6 +1074,7 @@ def _adding_blocks(
     chapters: list[DraftChapter],
     sparks: list[dict],
     off_limits: list[dict] | None = None,
+    left_open: list[MapEntry] | None = None,
 ) -> list[dict]:
     """The book and the earlier interview, then one block per new turn with a cache breakpoint on
     the newest, so each question of the round reads what came before from the cache."""
@@ -1091,7 +1102,7 @@ def _adding_blocks(
         status += (
             " The book is at its limit of chapters. Only improve: hunt for what's thin, not for new chapters."
         )
-    tail = f"{status}{_sparks_block(sparks)}{_off_limits_block(off_limits)}"
+    tail = f"{status}{_sparks_block(sparks)}{_left_open_block(left_open)}{_off_limits_block(off_limits)}"
     blocks.append({"type": "text", "text": f"</new_round>\n\n{tail}"})
     return blocks
 
