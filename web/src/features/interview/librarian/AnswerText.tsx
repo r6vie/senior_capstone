@@ -61,6 +61,13 @@ interface Props {
   readOnly?: boolean;
 }
 
+/** Safari, and every browser on an iPhone, draws the caret as tall as its line: on a line opened for a note, that is
+ *  the note's room too. Chrome and Firefox draw it as tall as the words. */
+function tallCaret(): boolean {
+  const agent = typeof navigator === "undefined" ? "" : navigator.userAgent;
+  return /AppleWebKit/.test(agent) && !/Chrome\/|Chromium|Edg\//.test(agent);
+}
+
 function supportsPlainText(): boolean {
   const probe = document.createElement("div");
   try {
@@ -249,6 +256,7 @@ export function AnswerText({
   readOnly,
 }: Props) {
   const root = useRef<HTMLDivElement>(null);
+  const ownCaret = useRef<HTMLSpanElement>(null);
   const composing = useRef(false);
   const plain = useRef<boolean | null>(null);
 
@@ -344,6 +352,56 @@ export function AnswerText({
     return () => observer.disconnect();
   }, [measure]);
 
+  // On a line opened for a note, where the browser would draw a caret as tall as the line and its note's room, the
+  // field draws its own, as tall as an ordinary line, where the words are (Josef, 2026-12-08). The words stay inline.
+  useLayoutEffect(() => {
+    const element = root.current;
+    const caret = ownCaret.current;
+    if (!element || !caret || !tallCaret()) return;
+    const place = () => {
+      let at: DOMRect | null = null;
+      const selection = window.getSelection();
+      if (document.activeElement === element && selection?.rangeCount && selection.isCollapsed) {
+        const here = selection.getRangeAt(0).getClientRects()[0];
+        const opened = [...element.querySelectorAll<HTMLSpanElement>('span[data-open="true"]')].some(
+          (span) => {
+            const range = document.createRange();
+            range.selectNodeContents(span);
+            const line = range.getClientRects()[0];
+            return here && line && Math.abs(line.bottom - here.bottom) < 3;
+          },
+        );
+        const box = element.getBoundingClientRect();
+        if (here?.height && opened && here.top >= box.top && here.bottom <= box.bottom) at = here;
+      }
+      if (!at) {
+        caret.hidden = true;
+        delete element.dataset.ownCaret;
+        return;
+      }
+      const line = Number.parseFloat(getComputedStyle(element).lineHeight) || at.height;
+      const parent = (caret.offsetParent ?? element).getBoundingClientRect();
+      caret.style.left = `${at.left - parent.left - 1}px`;
+      caret.style.top = `${at.top + at.height / 2 - line / 2 - parent.top}px`;
+      caret.style.height = `${line}px`;
+      caret.hidden = false;
+      element.dataset.ownCaret = "true";
+      // Solid again each time it moves, as the browser's own is.
+      for (const blink of caret.getAnimations?.() ?? []) blink.currentTime = 0;
+    };
+    const events = ["selectionchange", "focusin", "focusout"] as const;
+    for (const name of events) document.addEventListener(name, place);
+    element.addEventListener("transitionend", place);
+    element.addEventListener("scroll", place);
+    window.addEventListener("resize", place);
+    return () => {
+      for (const name of events) document.removeEventListener(name, place);
+      element.removeEventListener("transitionend", place);
+      element.removeEventListener("scroll", place);
+      window.removeEventListener("resize", place);
+    };
+  }, []);
+
   useLayoutEffect(() => {
     const element = root.current;
     if (!element) return;
@@ -375,43 +433,46 @@ export function AnswerText({
   };
 
   return (
-    // biome-ignore lint/a11y/useSemanticElements: a textarea can't open one line for a note
-    <div
-      id={id}
-      ref={root}
-      role="textbox"
-      tabIndex={0}
-      aria-multiline="true"
-      aria-labelledby={labelledBy}
-      aria-invalid={invalid || undefined}
-      aria-readonly={readOnly || undefined}
-      aria-placeholder={placeholder}
-      data-placeholder={placeholder}
-      className="lib-field"
-      spellCheck
-      suppressContentEditableWarning
-      onInput={() => {
-        if (!composing.current) emit();
-      }}
-      onCompositionStart={() => {
-        composing.current = true;
-      }}
-      onCompositionEnd={() => {
-        composing.current = false;
-        emit();
-      }}
-      onPaste={paste}
-      // A line that has finished opening has moved the words after it: draw the ink where they are now.
-      onTransitionEnd={measure}
-      onKeyDown={(event) => {
-        onKeyDown?.(event);
-        if (event.defaultPrevented) return;
-        // Without plain-text editing a browser may write a new line as a block; write a plain one.
-        if (event.key === "Enter" && !plain.current && !event.metaKey && !event.ctrlKey) {
-          event.preventDefault();
-          insert("\n");
-        }
-      }}
-    />
+    <>
+      {/* biome-ignore lint/a11y/useSemanticElements: a textarea can't open one line for a note */}
+      <div
+        id={id}
+        ref={root}
+        role="textbox"
+        tabIndex={0}
+        aria-multiline="true"
+        aria-labelledby={labelledBy}
+        aria-invalid={invalid || undefined}
+        aria-readonly={readOnly || undefined}
+        aria-placeholder={placeholder}
+        data-placeholder={placeholder}
+        className="lib-field"
+        spellCheck
+        suppressContentEditableWarning
+        onInput={() => {
+          if (!composing.current) emit();
+        }}
+        onCompositionStart={() => {
+          composing.current = true;
+        }}
+        onCompositionEnd={() => {
+          composing.current = false;
+          emit();
+        }}
+        onPaste={paste}
+        // A line that has finished opening has moved the words after it: draw the ink where they are now.
+        onTransitionEnd={measure}
+        onKeyDown={(event) => {
+          onKeyDown?.(event);
+          if (event.defaultPrevented) return;
+          // Without plain-text editing a browser may write a new line as a block; write a plain one.
+          if (event.key === "Enter" && !plain.current && !event.metaKey && !event.ctrlKey) {
+            event.preventDefault();
+            insert("\n");
+          }
+        }}
+      />
+      <span className="lib-caret" ref={ownCaret} hidden aria-hidden="true" />
+    </>
   );
 }

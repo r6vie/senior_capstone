@@ -9,8 +9,10 @@
   --lib-hatch:
     repeating-linear-gradient(45deg, var(--ink) 0 1.4px, transparent 1.4px 5px),
     repeating-linear-gradient(-45deg, var(--ink) 0 1.4px, transparent 1.4px 5px);
-  /* How far a marked line opens for its note. */
-  --lib-open: 30px;
+  /* How far a marked line opens for its note, and how far the note sinks into the room over its words' capitals: the
+     note sits nearer its own line than the line above (Josef, 2026-12-08). */
+  --lib-open: 34px;
+  --lib-note-sink: 3px;
 }
 
 /* ---------- The hand ---------- */
@@ -248,6 +250,32 @@
 .lib-at[data-open="true"]::before {
   line-height: calc(1lh + var(--lib-open));
 }
+/* A loop stands a little over its words, so a circled line opens further and its note sits over the loop. */
+.lib-at[data-move="circle"][data-open="true"]::before {
+  line-height: calc(1lh + var(--lib-open) + 8px);
+}
+.lib-mark[data-move="circle"] {
+  --lib-note-sink: -5px;
+}
+/* The field's own caret, on an opened line in a browser whose caret would be as tall as the line (AnswerText.tsx). */
+.lib-field[data-own-caret] {
+  caret-color: transparent;
+}
+.lib-caret {
+  position: absolute;
+  width: 2px;
+  background: var(--ink);
+  pointer-events: none;
+  animation: lib-blink 1.06s steps(1) infinite;
+}
+.lib-caret[hidden] {
+  display: none;
+}
+@keyframes lib-blink {
+  50% {
+    opacity: 0;
+  }
+}
 .lib-at[data-move="strike"] {
   color: var(--ink-2);
 }
@@ -287,14 +315,14 @@
   -webkit-mask: var(--shape, var(--lib-strike)) 0 0 / 100% 100% no-repeat;
   mask: var(--shape, var(--lib-strike)) 0 0 / 100% 100% no-repeat;
 }
-/* A question: a row of whole red dots where the underline sits; the question itself is written above, as a note. */
+/* A question: a plain straight red rule where the underline sits, the question itself written above as a note. Straight,
+   not dotted and not hand-drawn: it tells a question apart from an underline at a glance (Josef, 2026-12-08). */
 .lib-mark[data-move="question"] .lib-stroke > i {
   left: 0;
-  bottom: -4px;
-  height: 3px;
+  right: 0;
+  bottom: -3px;
+  height: 2px;
   transform: none;
-  background:
-    radial-gradient(circle at 1.5px 50%, var(--lib) 1.45px, transparent 1.6px) 0 0 / 6px 3px repeat-x;
 }
 /* A circle: one loose loop round the words' line, drawn along its path. */
 .lib-loop {
@@ -341,8 +369,8 @@
 }
 .lib-note {
   position: absolute;
-  transform: translateY(-100%) rotate(var(--rot, -2deg));
-  transform-origin: 0 100%;
+  transform: translateY(calc(var(--lib-note-sink) - 100%)) rotate(var(--rot, -2deg));
+  transform-origin: 50% 100%;
   white-space: nowrap;
 }
 .lib-note .lib-hand {
@@ -398,6 +426,9 @@
   }
   .lib-note .lib-hand {
     font-size: 21px;
+  }
+  .lib-mark:not([data-move="circle"]) {
+    --lib-note-sink: 2px;
   }
   .lib-margin[data-at="below"] {
     margin: -6px 16px 12px;
