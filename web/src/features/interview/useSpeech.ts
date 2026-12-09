@@ -66,6 +66,8 @@ export function useSpeech() {
   const stopTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const [listening, setListening] = useState(false);
   const [transcript, setTranscript] = useState("");
+  // The part of the transcript the browser has settled (its final results); the rest is still being heard.
+  const [settled, setSettled] = useState("");
   const [dropped, setDropped] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -77,6 +79,7 @@ export function useSpeech() {
     finalText.current = joined(finalText.current, interimText.current);
     interimText.current = "";
     setTranscript(finalText.current);
+    setSettled(finalText.current);
     recognition.current = null;
     which.abort();
     setListening(false);
@@ -101,6 +104,7 @@ export function useSpeech() {
       interimText.current = interim;
       quietRestarts.current = 0;
       setTranscript(joined(finalText.current, interim));
+      setSettled(finalText.current);
     };
     next.onerror = (event) => {
       if (event.error === "aborted" || event.error === "no-speech") return;
@@ -113,6 +117,7 @@ export function useSpeech() {
       finalText.current = joined(finalText.current, interimText.current);
       interimText.current = "";
       setTranscript(finalText.current);
+      setSettled(finalText.current);
       if (recognition.current !== next) return;
       clearTimeout(stopTimer.current);
       if (wanted.current) {
@@ -142,6 +147,7 @@ export function useSpeech() {
     quietRestarts.current = 0;
     wanted.current = true;
     setTranscript("");
+    setSettled("");
     setDropped(false);
     setError(null);
     listen();
@@ -179,5 +185,5 @@ export function useSpeech() {
     [],
   );
 
-  return { listening, transcript, dropped, error, start, stop, cancel, clearError };
+  return { listening, transcript, settled, dropped, error, start, stop, cancel, clearError };
 }

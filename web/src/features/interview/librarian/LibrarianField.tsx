@@ -9,7 +9,7 @@ import {
   useState,
 } from "react";
 import type { InterviewClient, LibrarianView } from "../interviewClient";
-import { AnswerText, type AnswerTextHandle, type Rect } from "./AnswerText";
+import { AnswerText, type AnswerTextHandle, LIVE, type Rect, type Span } from "./AnswerText";
 import { Hand } from "./Hand";
 import { Ink } from "./Ink";
 import { type Reaction, useLibrarian } from "./useLibrarian";
@@ -34,8 +34,20 @@ export interface LibrarianContext {
   react?: (reaction: Reaction) => void;
 }
 
+/** While the member dictates: what the Librarian may read, and how its places map onto the words shown. The words
+ *  shown are `reading.text` with the words not yet steady (looks.ts) put in at `from`, `by` characters of them; the
+ *  ones still being heard (`live`, in the words shown) are greyed. */
+export interface Dictation {
+  text: string;
+  from: number;
+  by: number;
+  live: { start: number; end: number } | null;
+}
+
 export interface LibrarianFieldHandle {
   focus(): void;
+  caret(): number | null;
+  placeCaret(at: number): void;
   /** True when Send should hold, because the Librarian has just said something it must see first. */
   holdSend(text: string): boolean;
 }
@@ -50,6 +62,8 @@ interface Props {
   onKeyDown?: (event: KeyboardEvent<HTMLDivElement>) => void;
   librarian: LibrarianContext;
   handle?: Ref<LibrarianFieldHandle>;
+  /** Set while the member dictates (the field can't be typed in then). */
+  dictation?: Dictation | null;
 }
 
 // Notes need room above their words.
@@ -65,11 +79,15 @@ export function LibrarianField({
   onKeyDown,
   librarian,
   handle,
+  dictation,
 }: Props) {
   const text = useRef<AnswerTextHandle>(null);
   const [rects, setRects] = useState(new Map<string, Rect[]>());
   const lastLayout = useRef("");
-  const { marks, placed, margin, pasted, holdForContact } = useLibrarian({ ...librarian, text: value });
+  const { marks, placed, margin, pasted, holdForContact } = useLibrarian({
+    ...librarian,
+    text: dictation ? dictation.text : value,
+  });
   const box = useRef<HTMLDivElement>(null);
   const line = useRef<HTMLParagraphElement>(null);
   const [marginAt, setMarginAt] = useState<MarginPlace | null>(null);
@@ -117,19 +135,31 @@ export function LibrarianField({
 
   useImperativeHandle(handle, () => ({
     focus: () => text.current?.focus(),
+    caret: () => text.current?.caret() ?? null,
+    placeCaret: (at: number) => text.current?.placeCaret(at),
     holdSend: holdForContact,
   }));
 
-  const spans = useMemo(
-    () =>
-      placed.map((p) => ({
-        id: p.item.id,
-        start: p.start,
-        end: p.end,
-        move: p.item.move,
-      })),
-    [placed],
-  );
+  const from = dictation?.from;
+  const by = dictation?.by ?? 0;
+  const liveStart = dictation?.live?.start;
+  const liveEnd = dictation?.live?.end;
+  const spans = useMemo(() => {
+    // Places in what the Librarian read, moved past the words put in while dictating.
+    const shift = (at: number) => (from !== undefined && at > from ? at + by : at);
+    const marked: Span[] = placed.map((p) => ({
+      id: p.item.id,
+      start: from !== undefined && p.start >= from ? p.start + by : p.start,
+      end: shift(p.end),
+      move: p.item.move,
+    }));
+    if (liveStart === undefined || liveEnd === undefined || liveEnd <= liveStart) return marked;
+    // Words still being heard are never marked, and are greyed.
+    const kept = marked.filter((span) => span.end <= liveStart || span.start >= liveEnd);
+    return [...kept, { id: LIVE, start: liveStart, end: liveEnd, move: LIVE }].sort(
+      (a, b) => a.start - b.start,
+    );
+  }, [placed, from, by, liveStart, liveEnd]);
   const open = useMemo(() => {
     const lines = new Set<string>();
     for (const shown of marks) if (shown.mark.note && OPENS.has(shown.mark.move)) lines.add(shown.mark.id);
@@ -160,6 +190,7 @@ export function LibrarianField({
         onKeyDown={onKeyDown}
         onLayout={onLayout}
         handle={text}
+        readOnly={Boolean(dictation)}
       />
       <Ink marks={marks} rects={rects} />
       {margin && (

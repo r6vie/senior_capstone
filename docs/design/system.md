@@ -277,6 +277,67 @@ Patterns added after v1. Each entry: name, the task it solves, date, owner, snip
   Cancel left and a red Stop right in the foot. No "Listening…" or "This is what I heard" lines; the microphone's own
   news (it stopped, or failed) sits inside the box over the foot.
 
+### Build handoff: speaking writes into the answer (canvas page "Interview, redesigned", board `DictateInline2`, version 1 "The waveform in the foot"; approved by Josef 2026-12-08; built 2026-12-08, `AnswerPanel.tsx` and `Waveform.tsx` in `web/src/features/interview/`)
+
+Replaces the listening state in `web/src/features/interview/AnswerPanel.tsx` (the `mode === "recording"` branches,
+`.iv-rec`, `.iv-ring`, `.iv-live`). Today, Speak swaps the answer for a 150px microphone, and the words already typed
+disappear until Stop. Now the answer field stays as it is, and what's said is written into it.
+
+**The answer while listening**
+- The field (`LibrarianField` / the textarea) stays mounted and visible, with everything typed before Speak.
+- Heard words are added after the typed text, in the same paragraph, joined with one space. They start a new
+  paragraph only if the typed text already ended in a line break. They're added where the caret is when that's
+  not the end.
+- Settled words are `--ink`, like typed text. Words still being heard (interim results) are `--ink-2` until the
+  browser settles them.
+- The caret sits after the last word, as when typing. Nothing else goes inside the field: no microphone, no marks.
+- The draft keeps saving while listening, as today.
+
+**The foot while listening**, left to right:
+- **The microphone:** a 48px square with `--r` corners, `--ink` fill and the white microphone icon (20px), where Speak
+  was. Never red. It isn't a button. `role="img"`, `aria-label="Listening"`, plus today's visually hidden
+  `role="status"` "Listening".
+- **The waveform** (below), filling the space between the microphone and Cancel, 12px from each.
+- Cancel (`button-quiet`), then Stop (`button-primary`, red) on the right.
+- **Phone (≤719px):** the waveform takes its own full-width row at the top of the foot (34px tall, 10px above the
+  buttons). The microphone, Cancel and Stop sit in one row under it.
+
+**The waveform: whole dots in columns** (Josef: a set number of dots in each column, never smooth peaks or cut
+dots)
+- Columns on a 6px pitch. Each dot is a full circle 3.2px across in `--ink` (the screentone dot), on a 6px vertical
+  pitch.
+- Each column is a **whole number of dots**, stacked symmetrically on the foot's centre line: 1, 3, 5, 7… up to
+  the most that fit the height (7 at 48px, 5 in the phone row). Loudness maps to a dot count, rounded. Never draw
+  a column by height, never clip or scale a dot, and never use a mask that slices through dots.
+- Silence is one dot per column: a single dotted line.
+- It moves right to left: every 60ms a new column enters at the right with the current loudness, and the rest
+  shift one column left.
+- The ends fade by **column opacity**: the outer 14% of columns on each side step down to 0, with every dot in a
+  column at the same opacity. No dot is ever cut.
+- Loudness comes from the microphone itself: a `getUserMedia` audio stream into a Web Audio `AnalyserNode` (RMS of
+  the time-domain data), opened alongside the speech recognition and closed on Stop or Cancel. If the stream
+  can't be had, the waveform stays as the dotted line and dictation works as before.
+- Reduced motion: no scrolling. The dotted line stays still, and the square microphone is the sign it's listening.
+
+**After Stop**
+- The words stay in the field as typed text, and the foot goes back to Speak, Saved and Send answer, as before
+  anything was said.
+- So "Record again" / "Again" and "Type instead" / "Type" go, along with the `transcript` mode's notes ("This is
+  what I heard…"). The answer is always editable, and Speak again adds at the caret.
+- Cancel takes out only what this recording added, and the field goes back to what it held before Speak.
+- The microphone-stopped, no-words and error messages stay as they are (in `.lib-msgs`).
+
+**Not changed**
+- Without the Librarian card (`!librarian`), use the same field, foot and waveform rather than the old `.panel
+  iv-rec`.
+
+**As built**
+- The Librarian reads only what it may (`looks.ts`): the typed text with the heard words that have stood for 3s
+  (`hear`/`steady`). Its marks are moved past the words not yet steady, and the words still being heard are one
+  `.lib-live` span in `--ink-2` that is never marked. The field can't be typed in while listening.
+- The waveform is a canvas (`.iv-wave`, drawn in `color: var(--ink)`). Loudness: RMS in dB, -50 dB is one dot and
+  -12 dB the most that fit.
+
 ### Build handoff: My book before your book, the Librarian in a box (canvas page "My book", board `MyBookNoBook`; approved by Josef 2026-12-08; built 2026-12-08, `NoBookYet` in `web/src/features/book/MyBookPage.tsx`)
 
 Replaces the dashed `.empty` box in `NoBookYet` (`web/src/features/book/MyBookPage.tsx`) on every stage before there is
