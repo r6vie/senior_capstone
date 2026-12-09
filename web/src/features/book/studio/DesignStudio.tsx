@@ -6,6 +6,7 @@ import { Floor } from "../../../ui/Floor";
 import { reducedMotion } from "../../interview/librarian/pen";
 import { Book3D } from "./Book3D";
 import "./DesignStudio.css";
+import { CoverTitle } from "../../../ui/CoverTitle";
 
 // The Design studio (StartStudio, approved by Josef 2026-12-07): one studio, opened from the reveal (Edit design) and
 // from My book (the pen). The book stands on the floor of dots in its cover's colour; beside it every watercolour design, each as the member's own
@@ -16,7 +17,7 @@ function Cover({ art, title, author }: { art: BookArt; title: string; author: st
     <span className="book">
       <span className="book-cover" style={coverInk(art)}>
         <ArtImage className="book-art" src={art.cover} />
-        <span className="book-title">{title}</span>
+        <CoverTitle title={title} />
         <span className="book-author">{author}</span>
       </span>
     </span>

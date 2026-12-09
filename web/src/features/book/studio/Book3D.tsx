@@ -11,6 +11,7 @@ import { ArtImage } from "../../../ui/art/ArtImage";
 import { type BookArt, coverInk } from "../../../ui/art/bookArt";
 import { reducedMotion } from "../../interview/librarian/pen";
 import "./Book3D.css";
+import { CoverTitle } from "../../../ui/CoverTitle";
 import { drawSpineFrame } from "./spineFrame";
 
 // The one book of the reveal and the Design studio (StartRevealOne and StartStudio, approved by Josef 2026-12-07): a
@@ -342,13 +343,11 @@ export const Book3D = forwardRef<
                     )}
                     <span className="b3-titles">
                       {titles.map((item, index) => (
-                        <span
+                        <CoverTitle
                           key={item.key}
-                          className="book-title"
+                          title={item.text}
                           data-out={index < titles.length - 1 || undefined}
-                        >
-                          {item.text}
-                        </span>
+                        />
                       ))}
                     </span>
                     <span className="book-author">{author}</span>

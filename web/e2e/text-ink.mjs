@@ -17,7 +17,8 @@
 //
 // The same tokens as web/e2e/resize.mjs, each optional (a page whose token isn't given is skipped):
 // TROVE_SESSION, TROVE_SESSION_NEW, TROVE_SESSION_INTERVIEW, TROVE_SESSION_CHOOSING, TROVE_SESSION_REVIEWING and
-// TROVE_CHECKOUT. ENGINES=chromium (or webkit) runs one; SIZES=1440x900,390x664 picks windows. Exits 1 on any cut.
+// TROVE_CHECKOUT. ENGINES=chromium (or webkit) runs one; SIZES=1440x900,390x664 picks windows; PAGES=shelf-in,my-book
+// picks pages. Exits 1 on any cut.
 
 import { chromium, webkit } from "playwright-core";
 
@@ -37,7 +38,8 @@ const tokens = {
 const checkout = process.env.TROVE_CHECKOUT;
 const PROBE = "Mensah Č “gyj”";
 
-const PAGES = [
+const ONLY = process.env.PAGES?.split(",");
+const ALL_PAGES = [
   ["sign-in", null, "/sign-in"],
   ["sign-up", null, "/sign-up"],
   ["reset", null, "/reset-password"],
@@ -58,6 +60,7 @@ const PAGES = [
   ["title-pick", "choosing", "/interview"],
   ["review", "reviewing", "/interview"],
 ];
+const PAGES = ONLY ? ALL_PAGES.filter(([name]) => ONLY.includes(name)) : ALL_PAGES;
 
 // In the page: every field, and every box that clips text, on the page (each is scrolled into view to be measured).
 function candidates() {
@@ -313,6 +316,79 @@ for (const engine of engines) {
         }
       }
       console.log(`${tag}: ${found.length} checked${cut ? `, ${cut} cut` : ""}`);
+      await context.close();
+    }
+  }
+  await browser.close();
+}
+
+// Covers with a word wider than their measure (Josef, 2026-12-09: the title gets smaller type, just enough for the
+// word to fit whole). Every book on the page is renamed by its API's answer, and each word of each title on a cover
+// must lie inside the title's own box.
+const LONG_TITLE = "Translating for My Parents";
+const COVER_PAGES = ["shelf-out", "shelf-in", "my-book", "title-pick", "review"];
+function renamed(value) {
+  if (Array.isArray(value)) return value.map(renamed);
+  if (!value || typeof value !== "object") return value;
+  const out = Object.fromEntries(Object.entries(value).map(([key, inner]) => [key, renamed(inner)]));
+  // A book (a card, the member's own, a public one) or a title offered for one.
+  if (typeof out.title === "string" && ("author_name" in out || "design" in out || "why" in out))
+    out.title = LONG_TITLE;
+  return out;
+}
+function wordsOutside() {
+  const out = [];
+  for (const title of document.querySelectorAll(".book-title")) {
+    const box = title.getBoundingClientRect();
+    if (!box.width || !title.textContent.trim()) continue;
+    const walker = document.createTreeWalker(title, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode())
+      for (const match of node.textContent.matchAll(/\S+/g)) {
+        const range = document.createRange();
+        range.setStart(node, match.index);
+        range.setEnd(node, match.index + match[0].length);
+        const rects = [...range.getClientRects()];
+        const over = Math.max(
+          ...rects.map((rect) => rect.right - box.right),
+          ...rects.map((rect) => box.left - rect.left),
+        );
+        // Broken across lines, or past the side of the title's box.
+        if (rects.length > 1 || over > 0.5)
+          out.push(
+            `"${match[0]}" ${rects.length > 1 ? "broken" : `${over.toFixed(1)}px over`} at ${box.width.toFixed(0)}px`,
+          );
+      }
+  }
+  return out;
+}
+for (const engine of engines) {
+  const browser = await (engine === "webkit" ? webkit.launch() : chromium.launch({ executablePath: CHROME }));
+  for (const [name, who, path] of PAGES) {
+    if (!COVER_PAGES.includes(name) || !path || (who && !tokens[who])) continue;
+    for (const [width, height] of sizes) {
+      const tag = `${engine} ${name} ${width}×${height}`;
+      const context = await browser.newContext({ viewport: { width, height } });
+      if (who)
+        await context.addCookies([
+          { name: "trove_session", value: tokens[who], domain: new URL(origin).hostname, path: "/" },
+        ]);
+      await context.route("**/api/**", async (route) => {
+        const response = await route.fetch();
+        if (!(response.headers()["content-type"] ?? "").includes("json")) return route.fulfill({ response });
+        return route.fulfill({ response, json: renamed(await response.json()) });
+      });
+      const page = await context.newPage();
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await page.goto(origin + path);
+      await page.waitForLoadState("networkidle").catch(() => {});
+      await page.evaluate(() => document.fonts.ready);
+      await page.waitForTimeout(1200);
+      const covers = await page.evaluate(() => document.querySelectorAll(".book-title").length);
+      const outside = await page.evaluate(wordsOutside);
+      for (const word of outside) cuts.push(`${tag}: cover title ${word}`);
+      console.log(
+        `${tag}: ${covers} titles "${LONG_TITLE}"${outside.length ? `, ${outside.length} words outside` : ""}`,
+      );
       await context.close();
     }
   }

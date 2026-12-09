@@ -19,7 +19,7 @@ ART = UI / "art" / "watercolor"
 FONTS = UI / "fonts"
 
 # Bumped whenever the drawing changes, so every cover gets a new address and mail apps fetch it afresh.
-DRAWING = "1"
+DRAWING = "2"
 SCALE = 2  # drawn at 2x, as every picture in the emails
 INK = "#111111"
 WHITE = "#ffffff"
@@ -81,6 +81,23 @@ def _wrap(text: str, font: ImageFont.FreeTypeFont, tracking: float, width: float
         else:
             lines.append(word)
     return lines
+
+
+def _title_size(text: str, size: float, tracking: float, room: float) -> float:
+    """The title's type: as given, or, when its longest word is wider than the room, just small enough for that word
+    to fit whole (Josef, 2026-12-09; web/src/ui/CoverTitle.tsx). Words never break or hyphenate. The tracking is in
+    em, so it shrinks with the type."""
+    widest = max(_width(_font(800, size), word, tracking * size) for word in text.split())
+    if widest <= room:
+        return size
+    fitted = size * room / widest
+    # The face comes in whole pixels: down to the first that fits.
+    while (
+        fitted > 1
+        and max(_width(_font(800, fitted), word, tracking * fitted) for word in text.split()) > room
+    ):
+        fitted -= 1
+    return fitted
 
 
 def _balanced(text: str, font: ImageFont.FreeTypeFont, tracking: float, width: float) -> list[str]:
@@ -171,9 +188,10 @@ def _cover(title: str, author: str, art_key: str) -> Image.Image:
     colour = art["coverInk"]
     left, top = (LINE + 18) * k, (LINE + 20) * k
     room = (BOOK_W - 2 * LINE - 18 - 13) * k
-    title_font = _font(800, 29 * k)
-    lines = _balanced(title.upper(), title_font, 0.29 * k, room)
-    below = _letter(draw, left, top, lines, title_font, 0.29 * k, 29 * 0.92 * k, colour)
+    size = _title_size(title.upper(), 29 * k, 0.01, room)
+    title_font = _font(800, size)
+    lines = _balanced(title.upper(), title_font, 0.01 * size, room)
+    below = _letter(draw, left, top, lines, title_font, 0.01 * size, size * 0.92, colour)
     name_font = _font(700, 13 * k)
     names = _wrap(author.upper(), name_font, 13 * 0.16 * k, room - 3 * k)[:4]
     _letter(draw, left, below + 10 * k, names, name_font, 13 * 0.16 * k, 13 * 1.15 * k, colour)

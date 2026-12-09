@@ -748,6 +748,12 @@ a:has(> .book) {
 .book-title {
   font: 600 13.5px / 1.18 var(--font-serif);
 }
+/* A title whose longest word is wider than the cover's measure is set just small enough for it (CoverTitle.tsx), in its
+   own block so its lines are spaced at its own size. */
+.book-title-fit {
+  display: block;
+  font-size: calc(var(--title-fit) * 1em);
+}
 .book-author {
   margin-top: auto;
   /* Full names wrap (at the hyphen too) and stop at 4 lines; the aria-label carries the whole name. Room above the

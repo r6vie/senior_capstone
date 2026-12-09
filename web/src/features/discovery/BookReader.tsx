@@ -430,7 +430,9 @@ function SpreadReader({ bookId, card, origin, example, onDismiss, onNavigate, ch
     set("--print-left", px((titleBox.left - box.left) * across - COVER_OUTLINE));
     set("--print-top", px((titleBox.top - box.top) * down - COVER_OUTLINE));
     set("--print-width", px(titleBox.width * across));
-    set("--print-title", px(Number.parseFloat(getComputedStyle(title).fontSize) * across));
+    // A title fitted to its cover (CoverTitle) is printed at the size it was set.
+    const titleType = title.querySelector<HTMLElement>(".book-title-fit") ?? title;
+    set("--print-title", px(Number.parseFloat(getComputedStyle(titleType).fontSize) * across));
     set("--print-name", px(Number.parseFloat(getComputedStyle(name).fontSize) * across));
     set("--print-gap", px((nameBox.top - titleBox.bottom) * across));
     set("--print-hinge", px((Number.parseFloat(hinge.left) + outline) * across - COVER_OUTLINE));
