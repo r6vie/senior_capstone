@@ -143,6 +143,20 @@
   position: relative;
   z-index: 1;
 }
+/* On a wide screen the book is the search pick's 3D book at its rest (HeroBook; Josef 2026-12-09), the width of the
+   flat book it replaces; it opens from its whole face. */
+.feature-hero-open {
+  position: relative;
+  z-index: 1;
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.feature-book .sh-hero-book.b3 {
+  position: relative;
+}
 /* On the black the book has no dot shadow: dots beside the rays only add noise. */
 .feature-book .book::before {
   display: none;

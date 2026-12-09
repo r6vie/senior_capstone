@@ -9,7 +9,8 @@
 // (default 8000), so run the API first (python3 scripts/dev.py). TROVE_SESSION, a sign-in token, signs the browser
 // in; without one it runs signed out, and the search case is skipped (search is for members). Chrome and WebKit are Playwright's own
 // (npx playwright-core install chromium webkit). CPU is slowed 4× in Chrome as a stand-in for Low Power Mode (WebKit has no
-// such switch). Exits 1 when any check fails.
+// such switch). CASE=recommended runs the cases whose name has it; chromium or webkit as an argument, one engine.
+// Exits 1 when any check fails.
 
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -113,12 +114,14 @@ const CASES = [
   },
   { name: "shelf book, not hovered", find: ".shelf-row .shelf-books > .book", press: "plain" },
   { name: "shelf book, keyboard", desktop: true, find: ".shelf-row .shelf-books > .book", press: "key" },
-  { name: "recommended book", find: ".feature-book .book", press: "hover" },
+  // On a wide screen the recommended book is the search pick's 3D book (HeroBook), turned flat before it flies; on a
+  // phone the flat lettered book (Josef, 2026-12-09).
+  { name: "recommended book", find: ".feature-book .book", press: "hover", hero: true },
   // In search a book opens from the Librarian's pick, brought forward, with Open.
   {
     name: "search, the Librarian's pick",
     search: "hero",
-    find: ".sh-hero-book",
+    find: ".sw-layer .sh-hero-book",
     open: "Open",
     press: "click",
   },
@@ -145,7 +148,9 @@ async function openSearch(page, kind) {
     );
     if (!asked) return "the Librarian asked no question to answer";
     await choice.click();
-    await page.waitForSelector(".sh-hero-book .book-cover img", { timeout: 30_000 }).catch(() => undefined);
+    await page
+      .waitForSelector(".sw-layer .sh-hero-book .book-cover img", { timeout: 30_000 })
+      .catch(() => undefined);
     await page.waitForTimeout(3500);
     return;
   }
@@ -159,7 +164,9 @@ async function openSearch(page, kind) {
     return books.sort((a, b) => distance(a) - distance(b))[0];
   });
   await front.asElement()?.click();
-  await page.waitForSelector(".sh-hero-book .book-cover img", { timeout: 30_000 }).catch(() => undefined);
+  await page
+    .waitForSelector(".sw-layer .sh-hero-book .book-cover img", { timeout: 30_000 })
+    .catch(() => undefined);
   await page.waitForTimeout(3500);
 }
 
@@ -190,6 +197,11 @@ async function runCase(browser, engine, width, test) {
     }
     const place = page.locator(test.find).first();
     if (!(await place.count())) return { skipped: "nothing to press" };
+    if (test.hero) {
+      const solid = await page.locator(".feature-book .sh-hero-book").count();
+      if (solid !== (mobile ? 0 : 1))
+        return { failures: [`the recommended book is ${solid ? "the 3D book" : "flat"} at ${width}px`] };
+    }
     const button = test.open ? page.getByRole("button", { name: test.open, exact: true }).first() : place;
     await button.scrollIntoViewIfNeeded();
     await page.waitForTimeout(600);
@@ -345,6 +357,7 @@ try {
     for (const width of [1440, 390]) {
       for (const test of CASES) {
         if (test.desktop && width < 720) continue;
+        if (process.env.CASE && !test.name.includes(process.env.CASE)) continue;
         const result = await runCase(browser, engine, width, test).catch((error) => ({
           error: String(error),
         }));

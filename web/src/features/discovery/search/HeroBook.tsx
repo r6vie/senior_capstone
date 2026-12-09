@@ -21,8 +21,32 @@ export const HERO_H = (HERO_W * B3_H) / B3_W;
 export const REST_YAW = 24;
 const LAND_MS = 400;
 const STEP_MS = 480;
+const SETTLE_MS = 120;
 
-export type HeroArrival = { kind: "flat" } | { kind: "side"; from: 1 | -1 };
+/** Flat (risen, turning to rest), from the side (stepping), or simply there at rest (the shelf's recommended book). */
+export type HeroArrival = { kind: "flat" } | { kind: "side"; from: 1 | -1 } | { kind: "still" };
+
+/** Opening: the book turns square to the screen (120ms) so the book screen's flight starts from a flat cover, as it
+ *  does from any book; reverse the animation to turn it back to its rest once the book is closed. Null where nothing
+ *  turns (reduced motion, no Web Animations). */
+export function settleFlat(front: Element | null): Animation | null {
+  const turn = front?.closest<HTMLElement>(".b3-book");
+  if (!turn || reducedMotion() || typeof turn.animate !== "function") return null;
+  return turn.animate(
+    [{ transform: getComputedStyle(turn).transform }, { transform: "rotateY(0deg) rotateX(0deg)" }],
+    { duration: SETTLE_MS, easing: "cubic-bezier(0.3, 0, 0.2, 1)", fill: "forwards" },
+  );
+}
+
+/** Closed again: the settled book turns back to its rest. */
+export function unsettle(flat: Animation | null) {
+  if (!flat) return;
+  flat.reverse();
+  flat.finished.then(
+    () => flat.cancel(),
+    () => undefined,
+  );
+}
 
 export const HeroBook = forwardRef<
   HTMLDivElement,
@@ -30,13 +54,13 @@ export const HeroBook = forwardRef<
 >(function HeroBook({ card, width = HERO_W, arrival, yaw: rest = REST_YAW, style }, front) {
   const turn = useRef<HTMLDivElement>(null);
   const art = artFor(card.id, card.design);
-  const start = arrival.kind === "flat" ? 0 : rest + 14 * arrival.from;
+  const start = arrival.kind === "flat" ? 0 : arrival.kind === "side" ? rest + 14 * arrival.from : rest;
 
   // Mounted at its start, then eased to rest; a new book is a new element (keyed by its caller).
   // biome-ignore lint/correctness/useExhaustiveDependencies: plays once, as it arrives
   useLayoutEffect(() => {
     const node = turn.current;
-    if (!node || typeof node.animate !== "function" || reducedMotion()) return;
+    if (!node || arrival.kind === "still" || typeof node.animate !== "function" || reducedMotion()) return;
     const tilt = (yaw: number) => `rotateY(${yaw}deg) rotateX(${(3 * yaw) / REST_YAW}deg)`;
     node.animate([{ transform: tilt(start) }, { transform: tilt(rest) }], {
       duration: arrival.kind === "flat" ? LAND_MS : STEP_MS,

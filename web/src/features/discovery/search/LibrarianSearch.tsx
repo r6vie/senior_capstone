@@ -10,6 +10,7 @@ import type { BookCard, BookOrigin } from "../BookReader";
 import { BookReader } from "../BookReader";
 import { loadBook } from "../bookPreload";
 import { glide } from "./glide";
+import { settleFlat, unsettle } from "./HeroBook";
 import { Prompt } from "./Prompt";
 import { forgetCatalog, loadCatalog, useCatalog } from "./useCatalog";
 import { MAX_NEED, useLibrarianSearch } from "./useLibrarianSearch";
@@ -26,7 +27,6 @@ import "./LibrarianSearch.css";
 const DISSOLVE_MS = 220;
 /** The book up top settles flat before it opens: the reader's closed book is flat, with no spine to show at the
  *  hero's yaw, so the flight starts from the hero's own flat face, straight on (Josef 2026-12-08). */
-const SETTLE_MS = 120;
 /** Past the hour's Librarian calls (a default until Josef decides the wording). */
 const RESTING_LINE = "I’ll be back in a few minutes. The books still move as you type.";
 /** Round 2 (wide screens): the Librarian is asked on Enter or after 1s with no key. */
@@ -93,16 +93,12 @@ export function LibrarianSearch({
     source?.setAttribute("data-reader-source", "");
     loadBook(card.id);
     loadArt(artFor(card.id, card.design));
-    const turn = element.closest(".sh-hero-book")?.querySelector<HTMLElement>(".b3-book");
-    if (!turn || reducedMotion() || typeof turn.animate !== "function") {
+    if (settled.current) return;
+    const flat = settleFlat(element.closest(".sh-hero-book")?.querySelector(".b3-front") ?? null);
+    if (!flat) {
       setOpened({ card, origin: originOf(element), chapter });
       return;
     }
-    if (settled.current) return;
-    const flat = turn.animate(
-      [{ transform: getComputedStyle(turn).transform }, { transform: "rotateY(0deg) rotateX(0deg)" }],
-      { duration: SETTLE_MS, easing: "cubic-bezier(0.3, 0, 0.2, 1)", fill: "forwards" },
-    );
     settled.current = flat;
     flat.finished.then(
       () => setOpened({ card, origin: originOf(element), chapter }),
@@ -114,14 +110,8 @@ export function LibrarianSearch({
 
   function closeBook() {
     setOpened(null);
-    const flat = settled.current;
+    unsettle(settled.current);
     settled.current = null;
-    if (!flat) return;
-    flat.reverse();
-    flat.finished.then(
-      () => flat.cancel(),
-      () => undefined,
-    );
   }
   const { setText, reset } = search;
 
