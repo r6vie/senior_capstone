@@ -20,6 +20,8 @@ const NOTE_GAP = 14;
 // Each mark's own hand-drawn stroke, seeded from its id: never the same line twice, never a ruler.
 const SHAPE: Record<string, "under" | "strike"> = {
   underline: "under",
+  // A question is underlined as any underline is, its question written above (Josef, 2026-12-08).
+  question: "under",
   strike: "strike",
 };
 

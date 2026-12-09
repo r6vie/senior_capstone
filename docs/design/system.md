@@ -321,6 +321,24 @@ them as their own marks, in `Ink.tsx` / `Librarian.css`, in `--red` like every o
   - **Placeholders** start where the caret stands or right of it: an italic placeholder never leans left of the caret.
   - **Checked by** `web/e2e/text-ink.mjs`: every field (with a probe "Mensah Č “gyj”") and every clipping box (as it
     is and with "Čgj" in front of its words) on every page, in Chrome and WebKit at the resize walk's windows.
+- **A question is one view** (2026-12-08, Josef). The question, the answer box and its foot stay on one screen however
+  long the answer:
+  - **The box grows, easing** (220ms), with the words, as tall as the page's own rules make it, until the page would no
+    longer fit the window (the visual viewport, so above a phone's keys); from there the words scroll inside the box.
+    It is never smaller than its least height (a short window keeps the "Short windows" rule: Send on the first
+    screen, the page scrolling below that). A box the layout makes taller than its words (a phone's, which runs down to
+    the foot of the screen) is left to that layout. `useCappedBox.ts` in `web/src/features/interview/librarian/`.
+  - **The ink scrolls with the words**: the marks, notes and the Librarian's own line are inside the scrolling box,
+    and a note over the first line has the line's opened room inside it, never cut.
+  - **The words are followed**: new words (typed or dictated) keep the end in view, at once, a line at a time, as a
+    textarea does. A member who has scrolled up to read is left where they are until they come back to the end.
+  - **Nothing hops**: no scroll runs on into the page (`overscroll-behavior: contain`), the browser's scroll anchoring
+    is off, the box's scroll never drops back, the spectacles never move, and the foot only eases. On a phone the
+    listening foot's waveform row eases open (320ms) as dictation starts.
+  - `web/e2e/librarian-ink.mjs` (`npm --prefix web run test:librarian-ink`) records every painted frame of a long
+    answer, typed and dictated, in Chrome and WebKit at 1440 × 900 and 390 × 664, with reduced motion as the exception
+    to easing, and checks all of this and the ink (notes apart and nearer their own line, loops clear of their
+    neighbours). The resize walk (`resize.mjs`) checks the other windows.
 - **No margin.** A question is never written in a side column, and the answer field never narrows to make room
   for one. Narrowing would reflow every line of the answer. A question goes above its words, like any note.
 - **No tick.** No checkmark, and no idea of checking a question off when it's answered. Stop sending `tick` from
@@ -366,8 +384,33 @@ the fill.
 - The opened line: an empty inline `::before` at the start of the marked words, `line-height: 1lh` growing to
   `1lh + var(--lib-open)` on `vertical-align: bottom`, so only the line their first words sit on grows, upward. The
   words stay inline, and no line break moves when a line opens (checked in Chrome and WebKit at 1440 and 390).
-- The circle's loop is 7px clear at the sides and at least 7px above and below; on a long phrase it is taller still,
-  so the corners of its letters stay inside it.
+- The circle's loop (2026-12-08, Josef: tight, flat, one line) is a flat oval, a superellipse of power 3, 5px clear of
+  the words at the sides and 3px over and under their line box, so it stays in the line's own leading and never
+  reaches the lines above and below; on a long phrase it is a little taller, so the corners of its letters stay inside
+  it. It goes round one line only: a circle round more than four words, or round words that wrap, is drawn as a
+  highlight (`drawnMove` in `shapes.ts`).
+- **A note sits nearer its own line than the line above** (Josef, 2026-12-08), measured on the ink: the line opens
+  34px (`--lib-open`), the note sinks 3px (2px on a phone) into the room over its words' capitals
+  (`--lib-note-sink`), and it leans -0.8 to -2.2 degrees about its middle, so neither end comes near the line above
+  (it leaned -1 to -4 about its left end, which lifted a long note's end up against that line). A circled line opens
+  8px more and its note sits over the loop. Measured from the note's ink to its words' ink and to the ink of the line
+  above, across strike, underline, circle, question, highlight and aside, with and without descenders, first line,
+  consecutive lines, a wrapped anchor and three notes on one line: 2.5 to 10px below and 18 to 43px above, in Chrome
+  and WebKit at 1440 and 390 (it was 0.5 to 13.5 below and 0.5 to 25.7 above, closer above than below in a third of
+  the cases). Lines with no note keep their spacing.
+- **Notes never overlap.** Over one line, in reading order, each goes where its words are, moved right past the note
+  before it (14px clear) or left to stay on the page; one that still can't fit waits, unwritten, until there is room,
+  its mark drawn meanwhile.
+- **A question is underlined as any underline is** (Josef, 2026-12-08): the pen's own red underline, its question
+  written above, in place of the row of dots, because "the dotted underline kind of reads like autocorrect instead of
+  it actually underlying stuff". The dots above ("Under the words: a row of red dots") are gone.
+- **The caret on an opened line is as tall as an ordinary line's.** Safari (and every browser on an iPhone) draws the
+  caret as tall as the line box, which on an opened line takes in the note's room (64px). There the field hides it
+  (`caret-color: transparent`) and draws its own at the field's line height where the words are (`.lib-caret`,
+  AnswerText.tsx); Chrome's caret is already the words' height. The words stay inline: no line break moves.
+- A marked phrase's element never leaves the page while the answer changes (AnswerText's `render` replaces only the
+  words around the marks): an element taken out and put back loses the easing of its opening line, which then snapped
+  open by up to 76px a word while dictating.
 - While dictating, a mark on words still being heard isn't drawn and opens no line until they settle (AnswerPanel's
   `.lib-live` span, from the DictateInline2 build).
 - Still to do on the server: stop sending `tick` (the move list and the prompt's toolbox). Until then it is drawn as

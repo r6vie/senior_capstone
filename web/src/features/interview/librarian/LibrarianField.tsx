@@ -13,6 +13,7 @@ import { AnswerText, type AnswerTextHandle, LIVE, type Rect, type Span } from ".
 import { Hand } from "./Hand";
 import { Ink } from "./Ink";
 import { drawnMove } from "./shapes";
+import { useCappedBox } from "./useCappedBox";
 import { type Reaction, useLibrarian } from "./useLibrarian";
 import "./Librarian.css";
 
@@ -90,6 +91,7 @@ export function LibrarianField({
     text: dictation ? dictation.text : value,
   });
   const box = useRef<HTMLDivElement>(null);
+  useCappedBox(box, value);
   const line = useRef<HTMLParagraphElement>(null);
   const [marginAt, setMarginAt] = useState<MarginPlace | null>(null);
 

@@ -130,26 +130,47 @@ function canonical(root: HTMLElement, value: string, spans: Span[]): boolean {
 
 function render(root: HTMLElement, value: string, spans: Span[]) {
   // A marked phrase keeps its element across renders, and with it its opened line: a new element would start closed
-  // and ease open again, so the words after it would bob on every word dictated (Josef, 2026-12-08).
+  // and ease open again, so the words after it would bob on every word dictated (Josef, 2026-12-08). It never even
+  // leaves the page: an element taken out and put back loses the easing of its line opening, which then snaps open.
+  // Only the words around the marks are replaced.
   const kept = new Map<string, HTMLSpanElement>();
   for (const element of root.querySelectorAll<HTMLSpanElement>("span[data-mk]"))
     if (element.dataset.mk) kept.set(element.dataset.mk, element);
-  const parts = document.createDocumentFragment();
-  let at = 0;
-  for (const span of spans) {
-    if (span.start > at) parts.append(value.slice(at, span.start));
+  const wanted = new Set(spans.map((span) => span.id));
+  for (const child of [...root.childNodes])
+    if (!(child instanceof HTMLSpanElement && child.dataset.mk && wanted.has(child.dataset.mk)))
+      child.remove();
+  // The marks left must already be in reading order; if not (never in practice), they are put back in order.
+  const order = spans.map((span) => span.id).filter((id) => kept.get(id)?.parentNode === root);
+  const staying = [...root.children].map((element) => (element as HTMLElement).dataset.mk);
+  if (order.join("\n") !== staying.join("\n")) root.replaceChildren();
+  const elements = spans.map((span) => {
     const element = kept.get(span.id) ?? document.createElement("span");
-    kept.delete(span.id);
     element.dataset.mk = span.id;
     element.className = span.id === LIVE ? "lib-live" : "lib-at";
-    element.replaceChildren(value.slice(span.start, span.end));
-    parts.append(element);
+    const words = value.slice(span.start, span.end);
+    if (element.textContent !== words || element.childNodes.length !== 1) element.replaceChildren(words);
+    return element;
+  });
+  // Each piece goes in before the next mark that is already on the page, or at the end.
+  const before = (index: number) => {
+    for (let next = index; next < elements.length; next++) {
+      const element = elements[next] as HTMLSpanElement;
+      if (element.parentNode === root) return element;
+    }
+    return null;
+  };
+  let at = 0;
+  spans.forEach((span, index) => {
+    const element = elements[index] as HTMLSpanElement;
+    if (span.start > at)
+      root.insertBefore(document.createTextNode(value.slice(at, span.start)), before(index));
+    if (element.parentNode !== root) root.insertBefore(element, before(index + 1));
     at = span.end;
-  }
+  });
   // The extra line break that lets a last empty line show (see textOf).
   const rest = value.slice(at) + (value.endsWith("\n") || value === "" ? "\n" : "");
-  if (value !== "" && rest) parts.append(rest);
-  root.replaceChildren(parts);
+  if (value !== "" && rest) root.append(rest);
 }
 
 function offsetOf(root: Node, node: Node, offset: number): number {
@@ -371,7 +392,7 @@ export function AnswerText({
             return here && line && Math.abs(line.bottom - here.bottom) < 3;
           },
         );
-        const box = element.getBoundingClientRect();
+        const box = (element.parentElement ?? element).getBoundingClientRect();
         if (here?.height && opened && here.top >= box.top && here.bottom <= box.bottom) at = here;
       }
       if (!at) {
@@ -380,9 +401,11 @@ export function AnswerText({
         return;
       }
       const line = Number.parseFloat(getComputedStyle(element).lineHeight) || at.height;
-      const parent = (caret.offsetParent ?? element).getBoundingClientRect();
+      const holder = (caret.offsetParent as HTMLElement | null) ?? element;
+      const parent = holder.getBoundingClientRect();
       caret.style.left = `${at.left - parent.left - 1}px`;
-      caret.style.top = `${at.top + at.height / 2 - line / 2 - parent.top}px`;
+      // In the box's own coordinates, which scroll with the words.
+      caret.style.top = `${at.top + at.height / 2 - line / 2 - parent.top + holder.scrollTop}px`;
       caret.style.height = `${line}px`;
       caret.hidden = false;
       element.dataset.ownCaret = "true";
@@ -392,12 +415,13 @@ export function AnswerText({
     const events = ["selectionchange", "focusin", "focusout"] as const;
     for (const name of events) document.addEventListener(name, place);
     element.addEventListener("transitionend", place);
-    element.addEventListener("scroll", place);
+    const scroller = element.parentElement;
+    scroller?.addEventListener("scroll", place);
     window.addEventListener("resize", place);
     return () => {
       for (const name of events) document.removeEventListener(name, place);
       element.removeEventListener("transitionend", place);
-      element.removeEventListener("scroll", place);
+      scroller?.removeEventListener("scroll", place);
       window.removeEventListener("resize", place);
     };
   }, []);
