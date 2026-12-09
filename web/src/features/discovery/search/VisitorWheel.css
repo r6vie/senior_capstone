@@ -7,11 +7,13 @@
   z-index: 3;
   left: 0;
   right: 0;
-  top: calc(196px - 80px);
+  top: var(--say-top, calc(196px - 80px));
   margin: 0;
   padding: 0 var(--s-5);
   text-align: center;
-  font: italic 400 44px / 1.2 var(--font-serif);
+  /* One line on a desktop: it is about 20.1 times its type size wide. */
+  font:
+    italic 400 min(var(--say-size, 44px), calc((100vw - 2 * var(--s-5) - 8px) / 20.2)) / 1.2 var(--font-serif);
   animation: sw-up 240ms ease both;
 }
 .sv-join.button {
@@ -19,11 +21,11 @@
   z-index: 3;
   left: 0;
   right: 0;
-  top: calc(274px - 80px);
+  top: var(--join-top, calc(274px - 80px));
   width: max-content;
   min-width: 160px;
-  height: 52px;
-  min-height: 52px;
+  height: var(--join-h, 52px);
+  min-height: var(--join-h, 52px);
   margin: 0 auto;
   padding: 0 40px;
   font-size: 17px;
@@ -38,19 +40,19 @@
 
 @media (max-width: 719px) {
   .sv-say {
-    top: calc(268px - 56px);
+    top: var(--say-top, calc(268px - 56px));
     padding: 0 31px;
-    font-size: 28px;
+    font-size: var(--say-size, 28px);
     line-height: 1.2;
     text-wrap: balance;
   }
   .sv-join.button {
-    top: calc(380px - 56px);
+    top: var(--join-top, calc(380px - 56px));
     left: var(--s-5);
     right: var(--s-5);
     width: auto;
-    height: var(--control);
-    min-height: var(--control);
+    height: var(--join-h, var(--control));
+    min-height: var(--join-h, var(--control));
   }
   /* The keyboard is up: the floor fades with the wheel, so no strip of dots shows above the keys. */
   .sv-layer[data-keyboard] .sw-floor,

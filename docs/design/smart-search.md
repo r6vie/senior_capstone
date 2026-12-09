@@ -377,6 +377,46 @@ position, no going book is over a nearer one, and no book moves faster than 8px/
 books at about 7px/ms through the others.
 `npm --prefix web run test:search-wheel` runs that check (web/e2e/search-wheel.mjs); against the old wheel it fails on the first key.
 
+## Fitting the window (Josef, 2026-12-08)
+
+Search was laid out for a 900px-tall window. In a shorter one the wheel, which stands on the bottom edge, rode up over
+the line and the spectacles. And after any resize the spectacles stayed where their place had been, because they were
+sent to a place once and never told it had moved.
+
+**Height.** Everything above the wheel is a stack hanging from the header: the hello spectacles and the line (a
+member's); the line, Join and the spectacles reading over the books (a visitor's). `fit.ts` gives way in one order,
+each step only as far as it must, so a 900px window looks as designed:
+
+1. The stack closes up toward the header. The line, Join and the spectacles move up, and their type and size get
+   smaller (`squeeze`, 0 to 1). A visitor's lifted book lifts less (96 → 20px), so the spectacles still rest on its
+   top edge as the board draws them, up to half their ink on it.
+2. Then the books get smaller, the wheel's places with them, down to 120px wide (110 on a phone).
+3. Then a member's line goes, and the field's own prompt asks instead, as it does when a phone's keyboard lifts the
+   wheel. A visitor's line and Join stay.
+
+Below that (a window under about 330px for a member, 400 for a visitor) the books stay at their smallest. On a
+desktop the visitor's line is held to one line by width, its type at most the window's width / 20.2. Computed:
+
+| Window | Member: stack closed up | Member: books | Visitor: stack closed up | Visitor: books |
+|---|---|---|---|---|
+| 1440×900 | 0 | 300 | 0 | 300 |
+| 1280×720 | 0.53 | 300 | 0.65 | 300 |
+| 1024×640 | 0.86 | 300 | 0.98 | 300 |
+| 900×600 | 1 | 294 | 1 | 274 |
+| 800×500 | 1 | 220 | 1 | 199 |
+| 844×390 | 1 | 138 | 1 | 120 |
+| 390×664 (phone) | 0 | 196 | 0.50 | 196 |
+
+**Place.** Each place the spectacles go to has a name (hello, typing, writing, watching; for a visitor, the book they
+read). When the layout changes (a resize, a zoom, a scrollbar, a turned phone), they go to that name's new place at
+once, with no travel. At a mark (the note's, the question's, the field's), they follow the mark once the page has
+laid out again, and whenever the mark or the block it sits in changes size.
+
+`npm --prefix web run test:search-resize` (web/e2e/search-resize.mjs) resizes the window live through 1440×900,
+1280×720, 1024×640, 900×600, 800×500, 390×664 and 844×390 and back, in Chrome and WebKit. It covers a visitor
+(browsing and typed) and a member (idle, a book up, the Librarian's question). After each resize nothing may overlap,
+and the spectacles must be within 1px of their anchor.
+
 ## Large shelves
 
 The Librarian reads only stage one's shortlist, so a search costs the same at 40, 300 or 1,000 books: the shelf's

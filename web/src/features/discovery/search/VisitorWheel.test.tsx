@@ -29,8 +29,11 @@ const liftOf = (id: string) => {
   return -Number(/^translate\([-\d.]+px, (-?[\d.]+)px\)/.exec(style)?.[1] ?? 0);
 };
 
+// The board's window: at 900px tall nothing has to close up (fit.ts), so the numbers are the design's.
+const height = window.innerHeight;
 beforeEach(() => {
   vi.useFakeTimers();
+  Object.defineProperty(window, "innerHeight", { value: 900, configurable: true });
   vi.stubGlobal(
     "ResizeObserver",
     class {
@@ -42,6 +45,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  Object.defineProperty(window, "innerHeight", { value: height, configurable: true });
   vi.useRealTimers();
   vi.unstubAllGlobals();
 });

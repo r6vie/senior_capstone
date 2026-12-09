@@ -18,6 +18,7 @@ import { pageColours, Tone, type ToneGroup } from "../../../ui/Tone";
 import { reducedMotion } from "../../interview/librarian/pen";
 import type { BookCard } from "../BookReader";
 import { useChapterNumber } from "./chapterNumber";
+import { between, type Fit, fitStage, type Stack } from "./fit";
 import { HERO_H, HERO_W, type HeroArrival, HeroBook } from "./HeroBook";
 import { BOOK_RATIO, leaving, type Place, standing } from "./hand";
 import { spring } from "./motion";
@@ -144,9 +145,26 @@ const PHONE_WATCH_TOP = 56 + 8;
 // book's top, so 5 more keeps the measured gap at 24.
 const PHONE_BOOK_TOP = Math.ceil(PHONE_WATCH_TOP + (PHONE_WATCH_W * 40) / 106 + 24 + 5);
 const PHONE_YAW = 18;
+
+// The stack above the wheel (fit.ts), as the page's y the front book's top may rise to. Desktop, roomy: the line's
+// foot at 419 (top 366, 44px type) and 24 under it; tight: the hello at 92, 110 wide (to 134), the line at 148 in 30px
+// type (to 184), and 20 under it; without the line, 20 under the hello. A phone, roomy: the line's two 28px lines from
+// 268 to 335, and 24; tight: the hello at 64, 84 wide (to 96), the line's two 22px lines from 104 to 157, and 16.
+const DESK_STACK: Stack = { roomy: 443, tight: 204, lineless: 154 };
+const PHONE_STACK: Stack = { roomy: 359, tight: 173, lineless: 112 };
+/** The smallest the wheel's covers get before the line gives way. */
+const DESK_MIN_W = 120;
+const PHONE_MIN_W = 110;
 const PHONE_INSET = 24;
 
 type Size = { width: number; height: number };
+type PlaceName = "hello" | "typing" | "writing" | "watching";
+
+/** The line closed up toward the header (DESK_STACK, PHONE_STACK): its top under the header, and its type. */
+const sayAt = (phone: boolean, squeeze: number, header: number) => ({
+  "--say-top": `${between(phone ? 268 : 366, phone ? 104 : 148, squeeze) - header}px`,
+  "--say-size": `${between(phone ? 28 : 44, phone ? 22 : 30, squeeze)}px`,
+});
 /** A book on show. On the wheel it has its place along the fan (`step`), which a change of the results keeps if it can;
  *  in the row (a book up) it has none. */
 type Keyed = { card: BookCard; key: string; step?: number };
@@ -272,7 +290,17 @@ export function WheelSearch({
 }) {
   const layer = useRef<HTMLDivElement>(null);
   const heroFront = useRef<HTMLDivElement>(null);
-  const geo = phone ? PHONE : DESK;
+  const [size, setSize] = useState<Size>({ width: 0, height: 0 });
+  const base = phone ? PHONE : DESK;
+  // A short window: the stack above the wheel closes up, then the books get smaller, then the line goes (fit.ts).
+  const fit: Fit = fitStage(
+    base.header + size.height,
+    phone ? PHONE_STACK : DESK_STACK,
+    base.W,
+    phone ? PHONE_MIN_W : DESK_MIN_W,
+  );
+  const squeeze = fit.squeeze;
+  const geo = { ...base, W: fit.W };
   // The same names as the desktop's, so every place below is drawn at this screen's sizes.
   const { W, header: HEADER, rowW: ROW_W, rowStep: ROW_STEP, rowX: ROW_X, ledgeUp: LEDGE_UP } = geo;
   const H2 = W * BOOK_RATIO;
@@ -281,7 +309,6 @@ export function WheelSearch({
     (place: Place): Place => ({ ...place, drop: place.drop + H2 * place.scale * 1.05 }),
     [H2],
   );
-  const [size, setSize] = useState<Size>({ width: 0, height: 0 });
   const [page] = useState(pageColours);
   const byId = useMemo(() => new Map(catalog.map((card) => [card.id, card])), [catalog]);
 
@@ -360,10 +387,13 @@ export function WheelSearch({
   const asleep = () =>
     awayRef.current &&
     ["opening", "hello", "typing", "writing", "rising", "up", "nothing", "away"].includes(scene.current);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: asleep reads refs only; fieldMark is a ref
-  const go = useCallback((next: Spot, how: Approach = { kind: "move" }) => {
+  /** The named place they were last sent to, so a change of layout sends them to its new place at once. */
+  const placeName = useRef<PlaceName | null>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: asleep and placeAt read refs only; fieldMark is a ref
+  const go = useCallback((next: Spot | PlaceName, how: Approach = { kind: "move" }) => {
+    placeName.current = typeof next === "string" ? next : null;
     setApproach(how);
-    setSpot(asleep() ? { kind: "mark", mark: fieldMark } : next);
+    setSpot(asleep() ? { kind: "mark", mark: fieldMark } : typeof next === "string" ? placeAt(next) : next);
     specsMoved.current = performance.now();
   }, []);
   // biome-ignore lint/correctness/useExhaustiveDependencies: asleep reads refs only
@@ -442,25 +472,52 @@ export function WheelSearch({
         hello: {
           kind: "point",
           x: size.width / 2,
-          ...(lift ? above(110, Math.min(150, overWheel)) : { y: 150, w: 110 }),
+          ...(lift
+            ? above(between(110, 84, squeeze), Math.min(between(150, 64, squeeze), overWheel))
+            : { y: between(150, 64, squeeze), w: between(110, 84, squeeze) }),
         } as Spot,
         typing: { kind: "point", x: typingAt(lean.current, 84), ...above(84, overWheel) } as Spot,
-        writing: { kind: "point", x: size.width / 2, y: 170, w: 120 } as Spot,
+        writing: {
+          kind: "point",
+          x: size.width / 2,
+          y: between(170, 72, squeeze),
+          w: between(120, 90, squeeze),
+        } as Spot,
         watching: { kind: "point", x: size.width / 2, y: PHONE_WATCH_TOP, w: PHONE_WATCH_W } as Spot,
       }
     : {
-        hello: { kind: "point", x: size.width / 2, y: 228, w: 150 } as Spot,
-        typing: {
+        hello: {
           kind: "point",
-          x: typingAt(lean.current, 120),
-          y: HEADER + size.height - 0.92 * H2 - 74,
-          w: 120,
+          x: size.width / 2,
+          y: between(228, 92, squeeze),
+          w: between(150, 110, squeeze),
         } as Spot,
-        writing: { kind: "point", x: size.width / 2, y: 250, w: 170 } as Spot,
+        typing: { kind: "point", x: typingAt(lean.current, 120), ...above(120, overWheel) } as Spot,
+        writing: {
+          kind: "point",
+          x: size.width / 2,
+          y: between(250, 96, squeeze),
+          w: between(170, 120, squeeze),
+        } as Spot,
         watching: { kind: "point", x: size.width / 2, y: 168, w: 110 } as Spot,
       };
   const placesRef = useRef(places);
   placesRef.current = places;
+  const typingAtRef = useRef(typingAt);
+  typingAtRef.current = typingAt;
+  /** A named place as it is now: along the wheel's top, the typing place leans as far as the turns have taken it. */
+  const placeAt = (name: PlaceName): Spot => {
+    const place = placesRef.current[name];
+    return name === "typing" && place.kind === "point"
+      ? { ...place, x: typingAtRef.current(lean.current, place.w) }
+      : place;
+  };
+  // The window or the layout changed under them (a resize, a zoom, a scrollbar, a turned phone): they keep to their
+  // place, at once (Josef 2026-12-08: after a resize they stayed where the old centre was).
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only when the layout moves their place
+  useEffect(() => {
+    if (placeName.current) go(placeName.current, { kind: "follow" });
+  }, [size.width, size.height, W, squeeze, phone]);
 
   // ---------- The wheel's target, and the moves to it (round 2, 3) ----------
   // While the query is open (its last word unfinished or too common to search on), a match of nothing keeps the books
@@ -632,7 +689,7 @@ export function WheelSearch({
     setWheel(list);
     if (search.text || search.tokens.length) {
       scene.current = "typing";
-      go(placesRef.current.typing);
+      go("typing");
       play("read");
       return;
     }
@@ -641,7 +698,7 @@ export function WheelSearch({
       if (scene.current !== "opening") return;
       scene.current = "hello";
       // Up from behind the middle book.
-      go(placesRef.current.hello, { kind: "pop", edge: HEADER + size.height - lift - 0.92 * H2 });
+      go("hello", { kind: "pop", edge: HEADER + size.height - lift - 0.92 * H2 });
       play("hello", "listen");
       at(200, () => setHello("on"));
     });
@@ -651,18 +708,18 @@ export function WheelSearch({
   // has moved, so the spectacles over it move too (QC 2026-12-07, 9ad8b08 must-fix 7).
   // biome-ignore lint/correctness/useExhaustiveDependencies: only when the lift changes
   useEffect(() => {
-    if (scene.current === "hello") go(placesRef.current.hello);
-    else if (scene.current === "typing") go(placesRef.current.typing);
+    if (scene.current === "hello") go("hello");
+    else if (scene.current === "typing") go("typing");
   }, [Math.round(lift)]);
 
   // The Librarian went away or came back while the member was at the wheel: the spectacles doze, or wake.
   // biome-ignore lint/correctness/useExhaustiveDependencies: only when the Librarian's state changes
   useEffect(() => {
     if (scene.current === "hello") {
-      go(placesRef.current.hello);
+      go("hello");
       play("listen");
     } else if (scene.current === "typing") {
-      go(placesRef.current.typing);
+      go("typing");
       play("read");
     }
   }, [away]);
@@ -689,7 +746,7 @@ export function WheelSearch({
         lean.current = 0;
         if (scene.current !== "hello") {
           scene.current = "hello";
-          go(placesRef.current.hello);
+          go("hello");
           setHello("on");
         }
         play("listen");
@@ -702,7 +759,7 @@ export function WheelSearch({
         }
         if (scene.current !== "typing") {
           scene.current = "typing";
-          go(placesRef.current.typing);
+          go("typing");
         }
         play(deleting ? "curious" : "read", "read");
         // Typing pauses: a nod, and then they listen. Reading goes on only while keys come; asking is the writing.
@@ -729,8 +786,7 @@ export function WheelSearch({
       if (move !== "none" && now - specsMoved.current > STILL_MS) {
         const shift = move === "turn" ? (deleting ? 80 : -80) : 0;
         lean.current = Math.max(-160, Math.min(160, lean.current + shift));
-        const typing = placesRef.current.typing;
-        go(typing.kind === "point" ? { ...typing, x: typingAt(lean.current, typing.w) } : typing);
+        go("typing");
         play(deleting ? "curious" : "read", "read");
       }
       clearTimeout(stillTimer.current);
@@ -768,7 +824,7 @@ export function WheelSearch({
     if (phase === "typing" && scene.current === "writing") {
       clear();
       scene.current = "typing";
-      go(placesRef.current.typing);
+      go("typing");
       play("listen");
       return;
     }
@@ -784,7 +840,7 @@ export function WheelSearch({
       scene.current = "writing";
       writeSince.current = performance.now();
       lean.current = 0;
-      go(placesRef.current.writing);
+      go("writing");
       play("write");
       if (phase === "reading") return;
     }
@@ -878,7 +934,7 @@ export function WheelSearch({
     at(FOLD_MS + CLOSE_MS, () => {
       setQuestion({ open: false, closing: false, words: false });
       setHushed(false);
-      go(placesRef.current.watching);
+      go("watching");
       play("watch");
     });
     answeredAt.current = performance.now();
@@ -940,7 +996,7 @@ export function WheelSearch({
       turn: 0,
       back: null,
     });
-    go(placesRef.current.watching);
+    go("watching");
     play("watch");
     // The rest straighten into the row once the best clears the wheel, front first, 30ms apart.
     const look = new Map<string, Look>();
@@ -1033,7 +1089,7 @@ export function WheelSearch({
     play("away");
     at(AWAY_MS / 2, () => go({ kind: "point", x: size.width * 0.7, y: HEADER + size.height * 0.72, w: 120 }));
     at(AWAY_MS, () => {
-      go(placesRef.current.hello);
+      go("hello");
       play("listen");
       at(480, () => setNothing(true));
     });
@@ -1329,7 +1385,13 @@ export function WheelSearch({
       data-mode={mode}
       data-phone={phone || undefined}
       data-scroll={(!phone && mode === "up" && pageH > size.height) || undefined}
-      style={{ "--floor-ms": `${floor.ms}ms`, ...(upColour ? { "--halo": upColour } : {}) } as CSSProperties}
+      style={
+        {
+          "--floor-ms": `${floor.ms}ms`,
+          ...(upColour ? { "--halo": upColour } : {}),
+          ...(squeeze > 0 ? sayAt(phone, squeeze, HEADER) : {}),
+        } as CSSProperties
+      }
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
@@ -1360,7 +1422,7 @@ export function WheelSearch({
         {mode === "up" && !lone && <div className="sw-ledge" style={{ bottom: `${LEDGE_UP - 16}px` }} />}
         {hello !== "off" && (
           // The lifted wheel takes the hello line's place: the field's own prompt asks instead.
-          <p className="sw-say" data-out={hello === "out" || lift > 0 || undefined}>
+          <p className="sw-say" data-out={hello === "out" || lift > 0 || !fit.line || undefined}>
             What are you trying to figure out?
           </p>
         )}
