@@ -564,7 +564,42 @@ async def test_the_claim_collection_has_its_indexes(database, tmp_path):
 
     await ensure_indexes(database)
     indexes = await database.book_claims.index_information()
-    assert indexes["book_claims_email_unique"]["unique"] is True
+    index = indexes["book_claims_email_unique_present"]
+    assert index["unique"] is True and index["partialFilterExpression"] == {"email": {"$type": "string"}}
+
+
+async def test_an_older_full_email_index_is_replaced(database):
+    from trove.auth.service import ensure_indexes
+
+    await database.book_claims.create_index("email", unique=True, name="book_claims_email_unique")
+    await ensure_indexes(database)
+    assert "book_claims_email_unique" not in await database.book_claims.index_information()
+
+
+# A book can be seeded before we have its person's address (Josef, 2026-12-09).
+
+
+async def test_books_can_be_seeded_without_an_email(database, tmp_path):
+    from trove.auth.service import ensure_indexes
+
+    await ensure_indexes(database)
+    no_address = {key: value for key, value in PERSON.items() if key != "email"}
+    other = {key: value for key, value in OTHER.items() if key != "email"}
+    loaded = unclaimed.load_folder(folder_of(tmp_path, no_address, other))
+    assert loaded.problems == []
+    assert await unclaimed.check_against_database(database, loaded.people) == []
+    assert any("no claim email yet" in line for line in await unclaimed.plan(database, loaded.people))
+    await unclaimed.seed(database, loaded.people)
+    assert await database.books.count_documents({"unclaimed": True}) == 2
+    claim = await database.book_claims.find_one({"_id": BOOK_ID})
+    assert "email" not in claim and claim["key"] == "ines-varga"
+
+
+async def test_taking_an_email_out_of_a_file_drops_it_from_the_claim(database, tmp_path):
+    await seed_people(database, tmp_path, PERSON)
+    (tmp_path / "ines-varga.json").unlink()
+    await seed_people(database, tmp_path, {key: value for key, value in PERSON.items() if key != "email"})
+    assert "email" not in await database.book_claims.find_one({"_id": BOOK_ID})
 
 
 # Deleted books stay gone for good (Josef, 2026-12-07): a reseed never brings one back, until --unforget.
