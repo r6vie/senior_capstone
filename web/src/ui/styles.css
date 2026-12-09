@@ -57,6 +57,10 @@
   --radius-pill: 999px; /* no longer used by the search field or avatar, which are square (Folio) */
   --radius-bubble: 26px; /* speech bubbles only */
   --tap: 44px;
+  /* The wordmark's place: every bar that carries it (the app's, the interview's, the phone menu's) is this tall
+     with this side gutter, and centres it, so moving between pages never moves it (Josef, 2026-12-08). */
+  --bar-height: 80px;
+  --bar-inline: 36px;
   --control: 48px;
   --ease: 120ms ease;
   /* Shade. Dots are for cast shadows; diagonal cross-hatching is for shade on spines and under ledges. */
@@ -1113,4 +1117,17 @@ img[data-pending] {
   position: relative;
   overflow: hidden;
   clip-path: polygon(0 0, 100% 0, 100% calc(100% - 28px), 0 100%);
+}
+
+/* The wordmark's place on smaller screens (see --bar-height). */
+@media (max-width: 1099px) {
+  :root {
+    --bar-inline: var(--s-5);
+  }
+}
+@media (max-width: 719px) {
+  :root {
+    --bar-height: 56px;
+    --bar-inline: var(--s-4);
+  }
 }
