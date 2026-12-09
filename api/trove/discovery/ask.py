@@ -42,7 +42,7 @@ from pymongo.asynchronous.database import AsyncDatabase
 
 from trove.ai.client import AIAway, Claude, ClaudeRefused, text_of
 from trove.ai.prompts import load_prompt
-from trove.books.service import chapter_text
+from trove.books.service import chapter_text, get_book_of
 from trove.discovery import instant
 from trove.discovery.search import settings as search_settings
 from trove.discovery.sentences import sentences
@@ -70,6 +70,9 @@ MAX_HEADING = 110
 MAX_QUESTION = 120
 MAX_LABEL = 80
 MAX_NEED = 300
+# The searcher's own book, as the Librarian is told who's asking: its title, back cover and chapter titles.
+MAX_SEARCHER = 800
+SEARCHER_CHAPTERS = 10
 # The word match shown while the Librarian reads: the hand holds nine books.
 INSTANT_BOOKS = 9
 ANSWER_DAYS = 7
@@ -342,6 +345,30 @@ async def _text(claude, params: dict) -> AsyncIterator[str]:
         yield text_of(await claude.create(**params))
 
 
+def searcher_text(book: dict | None) -> str:
+    """Who's asking, as the Librarian is told (Josef, 2026-12-08: search should know the searcher): the member's own
+    book, in their own approved words, whatever its status. Never the résumé, the interviewer's questions or the
+    raw answers. Empty without a book, and for visitors."""
+    if not book:
+        return ""
+    chapters = [c if isinstance(c, str) else c.get("title", "") for c in book.get("chapters", [])]
+    lines = [f"Their book: {book.get('title', '').strip()}"]
+    if blurb := (book.get("blurb") or "").strip():
+        lines.append(f"Its back cover: {blurb}")
+    if titles := [t.strip() for t in chapters if t and t.strip()][:SEARCHER_CHAPTERS]:
+        lines.append("Its chapters: " + "; ".join(titles))
+    return "\n".join(lines)[:MAX_SEARCHER]
+
+
+async def searcher_of(database: AsyncDatabase, user_id: str) -> str:
+    """Who's asking a search, as the Librarian is told: the member's own book, or nothing."""
+    return searcher_text(await get_book_of(database, user_id))
+
+
+def _said_searcher(searcher: str) -> str:
+    return f"\n<searcher>\n{searcher[:MAX_SEARCHER]}\n</searcher>" if searcher else ""
+
+
 def _request(
     shelf_text: str,
     need: str,
@@ -351,8 +378,9 @@ def _request(
     answer_only: bool = False,
     near_only: bool = False,
     hints: str = "",
+    searcher: str = "",
 ) -> dict:
-    said = f"<need>\n{need[:MAX_NEED]}\n</need>"
+    said = f"<need>\n{need[:MAX_NEED]}\n</need>" + _said_searcher(searcher)
     if question is not None:
         said += f"\n<question>\n{question[:MAX_QUESTION]}\n</question>\n<reply>\n{(reply or '')[:MAX_NEED]}\n</reply>"
     elif answer_only:
@@ -661,7 +689,7 @@ def _content(text: str) -> set[str]:
 
 
 async def _fallback(
-    claude, books: list[dict], need: str, index: instant.Index, reading: "_Reading"
+    claude, books: list[dict], need: str, index: instant.Index, reading: "_Reading", searcher: str = ""
 ) -> AsyncIterator[dict]:
     """The one look over the whole shelf, filling `reading` as `_read` does: at most one pick, exact when its
     author lived the need's very situation (a stage of life, a feeling), else near."""
@@ -685,7 +713,10 @@ async def _fallback(
                 "role": "user",
                 "content": [
                     {"type": "text", "text": text, "cache_control": {"type": "ephemeral"}},
-                    {"type": "text", "text": f"<need>\n{need[:MAX_NEED]}\n</need>"},
+                    {
+                        "type": "text",
+                        "text": f"<need>\n{need[:MAX_NEED]}\n</need>" + _said_searcher(searcher),
+                    },
                 ],
             }
         ],
@@ -749,7 +780,7 @@ async def _timed(events: AsyncIterator[dict], seconds: float) -> AsyncIterator[d
 
 # A heading over near picks only has to say they're near, not exactly what was asked.
 _ADMITS = re.compile(
-    r"\b(nothing|no one|nobody|none|not\b.*\byet|isn'?t|aren'?t|closest|close|near|nearest|nearby|adjacent|"
+    r"\b(nothing|no one|nobody|none|not|isn'?t|aren'?t|closest|close|near|nearest|nearby|adjacent|"
     r"related|next door|neighbou?r)",
     re.I,
 )
@@ -759,9 +790,12 @@ NEAR_HEADING_MANY = "Nothing on that exactly yet, but these are close."
 
 # The model writes the heading over every pick it listed, and code may have held some back (a close pick behind an
 # exact one, a stretch). Over a single book, a line about several would describe books the member can't see.
+# Only a plural about the books themselves: "a second language" or "another subject" is about the need (Josef,
+# 2026-12-08: the Librarian's own lines were being thrown away by stray words).
 _SEVERAL = re.compile(
-    r"\b(these|those|both|two|three|several|second|another|others|plus|each of|one of them|ones)\b"
-    r"|\b(authors|founders|people|members|books|lawyers|engineers|doctors|nurses|teachers)\b",
+    r"\b(these|those|both|two|three|several|other)\b(\s+\w+)?\s+"
+    r"(authors|founders|people|members|books|lawyers|engineers|doctors|nurses|teachers|ones)\b"
+    r"|\b(each of|one of them|both of them)\b",
     re.I,
 )
 
@@ -866,6 +900,7 @@ async def librarian(
     reply: str | None = None,
     threads: list[str] | None = None,
     index: instant.Index | None = None,
+    searcher: str = "",
 ) -> AsyncIterator[dict]:
     """The events of one search, in order:
 
@@ -887,7 +922,8 @@ async def librarian(
     the member's answer to the one question; the reply then never asks again. `threads` are the labels of the
     threads the member chose, read as part of the need. A member's name is answered in code, without a call:
     the books by that name (a close spelling is a near pick), and nothing else. `index` is the shelf's word
-    index with its concepts and tags (search.Shelf); without one, a plain one is built from `books`.
+    index with its concepts and tags (search.Shelf); without one, a plain one is built from `books`. `searcher` is
+    who's asking (`searcher_text`): empty for a visitor or a member with no book yet.
     """
     shown = [book for book in books if book["author_id"] != asker_id]
     index = index or _index(books)
@@ -909,7 +945,9 @@ async def librarian(
     try:
         if not read:
             # Nothing shares a word or a concept with the need: the one look over the whole shelf.
-            async for event in _timed(_fallback(claude, shown, searched, index, reading), CALL_SECONDS):
+            async for event in _timed(
+                _fallback(claude, shown, searched, index, reading, searcher), CALL_SECONDS
+            ):
                 yield event
             async for event in _close(reading, shown, need, rejected):
                 yield event
@@ -922,7 +960,7 @@ async def librarian(
     shelf_text = catalog_text(read)
     found = hints(read, searched, index)
     try:
-        request = _request(shelf_text, need, question, reply, hints=found)
+        request = _request(shelf_text, need, question, reply, hints=found, searcher=searcher)
         async for event in _timed(_read(claude, request, shelf, reading), CALL_SECONDS):
             if event["type"] == "question":
                 event["need_token"] = _token(event["need_token"], asked)
@@ -930,7 +968,7 @@ async def librarian(
         if reading.unsplit:
             rejected = reading.rejected
             reading = _Reading()
-            request = _request(shelf_text, need, None, None, answer_only=True, hints=found)
+            request = _request(shelf_text, need, None, None, answer_only=True, hints=found, searcher=searcher)
             async for event in _timed(_read(claude, request, shelf, reading), CALL_SECONDS):
                 yield event
         if reading.decision == "nothing":
@@ -938,11 +976,13 @@ async def librarian(
             # 2026-12-07: "some" loosely related books). The first call's nearby searches stay if none is found.
             # A weak shortlist only shared a stray word, so the look next door is over the whole shelf instead.
             near = _Reading()
-            near_request = _request(shelf_text, need, question, reply, near_only=True, hints=found)
+            near_request = _request(
+                shelf_text, need, question, reply, near_only=True, hints=found, searcher=searcher
+            )
             looking = (
                 _timed(_read(claude, near_request, shelf, near, near_only=True), NEAR_SECONDS)
                 if strong
-                else _timed(_fallback(claude, shown, searched, index, near), CALL_SECONDS)
+                else _timed(_fallback(claude, shown, searched, index, near, searcher), CALL_SECONDS)
             )
             try:
                 async for event in looking:
@@ -959,7 +999,9 @@ async def librarian(
                 rejected += near.rejected
                 near = _Reading()
                 try:
-                    async for event in _timed(_fallback(claude, shown, searched, index, near), CALL_SECONDS):
+                    async for event in _timed(
+                        _fallback(claude, shown, searched, index, near, searcher), CALL_SECONDS
+                    ):
                         if event["type"] == "decision" and event["decision"] != "answer":
                             continue
                         yield event
@@ -1004,19 +1046,31 @@ async def _close(
 
 
 # Bumped when the events change shape, so an answer stored in the old shape is asked again.
-EVENTS_VERSION = 6
+# 7: the Librarian by personality, with the searcher (Josef, 2026-12-08).
+EVENTS_VERSION = 7
 
 
 def answer_key(
-    books: list[dict], need: str, *, asker_id=None, question=None, reply=None, threads=None, index=None
+    books: list[dict],
+    need: str,
+    *,
+    asker_id=None,
+    question=None,
+    reply=None,
+    threads=None,
+    index=None,
+    searcher: str = "",
 ) -> str:
     """The cache key: the need (and reply, and threads) asked of the shelf as this member sees it, never with
-    their own book, so members without a book share answers. The books stage one gives the Librarian are part of
+    their own book, so members without a book share answers. Who's asking (`searcher`) is part of it, so an answer
+    written to one member is never replayed to another. The books stage one gives the Librarian are part of
     it, so new concepts or tags that change what it reads ask again."""
     shown = [book for book in books if book["author_id"] != asker_id]
     asked = "\n".join(
         _normalize(part) for part in (need, question or "", reply or "", "; ".join(sorted(threads or [])))
     )
+    if searcher:
+        asked += "\n" + hashlib.sha256(searcher.encode()).hexdigest()
     index = index or _index(books)
     found, strong = stage_one(index, shown, " ".join(filter(None, [need, reply])))
     read = ",".join(b["_id"] for b in found)
@@ -1048,17 +1102,33 @@ async def cached_librarian(
     reply: str | None = None,
     threads: list[str] | None = None,
     index: instant.Index | None = None,
+    searcher: str = "",
 ) -> AsyncIterator[dict]:
     """`librarian`, replayed from the cache when the same need (and reply) was asked of the same shelf in
     the last week. A changed book changes the shelf, so its answers are asked again. A failed call isn't
     kept."""
     key = answer_key(
-        books, need, asker_id=asker_id, question=question, reply=reply, threads=threads, index=index
+        books,
+        need,
+        asker_id=asker_id,
+        question=question,
+        reply=reply,
+        threads=threads,
+        index=index,
+        searcher=searcher,
     )
     now = datetime.now(UTC)
     hit = await database.librarian_answers.find_one({"_id": key, "expires_at": {"$gt": now}})
     events = librarian(
-        claude, books, need, asker_id=asker_id, question=question, reply=reply, threads=threads, index=index
+        claude,
+        books,
+        need,
+        asker_id=asker_id,
+        question=question,
+        reply=reply,
+        threads=threads,
+        index=index,
+        searcher=searcher,
     )
     if hit is not None:
         # The word match is free and always fresh; the rest is the stored answer.

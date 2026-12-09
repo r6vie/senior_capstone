@@ -195,3 +195,34 @@ async def test_a_request_is_held_to_its_limits(client, shelf):
         {"need": "premed", "extra": 1},
     ):
         assert (await client.post("/discovery/librarian", json=body, headers=headers)).status_code == 422
+
+
+async def test_the_librarian_knows_who_is_asking_from_their_own_book_only(
+    client, database, shelf, fake_claude
+):
+    account, headers = await sign_in(client)
+    await database.books.insert_one(
+        {
+            "_id": "own-book",
+            "author_id": account["id"],
+            "title": "Debugging Out Loud",
+            "blurb": "Moving to Ohio at fourteen, and learning that explaining code is half of writing it.",
+            "status": "draft",
+            "chapters": [{"id": "own-1", "title": "Tutoring the intro lab", "text": "I tutored."}],
+        }
+    )
+    fake_claude.responses.append(text_message(answer(shelf, "From Pre-Med to Product", "Telling my parents")))
+    await client.post("/discovery/librarian", json={"need": "teaching my brother to code"}, headers=headers)
+    said = fake_claude.requests[0]["messages"][0]["content"][1]["text"]
+    assert "<searcher>" in said and "Debugging Out Loud" in said and "Tutoring the intro lab" in said
+    # Their own words only: the chapter's text, their email and anything from a résumé stay out.
+    assert "I tutored." not in said and account["email"] not in said
+
+
+async def test_without_a_book_the_librarian_is_told_nothing_about_the_searcher(client, shelf, fake_claude):
+    _, headers = await sign_in(client)
+    fake_claude.responses.append(text_message(answer(shelf, "From Pre-Med to Product", "Telling my parents")))
+    await client.post(
+        "/discovery/librarian", json={"need": "my parents want me to be a doctor"}, headers=headers
+    )
+    assert "<searcher>" not in fake_claude.requests[0]["messages"][0]["content"][1]["text"]

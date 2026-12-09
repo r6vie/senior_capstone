@@ -101,7 +101,15 @@ async def librarian(
     reply = "; ".join(body.reply) if isinstance(body.reply, list) else body.reply
     thread_ids = [t for t in dict.fromkeys(body.threads) if hand.thread_label(t)]
     labels = [hand.thread_label(t) for t in thread_ids]
-    asked = {"asker_id": user["_id"], "question": body.question, "reply": reply, "threads": labels}
+    # The Librarian knows who's asking (Josef, 2026-12-08): their own book, never their résumé.
+    searcher = await ask.searcher_of(database, user["_id"])
+    asked = {
+        "asker_id": user["_id"],
+        "question": body.question,
+        "reply": reply,
+        "threads": labels,
+        "searcher": searcher,
+    }
     claude = optional_claude(request)
     # Books edited a minute ago and since quiet get their search concepts now, in the background.
     concepts.sweep_soon(database, claude)

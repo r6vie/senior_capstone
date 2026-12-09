@@ -150,7 +150,8 @@ async def test_no_word_match_sends_no_hint(books):
 
 def test_the_prompt_says_a_side_detail_is_an_exact_pick():
     prompt = load_prompt("discovery/ask")
-    assert "<word_match>" in prompt and "lassi" in prompt
+    # The principle, not an eval's example (Josef, 2026-12-08: personality, not rules): a side detail counts.
+    assert "<word_match>" in prompt and "side details are real parts of a life" in prompt
 
 
 class _Hanging:
