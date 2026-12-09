@@ -555,6 +555,19 @@ and the banner's dot shadow exactly as they are.**
   `--words-end` / `--words-below` the streaks use, so the dots are gone before any word. Keep the glow as big as
   that allows.
 
+### The recommended book in 3D on a wide screen (Josef, 2026-12-09; built 2026-12-09)
+
+Desktop and tablet only (720px and wider). **The phone's flat book and its round dot glow are unchanged.**
+- The book in the shelf's "The Librarian recommends" hero is the search pick's 3D book (`HeroBook` in
+  `web/src/features/discovery/search/HeroBook.tsx`, the same component, not a copy): at its rest, yawed 24°, as wide
+  as the flat book it replaces (176 × 1.08 = 190px; 144px in a short window), centred where it was, so the rays, the
+  layout and the words stay exactly as they were. It arrives with the hero's own fade and doesn't turn as it comes.
+- Clicking it (or Ask to check out) opens the book as search does: the book turns square to the screen (120ms,
+  `settleFlat`), and the book screen's flight starts from its flat cover; once the book is closed it turns back to its
+  rest. It stays in its place under the open book, as in search. Its whole face is one button, named for the book.
+- `web/e2e/book-open.mjs`, "recommended book": the 3D book at 1440, the flat one at 390, and the book screen's cover
+  lands on it within 1px in Chrome and WebKit.
+
 ### Build handoff: shelf books an eighth bigger (canvas page "The shelf · scale", board `ShelfScale`, row A; approved by Josef 2026-12-08; built 2026-12-08)
 
 Every book on a shelf row grows by 1.125: art, lettering, spine, crease and padding together, since they all scale

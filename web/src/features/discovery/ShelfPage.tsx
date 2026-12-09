@@ -15,6 +15,7 @@ import { FrontDesk, preloadFrontDesk } from "./FrontDesk";
 import { LibrarianMark } from "./LibrarianMark";
 import { fadeLeavingBook } from "./PhoneReader";
 import { useRaysClearOfWords } from "./raysClear";
+import { HeroBook, settleFlat, unsettle } from "./search/HeroBook";
 import { useBookState, usePick } from "./usePick";
 import { useShelf } from "./useShelf";
 import "./ShelfPage.css";
@@ -169,6 +170,22 @@ function ShelfRow({ name, children, busy }: { name: string; children: ReactNode;
 
 /** Whether the book at this address failed to load as a page: gone or not yours (lost), the server broke, or the
  *  call never reached it (offline). `own`: lost, but the member's own book, off the shelf, which is theirs to read on My book. */
+/** A short window: the hero's cover smaller (ShelfPage.css, "A short window"). */
+const SHORT_WINDOW = "(min-width: 720px) and (max-height: 700px)";
+
+function useMedia(query: string): boolean {
+  const [matches, setMatches] = useState(() => Boolean(window.matchMedia?.(query).matches));
+  useEffect(() => {
+    const list = window.matchMedia?.(query);
+    if (!list) return;
+    const change = () => setMatches(list.matches);
+    change();
+    list.addEventListener?.("change", change);
+    return () => list.removeEventListener?.("change", change);
+  }, [query]);
+  return matches;
+}
+
 function useBookFailed(
   bookId: string | undefined,
 ): { kind: ErrorKind; own?: boolean; ref: string | null; retry: () => void } | null {
@@ -245,6 +262,7 @@ export function ShelfPage() {
   const picked = usePick(picking);
   // A phone's caption is the short "Recommended", so the cover beside it can be bigger (Josef, 2026-12-07).
   const narrow = useNarrow();
+  const shortWindow = useMedia(SHORT_WINDOW);
   const [ownBookId, setOwnBookId] = useState(() => loadedOwnBook()?.id ?? null);
   const { bookId } = useParams();
   const bookFailed = useBookFailed(bookId);
@@ -303,7 +321,7 @@ export function ShelfPage() {
   const hero = useRef<HTMLElement>(null);
   useRaysClearOfWords(hero, `${featured?.id}|${featured?.title}|${line}|${narrow}|${heroKnown}`);
 
-  function bounds(element: HTMLButtonElement): BookOrigin {
+  function bounds(element: HTMLElement): BookOrigin {
     const { x, y, width, height } = element.getBoundingClientRect();
     return { x, y, width, height };
   }
@@ -344,7 +362,7 @@ export function ShelfPage() {
     loadArt(artFor(id, design));
   }
 
-  function open(book: BookCard, element: HTMLButtonElement, place: string) {
+  function open(book: BookCard, element: HTMLElement, place: string) {
     // On touch there was no pointing first: fetch now, while the book waits closed in its place.
     interest(book.id, book.design);
     if (bookId) fadeLeavingBook();
@@ -354,6 +372,39 @@ export function ShelfPage() {
       replace: Boolean(bookId),
     });
   }
+
+  // On a wide screen the recommended book is the search pick's 3D book (HeroBook), at its rest. It opens as it does
+  // in search: turned square to the screen, the flight starts from its flat cover, and it turns back to rest once
+  // the book is closed.
+  const heroFront = useRef<HTMLDivElement>(null);
+  const heroSettle = useRef<Animation | null>(null);
+  function openHero(book: BookCard) {
+    const front = heroFront.current;
+    if (!front || heroSettle.current) return;
+    // The book pressed, for the book screen to start from exactly as it is drawn (BookReader.tsx).
+    for (const old of document.querySelectorAll("[data-reader-source]"))
+      old.removeAttribute("data-reader-source");
+    front.querySelector(".book")?.setAttribute("data-reader-source", "");
+    interest(book.id, book.design);
+    const flat = settleFlat(front);
+    if (!flat) {
+      open(book, front, `recommendation/${book.id}`);
+      return;
+    }
+    heroSettle.current = flat;
+    flat.finished.then(
+      () => open(book, front, `recommendation/${book.id}`),
+      () => {
+        heroSettle.current = null;
+      },
+    );
+  }
+  useEffect(() => {
+    if (bookId) return;
+    unsettle(heroSettle.current);
+    heroSettle.current = null;
+  }, [bookId]);
+  const heroWidth = 176 * (shortWindow ? 0.82 : 1.08);
 
   function dismiss() {
     if (selected?.fromShelf) navigate(-1);
@@ -426,15 +477,34 @@ export function ShelfPage() {
                 <div className="feature-rays" aria-hidden="true">
                   <div className="burst" />
                 </div>
-                <BookObject
-                  id={featured.id}
-                  design={featured.design}
-                  book={{ title: featured.title, authorName: featured.author_name }}
-                  out={outPlace === `recommendation/${featured.id}`}
-                  onOpen={(element) => open(featured, element, `recommendation/${featured.id}`)}
-                  onInterest={() => interest(featured.id, featured.design)}
-                  featured
-                />
+                {narrow ? (
+                  <BookObject
+                    id={featured.id}
+                    design={featured.design}
+                    book={{ title: featured.title, authorName: featured.author_name }}
+                    out={outPlace === `recommendation/${featured.id}`}
+                    onOpen={(element) => open(featured, element, `recommendation/${featured.id}`)}
+                    onInterest={() => interest(featured.id, featured.design)}
+                    featured
+                  />
+                ) : (
+                  <button
+                    type="button"
+                    className="feature-hero-open"
+                    aria-label={`${featured.title}, by ${featured.author_name}`}
+                    onClick={() => openHero(featured)}
+                    onPointerEnter={() => interest(featured.id, featured.design)}
+                    onFocus={() => interest(featured.id, featured.design)}
+                  >
+                    <HeroBook
+                      key={featured.id}
+                      ref={heroFront}
+                      card={featured}
+                      width={heroWidth}
+                      arrival={{ kind: "still" }}
+                    />
+                  </button>
+                )}
               </div>
             )}
           </div>
@@ -444,13 +514,15 @@ export function ShelfPage() {
               <Button
                 onClick={(event) =>
                   // The book flies from its cover, not from the button.
-                  open(
-                    featured,
-                    event.currentTarget
-                      .closest(".feature")
-                      ?.querySelector<HTMLButtonElement>(".feature-book .book") ?? event.currentTarget,
-                    `recommendation/${featured.id}`,
-                  )
+                  narrow
+                    ? open(
+                        featured,
+                        event.currentTarget
+                          .closest(".feature")
+                          ?.querySelector<HTMLButtonElement>(".feature-book .book") ?? event.currentTarget,
+                        `recommendation/${featured.id}`,
+                      )
+                    : openHero(featured)
                 }
               >
                 Ask to check out

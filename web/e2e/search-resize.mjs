@@ -90,7 +90,7 @@ function read() {
   const deepest = Math.max(...books.map((book) => Number(getComputedStyle(book).zIndex)));
   const front = books.find((book) => Number(getComputedStyle(book).zIndex) === deepest);
   const inWindow = (box) => box && { ...box, bottom: Math.min(box.bottom, innerHeight) };
-  const hero = document.querySelector(".sh-hero-book");
+  const hero = document.querySelector(".sw-layer .sh-hero-book");
   // The spectacles' glyph: 106 x 40 inside a box drawn 136 x 68 (Specs.tsx), so its middle is 34/68 down.
   const glyph = specs
     ? { x: specs.offsetLeft + specs.offsetWidth / 2, y: specs.offsetTop + specs.offsetWidth * (34 / 136) }
