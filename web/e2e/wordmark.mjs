@@ -8,7 +8,9 @@
 
 import { chromium, webkit } from "playwright-core";
 
-const CHROME = process.env.CHROME_PATH ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
+// Playwright's own headless Chromium unless CHROME_PATH names a browser: the installed Chrome app shows on the
+// screen and takes focus on macOS, even headless.
+const CHROME = process.env.CHROME_PATH;
 const origin = process.env.TROVE_ORIGIN ?? "http://localhost:5173";
 const PAGES = ["/", "/checkouts", "/book", "/interview", "/sign-in"];
 // The faces are about three fifths of the wordmark's box; black faces leave under a tenth light.

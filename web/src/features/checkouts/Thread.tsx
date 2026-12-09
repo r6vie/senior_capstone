@@ -207,6 +207,40 @@ function Bubble({
   );
 }
 
+let measuring: HTMLCanvasElement | null = null;
+
+/** The placeholder as long as the field's content box holds, measured in its own type, ending in "…" as
+ *  text-overflow would. */
+function useFittedPlaceholder(field: { current: HTMLTextAreaElement | null }, placeholder: string): string {
+  const [shown, setShown] = useState(placeholder);
+  useLayoutEffect(() => {
+    const element = field.current;
+    if (!element) return;
+    const shorten = () => {
+      measuring ??= document.createElement("canvas");
+      const paint = measuring.getContext?.("2d");
+      if (!paint) return setShown(placeholder);
+      const style = getComputedStyle(element, "::placeholder");
+      const box = getComputedStyle(element);
+      paint.font = style.font || box.font;
+      const room =
+        element.clientWidth -
+        (Number.parseFloat(box.paddingLeft) || 0) -
+        (Number.parseFloat(box.paddingRight) || 0);
+      if (!room || paint.measureText(placeholder).width <= room) return setShown(placeholder);
+      let end = placeholder.length;
+      while (end > 1 && paint.measureText(`${placeholder.slice(0, end).trimEnd()}…`).width > room) end--;
+      setShown(`${placeholder.slice(0, end).trimEnd()}…`);
+    };
+    shorten();
+    void document.fonts?.ready.then(shorten);
+    const watch = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(shorten);
+    watch?.observe(element);
+    return () => watch?.disconnect();
+  }, [field, placeholder]);
+  return shown;
+}
+
 function Composer({ placeholder, onSend }: { placeholder: string; onSend: (text: string) => void }) {
   const [text, setText] = useState("");
   const box = useRef<HTMLTextAreaElement>(null);
@@ -219,6 +253,11 @@ function Composer({ placeholder, onSend }: { placeholder: string; onSend: (text:
     element.style.height = "auto";
     element.style.height = `${Math.min(element.scrollHeight, 160)}px`;
   }, [text]);
+
+  // A narrow phone has no room for the whole of "Write to Ingrid until December 15": it ends in an ellipsis inside the
+  // box's room, as an input's would. A textarea's placeholder ignores text-overflow, so the words would run on under
+  // its edge; it is shortened to fit here, its whole self kept as the box's name.
+  const shown = useFittedPlaceholder(box, placeholder);
 
   function submit(event?: FormEvent) {
     event?.preventDefault();
@@ -244,7 +283,7 @@ function Composer({ placeholder, onSend }: { placeholder: string; onSend: (text:
         rows={1}
         value={text}
         aria-label={placeholder}
-        placeholder={placeholder}
+        placeholder={shown}
         maxLength={MAX_MESSAGE}
         onChange={(event) => setText(event.target.value)}
         onKeyDown={onKey}
