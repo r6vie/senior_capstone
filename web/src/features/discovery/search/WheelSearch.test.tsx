@@ -52,9 +52,22 @@ function searchAt(state: Partial<Search>): Search {
   } as Search;
 }
 
-function Wheel({ search }: { search: Search }) {
-  return <WheelSearch search={search} catalog={CATALOG} fieldMark={createRef()} onOpen={vi.fn()} away />;
+function Wheel({ search, away = true, phone = false }: { search: Search; away?: boolean; phone?: boolean }) {
+  return (
+    <WheelSearch
+      search={search}
+      catalog={CATALOG}
+      fieldMark={createRef()}
+      onOpen={vi.fn()}
+      away={away}
+      phone={phone}
+    />
+  );
 }
+
+/** What the spectacles are doing now. */
+const specs = () => document.querySelector(".sh-specs")?.getAttribute("data-expression");
+const helloLine = () => screen.queryByText("What are you trying to figure out?");
 
 const settle = async (ms: number) => {
   await act(async () => {
@@ -148,5 +161,102 @@ describe("the book up top on a short screen (UI Design, 2026-12-08)", () => {
     const layout = heroLayout({ width: 1440, height: 760 - HEADER }, column);
     expect(layout.page).toBe(760 - HEADER);
     expect(layout.bookTop + layout.bookH).toBeCloseTo(layout.rowTop - 76);
+  });
+});
+
+describe.each([
+  ["a wide screen", false],
+  ["a phone", true],
+])("the spectacles do only what the Librarian is doing, on %s (Josef 2026-12-08)", (_, phone) => {
+  const at = (search: Search) => <Wheel search={search} away={false} phone={phone} />;
+
+  it("open idle: a hello, then listening under the opening line", async () => {
+    render(at(searchAt({})));
+    await settle(4000);
+    // Hello is a one-shot that hands over to listening.
+    expect(specs()).toBe("hello");
+    expect(helloLine()).toBeTruthy();
+  });
+
+  it("read while keys come, and listen once typing pauses with nothing asked", async () => {
+    const { rerender } = render(at(searchAt({})));
+    await settle(4000);
+    rerender(at(searchAt({ text: "ab", matched: ["b0"] })));
+    await settle(10);
+    expect(specs()).toBe("read");
+    // Too short to ask: a nod, then listening; never reading on.
+    await settle(700);
+    expect(specs()).toBe("nod");
+    await settle(3000);
+    expect(specs()).not.toBe("read");
+  });
+
+  it("write while the Librarian is asked; deleting everything goes back to idle at once", async () => {
+    const { rerender } = render(at(searchAt({})));
+    await settle(4000);
+    const typed = { text: "night shifts", matched: ["b0", "b1"] };
+    rerender(at(searchAt(typed)));
+    await settle(1200);
+    rerender(at(searchAt({ ...typed, phase: "reading", looking: true })));
+    await settle(10);
+    expect(specs()).toBe("write");
+    // Select all and cut: the hook is back to typing, the field empty.
+    rerender(at(searchAt({})));
+    await settle(10);
+    expect(specs()).toBe("listen");
+    expect(helloLine()).toBeTruthy();
+    await settle(3000);
+    expect(specs()).toBe("listen");
+  });
+
+  it("clearing the field with a book up puts it back and goes idle, as reopening in the dissolve does", async () => {
+    const typed = { text: "night shifts", matched: ["b2"] };
+    const { rerender } = render(at(searchAt(typed)));
+    await settle(1200);
+    rerender(at(searchAt({ ...typed, phase: "reading" })));
+    await settle(10);
+    rerender(at(searchAt({ ...typed, phase: "away" })));
+    await settle(3000);
+    expect(screen.getByRole("article")).toBeTruthy();
+    rerender(at(searchAt({})));
+    await settle(1000);
+    expect(screen.queryByRole("article")).toBeNull();
+    expect(specs()).toBe("listen");
+    expect(helloLine()).toBeTruthy();
+  });
+
+  it("stop writing when the ask ends with nothing to show (past the hour's calls)", async () => {
+    const typed = { text: "night shifts", matched: ["b0"] };
+    const { rerender } = render(at(searchAt(typed)));
+    await settle(1200);
+    rerender(at(searchAt({ ...typed, phase: "reading" })));
+    await settle(10);
+    expect(specs()).toBe("write");
+    rerender(at(searchAt({ ...typed, phase: "typing", resting: true })));
+    await settle(10);
+    expect(specs()).toBe("listen");
+  });
+
+  it("a chip added or taken out while a book is up is a new search: the book goes back and they read along", async () => {
+    const typed = { text: "night shifts", matched: ["b2"] };
+    const { rerender } = render(at(searchAt(typed)));
+    await settle(1200);
+    rerender(at(searchAt({ ...typed, phase: "reading" })));
+    await settle(10);
+    rerender(at(searchAt({ ...typed, phase: "away" })));
+    await settle(3000);
+    expect(screen.getByRole("article")).toBeTruthy();
+    const thread = { kind: "thread", id: "moment:nights", label: "Nights" } as const;
+    rerender(at(searchAt({ ...typed, tokens: [thread] })));
+    await settle(1000);
+    expect(screen.queryByRole("article")).toBeNull();
+    expect(["read", "nod"]).toContain(specs());
+    // The last chip out with the field empty: idle.
+    rerender(at(searchAt({ tokens: [thread], matched: ["b2"] })));
+    await settle(10);
+    rerender(at(searchAt({})));
+    await settle(10);
+    expect(specs()).toBe("listen");
+    expect(helloLine()).toBeTruthy();
   });
 });

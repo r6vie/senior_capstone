@@ -481,4 +481,96 @@ describe("useLibrarianSearch", () => {
     });
     expect(ask).toHaveBeenCalledTimes(1);
   });
+
+  describe("clearing the field (Josef 2026-12-08)", () => {
+    /** A Librarian whose answer comes only when the test sends it, and that ignores the abort, as a slow server does. */
+    function slowLibrarian() {
+      const sends: ((event: StreamEvent) => void)[] = [];
+      const finishes: (() => void)[] = [];
+      const ask = vi.fn<Ask>(
+        (_path, _body, onEvent) =>
+          new Promise<void>((resolve) => {
+            sends.push(onEvent);
+            finishes.push(resolve);
+          }),
+      );
+      return { ask, sends, finishes };
+    }
+
+    it("goes back to idle at once, and a late answer to the cleared words changes nothing", async () => {
+      const { ask, sends, finishes } = slowLibrarian();
+      const { result } = renderHook(() => useLibrarianSearch({ ask, words: none }));
+      act(() => result.current.setText("night shifts"));
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(ASK_AFTER_MS + LOOKING_AFTER_MS);
+      });
+      expect(result.current.phase).toBe("reading");
+      expect(result.current.looking).toBe(true);
+
+      // Select all and cut.
+      act(() => result.current.setText(""));
+      expect(result.current.phase).toBe("typing");
+      expect(result.current.looking).toBe(false);
+      expect(ask.mock.calls[0]?.[3]?.aborted).toBe(true);
+
+      act(() => {
+        sends[0]?.(pick("b1"));
+        sends[0]?.({ event: "done", data: { decision: "answer" } });
+        finishes[0]?.();
+      });
+      await settle();
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(5000);
+      });
+      expect(result.current.phase).toBe("typing");
+      expect(result.current.looking).toBe(false);
+      expect(result.current.picks).toEqual([]);
+      expect(ask).toHaveBeenCalledTimes(1);
+    });
+
+    it("clears mid-request after an error too: the Librarian is not away, nothing is asked", async () => {
+      const ask = vi.fn<Ask>(async () => {
+        throw new StreamError(503);
+      });
+      const { result } = renderHook(() => useLibrarianSearch({ ask, words: none }));
+      act(() => result.current.setText("night shifts"));
+      act(() => result.current.submit());
+      await settle();
+      expect(result.current.phase).toBe("away");
+      act(() => result.current.setText(""));
+      expect(result.current.phase).toBe("typing");
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(5000);
+      });
+      expect(ask).toHaveBeenCalledTimes(1);
+    });
+
+    it("on a fast retype asks once, about the last words, and shows only their answer", async () => {
+      const { ask, sends, finishes } = slowLibrarian();
+      const { result } = renderHook(() => useLibrarianSearch({ ask, words: none }));
+      act(() => result.current.setText("night"));
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(ASK_AFTER_MS);
+      });
+      expect(ask).toHaveBeenCalledTimes(1);
+      act(() => result.current.setText(""));
+      act(() => result.current.setText("grant writing"));
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(ASK_AFTER_MS);
+      });
+      expect(ask).toHaveBeenCalledTimes(2);
+      expect(ask.mock.calls[1]?.[1]).toEqual({ need: "grant writing", threads: [] });
+      // The first answer comes back after the second was asked: it is dropped.
+      act(() => {
+        sends[0]?.(pick("old"));
+        finishes[0]?.();
+        sends[1]?.(pick("new"));
+        sends[1]?.({ event: "done", data: { decision: "answer" } });
+        finishes[1]?.();
+      });
+      await settle();
+      expect(result.current.picks.map((p) => p.book_id)).toEqual(["new"]);
+      expect(result.current.phase).toBe("answer");
+    });
+  });
 });
