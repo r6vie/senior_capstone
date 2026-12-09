@@ -48,6 +48,9 @@ MIN_SWEEP = 2
 THIN_WINDOW, THIN_SWITCH = 3, 2
 SHORT_ANSWER_WORDS, UNSURE_ANSWER_WORDS = 10, 15
 MIN_CHAPTERS, MAX_CHAPTERS = 3, 5
+# Enough for a book is three solid chapters and one more candidate, so the writer can choose and drop the
+# weakest (Josef, 2026-12-09). The candidate needs a quote of its own, not yet a moment.
+SPARE_CANDIDATES = 1
 # A first book is never refused for being thin (Josef, 2026-12-07): with fewer than MIN_CHAPTERS grounded
 # chapters it has as many as there are, down to this. Every one still stands on a real quote; with none to
 # stand on, there's no book yet and the member comes back to add (service.needs_words).
@@ -533,17 +536,16 @@ def not_grounded(threads: list[Thread], turns: list[Turn]) -> str:
     used: set[str] = set()
     gaps = []
     for thread in threads:
-        if not thread.has_moment:
-            gaps.append(f"{thread.thread}: no moment yet")
-            continue
         quotes = _unused(grounded_quotes([thread.quote], turns), used)
         if quotes:
             used |= {_normalize(quote) for quote in quotes}
+            if not thread.has_moment:
+                gaps.append(f"{thread.thread}: no moment yet")
         else:
             gaps.append(f"{thread.thread}: no quote of theirs from a passage of its own")
     return (
-        f"\n\nNot a book yet: a book needs at least {MIN_CHAPTERS} candidate chapters, each with a moment and a "
-        "quote of the member's own from a passage of its own. "
+        f"\n\nNot a book yet: a book needs {MIN_CHAPTERS} candidate chapters with a moment and a quote of the "
+        f"member's own, and one more with a quote, each from a passage of its own. "
         + ("Missing: " + "; ".join(gaps) + ". " if gaps else "")
         + "Set ready_for_reveal to false and ask the next question."
     )
@@ -560,14 +562,22 @@ def quotable(turns: list[Turn]) -> bool:
 
 
 def material_holds(threads: list[Thread], turns: list[Turn]) -> bool:
-    """Whether the interviewer's own threads can carry a book: MIN_CHAPTERS with a moment, each on a passage
-    of the member's that is checked here and grounds no other thread, the same test the titles call makes."""
+    """Whether the interviewer's own threads can carry a book: MIN_CHAPTERS with a moment, and SPARE_CANDIDATES
+    more with a quote, each on a passage of the member's that is checked here and grounds no other thread."""
+    solid, spare = _grounded_candidates(threads, turns)
+    return solid >= MIN_CHAPTERS and solid + spare >= MIN_CHAPTERS + SPARE_CANDIDATES
+
+
+def _grounded_candidates(threads: list[Thread], turns: list[Turn]) -> tuple[int, int]:
+    """How many threads stand on a checked passage of their own: with a moment, and without one yet."""
     used: set[str] = set()
-    for thread in threads:
-        if thread.has_moment:
-            quotes = _unused(grounded_quotes([thread.quote], turns), used)
+    solid = spare = 0
+    for thread in sorted(threads, key=lambda t: not t.has_moment):
+        quotes = _unused(grounded_quotes([thread.quote], turns), used)
+        if quotes:
             used |= {_normalize(quote) for quote in quotes}
-    return len(used) >= MIN_CHAPTERS
+            solid, spare = (solid + 1, spare) if thread.has_moment else (solid, spare + 1)
+    return solid, spare
 
 
 def _never(_text: str) -> bool:

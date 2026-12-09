@@ -31,7 +31,8 @@ def reply(data: dict):
     return text_message(json.dumps(data))
 
 
-# Three threads, each with a moment and its own passage from ANSWERS: enough for a book.
+# Three threads, each with a moment and its own passage from ANSWERS, and a fourth candidate with its own:
+# enough for a book.
 GROUNDED = [
     {"thread": "texture", "has_moment": True, "missing": "", "quote": "Every recipe online used guar gum"},
     {
@@ -45,6 +46,12 @@ GROUNDED = [
         "has_moment": True,
         "missing": "",
         "quote": "walked in with cold samples at four",
+    },
+    {
+        "thread": "Sunday mornings",
+        "has_moment": False,
+        "missing": "a moment",
+        "quote": "the business stuff on Sunday mornings",
     },
 ]
 
@@ -204,15 +211,19 @@ def test_the_material_holds_only_on_three_moments_each_on_its_own_checked_passag
         return [engine.Thread.model_validate(t | c) for t, c in zip(GROUNDED, changes, strict=True)]
 
     history = turns(4)
-    assert engine.material_holds(threads({}, {}, {}), history)
+    assert engine.material_holds(threads({}, {}, {}, {}), history)
+    # Three solid chapters alone aren't enough: no room to choose (Josef, 2026-12-09).
+    assert not engine.material_holds(threads({}, {}, {}, {"quote": ""}), history)
+    # A fourth with a moment makes up for a third without one.
+    assert engine.material_holds(threads({}, {}, {"has_moment": False}, {"has_moment": True}), history)
     # A thread without a moment, an invented quote, or a passage another thread already stands on.
-    assert not engine.material_holds(threads({}, {}, {"has_moment": False}), history)
+    assert not engine.material_holds(threads({}, {"has_moment": False}, {}, {}), history)
     assert not engine.material_holds(
-        threads({}, {}, {"quote": "I sold ten thousand jars in a week"}), history
+        threads({}, {}, {"quote": "I sold ten thousand jars in a week"}, {}), history
     )
-    assert not engine.material_holds(threads({}, {}, {"quote": GROUNDED[0]["quote"]}), history)
+    assert not engine.material_holds(threads({}, {}, {"quote": GROUNDED[0]["quote"]}, {}), history)
     # Too short to show the thread is theirs.
-    assert not engine.material_holds(threads({}, {}, {"quote": "cold samples"}), history)
+    assert not engine.material_holds(threads({}, {}, {"quote": "cold samples"}, {}), history)
 
 
 async def test_shape_never_plays_anything_back():
