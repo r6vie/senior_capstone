@@ -187,11 +187,16 @@
 .br1-own-field {
   flex: 1;
   min-width: 0;
-  padding: 0;
+  /* Room inside the field for what its letters draw outside their line (a caron, a descender, the italic
+     placeholder's lean), taken back outside so nothing moves: a field clips its text to its line, so the room above
+     and below is line height (the label's 1.2, plus 8px). */
+  margin: -4px -6px;
+  padding: 0 6px;
   border: 0;
   background: transparent;
   color: var(--ink);
   font: inherit;
+  line-height: calc(1.2em + 8px);
   outline: none;
 }
 .br1-own-field::placeholder {

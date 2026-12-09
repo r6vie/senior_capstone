@@ -233,7 +233,9 @@
 }
 .blk-words b {
   display: block;
-  margin-top: 6px;
+  /* Room inside the clip for the letters' overhang (a T's arm, an accent, a descender), taken back outside. */
+  margin: calc(6px - 0.2em) -3px -0.2em;
+  padding: 0.2em 3px;
   overflow: hidden;
   font: 600 22px / 1.15 var(--font-serif);
   letter-spacing: -0.01em;
@@ -666,7 +668,7 @@ button.book {
     white-space: nowrap;
   }
   .blk-words b {
-    margin-top: var(--s-1);
+    margin-top: calc(var(--s-1) - 0.2em);
     font-size: 18px;
   }
   .blk .blk-cover {
@@ -693,6 +695,9 @@ button.book {
   }
   .blk-name-phone {
     display: block;
+    /* Room inside the clip for an accent or a descender in the name, taken back outside. */
+    margin: -0.2em -3px;
+    padding: 0.2em 3px;
     overflow: hidden;
     text-overflow: ellipsis;
   }

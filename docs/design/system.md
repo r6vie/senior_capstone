@@ -305,6 +305,16 @@ underline and question as a plain note (`DRAWN_AS` in `web/src/features/intervie
 them as their own marks, in `Ink.tsx` / `Librarian.css`, in `--red` like every other mark.
 
 **Dropped by Josef: no margin, no tick.**
+- **Text keeps its ink inside its clip** (2026-12-08, Josef: a search placeholder's "g" and closing quote were cut,
+  and the caret sat on the italic "A"; "make sure it doesn't" happen anywhere). Whatever clips text (a field, an
+  ellipsis, a clamp, a scrolling row, a cover) leaves room inside the clip for what letters draw outside their line: an
+  accent over a capital (Č), descenders, an italic's lean, a T's arm.
+  - **How.** Room is inner: padding (or, in a field, line height: a field clips its text to its line) with the same
+    negative margin outside, so nothing moves on screen. Never smaller type. `0.2em` and `3px` cover a line of text;
+    a field's line is at least 1.4 of its size.
+  - **Placeholders** start where the caret stands or right of it: an italic placeholder never leans left of the caret.
+  - **Checked by** `web/e2e/text-ink.mjs`: every field (with a probe "Mensah Č “gyj”") and every clipping box (as it
+    is and with "Čgj" in front of its words) on every page, in Chrome and WebKit at the resize walk's windows.
 - **No margin.** A question is never written in a side column, and the answer field never narrows to make room
   for one. Narrowing would reflow every line of the answer. A question goes above its words, like any note.
 - **No tick.** No checkmark, and no idea of checking a question off when it's answered. Stop sending `tick` from
