@@ -725,6 +725,9 @@ a:has(> .book) {
   padding: 16px 10px 10px 21px;
   border: var(--line) solid var(--ink);
   border-radius: var(--r-book);
+  /* A cover's words are set left wherever it sits: inside a button (the shelf's recommended book) it would otherwise
+     take the button's centring. */
+  text-align: left;
   /* --crease is where the paper folds at the hinge, so the shade around the hinge line follows it. */
   background: linear-gradient(
     90deg,
