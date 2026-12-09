@@ -5536,12 +5536,12 @@
           "move": {
             "type": "string",
             "enum": [
-              "underline",
               "strike",
               "circle",
-              "note",
+              "underline",
+              "highlight",
               "question",
-              "tick"
+              "note"
             ],
             "title": "Move"
           },
@@ -5563,17 +5563,6 @@
               }
             ],
             "title": "Note"
-          },
-          "answers": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Answers"
           },
           "callback": {
             "type": "boolean",

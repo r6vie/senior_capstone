@@ -53,10 +53,12 @@ describe("anchors", () => {
 });
 
 describe("silence", () => {
-  it("goes quiet on what an answer is about", () => {
-    expect(isSilent("my dad died the spring I started college")).toBe(true);
-    expect(isSilent("after my parents' divorce I moved twice")).toBe(true);
-    expect(isSilent("we broke up the week of the demo")).toBe(true);
+  it("goes quiet only on a crisis; grief, family and the rest are the model's judgment", () => {
+    expect(isSilent("sophomore year I started cutting myself")).toBe(true);
+    expect(isSilent("I thought about killing myself that winter")).toBe(true);
+    expect(isSilent("my dad died the spring I started college")).toBe(false);
+    expect(isSilent("after my parents' divorce I moved twice")).toBe(false);
+    expect(isSilent("I sold them for less once fees came out")).toBe(false);
   });
 
   it("stays on for a passing word or a harmless phrase", () => {

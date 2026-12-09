@@ -21,10 +21,15 @@ from trove.interview.librarian import Context, Mark, _NewMark
 @pytest.mark.parametrize(
     ("text", "silent"),
     [
-        ("My dad died last spring, and I took the semester off.", True),
-        ("I sat with the family while he was dying.", True),
-        ("We got divorced the year I started the job.", True),
-        ("I came out to my parents that summer.", True),
+        # Only a crisis is silenced in code (Josef, 2026-12-08); grief, illness and family are the model's judgment.
+        ("Sophomore year I started cutting myself.", True),
+        ("I thought about killing myself that winter.", True),
+        ("I was sexually abused as a kid.", True),
+        ("My dad died last spring, and I took the semester off.", False),
+        ("We got divorced the year I started the job.", False),
+        ("I came out to my parents that summer.", False),
+        ("I sold it for less than I paid once fees came out.", False),
+        ("The chemo dose double-check sheet is the one I trust.", False),
         ("I miss my mom\u2019s lasagna, so I learned to make it.", False),
         ("We played death metal in the basement.", False),
         ("I'm dying to try the new lathe.", False),
@@ -32,7 +37,7 @@ from trove.interview.librarian import Context, Mark, _NewMark
         ("It came out fine in the end.", False),
     ],
 )
-def test_silence_is_about_the_subject_not_a_passing_word(text, silent):
+def test_only_a_crisis_is_silenced_in_code(text, silent):
     assert silence.is_silent(text) is silent
 
 
@@ -90,7 +95,7 @@ def test_marks_are_anchored_to_the_answer():
 
     def check(**fields):
         mark = _NewMark(**{"move": "underline", "occurrence": 1, "note": "says who?"} | fields)
-        return librarian.mark_problems(mark, answer=answer, member_text=member, questions={"m_q"})
+        return librarian.mark_problems(mark, answer=answer, member_text=member)
 
     assert check(anchor="the van", occurrence=2) == []
     assert check(anchor="the van", occurrence=3)
@@ -106,9 +111,8 @@ def test_marks_are_anchored_to_the_answer():
     assert check(anchor="The van broke down, and the van came back", move="underline")
     # A note may reach back to an earlier answer now: the callback.
     assert check(anchor="van", note="that van again.") == []
-    # A tick answers one of the margin questions on this answer, by its id.
-    assert check(anchor="came back", move="tick", note="there it is.", answers="m_q") == []
-    assert check(anchor="came back", move="tick", note="there it is.", answers="m_other")
+    # A highlight is a stroke like the others: a note is optional.
+    assert check(anchor="came back", move="highlight", note=None) == []
 
 
 def context(answer: str, **fields) -> Context:
@@ -244,20 +248,19 @@ async def test_with_no_opening_nothing_new_is_written():
     assert not notes.silent and notes.marks == [held] and notes.added_marks == []
 
 
-async def test_a_tick_answers_a_margin_question_once_and_isnt_counted():
-    answer = "The intake form had nine pages nobody read. I cut it to one page in a week."
-    question = Mark(id="m_q", move="question", anchor="nobody read", occurrence=1, note="how do you know?")
-    other = Mark(id="m_u", move="underline", anchor="intake form", occurrence=1, note=None)
-    tick = {"move": "tick", "anchor": "one page", "occurrence": 1, "note": "there it is.", "answers": "m_q"}
-    again = {"move": "tick", "anchor": "in a week", "occurrence": 1, "note": "and again.", "answers": "m_q"}
-    claude = FakeClaude([text_message(notes_reply(keep_marks=["m_q", "m_u"], mark=tick))])
-    notes = await librarian.look(claude, context(answer, marks=[question, other]))
-    assert [(m.move, m.answers) for m in notes.added_marks] == [("tick", "m_q")]
-    # A tick doesn't count toward the cap, and a question is ticked once.
-    assert all(m.move == "tick" for m in notes.added_marks)
-    claude = FakeClaude([text_message(notes_reply(keep_marks=[m.id for m in notes.marks], mark=again))] * 2)
-    notes = await librarian.look(claude, context(answer, marks=notes.marks))
-    assert notes.added_marks == []
+def test_a_tick_from_an_older_interview_stops_showing():
+    saved = [
+        {
+            "id": "m_t",
+            "move": "tick",
+            "anchor": "one page",
+            "occurrence": 1,
+            "note": "yes.",
+            "answers": "m_q",
+        },
+        {"id": "m_h", "move": "highlight", "anchor": "nine pages", "occurrence": 1, "note": None},
+    ]
+    assert [m.id for m in librarian.stored_marks(saved)] == ["m_h"]
 
 
 async def test_one_callback_per_interview():
@@ -441,7 +444,7 @@ async def test_a_silent_answer_is_never_sent_and_rubs_out_what_it_had(
     fake_claude.notes.append(text_message(notes_reply(mark=GOOD)))
     reply = (await post_notes(client, headers, state, "The intake form had nine pages nobody read.")).json()
     shown = [reply["marks"]["add"][0]["id"]]
-    text = "The intake form had nine pages nobody read. Then my dad died that winter."
+    text = "The intake form had nine pages nobody read. Then I started cutting myself that winter."
     quiet = (await post_notes(client, headers, state, text, shown=shown)).json()
     calls = len(fake_claude.requests)
     assert quiet["silent"] is True
@@ -456,7 +459,7 @@ async def test_a_silent_answer_is_never_sent_and_rubs_out_what_it_had(
     fake_claude.notes.append(text_message(notes_reply()))
     await post_notes(client, headers, state, "I rebuilt the intake form for the free clinic.")
     sent = json.dumps(fake_claude.requests[calls:])
-    assert "my dad died" not in sent and silence.MASKED in sent
+    assert "cutting myself" not in sent and silence.MASKED in sent
 
 
 async def test_notes_stop_calling_the_model_past_the_caps(
