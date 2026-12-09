@@ -147,6 +147,21 @@ async def test_a_round_keeps_the_old_turns_and_marks_where_it_starts(client, dat
     assert "Chapter 0" in member_data(prompt)
 
 
+async def test_a_round_starts_from_the_doors_the_first_interview_left_open(
+    client, database, author, fake_claude
+):
+    # Calling the book loses nothing (Josef, 2026-12-09): what the map kept for next time seeds the next round.
+    breadth = [
+        {"name": "the night shift", "kind": "area", "note": "Named once, never asked.", "next_time": True},
+        {"name": "the schedule", "kind": "area", "note": "Done: a chapter.", "next_time": False},
+    ]
+    await database.interviews.update_one({"user_id": author["id"]}, {"$set": {"breadth": breadth}})
+    await start_round(client, author, fake_claude)
+    sent = "".join(block["text"] for block in fake_claude.requests[-1]["messages"][0]["content"])
+    assert "<left_for_next_time>\n- the night shift: Named once, never asked.\n</left_for_next_time>" in sent
+    assert "the schedule" not in sent.split("<left_for_next_time>")[1]
+
+
 async def test_finishing_needs_one_real_answer(client, author, fake_claude):
     await start_round(client, author, fake_claude)
     assert (await client.post("/interview/finish", headers=author["headers"])).status_code == 409

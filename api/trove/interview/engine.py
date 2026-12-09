@@ -243,8 +243,8 @@ class MapEntry(BaseModel):
     note: str = Field(
         description="One line: what you know of it, and what a chapter from it would still need."
     )
-    # An open door left for the member's next round, so calling the book loses nothing. Kept with the interview;
-    # rounds of adding don't read it yet.
+    # An open door left for the member's next round, so calling the book loses nothing. Kept with the interview,
+    # and handed to each round of adding (`left_open`).
     next_time: bool = Field(False, description="An open door you're leaving for the member's next round.")
 
 
@@ -533,16 +533,11 @@ TOO_EARLY = "\n\nThe interview can't end yet. Set ready_for_reveal to false and 
 
 def not_grounded(threads: list[Thread], turns: list[Turn]) -> str:
     """What the code found missing in the candidate chapters it was asked to close on: facts, not a nudge."""
-    used: set[str] = set()
-    gaps = []
-    for thread in threads:
-        quotes = _unused(grounded_quotes([thread.quote], turns), used)
-        if quotes:
-            used |= {_normalize(quote) for quote in quotes}
-            if not thread.has_moment:
-                gaps.append(f"{thread.thread}: no moment yet")
-        else:
-            gaps.append(f"{thread.thread}: no quote of theirs from a passage of its own")
+    gaps = [
+        f"{thread.thread}: {problem or 'no moment yet'}"
+        for thread, problem in grounding(threads, turns)
+        if problem or not thread.has_moment
+    ]
     return (
         f"\n\nNot a book yet: a book needs {MIN_CHAPTERS} candidate chapters with a moment and a quote of the "
         f"member's own, and one more with a quote, each from a passage of its own. "
@@ -570,14 +565,30 @@ def material_holds(threads: list[Thread], turns: list[Turn]) -> bool:
 
 def _grounded_candidates(threads: list[Thread], turns: list[Turn]) -> tuple[int, int]:
     """How many threads stand on a checked passage of their own: with a moment, and without one yet."""
+    grounded = [thread for thread, problem in grounding(threads, turns) if problem is None]
+    solid = sum(thread.has_moment for thread in grounded)
+    return solid, len(grounded) - solid
+
+
+def grounding(threads: list[Thread], turns: list[Turn]) -> list[tuple[Thread, str | None]]:
+    """Each thread with why its quote doesn't ground it, or None if it does: found word for word in one answer,
+    long enough, and on a passage no other thread already stands on. Threads with a moment claim passages first."""
     used: set[str] = set()
-    solid = spare = 0
+    checked = []
     for thread in sorted(threads, key=lambda t: not t.has_moment):
-        quotes = _unused(grounded_quotes([thread.quote], turns), used)
-        if quotes:
-            used |= {_normalize(quote) for quote in quotes}
-            solid, spare = (solid + 1, spare) if thread.has_moment else (solid, spare + 1)
-    return solid, spare
+        quote = thread.quote.strip()
+        if not quote:
+            checked.append((thread, "no quote yet"))
+        elif len(_normalize(quote).split()) < MIN_QUOTE_WORDS:
+            checked.append((thread, "its quote is too short"))
+        elif not grounded_quotes([quote], turns):
+            checked.append((thread, "its quote isn't word for word in one of their answers"))
+        elif not _unused([quote], used):
+            checked.append((thread, "its quote is another thread's"))
+        else:
+            used.add(_normalize(quote))
+            checked.append((thread, None))
+    return checked
 
 
 def _never(_text: str) -> bool:
@@ -778,8 +789,10 @@ async def next_adding_turn(
     chapters: list[DraftChapter],
     sparks: list[dict],
     off_limits: list[dict] | None = None,
+    left_open: list[MapEntry] | None = None,
 ) -> AddingTurn:
-    """The next question of a round of adding to a book on the shelf, or the end of the round."""
+    """The next question of a round of adding to a book on the shelf, or the end of the round. `left_open` is
+    what the first interview's map kept for next time when it called the book."""
     new = turns[round_start:]
     answered = sum(1 for turn in new if not _skipped(turn))
     # At the limit there's nothing to ask Claude, so nothing is spent.
@@ -788,7 +801,7 @@ async def next_adding_turn(
     plan = await _ask(
         claude,
         "interview/adding",
-        _adding_blocks(turns, round_start, chapters, sparks, off_limits),
+        _adding_blocks(turns, round_start, chapters, sparks, off_limits, left_open),
         AddingTurn,
         QUESTION_EFFORT,
     )
@@ -963,6 +976,14 @@ def _echoes_title(chapter_title: str, book_title: str) -> bool:
     return chapter == book or inside
 
 
+def _left_open_block(left_open: list[MapEntry] | None) -> str:
+    """The doors the interviewer left open when it called the book (Josef, 2026-12-09): calling it loses nothing."""
+    if not left_open:
+        return ""
+    listed = "\n".join(f"- {entry.name}: {entry.note}" for entry in left_open)
+    return f"\n\n<left_for_next_time>\n{listed}\n</left_for_next_time>"
+
+
 def _off_limits_block(off_limits: list[dict] | None) -> str:
     if not off_limits:
         return ""
@@ -974,8 +995,10 @@ def _new_round(turns: list[Turn], round_start: int) -> str:
     return "\n".join(["<new_round>", *rendered, "</new_round>"])
 
 
-def _threads_block(threads: list[Thread] | None) -> str:
-    """The interviewer's own ranking from the question before, so it carries on from it."""
+def _threads_block(threads: list[Thread] | None, turns: list[Turn] | None = None) -> str:
+    """The interviewer's own ranking from the question before, so it carries on from it, and what the code
+    finds when it checks each quote against the answers: a plain fact, so its idea of how much grounded
+    material it has can't drift from the check that decides whether the book holds (material_holds)."""
     if not threads:
         return ""
     listed = "\n".join(
@@ -983,7 +1006,18 @@ def _threads_block(threads: list[Thread] | None) -> str:
         + (f' Their words: "{t.quote}"' if t.quote else "")
         for t in threads
     )
-    return f"\n\n<your_threads>\n{listed}\n</your_threads>"
+    checked = grounding(threads, turns or [])
+    solid = [t.thread for t, problem in checked if problem is None and t.has_moment]
+    spare = [t.thread for t, problem in checked if problem is None and not t.has_moment]
+    failing = [f"{t.thread} ({problem})" for t, problem in checked if problem]
+    facts = [
+        f"Grounded, with a moment: {', '.join(solid) or 'none'}.",
+        *([f"Grounded, no moment yet: {', '.join(spare)}."] if spare else []),
+        *([f"Not grounded: {'; '.join(failing)}."] if failing else []),
+    ]
+    return (
+        f"\n\n<your_threads>\n{listed}\n\nChecked against their answers: {' '.join(facts)}\n</your_threads>"
+    )
 
 
 def _key(name: str) -> str:
@@ -1040,6 +1074,7 @@ def _adding_blocks(
     chapters: list[DraftChapter],
     sparks: list[dict],
     off_limits: list[dict] | None = None,
+    left_open: list[MapEntry] | None = None,
 ) -> list[dict]:
     """The book and the earlier interview, then one block per new turn with a cache breakpoint on
     the newest, so each question of the round reads what came before from the cache."""
@@ -1067,7 +1102,7 @@ def _adding_blocks(
         status += (
             " The book is at its limit of chapters. Only improve: hunt for what's thin, not for new chapters."
         )
-    tail = f"{status}{_sparks_block(sparks)}{_off_limits_block(off_limits)}"
+    tail = f"{status}{_sparks_block(sparks)}{_left_open_block(left_open)}{_off_limits_block(off_limits)}"
     blocks.append({"type": "text", "text": f"</new_round>\n\n{tail}"})
     return blocks
 
@@ -1197,7 +1232,7 @@ def _turn_blocks(
     blocks.append(
         {
             "type": "text",
-            "text": f"</interview>\n\n{status}{_sparks_block(sparks)}{_threads_block(threads)}"
+            "text": f"</interview>\n\n{status}{_sparks_block(sparks)}{_threads_block(threads, turns)}"
             f"{_breadth_block(breadth, turns)}",
         }
     )

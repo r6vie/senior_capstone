@@ -470,6 +470,7 @@ async def write_question(
                 chapters=[DraftChapter.model_validate(chapter) for chapter in book["chapters"]],
                 sparks=sparks,
                 off_limits=off_limits_of(interview),
+                left_open=[entry for entry in breadth_of(interview) if entry.next_time],
             )
         )
         question = {"question": turn.question, "phase": "adding"}
