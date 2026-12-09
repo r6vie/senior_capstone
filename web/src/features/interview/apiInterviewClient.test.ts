@@ -570,8 +570,8 @@ describe("apiInterviewClient", () => {
     });
   });
 
-  it("draws circles and questions as themselves, and a tick as its note", async () => {
-    const mark = (id: string, move: "circle" | "question" | "tick") => ({
+  it("draws circles, questions and highlights as themselves", async () => {
+    const mark = (id: string, move: "circle" | "question" | "highlight") => ({
       id,
       move,
       anchor: "w",
@@ -584,7 +584,7 @@ describe("apiInterviewClient", () => {
         interview({
           librarian: {
             turns: [],
-            current_marks: [mark("c", "circle"), mark("q", "question"), mark("t", "tick")],
+            current_marks: [mark("c", "circle"), mark("q", "question"), mark("h", "highlight")],
             current_silent: false,
           },
         }),
@@ -592,7 +592,7 @@ describe("apiInterviewClient", () => {
     );
     const state = await apiInterviewClient.current();
     const moves = state?.stage === "asking" ? state.librarian?.marks.map((m) => m.move) : null;
-    expect(moves).toEqual(["circle", "question", "note"]);
+    expect(moves).toEqual(["circle", "question", "highlight"]);
   });
 
   it("sends a look at the answer and maps what the Librarian does", async () => {
