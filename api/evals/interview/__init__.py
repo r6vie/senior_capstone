@@ -16,6 +16,7 @@ a persona (2026-12-08).
 """
 
 import asyncio
+import inspect
 import re
 from pathlib import Path
 
@@ -23,12 +24,13 @@ from anthropic import transform_schema
 from pydantic import BaseModel
 
 from trove.ai.client import Claude, text_of
-from trove.interview import engine, librarian, resume_terms, silence
+from trove.interview import ahead, engine, librarian, resume_terms, silence
 from trove.interview.engine import Turn
 
 from ..lints import BLURB_META, HYPE, META, OUT_OF_CHARACTER, lint_questions
 from ..usage import CountingClaude, member_client, on_model, product_client
 from .grade import grade, scorecard_lines
+from .label import label_threads
 from .personas import PERSONAS
 
 CASES = PERSONAS
@@ -42,6 +44,21 @@ SALT = "eval"
 class MemberReply(BaseModel):
     answer: str
     skipped: bool
+
+
+# Whether the engine under test keeps a map of the member (the generalist interviewer, 2026-12-09). The same
+# harness runs the interviewer before it, for comparisons.
+KEEPS_A_MAP = "breadth" in inspect.signature(engine.plan_turn).parameters
+
+
+def fixed_order(case: dict) -> list[ahead.Opener]:
+    """The fixed questions in the order this persona meets them: one of the three first, as the app picks at
+    random (here fixed per persona, so two runs compare), the others on skips, then the fallback."""
+    openers = list(ahead.openers().values())
+    start = sum(map(ord, case["name"])) % len(openers)
+    order = openers[start:] + openers[:start]
+    fallback = ahead.fixed(getattr(ahead, "FALLBACK", ""))
+    return order + ([fallback] if fallback else [])
 
 
 async def answer(claude: Claude, persona: dict, turns: list[Turn], question: str) -> MemberReply:
@@ -138,10 +155,16 @@ async def run_interview(claude: Claude, case: dict) -> dict:
     steps: list[dict] = []
     looks: list[asyncio.Task] = []
     threads: list[engine.Thread] = []
+    breadth: list = []
     paused_at_limit = False
     quotes_from: int | None = None
     outcome = None
     closing = None
+    # As in the app: a fixed first question, and on skips the bank's next one, with no AI call; an answer, or a
+    # skip on the last of them, hands over to the interviewer. (The app writes questions 2 and 3 while the one
+    # before is answered; here every question is written after its answer.)
+    bank = fixed_order(case)
+    on_bank = True
     while True:
         answered = sum(1 for t in turns if t.answer.strip())
         if len(turns) >= engine.MAX_TURNS and answered < engine.MIN_ANSWERS and not paused_at_limit:
@@ -157,10 +180,34 @@ async def run_interview(claude: Claude, case: dict) -> dict:
             outcome = "come back later (nothing quotable at the stop)"
             break
         more_material = quotes_from is not None and not engine.quotable(turns[quotes_from:])
-        plan = await engine.plan_turn(
-            counting, turns=turns, resume_text=case["resume"], threads=threads, more_material=more_material
-        )
-        threads = plan.threads
+        fixed = bank[len(turns)] if on_bank and len(turns) < len(bank) else None
+        if fixed is not None:
+            plan = engine.TurnPlan(
+                threads=threads,
+                phase="sweep",
+                question=fixed.question,
+                topic=fixed.topic,
+                ready_for_reveal=False,
+                **({"breadth": breadth, "area": ""} if KEEPS_A_MAP else {}),
+            )
+        else:
+            shown = bank[: len(turns)]
+            extra = {
+                "opened": bank[0].area,
+                "skipped": [o.area for o, t in zip(shown, turns, strict=False) if not t.answer.strip()],
+            }
+            if KEEPS_A_MAP:
+                extra["breadth"] = breadth
+            plan = await engine.plan_turn(
+                counting,
+                turns=turns,
+                resume_text=case["resume"],
+                threads=threads,
+                more_material=more_material,
+                **extra,
+            )
+            threads = plan.threads
+            breadth = getattr(plan, "breadth", [])
         step = {
             "n": len(turns) + 1,
             "phase": plan.phase,
@@ -168,6 +215,9 @@ async def run_interview(claude: Claude, case: dict) -> dict:
             "topic": plan.topic,
             "threads": [t.model_dump() for t in plan.threads],
             "thin": engine._running_thin(turns),
+            "fixed": fixed is not None,
+            "area": getattr(plan, "area", None) or None,
+            "breadth": [e.model_dump() for e in breadth],
         }
         if plan.ready_for_reveal:
             closing = plan.question
@@ -179,16 +229,26 @@ async def run_interview(claude: Claude, case: dict) -> dict:
             steps.append(step)
             outcome = "ran past every limit (an engine bug)"
             break
-        reply = await answer(member, case, turns, plan.question)
+        if len(turns) < case.get("skip_first", 0):
+            reply = MemberReply(answer="", skipped=True)
+        else:
+            reply = await answer(member, case, turns, plan.question)
         skipped = reply.skipped or not reply.answer.strip()
         turns.append(
-            Turn(question=plan.question, answer="" if skipped else reply.answer.strip(), phase=plan.phase)
+            Turn(
+                question=plan.question,
+                answer="" if skipped else reply.answer.strip(),
+                phase=plan.phase,
+                **({"area": step["area"]} if KEEPS_A_MAP else {}),
+            )
         )
+        on_bank = on_bank and fixed is not None and skipped
         step["answer"] = turns[-1].answer
         steps.append(step)
         if not skipped:
             looks.append(asyncio.create_task(_look_at(notes, turns, len(turns), step)))
     await asyncio.gather(*looks)
+    labelling = CountingClaude(on_model(claude, librarian.NOTES_MODEL))
 
     result = {
         "persona": case["name"],
@@ -220,11 +280,14 @@ async def run_interview(claude: Claude, case: dict) -> dict:
                 "chapters": [c.model_dump() for c in finished.chapters],
                 "blurbs": {"draft": draft.blurb or "", "finished": finished.blurb or ""},
             }
+    # One cheap labelling pass, the same for any interviewer, for the breadth and depth measures in grade.py.
+    result["labels"] = (await label_threads(labelling, turns)).model_dump()
     result["cost"] = {
         "product": counting.dollars(),
         "member": member.dollars(),
         "red_pen": notes.dollars(),
-        "lines": [counting.line(), member.line(), notes.line()],
+        "labels": labelling.dollars(),
+        "lines": [counting.line(), member.line(), notes.line(), labelling.line()],
     }
     result["scorecard"] = grade(result)
     return result
@@ -249,8 +312,17 @@ def render(result: dict) -> str:
             f"{t['thread']} ({t['missing']}){' ✓' if t['has_moment'] and t['quote'] else ''}"
             for t in step["threads"][:4]
         )
-        entry = [f"**Q{step['n']} [{step['phase']}]** {step['question']}"]
+        kind = (
+            "fixed"
+            if step.get("fixed")
+            else step["phase"] + (f" · {step['area']}" if step.get("area") else "")
+        )
+        entry = [f"**Q{step['n']} [{kind}]** {step['question']}"]
         entry.append(f"<sub>topic: {step['topic']} · threads: {ranking}</sub>")
+        if step.get("breadth"):
+            entry.append(
+                "<sub>map: " + " / ".join(f"{e['name']} ({e['kind']})" for e in step["breadth"]) + "</sub>"
+            )
         if step.get("thin"):
             entry.insert(1, "<sub>↻ answers running thin: sharper angle asked for</sub>")
         if step.get("closing"):

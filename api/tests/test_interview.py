@@ -65,6 +65,8 @@ class FakeEngine:
         self.fail_blurb = False
         self.threads_next: list = []
         self.fits_next = True
+        # When set, each question is on its own entry of a map that grows by one entry a question.
+        self.mapping = False
 
     async def next_turn(
         self,
@@ -78,6 +80,7 @@ class FakeEngine:
         asking=None,
         opened=None,
         skipped=None,
+        breadth=None,
     ):
         self.calls.append(
             (
@@ -90,6 +93,7 @@ class FakeEngine:
                     "asking": asking,
                     "opened": opened,
                     "skipped": skipped,
+                    "breadth": breadth,
                 },
             )
         )
@@ -115,6 +119,13 @@ class FakeEngine:
             ready_for_reveal=(self.ready_next or stop) and asking is None,
             topic=f"topic {number - 1}",
             threads=self.threads_next,
+            breadth=[
+                engine.MapEntry(name=f"area {n}", kind="area", note=f"Note {n}.")
+                for n in range(2, number + 1)
+            ]
+            if self.mapping
+            else [],
+            area=f"area {number}" if self.mapping else None,
         )
 
     async def still_fits(self, claude, *, asked, answer, ahead):
@@ -1107,7 +1118,7 @@ async def test_a_slow_question_never_lands_after_the_member_answered_the_one_wri
     assert interview["current"]["question"] not in asked
 
 
-# The hard stop (Josef, 2026-12-07): no book before MIN_ANSWERS, wrap-up from SHAPE_BY, and the interview always
+# The hard stop (Josef, 2026-12-07): no book before MIN_ANSWERS, and the interview always
 # ends at MAX_QUESTIONS answered or MAX_TURNS in all. Below MIN_ANSWERS at the turn limit it pauses once.
 
 
@@ -1117,7 +1128,7 @@ def interviewer_calls(fake_engine, since: int = 0) -> int:
 
 async def test_a_rich_interview_ends_when_the_librarian_has_enough(client, headers, fake_engine):
     await client.post("/interview", json={}, headers=headers)
-    state = await answer_to_the_end(client, headers, fake_engine, count=engine.SHAPE_BY)
+    state = await answer_to_the_end(client, headers, fake_engine, count=engine.MIN_ANSWERS + 2)
     assert (state["ready_for_reveal"], state["question"]) == (True, None)
     assert (await finish_and_wait(client, headers))["stage"] == "choosing"
 

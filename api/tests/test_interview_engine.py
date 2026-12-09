@@ -31,7 +31,8 @@ def reply(data: dict):
     return text_message(json.dumps(data))
 
 
-# Three threads, each with a moment and its own passage from ANSWERS: enough for a book.
+# Three threads, each with a moment and its own passage from ANSWERS, and a fourth candidate with its own:
+# enough for a book.
 GROUNDED = [
     {"thread": "texture", "has_moment": True, "missing": "", "quote": "Every recipe online used guar gum"},
     {
@@ -46,12 +47,20 @@ GROUNDED = [
         "missing": "",
         "quote": "walked in with cold samples at four",
     },
+    {
+        "thread": "Sunday mornings",
+        "has_moment": False,
+        "missing": "a moment",
+        "quote": "the business stuff on Sunday mornings",
+    },
 ]
 
 
 def plan(**overrides) -> dict:
     return {
         "threads": [{"thread": "texture without gums", "has_moment": True, "missing": "the exact steps"}],
+        "breadth": [{"name": "the sourdough", "kind": "area", "note": "The texture, without gums."}],
+        "area": "the sourdough",
         "phase": "dig",
         "question": "What did the first batch that worked look like?",
         "topic": "the batch that finally worked",
@@ -93,14 +102,14 @@ async def test_the_first_question_is_always_sweep_and_has_no_resume_block_withou
 
 
 async def test_the_reveal_is_never_offered_too_early():
-    claude = FakeClaude([reply(plan(phase="shape", ready_for_reveal=True))])
+    claude = FakeClaude([reply(plan(phase="shape", ready_for_reveal=True)), reply(plan())])
     result = await engine.next_turn(claude, turns=turns(engine.MIN_ANSWERS - 1), resume_text=None)
     assert result.ready_for_reveal is False
 
 
 async def test_skipped_answers_dont_count_toward_the_reveal():
     skipped = [Turn(question="Q?", answer="  ", phase="sweep") for _ in range(engine.MIN_ANSWERS)]
-    claude = FakeClaude([reply(plan(ready_for_reveal=True))])
+    claude = FakeClaude([reply(plan(ready_for_reveal=True)), reply(plan())])
     result = await engine.next_turn(claude, turns=skipped, resume_text=None)
     assert result.ready_for_reveal is False
     assert "(skipped)" in sent(claude)
@@ -127,21 +136,52 @@ async def test_at_the_hard_stop_thin_material_still_closes_in_one_call():
     assert len(claude.requests) == 1
 
 
-async def test_before_the_stop_thin_material_is_told_not_to_close_yet():
-    claude = FakeClaude([reply(plan(phase="dig"))])
-    result = await engine.next_turn(claude, turns=turns(engine.MAX_QUESTIONS - 1), resume_text=None)
-    assert result.ready_for_reveal is False
-    assert "don't close yet" in sent(claude)
+async def test_no_number_and_no_push_reach_the_interviewer_until_the_last_question():
+    # Josef, 2026-12-09: the Librarian calls the book on its own judgment, so the status never names the floor, the
+    # ceiling or a target, and never says to wrap up or keep going. The ceiling is a plain fact on the last question.
+    for count in range(1, engine.MAX_QUESTIONS - 1):
+        claude = FakeClaude([reply(plan())])
+        await engine.next_turn(claude, turns=turns(count), resume_text=None)
+        status = sent(claude).split("</interview>")[1]
+        assert "last question" not in status and "limit" not in status
+        for push in ("Wrap up", "too early", "don't close", "close only", str(engine.MAX_QUESTIONS)):
+            assert push not in status
+    claude = FakeClaude([reply(plan())])
+    await engine.next_turn(claude, turns=turns(engine.MAX_QUESTIONS - 1), resume_text=None)
+    assert "This is the last question you can ask." in sent(claude)
     assert "That is the limit" not in sent(claude)
+    prompt = load_prompt("interview/interviewer")
+    for anchor in (
+        "8\u201312",
+        "8\u201310",
+        "12 at most",
+        "can't end the interview themselves",
+        "close only when",
+    ):
+        assert anchor not in prompt
+
+
+async def test_a_close_below_the_floor_is_asked_again_without_the_floor():
+    claude = FakeClaude(
+        [
+            reply(plan(question="That's a book. I'm calling it.", ready_for_reveal=True, threads=GROUNDED)),
+            reply(plan(question="What happened the week the batch split?")),
+        ]
+    )
+    result = await engine.next_turn(claude, turns=turns(engine.MIN_ANSWERS - 1), resume_text=None)
+    assert (result.ready_for_reveal, result.question) == (False, "What happened the week the batch split?")
+    assert "The interview can't end yet." in sent(claude) and str(engine.MIN_ANSWERS) not in sent(
+        claude
+    ).split("</interview>")[1].replace("Questions asked so far: 3. Answered: 3.", "")
 
 
 async def test_past_the_turn_limit_with_too_few_answers_it_asks_on():
     skip = Turn(question="Q?", answer="", phase="dig")
     history = [*turns(engine.MIN_ANSWERS - 1), *[skip] * (engine.MAX_TURNS + 2 - engine.MIN_ANSWERS)]
-    claude = FakeClaude([reply(plan(ready_for_reveal=True, threads=GROUNDED))])
+    claude = FakeClaude([reply(plan(ready_for_reveal=True, threads=GROUNDED)), reply(plan())])
     result = await engine.next_turn(claude, turns=history, resume_text=None)
     assert result.ready_for_reveal is False
-    assert "too early for the reveal" in sent(claude)
+    assert "The interview can't end yet." in sent(claude)
     assert "That is the limit" not in sent(claude)
 
 
@@ -155,7 +195,8 @@ async def test_a_close_on_thin_threads_is_asked_again_for_a_question():
     result = await engine.next_turn(claude, turns=turns(engine.MIN_ANSWERS + 2), resume_text=None)
     assert (result.ready_for_reveal, result.question) == (False, "What happened the week the batch split?")
     assert len(claude.requests) == 2
-    assert "Not yet: your threads don't hold a book" in sent(claude)
+    # Facts, not a nudge: what the code found missing.
+    assert "Not a book yet" in sent(claude) and "texture without gums: no quote of theirs" in sent(claude)
 
 
 async def test_a_close_on_grounded_threads_ends_the_interview_in_one_call():
@@ -170,15 +211,19 @@ def test_the_material_holds_only_on_three_moments_each_on_its_own_checked_passag
         return [engine.Thread.model_validate(t | c) for t, c in zip(GROUNDED, changes, strict=True)]
 
     history = turns(4)
-    assert engine.material_holds(threads({}, {}, {}), history)
+    assert engine.material_holds(threads({}, {}, {}, {}), history)
+    # Three solid chapters alone aren't enough: no room to choose (Josef, 2026-12-09).
+    assert not engine.material_holds(threads({}, {}, {}, {"quote": ""}), history)
+    # A fourth with a moment makes up for a third without one.
+    assert engine.material_holds(threads({}, {}, {"has_moment": False}, {"has_moment": True}), history)
     # A thread without a moment, an invented quote, or a passage another thread already stands on.
-    assert not engine.material_holds(threads({}, {}, {"has_moment": False}), history)
+    assert not engine.material_holds(threads({}, {"has_moment": False}, {}, {}), history)
     assert not engine.material_holds(
-        threads({}, {}, {"quote": "I sold ten thousand jars in a week"}), history
+        threads({}, {}, {"quote": "I sold ten thousand jars in a week"}, {}), history
     )
-    assert not engine.material_holds(threads({}, {}, {"quote": GROUNDED[0]["quote"]}), history)
+    assert not engine.material_holds(threads({}, {}, {"quote": GROUNDED[0]["quote"]}, {}), history)
     # Too short to show the thread is theirs.
-    assert not engine.material_holds(threads({}, {}, {"quote": "cold samples"}), history)
+    assert not engine.material_holds(threads({}, {}, {"quote": "cold samples"}, {}), history)
 
 
 async def test_shape_never_plays_anything_back():
@@ -500,41 +545,42 @@ async def test_a_skip_moves_to_other_ground_and_isnt_counted_or_thin():
     assert (await engine.next_turn(claude, turns=history, resume_text=None)).ready_for_reveal is True
 
 
-async def test_the_status_keeps_the_sweep_wide_until_enough_areas_are_covered():
+async def test_the_map_comes_back_with_the_questions_counted_in_code():
+    # The generalist interviewer (Josef, 2026-12-09): no phase forcing, but its own map of the member comes back
+    # each turn with how many questions each entry has had, counted from the turns, never from the model.
     claude = FakeClaude([reply(plan())])
-    await engine.next_turn(claude, turns=turns(engine.MIN_SWEEP - 1, phase="sweep"), resume_text=None)
-    assert "Stay in Sweep" in sent(claude)
+    first = await engine.next_turn(claude, turns=turns(1), resume_text=None)
+    assert first.area == "the sourdough" and first.breadth[0].name == "the sourdough"
+    assert "<your_map>" not in sent(claude)
 
-    claude = FakeClaude([reply(plan())])
-    await engine.next_turn(claude, turns=turns(engine.MIN_SWEEP, phase="sweep"), resume_text=None)
-    assert "Stay in Sweep" not in sent(claude)
-
-
-@pytest.mark.parametrize(
-    "skipped",
-    [1, 4],  # a skipped first question; the whole fixed bank skipped (three first questions and the fallback)
-)
-async def test_skipped_questions_open_no_area_of_the_sweep(skipped):
-    skips = [Turn(question=f"Fixed {n}?", answer="", phase="sweep") for n in range(skipped)]
-    claude = FakeClaude([reply(plan())])
-    await engine.next_turn(claude, turns=skips, resume_text=None)
-    assert "Sweep questions answered so far: 0. Stay in Sweep" in sent(claude)
-
+    on = [
+        Turn(question=f"Q{n}?", answer=ANSWERS[n % 2], phase="dig", area="The sourdough ") for n in range(3)
+    ]
+    skipped = Turn(question="Q?", answer="", phase="dig", area="the sourdough")
+    breadth = [
+        *first.breadth,
+        engine.MapEntry(name="the night shift", kind="area", note="Named once, never asked."),
+    ]
     claude = FakeClaude([reply(plan())])
     await engine.next_turn(
-        claude, turns=[*skips, *turns(engine.MIN_SWEEP - 1, phase="sweep")], resume_text=None
+        claude,
+        turns=[Turn(question="Q0?", answer=ANSWERS[0], phase="sweep", area="the farm"), *on, skipped],
+        resume_text=None,
+        breadth=breadth,
     )
-    assert "Stay in Sweep" in sent(claude)
-
-    claude = FakeClaude([reply(plan())])
-    await engine.next_turn(claude, turns=[*skips, *turns(engine.MIN_SWEEP, phase="sweep")], resume_text=None)
-    assert "Stay in Sweep" not in sent(claude)
+    text = sent(claude)
+    assert "- the sourdough (area): 4 questions, 3 answered. The texture, without gums." in text
+    assert "- the night shift (area): no questions yet. Named once, never asked." in text
+    assert "- the farm: 1 question. No longer on your map." in text
+    assert "The last 4 questions in a row were on the sourdough." in text
+    # Nothing tells it to stay wide or wrap up: it decides.
+    assert "Stay in Sweep" not in text and "Wrap up" not in text
 
 
 def test_the_interviewer_bans_small_talk_and_reassurance():
     prompt = load_prompt("interview/interviewer")
-    assert "When answers run thin" in prompt
-    assert "no reassurance" in prompt and "No small talk" in prompt
+    assert "no small talk, no reassurance" in prompt
+    assert "**Reframe.**" in prompt and "**Widen.**" in prompt
 
 
 async def test_one_quote_grounds_only_one_chapter():
@@ -552,7 +598,7 @@ async def test_one_quote_grounds_only_one_chapter():
 
 
 async def test_more_material_asks_on_and_holds_the_close_even_at_the_stop():
-    claude = FakeClaude([reply(plan(ready_for_reveal=True, phase="shape"))])
+    claude = FakeClaude([reply(plan(ready_for_reveal=True, phase="shape")), reply(plan())])
     result = await engine.next_turn(
         claude, turns=turns(engine.MAX_QUESTIONS - 1), resume_text=None, more_material=True
     )
@@ -561,7 +607,7 @@ async def test_more_material_asks_on_and_holds_the_close_even_at_the_stop():
     assert "can't yet make three distinct chapters" in sent(claude)
 
     # Held even at the stop: nothing yet can ground a chapter ("Come back and add", Josef 2026-12-07).
-    claude = FakeClaude([reply(plan(ready_for_reveal=True, phase="dig", threads=GROUNDED))])
+    claude = FakeClaude([reply(plan(ready_for_reveal=True, phase="dig", threads=GROUNDED)), reply(plan())])
     result = await engine.next_turn(
         claude, turns=turns(engine.MAX_QUESTIONS), resume_text=None, more_material=True
     )
@@ -626,7 +672,7 @@ async def test_a_blurb_with_a_resume_only_term_is_never_returned():
 async def test_the_turn_limit_never_goes_below_the_floor():
     skipped = [engine.Turn(question=f"Q{n}?", answer="", phase="dig") for n in range(engine.MAX_TURNS - 1)]
     said = [*skipped, engine.Turn(question="Q?", answer="Not sure.", phase="dig")]
-    claude = FakeClaude([reply(plan(ready_for_reveal=True))])
+    claude = FakeClaude([reply(plan(ready_for_reveal=True)), reply(plan())])
     result = await engine.next_turn(claude, turns=said, resume_text=None)
     assert result.ready_for_reveal is False
 
@@ -764,14 +810,6 @@ def test_book_titles_get_one_case_and_names_keep_theirs():
         engine._sentence_case("One Month On Mondays And Tuesdays", said)
         == "One month on Mondays and Tuesdays"
     )
-
-
-def test_shape_is_told_to_close_after_it_has_run_long():
-    shaped = [
-        engine.Turn(question="Is this you?", answer="Mostly.", phase="shape") for _ in range(engine.MAX_SHAPE)
-    ]
-    assert "run its course" in engine._status(turns(8) + shaped)
-    assert "run its course" not in engine._status(turns(8) + shaped[:1])
 
 
 def test_a_long_text_is_cut_at_a_sentence_that_fits():
