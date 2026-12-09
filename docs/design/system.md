@@ -372,6 +372,12 @@ the fill.
   `.lib-live` span, from the DictateInline2 build).
 - Still to do on the server: stop sending `tick` (the move list and the prompt's toolbox). Until then it is drawn as
   a plain note.
+- The drawn and resting hand are the same weight and place (Josef, 2026-12-08: the line "becomes all thicker at once"
+  when it finished writing). macOS thickened the resting text past Caveat's outline, so the hand is rendered
+  `-webkit-font-smoothing: antialiased`, at its outline like the drawn letters. Each drawn letter is an SVG over the
+  letter itself, which holds its place unseen, so the line is laid out as the text is; as the pen leaves a letter the
+  text takes over. The last frame of writing and the resting line differ in no pixel of the hand in Chrome and WebKit at 1440
+  and 390 (was 2,600 to 5,300 changed pixels, 4 to 5% less ink, and the note up to 1.5px off).
 
 ### Build handoff: speaking writes into the answer (canvas page "Interview, redesigned", board `DictateInline2`, version 1 "The waveform in the foot"; approved by Josef 2026-12-08; built 2026-12-08, `AnswerPanel.tsx` and `Waveform.tsx` in `web/src/features/interview/`)
 

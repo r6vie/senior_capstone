@@ -32,6 +32,11 @@
   font: 600 23px / 1.12 var(--font-hand);
   letter-spacing: 0.01em;
   color: var(--lib);
+  /* The drawn letters are the outlines filled as they are; macOS thickens text past its outline unless it is told
+     not to, and the line visibly went bold the moment the pen lifted (Josef, 2026-12-08). Resting, the hand is
+     rendered at its outline too, so writing and rest are the same weight. */
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 .lib-word {
   position: relative;
@@ -49,12 +54,31 @@
   transform: translateY(var(--y, 0)) rotate(var(--r, 0));
 }
 /* Each letter is drawn as the pen moves (Hand.tsx): its outline's own stroke, revealed along its dash,
-   uncovers the letter in writing order. Never a fade. */
+   uncovers the letter in writing order. Never a fade. The drawing sits on the letter itself, which holds its place
+   unseen, so the line is laid out as the resting text is and nothing moves when the pen lifts. */
 .lib-drawn {
   display: inline-block;
   overflow: visible;
-  /* The text's own letter-spacing, so the line doesn't move when the drawn letters become text at rest. */
-  margin-right: 0.01em;
+}
+.lib-held {
+  visibility: hidden;
+}
+/* As the pen leaves a letter, the letter itself takes over from its drawing (the same weight in the same place), so
+   the last frame of the writing is already the resting line. */
+.lib-drawn,
+.lib-held {
+  animation: lib-lift 0s linear calc(var(--s) + var(--t)) both;
+}
+.lib-held {
+  animation-name: lib-appear;
+}
+@keyframes lib-lift {
+  from {
+    visibility: visible;
+  }
+  to {
+    visibility: hidden;
+  }
 }
 .lib-pen-path {
   stroke-dasharray: 1;
