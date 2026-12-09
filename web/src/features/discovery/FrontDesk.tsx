@@ -8,7 +8,7 @@ import { artFor, coverInk } from "../../ui/art/bookArt";
 import { PageLoading } from "../../ui/Loading";
 import { useAuth } from "../auth/AuthProvider";
 import { markFinishLater } from "../auth/joinReturn";
-import { forgetOwnBook, loadOwnBook } from "./bookPreload";
+import { forgetOwnBook, loadOwnBook, ownBookChanges } from "./bookPreload";
 
 // Under the hero: one shelf block per member, following them through their book (open browsing, docs/design/system.md
 // Additions, approved by Josef 2026-12-06): Create your own book, Continue the interview, Finish and shelve, Your book,
@@ -49,13 +49,26 @@ function takeWaiting(): Promise<string | null> {
   return kept ?? readWaiting().catch(() => null);
 }
 
+// What the block last drew, so coming back to the shelf draws it at once and reads it again behind it.
+let lastWaiting: string | null | undefined;
+let lastOwn: { book: OwnBook | null; changes: number } | undefined;
+
+/** Forgets what the block drew (another member signed in). */
+export function forgetFrontDesk(): void {
+  lastWaiting = undefined;
+  lastOwn = undefined;
+}
+
 /** undefined while reading. */
 function useWaiting(): string | null | undefined {
-  const [readerName, setReaderName] = useState<string | null | undefined>(undefined);
+  const [readerName, setReaderName] = useState<string | null | undefined>(() => lastWaiting);
   useEffect(() => {
     let live = true;
     // It reads on its own and simply stays away if its read fails: the shelf is the page.
-    takeWaiting().then((name) => live && setReaderName(name));
+    takeWaiting().then((name) => {
+      lastWaiting = name;
+      if (live) setReaderName(name);
+    });
     return () => {
       live = false;
     };
@@ -65,17 +78,23 @@ function useWaiting(): string | null | undefined {
 
 /** The member's own book, for the states that show its cover and title. */
 function useOwnBook(wanted: boolean): OwnBook | null | undefined {
-  const [book, setBook] = useState<OwnBook | null | undefined>(undefined);
+  // The book as last drawn, unless it has changed since (My book forgets it then).
+  const [book, setBook] = useState<OwnBook | null | undefined>(() =>
+    lastOwn && lastOwn.changes === ownBookChanges() ? lastOwn.book : undefined,
+  );
   useEffect(() => {
     if (!wanted) return;
     let live = true;
+    const changes = ownBookChanges();
     loadOwnBook(PRELOAD_MS).then((mine) => {
-      if (!live) return;
-      setBook(
+      const read =
         mine?.id && mine.title
           ? { id: mine.id, design: mine.design, title: mine.title, authorName: mine.authorName ?? "" }
-          : null,
-      );
+          : null;
+      lastOwn = { book: read, changes };
+      if (!live) return;
+      // Unchanged, it keeps the object it has, so nothing redraws.
+      setBook((now) => (now && read && JSON.stringify(now) === JSON.stringify(read) ? now : read));
     });
     return () => {
       live = false;

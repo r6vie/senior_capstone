@@ -18,6 +18,22 @@
   pointer-events: none;
 }
 
+/* The page that just gave up the screen, where it stood, fading out over the next (HeldOutlet): the two overlap, so
+   no frame shows the paper between them. Its own paper hides the next page until it fades; the header stays clear. */
+.held-page[data-leaving] {
+  position: fixed;
+  z-index: 1;
+  min-height: 100vh;
+  background: var(--paper);
+  pointer-events: none;
+  animation: held-leave 220ms ease forwards;
+}
+@keyframes held-leave {
+  to {
+    opacity: 0;
+  }
+}
+
 /* The page fades in whole after a slow wait, as the Librarian fades out. */
 .loading-root[data-arriving] {
   animation: loading-in 200ms ease-out;

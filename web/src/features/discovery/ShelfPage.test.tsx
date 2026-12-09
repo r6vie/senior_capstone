@@ -8,6 +8,7 @@ import { finishingLater, markFinishLater } from "../auth/joinReturn";
 import { forgetLoadedBooks } from "./bookPreload";
 import { ShelfPage } from "./ShelfPage";
 import { forgetPick } from "./usePick";
+import { forgetShelf } from "./useShelf";
 
 vi.mock("../auth/AuthProvider", async (original) => ({
   ...(await original<typeof import("../auth/AuthProvider")>()),
@@ -128,6 +129,7 @@ afterEach(() => {
   cleanup();
   forgetLoadedBooks();
   forgetPick();
+  forgetShelf();
   vi.restoreAllMocks();
 });
 /** The default answers, with `paths` answered differently. */
@@ -247,6 +249,21 @@ describe("D1 shelf and reader", () => {
     // Started from the shelf, as on joining, the interview offers Finish later.
     expect(finishingLater()).toBe(true);
     markFinishLater(false);
+  });
+
+  it("comes back drawn as it was, at once, while it reads everything again behind it", async () => {
+    const first = renderShelf();
+    expect(await screen.findByRole("button", { name: `${book.title}, by ${book.author_name}` })).toBeTruthy();
+    expect(await screen.findByRole("region", { name: "Your book" })).toBeTruthy();
+    first.unmount();
+    // Every read now hangs: what shows comes from what the shelf remembers.
+    api.GET.mockImplementation(() => new Promise(() => undefined));
+    renderShelf();
+    await act(async () => undefined);
+    expect(screen.getByRole("button", { name: `${book.title}, by ${book.author_name}` })).toBeTruthy();
+    expect(screen.getByRole("region", { name: "Your book" })).toBeTruthy();
+    expect(screen.getByText("The Librarian recommends")).toBeTruthy();
+    expect(api.GET).toHaveBeenCalledWith("/books", { params: { query: { limit: 20 } } });
   });
 
   it("shows the pick and no book block to a visitor", async () => {
