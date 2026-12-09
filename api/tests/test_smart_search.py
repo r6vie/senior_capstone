@@ -777,3 +777,38 @@ def test_books_whose_concepts_fit_a_vague_need_get_places_in_the_shortlist(books
     assert ask.by_concepts(index, "I'm lost about my career")[0] == teaching["_id"]
     read, _ = ask.stage_one(index, books, "I'm lost about my career")
     assert teaching["_id"] in [b["_id"] for b in read]
+
+
+def test_an_answer_is_cached_for_the_searcher_it_was_written_to(books, index):
+    plain = ask.answer_key(books, "teaching", index=index)
+    assert ask.answer_key(books, "teaching", index=index, searcher="") == plain
+    one = ask.answer_key(books, "teaching", index=index, searcher="Their book: A")
+    assert one != plain and one != ask.answer_key(books, "teaching", index=index, searcher="Their book: B")
+
+
+def test_the_searcher_is_their_book_in_their_own_words():
+    book = {
+        "title": "Calm in the Back of the Rig",
+        "blurb": "Three years as a volunteer EMT.",
+        "chapters": [{"title": f"Chapter {n}", "text": "Not shown."} for n in range(14)],
+        "author_id": "u1",
+    }
+    said = ask.searcher_text(book)
+    assert said.startswith("Their book: Calm in the Back of the Rig")
+    assert (
+        "volunteer EMT" in said
+        and "Chapter 9" in said
+        and "Chapter 10" not in said
+        and "Not shown." not in said
+    )
+    assert ask.searcher_text(None) == ""
+
+
+def test_a_near_heading_that_says_how_it_fits_is_kept():
+    near = [{"match": "near"}]
+    assert ask._honest_heading("Not soccer, but someone who has taught beginners.", near).startswith(
+        "Not soccer"
+    )
+    # A stray word about the need isn't a heading about several books.
+    kept = "Their defense was in a second language; short answers helped."
+    assert ask._honest_heading(kept, [{"match": "exact"}]) == kept
