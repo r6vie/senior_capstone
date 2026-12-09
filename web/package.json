@@ -10,7 +10,8 @@
     "lint": "biome check .",
     "format": "biome check --write .",
     "test": "vitest run",
-    "api:generate": "openapi-typescript ../api/openapi.json -o src/api/schema.ts"
+    "api:generate": "openapi-typescript ../api/openapi.json -o src/api/schema.ts",
+    "test:book-open": "node e2e/book-open.mjs"
   },
   "dependencies": {
     "openapi-fetch": "^0.17.0",
@@ -27,6 +28,7 @@
     "@vitejs/plugin-react": "^6.1.2",
     "jsdom": "^29.1.1",
     "openapi-typescript": "^7.13.0",
+    "playwright-core": "^1.61.1",
     "typescript": "^5.9.3",
     "vite": "^8.3.3",
     "vitest": "^5.1.0"
