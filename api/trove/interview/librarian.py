@@ -78,7 +78,7 @@ class Mark(BaseModel):
 class _NewMark(BaseModel):
     move: Move
     anchor: str = Field(
-        description="Words copied exactly from the answer: 1-8 for a strike, circle, underline or highlight; up "
+        description="Words copied exactly from the answer: 1-4 for a circle, 1-8 for a strike, underline or highlight; up "
         "to a whole sentence for a note or a question."
     )
     occurrence: int = Field(1, description="Which occurrence of the anchor, 1 being the first.")
