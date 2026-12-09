@@ -42,12 +42,9 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--s-4);
-  height: 60px;
-  padding: 0 18px;
-}
-.auth-top .wordmark-word {
-  width: 88px;
-  height: auto;
+  /* The wordmark's one place, as on every page (system.md, "The wordmark never moves between pages"). */
+  height: var(--bar-height);
+  padding: 0 var(--bar-inline);
 }
 /* While a request is out, as the quiet links beside the button: dimmed, and it can't be followed. */
 .auth-across[data-off] {
@@ -567,7 +564,8 @@
   .auth-stand {
     position: relative;
     height: 300px;
-    margin-top: -60px;
+    /* Under the top bar, so the stand starts at the page's top whatever the bar's height. */
+    margin-top: calc(-1 * var(--bar-height));
     /* The 136 book centred at y 184: clear of the header's dots above and the rule at 300 (UI Design). */
     padding-top: 83px;
     align-items: start;
@@ -676,13 +674,6 @@
     display: grid;
     grid-template-rows: auto 1fr;
     grid-template-columns: minmax(0, 1fr);
-  }
-  .auth-top {
-    height: 80px;
-    padding: 0 44px;
-  }
-  .auth-top .wordmark-word {
-    width: 126px;
   }
   .auth-across {
     font-size: 15px;

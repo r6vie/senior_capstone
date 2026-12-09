@@ -134,9 +134,9 @@ All in `tokens.css`; see the canvas for every state. Markup is in the boards' so
   with `--bar-inline` side padding (`ui/styles.css`) and centres it: 80 / 36px at 1100 and up (the wordmark at x 36,
   y 18), 80 / 24px from 720, 56 / 16px on a phone (x 16, y 6). A bar that wraps to a second row keeps the first at
   that height. Don't give a bar its own height or padding, and draw a bar's rule as a shadow under it, not a border
-  inside it, which would lift the wordmark by half a pixel. Exceptions, by design: search on a phone swaps the word
-  for the mark in the same place; the sign-in, join, verify and reset pages follow their own approved bar (60px,
-  18px padding, the word at 88px on a phone; 80px, 44px padding at 960 and up).
+  inside it, which would lift the wordmark by half a pixel. The one exception, by design: search on a phone swaps
+  the word for the mark in the same place. The sign-in, join, verify and reset pages use the same place and size too
+  (Josef, 2026-12-08: one position everywhere); the rest of their StartJoin/AuthUp bar is as approved.
 
 ## Before you call a screen done
 
@@ -780,7 +780,7 @@ phone book is 150px wide, as on the board's phone frame.
 **Phone.** The book on a short dot band at the top (the caption box 16px in, 12px 16px 14px padding, 21px type;
 the book smaller, on the shelf bar 28px above the band's foot, the band's foot a 3px ink rule), then the form full
 width under it (`padding:26px 18px 40px`, title 38px, names stacked, fields 16px apart, the button full width). The
-code boxes are 46 x 58 at 28px, 7px apart, 6px extra after the third. Top bar 60px with 16px padding.
+code boxes are 46 x 58 at 28px, 7px apart, 6px extra after the third. Top bar: the shared `--bar-height` and `--bar-inline` (the wordmark in its one place, 2026-12-08).
 
 ### My book's Librarian: the question, and a page to answer on (LibrarianMarkPlaces I; approved by Josef 2026-12-07; built 2026-12-07)
 
