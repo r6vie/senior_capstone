@@ -260,3 +260,57 @@ describe.each([
     expect(helloLine()).toBeTruthy();
   });
 });
+
+describe("the wheel's front (Josef 2026-12-08: the top match is always the front book)", () => {
+  const SHELF = Array.from({ length: 12 }, (_, at) => book(`c${at}`, `Book ${at}`));
+  const front = () => {
+    // The front place is the deepest of the fan's; a book going sinks under it.
+    const here = [...document.querySelectorAll<HTMLElement>(".sh-book:not([data-leaving])")];
+    const top = Math.max(...here.map((element) => Number(element.style.zIndex)));
+    const at = here.filter((element) => Number(element.style.zIndex) === top);
+    expect(at).toHaveLength(1);
+    return at[0]?.dataset.id;
+  };
+
+  it("is the best match after every change, even one that lands while a turn is under way", async () => {
+    const shelf = (state: Partial<Search>) => (
+      <WheelSearch
+        search={searchAt(state)}
+        catalog={SHELF}
+        fieldMark={createRef()}
+        onOpen={vi.fn()}
+        away={false}
+        phone={false}
+      />
+    );
+    const { rerender } = render(shelf({}));
+    await settle(1500);
+    expect(front()).toBe("c0");
+    const thread = { kind: "thread", id: "moment:nights", label: "Nights" } as const;
+    const changes: Partial<Search>[] = [
+      // A best already on show, out on the fan: it rises at the front, the old front is relaid.
+      { text: "f", matched: ["c3", "c0", "c1", "c2", "c4", "c5", "c6", "c7", "c8"] },
+      // A new best from off the wheel, while that is still moving.
+      { text: "fo", matched: ["c10", "c3", "c0", "c1", "c2"] },
+      // A small fan whose best is beside the front: it turns.
+      { text: "fou", matched: ["c3", "c10", "c0"] },
+      // A chip in, mid-turn: a whole new set.
+      { text: "fou", tokens: [thread], matched: ["c11", "c9", "c8", "c7"] },
+      // The chip out, and the favoured ahead of the matches.
+      { text: "fou", favoured: ["c2"], matched: ["c10", "c3", "c0"] },
+      // Down to one.
+      { text: "foun", matched: ["c0"] },
+    ];
+    for (const change of changes) {
+      rerender(shelf(change));
+      // Past the 90ms gather, into the move, before it lands.
+      await settle(140);
+      const best = change.favoured?.[0] ?? change.matched?.[0];
+      expect(front()).toBe(best);
+    }
+    // Cleared: the shelf's own front.
+    rerender(shelf({}));
+    await settle(140);
+    expect(front()).toBe("c0");
+  });
+});
