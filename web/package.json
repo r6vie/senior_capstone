@@ -13,6 +13,7 @@
     "api:generate": "openapi-typescript ../api/openapi.json -o src/api/schema.ts",
     "test:book-open": "node e2e/book-open.mjs",
     "test:page-swaps": "node e2e/page-swaps.mjs",
+    "test:search-wheel": "node e2e/search-wheel.mjs",
     "test:wordmark": "node e2e/wordmark.mjs"
   },
   "dependencies": {

@@ -88,12 +88,18 @@ async def _initialize(app: FastAPI, index_setups: list[IndexSetup], stop: asynci
             return
 
 
+DATABASE_RETRY_AFTER = 2
+"""Seconds a client should wait before trying again while the database is unavailable."""
+
+
 def get_database(request: Request) -> AsyncDatabase:
     """FastAPI dependency: the database, or 503 while it is unavailable."""
     database = request.app.state.database
     if database is None or not request.app.state.database_ready:
+        # Usually a restart or a reconnect of a few seconds: the web retries a read after this long, quietly.
         raise HTTPException(
             status_code=503,
             detail="The database is temporarily unavailable. The API reconnects automatically.",
+            headers={"Retry-After": str(DATABASE_RETRY_AFTER)},
         )
     return database

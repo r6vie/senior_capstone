@@ -32,6 +32,9 @@ export type StagedBook = {
   instant?: boolean;
   /** Sideways along a row that scrolls like a shelf (px); moves at once. */
   shift?: number;
+  /** Its depth as it travels (the wheel's turn): each z from `at` ms into the move, the last its place's. `id` is the
+   *  move's, so one move's path plays once. */
+  depth?: { id: number; path: { z: number; at: number }[] };
 };
 
 const keyOf = (book: StagedBook) => book.key ?? book.card.id;
@@ -49,6 +52,7 @@ export function Stage({
   deal = 0,
   onOpen,
   label,
+  exitOf,
 }: {
   books: StagedBook[];
   /** The hand's cover width: every book is drawn at it, then scaled by its place. */
@@ -57,10 +61,13 @@ export function Stage({
   deal?: number;
   onOpen?: (card: BookCard, element: HTMLElement) => void;
   label?: string;
+  /** Where a book goes as it leaves, asked as it leaves (the wheel knows only then which way it turns). */
+  exitOf?: (key: string) => Place | undefined;
 }) {
   const [shown, setShown] = useState<Shown[]>(() => books.map((book) => ({ ...book, state: "enter" })));
   const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: exitOf is read as a book leaves, not followed
   useLayoutEffect(() => {
     setShown((now) => {
       const wanted = new Map(books.map((book) => [keyOf(book), book]));
@@ -71,13 +78,50 @@ export function Stage({
           kept.push({ ...next, state: book.state === "leave" ? "here" : book.state });
           wanted.delete(keyOf(book));
         } else if (book.state !== "leave") {
-          kept.push({ ...book, state: "leave", place: book.exit ?? leaving(book.place, width), delay: 0 });
+          kept.push({
+            ...book,
+            state: "leave",
+            place: exitOf?.(keyOf(book)) ?? book.exit ?? leaving(book.place, width),
+            delay: 0,
+            depth: undefined,
+          });
         } else kept.push(book);
       }
       for (const book of wanted.values()) kept.push({ ...book, state: "enter" });
       return kept;
     });
   }, [books, width]);
+
+  // A travelling book's depth follows its nearest place (wheel.ts, depthPath): played on its own element, so its
+  // style holds the place's depth and the path only leads up to it. A new move's path replaces the last.
+  const elements = useRef(new Map<string, HTMLDivElement>());
+  const played = useRef(new Map<string, { id: number; animation: Animation }>());
+  useEffect(() => {
+    for (const book of shown) {
+      const key = keyOf(book);
+      const element = elements.current.get(key);
+      const now = played.current.get(key);
+      if (!book.depth || book.state !== "here") {
+        if (now && book.state === "leave") {
+          now.animation.cancel();
+          played.current.delete(key);
+        }
+        continue;
+      }
+      if (now?.id === book.depth.id || !element || typeof element.animate !== "function") continue;
+      now?.animation.cancel();
+      const path = book.depth.path;
+      const end = Math.max(1, path.at(-1)?.at ?? 0) + 1;
+      const animation = element.animate(
+        [
+          ...path.map((step) => ({ zIndex: step.z, offset: step.at / end, easing: "steps(1, end)" })),
+          { zIndex: path.at(-1)?.z ?? 0, offset: 1 },
+        ],
+        { duration: end, delay: (book.delay ?? 0) + deal, fill: "backwards" },
+      );
+      played.current.set(key, { id: book.depth.id, animation });
+    }
+  }, [shown, deal]);
 
   // Arrivals start below their place, then rise to it on the next frame; departures go once they've dropped.
   useEffect(() => {
@@ -147,6 +191,10 @@ export function Stage({
           <div
             className="sh-book"
             key={keyOf(book)}
+            ref={(element) => {
+              if (element) elements.current.set(keyOf(book), element);
+              else elements.current.delete(keyOf(book));
+            }}
             style={style}
             data-id={book.card.id}
             data-leaving={book.state === "leave" || undefined}

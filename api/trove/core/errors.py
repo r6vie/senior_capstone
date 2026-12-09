@@ -5,6 +5,8 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pymongo.errors import PyMongoError
 
+from trove.core.database import DATABASE_RETRY_AFTER
+
 # The one code the web reads to show the Librarian away instead of an error.
 AI_UNAVAILABLE = "ai_unavailable"
 AI_AWAY_DETAIL = "The Librarian has stepped away for a little while. Nothing you\u2019ve written is lost."
@@ -45,6 +47,8 @@ def register_error_handlers(app: FastAPI) -> None:
         return JSONResponse(
             status_code=503,
             content={"detail": "Something\u2019s wrong on our side. Nothing you said is lost."},
+            # Mostly a dropped connection mid-request, gone in a moment.
+            headers={"Retry-After": str(DATABASE_RETRY_AFTER)},
         )
 
     @app.exception_handler(RequestValidationError)

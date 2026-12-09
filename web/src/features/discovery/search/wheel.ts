@@ -1,9 +1,9 @@
 import { BOOK_RATIO, type Place } from "./hand";
 
-// The wheel of round 2 (docs/design/system.md, "Build handoff: Librarian search, round 2", 3): one ranked list round
-// the fan, the best at the front, the next to its right and onwards, the end of the list coming round on the left, so
-// books never pass each other. Each key gives the wheel a new target, and the move to it is chosen by comparing the
-// two: open or close, out, in, a turn, or swaps. Pure numbers, tested without a browser.
+// The wheel (round 2, docs/design/system.md; the moves in smart-search.md, "How the wheel's books move"): the fan's
+// places, and how a change of the results seats its books on them (`arrange`). Search opens with the shelf in rank
+// order round the fan; after that the best takes the front and every other book keeps its place if it can. Pure
+// numbers, tested without a browser.
 
 export const WHEEL_SIZE = 9;
 
@@ -44,7 +44,7 @@ export function wheelPlace(step: number, width: number): Place {
     drop: (1 - (SHOWN[at] ?? 0.6)) * height * scale,
     scale,
     tone: at * TONE_STEP,
-    z: 20 - at * 2 - (side < 0 ? 1 : 0),
+    z: depthAt(step),
   };
 }
 
@@ -52,7 +52,8 @@ export type Move = "none" | "open" | "close" | "out" | "in" | "turn" | "swap";
 
 const same = (a: string[], b: string[]) => a.length === b.length && a.every((id, at) => id === b[at]);
 
-/** The move from what is showing to the new target (system.md, round 2, 3, "Choosing the move"). */
+/** How big a change is, as round 2 named it: the spectacles lean the wheel's way on a "turn" (five or more places
+ *  differ). */
 export function chooseMove(showing: string[], target: string[]): Move {
   if (same(showing, target)) return "none";
   if (target.length > showing.length) return "open";
@@ -73,67 +74,126 @@ export function chooseMove(showing: string[], target: string[]): Move {
   return differ >= 5 ? "turn" : "swap";
 }
 
-/** One place in a frame of a turn: the book, and the rank it came from in the frame before (-1: it comes in). */
-export type Slot = { id: string; from: number };
+// ---------- One rule for every change of the results (smart-search.md, "How the wheel's books move") ----------
 
-/** A turn, step by step: every book moves one place along the arc, the leftmost goes off the edge, and the next of
- *  the target comes in at the right edge, until the best stands at the front. The left side is then the target's
- *  too (the last frame). `back` turns the other way, for a delete: books step right and come in on the left. Books
- *  already on their way to the front (the front and the right side, or the left side going back) are not fed in
- *  again. */
-export function turnFrames(showing: string[], target: string[], back = false): Slot[][] {
-  const n = showing.length;
-  if (!n || n !== target.length) return [target.map((id) => ({ id, from: showing.indexOf(id) }))];
+/** A book on the wheel and its place along the fan (0 the front, positive to the right). */
+export type Seat = { id: string; step: number };
+
+/** What a change does: every book's place, the books that travel (all by the same number of places, `turn`), and
+ *  the books still in the results that sink where they were and rise in a new place instead. */
+export type Seating = {
+  seats: Seat[];
+  turn: number;
+  moves: { id: string; from: number; to: number }[];
+  relaid: string[];
+};
+
+/** Sinking and rising somewhere else costs as much as travelling this many places. */
+const RELAY_COST = 3;
+
+/** The places a fan of `n` books stands on, left to right. */
+export function placesFor(n: number): number[] {
   const { right, left } = sides(n);
-  const best = target[0];
-  const frames: Slot[][] = [];
-  let now = [...showing];
-  const coming = new Set(back ? [now[0], ...now.slice(right + 1)] : now.slice(0, right + 1));
-  const order = back ? [target[0], ...target.slice(1).reverse()] : target;
-  const feed = order.filter((id) => !coming.has(id));
-  for (let step = 0; step < n + 1 && now[0] !== best; step++) {
-    // Nothing left to feed in: the last frame puts every book in its place.
-    const fed = feed.shift();
-    if (!fed) break;
-    const next = new Array<Slot>(n);
-    if (!back) {
-      // Rank r moves to r - 1; the front goes round to the left's last place; the leftmost (rank right + 1) goes.
-      for (let rank = 1; rank < n; rank++)
-        if (rank !== right + 1) next[rank - 1] = { id: now[rank] as string, from: rank };
-      next[n - 1] = { id: now[0] as string, from: 0 };
-      next[right] = { id: fed, from: -1 };
-    } else {
-      // Rank r moves to r + 1; the left's last comes round to the front; the rightmost (rank `right`) goes.
-      for (let rank = 0; rank < n - 1; rank++)
-        if (rank !== right) next[rank + 1] = { id: now[rank] as string, from: rank };
-      next[0] = { id: now[n - 1] as string, from: n - 1 };
-      next[left ? right + 1 : 0] = { id: fed, from: -1 };
-    }
-    now = next.map((slot) => slot.id);
-    frames.push(next);
-  }
-  if (!same(now, target)) {
-    const last = now;
-    frames.push(target.map((id, rank) => ({ id, from: last[rank] === id ? rank : last.indexOf(id) })));
-  }
-  return frames;
+  return n ? Array.from({ length: left + right + 1 }, (_, at) => at - left) : [];
 }
 
-/** How long each frame of a turn takes: the first 160ms, the middle ones 90ms, the last two easing out, under 700ms
- *  in all. */
-export function turnTimings(frames: number): number[] {
-  if (frames <= 1) return [260];
-  const times: number[] = Array.from({ length: frames }, (_, at) => (at === 0 ? 160 : 90));
-  times[frames - 1] = 220;
-  if (frames > 2) times[frames - 2] = 140;
-  let total = times.reduce((sum, ms) => sum + ms, 0);
-  // A long turn tightens its middle so the whole stays under 700ms.
-  for (let at = 1; total > 690 && at < frames - 2; at++) {
-    const cut = Math.min((times[at] ?? 0) - 50, total - 690);
-    times[at] = (times[at] ?? 0) - cut;
-    total -= cut;
+/** Where the books of `target` (ranked, the best first) stand after `showing`. The best is at the front. The books
+ *  still in the results turn together by one number of places (often none), so none passes another; a book the turn
+ *  would take off the fan, onto the front, or across a front the best rises into, sinks and rises again instead. New
+ *  books take the free places, each its `remembered` place for these results if it is free, else the nearest the
+ *  front (right before left), in rank order. */
+export function arrange(showing: Seat[], target: string[], remembered?: Map<string, number>): Seating {
+  const places = placesFor(target.length);
+  const on = new Set(places);
+  const best = target[0];
+  const wanted = new Set(target);
+  const kept = showing.filter((seat) => wanted.has(seat.id));
+  const shownBest = kept.find((seat) => seat.id === best);
+  let chosen: { turn: number; cost: number; moving: Seat[]; relaid: string[] } | null = null;
+  for (let turn = -(WHEEL_SIZE - 1); turn <= WHEEL_SIZE - 1; turn++) {
+    // The best travels to the front with the others, or sinks and rises there.
+    const bestTravels = shownBest !== undefined && shownBest.step + turn === 0;
+    const moving: Seat[] = [];
+    const relaid: string[] = [];
+    for (const seat of kept) {
+      const to = seat.step + turn;
+      if (seat.id === best) {
+        if (!bestTravels) relaid.push(seat.id);
+        else moving.push(seat);
+        continue;
+      }
+      const offFan = !on.has(to);
+      const ontoFront = to === 0;
+      // Across the front while the best rises there: the two would meet.
+      const acrossRising = !bestTravels && turn !== 0 && Math.sign(seat.step) !== Math.sign(to);
+      if (offFan || ontoFront || acrossRising) relaid.push(seat.id);
+      else moving.push(seat);
+    }
+    // Fewest places travelled and books relaid; of equals, the smaller turn.
+    const cost = Math.abs(turn) * moving.length + RELAY_COST * relaid.length + Math.abs(turn) * 0.001;
+    if (!chosen || cost < chosen.cost) chosen = { turn, cost, moving, relaid };
   }
-  // Still too long (a turn round most of the wheel): every frame gives a share.
-  if (total > 690) return times.map((ms) => Math.floor((ms * 690) / total));
-  return times;
+  const { turn, moving, relaid } = chosen ?? { turn: 0, moving: [], relaid: [] };
+  const seats = new Map<string, number>();
+  for (const seat of moving) seats.set(seat.id, seat.step + turn);
+  const taken = new Set(seats.values());
+  const free = places.filter((place) => !taken.has(place));
+  const take = (place: number) => free.splice(free.indexOf(place), 1)[0] as number;
+  if (best !== undefined && !seats.has(best)) seats.set(best, take(0));
+  // First the books going back to the places these results had them, then the rest by rank.
+  for (const id of target) {
+    const wish = remembered?.get(id);
+    if (!seats.has(id) && wish !== undefined && wish !== 0 && free.includes(wish)) seats.set(id, take(wish));
+  }
+  for (const id of target) {
+    if (seats.has(id)) continue;
+    const nearest = [...free].sort((a, b) => Math.abs(a) - Math.abs(b) || b - a)[0] as number;
+    seats.set(id, take(nearest));
+  }
+  return {
+    seats: target.map((id) => ({ id, step: seats.get(id) as number })),
+    turn: moving.length ? turn : 0,
+    moves: turn ? moving.map((seat) => ({ id: seat.id, from: seat.step, to: seat.step + turn })) : [],
+    relaid,
+  };
+}
+
+/** How long a turn of `places` takes: 260ms for one, 90ms more for each further one, up to 530ms. */
+export function travelMs(places: number): number {
+  return Math.min(530, 260 + 90 * (Math.max(1, Math.abs(places)) - 1));
+}
+
+/** The wheel's spring (stiffness 260, damping 22 at 260ms) stretched to `ms`: the same curve, slower, so a long
+ *  turn isn't over in the first 250ms with a still tail. */
+export function stretched(ms: number): { stiffness: number; damping: number } {
+  const slower = 260 / ms;
+  return { stiffness: 260 * slower * slower, damping: 22 * slower };
+}
+
+/** A book's depth at a place: the front highest, each place out lower, the left a hair under the right. */
+export function depthAt(step: number): number {
+  const at = Math.min(Math.abs(step), OFFSET.length - 1);
+  return 20 - at * 3 - (step < 0 ? 1 : 0);
+}
+
+/** A book going: under the books that stay beside it and the one rising in its place. */
+export function leavingDepth(step: number): number {
+  return 18 - Math.min(Math.abs(step), OFFSET.length - 1) * 3;
+}
+
+/** When a travelling book's depth changes: always its nearest place's, so two neighbours swap depth exactly when they
+ *  are equally far from the front, and never while one is clearly nearer. `progress(ms)` is its eased progress. */
+export function depthPath(
+  from: number,
+  to: number,
+  ms: number,
+  progress: (ms: number) => number,
+): { z: number; at: number }[] {
+  const path = [{ z: depthAt(from), at: 0 }];
+  for (let t = 4; t <= ms; t += 4) {
+    const near = Math.round(from + (to - from) * progress(t) + 1e-9);
+    const z = depthAt(near);
+    if (z !== path[path.length - 1]?.z) path.push({ z, at: t });
+  }
+  return path;
 }
