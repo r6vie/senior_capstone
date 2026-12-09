@@ -1167,10 +1167,11 @@ def _status(
     shaped = sum(1 for turn in turns if turn.phase == "shape")
     if shaped >= MAX_SHAPE:
         notes.append("Shape has run its course: set ready_for_reveal to true and close.")
-    swept = sum(1 for turn in turns if turn.phase == "sweep")
+    # Only answered ones: a skipped question (the fixed ones above all) opens no area.
+    swept = sum(1 for turn in turns if turn.phase == "sweep" and not _skipped(turn))
     if swept < MIN_SWEEP and all(turn.phase == "sweep" for turn in turns):
         notes.append(
-            f"Sweep questions so far: {swept}. Stay in Sweep and open a different area of their life "
+            f"Sweep questions answered so far: {swept}. Stay in Sweep and open a different area of their life "
             "before you dig, however promising the last answer was."
         )
     holds = material_holds(threads or [], turns)

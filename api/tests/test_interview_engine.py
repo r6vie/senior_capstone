@@ -510,6 +510,27 @@ async def test_the_status_keeps_the_sweep_wide_until_enough_areas_are_covered():
     assert "Stay in Sweep" not in sent(claude)
 
 
+@pytest.mark.parametrize(
+    "skipped",
+    [1, 4],  # a skipped first question; the whole fixed bank skipped (three first questions and the fallback)
+)
+async def test_skipped_questions_open_no_area_of_the_sweep(skipped):
+    skips = [Turn(question=f"Fixed {n}?", answer="", phase="sweep") for n in range(skipped)]
+    claude = FakeClaude([reply(plan())])
+    await engine.next_turn(claude, turns=skips, resume_text=None)
+    assert "Sweep questions answered so far: 0. Stay in Sweep" in sent(claude)
+
+    claude = FakeClaude([reply(plan())])
+    await engine.next_turn(
+        claude, turns=[*skips, *turns(engine.MIN_SWEEP - 1, phase="sweep")], resume_text=None
+    )
+    assert "Stay in Sweep" in sent(claude)
+
+    claude = FakeClaude([reply(plan())])
+    await engine.next_turn(claude, turns=[*skips, *turns(engine.MIN_SWEEP, phase="sweep")], resume_text=None)
+    assert "Stay in Sweep" not in sent(claude)
+
+
 def test_the_interviewer_bans_small_talk_and_reassurance():
     prompt = load_prompt("interview/interviewer")
     assert "When answers run thin" in prompt
