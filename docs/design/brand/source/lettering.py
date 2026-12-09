@@ -91,9 +91,11 @@ def lettered(word, h, ground='paper', small=False, cls='wcc', box=None, tone=Fal
     if small:
         sw = 7
         body = (f'<path d="{Do}{Di}" fill-rule="evenodd" fill="{ink}" stroke="{ink}" stroke-width="{sw}" stroke-linejoin="round"/>'
-                f'<g fill="{paper}" stroke="{ink}" stroke-width="{sw}" stroke-linejoin="round" paint-order="stroke">{allp}</g>')
-        # small, the tone uses a coarser screen so its dots stay dots instead of turning to grey
-        tone_s = f'<g mask="url(#{mm})" fill="url(#{p})">{allp}</g>' if tone else ''
+                # the outline under the faces as its own layer, the same as paint-order="stroke" without relying on it
+                f'<g fill="none" stroke="{ink}" stroke-width="{sw}" stroke-linejoin="round">{allp}</g><g fill="{paper}">{allp}</g>')
+        # small, the tone uses a coarser screen so its dots stay dots instead of turning to grey; a renderer that
+        # can't resolve the pattern draws no dots ("none"), never black faces
+        tone_s = f'<g mask="url(#{mm})" fill="url(#{p}) none">{allp}</g>' if tone else ''
         return (f'<svg class="{cls}" height="{h}" viewBox="{vb}" aria-label="Trove"><defs>{dots(p, 2.3, 9, ink)}'
                 f'<linearGradient id="{gg}" x1="0" y1="0" x2="0" y2="1"><stop offset=".3" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff"/></linearGradient>'
                 f'<mask id="{mm}"><rect x="-14" y="-14" width="{W + 40}" height="140" fill="url(#{gg})"/></mask></defs>'
