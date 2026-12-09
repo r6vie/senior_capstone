@@ -57,7 +57,7 @@ interface Props {
   handle?: Ref<AnswerTextHandle>;
   invalid?: boolean;
   labelledBy?: string;
-  /** While the member dictates: the words are being written in, so the field can't be typed in. */
+  /** A field that can't be typed in. */
   readOnly?: boolean;
 }
 
@@ -122,14 +122,20 @@ function canonical(root: HTMLElement, value: string, spans: Span[]): boolean {
 }
 
 function render(root: HTMLElement, value: string, spans: Span[]) {
+  // A marked phrase keeps its element across renders, and with it its opened line: a new element would start closed
+  // and ease open again, so the words after it would bob on every word dictated (Josef, 2026-12-08).
+  const kept = new Map<string, HTMLSpanElement>();
+  for (const element of root.querySelectorAll<HTMLSpanElement>("span[data-mk]"))
+    if (element.dataset.mk) kept.set(element.dataset.mk, element);
   const parts = document.createDocumentFragment();
   let at = 0;
   for (const span of spans) {
     if (span.start > at) parts.append(value.slice(at, span.start));
-    const element = document.createElement("span");
+    const element = kept.get(span.id) ?? document.createElement("span");
+    kept.delete(span.id);
     element.dataset.mk = span.id;
     element.className = span.id === LIVE ? "lib-live" : "lib-at";
-    element.append(value.slice(span.start, span.end));
+    element.replaceChildren(value.slice(span.start, span.end));
     parts.append(element);
     at = span.end;
   }

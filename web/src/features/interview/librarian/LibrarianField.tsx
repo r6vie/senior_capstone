@@ -62,7 +62,7 @@ interface Props {
   onKeyDown?: (event: KeyboardEvent<HTMLDivElement>) => void;
   librarian: LibrarianContext;
   handle?: Ref<LibrarianFieldHandle>;
-  /** Set while the member dictates (the field can't be typed in then). */
+  /** Set while the member dictates. The field can still be typed in: what's heard goes on at the end. */
   dictation?: Dictation | null;
 }
 
@@ -154,9 +154,14 @@ export function LibrarianField({
       move: p.item.move,
     }));
     if (liveStart === undefined || liveEnd === undefined || liveEnd <= liveStart) return marked;
-    // Words still being heard are never marked, and are greyed.
-    const kept = marked.filter((span) => span.end <= liveStart || span.start >= liveEnd);
-    return [...kept, { id: LIVE, start: liveStart, end: liveEnd, move: LIVE }].sort(
+    // The words still being heard are greyed. A mark the Librarian has already put on words that are steady but not
+    // yet final keeps them: dropping it until they're final would close its line and open it again.
+    const greyFrom = marked.reduce(
+      (at, span) => (span.start < liveEnd ? Math.max(at, span.end) : at),
+      liveStart,
+    );
+    if (greyFrom >= liveEnd) return marked;
+    return [...marked, { id: LIVE, start: greyFrom, end: liveEnd, move: LIVE }].sort(
       (a, b) => a.start - b.start,
     );
   }, [placed, from, by, liveStart, liveEnd]);
@@ -190,7 +195,6 @@ export function LibrarianField({
         onKeyDown={onKeyDown}
         onLayout={onLayout}
         handle={text}
-        readOnly={Boolean(dictation)}
       />
       <Ink marks={marks} rects={rects} />
       {margin && (
