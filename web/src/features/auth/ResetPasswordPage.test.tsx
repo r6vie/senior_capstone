@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NeedsVerification } from "./AuthProvider";
 import { ResetPasswordPage } from "./ResetPasswordPage";
@@ -28,6 +28,14 @@ function renderPage(url: string | { pathname: string; state: unknown } = "/reset
 
 const ok = { response: { ok: true } };
 
+/** Where the router is now, address and all. */
+const where = { now: "" };
+function Where() {
+  const location = useLocation();
+  where.now = location.pathname + location.search + location.hash;
+  return null;
+}
+
 function enterCodeAndPassword() {
   fireEvent.change(screen.getByLabelText("Code"), { target: { value: "123456" } });
   fireEvent.change(screen.getByLabelText("New password"), { target: { value: "a long new passphrase" } });
@@ -51,6 +59,26 @@ describe("ResetPasswordPage", () => {
     expect(screen.getByText("sam@case.edu")).toBeTruthy();
     expect(screen.getByText(/Enter the 6-digit code we emailed/)).toBeTruthy();
     expect(document.activeElement).toBe(screen.getByLabelText("Code"));
+  });
+
+  it("fills the boxes from the code after the link's #, then takes it out of the address", async () => {
+    render(
+      <MemoryRouter initialEntries={["/reset-password?email=sam%40case.edu#code=123456"]}>
+        <Routes>
+          <Route
+            path="/reset-password"
+            element={
+              <>
+                <ResetPasswordPage />
+                <Where />
+              </>
+            }
+          />
+        </Routes>
+      </MemoryRouter>,
+    );
+    expect((screen.getByLabelText("Code") as HTMLInputElement).value).toBe("123456");
+    await waitFor(() => expect(where.now).toBe("/reset-password?email=sam%40case.edu"));
   });
 
   it("resets the password and signs in with it", async () => {

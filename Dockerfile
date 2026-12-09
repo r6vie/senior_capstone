@@ -19,5 +19,9 @@ COPY api/pyproject.toml api/uv.lock ./
 RUN uv sync --frozen --no-dev
 COPY api/ ./
 COPY --from=web /build/web/dist /app/web/dist
+# Email covers are drawn from the web's art and lettering (api/trove/books/covers.py), read where they sit in the repo.
+COPY web/src/ui/art/watercolor/manifest.json /app/web/src/ui/art/watercolor/manifest.json
+COPY web/src/ui/art/watercolor/covers/shelf /app/web/src/ui/art/watercolor/covers/shelf
+COPY web/src/ui/fonts/barlowcondensed-700-latin.woff2 web/src/ui/fonts/barlowcondensed-800-latin.woff2 /app/web/src/ui/fonts/
 # The host sets PORT. Secrets and settings come from its environment, never from the image.
 CMD ["sh", "-c", "exec uv run --no-sync uvicorn trove.serve:site --host 0.0.0.0 --port ${PORT:-8000}"]

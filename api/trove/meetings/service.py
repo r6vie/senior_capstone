@@ -578,7 +578,6 @@ async def send_reminders(database: AsyncDatabase) -> None:
                 checkout_id=meeting["_id"],
                 user_id=person,
                 other_name=names.get(other, "a former member"),
-                book_title=meeting["book_title"],
                 start=meeting["start"].replace(tzinfo=UTC),
                 video_link=meeting.get("video_link"),
                 place_note=meeting.get("place_note"),

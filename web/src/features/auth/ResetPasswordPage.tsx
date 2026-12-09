@@ -1,4 +1,4 @@
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { api } from "../../api/client";
 import { authFormProblem, errorMessage } from "../../api/errors";
@@ -19,12 +19,24 @@ export function ResetPasswordPage() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const linked = params.get("email");
+  const location = useLocation();
   // From the sign-in page, whatever was typed there comes along (in the navigation, not the address).
-  const typed = (useLocation().state as { email?: string } | null)?.email;
+  const typed = (location.state as { email?: string } | null)?.email;
+  // The email's link carries its code after the # (Josef, 2026-12-08), which never reaches a server's logs. It
+  // fills the boxes and then leaves the address bar.
+  const [linkedCode] = useState(() => /(?:^#|&)code=(\d{6})(?:&|$)/.exec(location.hash)?.[1] ?? null);
   const [email, setEmail] = useState(linked ?? typed ?? "");
   const [step, setStep] = useState<Step>(linked ? "code" : "ask");
   const [fromLink, setFromLink] = useState(Boolean(linked));
-  const [code, setCode] = useState("");
+  const [code, setCode] = useState(linkedCode ?? "");
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the code leaves the address once, on arrival
+  useEffect(() => {
+    if (location.hash)
+      navigate(
+        { pathname: location.pathname, search: location.search },
+        { replace: true, state: location.state },
+      );
+  }, []);
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [resent, setResent] = useState(false);

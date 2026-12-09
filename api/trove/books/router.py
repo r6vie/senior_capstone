@@ -1,4 +1,4 @@
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Response
 from pymongo.asynchronous.database import AsyncDatabase
 
 from trove.ai.client import Claude, optional_claude
@@ -146,6 +146,22 @@ async def put_back(
     if book is None:
         raise HTTPException(status_code=409, detail="Your book isn\u2019t off the shelf.")
     return await _own_view(database, book, user["_id"])
+
+
+@router.get("/{book_id}/cover.png", response_class=Response, include_in_schema=False)
+async def cover_picture(
+    book_id: str,
+    v: str | None = Query(None, max_length=40),
+    database: AsyncDatabase = Depends(get_database),
+) -> Response:
+    """The book's lettered cover as a PNG at 2x, for email (covers.py). Public, like the shelf. Asked for at its
+    current version it is cached for good; the address changes when the cover does."""
+    found = await books.cover_picture(database, book_id)
+    if found is None:
+        raise HTTPException(status_code=404, detail="No such cover.")
+    picture, version = found
+    cache = "public, max-age=31536000, immutable" if v == version else "public, max-age=3600"
+    return Response(picture, media_type="image/png", headers={"Cache-Control": cache})
 
 
 @router.get("/{book_id}", response_model=PublicBookResponse)
