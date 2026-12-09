@@ -13,6 +13,9 @@
   gap: 40px;
   align-items: center;
   width: min(1192px, 100%);
+  /* Its own content's height, said outright: WebKit otherwise keeps the height it had in a shorter window after the
+     window grows, and the book and the titles sit off-centre in it (web/e2e/resize.mjs). */
+  height: max-content;
   min-height: 640px;
   margin: 0 auto;
   padding-bottom: var(--s-6);
