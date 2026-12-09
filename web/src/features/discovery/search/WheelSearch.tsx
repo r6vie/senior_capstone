@@ -1581,6 +1581,7 @@ export function WheelSearch({
                 onPointerDown={() => hold(-1)}
                 onPointerUp={release}
                 onPointerLeave={release}
+                onPointerCancel={release}
                 onKeyDown={(event) => {
                   if (event.key === "Enter" || event.key === " ") {
                     event.preventDefault();
@@ -1599,6 +1600,7 @@ export function WheelSearch({
                 onPointerDown={() => hold(1)}
                 onPointerUp={release}
                 onPointerLeave={release}
+                onPointerCancel={release}
                 onKeyDown={(event) => {
                   if (event.key === "Enter" || event.key === " ") {
                     event.preventDefault();
@@ -1699,12 +1701,11 @@ function HeroWords({
         </blockquote>
       ) : (
         // A book that isn't a pick: the cover up top already shows its title; its blurb, unquoted (UI Design,
-        // round 2 calls, 1).
-        card.blurb && (
-          <p className="sw-sentence sw-fade" style={{ "--at": 0 } as CSSProperties}>
-            {card.blurb}
-          </p>
-        )
+        // round 2 calls, 1). A book with no blurb has its title here, never only a name and Open (Josef 2026-12-08:
+        // a step to such a book left the words empty).
+        <p className="sw-sentence sw-fade" style={{ "--at": 0 } as CSSProperties}>
+          {card.blurb?.trim() || card.title}
+        </p>
       )}
       <p className="sw-from sw-fade" style={{ "--at": 1 } as CSSProperties}>
         {card.author_name}

@@ -314,3 +314,76 @@ describe("the wheel's front (Josef 2026-12-08: the top match is always the front
     expect(front()).toBe("c0");
   });
 });
+
+describe("the words beside the book up top (Josef 2026-12-08: a book came up with only its author and Open)", () => {
+  const SHELF = [
+    book("p0", "From Pre-Med to Product"),
+    { ...book("p1", "Finding the Step That Went Wrong"), blurb: "" },
+    book("p2", "Translating for My Parents"),
+  ];
+  const shelf = (state: Partial<Search>) => (
+    <WheelSearch
+      search={searchAt(state)}
+      catalog={SHELF}
+      fieldMark={createRef()}
+      onOpen={vi.fn()}
+      away={false}
+      phone={false}
+    />
+  );
+  const words = () => document.querySelector(".sw-words:not([data-leaving])")?.textContent ?? "";
+  const window_ = { width: window.innerWidth, height: window.innerHeight };
+  afterEach(() => {
+    Object.defineProperty(window, "innerWidth", { value: window_.width, configurable: true });
+    Object.defineProperty(window, "innerHeight", { value: window_.height, configurable: true });
+  });
+
+  it("a pick with its lines always shows its lines, in a short window too", async () => {
+    // Josef's window: about 1000 x 560.
+    Object.defineProperty(window, "innerWidth", { value: 1000, configurable: true });
+    Object.defineProperty(window, "innerHeight", { value: 560, configurable: true });
+    const typed = { text: "pre-med", matched: ["p1", "p0", "p2"] };
+    const { rerender } = render(shelf({}));
+    await settle(4000);
+    rerender(shelf(typed));
+    await settle(1200);
+    rerender(shelf({ ...typed, phase: "reading", looking: true }));
+    await settle(10);
+    const answer = {
+      ...typed,
+      phase: "answer",
+      heading: "This author left the pre-med track for a different career, and wrote about telling family.",
+      picks: [
+        {
+          book_id: "p0",
+          chapter_id: "p0-1",
+          chapter_title: "Telling my parents",
+          sentence: "The conversation he dreaded and how it actually went.",
+          why: "Had the dreaded conversation with their parents about leaving the pre-med path.",
+          match: "exact",
+        },
+      ],
+    } as Partial<Search>;
+    rerender(shelf(answer));
+    await settle(4000);
+    expect(screen.getByRole("article", { name: "From Pre-Med to Product, by Author p0" })).toBeTruthy();
+    expect(words()).toContain("The Librarian");
+    expect(words()).toContain("Had the dreaded conversation with their parents");
+    expect(words()).toContain("“The conversation he dreaded and how it actually went.”");
+    expect(words()).toContain("Author p0");
+  });
+
+  it("a book with no blurb shows its title, never only its author and Open", async () => {
+    const typed = { text: "pre-med", matched: ["p1", "p0"] };
+    const { rerender } = render(shelf(typed));
+    await settle(1200);
+    rerender(shelf({ ...typed, phase: "reading" }));
+    await settle(100);
+    rerender(shelf({ ...typed, phase: "away" }));
+    await settle(3000);
+    expect(
+      screen.getByRole("article", { name: "Finding the Step That Went Wrong, by Author p1" }),
+    ).toBeTruthy();
+    expect(words()).toContain("Finding the Step That Went Wrong");
+  });
+});
