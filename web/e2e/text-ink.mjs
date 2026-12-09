@@ -23,7 +23,9 @@
 import { chromium, webkit } from "playwright-core";
 
 const origin = process.env.TROVE_ORIGIN ?? "http://localhost:5173";
-const CHROME = process.env.CHROME_PATH ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
+// Playwright's own headless Chromium unless CHROME_PATH names a browser: the installed Chrome app shows on the
+// screen and takes focus on macOS, even headless.
+const CHROME = process.env.CHROME_PATH;
 const engines = (process.env.ENGINES ?? "chromium,webkit").split(",");
 const sizes = (process.env.SIZES ?? "1440x900,1280x720,1024x640,900x600,800x500,390x664,375x560,844x390")
   .split(",")
@@ -373,9 +375,15 @@ for (const engine of engines) {
           { name: "trove_session", value: tokens[who], domain: new URL(origin).hostname, path: "/" },
         ]);
       await context.route("**/api/**", async (route) => {
-        const response = await route.fetch();
-        if (!(response.headers()["content-type"] ?? "").includes("json")) return route.fulfill({ response });
-        return route.fulfill({ response, json: renamed(await response.json()) });
+        // A request still on its way when the page closes has nowhere to go.
+        try {
+          const response = await route.fetch();
+          if (!(response.headers()["content-type"] ?? "").includes("json"))
+            return await route.fulfill({ response });
+          return await route.fulfill({ response, json: renamed(await response.json()) });
+        } catch {
+          return undefined;
+        }
       });
       const page = await context.newPage();
       await page.emulateMedia({ reducedMotion: "reduce" });
@@ -389,6 +397,7 @@ for (const engine of engines) {
       console.log(
         `${tag}: ${covers} titles "${LONG_TITLE}"${outside.length ? `, ${outside.length} words outside` : ""}`,
       );
+      await context.unrouteAll({ behavior: "ignoreErrors" });
       await context.close();
     }
   }
