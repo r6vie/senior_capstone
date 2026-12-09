@@ -31,8 +31,9 @@ const DRAWN_AS: Record<MarkResponse["move"], LibMark["move"]> = {
   underline: "underline",
   strike: "strike",
   note: "note",
-  circle: "underline",
-  question: "note",
+  circle: "circle",
+  question: "question",
+  // No ticks (LibMarks): one that still arrives is just its note.
   tick: "note",
 };
 

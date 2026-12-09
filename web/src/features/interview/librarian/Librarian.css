@@ -86,7 +86,7 @@
   box-decoration-break: slice;
 }
 .lib-hand[data-life="erasing"],
-.lib-mark[data-life="erasing"] .lib-stroke {
+.lib-mark[data-life="erasing"] :is(.lib-stroke, .lib-loop) {
   -webkit-mask-image: linear-gradient(90deg, transparent 0 45%, #000 55%);
   mask-image: linear-gradient(90deg, transparent 0 45%, #000 55%);
   -webkit-mask-size: 220% 100%;
@@ -233,18 +233,18 @@
   color: var(--ink-2);
   pointer-events: none;
 }
-/* A marked phrase. With a note above it, only its own line opens, easing over 240ms before the note is written
-   (LINE_OPENS_S in Ink.tsx). The caret stays where it is. */
-.lib-at {
-  transition: padding-top 240ms ease-out;
+/* A marked phrase. With a note above it, only the line its first words are on opens, easing over 240ms before the
+   note is written (LINE_OPENS_S in Ink.tsx). The words stay inline, so a phrase that runs on wraps like any text
+   (LibMarks: an inline-block broke the line before it). An empty inline box at the phrase's start, as tall as a line
+   and set on the line's foot, makes room above that one line only. The caret stays where it is. */
+.lib-at[data-open]::before {
+  content: "";
+  line-height: 1lh;
+  vertical-align: bottom;
+  transition: line-height 240ms ease-out;
 }
-.lib-at[data-open] {
-  display: inline-block;
-  max-width: 100%;
-  padding-top: 0;
-}
-.lib-at[data-open="true"] {
-  padding-top: var(--lib-open);
+.lib-at[data-open="true"]::before {
+  line-height: calc(1lh + var(--lib-open));
 }
 .lib-at[data-move="strike"] {
   color: var(--ink-2);
@@ -284,6 +284,40 @@
   height: 9px;
   -webkit-mask: var(--shape, var(--lib-strike)) 0 0 / 100% 100% no-repeat;
   mask: var(--shape, var(--lib-strike)) 0 0 / 100% 100% no-repeat;
+}
+/* A question: a row of whole red dots where the underline sits; the question itself is written above, as a note. */
+.lib-mark[data-move="question"] .lib-stroke > i {
+  left: 0;
+  bottom: -4px;
+  height: 3px;
+  transform: none;
+  background:
+    radial-gradient(circle at 1.5px 50%, var(--lib) 1.45px, transparent 1.6px) 0 0 / 6px 3px repeat-x;
+}
+/* A circle: one loose loop round the words' line, drawn along its path. */
+.lib-loop {
+  position: absolute;
+  overflow: visible;
+  transform: rotate(-0.6deg);
+}
+.lib-loop path {
+  fill: none;
+  stroke: var(--lib);
+  stroke-width: 2.1px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+}
+.lib-mark[data-life="writing"] .lib-loop path {
+  animation: lib-loop 0.4s cubic-bezier(0.33, 1, 0.68, 1) both;
+}
+@keyframes lib-loop {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
 }
 /* The one fill: red at 20%, multiplied, so the words still read through it. */
 .lib-mark[data-move="highlight"] .lib-stroke > i {
@@ -370,8 +404,11 @@
 
 /* Reduced motion: handwriting and strokes fade in, erasing is a short fade, lines open at once. */
 @media (prefers-reduced-motion: reduce) {
-  .lib-at {
+  .lib-at[data-open]::before {
     transition: none;
+  }
+  .lib-mark[data-life="writing"] .lib-loop path {
+    animation: lib-fade-in 0.3s ease-out both;
   }
   .lib-hand[data-life="writing"]:not([data-drawn]) .lib-g,
   .lib-mark[data-life="writing"] .lib-stroke > i {
@@ -381,7 +418,7 @@
     animation: lib-fade-in 0.3s ease-out both;
   }
   .lib-hand[data-life="erasing"],
-  .lib-mark[data-life="erasing"] .lib-stroke {
+  .lib-mark[data-life="erasing"] :is(.lib-stroke, .lib-loop) {
     -webkit-mask-image: none;
     mask-image: none;
     animation: lib-fade-out 0.2s ease-in both;

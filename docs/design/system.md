@@ -277,6 +277,65 @@ Patterns added after v1. Each entry: name, the task it solves, date, owner, snip
   Cancel left and a red Stop right in the foot. No "Listening…" or "This is what I heard" lines; the microphone's own
   news (it stopped, or failed) sits inside the box over the foot.
 
+### Build handoff: the Librarian's new marks (canvas page "Interview, redesigned", board `LibMarks`; approved by Josef 2026-12-08; built 2026-12-08, client side: `Ink.tsx`, `shapes.ts` and `Librarian.css` in `web/src/features/interview/librarian/`)
+
+The server already sends the moves `circle` and `question` (and `tick`); today the client draws circle as an
+underline and question as a plain note (`DRAWN_AS` in `web/src/features/interview/apiInterviewClient.ts`). Draw
+them as their own marks, in `Ink.tsx` / `Librarian.css`, in `--red` like every other mark.
+
+**Dropped by Josef: no margin, no tick.**
+- **No margin.** A question is never written in a side column, and the answer field never narrows to make room
+  for one. Narrowing would reflow every line of the answer. A question goes above its words, like any note.
+- **No tick.** No checkmark, and no idea of checking a question off when it's answered. Stop sending `tick` from
+  the server (remove it from the move list and the prompt's toolbox); until then the client keeps drawing it as a
+  plain note. A note that says a question got answered ("there it is. the kids asked") is just a note.
+
+**Circle** (`circle`)
+- One loop around the marked words, drawn as a pen would: an ellipse around the words' line box, 7px wider than
+  the words on each side and 7px taller above and below, stroke 2.1px, round caps.
+- Slightly irregular: the radius wobbles about 2.5% and grows about 3% along the stroke, so the end runs about
+  22° past its start, outside it. The whole loop is turned -0.6deg. It may graze the letters on either side; it
+  never cuts the circled words.
+- Measure only the text line (the words' line box, not the opened `.lib-at` box, which includes the line above).
+  Circles are short phrases; if one wraps, draw one loop per line.
+- With a note, the note sits above as today. Without one, it's just the loop, and no line opens.
+- Writing in: the stroke draws along its path in 0.4s (`stroke-dashoffset`), same easing as `lib-draw`.
+
+**Question** (`question`)
+- The question is written above its words exactly like a note (same hand, size, place and opened line).
+- Under the words: a row of red dots, 3px across on a 6px pitch, where the underline sits (3px under the
+  baseline). The dots are what make it a question rather than a note. Whole dots only: the row ends on the last
+  whole dot that fits.
+- Writing in: the dots appear left to right in 0.3s (`lib-draw`'s clip), then the question is written.
+- Same on desktop and phone.
+
+**Aside on a whole sentence** (a `note` whose anchor is a whole sentence)
+- The note sits above the sentence's first words; nothing is drawn under the sentence.
+- **Fix needed for this:** today a note opens its line by making the marked words an inline-block
+  (`.lib-at[data-open] {display:inline-block; max-width:100%}`). When the words run past one line, the text
+  breaks around the block (a line ends early before it). Open only the line above the **first** line of the
+  marked words, and leave the words inline. Long question anchors need the same.
+
+**Unchanged:** strike, underline and note as today; with no note, a mark is just its stroke. The highlighter (the
+one fill, red at 20%, résumé-speak and long pastes with "in your own words?") stays as it is. An aside never uses
+the fill.
+
+**While dictating** (with the approved `DictateInline2` foot)
+- Marks land only on settled words: typed words, and dictated words the browser has settled. Interim words
+  (`--ink-2`) are never marked, and no line opens inside them. A mark whose anchor isn't in the settled text yet
+  waits until it is.
+
+**As built**
+- The opened line: an empty inline `::before` at the start of the marked words, `line-height: 1lh` growing to
+  `1lh + var(--lib-open)` on `vertical-align: bottom`, so only the line their first words sit on grows, upward. The
+  words stay inline, and no line break moves when a line opens (checked in Chrome and WebKit at 1440 and 390).
+- The circle's loop is 7px clear at the sides and at least 7px above and below; on a long phrase it is taller still,
+  so the corners of its letters stay inside it.
+- While dictating, a mark on words still being heard isn't drawn and opens no line until they settle (AnswerPanel's
+  `.lib-live` span, from the DictateInline2 build).
+- Still to do on the server: stop sending `tick` (the move list and the prompt's toolbox). Until then it is drawn as
+  a plain note.
+
 ### Build handoff: speaking writes into the answer (canvas page "Interview, redesigned", board `DictateInline2`, version 1 "The waveform in the foot"; approved by Josef 2026-12-08; built 2026-12-08, `AnswerPanel.tsx` and `Waveform.tsx` in `web/src/features/interview/`)
 
 Replaces the listening state in `web/src/features/interview/AnswerPanel.tsx` (the `mode === "recording"` branches,

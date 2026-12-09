@@ -570,6 +570,31 @@ describe("apiInterviewClient", () => {
     });
   });
 
+  it("draws circles and questions as themselves, and a tick as its note", async () => {
+    const mark = (id: string, move: "circle" | "question" | "tick") => ({
+      id,
+      move,
+      anchor: "w",
+      occurrence: 1,
+      note: null,
+      callback: false,
+    });
+    vi.spyOn(api, "GET").mockResolvedValue(
+      ok(
+        interview({
+          librarian: {
+            turns: [],
+            current_marks: [mark("c", "circle"), mark("q", "question"), mark("t", "tick")],
+            current_silent: false,
+          },
+        }),
+      ),
+    );
+    const state = await apiInterviewClient.current();
+    const moves = state?.stage === "asking" ? state.librarian?.marks.map((m) => m.move) : null;
+    expect(moves).toEqual(["circle", "question", "note"]);
+  });
+
   it("sends a look at the answer and maps what the Librarian does", async () => {
     const post = vi.spyOn(api, "POST").mockResolvedValue(
       ok({
