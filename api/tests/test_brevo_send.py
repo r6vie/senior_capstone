@@ -60,8 +60,8 @@ async def test_mail_goes_through_the_web_api_not_smtp(database, brevo):
     assert body["sender"] == {"email": "trove@example.com", "name": "Trove"}
     assert body["to"] == [{"email": "sam@case.edu"}]
     assert body["subject"] == "Welcome to Trove"
-    assert "Hi Sam," in body["textContent"]
-    assert "<h2" in body["htmlContent"]
+    assert "Welcome to Trove, Sam" in body["textContent"]
+    assert "<h1" in body["htmlContent"]
 
 
 async def test_the_key_is_never_in_the_message(database, brevo):
@@ -193,7 +193,9 @@ async def test_an_email_that_keeps_failing_is_kept_and_sent_later(database, brev
     assert entry["next_at"] - entry["created_at"] == service.OUTBOX_WAITS[0]
     # Message bodies only: no unsubscribe token, no address.
     stored = json.dumps({k: entry[k] for k in ("subject", "text", "html")})
-    assert "token=" not in stored and service.UNSUBSCRIBE_PLACEHOLDER in stored
+    # (The welcome's footer has no unsubscribe link; the checkout emails' placeholder is checked in
+    # test_the_outbox_keeps_no_unsubscribe_token.)
+    assert "token=" not in stored
     assert "sam@case.edu" not in str(entry)
 
     assert await service.send_due(database) == [], "not before its wait is over"
@@ -201,8 +203,8 @@ async def test_an_email_that_keeps_failing_is_kept_and_sent_later(database, brev
     sent = failing(monkeypatch, times=0)
     assert await service.send_due(database) == ["sent"]
     body = json.loads(sent[0].data)
-    assert body["to"] == [{"email": "sam@case.edu"}] and "Hi Sam," in body["textContent"]
-    assert "token=u1." in body["textContent"] and service.UNSUBSCRIBE_PLACEHOLDER not in sent[0].data.decode()
+    assert body["to"] == [{"email": "sam@case.edu"}] and "Welcome to Trove, Sam" in body["textContent"]
+    assert service.UNSUBSCRIBE_PLACEHOLDER not in sent[0].data.decode()
     assert await database.email_outbox.count_documents({}) == 0
     assert (await database.notifications.find_one({"_id": "welcome:u1"}))["status"] == "sent"
     assert await service.send_due(database) == []
@@ -319,3 +321,22 @@ async def test_ordinary_traffic_sends_what_is_due(client, database, brevo, monke
     await asyncio.gather(*service._outbox_tasks)
     assert len(sent) == 1
     assert await database.email_outbox.count_documents({}) == 0
+
+
+async def test_the_outbox_keeps_no_unsubscribe_token(database, brevo, monkeypatch):
+    from trove.notifications import templates
+    from trove.notifications.email import BookCard
+
+    await make_member(database)
+    sent = failing(monkeypatch, times=1 + len(service.RETRY_DELAYS))
+    book = BookCard("My book", "Maya Lee", "http://api/cover.png", "#6b97b8")
+    made = templates.new_message("Maya Lee", "9:01 AM", book, "http://app/checkouts/c1").render
+    assert await service.notify_once(database, "new-message:m1:u1", "u1", made) == "failed"
+    [entry] = await database.email_outbox.find().to_list()
+    stored = json.dumps({k: entry[k] for k in ("subject", "text", "html")})
+    assert "token=" not in stored and service.UNSUBSCRIBE_PLACEHOLDER in stored
+    await make_due(database)
+    assert await service.send_due(database) == ["sent"]
+    body = json.loads(sent[0].data)
+    # Put back at send time: the member's own signed link.
+    assert "token=u1." in body["textContent"] and service.UNSUBSCRIBE_PLACEHOLDER not in sent[0].data.decode()

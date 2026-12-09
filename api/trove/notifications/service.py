@@ -19,10 +19,22 @@ from pymongo.asynchronous.database import AsyncDatabase
 from pymongo.errors import DuplicateKeyError
 from starlette.concurrency import run_in_threadpool
 
-from trove.auth.service import email_recipient, on_account_deleted, time_zone_of
+from trove.auth.service import email_recipient, first_name_of, on_account_deleted, time_zone_of
+from trove.books.service import (
+    book_art,
+    cover_url,
+    get_book_of,
+    welcome_shelf_books,
+    welcome_shelf_size,
+    welcome_slot,
+)
+from trove.checkouts.service import get_checkout
 from trove.core.config import Settings, get_settings
+from trove.meetings.models import SLOT_MINUTES
 from trove.notifications import templates
+from trove.notifications.email import BookCard
 from trove.notifications.links import unsubscribe_url
+from trove.notifications.times import clock, day_word, free_time_rows, long_day, short_when, when, zone_name
 
 logger = logging.getLogger(__name__)
 
@@ -315,29 +327,15 @@ def send_due_soon(database: AsyncDatabase) -> None:
     task.add_done_callback(_outbox_tasks.discard)
 
 
-async def notify_checkout_requested(
-    database: AsyncDatabase,
-    *,
-    checkout_id: str,
-    author_id: str,
-    reader_name: str,
-    book_title: str,
-    message: str,
-    answer_days: int,
-) -> str:
-    """Tell an author someone checked out their book. Sample books have no account, so nothing is sent."""
-    checkouts_url = checkout_url(checkout_id)
-    return await notify_once(
-        database,
-        f"checkout-requested:{checkout_id}",
-        author_id,
-        templates.checkout_requested(reader_name, book_title, message, checkouts_url, answer_days).render,
-    )
-
-
 def checkout_url(checkout_id: str) -> str:
     """A checkout's own page, which holds its whole life: the request, the time, the conversation (brief §3)."""
     return f"{get_settings().frontend_url.rstrip('/')}/checkouts/{checkout_id}"
+
+
+def calendar_url(checkout_id: str) -> str:
+    """The meeting's calendar file. Through the web's own address, as the web reaches the API, so the member's
+    sign-in goes with the click."""
+    return f"{get_settings().frontend_url.rstrip('/')}/api/meetings/{checkout_id}/invite.ics"
 
 
 def local_time(moment: datetime, zone) -> str:
@@ -347,51 +345,102 @@ def local_time(moment: datetime, zone) -> str:
     return f"{local:%A, %B} {local.day} at {hour}:{local:%M} {'AM' if local.hour < 12 else 'PM'} {local.tzname()}"
 
 
-async def notify_meeting_reminder(
-    database: AsyncDatabase,
-    *,
-    checkout_id: str,
-    user_id: str,
-    other_name: str,
-    book_title: str,
-    start: datetime,
-    video_link: str | None,
-    place_note: str | None,
+def _utc(moment: datetime) -> datetime:
+    return moment if moment.tzinfo else moment.replace(tzinfo=UTC)
+
+
+def _now() -> datetime:
+    return datetime.now(UTC)
+
+
+async def _about(database: AsyncDatabase, checkout_id: str) -> tuple[dict, BookCard] | None:
+    """The checkout and the book it's about, with the cover every screen shows for that book: as it is now while it
+    is still the author's book, else as it was when checked out. None if the checkout is gone."""
+    checkout = await get_checkout(database, checkout_id)
+    if checkout is None:
+        return None
+    book_id = checkout.get("book_id") or checkout_id
+    own = await get_book_of(database, checkout["author_id"])
+    current = own if own and own.get("_id") == book_id else None
+    title = (current or {}).get("title") or checkout["book_title"]
+    author = (current or {}).get("author_name") or checkout.get("author_name") or ""
+    design = (current or {}).get("design")
+    book = BookCard(
+        title=title,
+        author=author,
+        cover=cover_url(book_id, title, author, design),
+        colour=book_art(book_id, design)["halo"],
+    )
+    return checkout, book
+
+
+async def _first_name(database: AsyncDatabase, user_id: str, full_name: str) -> str:
+    return await first_name_of(database, user_id) or full_name.split(" ")[0]
+
+
+async def notify_checkout_requested(
+    database: AsyncDatabase, *, checkout_id: str, reader_name: str, message: str
 ) -> str:
-    """Remind one member of a confirmed meeting. A new time earns a new reminder."""
-    meeting_url = checkout_url(checkout_id)
-    when = local_time(start, await time_zone_of(database, user_id))
+    """M4: tell an author someone checked out their book, and by when to answer. Sample books have no account, so
+    nothing is sent."""
+    about = await _about(database, checkout_id)
+    if about is None:
+        return "skipped"
+    checkout, book = about
+    zone = await time_zone_of(database, checkout["author_id"])
+    reader_first = await _first_name(database, checkout["reader_id"], reader_name)
+    answer_by = long_day(_utc(checkout["expires_at"]), zone)
     return await notify_once(
         database,
-        f"meeting-reminder:{checkout_id}:{start.isoformat()}:{user_id}",
-        user_id,
-        templates.meeting_reminder(other_name, book_title, when, meeting_url, video_link, place_note).render,
+        f"checkout-requested:{checkout_id}",
+        checkout["author_id"],
+        templates.checkout_requested(
+            reader_name, reader_first, book, message, checkout_url(checkout_id), answer_by
+        ).render,
     )
 
 
 async def notify_checkout_accepted(
-    database: AsyncDatabase,
-    *,
-    checkout_id: str,
-    reader_id: str,
-    author_id: str,
-    reader_name: str,
-    author_name: str,
-    book_title: str,
+    database: AsyncDatabase, *, checkout_id: str, reader_name: str, author_name: str
 ) -> None:
-    """Tell both people the author said yes. Each respects their own email setting."""
-    checkouts_url = checkout_url(checkout_id)
+    """M5 and M6: tell both people the author said yes, each with her free time in their own zone. Each respects
+    their own email setting."""
+    from trove.meetings.service import free_time_of  # meetings sends reminders through this module
+
+    about = await _about(database, checkout_id)
+    if about is None:
+        return
+    checkout, book = about
+    reader_id, author_id = checkout["reader_id"], checkout["author_id"]
+    stretches = (await free_time_of(database, [author_id])).get(author_id, [])
+    now = datetime.now(UTC)
+    url = checkout_url(checkout_id)
+
+    zone = await time_zone_of(database, reader_id)
+    author_first = await _first_name(database, author_id, author_name)
     await notify_once(
         database,
         f"checkout-accepted-reader:{checkout_id}",
         reader_id,
-        templates.checkout_accepted_for_reader(author_name, book_title, checkouts_url).render,
+        templates.checkout_accepted_for_reader(
+            author_name, author_first, book, free_time_rows(stretches, zone, now), zone_name(zone, now), url
+        ).render,
     )
+    zone = await time_zone_of(database, author_id)
+    reader_first = await _first_name(database, reader_id, reader_name)
     await notify_once(
         database,
         f"checkout-accepted-author:{checkout_id}",
         author_id,
-        templates.checkout_accepted_for_author(reader_name, book_title, checkouts_url).render,
+        templates.checkout_accepted_for_author(
+            reader_name,
+            reader_first,
+            book,
+            free_time_rows(stretches, zone, now),
+            zone_name(zone, now),
+            url,
+            url,
+        ).render,
     )
 
 
@@ -402,62 +451,174 @@ async def notify_new_message(
     checkout_id: str,
     recipient_id: str,
     sender_name: str,
-    book_title: str,
+    sent_at: datetime,
 ) -> str:
-    """Tell one member there's something new in a checkout's thread. Messaging decides when (10-minute gap)."""
-    thread_url = checkout_url(checkout_id)
+    """M7: tell one member there's something new in a checkout's thread, never what. Messaging decides when
+    (a 10-minute gap)."""
+    about = await _about(database, checkout_id)
+    if about is None:
+        return "skipped"
+    _, book = about
+    zone = await time_zone_of(database, recipient_id)
     return await notify_once(
         database,
         f"new-message:{message_id}:{recipient_id}",
         recipient_id,
-        templates.new_message(sender_name, book_title, thread_url).render,
+        templates.new_message(
+            sender_name or "A member", clock(_utc(sent_at), zone), book, checkout_url(checkout_id)
+        ).render,
+    )
+
+
+async def notify_time_picked(
+    database: AsyncDatabase,
+    *,
+    checkout_id: str,
+    picker_id: str,
+    picker_name: str,
+    start: datetime,
+    moved: bool,
+) -> str:
+    """M8: tell the other person a half-hour was picked, or the picked one moved. Once per person and time."""
+    about = await _about(database, checkout_id)
+    if about is None:
+        return "skipped"
+    checkout, book = about
+    other = checkout["author_id"] if picker_id == checkout["reader_id"] else checkout["reader_id"]
+    zone = await time_zone_of(database, other)
+    start = _utc(start)
+    first = await _first_name(database, picker_id, picker_name)
+    make = templates.time_moved if moved else templates.time_picked
+    return await notify_once(
+        database,
+        f"time-picked:{checkout_id}:{start.isoformat()}:{other}",
+        other,
+        make(
+            first,
+            book,
+            when(start, start + timedelta(minutes=SLOT_MINUTES), zone),
+            short_when(start, zone),
+            checkout_url(checkout_id),
+            calendar_url(checkout_id),
+        ).render,
+    )
+
+
+async def notify_free_time_changed(
+    database: AsyncDatabase, *, checkout_id: str, author_id: str, author_name: str, put_off: datetime
+) -> str:
+    """M8: tell the reader the author's new free time put off the half-hour they'd picked, so they pick again."""
+    about = await _about(database, checkout_id)
+    if about is None:
+        return "skipped"
+    checkout, book = about
+    first = await _first_name(database, author_id, author_name)
+    return await notify_once(
+        database,
+        f"free-time-changed:{checkout_id}:{_utc(put_off).isoformat()}",
+        checkout["reader_id"],
+        templates.free_time_changed(first, book, checkout_url(checkout_id)).render,
+    )
+
+
+async def notify_meeting_reminder(
+    database: AsyncDatabase,
+    *,
+    checkout_id: str,
+    user_id: str,
+    other_name: str,
+    start: datetime,
+    video_link: str | None,
+    place_note: str | None,
+) -> str:
+    """M9 to M11: remind one member of a confirmed meeting. A new time earns a new reminder."""
+    about = await _about(database, checkout_id)
+    if about is None:
+        return "skipped"
+    _, book = about
+    zone = await time_zone_of(database, user_id)
+    start = _utc(start)
+    return await notify_once(
+        database,
+        f"meeting-reminder:{checkout_id}:{start.isoformat()}:{user_id}",
+        user_id,
+        templates.meeting_reminder(
+            other_name,
+            book,
+            when(start, start + timedelta(minutes=SLOT_MINUTES), zone),
+            clock(start, zone),
+            checkout_url(checkout_id),
+            video_link,
+            place_note,
+            day_word(start, zone, _now()),
+        ).render,
     )
 
 
 async def notify_meeting_cancelled(
-    database: AsyncDatabase, *, checkout_id: str, recipient_id: str, canceller_name: str, book_title: str
+    database: AsyncDatabase,
+    *,
+    checkout_id: str,
+    recipient_id: str,
+    canceller_name: str,
+    start: datetime | None,
 ) -> str:
-    """Tell the other person a meeting was cancelled after the yes (instead of the new-message email)."""
+    """M12: tell the other person a meeting was cancelled after the yes (instead of the new-message email), with
+    the time it had, if one was picked."""
+    about = await _about(database, checkout_id)
+    if about is None:
+        return "skipped"
+    _, book = about
+    zone = await time_zone_of(database, recipient_id)
+    hour = when(_utc(start), _utc(start) + timedelta(minutes=SLOT_MINUTES), zone) if start else None
     return await notify_once(
         database,
         f"meeting-cancelled:{checkout_id}:{recipient_id}",
         recipient_id,
-        templates.meeting_cancelled(canceller_name, book_title, checkout_url(checkout_id)).render,
+        templates.meeting_cancelled(canceller_name, book, hour, checkout_url(checkout_id)).render,
     )
 
 
-async def notify_checkout_closed(
-    database: AsyncDatabase, *, checkout_id: str, recipient_id: str, book_title: str
-) -> str:
-    """Tell the other person a checkout closed after a report, never why. Not sent to a blocked reader: they're
-    told nothing, as after a decline."""
+async def notify_checkout_closed(database: AsyncDatabase, *, checkout_id: str, recipient_id: str) -> str:
+    """M13: tell the other person a checkout closed after a report, never why. Not sent to a blocked reader:
+    they're told nothing, as after a decline."""
+    about = await _about(database, checkout_id)
+    if about is None:
+        return "skipped"
+    _, book = about
     return await notify_once(
         database,
         f"checkout-closed:{checkout_id}:{recipient_id}",
         recipient_id,
-        templates.checkout_closed(book_title, checkout_url(checkout_id)).render,
+        templates.checkout_closed(book, checkout_url(checkout_id)).render,
     )
 
 
 async def notify_welcome(database: AsyncDatabase, user_id: str, first_name: str) -> str:
-    app_url = get_settings().frontend_url
+    """M3: a shelf of two members' books with a space kept for hers; the button opens the Librarian."""
+    from trove.notifications.images import welcome_shelf_url
+
+    books = await welcome_shelf_books(database, user_id)
+    shelf = welcome_shelf_url(user_id, books)
+    start_url = f"{get_settings().frontend_url.rstrip('/')}/interview"
     return await notify_once(
         database,
         f"welcome:{user_id}",
         user_id,
-        templates.welcome(first_name, app_url).render,
+        templates.welcome(
+            first_name, start_url, shelf, welcome_shelf_size(len(books)), welcome_slot(len(books))
+        ).render,
     )
 
 
 async def notify_verification_code(database: AsyncDatabase, user_id: str, code: str, email: str) -> str:
-    """Send an email verification code. Every code is a new email, and it goes out even if the member
-    turned notifications off, since they cannot sign in without it."""
-    verify_url = f"{get_settings().frontend_url.rstrip('/')}/verify?email={quote(email)}"
+    """M1: send an email verification code. Every code is a new email, and it goes out even if the member turned
+    notifications off, since they cannot sign in without it."""
     return await notify_once(
         database,
         f"verification-code:{uuid4()}",
         user_id,
-        templates.verification_code(code, verify_url).render,
+        templates.verification_code(code, email).render,
         transactional=True,
         # A code is a secret and lasts 15 minutes: never stored, and the member asks for a new one.
         outbox=False,
@@ -465,14 +626,15 @@ async def notify_verification_code(database: AsyncDatabase, user_id: str, code: 
 
 
 async def notify_password_reset_code(database: AsyncDatabase, user_id: str, code: str, email: str) -> str:
-    """Send a password reset code. Like a verification code, every one is a new email and ignores the
+    """M2: send a password reset code. Like a verification code, every one is a new email and ignores the
     member's email setting."""
-    reset_url = f"{get_settings().frontend_url.rstrip('/')}/reset-password?email={quote(email)}"
+    # The code goes after the #, so it fills the boxes without ever reaching a server's logs.
+    reset_url = f"{get_settings().frontend_url.rstrip('/')}/reset-password?email={quote(email)}#code={code}"
     return await notify_once(
         database,
         f"password-reset-code:{uuid4()}",
         user_id,
-        templates.password_reset_code(code, reset_url).render,
+        templates.password_reset_code(code, reset_url, email).render,
         transactional=True,
         # A code is a secret and lasts 15 minutes: never stored, and the member asks for a new one.
         outbox=False,

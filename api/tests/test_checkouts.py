@@ -79,7 +79,7 @@ async def test_checkouts_require_sign_in(client):
 
 
 async def test_check_out_then_author_accepts(client, database, sent):
-    author_id, author = await member(client, database, "Maya")
+    _author_id, author = await member(client, database, "Maya")
     _, reader = await member(client, database, "Sam")
 
     response = await check_out(client, reader, "book-of-maya")
@@ -92,11 +92,8 @@ async def test_check_out_then_author_accepts(client, database, sent):
     assert sent == [
         {
             "checkout_id": checkout["id"],
-            "author_id": author_id,
             "reader_name": "Sam Lee",
-            "book_title": "Maya's book",
             "message": "I'd love to hear about this.",
-            "answer_days": 7,
         }
     ]
 
@@ -359,8 +356,8 @@ async def test_a_closed_notice_can_be_dismissed_and_has_no_conversation(client, 
 
 
 async def test_contact_details_are_revealed_to_both_only_on_accept(client, database, sent):
-    author_id, author = await member(client, database, "Maya")
-    reader_id, reader = await member(client, database, "Sam")
+    _author_id, author = await member(client, database, "Maya")
+    _reader_id, reader = await member(client, database, "Sam")
     await client.put("/auth/me/contact", json={"phone": "216-555-0142"}, headers=author)
     await client.put(
         "/auth/me/contact", json={"linkedin_url": "https://www.linkedin.com/in/sam-lee"}, headers=reader
@@ -389,14 +386,7 @@ async def test_contact_details_are_revealed_to_both_only_on_accept(client, datab
     assert lending["reader_contact"]["email"] == "sam@example.com"
 
     assert sent.accepted == [
-        {
-            "checkout_id": checkout_id,
-            "reader_id": reader_id,
-            "author_id": author_id,
-            "reader_name": "Sam Lee",
-            "author_name": "Maya Lee",
-            "book_title": "Maya's book",
-        }
+        {"checkout_id": checkout_id, "reader_name": "Sam Lee", "author_name": "Maya Lee"}
     ]
 
 

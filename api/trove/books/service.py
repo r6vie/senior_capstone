@@ -12,7 +12,7 @@ from pymongo.asynchronous.database import AsyncDatabase
 from pymongo.errors import DuplicateKeyError
 
 from trove.auth.service import full_names_of, on_account_deleted
-from trove.books import tombstones
+from trove.books import covers, tombstones
 from trove.books.models import CAN_CHECK_OUT, DEFAULT_COPIES, MyBookResponse, can_be_checked_out  # noqa: F401 (contract)
 
 ON_SHELF = "on_shelf"
@@ -564,3 +564,82 @@ async def delete_books_of(database: AsyncDatabase, user_id: str) -> None:
     claimed = database.books.find({"author_id": user_id, "unclaimed_key": {"$exists": True}}, {"_id": 1})
     await tombstones.bury(database, [book["_id"] async for book in claimed], "deleted")
     await database.books.delete_many({"author_id": user_id})
+
+
+# ---------- Covers as pictures, for email (covers.py) ----------
+
+
+def book_art(book_id: str, design: str | None) -> dict:
+    """Contract: the book's watercolour art, as every screen picks it: its `key`, `coverInk` and `halo` (its dot
+    colour)."""
+    return covers.art_for(book_id, design)
+
+
+def cover_url(book_id: str, title: str, author_name: str, design: str | None) -> str:
+    """Contract: the address of the book's lettered cover as a PNG at 2x. It changes with the title, the name or the
+    design, so a mail app never shows an old cover."""
+    from trove.core.config import get_settings
+
+    version = covers.version(title, author_name, covers.art_for(book_id, design))
+    return f"{get_settings().api_url.rstrip('/')}/books/{book_id}/cover.png?v={version}"
+
+
+async def cover_picture(database: AsyncDatabase, book_id: str) -> tuple[bytes, str] | None:
+    """The book's lettered cover as it is now (on the shelf or taken down since) and its version, or None."""
+    book = await _named(
+        database,
+        await database.books.find_one(
+            {"_id": book_id, "status": {"$in": PUBLISHED}},
+            {"title": 1, "author_id": 1, "author_name": 1, "design": 1},
+        ),
+    )
+    if book is None:
+        return None
+    art = covers.art_for(book["_id"], book.get("design"))
+    title, name = book.get("title") or "", book.get("author_name") or ""
+    return covers.cover_png(title, name, art["key"]), covers.version(title, name, art)
+
+
+async def welcome_shelf_books(database: AsyncDatabase, user_id: str, size: int = 2) -> list[str]:
+    """Contract: up to `size` books on the shelf for a new member's welcome, never their own."""
+    books = await database.books.aggregate(
+        [
+            {"$match": {"status": ON_SHELF, "author_id": {"$ne": user_id}}},
+            {"$sample": {"size": size}},
+            {"$project": {"_id": 1}},
+        ]
+    )
+    return [book["_id"] async for book in books]
+
+
+async def welcome_shelf_picture(database: AsyncDatabase, name: str, book_ids: list[str]) -> bytes:
+    """Contract: the welcome's shelf (M3), these books either side of a slot with `name` at its foot."""
+    found = await with_author_names(
+        database,
+        await database.books.find(
+            {"_id": {"$in": book_ids}, "status": ON_SHELF},
+            {"title": 1, "author_id": 1, "author_name": 1, "design": 1},
+        ).to_list(),
+    )
+    by_id = {book["_id"]: book for book in found}
+    shelf = tuple(
+        (
+            book.get("title") or "",
+            book.get("author_name") or "",
+            covers.art_for(book["_id"], book.get("design"))["key"],
+        )
+        for book in (by_id.get(each) for each in book_ids)
+        if book
+    )
+    return covers.welcome_shelf_png(name, shelf)
+
+
+def welcome_shelf_size(count: int) -> tuple[int, int]:
+    """Contract: the welcome's shelf's size in CSS px with `count` members' books."""
+    return covers.welcome_shelf_size(count)
+
+
+def welcome_slot(count: int) -> int | None:
+    """Contract: the width (CSS px) of the welcome shelf's slot opening when it stands at the shelf's centre (with an
+    even number of books either side), else None."""
+    return covers.welcome_slot_opening() if count % 2 == 0 else None

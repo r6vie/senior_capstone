@@ -277,7 +277,7 @@ async def email_new_message(database: AsyncDatabase, message: dict) -> None:
             checkout_id=checkout["_id"],
             recipient_id=person,
             sender_name=sender_name,
-            book_title=checkout["book_title"],
+            sent_at=message["sent_at"],
         )
 
 

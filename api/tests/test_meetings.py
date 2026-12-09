@@ -4,7 +4,8 @@ from zoneinfo import ZoneInfo
 from tests.test_checkouts import check_out, member
 from trove.meetings import service as meetings_service
 from trove.meetings.service import calendar_invite
-from trove.notifications.service import local_time, notify_meeting_reminder
+from trove.notifications import service as notifications_service
+from trove.notifications.service import notify_meeting_reminder
 
 
 def slot(days: int, hour: int = 15, minute: int = 0) -> datetime:
@@ -224,7 +225,6 @@ async def test_reminders_go_to_both_people_once_a_meeting_is_close(client, datab
     await client.get(f"/meetings/{checkout_id}", headers=sam)
     assert sorted(item["other_name"] for item in sent) == ["Maya Lee", "Sam Lee"]
     assert {item["video_link"] for item in sent} == {"https://meet.example.com/abc"}
-    assert all(item["book_title"] == "Maya's book" for item in sent)
 
     # Too far off, or already started: no reminder.
     sent.clear()
@@ -247,7 +247,6 @@ async def test_a_reminder_email_names_the_meeting(client, database, capsys):
         checkout_id=checkout_id,
         user_id=maya_id,
         other_name="Sam Lee",
-        book_title="Maya's book",
         start=(start := slot(1, 15, 30)),
         video_link="https://meet.example.com/abc",
         place_note=None,
@@ -256,11 +255,12 @@ async def test_a_reminder_email_names_the_meeting(client, database, capsys):
     printed = capsys.readouterr().out
     assert "Sam Lee" in printed
     # No zone known yet: Cleveland time (Josef, 2026-12-07).
-    assert local_time(start, ZoneInfo("America/New_York")) in printed
+    local = start.astimezone(ZoneInfo("America/New_York"))
+    assert f"{local:%A, %B} {local.day}, until" in printed and "Eastern Time" in printed
     assert "https://meet.example.com/abc" in printed
 
 
-async def test_a_reminder_email_uses_the_member_s_own_zone(client, database, capsys):
+async def test_a_reminder_email_uses_the_member_s_own_zone(client, database, capsys, monkeypatch):
     checkout_id, maya, _ = await accepted_pair(client, database)
     maya_id = await _id(database, "Maya")
     zone = await client.put("/auth/me/time-zone", json={"time_zone": "America/New_York"}, headers=maya)
@@ -268,17 +268,25 @@ async def test_a_reminder_email_uses_the_member_s_own_zone(client, database, cap
     # /auth/me reads it back, so the app can tell when the browser's zone has changed.
     assert (await client.get("/auth/me", headers=maya)).json()["time_zone"] == "America/New_York"
     start = datetime(2027, 1, 14, 21, 0, tzinfo=UTC)  # 4:00 PM in New York, in winter
-    await notify_meeting_reminder(
-        database,
-        checkout_id=checkout_id,
-        user_id=maya_id,
-        other_name="Sam Lee",
-        book_title="Maya's book",
-        start=start,
-        video_link=None,
-        place_note=None,
-    )
-    assert "Thursday, January 14 at 4:00 PM EST" in capsys.readouterr().out
+    remind = {
+        "checkout_id": checkout_id,
+        "user_id": maya_id,
+        "other_name": "Sam Lee",
+        "start": start,
+        "video_link": None,
+        "place_note": None,
+    }
+    # Sent that morning, it says "Today"; sent the evening before, as a reminder can be, "Tomorrow". The day is
+    # Maya's: 9 PM in New York on the 13th is already the 14th in UTC.
+    monkeypatch.setattr(notifications_service, "_now", lambda: datetime(2027, 1, 14, 13, 0, tzinfo=UTC))
+    await notify_meeting_reminder(database, **remind)
+    printed = capsys.readouterr().out
+    assert "Today, 4:00 PM" in printed and "Thursday, January 14, until 4:30 PM, Eastern Time" in printed
+    await database.notifications.delete_many({})
+    monkeypatch.setattr(notifications_service, "_now", lambda: datetime(2027, 1, 14, 2, 0, tzinfo=UTC))
+    await notify_meeting_reminder(database, **remind)
+    printed = capsys.readouterr().out
+    assert "Tomorrow at 4:00 PM: you meet Sam Lee" in printed and "Tomorrow, 4:00 PM" in printed
 
 
 async def test_only_real_time_zones_are_kept(client, database):
@@ -320,3 +328,38 @@ async def test_the_old_confirm_keeps_the_pick_window(client, database):
         f"/meetings/{checkout_id}/confirm", json={"start": slot(3).isoformat()}, headers=sam
     )
     assert ok.status_code == 200
+
+
+async def test_the_other_person_hears_when_a_time_is_picked_or_moved(client, database, capsys):
+    from trove.meetings import router as meetings_router
+
+    checkout_id, maya, sam = await accepted_pair(client, database)
+    maya_id = await _id(database, "Maya")
+    free = {"stretches": [{"start": slot(2, 14).isoformat(), "end": slot(2, 18).isoformat()}]}
+    assert (
+        await client.put(f"/meetings/{checkout_id}/free-time", json=free, headers=maya)
+    ).status_code == 200
+    capsys.readouterr()
+    assert meetings_router.notify_time_picked  # the route sends it
+    picked = await client.put(
+        f"/meetings/{checkout_id}/pick", json={"start": slot(2, 15).isoformat()}, headers=sam
+    )
+    assert picked.status_code == 200
+    printed = capsys.readouterr().out
+    assert f"To user {maya_id}: Sam picked a time: " in printed
+    assert "Add to my calendar: " in printed and f"/api/meetings/{checkout_id}/invite.ics" in printed
+
+    moved = await client.put(
+        f"/meetings/{checkout_id}/pick", json={"start": slot(2, 16).isoformat()}, headers=sam
+    )
+    assert moved.status_code == 200
+    assert f"To user {maya_id}: Sam moved the meeting: " in capsys.readouterr().out
+
+    # Her new free time leaves out the picked half-hour: Sam hears it, and picks again.
+    sam_id = await _id(database, "Sam")
+    later = {"stretches": [{"start": slot(3, 14).isoformat(), "end": slot(3, 18).isoformat()}]}
+    assert (
+        await client.put(f"/meetings/{checkout_id}/free-time", json=later, headers=maya)
+    ).status_code == 200
+    printed = capsys.readouterr().out
+    assert f"To user {sam_id}: Maya changed their free time" in printed and "Pick a time: " in printed

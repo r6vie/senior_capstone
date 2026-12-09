@@ -38,7 +38,7 @@ from trove.checkouts.service import CardNotWritten, CheckoutRefused
 from trove.core.database import get_database
 from trove.core.errors import CodedError
 from trove.interview.service import ask_after_reading
-from trove.meetings.service import calendar_stale, open_meeting, send_reminders
+from trove.meetings.service import calendar_stale, get_meeting, open_meeting, send_reminders
 from trove.meetings.service import share_free_time as share_author_free_time
 from trove.messaging.service import (
     checkouts_with_new_messages,
@@ -53,6 +53,7 @@ from trove.notifications.service import (
     notify_checkout_accepted,
     notify_checkout_closed,
     notify_checkout_requested,
+    notify_free_time_changed,
     notify_meeting_cancelled,
 )
 
@@ -311,12 +312,8 @@ async def check_out(
         notify_checkout_requested,
         database,
         checkout_id=checkout["_id"],
-        author_id=checkout["author_id"],
         reader_name=reader_name,
-        book_title=checkout["book_title"],
         message=service.card_of(checkout),
-        # From the checkout rules, so the email can't drift from them.
-        answer_days=service.ANSWER_DAYS,
     )
     return (await reading_views(database, [checkout]))[0]
 
@@ -476,13 +473,14 @@ async def end_by_cancel(
         note=note,
     )
     other = checkout["author_id"] if user["_id"] == checkout["reader_id"] else checkout["reader_id"]
+    meeting = await get_meeting(database, checkout["_id"])
     background_tasks.add_task(
         notify_meeting_cancelled,
         database,
         checkout_id=checkout["_id"],
         recipient_id=other,
         canceller_name=name,
-        book_title=checkout["book_title"],
+        start=(meeting or {}).get("start") or None,
     )
 
 
@@ -544,11 +542,7 @@ async def report(
         # A blocked reader is told nothing, as after a decline.
         if other and not (data.block and other == closed["reader_id"]):
             background_tasks.add_task(
-                notify_checkout_closed,
-                database,
-                checkout_id=closed["_id"],
-                recipient_id=other,
-                book_title=closed["book_title"],
+                notify_checkout_closed, database, checkout_id=closed["_id"], recipient_id=other
             )
     return Response(status_code=204)
 
@@ -615,16 +609,21 @@ async def accept(
             f"{author_name} changed their free time. The time you'd picked is off.",
             event("free_time_changed", user["_id"], start),
         )
+        background_tasks.add_task(
+            notify_free_time_changed,
+            database,
+            checkout_id=changed,
+            author_id=user["_id"],
+            author_name=author_name,
+            put_off=start,
+        )
     background_tasks.add_task(
         notify_checkout_accepted,
         database,
         checkout_id=checkout["_id"],
-        reader_id=checkout["reader_id"],
-        author_id=checkout["author_id"],
         # Fallbacks so a subject line never starts with an empty name.
         reader_name=names.get(checkout["reader_id"]) or "A reader",
         author_name=names.get(checkout["author_id"]) or checkout["author_name"] or "The author",
-        book_title=checkout["book_title"],
     )
     return (await lending_views(database, [checkout]))[0]
 

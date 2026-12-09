@@ -166,7 +166,8 @@ async def test_the_email_goes_out_even_with_notifications_off(client, database, 
     user = await database.users.find_one({"email": MEMBER["email"]})
     assert await notify_password_reset_code(database, user["_id"], "654321", MEMBER["email"]) == "logged"
     printed = capsys.readouterr().out
-    assert "654321" in printed and "/reset-password?email=rui%40example.com" in printed
+    # The code rides after the # so the page fills its boxes, and never reaches a server's logs.
+    assert "/reset-password?email=rui%40example.com#code=654321" in printed
 
 
 async def test_many_addresses_guessing_at_one_account_are_paused_until_a_reset(

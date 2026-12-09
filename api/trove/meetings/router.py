@@ -17,6 +17,7 @@ from trove.meetings.models import (
 )
 from trove.meetings.service import MeetingRefused
 from trove.messaging.service import event, post_note
+from trove.notifications.service import notify_free_time_changed, notify_time_picked
 
 router = APIRouter(prefix="/meetings", tags=["Meetings"])
 
@@ -78,6 +79,7 @@ async def name_of(database: AsyncDatabase, user: dict) -> str:
 async def share_free_time(
     checkout_id: str,
     data: FreeTimeUpdate,
+    background_tasks: BackgroundTasks,
     user: dict = Depends(get_current_user),
     database: AsyncDatabase = Depends(get_database),
 ) -> MeetingView:
@@ -104,6 +106,16 @@ async def share_free_time(
             " The time you'd picked is off." if changed in off else ""
         )
         await post_note(database, changed, line, event("free_time_changed", user["_id"], off.get(changed)))
+    # The readers whose picked half-hour this put off pick again: each hears it (M8).
+    for changed, start in off.items():
+        background_tasks.add_task(
+            notify_free_time_changed,
+            database,
+            checkout_id=changed,
+            author_id=user["_id"],
+            author_name=name,
+            put_off=start,
+        )
     return await view(database, checkout, meeting, user["_id"])
 
 
@@ -111,6 +123,7 @@ async def share_free_time(
 async def pick(
     checkout_id: str,
     data: PickRequest,
+    background_tasks: BackgroundTasks,
     user: dict = Depends(get_current_user),
     database: AsyncDatabase = Depends(get_database),
 ) -> MeetingView:
@@ -131,6 +144,15 @@ async def pick(
             checkout_id,
             f"{name} moved the meeting." if moved else f"{name} confirmed a time.",
             event("time_moved" if moved else "time_confirmed", user["_id"], data.start),
+        )
+        background_tasks.add_task(
+            notify_time_picked,
+            database,
+            checkout_id=checkout_id,
+            picker_id=user["_id"],
+            picker_name=name,
+            start=data.start,
+            moved=moved,
         )
     return await view(database, checkout, meeting, user["_id"])
 
