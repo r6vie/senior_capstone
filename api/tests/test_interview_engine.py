@@ -95,14 +95,14 @@ async def test_the_first_question_is_always_sweep_and_has_no_resume_block_withou
 
 
 async def test_the_reveal_is_never_offered_too_early():
-    claude = FakeClaude([reply(plan(phase="shape", ready_for_reveal=True))])
+    claude = FakeClaude([reply(plan(phase="shape", ready_for_reveal=True)), reply(plan())])
     result = await engine.next_turn(claude, turns=turns(engine.MIN_ANSWERS - 1), resume_text=None)
     assert result.ready_for_reveal is False
 
 
 async def test_skipped_answers_dont_count_toward_the_reveal():
     skipped = [Turn(question="Q?", answer="  ", phase="sweep") for _ in range(engine.MIN_ANSWERS)]
-    claude = FakeClaude([reply(plan(ready_for_reveal=True))])
+    claude = FakeClaude([reply(plan(ready_for_reveal=True)), reply(plan())])
     result = await engine.next_turn(claude, turns=skipped, resume_text=None)
     assert result.ready_for_reveal is False
     assert "(skipped)" in sent(claude)
@@ -129,21 +129,52 @@ async def test_at_the_hard_stop_thin_material_still_closes_in_one_call():
     assert len(claude.requests) == 1
 
 
-async def test_before_the_stop_thin_material_is_told_not_to_close_yet():
-    claude = FakeClaude([reply(plan(phase="dig"))])
-    result = await engine.next_turn(claude, turns=turns(engine.MAX_QUESTIONS - 1), resume_text=None)
-    assert result.ready_for_reveal is False
-    assert "Your threads don't yet hold three" in sent(claude)
+async def test_no_number_and_no_push_reach_the_interviewer_until_the_last_question():
+    # Josef, 2026-12-09: the Librarian calls the book on its own judgment, so the status never names the floor, the
+    # ceiling or a target, and never says to wrap up or keep going. The ceiling is a plain fact on the last question.
+    for count in range(1, engine.MAX_QUESTIONS - 1):
+        claude = FakeClaude([reply(plan())])
+        await engine.next_turn(claude, turns=turns(count), resume_text=None)
+        status = sent(claude).split("</interview>")[1]
+        assert "last question" not in status and "limit" not in status
+        for push in ("Wrap up", "too early", "don't close", "close only", str(engine.MAX_QUESTIONS)):
+            assert push not in status
+    claude = FakeClaude([reply(plan())])
+    await engine.next_turn(claude, turns=turns(engine.MAX_QUESTIONS - 1), resume_text=None)
+    assert "This is the last question you can ask." in sent(claude)
     assert "That is the limit" not in sent(claude)
+    prompt = load_prompt("interview/interviewer")
+    for anchor in (
+        "8\u201312",
+        "8\u201310",
+        "12 at most",
+        "can't end the interview themselves",
+        "close only when",
+    ):
+        assert anchor not in prompt
+
+
+async def test_a_close_below_the_floor_is_asked_again_without_the_floor():
+    claude = FakeClaude(
+        [
+            reply(plan(question="That's a book. I'm calling it.", ready_for_reveal=True, threads=GROUNDED)),
+            reply(plan(question="What happened the week the batch split?")),
+        ]
+    )
+    result = await engine.next_turn(claude, turns=turns(engine.MIN_ANSWERS - 1), resume_text=None)
+    assert (result.ready_for_reveal, result.question) == (False, "What happened the week the batch split?")
+    assert "The interview can't end yet." in sent(claude) and str(engine.MIN_ANSWERS) not in sent(
+        claude
+    ).split("</interview>")[1].replace("Questions asked so far: 3. Answered: 3.", "")
 
 
 async def test_past_the_turn_limit_with_too_few_answers_it_asks_on():
     skip = Turn(question="Q?", answer="", phase="dig")
     history = [*turns(engine.MIN_ANSWERS - 1), *[skip] * (engine.MAX_TURNS + 2 - engine.MIN_ANSWERS)]
-    claude = FakeClaude([reply(plan(ready_for_reveal=True, threads=GROUNDED))])
+    claude = FakeClaude([reply(plan(ready_for_reveal=True, threads=GROUNDED)), reply(plan())])
     result = await engine.next_turn(claude, turns=history, resume_text=None)
     assert result.ready_for_reveal is False
-    assert "too early for the reveal" in sent(claude)
+    assert "The interview can't end yet." in sent(claude)
     assert "That is the limit" not in sent(claude)
 
 
@@ -157,7 +188,8 @@ async def test_a_close_on_thin_threads_is_asked_again_for_a_question():
     result = await engine.next_turn(claude, turns=turns(engine.MIN_ANSWERS + 2), resume_text=None)
     assert (result.ready_for_reveal, result.question) == (False, "What happened the week the batch split?")
     assert len(claude.requests) == 2
-    assert "Not yet: your threads don't hold a book" in sent(claude)
+    # Facts, not a nudge: what the code found missing.
+    assert "Not a book yet" in sent(claude) and "texture without gums: no quote of theirs" in sent(claude)
 
 
 async def test_a_close_on_grounded_threads_ends_the_interview_in_one_call():
@@ -555,7 +587,7 @@ async def test_one_quote_grounds_only_one_chapter():
 
 
 async def test_more_material_asks_on_and_holds_the_close_even_at_the_stop():
-    claude = FakeClaude([reply(plan(ready_for_reveal=True, phase="shape"))])
+    claude = FakeClaude([reply(plan(ready_for_reveal=True, phase="shape")), reply(plan())])
     result = await engine.next_turn(
         claude, turns=turns(engine.MAX_QUESTIONS - 1), resume_text=None, more_material=True
     )
@@ -564,7 +596,7 @@ async def test_more_material_asks_on_and_holds_the_close_even_at_the_stop():
     assert "can't yet make three distinct chapters" in sent(claude)
 
     # Held even at the stop: nothing yet can ground a chapter ("Come back and add", Josef 2026-12-07).
-    claude = FakeClaude([reply(plan(ready_for_reveal=True, phase="dig", threads=GROUNDED))])
+    claude = FakeClaude([reply(plan(ready_for_reveal=True, phase="dig", threads=GROUNDED)), reply(plan())])
     result = await engine.next_turn(
         claude, turns=turns(engine.MAX_QUESTIONS), resume_text=None, more_material=True
     )
@@ -629,7 +661,7 @@ async def test_a_blurb_with_a_resume_only_term_is_never_returned():
 async def test_the_turn_limit_never_goes_below_the_floor():
     skipped = [engine.Turn(question=f"Q{n}?", answer="", phase="dig") for n in range(engine.MAX_TURNS - 1)]
     said = [*skipped, engine.Turn(question="Q?", answer="Not sure.", phase="dig")]
-    claude = FakeClaude([reply(plan(ready_for_reveal=True))])
+    claude = FakeClaude([reply(plan(ready_for_reveal=True)), reply(plan())])
     result = await engine.next_turn(claude, turns=said, resume_text=None)
     assert result.ready_for_reveal is False
 

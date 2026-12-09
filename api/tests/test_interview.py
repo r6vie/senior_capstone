@@ -1118,7 +1118,7 @@ async def test_a_slow_question_never_lands_after_the_member_answered_the_one_wri
     assert interview["current"]["question"] not in asked
 
 
-# The hard stop (Josef, 2026-12-07): no book before MIN_ANSWERS, wrap-up from SHAPE_BY, and the interview always
+# The hard stop (Josef, 2026-12-07): no book before MIN_ANSWERS, and the interview always
 # ends at MAX_QUESTIONS answered or MAX_TURNS in all. Below MIN_ANSWERS at the turn limit it pauses once.
 
 
@@ -1128,7 +1128,7 @@ def interviewer_calls(fake_engine, since: int = 0) -> int:
 
 async def test_a_rich_interview_ends_when_the_librarian_has_enough(client, headers, fake_engine):
     await client.post("/interview", json={}, headers=headers)
-    state = await answer_to_the_end(client, headers, fake_engine, count=engine.SHAPE_BY)
+    state = await answer_to_the_end(client, headers, fake_engine, count=engine.MIN_ANSWERS + 2)
     assert (state["ready_for_reveal"], state["question"]) == (True, None)
     assert (await finish_and_wait(client, headers))["stage"] == "choosing"
 

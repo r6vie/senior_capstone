@@ -359,7 +359,7 @@ def _plan(text: str, phase: str, question: str, topic: str, *, ready: bool = Fal
 
 def _interviewer(text: str) -> dict:
     turns = _turns(text)
-    if "can't yet make three distinct chapters" in text or "Not yet: your threads" in text:
+    if "can't yet make three distinct chapters" in text or "Not a book yet" in text:
         question, topic = _next_question(turns, thin=True)
         return _plan(text, "dig", question, topic)
     if turns and turns[-1].phase == "shape":
