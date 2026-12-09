@@ -287,11 +287,11 @@ function stageOf(stored: Stored | null): BookStage {
 }
 
 // A stand-in Librarian with no AI: a few fixed reactions, so the screen can be tried and tested free.
-const SCRIPT: { anchor: string; move: LibMark["move"]; note: string; tone: LibMark["tone"] }[] = [
-  { anchor: "leveraged", move: "strike", note: "used.", tone: "tease" },
-  { anchor: "everyone", move: "underline", note: "says who?", tone: "tease" },
-  { anchor: "a long time", move: "underline", note: "how long?", tone: "tease" },
-  { anchor: "stale cache", move: "underline", note: "this is the chapter.", tone: "praise" },
+const SCRIPT: { anchor: string; move: LibMark["move"]; note: string }[] = [
+  { anchor: "leveraged", move: "strike", note: "used." },
+  { anchor: "everyone", move: "underline", note: "says who?" },
+  { anchor: "a long time", move: "underline", note: "how long?" },
+  { anchor: "stale cache", move: "underline", note: "this is the chapter." },
 ];
 
 function fakeId(...parts: string[]): string {
@@ -309,7 +309,6 @@ export function fakeNotes(look: NotesLook): NotesReply {
       anchor: look.text.slice(lower.indexOf(line.anchor), lower.indexOf(line.anchor) + line.anchor.length),
       occurrence: 1,
       note: line.note,
-      tone: line.tone,
     }),
   );
   const shown = new Set(look.shown);

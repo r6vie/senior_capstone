@@ -2300,6 +2300,12 @@ def _working(current: dict) -> dict:
     return current.get("librarian") or {"marks": [], "calls": 0, "silent": False, "last_text": ""}
 
 
+def _callback_used(interview: dict, marks: list[Mark]) -> bool:
+    """Whether the Librarian's one callback to an earlier answer is written, on a saved answer or this one."""
+    saved = (mark for turn in interview["turns"] for mark in turn.get("marks", []))
+    return any(mark.get("callback") for mark in saved) or any(mark.callback for mark in marks)
+
+
 def _silent_turns(interview: dict) -> list[int]:
     return [n for n, turn in enumerate(interview["turns"], start=1) if turn.get("silent")]
 
@@ -2400,7 +2406,13 @@ async def notes(
     # The shortcut compares with the text at the last real look, so typing a word at a time adds up.
     looked_at = working["last_text"] or data.previous_text
     may_call = not silent and claude is not None and within and calls < librarian.MAX_CALLS_PER_ANSWER
-    if may_call and not librarian.nothing_to_read(looked_at, text):
+    # Looks start at least LOOK_GAP_S apart; the client holds a trigger that comes too early and sends it then.
+    last_look = working.get("last_look_at")
+    if last_look is not None and last_look.tzinfo is None:
+        last_look = last_look.replace(tzinfo=UTC)
+    spaced = last_look is None or (now - last_look).total_seconds() >= librarian.LOOK_GAP_S
+    if may_call and spaced and not librarian.nothing_to_read(looked_at, text, paused=data.paused):
+        last_look = now
         context = librarian.Context(
             question=current["question"],
             question_number=number,
@@ -2410,6 +2422,8 @@ async def notes(
             answer=text,
             pasted=data.pasted,
             marks=marks,
+            callback_used=_callback_used(interview, marks),
+            dictated=data.dictated,
         )
         calls += 1
         looked_at = text
@@ -2431,6 +2445,7 @@ async def notes(
         "calls": calls,
         "silent": silent,
         "last_text": looked_at,
+        "last_look_at": last_look,
     }
     await database.interviews.update_one(
         {"_id": interview["_id"], "current.question_id": data.question_id},
@@ -2531,6 +2546,7 @@ async def _final_look(
         answer=text,
         pasted=False,
         marks=marks,
+        callback_used=_callback_used(before, marks),
     )
     _, rate = _within_rate(before, datetime.now(UTC))
     await database.interviews.update_one(

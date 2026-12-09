@@ -25,14 +25,24 @@ type LibrarianResponse = components["schemas"]["LibrarianState"];
 type BookEditBody = components["schemas"]["BookEdit"];
 type Design = NonNullable<components["schemas"]["ChooseTitleRequest"]["design"]>;
 
+// The API's newer marks (circle, a margin question, a tick: Josef, 2026-12-08) draw as their nearest
+// existing mark until the interview page draws them itself.
+const DRAWN_AS: Record<MarkResponse["move"], LibMark["move"]> = {
+  underline: "underline",
+  strike: "strike",
+  note: "note",
+  circle: "underline",
+  question: "note",
+  tick: "note",
+};
+
 function toMark(mark: MarkResponse): LibMark {
   return {
     id: mark.id,
-    move: mark.move,
+    move: DRAWN_AS[mark.move],
     anchor: mark.anchor,
     occurrence: mark.occurrence,
     note: mark.note,
-    tone: mark.tone,
   };
 }
 
@@ -323,6 +333,8 @@ export const apiInterviewClient: InterviewClient = {
         text: look.text,
         previous_text: look.previousText,
         pasted: look.pasted,
+        paused: look.paused ?? false,
+        dictated: look.dictated ?? false,
         shown: look.shown,
       },
       signal,

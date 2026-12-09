@@ -47,9 +47,6 @@ export interface ProposedChange {
 /** What the Librarian draws on the answer. A strike's note is the better word. */
 export type MarkMove = "underline" | "strike" | "note";
 
-/** How a mark reads: a tease (always, for a strike) or praise. */
-export type MarkTone = "tease" | "praise";
-
 /** A mark on the member's exact words: whole words, `occurrence` 1 for the first. */
 export interface LibMark {
   id: string;
@@ -57,7 +54,6 @@ export interface LibMark {
   anchor: string;
   occurrence: number;
   note: string | null;
-  tone: MarkTone;
 }
 
 /** Everything the Librarian left so far, so going back and resuming show exactly what was there. */
@@ -75,6 +71,10 @@ export interface NotesLook {
   text: string;
   previousText: string;
   pasted: boolean;
+  /** The member paused (typing or speaking) with a sentence still open: a look without a finished sentence. */
+  paused?: boolean;
+  /** The answer is being dictated: the Librarian reads past transcription slips and never marks one. */
+  dictated?: boolean;
   /** Ids of the marks on screen. */
   shown: string[];
 }

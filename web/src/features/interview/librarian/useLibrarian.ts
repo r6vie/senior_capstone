@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { InterviewClient, LibMark, LibrarianView, MarkMove, MarkTone } from "../interviewClient";
+import type { InterviewClient, LibMark, LibrarianView, MarkMove } from "../interviewClient";
 import { type Placed, place } from "./anchors";
 import { type Life, rubTime, writeTime } from "./Hand";
+import { PAUSE_MS, waitFor, worthALook } from "./looks";
 import { reducedMotion } from "./pen";
 import {
   CONTACT_LATER,
@@ -25,20 +26,20 @@ export interface DrawnMark {
   anchor: string;
   occurrence: number;
   note: string | null;
-  /** A tease or praise; the instant moves made here carry none. */
-  tone?: MarkTone;
   /** An instant move, made here rather than by the API. */
   scripted?: boolean;
 }
 
-/** How the spectacles take marks landing: a tease, a curious tilt; praise, a lift and blink. */
+/** How the spectacles take marks landing: a strike, a curious tilt; anything else, a lift and blink. */
 export type Reaction = "curious" | "surprise";
 
-/** One reaction for a batch of marks, the stronger: praise, then a tease. The instant moves, made here with no tone,
- * get none. */
+/** One reaction for a batch of the Librarian's marks, the stronger winning. Notes carry no tone (Josef, 2026-12-08:
+ * a joke, a wince or a gasp needn't be filed as praise or tease), so the face follows the move. The instant
+ * moves made here get none. */
 export function reactionTo(marks: DrawnMark[]): Reaction | null {
-  if (marks.some((mark) => mark.tone === "praise")) return "surprise";
-  if (marks.some((mark) => mark.tone === "tease")) return "curious";
+  const written = marks.filter((mark) => !mark.scripted);
+  if (written.some((mark) => mark.move !== "strike")) return "surprise";
+  if (written.length) return "curious";
   return null;
 }
 
@@ -53,13 +54,9 @@ export interface MarginLine {
   life: Life;
 }
 
-// When to look: a pause, a finished sentence, or about seven new words. Never per keystroke.
-const PAUSE_MS = 1100;
-const NEW_WORDS = 7;
-// Gates on every look.
-const MIN_GAP_MS = 2500;
-const MIN_CHANGE = 4;
-const MAX_LOOKS = 8;
+// When to look is in looks.ts (Josef, 2026-12-08): a finished sentence or a pause, enough new words, five
+// seconds apart, one at a time. Never per keystroke.
+const MAX_LOOKS = 24;
 const TIMEOUT_MS = 7000;
 // The line in the margin when nothing has been typed for a while.
 const IDLE_MS = 24_000;
@@ -73,23 +70,6 @@ export const IDLE_LINES = [
 /** How long a stroke takes before its note starts, in seconds. */
 export const STROKE_S = 0.3;
 export const NOTE_AFTER_S = 0.35;
-
-function changed(before: string, after: string): number {
-  let start = 0;
-  while (start < before.length && start < after.length && before[start] === after[start]) start++;
-  let end = 0;
-  while (
-    end < before.length - start &&
-    end < after.length - start &&
-    before[before.length - 1 - end] === after[after.length - 1 - end]
-  )
-    end++;
-  return Math.max(before.length - start - end, after.length - start - end);
-}
-
-function words(text: string): number {
-  return text.split(/\s+/).filter(Boolean).length;
-}
 
 function idleKey(interviewId: string) {
   return `trove_librarian_idle:${interviewId}`;
@@ -315,66 +295,79 @@ export function useLibrarian({ client, interviewId, questionId, view, text, say,
   const look = useRef({ text: view?.marks.length ? text : "", at: 0, calls: 0, pasted: false });
   const inflight = useRef<AbortController | null>(null);
   const pending = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // A trigger that came while a look was in flight: it runs when that look is done.
+  const queued = useRef<boolean | null>(null);
 
-  const call = useCallback(async () => {
-    const now = latestText.current;
-    const state = look.current;
-    if (silent || isSilent(now) || state.calls >= MAX_LOOKS) return;
-    if (!now.trim() || now === state.text || changed(state.text, now) < MIN_CHANGE) return;
-    const wait = state.at + MIN_GAP_MS - Date.now();
-    if (wait > 0) {
-      // Too early: deferred, not dropped.
-      if (pending.current) clearTimeout(pending.current);
-      pending.current = later(wait, () => {
-        pending.current = null;
-        call();
-      });
-      return;
-    }
-    inflight.current?.abort();
-    const controller = new AbortController();
-    inflight.current = controller;
-    const previous = state.text;
-    look.current = { text: now, at: Date.now(), calls: state.calls + 1, pasted: false };
-    const timeout = later(TIMEOUT_MS, () => controller.abort());
-    try {
-      const reply = await client.notes(
-        {
-          questionId,
-          text: now,
-          previousText: previous,
-          pasted: state.pasted,
-          shown: current.current
-            .filter((s) => !s.mark.scripted && s.life !== "erasing")
-            .map((s) => s.mark.id),
-        },
-        controller.signal,
-      );
-      // A late reply, or one for a question the member has left, is never drawn.
-      if (controller.signal.aborted || !live.current || isSilent(latestText.current)) return;
-      if (reply.silent) {
-        setServerSilent(true);
+  const call = useCallback(
+    async (paused: boolean) => {
+      const now = latestText.current;
+      const state = look.current;
+      if (silent || isSilent(now) || state.calls >= MAX_LOOKS) return;
+      if (!worthALook(state.text, now, paused)) return;
+      if (inflight.current) {
+        queued.current = (queued.current ?? false) || paused;
         return;
       }
-      const { keep, add, erase } = reply.marks;
-      const staying = new Set([...keep, ...add.map((mark) => mark.id)]);
-      rub([
-        ...erase,
-        ...current.current.filter((s) => !s.mark.scripted && !staying.has(s.mark.id)).map((s) => s.mark.id),
-      ]);
-      // Placed only while the anchor still matches what's in the field now.
-      const fits = (marks: LibMark[]) => place(latestText.current, marks).map((p: Placed<LibMark>) => p.item);
-      const landed = draw(fits(add));
-      const reaction = reactionTo(landed);
-      if (reaction) reacting.current?.(reaction);
-    } catch {
-      // The Librarian failing to be funny is never an error: the answer just stays plain.
-    } finally {
-      clearTimeout(timeout);
-      timers.current.delete(timeout);
-      if (inflight.current === controller) inflight.current = null;
-    }
-  }, [client, questionId, silent, later, rub, draw]);
+      const wait = waitFor(state.at, Date.now());
+      if (wait > 0) {
+        // Too early: deferred, not dropped, so the last sentence still gets read.
+        if (pending.current) clearTimeout(pending.current);
+        pending.current = later(wait, () => {
+          pending.current = null;
+          call(paused);
+        });
+        return;
+      }
+      const controller = new AbortController();
+      inflight.current = controller;
+      const previous = state.text;
+      look.current = { text: now, at: Date.now(), calls: state.calls + 1, pasted: false };
+      const timeout = later(TIMEOUT_MS, () => controller.abort());
+      try {
+        const reply = await client.notes(
+          {
+            questionId,
+            text: now,
+            previousText: previous,
+            pasted: state.pasted,
+            paused,
+            shown: current.current
+              .filter((s) => !s.mark.scripted && s.life !== "erasing")
+              .map((s) => s.mark.id),
+          },
+          controller.signal,
+        );
+        // A late reply, or one for a question the member has left, is never drawn.
+        if (controller.signal.aborted || !live.current || isSilent(latestText.current)) return;
+        if (reply.silent) {
+          setServerSilent(true);
+          return;
+        }
+        const { keep, add, erase } = reply.marks;
+        const staying = new Set([...keep, ...add.map((mark) => mark.id)]);
+        rub([
+          ...erase,
+          ...current.current.filter((s) => !s.mark.scripted && !staying.has(s.mark.id)).map((s) => s.mark.id),
+        ]);
+        // Placed only while the anchor still matches what's in the field now.
+        const fits = (marks: LibMark[]) =>
+          place(latestText.current, marks).map((p: Placed<LibMark>) => p.item);
+        const landed = draw(fits(add));
+        const reaction = reactionTo(landed);
+        if (reaction) reacting.current?.(reaction);
+      } catch {
+        // The Librarian failing to be funny is never an error: the answer just stays plain.
+      } finally {
+        clearTimeout(timeout);
+        timers.current.delete(timeout);
+        if (inflight.current === controller) inflight.current = null;
+        const again = queued.current;
+        queued.current = null;
+        if (again !== null && !controller.signal.aborted) call(again);
+      }
+    },
+    [client, questionId, silent, later, rub, draw],
+  );
 
   const lastTyped = useRef(text);
   useEffect(() => {
@@ -382,15 +375,14 @@ export function useLibrarian({ client, interviewId, questionId, view, text, say,
     lastTyped.current = text;
     if (text === before || silent) return;
     if (pending.current) clearTimeout(pending.current);
-    const grew = text.length > before.length;
-    const finished = grew && /[.!?]\s*$/.test(text) && !/[.!?]\s*$/.test(before);
-    if (finished || words(text) - words(look.current.text) >= NEW_WORDS) {
-      call();
+    // A finished sentence is a trigger now; otherwise five quiet seconds are.
+    if (text.length > before.length && worthALook(look.current.text, text, false)) {
+      call(false);
       return;
     }
     pending.current = later(PAUSE_MS, () => {
       pending.current = null;
-      call();
+      call(true);
     });
   }, [text, silent, call, later]);
 

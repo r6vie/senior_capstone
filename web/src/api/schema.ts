@@ -2201,19 +2201,20 @@ export interface components {
              * Move
              * @enum {string}
              */
-            move: "underline" | "strike" | "note";
+            move: "underline" | "strike" | "circle" | "note" | "question" | "tick";
             /** Anchor */
             anchor: string;
             /** Occurrence */
             occurrence: number;
             /** Note */
             note: string | null;
+            /** Answers */
+            answers?: string | null;
             /**
-             * Tone
-             * @default tease
-             * @enum {string}
+             * Callback
+             * @default false
              */
-            tone: "tease" | "praise";
+            callback: boolean;
         };
         /** MarksDelta */
         MarksDelta: {
@@ -2468,6 +2469,18 @@ export interface components {
              * @default false
              */
             pasted: boolean;
+            /**
+             * Paused
+             * @description The member stopped typing (or speaking) for a while: a look without a finished sentence.
+             * @default false
+             */
+            paused: boolean;
+            /**
+             * Dictated
+             * @description The answer is being dictated: transcription slips are read past, never marked.
+             * @default false
+             */
+            dictated: boolean;
             /**
              * Shown
              * @description Ids of the marks on screen now.
