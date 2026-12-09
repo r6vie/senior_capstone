@@ -9,8 +9,8 @@ import { reducedMotion } from "../../interview/librarian/pen";
 import type { BookCard, BookOrigin } from "../BookReader";
 import { BookReader } from "../BookReader";
 import { loadBook } from "../bookPreload";
+import { glide } from "./glide";
 import { Prompt } from "./Prompt";
-import { TRAVEL } from "./Stage";
 import { forgetCatalog, loadCatalog, useCatalog } from "./useCatalog";
 import { MAX_NEED, useLibrarianSearch } from "./useLibrarianSearch";
 import { VisitorWheel } from "./VisitorWheel";
@@ -21,8 +21,8 @@ import "./LibrarianSearch.css";
 // field becomes the search bar; everything under the header is round 2's (WheelSearch): the wheel re-ranked on every
 // key, the Librarian's question or pick, and the book up top with its row, on a phone at the phone's own sizes.
 
-/** Search and the page dissolve into each other, and the field glides to its next place, in this time (Josef
- *  2026-12-08). Matches `--search-dissolve`'s 220ms in LibrarianSearch.css. */
+/** Search and the page dissolve into each other in this time (Josef 2026-12-08); the field's glide takes twice it
+ *  (glide.ts). Matches `--search-dissolve`'s 220ms in LibrarianSearch.css. */
 const DISSOLVE_MS = 220;
 /** The book up top settles flat before it opens: the reader's closed book is flat, with no spine to show at the
  *  hero's yaw, so the flight starts from the hero's own flat face, straight on (Josef 2026-12-08). */
@@ -204,38 +204,46 @@ export function LibrarianSearch({
     onOpenChange(true);
   }
 
+  const stopGlide = useRef<(() => void) | null>(null);
+  useEffect(() => () => stopGlide.current?.(), []);
   // The field glides and resizes from where it was to its place on the next screen, both ways, as search and the
-  // page dissolve (FLIP: transform and size only, which Safari animates as Chrome does). Not when either place is
-  // above the window (the page was scrolled): the header itself is out of sight then.
+  // page dissolve (glide.ts: whole pixels each frame, twice the dissolve's time). Not when either place is above the
+  // window (the page was scrolled): the header itself is out of sight then.
   // biome-ignore lint/correctness/useExhaustiveDependencies: it runs as search opens or closes; the rest are refs
   useLayoutEffect(() => {
     const element = field.current;
     const before = from.current;
     from.current = null;
-    if (!element || !before || reducedMotion() || typeof element.animate !== "function") return;
+    // A glide still under way stops where it ends, so the new one measures the real end place.
+    stopGlide.current?.();
+    stopGlide.current = null;
+    if (!element || !before || reducedMotion()) return;
     const after = element.getBoundingClientRect();
     if (!after.width || !before.width || before.bottom <= 0 || after.bottom <= 0) return;
-    // Where its box sits at the start's size: a field in the header's right-aligned row moves as it widens, so the
-    // move is measured from there, not from its end place.
+    // Where its box sits at the start's size: a field in the header's right-aligned row moves as it widens.
     const was = element.style.cssText;
     element.style.width = `${before.width}px`;
     element.style.height = `${before.height}px`;
     const sized = element.getBoundingClientRect();
     element.style.cssText = was;
-    const dx = before.left - sized.left;
-    const dy = before.top - sized.top;
-    if (Math.abs(dx) < 1 && Math.abs(dy) < 1 && Math.abs(before.width - after.width) < 1) return;
-    element.animate(
-      [
-        {
-          transform: `translate(${dx}px, ${dy}px)`,
-          width: `${before.width}px`,
-          height: `${before.height}px`,
-        },
-        { transform: "none", width: `${after.width}px`, height: `${after.height}px` },
-      ],
-      { duration: DISSOLVE_MS, easing: TRAVEL },
-    );
+    if (
+      Math.abs(before.left - after.left) < 1 &&
+      Math.abs(before.top - after.top) < 1 &&
+      Math.abs(before.width - after.width) < 1
+    )
+      return;
+    // How its laid-out place follows its size (right-aligned in the header's row, or centred when open).
+    const anchor = {
+      left:
+        Math.abs(before.width - after.width) < 1
+          ? 0
+          : (sized.left - after.left) / (before.width - after.width),
+      top:
+        Math.abs(before.height - after.height) < 1
+          ? 0
+          : (sized.top - after.top) / (before.height - after.height),
+    };
+    stopGlide.current = glide(element, before, after, anchor);
   }, [open]);
 
   // A visitor's phone opens search without the keyboard, so the books and Join are in view; a tap on the field brings

@@ -1,4 +1,5 @@
 import createClient from "openapi-fetch";
+import { withQuietRetries } from "./retry";
 import type { paths } from "./schema";
 
 // schema.ts is generated from the backend (scripts/generate_api_client.py). Never edit it by hand.
@@ -49,7 +50,11 @@ function fetchOrEarly(request: Request): Promise<Response> {
   return fetch(request);
 }
 
-export const api = createClient<paths>({ baseUrl: "/api", credentials: "same-origin", fetch: fetchOrEarly });
+export const api = createClient<paths>({
+  baseUrl: "/api",
+  credentials: "same-origin",
+  fetch: withQuietRetries(fetchOrEarly),
+});
 
 /** Sent when the server no longer knows this browser's session (it ran out, was ended elsewhere, or the server
  *  moved database): AuthProvider then signs the member out where they are, keeping their drafts. */

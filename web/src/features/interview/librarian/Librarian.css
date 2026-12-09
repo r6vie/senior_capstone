@@ -14,6 +14,17 @@
 }
 
 /* ---------- The hand ---------- */
+/* Room for Caveat's ink past each letter's box: up to 0.31em past its advance on the right (quotes and brackets),
+   0.09em before it on the left (j), and above and below its line. Anything clipped to a box (the
+   eraser's mask on the hand, Safari's layer for a letter with its own opacity and turn) is given this room, and the
+   margins take it back so nothing moves (Josef, 2026-12-08: tall letters lost their tops). Hand.test.ts holds it to
+   the glyphs. */
+.lib-hand,
+.lib-g {
+  --ink-room-y: 0.35em;
+  --ink-room-right: 0.34em;
+  --ink-room-left: 0.12em;
+}
 .lib-hand {
   display: inline;
   font: 600 23px / 1.12 var(--font-hand);
@@ -27,11 +38,11 @@
 }
 .lib-g {
   display: inline-block;
-  /* Room for Caveat's ink, which reaches well past its line (ascenders, apostrophes, loops below): Safari draws a
-     letter with its own opacity and turn on a layer clipped to its box, which cut "you’d" to "you d" and "loud" to
-     "ioud" (Josef, 2026-12-08). The margins take the room back, so the line doesn't move. */
-  padding: 0.35em 0.12em;
-  margin: -0.35em -0.12em;
+  /* Safari draws a letter with its own opacity and turn on a layer clipped to its box: it cut "you’d" to "you d"
+     and "loud" to "ioud" (Josef, 2026-12-08). */
+  padding: var(--ink-room-y) var(--ink-room-right) var(--ink-room-y) var(--ink-room-left);
+  margin: calc(-1 * var(--ink-room-y)) calc(-1 * var(--ink-room-right)) calc(-1 * var(--ink-room-y))
+    calc(-1 * var(--ink-room-left));
   opacity: var(--o, 1);
   transform: translateY(var(--y, 0)) rotate(var(--r, 0));
 }
@@ -65,7 +76,15 @@
     visibility: visible;
   }
 }
-/* Rubbed out from the left: an eraser edge sweeps across, with the ink still there behind it. */
+/* Rubbed out from the left: an eraser edge sweeps across, with the ink still there behind it. An inline hand's mask
+   covers only its box, so the hand takes the ink's room while it is rubbed out (its side margins give it back; an
+   inline box's padding above and below moves nothing). */
+.lib-hand[data-life="erasing"] {
+  padding: var(--ink-room-y) var(--ink-room-right) var(--ink-room-y) var(--ink-room-left);
+  margin: 0 calc(-1 * var(--ink-room-right)) 0 calc(-1 * var(--ink-room-left));
+  -webkit-box-decoration-break: slice;
+  box-decoration-break: slice;
+}
 .lib-hand[data-life="erasing"],
 .lib-mark[data-life="erasing"] .lib-stroke {
   -webkit-mask-image: linear-gradient(90deg, transparent 0 45%, #000 55%);
