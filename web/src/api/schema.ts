@@ -2201,15 +2201,13 @@ export interface components {
              * Move
              * @enum {string}
              */
-            move: "underline" | "strike" | "circle" | "note" | "question" | "tick";
+            move: "strike" | "circle" | "underline" | "highlight" | "question" | "note";
             /** Anchor */
             anchor: string;
             /** Occurrence */
             occurrence: number;
             /** Note */
             note: string | null;
-            /** Answers */
-            answers?: string | null;
             /**
              * Callback
              * @default false

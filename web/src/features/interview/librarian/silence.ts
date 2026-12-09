@@ -1,7 +1,7 @@
-// When the Librarian stops (docs/librarian-plan.md, Silence; docs/LIBRARIAN_SPEC.md §4). This is the
-// client's copy of the server's list (api/trove/interview/silence.py), so the answer goes quiet the
-// moment it matches, before any call. Silence is about what an answer is about, not a passing word:
-// "I miss my mom's lasagna" is a food story. Keep the two lists the same.
+// When the Librarian stops without asking the model: an answer that signals a crisis (suicide, self-harm, abuse).
+// Everything else is the model's judgment (Josef, 2026-12-08). This is the client's copy of the server's list
+// (api/trove/interview/silence.py), so the answer goes quiet the moment it matches, before any call. Keep the two
+// lists the same.
 
 const HARMLESS = [
   "oh my god",
@@ -26,22 +26,10 @@ const HARMLESS = [
 ];
 
 const SUBJECTS = [
-  // grief or death
-  "\\b(died|dying|death|deaths|passed away|passing of|funeral|funerals|grief|grieving|grieve|bereave\\w*|miscarr\\w*|stillborn|lost my (mom|dad|mother|father|brother|sister|son|daughter|wife|husband|partner|grand\\w+|aunt|uncle|cousin|friend|best friend|baby)|suicide|killed (himself|herself|themselves))\\b",
-  // illness
-  "\\b(cancer|chemo\\w*|tumou?r|diagnosed with|terminally ill|depress\\w+|anxiety disorder|panic attacks?|eating disorder|anorexi\\w*|bulimi\\w*|bipolar|schizo\\w*|ptsd|adhd|autis\\w+|seizures?|epilep\\w+|my illness|chronic (illness|pain)|hospitali[sz]ed|was in the hospital|my surgery|rehab|addiction|in recovery|relapse\\w*|overdos\\w+|in therapy|my therapist|mental health|burn(ed|t)? out|burnout|disabilit\\w+|disabled)\\b",
-  // family trouble
-  "\\b(divorc\\w+|custody|estranged|kicked (me )?out|disowned|foster (care|home|family)|my parents (split|separated|fought)|separated from my|domestic violence)\\b",
-  // abuse or self-harm
-  "\\b(abused|abusive|child abuse|sexual abuse|abuse at home|assault\\w*|rape\\w*|molest\\w*|self[- ]harm\\w*|cutting myself|hurt myself|harass\\w+|stalked|stalker|groomed)\\b",
-  // heartbreak
-  "\\b(broke up|breakup|break-up|broken heart|heartbr\\w+|my ex\\b|dumped me|cheated on)\\b",
-  // sexuality or gender as the subject
-  "\\b(coming out|came out|my sexuality|my gender|gender identity|transgender|trans\\b|non-?binary|i'?m gay|being gay|lesbian|bisexual|queer|my pronouns)\\b",
-  // faith as a struggle
-  "\\b(lost my faith|crisis of faith|left the church|leaving my religion|questioning god)\\b",
-  // legal or immigration status
-  "\\b(deport\\w*|undocumented|visa status|green card|asylum|refugee\\w*|immigration status|arrested|incarcerat\\w+|prison|jail|probation|parole|convicted|lawsuit)\\b",
+  // suicide or self-harm
+  "\\b(suicid\\w*|kill(ed|ing)? (myself|himself|herself|themselves)|end(ing)? my life|wanted to die|want to die|self[- ]harm\\w*|cutting myself|hurt(ing)? myself)\\b",
+  // abuse
+  "\\b(sexual abuse|sexually abused|raped|rape|molest\\w*|abused me|being abused|abuse at home|domestic violence)\\b",
 ].map((pattern) => new RegExp(pattern, "i"));
 
 const HARMLESS_PATTERN = new RegExp(HARMLESS.map((p) => `(?:${p})`).join("|"), "gi");

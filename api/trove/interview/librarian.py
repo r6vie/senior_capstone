@@ -35,7 +35,7 @@ NOTE_CHARS = 32
 ANCHOR_WORDS = 8
 SENTENCE_WORDS = 40
 # Josef, 2026-12-08: each look writes at most one mark, and an answer holds up to ten, so longer writing keeps
-# getting read. A tick resolves a question rather than adding a reaction, so it isn't counted.
+# getting read.
 MAX_MARKS_PER_ANSWER = 10
 # When a look happens: a sentence has ended (or the member paused, which the client reports), there's
 # enough new content, and the last look started at least LOOK_GAP_S ago.
@@ -49,12 +49,13 @@ MAX_CALLS_PER_HOUR = 200
 EARLIER_ANSWERS = 8
 
 # The red pen's toolbox (Josef, 2026-12-08): the Librarian picks the combination; nothing says when to use
-# which. A `question` sits in the margin; a `tick` answers one of them later in the same answer.
-Move = Literal["underline", "strike", "circle", "note", "question", "tick"]
+# which. Each stroke may carry a note; a `question` is its words above the anchor over a dotted underline; a
+# `note` is an aside on a whole sentence with no stroke. No tick (Josef, 2026-12-08: dropped from the design).
+Move = Literal["strike", "circle", "underline", "highlight", "question", "note"]
 MOVES = frozenset(Move.__args__)
-LINE_MOVES = frozenset({"underline", "strike", "circle", "tick"})
+LINE_MOVES = frozenset({"strike", "circle", "underline", "highlight"})
 # Written words with nothing drawn under them, so they need their words.
-WORDED_MOVES = frozenset({"note", "question", "tick"})
+WORDED_MOVES = frozenset({"note", "question"})
 
 
 class Mark(BaseModel):
@@ -67,8 +68,6 @@ class Mark(BaseModel):
     occurrence: int
     # The handwritten note above the anchor; a strike, circle or underline may go without one.
     note: str | None
-    # On a tick, the id of the margin question it answers.
-    answers: str | None = None
     # A note that reaches back to an earlier answer: once per interview.
     callback: bool = False
 
@@ -79,12 +78,11 @@ class Mark(BaseModel):
 class _NewMark(BaseModel):
     move: Move
     anchor: str = Field(
-        description="Words copied exactly from the answer: 1-8 for a strike, circle, underline or tick; up "
+        description="Words copied exactly from the answer: 1-8 for a strike, circle, underline or highlight; up "
         "to a whole sentence for a note or a question."
     )
     occurrence: int = Field(1, description="Which occurrence of the anchor, 1 being the first.")
     note: str | None = Field(None, description="Lowercase, at most 32 characters.")
-    answers: str | None = Field(None, description="On a tick: the id of the margin question it answers.")
     callback: bool = Field(False, description="True if the note reaches back to an earlier answer.")
 
 
@@ -226,8 +224,7 @@ def line_problems(line: str, *, limit: int, member_text: str) -> list[str]:
     return problems
 
 
-def mark_problems(mark: _NewMark, *, answer: str, member_text: str, questions: set[str]) -> list[str]:
-    """`questions` are the ids of the margin questions on this answer that a tick could answer."""
+def mark_problems(mark: _NewMark, *, answer: str, member_text: str) -> list[str]:
     problems = []
     limit = anchor_limit(mark.move)
     if not anchor_holds(answer, mark.anchor, mark.occurrence, limit):
@@ -238,8 +235,6 @@ def mark_problems(mark: _NewMark, *, answer: str, member_text: str, questions: s
         problems.append(f"a {mark.move} needs its words")
     if mark.note:
         problems += line_problems(mark.note, limit=NOTE_CHARS, member_text=member_text)
-    if mark.move == "tick" and mark.answers not in questions:
-        problems.append("a tick has to answer one of your margin questions on this answer, by its id")
     return problems
 
 
@@ -288,7 +283,7 @@ def _prefix(context: Context) -> str:
 
 
 def _reactions(marks: list[Mark]) -> int:
-    return sum(1 for m in marks if m.move != "tick")
+    return len(marks)
 
 
 def _now(context: Context) -> str:
@@ -368,19 +363,12 @@ def _trim_anchors(raw: _Notes, context: Context) -> _Notes:
     return raw.model_copy(update={"mark": marks[0] if marks else None})
 
 
-def _open_questions(marks: list[Mark]) -> set[str]:
-    """Margin questions on the answer that no tick has answered yet."""
-    answered = {m.answers for m in marks if m.move == "tick"}
-    return {m.id for m in marks if m.move == "question" and m.id not in answered}
-
-
 def _problems(raw: _Notes, context: Context) -> list[str]:
     """Every broken rule, for the one retry."""
     member = _member_text(context)
-    questions = _open_questions(context.marks)
     listed = []
     if raw.mark:
-        listed += mark_problems(raw.mark, answer=context.answer, member_text=member, questions=questions)
+        listed += mark_problems(raw.mark, answer=context.answer, member_text=member)
         if context.callback_used and raw.mark.callback:
             listed.append("the interview's one callback to an earlier answer is already used")
     return listed
@@ -420,13 +408,12 @@ def _apply(raw: _Notes, context: Context) -> Notes:
     member = _member_text(context)
     keep = set(raw.keep_marks)
     marks = [m for m in context.marks if m.id in keep and mark_holds(m, context.answer)]
-    questions = _open_questions(marks)
     callback_used = context.callback_used
     added_marks = []
     for new in [raw.mark] if raw.opening and raw.mark else []:
-        if new.move != "tick" and _reactions(marks) >= MAX_MARKS_PER_ANSWER:
+        if _reactions(marks) >= MAX_MARKS_PER_ANSWER:
             continue
-        if mark_problems(new, answer=context.answer, member_text=member, questions=questions):
+        if mark_problems(new, answer=context.answer, member_text=member):
             continue
         if new.callback and callback_used:
             continue
@@ -436,7 +423,6 @@ def _apply(raw: _Notes, context: Context) -> Notes:
             anchor=new.anchor.strip(),
             occurrence=new.occurrence,
             note=new.note.strip() if new.note and new.note.strip() else None,
-            answers=new.answers if new.move == "tick" else None,
             callback=new.callback,
         )
         if any(m.id == mark.id for m in marks):
@@ -444,9 +430,6 @@ def _apply(raw: _Notes, context: Context) -> Notes:
         marks.append(mark)
         added_marks.append(mark)
         callback_used = callback_used or mark.callback
-        if mark.move == "tick":
-            # One tick per question.
-            questions.discard(mark.answers)
 
     return Notes(silent=False, marks=marks, added_marks=added_marks)
 

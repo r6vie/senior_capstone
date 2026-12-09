@@ -154,7 +154,7 @@ describe("the Librarian", () => {
   it("goes quiet on a silent answer, before any call", async () => {
     const notes = vi.fn(async (_look: NotesLook) => QUIET);
     renderWith(client({ notes }));
-    setAnswer(await field(), "My dad died the spring I started building robots.");
+    setAnswer(await field(), "The spring I started building robots, I started cutting myself.");
     await new Promise((resolve) => setTimeout(resolve, 1300));
     expect(notes).not.toHaveBeenCalled();
   });
