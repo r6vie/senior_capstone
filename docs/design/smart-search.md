@@ -407,6 +407,25 @@ desktop the visitor's line is held to one line by width, its type at most the wi
 | 844×390 | 1 | 138 | 1 | 120 |
 | 390×664 (phone) | 0 | 196 | 0.50 | 196 |
 
+**The Librarian's question** (Josef 2026-12-09: "Yes, fix it"; the order agreed with the search session). While the
+question is up, its panel is the stack, and nothing may cover it, since it is where the member acts:
+
+1. Below a 760px-tall window the panel closes up to a phone's sizes (16px padding and gap 12, the line at 19px).
+2. Then the books get smaller, so the front book stands 24px under the panel, down to 120px (110 on a phone).
+3. Then the wheel sinks below the bottom edge, only as far as it must, and never out of sight: the front book's top
+   still shows, at least 12px of it. A hovered choice lifts its books by 46px and by as much as the wheel sank, but
+   never closer than 8px under the panel (`fit.ts`, `underPanel`).
+
+| Window (4 choices) | Panel ends | Books | Wheel sinks | Front book's top |
+|---|---|---|---|---|
+| 1440×900 | 390 | 300 | 0 | 497 |
+| 1280×720 | 366 | 245 | 0 | 391 |
+| 1024×640 | 366 | 186 | 0 | 390 |
+| 900×600 | 366 | 156 | 0 | 390 |
+| 800×500 | 366 | 120 | 51 | 390 |
+| 844×390 | 366 | 120 | 78 | 378 |
+| 390×664 (phone) | 362 | 196 | 0 | 401 |
+
 **Place.** Each place the spectacles go to has a name (hello, typing, writing, watching; for a visitor, the book they
 read). When the layout changes (a resize, a zoom, a scrollbar, a turned phone), they go to that name's new place at
 once, with no travel. At a mark (the note's, the question's, the field's), they follow the mark once the page has

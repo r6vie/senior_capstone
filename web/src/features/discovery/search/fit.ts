@@ -9,6 +9,9 @@ import { BOOK_RATIO } from "./hand";
 //   3. then the line goes, and the field's own prompt asks instead (as it does when a phone's keyboard lifts the
 //      wheel); the books stay at `minW`. A visitor's line and Join stay. Below that (a window under about 330px
 //      for a member, 400 for a visitor) the books keep their smallest size and reach up under the stack.
+// While the Librarian's question is up, the panel is the stack (it closes up by the window's height, in CSS), and the
+// books get smaller to stand clear under it. In the question scene, the wheel sinks rather than meet the panel
+// (`underPanel`): the panel is where the member acts, so nothing covers it.
 // A layout reads `squeeze` to place its stack (`between` its roomy and its tight numbers) and draws its books `W` wide.
 
 /** The front book's share in view, standing on the bottom edge (wheel.ts, SHOWN[0]). */
@@ -50,4 +53,18 @@ export function fitStage(pageH: number, stack: Stack, designW: number, minW: num
   if (W >= minW) return { squeeze: 1, W, line: true };
   // At their smallest the books stay so; the line goes rather than meet them, where it may.
   return { squeeze: 1, W: minW, line: stack.lineless === undefined };
+}
+
+/** Under the Librarian's question, page y: where the front book's top would stand, where the panel ends, and where the
+ * window ends. The wheel sinks only as far as it must to keep `gap` under the panel, but its front book's top always
+ * shows (`shown` px); a hovered choice lifts its books by `lift`, and by as much as the wheel sank, but only up to
+ * `clear` under the panel. */
+export function underPanel(
+  frontTop: number,
+  panelBottom: number,
+  windowBottom: number,
+  { gap, shown, lift, clear }: { gap: number; shown: number; lift: number; clear: number },
+): { sink: number; lift: number } {
+  const sink = Math.max(0, Math.min(panelBottom + gap - frontTop, windowBottom - shown - frontTop));
+  return { sink, lift: Math.min(lift + sink, Math.max(0, frontTop + sink - panelBottom - clear)) };
 }

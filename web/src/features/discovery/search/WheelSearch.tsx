@@ -18,7 +18,7 @@ import { pageColours, Tone, type ToneGroup } from "../../../ui/Tone";
 import { reducedMotion } from "../../interview/librarian/pen";
 import type { BookCard } from "../BookReader";
 import { useChapterNumber } from "./chapterNumber";
-import { between, type Fit, fitStage, type Stack } from "./fit";
+import { between, type Fit, fitStage, type Stack, underPanel } from "./fit";
 import { HERO_H, HERO_W, type HeroArrival, HeroBook } from "./HeroBook";
 import { BOOK_RATIO, leaving, type Place, standing } from "./hand";
 import { spring } from "./motion";
@@ -154,6 +154,14 @@ const DESK_STACK: Stack = { roomy: 443, tight: 204, lineless: 154 };
 const PHONE_STACK: Stack = { roomy: 359, tight: 173, lineless: 112 };
 /** The smallest the wheel's covers get before the line gives way. */
 const DESK_MIN_W = 120;
+/** The least room between the Librarian's question and the front book under it. */
+const QUESTION_GAP = 24;
+/** How much of the front book still shows when the wheel has sunk under the question. */
+const SUNK_SHOWN = 12;
+/** How far a hovered choice lifts its books. */
+const LIFT = 46;
+/** The least room between the panel and a lifted book. */
+const LIFT_CLEAR = 8;
 const PHONE_MIN_W = 110;
 const PHONE_INSET = 24;
 
@@ -292,13 +300,38 @@ export function WheelSearch({
   const heroFront = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState<Size>({ width: 0, height: 0 });
   const base = phone ? PHONE : DESK;
+  // Where the Librarian's question ends on the page while it is up (measured: its words and choices vary).
+  const [questionBottom, setQuestionBottom] = useState<number | null>(null);
+  const questionObserver = useRef<ResizeObserver | null>(null);
+  const measureQuestion = useCallback((element: HTMLDivElement | null) => {
+    questionObserver.current?.disconnect();
+    questionObserver.current = null;
+    if (!element) {
+      setQuestionBottom(null);
+      return;
+    }
+    const measure = () => setQuestionBottom(Math.ceil(element.getBoundingClientRect().bottom));
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    questionObserver.current = new ResizeObserver(measure);
+    questionObserver.current.observe(element);
+  }, []);
+  const minW = phone ? PHONE_MIN_W : DESK_MIN_W;
   // A short window: the stack above the wheel closes up, then the books get smaller, then the line goes (fit.ts).
-  const fit: Fit = fitStage(
-    base.header + size.height,
-    phone ? PHONE_STACK : DESK_STACK,
-    base.W,
-    phone ? PHONE_MIN_W : DESK_MIN_W,
-  );
+  const stageFit = fitStage(base.header + size.height, phone ? PHONE_STACK : DESK_STACK, base.W, minW);
+  // With the question up, it is the stack: it has closed up already on a short window (its own sizes, by the
+  // window's height), so the books get smaller to stand clear under it.
+  const underQuestion =
+    questionBottom === null
+      ? null
+      : fitStage(
+          base.header + size.height,
+          { roomy: questionBottom + QUESTION_GAP, tight: questionBottom + QUESTION_GAP },
+          base.W,
+          minW,
+        );
+  const fit: Fit =
+    underQuestion && underQuestion.W < stageFit.W ? { ...stageFit, W: underQuestion.W } : stageFit;
   const squeeze = fit.squeeze;
   const geo = { ...base, W: fit.W };
   // The same names as the desktop's, so every place below is drawn at this screen's sizes.
@@ -448,6 +481,19 @@ export function WheelSearch({
         : 0;
   // Never so far that the front book's top goes under the header.
   const lift = covered > 0 ? Math.min(covered + 12 + 0.08 * H2, Math.max(0, size.height - 0.92 * H2 - 8)) : 0;
+  // With the question up and the books at their smallest, the wheel sinks below the bottom edge rather than meet the
+  // panel (fit.ts, last step), but never out of sight: the front book's top still shows.
+  // The books stand on the page's bottom, which on a short window can be below the window's.
+  const frontTop = HEADER + pageH - lift - 0.92 * H2;
+  const { sink, lift: choiceLift } =
+    questionBottom === null || lift > 0
+      ? { sink: 0, lift: LIFT }
+      : underPanel(frontTop, questionBottom, HEADER + size.height, {
+          gap: QUESTION_GAP,
+          shown: SUNK_SHOWN,
+          lift: LIFT,
+          clear: LIFT_CLEAR,
+        });
   const unit = W / 300;
   // Just above the front book of the wheel, lifted or not.
   const overWheel = HEADER + size.height - lift - 0.92 * H2 - 74 * unit;
@@ -1245,7 +1291,8 @@ export function WheelSearch({
     let place = wheelPlace(step, W);
     if (mode === "gone") place = under(place);
     if (hushed) place = { ...place, tone: place.tone + 0.1 };
-    if (lifted.has(card.id)) place = { ...place, y: place.y - 46 };
+    if (sink) place = { ...place, y: place.y + sink };
+    if (lifted.has(card.id)) place = { ...place, y: place.y - choiceLift };
     return { card, key: book.key, place, ...look };
   });
 
@@ -1623,6 +1670,7 @@ export function WheelSearch({
   const questionShown = (question.open || question.closing) && asked;
   const questionNode = questionShown ? (
     <div
+      ref={measureQuestion}
       className="sh-question-place sw-question"
       data-closing={question.closing || undefined}
       data-words={question.words || undefined}

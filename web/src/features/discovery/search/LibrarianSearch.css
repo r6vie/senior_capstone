@@ -294,6 +294,17 @@ body[data-search-leaving] :is(.sw-layer, .sw-under-field, .sw-question, .sh-spec
   margin: 0;
   font-size: 22px;
 }
+/* A short window: the question closes up to a phone's sizes, so the wheel under it keeps its books as large as it
+   can (fit.ts, WheelSearch's QUESTION_GAP). */
+@media (max-height: 759px) and (min-width: 720px) {
+  .sh-question {
+    gap: var(--s-3);
+    padding: var(--s-4);
+  }
+  .sh-question-line {
+    font-size: 19px;
+  }
+}
 .sh-choices {
   display: grid;
   gap: var(--s-2);

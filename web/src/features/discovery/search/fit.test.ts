@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { between, fitStage, frontHeight, type Stack } from "./fit";
+import { between, fitStage, frontHeight, type Stack, underPanel } from "./fit";
 
 const STACK: Stack = { roomy: 443, tight: 204, lineless: 154 };
 const front = (page: number, W: number) => page - frontHeight(W);
@@ -49,5 +49,29 @@ describe("fitting search to the window's height (Josef 2026-12-08)", () => {
       if (!was.line) expect(fit.line).toBe(false);
       was = fit;
     }
+  });
+});
+
+describe("the wheel under the Librarian's question (800x500 and 844x390)", () => {
+  const room = { gap: 24, shown: 12, lift: 46, clear: 8 };
+
+  it("doesn't move when the books already stand clear of the panel", () => {
+    expect(underPanel(497, 390, 900, room)).toEqual({ sink: 0, lift: 46 });
+  });
+
+  it("sinks just far enough that the panel and the books don't meet (800x500)", () => {
+    // The panel ends at 366; the front book's top at its smallest would be at 339.
+    const { sink, lift } = underPanel(339, 366, 500, room);
+    expect(339 + sink).toBe(366 + 24);
+    // A hovered choice's books come up, but stay under the panel.
+    expect(339 + sink - lift).toBeGreaterThanOrEqual(366 + 8);
+    expect(lift).toBeGreaterThan(0);
+  });
+
+  it("keeps the front book's top in view when the window has no room under the panel (844x390)", () => {
+    const { sink, lift } = underPanel(300, 366, 390, room);
+    expect(300 + sink).toBe(390 - 12);
+    expect(300 + sink).toBeGreaterThan(366);
+    expect(300 + sink - lift).toBeGreaterThanOrEqual(366 + 8);
   });
 });
