@@ -136,3 +136,21 @@
     font-size: 28px;
   }
 }
+
+/* A short window (docs/design/system.md, "Short windows"): the head at the phone's sizes, so the switch between the
+   two documents and the first words are on the first screen. */
+@media (min-width: 720px) and (max-height: 620px) {
+  .legal-head {
+    padding-top: 28px;
+  }
+  .legal-title {
+    font-size: 44px;
+  }
+  .legal-band {
+    height: 80px;
+    margin-top: 12px;
+  }
+  .legal-switch {
+    margin-top: 20px;
+  }
+}

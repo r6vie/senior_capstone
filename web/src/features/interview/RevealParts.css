@@ -597,6 +597,29 @@
   }
 }
 
+/* A short window (docs/design/system.md, "Short windows"): the phone's spacing, with the smaller books
+   (ShelfLanding.css), so the two ways on are on the first screen; the wait holds the smaller shelf's height. */
+@media (min-width: 720px) and (max-height: 820px) {
+  .iv-landing {
+    gap: var(--s-4);
+    padding-top: var(--s-2);
+  }
+  .iv-landing-wait {
+    height: 290px;
+  }
+  .iv-landing .iv-done-text {
+    gap: var(--s-4);
+  }
+  .iv-landing .iv-done-text p {
+    font-size: 18px;
+  }
+}
+@media (min-width: 720px) and (max-height: 680px) {
+  .iv-landing-wait {
+    height: 230px;
+  }
+}
+
 /* ---------- The chosen book comes forward and opens (StartReveal, Writing; Josef 2026-11-24) ---------- */
 /* After the pick the other two slide away and the chosen one stays. */
 .rv-shelf[data-leaving] .rv-book:not([data-on]) {

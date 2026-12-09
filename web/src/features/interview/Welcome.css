@@ -195,6 +195,50 @@
     padding: 12px 14px;
   }
 }
+/* A short window: the spectacles and the headline smaller, steps of the same sizes, so the card with Start is on the
+   first screen (docs/design/system.md, "Short windows"). */
+@media (min-width: 720px) and (max-height: 820px) {
+  .wl-act {
+    padding-top: 32px;
+  }
+  .wl-who {
+    --wl-mark: 160px;
+    margin-bottom: 20px;
+  }
+  .iv-say.wl-say {
+    margin-bottom: 28px;
+    font-size: 40px;
+  }
+}
+@media (min-width: 720px) and (max-height: 620px) {
+  .wl-act {
+    padding-top: 20px;
+  }
+  .wl-who {
+    --wl-mark: 121px;
+    margin-bottom: 14px;
+  }
+  .iv-say.wl-say {
+    margin-bottom: 22px;
+    font-size: 32px;
+  }
+  .wl-line {
+    margin-bottom: 22px;
+  }
+}
+@media (max-width: 719px) and (max-height: 620px) {
+  .wl-act {
+    padding-top: 16px;
+  }
+  .wl-who {
+    --wl-mark: 88px;
+    margin-bottom: 12px;
+  }
+  .iv-say.wl-say {
+    margin-bottom: 16px;
+    font-size: 24px;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .iv-welcome[data-entrance] :is(.wl-name, .wl-say, .wl-card) {
     animation: none;

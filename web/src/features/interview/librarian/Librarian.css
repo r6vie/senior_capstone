@@ -499,6 +499,28 @@
   padding: 18px 30px 26px;
   line-height: 1.6;
 }
+/* A window: 300px where the screen has room, down to 140 where it hasn't (useAnswerRoom), so Send is on the first
+   screen; a longer answer still grows the box. */
+@media (min-width: 720px) {
+  .iv-ask .lib-card .field.lib-answer .lib-field {
+    min-height: clamp(140px, var(--iv-room, 300px), 300px);
+  }
+}
+/* A short window: the head of the page at the phone's sizes, so the box keeps its room. */
+@media (min-width: 720px) and (max-height: 700px) {
+  .iv-ask .iv-act {
+    padding-top: var(--s-5);
+  }
+  .iv-qmark {
+    width: 54px;
+  }
+  .iv-say.iv-q {
+    font-size: 28px;
+  }
+  .iv-ask .iv-question {
+    margin-bottom: var(--s-5);
+  }
+}
 /* The microphone's own news (it stopped, or failed), inside the box over the foot, never on the floor. */
 .lib-msgs {
   display: grid;
@@ -820,6 +842,13 @@
   }
   .iv-ask:not([data-keys]) .lib-card .lib-box {
     display: grid;
+  }
+}
+/* A short phone (docs/design/system.md, "Short windows"): the box starts smaller, so the foot with Send is on the
+   first screen; it still runs down to the foot of the screen when there's room. */
+@media (max-width: 719px) and (max-height: 620px) {
+  .iv-ask:not([data-keys]) .lib-card .field.lib-answer .lib-field {
+    min-height: 160px;
   }
 }
 /* A phone with the keyboard up: no floor, a compact question, and the box down to the keys. */

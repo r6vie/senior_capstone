@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, vi } from "vitest";
 import { AuthProvider } from "../features/auth/AuthProvider";
@@ -143,6 +143,32 @@ describe("AppShell", () => {
     if (settings) fireEvent.click(settings);
     expect(await screen.findByText("book page")).toBeTruthy();
     expect(screen.queryByRole("dialog", { name: "Menu" })).toBeNull();
+  });
+
+  it("closes the phone's menu when the window widens past the phone layout", () => {
+    // A window that starts phone-narrow, then widens (a rotated tablet, a resized window).
+    let narrow = true;
+    const listeners = new Set<() => void>();
+    const list = {
+      get matches() {
+        return narrow;
+      },
+      addEventListener: (_: string, listener: () => void) => listeners.add(listener),
+      removeEventListener: (_: string, listener: () => void) => listeners.delete(listener),
+    };
+    vi.stubGlobal("matchMedia", () => list);
+    try {
+      renderAt("/");
+      fireEvent.click(screen.getByRole("button", { name: "Menu" }));
+      expect(screen.getByRole("dialog", { name: "Menu" })).toBeTruthy();
+      narrow = false;
+      act(() => {
+        for (const listener of listeners) listener();
+      });
+      expect(screen.queryByRole("dialog", { name: "Menu" })).toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("goes to search with / without scrolling the page to the field", () => {

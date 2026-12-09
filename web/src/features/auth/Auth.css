@@ -664,6 +664,20 @@
   }
 }
 
+/* ---------- A short screen below the desktop switch (a phone on its side, a short tablet window): the band and its
+   book smaller, so the form starts on the first screen (docs/design/system.md, "Short windows"). ---------- */
+@media (max-width: 959px) and (max-height: 600px) {
+  .auth-stand,
+  .auth[data-naming] .auth-stand {
+    height: calc(var(--bar-height) + 164px);
+    padding-top: calc(var(--bar-height) + 8px);
+    align-items: start;
+  }
+  .auth .auth-b3 {
+    --k: calc(96 / 340);
+  }
+}
+
 /* ---------- A desktop: the book and the form side by side, one group centred under the header ---------- */
 @media (min-width: 960px) {
   .auth {
