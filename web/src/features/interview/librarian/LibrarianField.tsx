@@ -12,6 +12,8 @@ import type { InterviewClient, LibrarianView } from "../interviewClient";
 import { AnswerText, type AnswerTextHandle, LIVE, type Rect, type Span } from "./AnswerText";
 import { Hand } from "./Hand";
 import { Ink } from "./Ink";
+import { drawnMove } from "./shapes";
+import { useCappedBox } from "./useCappedBox";
 import { type Reaction, useLibrarian } from "./useLibrarian";
 import "./Librarian.css";
 
@@ -89,6 +91,7 @@ export function LibrarianField({
     text: dictation ? dictation.text : value,
   });
   const box = useRef<HTMLDivElement>(null);
+  useCappedBox(box, value);
   const line = useRef<HTMLParagraphElement>(null);
   const [marginAt, setMarginAt] = useState<MarginPlace | null>(null);
 
@@ -151,7 +154,7 @@ export function LibrarianField({
       id: p.item.id,
       start: from !== undefined && p.start >= from ? p.start + by : p.start,
       end: shift(p.end),
-      move: p.item.move,
+      move: drawnMove(p.item.move, p.item.anchor),
     }));
     if (liveStart === undefined || liveEnd === undefined || liveEnd <= liveStart) return marked;
     // The words still being heard are greyed. A mark the Librarian has already put on words that are steady but not

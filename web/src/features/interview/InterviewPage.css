@@ -310,6 +310,19 @@
     flex: 0 0 100%;
     order: -1;
     height: 34px;
+    /* Its row eases open, so the box over the foot gives up its room smoothly rather than at once. */
+    animation: iv-wave-row 320ms ease-in-out both;
+  }
+  @keyframes iv-wave-row {
+    from {
+      height: 0;
+      margin-bottom: -10px;
+    }
+  }
+}
+@media (max-width: 719px) and (prefers-reduced-motion: reduce) {
+  .iv-listening .iv-wave {
+    animation: none;
   }
   .iv-listening .iv-mic {
     margin-right: auto;

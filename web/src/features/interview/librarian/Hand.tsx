@@ -61,37 +61,44 @@ function DrawnLetter({ char, glyphs, id }: { char: string; glyphs: Glyphs; id: s
   const { unitsPerEm: em, ascender: top, descender: bottom } = glyphs;
   const height = top - bottom;
   return (
-    <svg
-      className="lib-drawn"
-      viewBox={`0 ${-top} ${advance} ${height}`}
-      style={{
-        width: `${advance / em}em`,
-        height: `${height / em}em`,
-        verticalAlign: `${bottom / em}em`,
-      }}
-      aria-hidden="true"
-    >
-      <mask
-        id={id}
-        maskUnits="userSpaceOnUse"
-        x={-ROOM}
-        y={-top - ROOM}
-        width={advance + 2 * ROOM}
-        height={height + 2 * ROOM}
+    <>
+      <svg
+        className="lib-drawn"
+        viewBox={`0 ${-top} ${advance} ${height}`}
+        style={{
+          width: `${advance / em}em`,
+          height: `${height / em}em`,
+          // Its box shrinks to a point on its own baseline, at the pen's start: it stands on the text's baseline
+          // where the letter's own glyph would, and takes no room in the line.
+          margin: `${-top / em}em ${-advance / em}em ${bottom / em}em 0`,
+        }}
+        aria-hidden="true"
       >
-        <path
-          className="lib-pen-path"
-          d={d}
-          pathLength={1}
-          fill="none"
-          stroke="#fff"
-          strokeWidth={PEN_WIDTH}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </mask>
-      <path d={d} fill="currentColor" mask={`url(#${id})`} />
-    </svg>
+        <mask
+          id={id}
+          maskUnits="userSpaceOnUse"
+          x={-ROOM}
+          y={-top - ROOM}
+          width={advance + 2 * ROOM}
+          height={height + 2 * ROOM}
+        >
+          <path
+            className="lib-pen-path"
+            d={d}
+            pathLength={1}
+            fill="none"
+            stroke="#fff"
+            strokeWidth={PEN_WIDTH}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </mask>
+        <path d={d} fill="currentColor" mask={`url(#${id})`} />
+      </svg>
+      {/* The letter itself, unseen, holds its place: the line is laid out exactly as the resting text is, so nothing
+          moves when the pen lifts and the drawn letters give way to it. */}
+      <span className="lib-held">{char}</span>
+    </>
   );
 }
 

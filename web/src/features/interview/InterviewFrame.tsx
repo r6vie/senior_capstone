@@ -308,17 +308,24 @@ function useAnswerRoom(frame: RefObject<HTMLDivElement | null>) {
       for (let at: HTMLElement | null = field; at; at = at.offsetParent as HTMLElement | null)
         top += at.offsetTop;
       const foot = element.querySelector<HTMLElement>(".lib-afoot")?.offsetHeight ?? 0;
-      const room = Math.floor(window.innerHeight - top - foot - 24);
+      // The visual viewport: on a phone with the keyboard up, the room is what the keys leave.
+      const high = window.visualViewport?.height ?? window.innerHeight;
+      const room = Math.floor(high - top - foot - 24);
+      if (element.style.getPropertyValue("--iv-room") === `${room}px`) return;
       element.style.setProperty("--iv-room", `${room}px`);
+      // The answer box caps its height at this room (useCappedBox).
+      window.dispatchEvent(new Event("iv-room"));
     };
     look();
     window.addEventListener("resize", look);
+    window.visualViewport?.addEventListener("resize", look);
     // The question changing length, the box arriving after the typing, a message over the foot.
     const watch = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(look);
     const act = element.querySelector(".iv-act");
     if (act) watch?.observe(act);
     return () => {
       window.removeEventListener("resize", look);
+      window.visualViewport?.removeEventListener("resize", look);
       watch?.disconnect();
     };
   }, [frame]);
