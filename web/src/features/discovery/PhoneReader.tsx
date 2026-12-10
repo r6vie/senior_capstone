@@ -110,15 +110,7 @@ export function fadeLeavingBook(): void {
   );
 }
 
-export function PhoneReader({
-  bookId,
-  card,
-  origin,
-  example,
-  onDismiss: dismiss,
-  onNavigate,
-  chapter,
-}: ReaderProps) {
+export function PhoneReader({ bookId, card, origin, onDismiss: dismiss, onNavigate, chapter }: ReaderProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   // A book closing lets the shelf take taps, so another book can open before this one is home: once it has been
   // replaced it must not close the page the member is on now.
@@ -140,11 +132,7 @@ export function PhoneReader({
   const leaf = useRef<HTMLDivElement>(null);
   const leafType = useRef<HTMLSpanElement>(null);
   const tone = useRef<HTMLSpanElement>(null);
-  const { book, art, artLoaded, error, missing, ownBook, retry } = useReaderBook(
-    bookId,
-    card?.design,
-    example,
-  );
+  const { book, art, artLoaded, error, missing, ownBook, retry } = useReaderBook(bookId, card?.design);
 
   // The book pressed in search or the hero (data-reader-source) is the reader's until it closes: then its ribbon
   // comes back (Bookmarks.css). Only that book: a book tapped while this one flies home is the next reader's.
@@ -187,8 +175,7 @@ export function PhoneReader({
   );
 
   // Whole: the pages and the right button are known (or nothing more is coming).
-  const whole =
-    artLoaded && (Boolean(example) || missing || Boolean(error) || (book !== null && ownBook !== null));
+  const whole = artLoaded && (missing || Boolean(error) || (book !== null && ownBook !== null));
   const ready = useRef(whole);
   ready.current = whole;
   const held = useRef<Animation[]>([]);
@@ -557,7 +544,7 @@ export function PhoneReader({
   // ---------- The pages ----------
   const isOwn = Boolean(book && ownBook?.id === book.id);
   const ask =
-    example || !book || missing ? null : isOwn ? (
+    !book || missing ? null : isOwn ? (
       <Link to="/my-book" className="button button-secondary" onClick={onNavigate}>
         My book
       </Link>
@@ -612,7 +599,6 @@ export function PhoneReader({
             state={state}
             withSun={false}
           />
-          {!state && example && <p className="pr-example">Example book</p>}
           {!state && book && !book.can_check_out && book.source_note && (
             <SourceNote sources={book.source_note} />
           )}
