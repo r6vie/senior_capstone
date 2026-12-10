@@ -145,7 +145,7 @@ describe("my book, open", () => {
     await startEditing();
     fireEvent.click(await screen.findByRole("button", { name: "+ Add a topic" }));
     const input = screen.getByLabelText("New topic") as HTMLInputElement;
-    expect(input.maxLength).toBe(40);
+    expect(input.maxLength).toBe(24);
     fireEvent.change(input, { target: { value: "Solenoids" } });
     fireEvent.keyDown(input, { key: "Enter" });
     await waitFor(() => expect(edit).toHaveBeenCalledWith({ askMeAbout: ["Pinball", "Solenoids"] }));
@@ -157,10 +157,10 @@ describe("my book, open", () => {
     await waitFor(() => expect(edit).toHaveBeenLastCalledWith({ askMeAbout: ["Solenoids"] }));
   });
 
-  it("offers no new topic at four", async () => {
-    show(client("shelf", { myBook: async () => ({ ...book, askMeAbout: ["A", "B", "C", "D"] }) }));
+  it("offers no new topic at three", async () => {
+    show(client("shelf", { myBook: async () => ({ ...book, askMeAbout: ["A", "B", "C"] }) }));
     await startEditing();
-    await screen.findByRole("button", { name: "Remove D" });
+    await screen.findByRole("button", { name: "Remove C" });
     expect(screen.queryByRole("button", { name: "+ Add a topic" })).toBeNull();
   });
 
