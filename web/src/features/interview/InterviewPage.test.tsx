@@ -607,7 +607,7 @@ describe("InterviewPage", () => {
       stillMotion();
       renderWith(client);
       fireEvent.click(await screen.findByRole("button", { name: "Open my book" }));
-      expect(await screen.findByDisplayValue(bookWith(null).title)).toBeTruthy();
+      expect(await screen.findByRole("heading", { name: bookWith(null).title })).toBeTruthy();
       expect(document.body.textContent).not.toMatch(/already have a book/);
     });
 
@@ -629,7 +629,7 @@ describe("InterviewPage", () => {
       renderWith(client);
       expect(await screen.findByText("The Librarian is writing your book…")).toBeTruthy();
       await act(() => vi.advanceTimersByTimeAsync(5000));
-      expect(screen.getByDisplayValue(bookWith(null).title)).toBeTruthy();
+      expect(screen.getByRole("heading", { name: bookWith(null).title })).toBeTruthy();
     });
 
     it("when writing failed twice, offers the same step again", async () => {
@@ -640,7 +640,7 @@ describe("InterviewPage", () => {
       expect(screen.getByText("Everything you’ve said is saved.")).toBeTruthy();
       fireEvent.click(screen.getByRole("button", { name: "Try again" }));
       expect(retry).toHaveBeenCalledWith("book", "2");
-      expect(await screen.findByDisplayValue(bookWith(null).title)).toBeTruthy();
+      expect(await screen.findByRole("heading", { name: bookWith(null).title })).toBeTruthy();
     });
 
     it("at the limit with too little, the Librarian says so in the question's place, and it's never a dead end", async () => {
@@ -1037,7 +1037,7 @@ describe("InterviewPage", () => {
       vi.spyOn(client, "chooseTitle").mockResolvedValue(reviewing());
       renderWith(client);
       fireEvent.click(await screen.findByRole("button", { name: "Open my book" }));
-      expect(await screen.findByDisplayValue(bookWith(null).title)).toBeTruthy();
+      expect(await screen.findByRole("heading", { name: bookWith(null).title })).toBeTruthy();
       expect(document.querySelector(".rv-open[data-opening]")).toBeTruthy();
       await waitFor(() => expect(document.querySelector(".rv-open[data-opening]")).toBeNull(), {
         timeout: 2000,
@@ -1046,7 +1046,7 @@ describe("InterviewPage", () => {
 
     it("never opens a book that was already open after a reload", async () => {
       renderWith(at(reviewing()));
-      await screen.findByDisplayValue(bookWith(null).title);
+      await screen.findByRole("heading", { name: bookWith(null).title });
       expect(document.querySelector(".rv-open[data-opening]")).toBeNull();
     });
   });
@@ -1055,19 +1055,21 @@ describe("InterviewPage", () => {
     async function openChapter(index: number) {
       fireEvent.click(await screen.findByRole("button", { name: new RegExp(CHAPTER_TITLES[index] ?? "") }));
     }
+    const edit_ = async () => fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
 
-    it("is the open book, every word a field, and promises only what it does", async () => {
+    it("is My book's book, read until Edit is pressed, with no back cover", async () => {
       renderWith(at(reviewing()));
-      expect(await screen.findByDisplayValue(bookWith(null).title)).toBeTruthy();
-      // Josef removed Rewrite chapter and Rewrite back cover (2026-11-23).
-      expect(screen.queryByRole("button", { name: /^Rewrite/ })).toBeNull();
+      expect(await screen.findByRole("heading", { name: bookWith(null).title })).toBeTruthy();
       // No line above the book (StartRevealOne frame 5): only a heading for screen readers.
-      expect(screen.queryByText(/doesn’t sound like you/)).toBeNull();
       expect(screen.getByRole("heading", { level: 1, name: "Your book" })).toBeTruthy();
       for (const title of CHAPTER_TITLES)
         expect(screen.getByRole("button", { name: new RegExp(title) })).toBeTruthy();
-      // The back cover is the last entry in the contents.
-      expect(screen.getAllByRole("button", { name: "Back cover" })).not.toHaveLength(0);
+      expect(screen.queryByRole("button", { name: "Back cover" })).toBeNull();
+      expect(screen.queryByLabelText("Title")).toBeNull();
+      await edit_();
+      expect(screen.getByLabelText("Title")).toBeTruthy();
+      expect(screen.getByLabelText("Summary")).toBeTruthy();
+      expect(screen.getByRole("button", { name: "Done" }).getAttribute("aria-pressed")).toBe("true");
     });
 
     it("saves the title as the member types it", async () => {
@@ -1079,7 +1081,8 @@ describe("InterviewPage", () => {
         status: "draft",
       });
       renderWith(client);
-      const title = await screen.findByLabelText("Title");
+      await edit_();
+      const title = screen.getByLabelText("Title");
       fireEvent.focus(title);
       fireEvent.change(title, { target: { value: "My Own Title" } });
       fireEvent.blur(title);
@@ -1097,6 +1100,7 @@ describe("InterviewPage", () => {
         status: "draft",
       });
       renderWith(client);
+      await edit_();
       await openChapter(0);
       const text = screen.getByLabelText("Chapter 1 text");
       fireEvent.focus(text);
@@ -1112,31 +1116,25 @@ describe("InterviewPage", () => {
         new InterviewError("Decide on the waiting changes first.", false, true),
       );
       renderWith(client);
-      const [backTab] = await screen.findAllByRole("button", { name: "Back cover" });
-      if (backTab) fireEvent.click(backTab);
-      const back = screen.getByLabelText("Back cover");
-      fireEvent.focus(back);
-      fireEvent.change(back, { target: { value: "My blurb" } });
-      fireEvent.blur(back);
+      await edit_();
+      const summary = screen.getByLabelText("Summary");
+      fireEvent.focus(summary);
+      fireEvent.change(summary, { target: { value: "My summary" } });
+      fireEvent.blur(summary);
       expect((await screen.findByRole("alert")).textContent).toMatch(/waiting changes/);
-      expect((screen.getByLabelText("Back cover") as HTMLTextAreaElement).value).toBe("My blurb");
+      expect((screen.getByLabelText("Summary") as HTMLTextAreaElement).value).toBe("My summary");
     });
 
-    it("says so when a removal rewrote the back cover", async () => {
+    it("says so when a removal rewrote the summary", async () => {
       const client = at(reviewing("The old blurb."));
       vi.spyOn(client, "removeChapter").mockResolvedValue(reviewing("The shorter blurb.", 3));
       renderWith(client);
       const title = CHAPTER_TITLES[0] ?? "";
+      await edit_();
       await openChapter(0);
+      fireEvent.click(screen.getByRole("button", { name: "Remove this chapter" }));
       fireEvent.click(screen.getByRole("button", { name: `Remove ${title}` }));
-      fireEvent.click(screen.getByRole("button", { name: `Remove ${title}` }));
-      expect(await screen.findByText("Back cover rewritten to match.")).toBeTruthy();
-    });
-
-    it("has no back cover entry for a book written before blurbs", async () => {
-      renderWith(at(reviewing(null)));
-      await screen.findByDisplayValue(bookWith(null).title);
-      expect(screen.queryByRole("button", { name: "Back cover" })).toBeNull();
+      expect(await screen.findByText("Summary rewritten to match.")).toBeTruthy();
     });
 
     it("goes back to the other titles, and changing one changes only the title", async () => {
@@ -1157,7 +1155,7 @@ describe("InterviewPage", () => {
       expect(screen.queryByText(/rewrites/)).toBeNull();
       expect(screen.queryByText("The one you have.")).toBeNull();
       fireEvent.click(screen.getByRole("button", { name: /Another Title/ }));
-      expect(await screen.findByDisplayValue("Another Title")).toBeTruthy();
+      expect(await screen.findByRole("heading", { name: "Another Title" })).toBeTruthy();
       expect(change).toHaveBeenCalledWith("me", "1");
     });
 
@@ -1166,20 +1164,23 @@ describe("InterviewPage", () => {
       const remove = vi.spyOn(client, "removeChapter").mockResolvedValue(reviewing("Blurb.", 3));
       renderWith(client);
       const title = CHAPTER_TITLES[0] ?? "";
+      await edit_();
       await openChapter(0);
-      fireEvent.click(screen.getByRole("button", { name: `Remove ${title}` }));
+      fireEvent.click(screen.getByRole("button", { name: "Remove this chapter" }));
       expect(remove).not.toHaveBeenCalled();
       expect(screen.getByText("Remove this chapter?")).toBeTruthy();
       fireEvent.click(screen.getByRole("button", { name: "Keep it" }));
       expect(screen.queryByText("Remove this chapter?")).toBeNull();
-      fireEvent.click(screen.getByRole("button", { name: `Remove ${title}` }));
+      fireEvent.click(screen.getByRole("button", { name: "Remove this chapter" }));
       fireEvent.click(screen.getByRole("button", { name: `Remove ${title}` }));
       await waitFor(() => expect(remove).toHaveBeenCalledWith("me", "0"));
     });
 
     it("at three chapters, a chapter's page has no Remove", async () => {
       renderWith(at(reviewing("Blurb.", 3)));
+      await edit_();
       await openChapter(0);
+      expect(screen.getByLabelText("Chapter 1 text")).toBeTruthy();
       expect(screen.queryByRole("button", { name: /^Remove / })).toBeNull();
     });
   });

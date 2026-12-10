@@ -3,7 +3,8 @@
    are the reveal's (interview/IntroBook.css, RevealParts.css), at the shelf reader's sizes. */
 
 .mb-page {
-  max-width: 1280px;
+  /* The book is the book screen's own size (1180 wide, BookReader.css) inside the 44px sides. */
+  max-width: 1268px;
   margin: 0 auto;
   padding: var(--s-5) 44px var(--s-8);
 }
@@ -471,6 +472,16 @@
 /* The reader's size exactly: the pages are 684px tall on every spread, so turning a page never moves the book or
    what's under it, and a long contents scrolls inside its page as the reader's does. */
 @media (min-width: 1100px) {
+  /* The page tabs sit where the book screen's do (BookReader.css, .br-head and .br-tabs). */
+  .mb-own .ib-head-right {
+    right: 32px;
+  }
+  .mb-own .rv-tabs button {
+    min-height: 40px;
+  }
+  .mb-own .rv-tabs button:last-child {
+    margin-right: -14px;
+  }
   .mb-own .ib-page {
     height: 684px;
     min-height: 0;
@@ -479,11 +490,6 @@
   .mb-own:is([data-page="chapter"], [data-page="back"]) .ib-page {
     height: auto;
     min-height: 684px;
-  }
-  .mb-own .ib-page > .rv-toc {
-    flex: 1 1 auto;
-    min-height: 0;
-    overflow-y: auto;
   }
 }
 
