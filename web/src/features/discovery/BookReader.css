@@ -592,25 +592,47 @@
   /* Like the shelf book's, the art stops inside the outline, so the outline stays in flight. */
   overflow: hidden;
   /* Set from the shelf book it left (BookReader.tsx, printCover); the fallbacks are the 176 x 257 shelf book's. */
-  padding: var(--print-top, 55px) 0 0 var(--print-left, 60px);
-  border: 6px solid var(--ink);
+  --across: var(--print-across, calc(584 / 176));
+  --down: var(--print-down, calc(708 / 257));
+  padding: var(--print-top, 61px) 0 0 var(--print-left, 66px);
+  /* --r-book, scaled as the outline below is. */
+  border-radius:
+    calc(3px * var(--across)) calc(5px * var(--across)) calc(5px * var(--across)) calc(3px * var(--across)) /
+    calc(3px * var(--down)) calc(5px * var(--down)) calc(5px * var(--down)) calc(3px * var(--down));
   background: var(--white);
   color: var(--art-ink, var(--ink));
+}
+/* The outline: the shelf book's own, drawn at the shelf book's size and scaled up with the cover. A 6px border here
+   came out 2.0px across and 2.4px down once shrunk to the shelf, and thinned as the shelf book took over (Josef,
+   2026-12-10: "its border thickness jumps as it settles"). */
+.br-cover-front::after {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  left: 0;
+  box-sizing: border-box;
+  width: calc(100% / var(--across));
+  height: calc(100% / var(--down));
+  border: var(--print-edge, var(--line)) solid var(--ink);
+  border-radius: var(--r-book);
+  transform: scale(var(--across), var(--down));
+  transform-origin: 0 0;
 }
 /* Stretched to the cover, as the cover is to the shelf book's shape at the start. */
 .br-cover-art {
   position: absolute;
-  left: -6px;
-  top: -6px;
-  width: calc(100% + 12px);
-  height: calc(100% + 12px);
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
   object-fit: fill;
 }
 .br-cover-front::before {
   content: "";
   position: absolute;
   z-index: 1;
-  left: var(--print-hinge, 27px);
+  left: var(--print-hinge, 33px);
   top: 0;
   bottom: 0;
   width: var(--print-hinge-width, 5px);
@@ -723,10 +745,16 @@
     br-move var(--open-time) var(--open-ease) var(--open-dir) both,
     br-swivel var(--open-time) linear var(--open-dir) both;
 }
+/* In flight the board is the back of the closed book alone: the right half, the cover's own shape, so it never shows
+   past the cover's rounded corners. */
 :is(.br-book[data-arrive], .book-reader[data-leave] .br-book) .br-board {
-  animation:
-    br-half var(--open-time) var(--open-dir) both,
-    br-flatten-board var(--open-time) var(--flatten-ease) var(--open-dir) both;
+  --across: var(--print-across, calc(584 / 176));
+  --down: var(--print-down, calc(708 / 257));
+  left: 590px;
+  border-radius:
+    calc(3px * var(--across)) calc(5px * var(--across)) calc(5px * var(--across)) calc(3px * var(--across)) /
+    calc(3px * var(--down)) calc(5px * var(--down)) calc(5px * var(--down)) calc(3px * var(--down));
+  animation: br-flatten-board var(--open-time) var(--flatten-ease) var(--open-dir) both;
 }
 :is(.br-book[data-arrive], .book-reader[data-leave] .br-book) .br-edge {
   animation:
@@ -770,6 +798,39 @@
   from {
     translate: var(--reader-x) var(--reader-y);
     scale: var(--reader-scale-x) var(--reader-scale-y);
+  }
+}
+/* It lands as flat as the shelf book is: what gives it depth (the cover's rims, the page block and its edge, the board) goes as it
+   comes down. Left in, they showed as a black band down the side facing the middle of the screen, and as specks past
+   the rounded corners, which vanished at the handoff (Josef, 2026-12-10). The faces themselves keep their depth:
+   squashed flat, WebKit drew the cover's inside through its front. */
+.book-reader[data-leave] .br-book .br-block {
+  animation:
+    br-flatten-block var(--open-time) var(--flatten-ease) reverse both,
+    br-depth-away var(--open-time) linear reverse both;
+}
+.book-reader[data-leave] .br-book .br-board {
+  animation:
+    br-flatten-board var(--open-time) var(--flatten-ease) reverse both,
+    br-depth-away var(--open-time) linear reverse both;
+}
+.book-reader[data-leave] .br-book .br-edge {
+  animation:
+    br-half var(--open-time) reverse both,
+    br-flatten-edge var(--open-time) var(--flatten-ease) reverse both,
+    br-depth-away var(--open-time) linear reverse both;
+}
+/* The right page lies a cover's thickness behind it: off the middle of the screen it showed past the cover's edge. */
+.book-reader[data-leave] .br-book .br-static.br-right,
+.book-reader[data-leave] .br-book .br-cover-rim {
+  animation: br-depth-away var(--open-time) linear reverse both;
+}
+@keyframes br-depth-away {
+  from {
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
   }
 }
 @keyframes br-type-plain {
@@ -881,6 +942,11 @@
   :is(.br-book[data-arrive], .book-reader[data-leave] .br-book) .br-spine,
   .book-reader[data-leave] .br-book,
   .book-reader[data-leave] .br-book .br-cover-type,
+  .book-reader[data-leave] .br-book .br-block,
+  .book-reader[data-leave] .br-book .br-board,
+  .book-reader[data-leave] .br-book .br-cover-rim,
+  .book-reader[data-leave] .br-book .br-edge,
+  .book-reader[data-leave] .br-book .br-static.br-right,
   :is(.br-book[data-arrive], .book-reader[data-leave] .br-book) .br-cover-art {
     animation: none;
   }
