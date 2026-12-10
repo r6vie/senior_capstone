@@ -110,14 +110,14 @@ async def test_facts_that_cant_be_read_never_hold_up_the_book(client, database, 
     assert await database.resume_texts.find_one({"_id": interview["_id"]}) is None
 
 
-async def test_a_new_book_gets_its_contents_lines_and_topics(client, database):
+async def test_a_new_book_gets_its_topics_and_no_contents_lines(client, database):
     person = await member(client, "lines@case.edu")
     await first_interview(client, person)
     book = await database.books.find_one({"author_id": person["id"]})
-    assert all(chapter.get("contents_line") for chapter in book["chapters"])
-    assert 1 <= len(book["ask_me_about"]) <= 4
+    assert not any("contents_line" in chapter for chapter in book["chapters"])
+    assert 1 <= len(book["ask_me_about"]) <= 3
     mine = (await client.get("/books/me", headers=person["headers"])).json()
-    assert mine["ask_me_about"] == book["ask_me_about"] and mine["chapters"][0]["contents_line"]
+    assert mine["ask_me_about"] == book["ask_me_about"] and "contents_line" not in mine["chapters"][0]
 
 
 async def test_the_migration_reads_members_answers_again_and_keeps_the_resume_part(database):

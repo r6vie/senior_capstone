@@ -104,13 +104,8 @@ function toBook(book: MyBookResponse): DraftBook {
     authorName: book.author_name,
     blurb: book.blurb,
     askMeAbout: book.ask_me_about ?? [],
-    chapters: book.chapters.map(({ id, title, text, quotes, contents_line }) => ({
-      id,
-      title,
-      text,
-      quotes,
-      contentsLine: contents_line ?? null,
-    })),
+    // No contents lines: the API stopped serving them (Josef, 2026-12-10).
+    chapters: book.chapters.map(({ id, title, text, quotes }) => ({ id, title, text, quotes })),
     bookId: book.id,
     design: book.design ?? null,
   };

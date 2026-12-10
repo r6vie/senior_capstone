@@ -2,8 +2,8 @@
 
     uv run python -m trove.talks.refit FOLDER [--write]
 
-For each FOLDER/<key>.json: contents lines for its chapters, topics cut to four of at most 40 characters, the summary
-cut to 300 characters and the title to 60 where they run longer (all from the book's own words, books/lines.py, one
+For each FOLDER/<key>.json: topics cut to three of at most 24 characters, the summary cut to 300 characters and the
+title to 60 where they run longer (all from the book's own words, books/lines.py, one
 Haiku call a book), and `sources` for the line under the plate, from the notes the file was written from. Without
 --write it only says what each file needs. A file that still doesn't validate is left as it was and reported.
 """
@@ -28,7 +28,6 @@ AT_ONCE = 5
 def needs_of(person: dict) -> Needs:
     topics = person.get("ask_me_about") or []
     return Needs(
-        lines=[str(n) for n, c in enumerate(person["chapters"]) if not c.get("contents_line")],
         topics=not topics or len(topics) > MAX_TOPICS or any(len(topic) > MAX_TOPIC for topic in topics),
         summary=len(person["blurb"]) > MAX_BLURB,
         title=len(person["title"]) > MAX_BOOK_TITLE,
@@ -54,13 +53,8 @@ async def refit(claude, person: dict, needs: Needs) -> tuple[dict, float]:
             {"id": str(n), "title": c["title"], "text": c["text"]} for n, c in enumerate(person["chapters"])
         ],
     }
-    found = await lines.fit(
-        claude, book, lines=needs.lines, topics=needs.topics, summary=needs.summary, title=needs.title
-    )
+    found = await lines.fit(claude, book, topics=needs.topics, summary=needs.summary, title=needs.title)
     fitted = {**person, "chapters": [dict(c) for c in person["chapters"]]}
-    for n, chapter in enumerate(fitted["chapters"]):
-        if line := found.lines.get(str(n)):
-            chapter["contents_line"] = line
     if found.topics:
         fitted["ask_me_about"] = found.topics
     if found.summary:

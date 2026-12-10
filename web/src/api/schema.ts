@@ -403,7 +403,7 @@ export interface paths {
         /**
          * Edit My Chapter
          * @description Change a chapter's title or text. Its quotes stay. Text the member saves is theirs: a change of
-         *     title never writes over it. A new text gets a new contents line a moment later, in the background.
+         *     title never writes over it.
          */
         patch: operations["edit_my_chapter_books_me_chapters__chapter_id__patch"];
         trace?: never;
@@ -1729,8 +1729,6 @@ export interface components {
             title: string;
             /** Text */
             text: string;
-            /** Contents Line */
-            contents_line?: string | null;
             /** Quotes */
             quotes: string[];
         };
@@ -1834,8 +1832,6 @@ export interface components {
             title: string;
             /** Text */
             text: string;
-            /** Contents Line */
-            contents_line?: string | null;
         };
         /**
          * ChapterEdit

@@ -12,8 +12,7 @@
         "We effectively quit our full time jobs to explore solutions to the problems we saw while working at Google—especially challenges that are resonating with folks in the real world.",
         "You can sort of see what factors contribute to making a big sale when you’re in a room with hundreds of companies—and it sinks in that you can achieve it too.",
         "By the end of our time at Y Combinator, we successfully fundraised a seed round"
-      ],
-      "contents_line": "The Airbnb founder and a robotics founder came through our room at Y Combinator"
+      ]
     },
     {
       "title": "Finding customers who feel the pain",
@@ -21,8 +20,7 @@
       "quotes": [
         "The biggest one is finding customers. You need to find somebody who feels the pain of a problem largely enough that they will use your product, then strike a balance between that and proceeding in the right direction.",
         "You always have to solve a problem in the right way for the right person."
-      ],
-      "contents_line": "A queen mattress cover, a CWRU student with a twin bed, and a thousand-dollar price"
+      ]
     },
     {
       "title": "Pivoting from a coding assistant to bug monitoring",
@@ -30,8 +28,7 @@
       "quotes": [
         "We were initially building an AI coding assistant that traced code execution to teach it how a specific codebase behaves",
         "In doing so, we realized that if you capture the right code-level runtime data (local variables, request, arguments, etc.) LLMs become quite effective at figuring out the impact of errors and debugging them."
-      ],
-      "contents_line": "Our AI coding assistant turned into Decipher once the errors started to matter"
+      ]
     },
     {
       "title": "Starting in industry before a startup",
@@ -39,8 +36,7 @@
       "quotes": [
         "Mostly things you can only learn through practice, like how to do a sales call and build product intuition. I joined a full-time job with an onboarding program for 2 years which teaches the fundamentals.",
         "Entering industry sets you up for success and you can always choose to jump ship later to start your own independent business."
-      ],
-      "contents_line": "Two years of onboarding taught me sales calls and product intuition by practice"
+      ]
     },
     {
       "title": "Getting into an accelerator",
@@ -48,8 +44,7 @@
       "quotes": [
         "Much of the application process boils down to demonstrating skills that accelerators are looking for. It goes beyond education—it’s about being able to build something from start to finish.",
         "Prove to accelerators that you can build in tandem with the customers’ wants, whether that’s with a family friend, other students, or in your parents’ industry."
-      ],
-      "contents_line": "Prove you can build from start to finish, solving someone's problem with them"
+      ]
     }
   ],
   "source": {
