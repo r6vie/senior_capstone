@@ -1,0 +1,263 @@
+// Does the bookmark work in the open book? At 1440 and 390, in Chrome and WebKit, on a production build (vite
+// preview): the bookmark button sits right of Ask to check out at its height and square; pressing it bookmarks the
+// book (aria-pressed, the ribbon on the cover, a Bookmarks shelf last of all); pressing it again takes it all away;
+// a bookmark survives a reload; a visitor sees no bookmark button.
+//
+//   TROVE_API_PORT=8000 TROVE_SESSION=<token> node e2e/bookmarks.mjs [chromium|webkit]
+//
+// TROVE_SESSION, a member's sign-in token (not the author of the book it picks: their own book has no bookmark),
+// is needed. Bookmarks are removed at the end of each run, so it can run again. Exits 1 when any check fails.
+
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { chromium, webkit } from "playwright-core";
+import { build, preview } from "vite";
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const root = path.resolve(here, "..");
+const CHROME = process.env.CHROME_PATH;
+const PORT = Number(process.env.TROVE_PREVIEW_PORT ?? 4319);
+const only = process.argv.slice(2);
+if (!process.env.TROVE_SESSION) {
+  console.log("Set TROVE_SESSION to a member's sign-in token.");
+  process.exit(1);
+}
+
+const outDir = mkdtempSync(path.join(tmpdir(), "trove-bookmarks-"));
+await build({ root, logLevel: "warn", build: { outDir, emptyOutDir: true } });
+const server = await preview({
+  root,
+  logLevel: "warn",
+  build: { outDir },
+  preview: { port: PORT, strictPort: true },
+});
+const origin = `http://localhost:${PORT}`;
+
+/** Removes every bookmark of the signed-in member, through the API with the page's session cookie. */
+const clearBookmarks = (page) =>
+  page.evaluate(async () => {
+    const headers = { "X-Trove-CSRF": "1" };
+    const { books } = await (await fetch("/api/books/bookmarks", { headers })).json();
+    for (const book of books ?? [])
+      await fetch(`/api/books/${book.id}/bookmark`, { method: "DELETE", headers });
+  });
+
+const near = (a, b, within = 1) => Math.abs(a - b) <= within;
+const box = async (locator) =>
+  locator.evaluate((element) => {
+    const { x, y, width, height } = element.getBoundingClientRect();
+    return { x, y, width, height };
+  });
+
+async function newPage(browser, width, signedIn) {
+  const mobile = width < 720;
+  const context = await browser.newContext({
+    viewport: { width, height: mobile ? 844 : 900 },
+    deviceScaleFactor: 2,
+    isMobile: mobile,
+    hasTouch: mobile,
+  });
+  if (signedIn)
+    await context.addCookies([
+      { name: "trove_session", value: process.env.TROVE_SESSION, domain: "localhost", path: "/" },
+    ]);
+  const page = await context.newPage();
+  await page.goto(`${origin}/`);
+  await page.waitForSelector(".shelf-row .book-cover img", { timeout: 60_000 });
+  await page.waitForTimeout(1000);
+  return { context, page, mobile };
+}
+
+const press = (locator, mobile) => (mobile ? locator.tap() : locator.click());
+const ask = (page) => page.locator("dialog[open] .ask-pair:visible").first();
+
+/** Opens the n-th book of the first shelf row; returns its title label, or null when the book is the member's own. */
+async function openBook(page, mobile, index) {
+  const book = page.locator(".shelf-row").first().locator(".shelf-books > .book").nth(index);
+  const label = (await book.getAttribute("aria-label")).replace(/, bookmarked$/, "");
+  await book.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(400);
+  await press(book, mobile);
+  await page.waitForSelector("dialog[open]", { timeout: 15_000 });
+  await page.waitForTimeout(2500);
+  return label;
+}
+
+async function closeBook(page) {
+  await page.keyboard.press("Escape");
+  await page.waitForFunction(() => !document.querySelector("dialog[open]"), null, { timeout: 15_000 });
+  await page.waitForTimeout(1200);
+}
+
+/** The cover buttons on the page for a book, by its label (with or without ", bookmarked"). */
+const covers = (page, label) => page.locator(`button.book[aria-label^="${label.replace(/"/g, '\\"')}"]`);
+
+const shelfNames = (page) => page.locator(".shelves .shelf-row .shelf-name").allTextContents();
+
+async function runCase(browser, width) {
+  const failures = [];
+  const check = (ok, message) => {
+    if (!ok) failures.push(message);
+  };
+  const { context, page, mobile } = await newPage(browser, width, true);
+  try {
+    await clearBookmarks(page);
+    await page.reload();
+    await page.waitForSelector(".shelf-row .book-cover img", { timeout: 60_000 });
+    await page.waitForTimeout(800);
+    check(!(await shelfNames(page)).includes("Bookmarks"), "a Bookmarks shelf before any bookmark");
+
+    // A book that is not the member's own: the first whose open page offers Ask and the bookmark.
+    let label = null;
+    for (let index = 0; index < 6 && !label; index += 1) {
+      const name = await openBook(page, mobile, index);
+      if (await page.locator("dialog[open] .bookmark-button:visible").count()) label = name;
+      else await closeBook(page);
+    }
+    if (!label) return { failures: ["no shelf book with a bookmark button (all the member's own?)"] };
+
+    const button = page.locator("dialog[open] .bookmark-button:visible");
+    const pair = ask(page);
+    const askButton = pair.locator("> :not(.bookmark)").first();
+    check(
+      (await button.getAttribute("aria-label")) === "Bookmark",
+      "the bookmark button's name isn't Bookmark",
+    );
+    check((await button.getAttribute("aria-pressed")) === "false", "aria-pressed isn't false at first");
+    check(
+      (await page.getByRole("button", { name: "Bookmark", exact: true }).count()) === 1,
+      "no button with the accessible name Bookmark",
+    );
+
+    // Sizes and places.
+    const b = await box(button);
+    const a = await box(askButton);
+    check(near(b.height, a.height), `height: bookmark ${b.height.toFixed(2)} vs Ask ${a.height.toFixed(2)}`);
+    check(near(b.width, b.height), `not square: ${b.width.toFixed(2)} x ${b.height.toFixed(2)}`);
+    check(
+      b.x >= a.x + a.width - 1,
+      `bookmark (x ${b.x.toFixed(1)}) isn't right of Ask (right edge ${(a.x + a.width).toFixed(1)})`,
+    );
+    check(near(b.y, a.y), `tops differ: bookmark ${b.y.toFixed(2)} vs Ask ${a.y.toFixed(2)}`);
+
+    // Bookmark it, once the book has finished opening (a press during the flight can land on the moving cover).
+    await page
+      .waitForFunction(
+        () =>
+          !document
+            .getAnimations()
+            .some(
+              (animation) =>
+                animation.playState === "running" &&
+                animation.effect?.getTiming().iterations !== Number.POSITIVE_INFINITY,
+            ),
+        null,
+        { timeout: 10_000 },
+      )
+      .catch(() => {});
+    const put = page.waitForResponse((r) => r.url().includes("/bookmark") && r.request().method() === "PUT");
+    await press(button, mobile);
+    check((await put).status() === 204, "PUT /bookmark didn't answer 204");
+    await page.waitForTimeout(500);
+    check((await button.getAttribute("aria-pressed")) === "true", "aria-pressed isn't true after pressing");
+    await closeBook(page);
+
+    const marked = covers(page, label);
+    check(
+      (await marked.count()) >= 2,
+      `the book isn't on the shelf and in Bookmarks (${await marked.count()} covers)`,
+    );
+    for (const [i, cover] of (await marked.all()).entries()) {
+      check(
+        (await cover.getAttribute("aria-label")).endsWith(", bookmarked"),
+        `cover ${i}: label doesn't end ", bookmarked"`,
+      );
+      check((await cover.locator("svg.book-ribbon").count()) === 1, `cover ${i}: no ribbon`);
+    }
+    let names = await shelfNames(page);
+    check(names.at(-1) === "Bookmarks", `shelves are ${names.join(" / ")}: Bookmarks isn't last`);
+    const row = page.locator(".shelves .shelf-row").last();
+    check(
+      (await row.locator(`button.book[aria-label^="${label.replace(/"/g, '\\"')}"]`).count()) === 1,
+      "the Bookmarks shelf doesn't hold the book",
+    );
+
+    // It stays through a reload.
+    await page.reload();
+    await page.waitForSelector(".shelf-row .book-cover img", { timeout: 60_000 });
+    await page.waitForTimeout(1500);
+    names = await shelfNames(page);
+    check(names.at(-1) === "Bookmarks", "after a reload there is no Bookmarks shelf last");
+    check(
+      (await covers(page, label).locator("svg.book-ribbon").count()) >= 2,
+      "after a reload the ribbon is gone",
+    );
+
+    // Open it from the Bookmarks shelf and take the bookmark away again.
+    const fromShelf = page.locator(".shelves .shelf-row").last().locator("button.book").first();
+    await fromShelf.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(400);
+    await press(fromShelf, mobile);
+    await page.waitForSelector("dialog[open] .bookmark-button:visible", { timeout: 15_000 });
+    await page.waitForTimeout(2500);
+    const again = page.locator("dialog[open] .bookmark-button:visible");
+    check((await again.getAttribute("aria-pressed")) === "true", "reopened: aria-pressed isn't true");
+    const del = page.waitForResponse(
+      (r) => r.url().includes("/bookmark") && r.request().method() === "DELETE",
+    );
+    await press(again, mobile);
+    check((await del).status() === 204, "DELETE /bookmark didn't answer 204");
+    await page.waitForTimeout(500);
+    check((await again.getAttribute("aria-pressed")) === "false", "aria-pressed isn't false after removing");
+    await closeBook(page);
+    check(!(await shelfNames(page)).includes("Bookmarks"), "the Bookmarks shelf stays after removing");
+    check((await page.locator("svg.book-ribbon").count()) === 0, "a ribbon stays after removing");
+    check(
+      (await covers(page, label).first().getAttribute("aria-label")) === label,
+      "the cover's label still says bookmarked",
+    );
+  } finally {
+    await clearBookmarks(page).catch(() => undefined);
+    await context.close();
+  }
+
+  // A visitor has no bookmark button.
+  const visitor = await newPage(browser, width, false);
+  try {
+    await openBook(visitor.page, visitor.mobile, 0);
+    check(
+      (await visitor.page.locator("dialog[open] .bookmark-button:visible").count()) === 0,
+      "a visitor sees a bookmark button",
+    );
+  } finally {
+    await visitor.context.close();
+  }
+  return { failures };
+}
+
+let failed = 0;
+const engines = [
+  ["chromium", () => chromium.launch({ executablePath: CHROME, headless: true })],
+  ["webkit", () => webkit.launch({ headless: true })],
+];
+try {
+  for (const [engine, launch] of engines) {
+    if (only.length && !only.includes(engine)) continue;
+    const browser = await launch();
+    for (const width of [1440, 390]) {
+      const result = await runCase(browser, width).catch((error) => ({
+        failures: [String(error).split("\n")[0]],
+      }));
+      if (result.failures.length) failed += 1;
+      console.log(`${engine} ${width} · bookmarks: ${result.failures.length ? "FAIL" : "ok"}`);
+      for (const line of result.failures) console.log(`    ${line}`);
+    }
+    await browser.close();
+  }
+} finally {
+  server.httpServer.close();
+  rmSync(outDir, { recursive: true, force: true });
+}
+process.exit(failed ? 1 : 0);

@@ -844,7 +844,8 @@ a:has(> .book) {
   z-index: 1;
   transform: rotateY(calc(-27deg * var(--risen)));
   transform-origin: var(--hinge) 50%;
-  clip-path: inset(-20px -20px -20px var(--hinge));
+  /* Room above for a bookmarked cover's ribbon (Bookmarks.css), which stands up to 6% of its height out of it. */
+  clip-path: inset(-10% -20px -20px var(--hinge));
 }
 .book-rise > .book-spine {
   z-index: 2;

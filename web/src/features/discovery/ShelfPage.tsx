@@ -10,6 +10,7 @@ import { useAuth } from "../auth/AuthProvider";
 import { BayBack } from "./BayBack";
 import { BookObject } from "./BookObject";
 import { type BookCard, type BookOrigin, BookReader } from "./BookReader";
+import { useBookmarks } from "./bookmarks";
 import { loadBook, loadedOwnBook, loadOwnBook } from "./bookPreload";
 import { FrontDesk, preloadFrontDesk } from "./FrontDesk";
 import { LibrarianMark } from "./LibrarianMark";
@@ -241,6 +242,7 @@ export function ShelfPage() {
   const shelf = useShelf();
   const { user, loading: signingIn, unsure, retry: retryAccount } = useAuth();
   const member = Boolean(user);
+  const bookmarks = useBookmarks(user?.id ?? null);
   const bookState = useBookState(member);
   // The band always recommends a real book from the library (Josef, 2026-12-07). Once the member's book is on the
   // shelf it is the Librarian's recommendation, picked against it; everyone else, visitors too, gets the library's
@@ -573,6 +575,23 @@ export function ShelfPage() {
                   book={{ title: book.title, authorName: book.author_name }}
                   out={outPlace === `recent/${book.id}`}
                   onOpen={(element) => open(book, element, `recent/${book.id}`)}
+                  onInterest={() => interest(book.id, book.design)}
+                  shelf
+                />
+              ))}
+            </ShelfRow>
+          )}
+          {/* The member's Bookmarks, last of all and only while there is one, newest first (decisions.md, 2026-12-09). */}
+          {bookmarks.books.length > 0 && (
+            <ShelfRow name="Bookmarks">
+              {bookmarks.books.map((book) => (
+                <BookObject
+                  key={book.id}
+                  id={book.id}
+                  design={book.design}
+                  book={{ title: book.title, authorName: book.author_name }}
+                  out={outPlace === `bookmarks/${book.id}`}
+                  onOpen={(element) => open(book, element, `bookmarks/${book.id}`)}
                   onInterest={() => interest(book.id, book.design)}
                   shelf
                 />

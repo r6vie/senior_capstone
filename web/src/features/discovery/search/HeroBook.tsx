@@ -5,6 +5,8 @@ import { reducedMotion } from "../../interview/librarian/pen";
 import type { BookCard } from "../BookReader";
 import { TRAVEL } from "./Stage";
 import "../../book/studio/Book3D.css";
+import { BookRibbon } from "../BookmarkButton";
+import { useBookmarked } from "../bookmarks";
 import "./HeroBook.css";
 import { CoverTitle } from "../../../ui/CoverTitle";
 
@@ -85,6 +87,7 @@ export const HeroBook = forwardRef<
 >(function HeroBook({ card, width = HERO_W, arrival, yaw: rest = REST_YAW, style, onOpen, leaving }, front) {
   const turn = useRef<HTMLDivElement>(null);
   const art = artFor(card.id, card.design);
+  const bookmarked = useBookmarked(card.id);
   const start = arrival.kind === "flat" ? 0 : arrival.kind === "side" ? rest + 14 * arrival.from : rest;
 
   // Mounted at its start, then eased to rest; a new book is a new element (keyed by its caller).
@@ -133,6 +136,7 @@ export const HeroBook = forwardRef<
                   </span>
                   <span className="book-author">{card.author_name}</span>
                 </span>
+                {bookmarked && <BookRibbon />}
               </span>
             </div>
           </div>

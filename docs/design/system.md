@@ -555,6 +555,22 @@ and the banner's dot shadow exactly as they are.**
   `--words-end` / `--words-below` the streaks use, so the dots are gone before any word. Keep the glow as big as
   that allows.
 
+### Bookmarks: the ribbon and the button (Josef, 2026-12-09, board ReadingList; built 2026-12-09)
+
+Only these two pieces were approved; the board's other drawings are not a spec (decisions.md, 2026-12-09).
+- **The ribbon** (`BookRibbon`, `discovery/Bookmarks.css`): a bookmarked book's cover carries a white ribbon outlined
+  in ink all round, notch included, standing out of its top edge at the right: 24 x 36 on a 198px cover, its top 17px
+  above, its right edge 23px in, as fractions of the book's width so it scales with every cover. Drawn by the cover's
+  own components (`BookObject`, the 3D `HeroBook`), inside the swinging board so it rises with it; only the member who
+  bookmarked the book sees it; never interactive. The book's name adds ", bookmarked".
+- **The button** (`BookmarkButton`): in the open book, a square the height of Ask to check out (48px), right beside
+  it, 2px ink border, white, the app radius; the ribbon icon outlined, filled ink once bookmarked; aria-pressed, named
+  Bookmark, a tip (Bookmark / Bookmarked) on hover and key focus; sunk paper on hover. The only place to bookmark or
+  remove one. Not on the member's own book, not for a visitor, never red.
+- **The Bookmarks shelf**: the library's last shelf, the existing shelf row, newest bookmark first, only while there
+  is one. No tab, page or count.
+- `web/e2e/bookmarks.mjs`: the button, the ribbon and the shelf, desktop and phone, Chrome and WebKit.
+
 ### The recommended book in 3D on a wide screen (Josef, 2026-12-09; built 2026-12-09)
 
 Desktop and tablet only (720px and wider). **The phone's flat book and its round dot glow are unchanged.**

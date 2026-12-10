@@ -1,6 +1,8 @@
 import { ArtImage } from "../../ui/art/ArtImage";
 import { artFor, coverInk } from "../../ui/art/bookArt";
 import { CoverTitle } from "../../ui/CoverTitle";
+import { BookRibbon } from "./BookmarkButton";
+import { useBookmarked } from "./bookmarks";
 
 export function BookObject({
   id,
@@ -35,6 +37,7 @@ export function BookObject({
   rise?: boolean;
 }) {
   const art = artFor(id, design);
+  const bookmarked = useBookmarked(id);
   const small = shelf && size !== "lg" && art.shelfCover !== art.cover;
   const cover = (
     <span className="book-cover" style={coverInk(art)}>
@@ -66,14 +69,20 @@ export function BookObject({
   // whatever measures a book's cover finds it.
   const body = rise ? (
     <>
-      <span className="book-lift">{cover}</span>
+      <span className="book-lift">
+        {cover}
+        {bookmarked && <BookRibbon />}
+      </span>
       <span className="book-pages" aria-hidden="true" />
       <span className="book-spine" aria-hidden="true">
         {spine}
       </span>
     </>
   ) : (
-    cover
+    <>
+      {cover}
+      {bookmarked && <BookRibbon />}
+    </>
   );
   if (!onOpen) {
     return (
@@ -87,7 +96,7 @@ export function BookObject({
       type="button"
       className={className}
       data-out={out || undefined}
-      aria-label={`${book.title}, by ${book.authorName}`}
+      aria-label={`${book.title}, by ${book.authorName}${bookmarked ? ", bookmarked" : ""}`}
       onClick={(event) => onOpen(event.currentTarget)}
       onPointerEnter={onInterest}
       onFocus={onInterest}

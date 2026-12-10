@@ -18,6 +18,7 @@ import "./PhoneReader.css";
 import { CoverTitle } from "../../ui/CoverTitle";
 import { JoinSheet } from "../auth/JoinSheet";
 import { AskButton } from "./AskButton";
+import { BookmarkButton } from "./BookmarkButton";
 import { useReaderBook } from "./useReaderBook";
 
 // The open book on a phone (docs/design/system.md, "Trove on a phone": full-screen reader, floating check-out
@@ -553,12 +554,15 @@ export function PhoneReader({
         My book
       </Link>
     ) : (
-      <AskButton
-        bookId={book.id}
-        canCheckOut={book.can_check_out}
-        onNavigate={onNavigate}
-        onJoin={() => setJoining(true)}
-      />
+      <span className="ask-pair">
+        <AskButton
+          bookId={book.id}
+          canCheckOut={book.can_check_out}
+          onNavigate={onNavigate}
+          onJoin={() => setJoining(true)}
+        />
+        <BookmarkButton book={book} initially={book.bookmarked} />
+      </span>
     );
 
   const state = missing ? (

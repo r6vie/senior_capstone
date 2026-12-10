@@ -145,6 +145,8 @@ class PublicBookResponse(BookCard):
     """A book as readers see it: the author's full name, but no contacts, copy counts or grounding quotes."""
 
     chapters: list[Chapter]
+    # Whether the signed-in member has bookmarked it (always false for a visitor). Only they ever see it.
+    bookmarked: bool = False
 
 
 # Where a member is with their own book, for the shelf's block (docs/design/system.md, "Open browsing"):
@@ -156,6 +158,12 @@ BookState = Literal["none", "in_progress", "at_reveal", "drafted", "shelved", "t
 
 class MyBookState(BaseModel):
     state: BookState
+
+
+class BookmarksResponse(BaseModel):
+    """The signed-in member's bookmarked books on the shelf, newest bookmark first."""
+
+    books: list[BookCard]
 
 
 class ShelfPage(BaseModel):

@@ -321,6 +321,9 @@
   bottom: calc(var(--s-4) + 7px + env(safe-area-inset-bottom));
   display: flex;
 }
+.pr-ask .ask-pair {
+  flex: 1;
+}
 .pr-ask .button {
   flex: 1;
 }
