@@ -25,11 +25,30 @@ const SHAPE: Record<string, "under" | "strike"> = {
   strike: "strike",
 };
 
+/** How far a stroke's right end may drift from its left, in px: a little up, a little more down. A stroke turned by a
+ *  fixed angle climbed into the words on a long line (12px over 600px; Josef, 2026-12-10), so the drift is in px and
+ *  the angle follows from each line's width. Up is kept smaller: the band under the words ends at their baseline. */
+const DRIFT_UP = 0.6;
+const DRIFT_DOWN = 1.6;
+
 function wobble(id: string) {
   const random = seeded(id);
-  // A note leans up a little, about its middle (Librarian.css), so neither end comes near the line above.
-  return { stroke: (random() - 0.5) * 3, note: -0.8 - random() * 1.4, nudge: Math.round(random() * 6) };
+  const drift = random() * 2 - 1;
+  return {
+    drift: drift < 0 ? drift * DRIFT_UP : drift * DRIFT_DOWN,
+    // A note leans up a little, about its middle (Librarian.css), so neither end comes near the line above.
+    note: -0.8 - random() * 1.4,
+    nudge: Math.round(random() * 6),
+  };
 }
+
+/** A stroke's turn for a line `width` wide: its drift, as an angle, so the right end moves the same px on any line. */
+function turnOf(drift: number, width: number): string {
+  return `${((Math.atan2(drift, Math.max(width, 1)) * 180) / Math.PI).toFixed(3)}deg`;
+}
+
+/** Below this, a phrase's piece of a line is the space it wrapped at, not words: no stroke there. */
+const SLIVER = 6;
 
 /** About how wide a note is written: Caveat runs some 0.42em a letter. */
 function noteWidth(note: string, size: number): number {
@@ -92,13 +111,13 @@ export function Ink({ marks, rects }: { marks: ShownMark[]; rects: Map<string, R
         const noteLeft = notes.get(mark.id);
         const note = noteLeft === null || noteLeft === undefined ? null : noteOf(mark);
         const style = {
-          "--r": `${shape.stroke.toFixed(2)}deg`,
           "--rub": `${rubTime(mark.anchor)}s`,
           ...(kind ? { "--shape": strokeOf(kind, mark.id) } : {}),
         } as CSSProperties;
+        // One stroke a line; a wrapped phrase's trailing space at a line's end is left out.
         const strokes =
           move === "highlight" || move === "underline" || move === "question"
-            ? lines
+            ? lines.filter((line) => lines.length === 1 || line.width >= SLIVER)
             : move === "strike"
               ? [first]
               : [];
@@ -110,12 +129,15 @@ export function Ink({ marks, rects }: { marks: ShownMark[]; rects: Map<string, R
                   // biome-ignore lint/suspicious/noArrayIndexKey: one stroke per line of the phrase
                   key={index}
                   className="lib-stroke"
-                  style={{
-                    left: line.left,
-                    top: line.top,
-                    width: line.width,
-                    height: line.height,
-                  }}
+                  style={
+                    {
+                      left: line.left,
+                      top: line.top,
+                      width: line.width,
+                      height: line.height,
+                      "--r": turnOf(shape.drift, line.width),
+                    } as CSSProperties
+                  }
                 >
                   <i />
                 </span>

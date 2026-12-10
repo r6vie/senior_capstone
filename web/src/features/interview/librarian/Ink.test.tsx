@@ -64,3 +64,36 @@ describe("notes over one line", () => {
     expect(container.querySelector(".lib-loop")).toBeNull();
   });
 });
+
+describe("an underline", () => {
+  /** How far each stroke's right end drifts from its left, in px, from its turn and its line's width. */
+  function drifts(container: HTMLElement) {
+    return [...container.querySelectorAll<HTMLElement>(".lib-stroke")].map((stroke) => {
+      const turn = Number.parseFloat(stroke.style.getPropertyValue("--r"));
+      return Math.tan((turn * Math.PI) / 180) * Number.parseFloat(stroke.style.width);
+    });
+  }
+
+  it("drifts the same few px on a long line as on a short one, never up into the words (Josef, 2026-12-10)", () => {
+    for (const id of ["a", "b", "c", "d", "e", "f", "g", "h"]) {
+      const marks = [shown(id, "underline", "stockroom", "which?")];
+      for (const width of [40, 620]) {
+        const { container, unmount } = render(<Ink marks={marks} rects={new Map([[id, line(10, width)]])} />);
+        const [drift] = drifts(container);
+        expect(drift).toBeGreaterThanOrEqual(-0.61);
+        expect(drift).toBeLessThanOrEqual(1.61);
+        unmount();
+      }
+    }
+  });
+
+  it("draws one stroke a line, none on the space a wrapped phrase broke at", () => {
+    const marks = [shown("a", "underline", "nobody ever asked him how he knew", "why?")];
+    const rects = new Map([["a", [...line(480, 300), ...line(780, 4), ...line(0, 120, 70)]]]);
+    const { container } = render(<Ink marks={marks} rects={rects} />);
+    expect([...container.querySelectorAll<HTMLElement>(".lib-stroke")].map((s) => s.style.width)).toEqual([
+      "300px",
+      "120px",
+    ]);
+  });
+});
