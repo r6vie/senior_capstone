@@ -1,6 +1,6 @@
 import { artFor, loadArt } from "../../ui/art/bookArt";
 import type { BookOrigin } from "../discovery/BookReader";
-import { loadBook } from "../discovery/bookPreload";
+import { loadBook, loadOwnBook } from "../discovery/bookPreload";
 import { reducedMotion } from "./librarian/pen";
 
 // Putting the book on the shelf (Josef, 2026-12-10): no screen of its own. The open book closes as a book on the shelf
@@ -136,7 +136,10 @@ function drawn(root: HTMLElement, max: number): Promise<void> {
     const look = () => {
       const now = performance.now();
       const pictures = [...root.querySelectorAll("img")].every((picture) => picture.complete);
-      if (now - began >= max || (now - changed >= QUIET_MS && pictures && root.querySelector(".book:not(.shelve-stand .book)"))) {
+      if (
+        now - began >= max ||
+        (now - changed >= QUIET_MS && pictures && root.querySelector(".book:not(.shelve-stand .book)"))
+      ) {
         watch.disconnect();
         resolve();
       } else requestAnimationFrame(look);
@@ -181,6 +184,7 @@ export async function shelveAway(book: ShelvedBook, go: (shelving: Shelving | nu
     await Promise.race([
       Promise.all([
         loadBook(book.id).catch(() => null),
+        loadOwnBook().catch(() => null),
         loadArt(artFor(book.id, book.design)).catch(() => null),
       ]),
       wait(PRELOAD_MAX_MS),

@@ -986,3 +986,8 @@
     animation: br-fade 160ms ease-out both;
   }
 }
+
+/* A book's button while whose book it is isn't known yet (BookReader.tsx): its room only. */
+.br-ask-wait {
+  visibility: hidden;
+}

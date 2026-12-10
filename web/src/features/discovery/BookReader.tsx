@@ -669,7 +669,13 @@ function SpreadReader({ bookId, card, origin, onDismiss, onNavigate, chapter, sh
   // ---------- The pages ----------
   const isOwn = Boolean(book && ownBook?.id === book.id);
   const ask =
-    !book || missing ? null : isOwn ? (
+    !book || missing ? null : !ownBook ? (
+      // Whose book this is isn't known yet: its button's room, held empty, so Wishlist never shows for a frame on
+      // one's own book before My book (Josef, 2026-12-10).
+      <span className="br-ask-wait" aria-hidden="true">
+        <span className="button button-secondary">My book</span>
+      </span>
+    ) : isOwn ? (
       <Link to="/my-book" className="button button-secondary" onClick={onNavigate}>
         My book
       </Link>

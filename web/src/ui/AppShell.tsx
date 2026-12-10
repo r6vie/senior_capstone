@@ -2,7 +2,7 @@ import { type ReactNode, type RefObject, useEffect, useLayoutEffect, useMemo, us
 import { Link, NavLink, useLocation, useNavigationType } from "react-router-dom";
 import { useAuth } from "../features/auth/AuthProvider";
 import { setJoinReturn } from "../features/auth/joinReturn";
-import { forgetOwnBook } from "../features/discovery/bookPreload";
+import { ownBookFor } from "../features/discovery/bookPreload";
 import { SearchControl } from "../features/discovery/SearchControl";
 import { rememberShelfFor } from "../features/discovery/useShelf";
 import { LegalShort } from "../features/legal/LegalLinks";
@@ -114,7 +114,7 @@ export function AppShell({ children }: { children?: ReactNode } = {}) {
   // the page's own effects, so this never forgets what the shelf has just started reading (FrontDesk's preload).
   // biome-ignore lint/correctness/useExhaustiveDependencies: the member changing is what calls for a fresh look
   useLayoutEffect(() => {
-    forgetOwnBook();
+    ownBookFor(user?.id ?? null);
     rememberShelfFor(user?.id ?? null);
   }, [user?.id]);
 
