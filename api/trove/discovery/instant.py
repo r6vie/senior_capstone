@@ -318,10 +318,13 @@ class Index:
     def private_words(self, book_id: str) -> set[str]:
         """The stems of a book's search facts that no reader could read anywhere on the shelf: its company, its
         class year. A word some book writes ("medical", "Cleveland") is no secret, whoever's facts it is in."""
+        if not hasattr(self, "_public_stems"):
+            self._public_stems = {stem(w) for w in self.public_words}
+        # By stem: "Sciences" in a school's name is no secret where a book writes "science".
         return {
             stem(w)
             for w in words(self.facts.get(book_id, ""))
-            if w not in STOP_WORDS and (w.isdigit() or w not in self.public_words)
+            if w not in STOP_WORDS and (w.isdigit() or stem(w) not in self._public_stems)
         }
 
     def _alternatives(self, term: str) -> dict[str, float]:
@@ -502,6 +505,11 @@ def _excerpt(text: str, matched: set[str]) -> str:
 
 def _content_terms(text: str) -> set[str]:
     return {stem(w) for w in words(text) if w not in STOP_WORDS} - STOP_WORDS
+
+
+def with_synonyms(found: set[str]) -> set[str]:
+    """Stems, with every stem of a synonym group any of them is in."""
+    return found | {other for group in _SYNONYM_GROUPS if group & found for other in group}
 
 
 def shares_a_word(phrase: str, text: str) -> bool:

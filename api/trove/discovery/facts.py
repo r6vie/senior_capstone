@@ -76,11 +76,10 @@ def described(facts: dict) -> str:
     """The facts as the Librarian reads them, in one line."""
     parts = []
     for school in facts.get("schools", []):
-        studied = ", ".join(
-            str(p) for p in (school.get("school"), school.get("degree"), school.get("year")) if p
-        )
-        if studied:
-            parts.append(f"studied at CWRU: {studied}")
+        # The year as members ask for it, first: a bare year among a school's words was misread as any year.
+        studied = ", ".join(p for p in (school.get("degree"), school.get("school")) if p and p != "CWRU")
+        year = f"CWRU class of {school['year']}" if school.get("year") else "studied at CWRU"
+        parts.append(f"{year} ({studied})" if studied else year)
     if facts.get("organizations"):
         parts.append("companies and organizations: " + ", ".join(facts["organizations"]))
     if facts.get("fields"):
