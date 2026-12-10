@@ -61,6 +61,11 @@
 .book-reader[data-shelving] .br-dots {
   display: none;
 }
+/* Nor its own controls: the review's spread has neither, so the takeover changes nothing on screen (UI Fixes,
+   2026-12-10: everything else measured identical). */
+.book-reader[data-shelving] :is(.br-close, .br-cta) {
+  visibility: hidden;
+}
 /* And the close, the shelf's own, goes on past the screen's foot: longer, and its move gathers speed the whole way
    instead of slowing onto a shelf (Josef, 2026-12-10: "back and down one smooth motion, speeding up"). Given mirrored,
    as it runs backwards (see Closing). */
