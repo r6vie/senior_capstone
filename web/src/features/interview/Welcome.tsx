@@ -64,8 +64,10 @@ export function Welcome({
   const [resume, setResume] = useState<File | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
-  // Start stays red with no place chosen (Josef, 2026-12-08); pressing it then points at the chips instead.
+  // Start stays red with no place chosen (Josef, 2026-12-08); pressing it then points at the chips, and says so
+  // under them until one is ticked (QC, 2026-12-10: without it the button looked dead).
   const [nudge, setNudge] = useState(0);
+  const missing = nudge > 0 && affiliations.length === 0;
   const places = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const remove = useRef<HTMLButtonElement>(null);
@@ -108,12 +110,19 @@ export function Welcome({
         </h1>
         <div className="wl-card">
           <div className="wl-fields">
-            <div ref={places} className="wl-places" key={nudge} data-nudge={nudge > 0 || undefined}>
+            <div
+              ref={places}
+              className="wl-places"
+              key={nudge}
+              data-nudge={nudge > 0 || undefined}
+              data-missing={missing || undefined}
+            >
               <MemberContextFields
                 affiliations={affiliations}
                 founder={founder}
                 onAffiliationsChange={setAffiliations}
                 onFounderChange={setFounder}
+                error={missing ? "Choose your place at CWRU." : null}
               />
             </div>
             <div className="wl-cwru">

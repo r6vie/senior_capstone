@@ -187,7 +187,6 @@ export function IvTop({ links = "shown" }: { links?: TopLinks }) {
         {user && (
           <Link to="/my-book" className="avatar" aria-label="My book">
             {user.first_name.charAt(0)}
-            {user.last_name?.charAt(0)}
           </Link>
         )}
       </span>

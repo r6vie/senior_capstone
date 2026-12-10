@@ -1,5 +1,6 @@
 import {
   type CSSProperties,
+  Fragment,
   type ReactNode,
   useCallback,
   useEffect,
@@ -345,6 +346,22 @@ const DIGITS = 6;
 
 /** The emailed code as six boxes, three and three. One real field sits over them, so typing, pasting and the
  *  phone's one-time-code suggestion all work as they would in a plain field. */
+/** An address in a sentence: it may wrap only before its @ or a dot, never at a hyphen. A part too long for a line
+ *  on its own still wraps rather than run off the page. */
+export function Address({ email }: { email: string }) {
+  return (
+    <strong className="auth-email">
+      {email.split(/(?=[@.])/).map((part, index) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: the address's parts, in order
+        <Fragment key={index}>
+          <wbr />
+          <span>{part}</span>
+        </Fragment>
+      ))}
+    </strong>
+  );
+}
+
 export function CodeField({
   value,
   onChange,

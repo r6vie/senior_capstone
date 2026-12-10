@@ -4,7 +4,15 @@ import { api } from "../../api/client";
 import { authFormProblem, errorMessage } from "../../api/errors";
 import { TextField } from "../../ui/TextField";
 import { usePageTitle } from "../../ui/usePageTitle";
-import { AuthLayout, AuthMessage, AuthSubmit, CodeField, PasswordField, QuietButton } from "./AuthLayout";
+import {
+  Address,
+  AuthLayout,
+  AuthMessage,
+  AuthSubmit,
+  CodeField,
+  PasswordField,
+  QuietButton,
+} from "./AuthLayout";
 import { NeedsVerification, useAuth } from "./AuthProvider";
 
 // "Forgot your password?" (approved by Josef 2026-11-24), in the sign-in page's two halves: the email, then the
@@ -137,11 +145,11 @@ export function ResetPasswordPage() {
       <p className="auth-sub">
         {fromLink ? (
           <>
-            Enter the 6-digit code we emailed to <strong>{email}</strong>.
+            Enter the 6-digit code we emailed to <Address email={email} />.
           </>
         ) : (
           <>
-            If <strong>{email}</strong> has a Trove account, we sent it a 6-digit code.
+            If <Address email={email} /> has a Trove account, we sent it a 6-digit code.
           </>
         )}{" "}
         It works for 15 minutes.

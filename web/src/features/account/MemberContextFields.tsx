@@ -22,6 +22,7 @@ export function MemberContextFields({
   onAffiliationsChange,
   onFounderChange,
   founderNeedsPlace = false,
+  error,
 }: {
   affiliations: Affiliation[];
   founder: boolean;
@@ -29,9 +30,12 @@ export function MemberContextFields({
   onFounderChange: (founder: boolean) => void;
   /** Settings saves founder with a place, so with none ticked it rests, dimmed (UI Design, 2026-12-07). */
   founderNeedsPlace?: boolean;
+  /** What a place still needing to be chosen says, under the chips. */
+  error?: string | null;
 }) {
   const founderOff = founderNeedsPlace && affiliations.length === 0;
   const whyOff = useId();
+  const errorId = useId();
   function change(value: Affiliation, checked: boolean) {
     onAffiliationsChange(
       AFFILIATIONS.map((option) => option.value).filter((option) => {
@@ -43,7 +47,7 @@ export function MemberContextFields({
   }
 
   return (
-    <fieldset className="member-context">
+    <fieldset className="member-context" aria-describedby={error ? errorId : undefined}>
       <legend>Your place at CWRU</legend>
       <div className="member-context-choices">
         {AFFILIATIONS.map(({ value, label }) => (
@@ -76,6 +80,11 @@ export function MemberContextFields({
           </span>
         )}
       </div>
+      {error && (
+        <p id={errorId} className="message member-context-error" role="alert">
+          {error}
+        </p>
+      )}
     </fieldset>
   );
 }

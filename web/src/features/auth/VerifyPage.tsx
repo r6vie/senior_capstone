@@ -5,7 +5,15 @@ import { authFormProblem, errorMessage } from "../../api/errors";
 import { PageLoading } from "../../ui/Loading";
 import { TextField } from "../../ui/TextField";
 import { usePageTitle } from "../../ui/usePageTitle";
-import { AuthLayout, AuthMessage, AuthSubmit, CodeField, joiningName, QuietButton } from "./AuthLayout";
+import {
+  Address,
+  AuthLayout,
+  AuthMessage,
+  AuthSubmit,
+  CodeField,
+  joiningName,
+  QuietButton,
+} from "./AuthLayout";
 import { useAuth } from "./AuthProvider";
 import { forgetJoin, joinReturn, markFinishLater, takeJoinReturn } from "./joinReturn";
 import { useRequestedBook } from "./RequestedBook";
@@ -103,7 +111,7 @@ export function VerifyPage() {
       <p className="auth-sub">
         {knownEmail ? (
           <>
-            We sent a 6-digit code to <strong>{knownEmail}</strong>.
+            We sent a 6-digit code to <Address email={knownEmail} />.
           </>
         ) : (
           "Enter the 6-digit code we emailed you."
