@@ -137,20 +137,20 @@ export function Contents({
 }) {
   const beside = current !== undefined;
   const list = useRef<HTMLOListElement>(null);
-  // Where each leader starts: its title's last line box, measured, as CSS can't reach it. Again whenever the list's
-  // width changes (fonts arriving, a resize), before paint so a leader never shows under a word.
+  // Where each leader starts: just after its title's last word, where a zero-width mark sits (CSS can't reach a
+  // wrapped title's last line). Read as a layout offset, which no transform touches: a page arriving on a turning
+  // leaf is mid-rotation as it mounts, and measured on screen its leaders came out wrong until it lay flat (Josef,
+  // 2026-12-10). Again whenever the list's width changes (fonts arriving, a resize), before paint.
   // biome-ignore lint/correctness/useExhaustiveDependencies: new chapters are new titles, so the leaders are measured again
   useLayoutEffect(() => {
     const element = list.current;
     if (!element) return;
     const place = () => {
       for (const line of element.querySelectorAll<HTMLElement>(".bp-tl")) {
-        const lines = line.querySelector("strong")?.getClientRects();
-        const last = lines?.[lines.length - 1];
-        if (!last) continue;
-        const scale = line.offsetWidth ? line.getBoundingClientRect().width / line.offsetWidth : 1;
-        const left = (last.right - line.getBoundingClientRect().left) / (scale || 1) + LEADER_GAP;
-        line.style.setProperty("--leader-from", `${Math.round(left)}px`);
+        const end = line.querySelector<HTMLElement>(".bp-tl-end");
+        // Not laid out (a hidden page): measured when it is, as its size changes.
+        if (!end || end.offsetParent !== line) continue;
+        line.style.setProperty("--leader-from", `${Math.round(end.offsetLeft) + LEADER_GAP}px`);
       }
     };
     place();
@@ -168,6 +168,7 @@ export function Contents({
             <button type="button" aria-label={chapter.title} onClick={() => onOpen(index + 1)}>
               <span className="bp-tl">
                 <strong>{chapter.title}</strong>
+                <span className="bp-tl-end" />
                 <b aria-hidden="true">{index + 1}</b>
               </span>
             </button>
@@ -205,17 +206,24 @@ export function ChapterText({ text }: { text: string }) {
  *  words, unmasked, and the contents sit on a screen of paper dots from the page's top to 90px under their last line. */
 export function Scene({ src, sync, whole }: { src: string; sync?: boolean; whole?: boolean }) {
   const screen = useRef<HTMLElement>(null);
-  // The screen's length: to the contents' last line, measured in the page (its parent), as the list changes.
+  // The screen's length: to the contents' last line, in the page (its parent), as the list changes. Layout offsets,
+  // summed up to the page, as for the leaders: a turning leaf's transform can't skew them.
   useLayoutEffect(() => {
     const element = screen.current;
     const page = element?.parentElement;
     if (!element || !page) return;
     const reach = () => {
-      const rows = page.querySelectorAll(".bp-toc > li");
+      const rows = page.querySelectorAll<HTMLElement>(".bp-toc > li");
       const last = rows[rows.length - 1];
-      const box = page.getBoundingClientRect();
-      const scale = page.offsetHeight ? box.height / page.offsetHeight : 1;
-      const end = last ? (last.getBoundingClientRect().bottom - box.top) / (scale || 1) : 0;
+      if (!last) return;
+      let end = last.offsetHeight;
+      let at: Element | null = last;
+      while (at instanceof HTMLElement && at !== page) {
+        end += at.offsetTop;
+        at = at.offsetParent;
+      }
+      // Not under the page (not laid out yet): measured when it is.
+      if (at !== page) return;
       element.style.setProperty("--contents-end", `${Math.round(end)}px`);
     };
     reach();
