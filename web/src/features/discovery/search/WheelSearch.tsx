@@ -100,6 +100,8 @@ const STEP_FADE_MS = 160;
 const SWIPE = 40;
 /** A sideways scroll rests once its wheel events stop for this long; then the row's shade is drawn where it stands. */
 const SHIFT_REST_MS = 140;
+/** The results shelf's shade fades in over this, ending as the last book settles. Matches WheelSearch.css. */
+const SHADE_IN_MS = 360;
 
 /** Every size that differs between a wide screen and a phone (round 2, "Phone": the wheel is the desktop's at
  *  W 196, so its places scale by 196/300; the header is 56; the row is 120 wide books 132 apart from x 24 on a ledge
@@ -210,6 +212,12 @@ const travel = (ms: number, delay = 0): Look => ({
 });
 const landing = (ms: number, delay = 0): Look => ({
   motion: `transform ${ms}ms ${spring(ms)}, --tone ${ms}ms ease`,
+  delay,
+});
+/** Onto the results shelf: the same spring a little softer, so a book settles on the ledge without a wobble (Josef
+ *  2026-12-09: the books should move onto the shelf more smoothly). */
+const shelving = (ms: number, delay = 0): Look => ({
+  motion: `transform ${ms}ms ${spring(ms, 200, 27)}, --tone ${ms}ms ease`,
   delay,
 });
 
@@ -1056,7 +1064,7 @@ export function WheelSearch({
     });
     go("watching");
     play("watch");
-    // The rest straighten into the row once the best clears the wheel, front first, 30ms apart.
+    // The rest straighten into the row once the best clears the wheel, left to right along the shelf, 30ms apart.
     const look = new Map<string, Look>();
     const order = [...showing].sort(
       (a, b) => Math.abs(stepIn(showing, showing.indexOf(a))) - Math.abs(stepIn(showing, showing.indexOf(b))),
@@ -1078,9 +1086,9 @@ export function WheelSearch({
         const was = wheelPlace(stepIn(showing, showing.indexOf(order[wheelRank] as Keyed)), W);
         const to = rowPlace(index);
         const distance = Math.hypot(was.x - to.x, H2 - to.y);
-        const ms = Math.round(380 + 140 * Math.min(1, distance / 1100));
-        const delay = ROW_AFTER + wheelRank * ROW_APART;
-        look.set(key, landing(ms, delay));
+        const ms = Math.round(460 + 180 * Math.min(1, distance / 1100));
+        const delay = ROW_AFTER + index * ROW_APART;
+        look.set(key, shelving(ms, delay));
         last = Math.max(last, delay + ms);
       } else {
         // Not in the wheel: it rises into its place in the row after the others.
@@ -1104,7 +1112,8 @@ export function WheelSearch({
       const art = row[0] ? artFor(row[0].id, row[0].design) : null;
       setFloor({ colour: art?.halo ?? null, ms: 600 });
     });
-    at(last + 40, () => setRowFormed(true));
+    // The shade under the books fades in as the last of them settle (WheelSearch.css, .sw-tone), not after.
+    at(Math.max(RISE_MS, last - SHADE_IN_MS), () => setRowFormed(true));
     // Then the spectacles park in the book's words (or, with no note, at the field's end).
     at(RISE_MS + TURN_MS, () => {
       scene.current = "up";
@@ -1644,6 +1653,7 @@ export function WheelSearch({
         {mode === "up" && up && upCard && up.landed && (
           <HeroBook
             key={`book-${upCard.id}-${up.turn}`}
+            after={up.back && up.arrival.kind === "side" ? SWAP_OUT_MS : 0}
             ref={heroFront}
             card={upCard}
             width={hero.bookW}

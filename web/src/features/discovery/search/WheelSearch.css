@@ -45,6 +45,10 @@
   background: radial-gradient(circle, var(--halo) 1.7px, transparent 2.1px) 0 0 / 7px 7px;
 }
 /* Shadow 3 on the floor: the floor's own dots, darker, beside each row book and in the empty place. */
+/* The row's shade fades in over the books' last settling (WheelSearch, SHADE_IN_MS); hidden, it goes at once. */
+.sw-tone .tone-group:not([data-hidden]) {
+  transition-duration: 360ms;
+}
 .sw-tone.tone {
   z-index: 1;
   /* While the row scrolls, the shade drawn where it last rested goes with it in whole dots (the floor's 7px), so its
@@ -59,7 +63,8 @@
   right: 0;
   height: 16px;
   background: var(--ink);
-  animation: sw-fade 260ms ease both;
+  /* It comes as the books start along it (WheelSearch, ROW_AFTER), not before them (Josef 2026-12-09). */
+  animation: sw-fade 480ms ease-out 200ms both;
 }
 
 /* ---------- The books ---------- */
@@ -240,9 +245,10 @@
   pointer-events: none;
   transition: opacity 200ms ease;
 }
+/* Only the squares take the pointer: the band runs the page's width across the book's middle, and over the book it
+   kept the hover from ever reaching it (Josef 2026-12-09). */
 .sw-chevrons[data-shown] {
   opacity: 1;
-  pointer-events: auto;
 }
 .sw-chevron {
   position: absolute;
@@ -264,6 +270,9 @@
   transition:
     background var(--ease),
     color var(--ease);
+}
+.sw-chevrons[data-shown] .sw-chevron {
+  pointer-events: auto;
 }
 .sw-chevron:disabled {
   border-color: var(--ink-3);

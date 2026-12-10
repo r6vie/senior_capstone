@@ -42,11 +42,12 @@ export type StagedBook = {
 };
 
 /** A swap in search (a row book goes up, the book up top comes down): each leaving book slides its own way and
- *  dissolves, quickly, so the new book's arrival reads as one move (Josef 2026-12-09). */
-export const SWAP_OUT_MS = 240;
+ *  dissolves (Josef 2026-12-09), a short way and unhurried (Josef, later that day); the new book up top fades in once
+ *  the old one has gone (HeroBook, `after`). */
+export const SWAP_OUT_MS = 320;
 export const SWAP_OUT_EASE = "cubic-bezier(0.3, 0, 0.2, 1)";
 /** How far it slides, as a share of the book's width. */
-const FADE_UP = 0.24;
+const FADE_UP = 0.14;
 
 const keyOf = (book: StagedBook) => book.key ?? book.card.id;
 

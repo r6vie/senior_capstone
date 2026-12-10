@@ -1,4 +1,4 @@
-import { type CSSProperties, forwardRef, useLayoutEffect, useRef } from "react";
+import { type CSSProperties, forwardRef, useLayoutEffect, useRef, useState } from "react";
 import { ArtImage } from "../../../ui/art/ArtImage";
 import { artFor, coverInk } from "../../../ui/art/bookArt";
 import { reducedMotion } from "../../interview/librarian/pen";
@@ -83,12 +83,21 @@ export const HeroBook = forwardRef<
     onOpen?: () => void;
     /** The book that was up, sliding down out of its place and dissolving as another turns in (HeroBook.css). */
     leaving?: boolean;
+    /** Waits this long before it fades in and turns: a swap's leaving book is gone first (ms). */
+    after?: number;
   }
->(function HeroBook({ card, width = HERO_W, arrival, yaw: rest = REST_YAW, style, onOpen, leaving }, front) {
+>(function HeroBook(
+  { card, width = HERO_W, arrival, yaw: rest = REST_YAW, style, onOpen, leaving, after = 0 },
+  front,
+) {
   const turn = useRef<HTMLDivElement>(null);
   const art = artFor(card.id, card.design);
   const bookmarked = useBookmarked(card.id);
   const start = arrival.kind === "flat" ? 0 : arrival.kind === "side" ? rest + 14 * arrival.from : rest;
+  // Kept from its mount: the swap that set it is over a render later (its leaving book is "back"), and a wait taken
+  // away part-way showed the new book at once, over the old one.
+  const [waits] = useState(() => after > 0 && !reducedMotion());
+  const [waitMs] = useState(after);
 
   // Mounted at its start, then eased to rest; a new book is a new element (keyed by its caller).
   // biome-ignore lint/correctness/useExhaustiveDependencies: plays once, as it arrives
@@ -99,6 +108,8 @@ export const HeroBook = forwardRef<
     node.animate([{ transform: tilt(start) }, { transform: tilt(rest) }], {
       duration: arrival.kind === "flat" ? LAND_MS : STEP_MS,
       easing: arrival.kind === "flat" ? "cubic-bezier(0.3, 0, 0.2, 1)" : TRAVEL,
+      delay: waits ? waitMs : 0,
+      fill: "backwards",
     });
   }, []);
 
@@ -111,10 +122,12 @@ export const HeroBook = forwardRef<
           "--k": width / B3_W,
           "--halo": art.halo,
           "--b3-rest": `rotateY(${rest}deg) rotateX(${(3 * rest) / REST_YAW}deg)`,
+          ...(waits ? { "--hero-after": `${waitMs}ms` } : {}),
         } as CSSProperties
       }
       data-turn={onOpen ? "" : undefined}
       data-leaving={leaving || undefined}
+      data-after={waits || undefined}
       onClick={onOpen}
       aria-hidden="true"
     >
