@@ -8150,19 +8150,42 @@
       },
       "WordsQuote": {
         "properties": {
-          "chapter_id": {
+          "kind": {
             "type": "string",
+            "enum": [
+              "text",
+              "fact",
+              "concept"
+            ],
+            "title": "Kind"
+          },
+          "quote": {
+            "type": "string",
+            "title": "Quote"
+          },
+          "chapter_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Chapter Id"
           },
           "chapter_title": {
-            "type": "string",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Chapter Title"
           },
-          "text": {
-            "type": "string",
-            "title": "Text"
-          },
-          "marks": {
+          "matches": {
             "items": {
               "items": {
                 "type": "integer"
@@ -8170,18 +8193,19 @@
               "type": "array"
             },
             "type": "array",
-            "title": "Marks"
+            "title": "Matches"
           }
         },
         "type": "object",
         "required": [
+          "kind",
+          "quote",
           "chapter_id",
           "chapter_title",
-          "text",
-          "marks"
+          "matches"
         ],
         "title": "WordsQuote",
-        "description": "A short quote from a book in the hand, word for word from one of its chapters (quotes.py)."
+        "description": "How a book in the hand came up (quotes.py), shown beside it."
       },
       "WordsResponse": {
         "properties": {

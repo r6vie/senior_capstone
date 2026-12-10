@@ -22,7 +22,7 @@ from pymongo import ReturnDocument
 from pymongo.asynchronous.database import AsyncDatabase
 from pymongo.errors import DuplicateKeyError
 
-from trove.books.service import chapter_text, list_shelf, shelf_cursor
+from trove.books.service import list_shelf, shelf_cursor
 from trove.discovery import concepts, facts, instant, quotes, tagging
 
 SETTINGS_PATH = Path(__file__).with_name("search.yaml")
@@ -216,29 +216,42 @@ def words(snapshot: Shelf, query: str, chosen: list[str], *, asker_id: str) -> d
         ids = [b["_id"] for b in books]
     ids = [i for i in ids if all(_has(snapshot.tags.get(i, []), t, loose=True) for t in chosen)]
     hand = ids[:HAND]
+    explained = _quotes(snapshot, hand, results)
+    if results:
+        # Books whose own words hold the search first, then those found by a fact, then by a related idea (Josef,
+        # 2026-12-09); the word match's order within each.
+        hand.sort(key=lambda i: _KIND_ORDER[explained[i]["kind"]] if i in explained else 3)
     offered = _threads(snapshot, hand, query, chosen) if hand and (query.strip() or chosen) else []
     return {
         "book_ids": hand,
-        "quotes": _quotes(snapshot, hand, results),
+        "quotes": explained,
         "threads": offered,
         "near": [i for i in near if i in hand],
         "open": _open(query),
     }
 
 
-def _quotes(snapshot: Shelf, hand: list[str], results: dict[str, dict]) -> dict[str, dict]:
-    """A short quote for each book in the hand (quotes.py): from the chapter the words matched, with the matched
-    words marked, or a good sentence of its first chapter when nothing was searched or a name was."""
+_KIND_ORDER = {"text": 0, "fact": 1, "concept": 2}
+
+
+def _quotes(snapshot: Shelf, ids: list[str], results: dict[str, dict]) -> dict[str, dict]:
+    """How each book in the hand came up (quotes.py): its words, a fact its author told the library, or a related
+    idea. A hand dealt with nothing typed, or by an author's name, gets a good sentence of each book, unmatched."""
     by_id = {b["_id"]: b for b in snapshot.books}
     found = {}
-    for book_id in hand:
+    for book_id in ids:
         result = results.get(book_id)
-        if result is not None:
-            found[book_id] = quotes.quote(result["chapter"], result["matched"])
+        if result is None:
+            if (quote := quotes.unmatched(by_id[book_id])) is not None:
+                found[book_id] = quote
             continue
-        chapter = next((c for c in by_id[book_id].get("chapters", []) if chapter_text(c).strip()), None)
-        if chapter is not None:
-            found[book_id] = quotes.quote(chapter, set())
+        found[book_id] = quotes.explain(
+            by_id[book_id],
+            result["chapter"],
+            result["matched"],
+            fact_phrases=facts.phrases(snapshot.facts.get(book_id, {})),
+            concepts=snapshot.index.concepts,
+        )
     return found
 
 

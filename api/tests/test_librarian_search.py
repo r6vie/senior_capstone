@@ -81,7 +81,7 @@ async def test_nothing_typed_deals_the_shelf_without_threads(client, shelf):
     quoted = hand.pop("quotes")
     assert hand == {"book_ids": [b["_id"] for b in shelf[:9]], "threads": [], "near": [], "open": False}
     # Nothing typed, so nothing to mark: each book's quote is a good sentence of its own.
-    assert set(quoted) == set(hand["book_ids"]) and not any(q["marks"] for q in quoted.values())
+    assert set(quoted) == set(hand["book_ids"]) and not any(q["matches"] for q in quoted.values())
 
 
 async def test_threads_come_from_the_catalogue_and_narrow_the_hand(client, database, shelf):

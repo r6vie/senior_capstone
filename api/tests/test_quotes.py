@@ -1,14 +1,23 @@
 """Short quotes for search results, with the searched words marked (discovery/quotes.py)."""
 
-from trove.discovery import instant, quotes
+from trove.discovery import facts, instant, quotes
 
 
 def stems(*words: str) -> set[str]:
     return {instant.stem(w) for w in words}
 
 
-def chapter(text: str) -> dict:
-    return {"id": "c1", "title": "A chapter", "text": text}
+def chapter(text: str, chapter_id: str = "c1") -> dict:
+    return {"id": chapter_id, "title": "A chapter", "text": text}
+
+
+def explain(text: str, matched: set[str], **kwargs) -> dict:
+    found = chapter(text)
+    return quotes.explain({"chapters": [found]}, found, matched, **kwargs)
+
+
+def bold(found: dict) -> list[str]:
+    return [found["quote"][a:b] for a, b in found["matches"]]
 
 
 LONG = (
@@ -44,37 +53,71 @@ def test_the_quote_is_the_sentence_with_the_searched_words_marked():
         "At the startup I learned to sell a medical device to hospitals, one committee at a time. "
         "It took two years."
     )
-    found = quotes.quote(chapter(text), stems("hospital", "selling", "sell"))
+    found = explain(text, stems("hospital", "selling", "sell"))
     assert (
-        found["text"]
+        found["quote"]
         == "At the startup I learned to sell a medical device to hospitals, one committee at a time."
     )
-    assert [found["text"][a:b] for a, b in found["marks"]] == ["sell", "hospitals"]
+    assert bold(found) == ["sell", "hospitals"]
 
 
 def test_a_hyphenated_word_is_marked_whole():
-    found = quotes.quote(
-        chapter("I was pre-med until junior year, then I switched to design."), stems("premed")
-    )
-    assert [found["text"][a:b] for a, b in found["marks"]] == ["pre-med"]
+    found = explain("I was pre-med until junior year, then I switched to design.", stems("premed"))
+    assert bold(found) == ["pre-med"]
 
 
 def test_a_short_sentence_takes_the_next_one_along():
     text = "Then came the lassi. Every Friday I made forty cups of it for the lab, and that's how I met my cofounder."
-    found = quotes.quote(chapter(text), stems("lassi"))
-    assert found["text"] == text and [found["text"][a:b] for a, b in found["marks"]] == ["lassi"]
-
-
-def test_a_book_found_by_what_isnt_in_its_text_shows_a_good_sentence_unmarked():
-    text = "So. I spent four years building batteries for electric buses before anyone would fund the idea. It paid off."
-    found = quotes.quote(chapter(text), stems("fundraising", "medtech"))
-    assert found["marks"] == []
-    assert (
-        found["text"]
-        == "I spent four years building batteries for electric buses before anyone would fund the idea."
-    )
+    found = explain(text, stems("lassi"))
+    assert found["quote"] == text and bold(found) == ["lassi"]
 
 
 def test_a_phrase_searched_as_one_word_is_marked_whole():
-    found = quotes.quote(chapter("We sold a medical device to three hospitals."), stems("medtech"))
-    assert [found["text"][a:b] for a, b in found["marks"]] == ["medical device"]
+    found = explain("We sold a medical device to three hospitals.", stems("medtech"))
+    assert bold(found) == ["medical device"]
+
+
+def test_text_matches_are_at_most_two_and_whole_words():
+    found = explain("Pitching is hard; I pitched forty times and every pitch got better.", stems("pitch"))
+    assert found["kind"] == "text" and bold(found) == ["Pitching", "pitched"]
+
+
+def test_the_words_in_another_chapter_still_win_over_a_concept():
+    scored, other = (
+        chapter("We met in a basement.", "c1"),
+        chapter("I learned to weld in that basement.", "c2"),
+    )
+    found = quotes.explain({"chapters": [scored, other]}, scored, stems("weld"))
+    assert found["kind"] == "text" and found["chapter_id"] == "c2" and bold(found) == ["weld"]
+
+
+def test_a_book_found_by_a_fact_shows_the_facts_phrase():
+    phrases = facts.phrases(
+        {"organizations": ["Acera Surgical"], "schools": [{"degree": "BS", "year": 2015}]}
+    )
+    found = explain("I spent four years building batteries.", stems("2015"), fact_phrases=phrases)
+    assert found["kind"] == "fact" and found["chapter_id"] is None
+    assert found["quote"] == "CWRU class of 2015, BS" and bold(found) == ["2015"]
+    found = explain("I spent four years building batteries.", stems("acera"), fact_phrases=phrases)
+    assert found["quote"] == "Acera Surgical" and bold(found) == ["Acera"]
+
+
+def test_a_book_found_by_a_related_idea_shows_the_sentence_it_came_from():
+    text = "So. I spent four years building batteries for electric buses before anyone would fund the idea. It paid off."
+    concepts = {"c1": [("raising money for hardware", 2)]}
+    found = explain(text, stems("raising", "money"), concepts=concepts)
+    assert found == {
+        "kind": "concept",
+        "quote": "I spent four years building batteries for electric buses before anyone would fund the idea.",
+        "chapter_id": "c1",
+        "chapter_title": "A chapter",
+        "matches": [],
+    }
+
+
+def test_a_hyphenated_word_sharing_one_part_isnt_a_match():
+    assert quotes.marks_in("About 90% goes to pre-fill.", stems("pre", "med", "premed")) == []
+
+
+def test_a_field_shown_alone_starts_with_a_capital():
+    assert facts.phrases({"fields": ["medtech"]}) == [("Medtech", "medtech")]
