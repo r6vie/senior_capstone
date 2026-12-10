@@ -11,6 +11,7 @@ import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
 import { ArtImage } from "../../ui/art/ArtImage";
 import { coverInk, pageInk } from "../../ui/art/bookArt";
+import { useNameLabel } from "../../ui/art/nameLabel";
 import { Button } from "../../ui/Button";
 import { AuthorPlate, ChapterText, Contents, type CwruLine, Scene, SourceNote, Sun } from "./BookPages";
 import { type ReaderProps, useStartChapter } from "./BookReader";
@@ -155,6 +156,8 @@ export function PhoneReader({ bookId, card, origin, onDismiss: dismiss, onNaviga
     card?.title ??
     (missing ? "Book unavailable" : error ? "Couldn’t open this book" : "Opening book");
   const author = book?.author_name ?? card?.author_name;
+  // The name's label where it blends into the paint, as the shelf book has it (ui/art/nameLabel.ts).
+  const nameLabel = useNameLabel(art, book?.title ?? card?.title ?? "", author ?? "");
   const chapters = book?.chapters ?? [];
   const pages: Page[] =
     book && !missing
@@ -651,9 +654,14 @@ export function PhoneReader({ bookId, card, origin, onDismiss: dismiss, onNaviga
           ref={leafType}
           style={{ "--bs": (closing.current ? flight.to : flight.from).width / 176 } as CSSProperties}
         >
-          <span className="book-cover">
+          <span className="book-cover" data-name-label={nameLabel !== null || undefined}>
             <CoverTitle title={book?.title ?? card?.title ?? ""} />
-            <span className="book-author">{author}</span>
+            <span
+              className="book-author"
+              style={nameLabel === null ? undefined : { width: `calc(${nameLabel}px * var(--bs, 1))` }}
+            >
+              {author}
+            </span>
           </span>
         </span>
         <span className="pr-leaf-tone" ref={tone} />

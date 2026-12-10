@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from "react";
+import { labelName } from "./nameLabel";
 
 // Pictures that have arrived once this visit. Coming back to a page, its covers are in the browser's cache but a new
 // <img> may not say `complete` until it has decoded them again; one already seen is shown from its first frame
@@ -32,11 +33,23 @@ export function ArtImage({
     arrivedOnce.add(src);
     setArrived(src);
   };
-  // Before paint: a picture already in the cache never shows hidden, even for a frame.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: a new picture is what asks again
+  // A cover's name gets its label, if it needs one (nameLabel.ts), before the art is shown, so the two appear
+  // together.
+  const settle = (element: HTMLImageElement) => {
+    const waiting = labelName(element);
+    if (waiting) void waiting.then(arrive);
+    else arrive();
+  };
+  // Before paint: a picture already in the cache never shows hidden, even for a frame. Once shown, every render asks
+  // again (from memory, unless the title or name has changed).
   useLayoutEffect(() => {
-    if (arrivedOnce.has(src) || image.current?.complete) arrive();
-  }, [src]);
+    const element = image.current;
+    if (!element) return;
+    if (arrived === src || arrivedOnce.has(src)) {
+      labelName(element);
+      if (arrived !== src) setArrived(src);
+    } else if (element.complete) settle(element);
+  });
   return (
     <img
       ref={image}
@@ -49,7 +62,7 @@ export function ArtImage({
       alt=""
       draggable={false}
       data-pending={arrived === src || arrivedOnce.has(src) ? undefined : "true"}
-      onLoad={arrive}
+      onLoad={(event) => settle(event.currentTarget)}
       onError={() => setArrived(src)}
     />
   );

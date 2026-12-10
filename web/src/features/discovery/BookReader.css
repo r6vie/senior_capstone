@@ -712,6 +712,11 @@
   letter-spacing: 0.16em;
   text-transform: uppercase;
 }
+/* Where the name blends into the paint, its label in the art's own ground, as on the shelf book (ui/art/nameLabel.ts).
+   Each line is set as the shelf book broke it, so fit-content already hugs the widest. */
+.br-cover-front[data-name-label] .br-cover-type > span {
+  background: var(--art-ground);
+}
 /* The title page's art, behind its text, anchored to the foot. */
 .br-page-art {
   position: absolute;

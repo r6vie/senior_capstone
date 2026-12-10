@@ -54,6 +54,8 @@ export type BookArt = {
   pageInk: string;
   /** The dot halo's colour behind the book at the reveal and in the Design studio, sampled from the cover. */
   halo: string;
+  /** The ground a blended author name sits on (ui/art/nameLabel.ts): the art's own colour where its ink reads best. */
+  nameGround: string;
   cover: string;
   /** The cover at shelf size, or the full cover where there is no shelf copy. */
   shelfCover: string;
@@ -78,6 +80,7 @@ export const BOOK_ARTS: BookArt[] = watercolor.arts.map((art) => ({
   ink: art.coverInk,
   pageInk: art.pageInk,
   halo: art.halo,
+  nameGround: art.nameGround,
   cover: covers[`./watercolor/${art.cover}`] ?? "",
   shelfCover:
     shelfCovers[`./watercolor/${art.cover.replace("covers/", "covers/shelf/")}`] ??
@@ -101,9 +104,14 @@ export function artFor(bookId: string, design?: string | null): BookArt {
   return BOOK_ARTS[(hash >>> 0) % BOOK_ARTS.length] as BookArt;
 }
 
-/** Put on a `.book-cover`: its type takes the art's ink, and the name sits on the paint with no knockout. */
+/** Put on a `.book-cover`: its type takes the art's ink, and the name sits on the paint with no knockout, unless it
+ *  blends in there (ArtImage then labels it in --art-ground: ui/art/nameLabel.ts). */
 export function coverInk(art: BookArt): CSSProperties {
-  return { "--art-ink": art.ink, "--art-knockout": "transparent" } as CSSProperties;
+  return {
+    "--art-ink": art.ink,
+    "--art-knockout": "transparent",
+    "--art-ground": art.nameGround,
+  } as CSSProperties;
 }
 
 /** Put on the opened book's title page. */
