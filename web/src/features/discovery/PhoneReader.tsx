@@ -553,6 +553,10 @@ export function PhoneReader({
       <Link to="/my-book" className="button button-secondary" onClick={onNavigate}>
         My book
       </Link>
+    ) : !book.can_check_out ? (
+      // Unclaimed or a sample: no Ask to check out at all, the Wishlist alone, with its word (Josef, 2026-12-09).
+      // A visitor sees neither.
+      <BookmarkButton book={book} initially={book.bookmarked} worded />
     ) : (
       <span className="ask-pair">
         <AskButton

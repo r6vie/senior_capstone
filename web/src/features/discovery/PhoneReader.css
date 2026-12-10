@@ -324,6 +324,11 @@
 .pr-ask .ask-pair {
   flex: 1;
 }
+/* The Wishlist alone (a book that can't be checked out) runs the width, as Ask does. */
+.pr-ask > .bookmark,
+.pr-ask > .bookmark > .bookmark-worded {
+  flex: 1;
+}
 .pr-ask .button {
   flex: 1;
 }
