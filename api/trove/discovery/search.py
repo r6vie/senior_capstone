@@ -43,7 +43,7 @@ def settings() -> dict:
 @dataclass
 class Shelf:
     """The shelf as readers see it, in shelf order, with its word index, its chapters' tags, their search
-    concepts and its books' search facts (never shown)."""
+    concepts and its books' search facts."""
 
     books: list[dict]
     tags: dict[str, list[dict]]

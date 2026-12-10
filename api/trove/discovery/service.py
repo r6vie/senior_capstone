@@ -189,7 +189,7 @@ async def remove_discovery_data_of(database: AsyncDatabase, user_id: str) -> Non
 async def save_search_facts(
     database: AsyncDatabase, book_id: str, author_id: str, found: Facts, *, source: Source
 ) -> None:
-    """Keep what a book's author may be found by and never shown (facts.py), from one source: the seed file for an
+    """Keep what a book's author may be found by (facts.py), from one source: the seed file for an
     unclaimed book, what a member declared (auth), or what was read from their résumé (interview). Each source
     replaces only its own part."""
     await facts.save(database, book_id, author_id, found, source=source)

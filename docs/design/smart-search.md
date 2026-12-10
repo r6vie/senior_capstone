@@ -446,21 +446,21 @@ stage (`idea`, `funded` or `sold`).
 
 **An exception to D2, on purpose.** D2 (trove.md) searches only a book's public text. These facts aren't on the book,
 but they are the author's own, given to be found, as Josef ruled for employers on 2026-12-06 ("not tags but
-searchable"). They are found, never shown:
+searchable"). They aren't printed on the book page or as tags; they find a book, and the Librarian may say them:
 
 - The word match reads them as one more field of every chapter of the book, at 1.5, as exact as a title. A year is
   said every way it's typed ("2009", "class of 2009", "09"), a past year adds "alumni" and a coming one "student", and
   a stage adds its plain words ("sold": exit, acquired, acquisition). A company in someone's facts is a topic, so
   "Ford" isn't taken for an author called Ford alone.
 - The Librarian is told the facts of the books it reads (`<facts>`, after the cached shelf), to know whose book a
-  member is looking for. In its prompt it keeps them as a confidence. The books whose facts hold a word of the need
+  member is looking for and to say why it's theirs ("Sold their first company to Workday."). The books whose facts hold a word of the need
 are marked `matches_need` and listed first, and a year reads "CWRU class of 2015". On the 33 real seeded books, a bare
 year among a school's words was misread as any year: "class of 2015" picked a 2004 graduate three times in four,
 and four in four were right once marked.
-- In code, a pick's line, a choice's label or a heading that names a fact the book doesn't write and the member
-  didn't type is dropped (`ask._Shelf.leaks`). What the member typed counts with its synonyms and a stage's other
-words (who typed "sold" learns nothing from "exit"), and words are compared by stem. Only a fact's distinctive words count (a company, a year): one that some
-  book on the shelf writes ("medical", "Cleveland") is no secret.
+- **No never-shown guard** (Josef, 2026-12-09: "we shouldnt censor, just show the hidden reason, that's part of the magic", and
+  "this is a networking site, everything you upload is to sell yourself"). A line held back for naming a fact is
+  gone, and with it the neutral pick line. A pick's line and a choice's label may use a book's facts as they use its
+  chapters; the quoted sentence must still be one of the chapter's own.
 
 For an unclaimed book the record comes from its seed file (`cwru` and `facts`, books/unclaimed.py). A member's will
 come from two places, neither wired yet (Josef, 2026-12-09): the optional program (degree and field, "BS Biomedical Engineering"), class year and city they
@@ -517,8 +517,7 @@ UI Design is drawing it; the UI isn't approved, so nothing is built. Josef's ans
    clears it.
 
 **Hidden facts filter as well as find** (Josef, 2026-12-09: "allow it, don't arbitrarily over complicate the design").
-"Only people who sold" may leave just the books of those who sold, though that shows the fact in effect. Lines are
-still held to the never-shown check: the narrowing says it by what's left, never in words the member didn't use.
+"Only people who sold" may leave just the books of those who sold, and the Librarian may say so.
 
 ## Large shelves
 
