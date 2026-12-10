@@ -23,9 +23,9 @@ import "./OwnBook.css";
 
 type Page = { kind: "author" } | { kind: "contents" } | { kind: "chapter"; id: string };
 
-/** As many topics as the plate holds, each as long as a chip (books/models.py). */
-const MAX_TOPICS = 4;
-const MAX_TOPIC = 40;
+/** As many topics as the plate shows (Josef, 2026-12-09: up to 3), each short enough for one chip (24, books/models.py). */
+const MAX_TOPICS = 3;
+const MAX_TOPIC = 24;
 
 function BrushIcon() {
   return (
