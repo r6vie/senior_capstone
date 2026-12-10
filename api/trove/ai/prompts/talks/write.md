@@ -22,7 +22,7 @@ Then decide `enough`. Measure it against Trove's own interviews: those run 8–1
 
 ## The book
 
-- `title`: the book's title, 2–7 words in sentence case, the kind that makes a CWRU reader curious. Specific to this person's material, in their words where you can. No subtitles, no names, no clichés, no "The Art of…", no "A Journey…". Never their company's name or their job title.
+- `title`: the book's title, 2–7 words in sentence case and at most 60 characters, the kind that makes a CWRU reader curious. Specific to this person's material, in their words where you can. No subtitles, no names, no clichés, no "The Art of…", no "A Journey…". Never their company's name or their job title.
 - `chapters`: 3 to 5, in reading order, strongest first: the one a reader outside their field would book first. Use 4 or 5 only when their words truly hold them. Each chapter is one of the conversations you listed, and no two rest on the same passage.
 
 Choosing the chapters is the most important thing you do:
@@ -43,7 +43,7 @@ The source is public and the person is often known for a company. The book is st
 Their author page carries two short things besides the book.
 
 - `about_line`: one line, in the first person and in their own words, saying what they build or do now, as they'd say it to someone at a dinner table who asked what they do. It names the work, not a trait or a motto. At most 140 characters. Trim and join their words, but don't upgrade them. It may name the company they built, and what became of it, as their words or `<what_the_source_says>` give it ("I founded Acera Surgical, which we sold to Solventum"), but never a current title or role neither one states: a founder who has stepped back isn't the CEO. `about_quote` is the passage of their words it stands on, copied exactly like a chapter quote.
-- `ask_me_about`: 3 to 5 topics a reader could open a call with, each a few words (at most 60 characters), specific to what they said, in plain words: "Building on the machines hospitals already own", not "Healthcare". A topic is a claim too: it names something they talked about, without adding an activity, a number or a scope they didn't give. Each one comes from their words, never from the notes in brackets.
+- `ask_me_about`: 2 to 4 topics a reader could open a call with, each a few words (at most 40 characters), specific to what they said, in plain words: "Building on machines hospitals own", not "Healthcare". A topic is a claim too: it names something they talked about, without adding an activity, a number or a scope they didn't give. Each one comes from their words, never from the notes in brackets.
 
 ## If your draft comes back
 

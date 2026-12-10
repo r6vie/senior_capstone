@@ -2,7 +2,7 @@
   "key": "emily-dickens",
   "full_name": "Emily Dickens",
   "title": "Doing what no one's really done",
-  "blurb": "I started part-time the summer after my senior year as a battery tester, and the founder also needed me to set up the electrochemistry lab. Before that I had a co-op with great mentors, and I still never felt a big sense of mission. I was also pursuing a master's, with a lot on my plate. I think you are going to see zinc batteries on the grid.",
+  "blurb": "I started part-time the summer after my senior year as a battery tester, and the founder also needed me to set up the electrochemistry lab. Before that I had a co-op with great mentors, and I still never felt a big sense of mission. I think you are going to see zinc batteries on the grid.",
   "design": "watercolor/sunflowers",
   "chapters": [
     {
@@ -11,7 +11,8 @@
       "quotes": [
         "It was a hard one. GE was a good experience. I had great mentors. I just never felt a big sense of mission.",
         "He knew my research background, my passion for energy storage."
-      ]
+      ],
+      "contents_line": "Why I turned down GE to chase a sense of mission at Octet"
     },
     {
       "title": "Hired as a battery tester, handed a lab",
@@ -19,7 +20,8 @@
       "quotes": [
         "I started part-time, the summer after my senior year. Onas needed a battery tester.",
         "It was daunting at first. I had to dive right in."
-      ]
+      ],
+      "contents_line": "Going part-time as a battery tester, then setting up the electrochemistry lab"
     },
     {
       "title": "Why zinc, and why for the grid",
@@ -27,7 +29,8 @@
       "quotes": [
         "We’re trying to improve the performance of zinc batteries, make them rechargeable, so they can be used on the grid.",
         "But zinc batteries are safer. They’re better as a big battery."
-      ]
+      ],
+      "contents_line": "Why zinc batteries are safer than lithium ion for big grid storage"
     },
     {
       "title": "Sometimes I was the one representing the team",
@@ -35,7 +38,8 @@
       "quotes": [
         "The sale of the division was pending, so we were short staffed, and sometimes I was the one representing the team.",
         "I saw sales negotiations and was part of cross-functional teams — engineers, buyers, product managers."
-      ]
+      ],
+      "contents_line": "Sourcing lighting materials and representing a short-staffed team in sales"
     }
   ],
   "source": {
@@ -59,10 +63,9 @@
     "passages": 18
   },
   "ask_me_about": [
-    "Leaving a good co-op for a sense of mission",
     "Setting up an electrochemistry lab",
     "Why zinc batteries suit the grid",
-    "Representing a short-staffed sourcing team"
+    "Representing a short-staffed team"
   ],
   "about_line": "I'm chief commercial officer at Octet Scientific, where we're working to make zinc batteries rechargeable for the grid.",
   "cwru": [
@@ -89,6 +92,20 @@
     ],
     "city": "Cleveland"
   },
+  "sources": [
+    {
+      "name": "Case Alumnus",
+      "url": "https://casealumnus.org/uncategorized/starting-small-thinking-big/",
+      "year": 2024,
+      "kind": "interview"
+    },
+    {
+      "name": "CWRU Newsroom",
+      "url": "https://case.edu/news/alum-advances-sustainability-through-battery-innovation",
+      "year": 2026,
+      "kind": "article"
+    }
+  ],
   "source_line": "Written from their words in Case Alumnus (2024) and CWRU Newsroom (2026)",
   "source_url": "https://casealumnus.org/uncategorized/starting-small-thinking-big/",
   "shelf": "veale"

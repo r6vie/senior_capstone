@@ -41,6 +41,29 @@ def _unlinked(publication: str) -> str:
     return publication
 
 
+def kind_of(source) -> str:
+    """The seed's kind of source (books/unclaimed.py, SeedSource), from the notes' Type and publication."""
+    said = f"{source.kind} {source.publication}".casefold()
+    if "talk" in said:
+        return "talk"
+    if "podcast" in said:
+        return "podcast"
+    if "essay" in said:
+        return "essay"
+    if any(word in said for word in ("q&a", "interview", "transcript")):
+        return "interview"
+    return "article"
+
+
+def sources_of(material: Material) -> list[dict]:
+    """Each source with a publication, for the line under the plate: "Written from Emily's 2024 interview with …"."""
+    return [
+        {"name": source.publication, "url": source.url, "year": source.year, "kind": kind_of(source)}
+        for source in material.sources
+        if source.publication
+    ]
+
+
 def design_for(key: str) -> str:
     """A cover picked from the key, so a rerun keeps it. Anyone may change it once the book is claimed."""
     return DESIGNS[int(sha256(key.encode()).hexdigest(), 16) % len(DESIGNS)]
@@ -54,11 +77,17 @@ def seed_file(material: Material, book: TalkBook) -> dict:
         title=book.title,
         blurb=book.blurb,
         design=design_for(material.key),
-        chapters=[chapter.model_dump() for chapter in book.chapters],
+        chapters=[
+            chapter.model_dump() | ({"contents_line": line} if line else {})
+            for chapter, line in zip(
+                book.chapters, book.contents_lines or [None] * len(book.chapters), strict=True
+            )
+        ],
         about_line=book.about_line,
         ask_me_about=book.ask_me_about,
         cwru=[school.model_dump(exclude_none=True) for school in book.facts.schools],
         facts=book.facts.model_dump(exclude={"schools"}, exclude_none=True) or None,
+        sources=sources_of(material),
         source_line=source_line(material),
         source_url=next((source.url for source in material.sources if source.url), None),
         source={

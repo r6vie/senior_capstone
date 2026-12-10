@@ -2,7 +2,7 @@
   "key": "prince-ghosh",
   "full_name": "Prince Ghosh",
   "title": "One foot planted",
-  "blurb": "I thought we'd sell to aerospace and defense companies, and it turned out to be really hard to sell into those industries. I think of a pivot as keeping one foot planted while moving the other. In early sales we assumed everyone wanted to help and did the heavy lifting of asking. I think slowing down on hiring matters.",
+  "blurb": "I thought we'd sell to aerospace and defense companies, and it turned out to be really hard to sell into those industries. I think of a pivot as keeping one foot planted while moving the other. I think slowing down on hiring matters.",
   "design": "watercolor/beach",
   "chapters": [
     {
@@ -12,7 +12,8 @@
         "A pivot doesn't mean moving aimlessly around the court; it's about keeping one foot planted while moving the other.",
         "Just because a customer requests something out of left field doesn't mean we should immediately act on it.",
         "Is this request rooted in infrastructure we've already built?"
-      ]
+      ],
+      "contents_line": "Why a customer request out of left field gets a few questions first"
     },
     {
       "title": "Don't wait for opportunities to come",
@@ -20,7 +21,8 @@
       "quotes": [
         "You have to actively create opportunities. I believe in shaping your destiny rather than relying on passive strategies like social media launches or news features.",
         "Many are too timid and passive, waiting for opportunities to come to them instead of going out and grabbing them."
-      ]
+      ],
+      "contents_line": "Why we reached out directly to buyers instead of waiting for them"
     },
     {
       "title": "Sitting inside an agency to build it",
@@ -28,7 +30,8 @@
       "quotes": [
         "What if you came in, sat inside of us as an internal platform team, and we incubated this concept and idea of Factored Quality together?",
         "I've found that so much of my life and career has been shaped by these fundamental meetings and interactions with people who play an outsized role in transforming the direction and trajectory of my life."
-      ]
+      ],
+      "contents_line": "How a New York services agency offered us a seat inside it to build Workbench"
     },
     {
       "title": "Three hours with the Airbnb founders",
@@ -36,7 +39,8 @@
       "quotes": [
         "They spoke candidly for three hours about every up and down they faced.",
         "In a room full of 200 typically attention-deficient founders, there was pin-drop silence as we all listened intently."
-      ]
+      ],
+      "contents_line": "Three hours with the Airbnb founders on our first night at Y Combinator"
     },
     {
       "title": "Why I slow down on hiring",
@@ -44,7 +48,8 @@
       "quotes": [
         "Trust is built on relationships that are forged over a long period of people working in the trenches together.",
         "The really important thing in hiring that first head of sales is finding someone who can be a player-coach."
-      ]
+      ],
+      "contents_line": "Why I slow down on hiring, and the first head of sales I look for"
     }
   ],
   "source": {
@@ -75,10 +80,9 @@
     "passages": 50
   },
   "ask_me_about": [
-    "Judging out-of-left-field customer requests",
+    "Judging out-of-left-field requests",
     "Reaching out directly in early sales",
     "Hiring a first head of sales",
-    "Building for tomorrow versus next year",
     "Moving from aerospace to consumer goods"
   ],
   "about_line": "I co-founded Factored Quality, where consumer brands book third-party inspections and audits of their factories worldwide.",
@@ -101,6 +105,25 @@
     ],
     "stage": "funded"
   },
+  "sources": [
+    {
+      "name": "CWRU Newsroom",
+      "url": "https://case.edu/news/prince-ghosh-founders-journey-nasa-engineer-startup-ceo",
+      "year": 2025,
+      "kind": "interview"
+    },
+    {
+      "name": "Underline Ventures",
+      "url": "https://underline.vc/the-aerospace-engineer-who-built-a-sales-machine",
+      "kind": "interview"
+    },
+    {
+      "name": "SuperAngel.Fund blog",
+      "url": "https://www.superangel.blog/p/founder-friday-prince-ghosh-co-founder",
+      "year": 2022,
+      "kind": "interview"
+    }
+  ],
   "source_line": "Written from their words in CWRU Newsroom (2025), Underline Ventures and SuperAngel.Fund blog (2022)",
   "source_url": "https://case.edu/news/prince-ghosh-founders-journey-nasa-engineer-startup-ceo",
   "shelf": "veale"

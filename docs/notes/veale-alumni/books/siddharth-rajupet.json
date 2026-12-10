@@ -2,7 +2,7 @@
   "key": "siddharth-rajupet",
   "full_name": "Siddharth Rajupet",
   "title": "Nerding out over yogurt",
-  "blurb": "I couldn't find a plant-based yogurt I wanted, so I made one, and after countless iterations my friends and family agreed it was good. I gave a mango lassi to my tennis friends and they wanted more. I haven't seen other yogurt brands using traditional Indian flavors, and I think introducing them is essential.",
+  "blurb": "I couldn't find a plant-based yogurt I wanted, so I made one, and after countless iterations my friends and family agreed it was good. I haven't seen other yogurt brands using traditional Indian flavors, and I think introducing them is essential.",
   "design": "watercolor/drift",
   "chapters": [
     {
@@ -10,7 +10,8 @@
       "text": "Disappointed I couldn't find a satisfying dairy-free yogurt, I started experimenting at home with traditional techniques and simple ingredients. As a chemical engineer I totally nerded out over the probiotics, culturing time and temperature it takes to gel dairy-free milk. I wanted classic taste and texture without gums or thickeners. After countless iterations I made one I loved eating, and my friends and family agreed.",
       "quotes": [
         "A chemical engineer by training, I totally nerded out over the probiotics, culturing time and temperature needed to gel dairy-free milk into yogurt with classic taste and texture, without the use of gums/thickeners."
-      ]
+      ],
+      "contents_line": "How I got dairy-free milk to gel into yogurt without thickeners"
     },
     {
       "title": "From a mango lassi to impromptu stalls",
@@ -18,7 +19,8 @@
       "quotes": [
         "At first I was making it for my own enjoyment, and once I’d mastered it, I gave a mango lassi to my tennis friends to try. They wanted more.",
         "I set up impromptu stalls at games and concerts to sell to people for fun, and that evolved into a small food business."
-      ]
+      ],
+      "contents_line": "Selling at games and concerts, and how it grew into a small business"
     },
     {
       "title": "Bringing traditional Indian flavors to yogurt",
@@ -26,7 +28,8 @@
       "quotes": [
         "The reason I love yogurt in the first place is my Indian background, and the product works because it brings Indian culture into the flavors. A lot of people aren’t that familiar with the traditional flavors, so introducing them will always be an essential part of the company.",
         "I haven’t seen other yogurt brands using traditional Indian flavors."
-      ]
+      ],
+      "contents_line": "Why my Indian background shapes the flavors, and why they need introducing"
     },
     {
       "title": "Choosing the highest-leverage route",
@@ -34,7 +37,8 @@
       "quotes": [
         "With limited hours, I was forced to choose the highest-leverage routes for growth—the ones that would give the biggest return on my time.",
         "I haven’t ventured into marketing and advertising yet, though eventually I will."
-      ]
+      ],
+      "contents_line": "Balancing study and business, and why marketing hasn't started yet"
     }
   ],
   "source": {
@@ -58,11 +62,10 @@
     "passages": 19
   },
   "ask_me_about": [
-    "Making dairy-free yogurt without thickeners",
+    "Dairy-free yogurt without thickeners",
     "Impromptu stalls at games and concerts",
-    "Bringing traditional Indian flavors to yogurt",
-    "Choosing the highest-leverage route for growth",
-    "Starting a food business with no business background"
+    "Traditional Indian flavors in yogurt",
+    "Highest-leverage routes for growth"
   ],
   "about_line": "I make dairy-free yogurt and lassi with traditional Indian flavors.",
   "cwru": [
@@ -85,6 +88,19 @@
     ],
     "stage": "funded"
   },
+  "sources": [
+    {
+      "name": "CWRU Newsroom",
+      "url": "https://case.edu/news/he-studies-fuel-cells-side-he-makes-lassi",
+      "year": 2026,
+      "kind": "interview"
+    },
+    {
+      "name": "Gopala Foods company site",
+      "url": "https://gopalafoods.com/pages/about-us",
+      "kind": "essay"
+    }
+  ],
   "source_line": "Written from their words in CWRU Newsroom (2026) and Gopala Foods company site",
   "source_url": "https://case.edu/news/he-studies-fuel-cells-side-he-makes-lassi",
   "shelf": "veale"

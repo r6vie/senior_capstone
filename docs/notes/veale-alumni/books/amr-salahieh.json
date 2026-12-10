@@ -2,7 +2,7 @@
   "key": "amr-salahieh",
   "full_name": "Amr Salahieh",
   "title": "Headfirst, with a garage lab",
-  "blurb": "I set up my garage as a lab and started consulting to earn money. It was lonely enough that I'd visit the dry cleaner just to have a conversation. I believe you can't be an entrepreneur part-time. The student who dreamed of becoming a doctor is still driven by the same goal; I just found a different way to get there.",
+  "blurb": "I set up my garage as a lab and started consulting to earn money. It was lonely enough that I'd visit the dry cleaner just to have a conversation. I believe you can't be an entrepreneur part-time.",
   "design": "watercolor/flock",
   "chapters": [
     {
@@ -19,7 +19,8 @@
       "quotes": [
         "I had no clue what a catheter was and no clue where Santa Clara was—there was no internet.",
         "When people from ACS came to campus, I got so excited during the interview that the HR person said, “Are you okay? Do you want to slow down?”"
-      ]
+      ],
+      "contents_line": "The interview where I got so excited the HR person asked me to slow down"
     },
     {
       "title": "You can't be an entrepreneur part-time",
@@ -28,7 +29,8 @@
         "My advice: when you’re ready, go headfirst. You can’t be an entrepreneur part-time.",
         "I recommend people work for another company in a field they love first, ideally with investors and technology being developed.",
         "Somebody with experience who has seen what you want to execute and has done it is critical, as is someone who understands the market and investors."
-      ]
+      ],
+      "contents_line": "Why you can't be an entrepreneur part-time, and who to learn from first"
     }
   ],
   "source": {
@@ -67,6 +69,14 @@
     ],
     "stage": "sold"
   },
+  "sources": [
+    {
+      "name": "CWRU Newsroom",
+      "url": "https://case.edu/news/syria-silicon-valley-cwru-alum-built-medical-device-empire",
+      "year": 2026,
+      "kind": "interview"
+    }
+  ],
   "source_line": "Written from their words in CWRU Newsroom (2026)",
   "source_url": "https://case.edu/news/syria-silicon-valley-cwru-alum-built-medical-device-empire",
   "shelf": "veale"

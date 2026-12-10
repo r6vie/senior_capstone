@@ -38,11 +38,14 @@ PUBLIC_FIELDS = {
     "chapters.id": 1,
     "chapters.title": 1,
     "chapters.text": 1,
+    "chapters.contents_line": 1,
     # Chapters from before 2026-12-05, until scripts/migrate_chapter_text.py has run.
     "chapters.summary": 1,
     "chapters.body": 1,
     # The topics an author lists for a call, in their words: searchable, and shown once the book page shows them.
     "ask_me_about": 1,
+    # Where an unclaimed book was written from (unclaimed.py), as the parts of one line.
+    "source_note": 1,
     "copies": 1,
     "published_at": 1,
     # A book made for someone who hasn't joined yet (unclaimed.py). Its `author_id` is a placeholder, not a member.
@@ -516,17 +519,21 @@ async def edit_book(
     title: str | None = None,
     blurb: str | None = None,
     design: str | None = None,
+    ask_me_about: list[str] | None = None,
 ) -> dict:
-    """Save the member's own title or back cover, or the cover design they chose. On a published book,
-    saved means live, and undo takes back words (a design is a choice, not words, so undo leaves it).
-    `published_at` stays."""
-    check_text(title, blurb)
+    """Save the member's own title, summary or topics, or the cover design they chose. On a published book,
+    saved means live, and undo takes back the title and summary (a design is a choice and the topics are chips, so
+    undo leaves them). `published_at` stays."""
+    check_text(title, blurb, *(ask_me_about or []))
     book = await _own_book(database, author_id)
     changes: dict = {}
     if design is not None:
         changes["design"] = design
-        if title is None and blurb is None:
-            return await _save(database, book, changes)
+    if ask_me_about is not None:
+        # In their order, without repeats. [] is kept: a member who cleared them doesn't get new ones written.
+        changes["ask_me_about"] = list(dict.fromkeys(" ".join(topic.split()) for topic in ask_me_about))
+    if title is None and blurb is None:
+        return await _save(database, book, changes)
     if title is not None:
         changes["title"] = title
     if blurb is not None:

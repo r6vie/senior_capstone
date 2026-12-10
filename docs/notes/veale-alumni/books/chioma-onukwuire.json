@@ -2,7 +2,7 @@
   "key": "chioma-onukwuire",
   "full_name": "Chioma Onukwuire",
   "title": "Seeing the bodice, not the shirt",
-  "blurb": "My mom was asked why she did not wear native Nigerian clothing, and she said it was too expensive and the shipping took too long. That was when I decided to come up with a solution. If someone's wearing a shirt, I won't see a shirt; I'll see the bodice, the sleeves and the collar. I also ask myself whether a change is bad or whether it represents a fear I have.",
+  "blurb": "My mom was asked why she did not wear native Nigerian clothing, and she said it was too expensive and the shipping took too long. That was when I decided to come up with a solution. If someone's wearing a shirt, I won't see a shirt; I'll see the bodice, the sleeves and the collar.",
   "design": "watercolor/koi",
   "chapters": [
     {
@@ -11,7 +11,8 @@
       "quotes": [
         "The deciding factor was when my mom was asked why she did not wear native Nigerian clothing, and she basically answered that it was too expensive and the shipping times were long.",
         "I wanted CHIMU to make African fashion more accessible in America, give African fashion designers and sewists a platform to grow their business, and showcase the beauty of Africa in America."
-      ]
+      ],
+      "contents_line": "Why African fashion was hard to come by in America, and what I decided to do"
     },
     {
       "title": "What happens if you don't change?",
@@ -19,14 +20,16 @@
       "quotes": [
         "He taught us about learning why people are resistant to change and also the skill of asking people who are resistant: “What would happen if you do this thing? Or what will happen if you don’t?”",
         "Is it because the change is bad, or does it represent a fear I have? And I will always carry that."
-      ]
+      ],
+      "contents_line": "Asking resistant people what happens if they change, and what if they don't"
     },
     {
       "title": "I don't see a shirt",
       "text": "I'm mostly an open book, but I haven't really told people this, though they may not be surprised. I can tell you how many parts a person's outfit is or how it was made, just based on what I've learned. If someone's wearing a shirt, I won't see a shirt; I'll see the bodice, the sleeves and the collar and how they put it together.",
       "quotes": [
         "If someone’s wearing a shirt, I won’t see a shirt; I’ll see the bodice, the sleeves and the collar and how they put it together."
-      ]
+      ],
+      "contents_line": "How I see the parts of an outfit, like the bodice and sleeves, not the shirt"
     }
   ],
   "source": {
@@ -64,11 +67,9 @@
     "passages": 25
   },
   "ask_me_about": [
-    "Making African fashion accessible in America",
+    "Making African fashion accessible",
     "Asking what happens if you don't change",
-    "Seeing clothes as parts",
-    "Funding as a Black entrepreneur",
-    "Putting the business down to rest"
+    "Seeing clothes as parts"
   ],
   "about_line": "I founded Chimu to make African fashion more accessible in America and give designers and sewists a platform.",
   "cwru": [
@@ -87,6 +88,32 @@
     ],
     "stage": "funded"
   },
+  "sources": [
+    {
+      "name": "CWRU Newsroom",
+      "url": "https://case.edu/news/5-questions-recent-alumna-african-fashion-designer-chioma-onukwuire",
+      "year": 2018,
+      "kind": "interview"
+    },
+    {
+      "name": "Fashionably Cleveland",
+      "url": "http://www.fashionablycleveland.com/?q=chimu",
+      "year": 2018,
+      "kind": "interview"
+    },
+    {
+      "name": "CWRU Newsroom",
+      "url": "https://case.edu/news/get-know-black-business-owners-and-entrepreneurs-cwru-week-4",
+      "year": 2022,
+      "kind": "interview"
+    },
+    {
+      "name": "FreshWater Cleveland",
+      "url": "https://www.freshwatercleveland.com/breaking-ground/AsianFestPopUp051518.aspx",
+      "year": 2018,
+      "kind": "article"
+    }
+  ],
   "source_line": "Written from their words in CWRU Newsroom (2018, 2022), Fashionably Cleveland (2018) and FreshWater Cleveland (2018)",
   "source_url": "https://case.edu/news/5-questions-recent-alumna-african-fashion-designer-chioma-onukwuire",
   "shelf": "veale"

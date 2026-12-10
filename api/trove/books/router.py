@@ -3,7 +3,7 @@ from pymongo.asynchronous.database import AsyncDatabase
 
 from trove.ai.client import Claude, optional_claude
 from trove.auth.service import get_current_user, get_reader
-from trove.books import bookmarks
+from trove.books import bookmarks, lines
 from trove.books import service as books
 from trove.books.models import (
     BookCard,
@@ -111,14 +111,19 @@ async def edit_my_book(
     database: AsyncDatabase = Depends(get_database),
     claude: Claude | None = Depends(optional_claude),
 ) -> MyBookResponse:
-    """Change the book's title or back cover, in the member's own words, or its cover design. On a
-    published book it's live at once, and POST /interview/book/undo takes back words. 409 while proposed
-    changes wait, except for the design, which no proposal touches."""
+    """Change the book's title, summary (`blurb`) or Ask me about topics, in the member's own words, or its cover
+    design. On a published book it's live at once, and POST /interview/book/undo takes back the title and summary.
+    409 while proposed changes wait, except for the design and topics, which no proposal touches."""
     if data.title is not None or data.blurb is not None:
         await _editable(database, user["_id"])
     try:
         book = await books.edit_book(
-            database, user["_id"], title=data.title, blurb=data.blurb, design=data.design
+            database,
+            user["_id"],
+            title=data.title,
+            blurb=data.blurb,
+            design=data.design,
+            ask_me_about=data.ask_me_about,
         )
     except books.EditRefused as error:
         raise HTTPException(status_code=error.status_code, detail=error.detail) from None
@@ -137,13 +142,15 @@ async def edit_my_chapter(
     claude: Claude | None = Depends(optional_claude),
 ) -> MyBookResponse:
     """Change a chapter's title or text. Its quotes stay. Text the member saves is theirs: a change of
-    title never writes over it."""
+    title never writes over it. A new text gets a new contents line a moment later, in the background."""
     await _editable(database, user["_id"])
     try:
         book = await books.edit_chapter(database, user["_id"], chapter_id, title=data.title, text=data.text)
     except books.EditRefused as error:
         raise HTTPException(status_code=error.status_code, detail=error.detail) from None
     background.add_task(refresh_search_concepts, database, claude, user["_id"])
+    if data.text is not None:
+        background.add_task(lines.refresh, database, claude, book["_id"], [chapter_id])
     return await _own_view(database, book, user["_id"])
 
 

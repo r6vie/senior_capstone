@@ -2,7 +2,7 @@
   "key": "franco-kraiselburd",
   "full_name": "Franco Kraiselburd",
   "title": "Thirty-seven labs, one reply",
-  "blurb": "I reached out to 37 labs and got one reply, and that lab quickly became my second home. I wanted a wound product that could be sold in any pharmacy at a relatively low cost, with no living tissue or cell. The most successful medical entrepreneurs I have met care very little about succeeding with any given startup, but are very passionate about the genuine problem they are trying to solve.",
+  "blurb": "I reached out to 37 labs and got one reply, and that lab quickly became my second home. I wanted a wound product that could be sold in any pharmacy at a relatively low cost, with no living tissue or cell.",
   "design": "watercolor/thread",
   "chapters": [
     {
@@ -10,7 +10,8 @@
       "text": "I was paired with a mentor who specialized in mesenchymal stem cells, and I spent the next year surveying the literature and trying to identify problems and needs within the medical research community. Once I had an idea and plans on how to test it, I reached out to 37 labs around the area that worked with MSCs. I received only one reply. Luckily, it was an offer as a part-time research assistant at a cellular and molecular biology lab, and it quickly became my second home.",
       "quotes": [
         "Once I had an idea and had plans on how to test it, I reached out to 37 labs around the area that worked with MSCs and could potentially bring me in to learn, receiving only one reply."
-      ]
+      ],
+      "contents_line": "Reaching out to 37 labs, and the one reply that became a second home"
     },
     {
       "title": "A wound product any pharmacy could sell",
@@ -18,7 +19,8 @@
       "quotes": [
         "I knew that the perfect solution could be sold in any pharmacy at a relatively low cost, applied to any wound, and require no living tissue or cell.",
         "Additionally, most solutions available in the market weren't really stimulating anything in the healing process, working mainly as wound cleaners and hydrators."
-      ]
+      ],
+      "contents_line": "Why a wound product should be sold in any pharmacy, cell-free and cheap"
     },
     {
       "title": "Starting a company for the people left out",
@@ -26,14 +28,16 @@
       "quotes": [
         "What truly inspired me to follow through with the company (especially at this time) was the lack of efforts to target underrepresented populations (or the ones who need it most) in healthcare—particularly in the wound care market.",
         "There are so many new fantastic innovations coming out of well-funded research every year, but they typically target people with regular access to hospitals and healthcare services."
-      ]
+      ],
+      "contents_line": "Why the wound products that need hospitals leave out the people who need them most"
     },
     {
       "title": "Being a student founder, forthrightly",
       "text": "To be completely forthright, being a student and startup founder can be incredibly challenging, especially in biomedical engineering. As much as I believe, and hope, this will change in the future, there is little academic benefit to student entrepreneurship in the current state of the engineering curriculum. There is a positive side too: being a student can get a foot in the door with some incredibly receptive and successful people. Sometimes it is the sole fact that I am a Case student that makes people give me an ear.",
       "quotes": [
         "To be completely forthright, being a student and startup founder can be incredibly challenging, especially in biomedical engineering."
-      ]
+      ],
+      "contents_line": "How being a Case student opens doors, and why there is little academic benefit"
     },
     {
       "title": "Moving to Brazil without Portuguese",
@@ -41,7 +45,8 @@
       "quotes": [
         "I didn't really speak an ounce of Portuguese. You're right. I I didn't know anything. And on one hand, that's frightening.",
         "But at the same time, it unlocked a area of my life in in a just an immense amount of value that I would have never been able to open my eyes to."
-      ]
+      ],
+      "contents_line": "Moving to Brazil without speaking any Portuguese, and what it opened up"
     }
   ],
   "source": {
@@ -74,7 +79,6 @@
   "ask_me_about": [
     "Wound care that's cheap and cell-free",
     "Founding a company as a student",
-    "Healthcare for underrepresented populations",
     "Moving to Brazil without the language"
   ],
   "about_line": "I founded Asclepii, which works on regenerative wound-healing technology for diabetic wounds.",
@@ -96,6 +100,26 @@
       "wound care"
     ]
   },
+  "sources": [
+    {
+      "name": "Lay of The Land podcast",
+      "url": "https://www.layoftheland.fm/185-franco-kraiselburd-asclepii-inc-building-the-next-generation-of-tissue-engineering/",
+      "year": 2024,
+      "kind": "podcast"
+    },
+    {
+      "name": "CWRU Newsroom",
+      "url": "https://case.edu/news/spartan-showcase-franco-kraiselburd",
+      "year": 2023,
+      "kind": "interview"
+    },
+    {
+      "name": "COSE / Greater Cleveland Partnership blog",
+      "url": "https://cose.org/blog/gcp-news/21-year-old-ceo-seeks-to-revolutionize-wound-care-industry/",
+      "year": 2024,
+      "kind": "article"
+    }
+  ],
   "source_line": "Written from their words in Lay of The Land podcast (2024), CWRU Newsroom (2023) and COSE / Greater Cleveland Partnership blog (2024)",
   "source_url": "https://www.layoftheland.fm/185-franco-kraiselburd-asclepii-inc-building-the-next-generation-of-tissue-engineering/",
   "shelf": "veale"

@@ -17,9 +17,13 @@ from dataclasses import dataclass, field
 from pydantic import BaseModel
 
 from trove.ai.client import Claude
+from trove.books.lines import fit
+from trove.books.models import MAX_TOPIC as BOOK_TOPIC
+from trove.books.models import MAX_TOPICS as BOOK_TOPICS
 from trove.books.service import EditRefused, check_text
 from trove.discovery.facts import Facts
-from trove.interview.engine import MAX_BLURB, MAX_CHAPTERS, MIN_CHAPTERS
+from trove.interview.engine import MAX_BLURB, MAX_BOOK_TITLE, MAX_CHAPTERS, MIN_CHAPTERS
+from trove.interview.engine import MAX_CHAPTER_TITLE as BOOK_CHAPTER_TITLE
 from trove.interview.facts import read_facts
 from trove.talks.sources import Material, Spend, ask
 
@@ -31,14 +35,14 @@ AUDIT_EFFORT = "medium"
 MAX_REWRITES = 2
 # Below this there can't be three chapters standing on words of their own, so nothing is spent finding out.
 MIN_PASSAGES, MIN_OWN_WORDS = 4, 150
-MAX_TITLE, MAX_CHAPTER_TITLE, MAX_CHAPTER_TEXT = 80, 100, 1200
-MAX_ABOUT_LINE, MAX_TOPIC = 140, 60
+MAX_TITLE, MAX_CHAPTER_TITLE, MAX_CHAPTER_TEXT = MAX_BOOK_TITLE, BOOK_CHAPTER_TITLE, 1200
+MAX_ABOUT_LINE, MAX_TOPIC = 140, BOOK_TOPIC
 # A cut keeps at least this much: a back cover is 2 to 4 sentences and a chapter 3 or 4 (interview/_blurb.md, _chapter.md).
 MIN_BLURB_SENTENCES, MIN_CHAPTER_SENTENCES = 2, 3
 _SENTENCE = re.compile(r"(?<=[.!?])\s+")
 # The book writer's own limits (interview/_chapter.md, talks/write.md), checked so the rewrite gets them as facts.
 MAX_TITLE_WORDS, MAX_CHAPTER_TITLE_WORDS = 7, 8
-MIN_TOPICS, MAX_TOPICS = 3, 5
+MIN_TOPICS, MAX_TOPICS = 2, BOOK_TOPICS
 _DIGITS = re.compile(r"\d+")
 
 
@@ -85,6 +89,8 @@ class TalkBook:
     ask_me_about: list[str] | None
     # Hidden search facts (discovery/facts.py), CWRU degrees included: found by search, never shown.
     facts: Facts = field(default_factory=Facts)
+    # Each chapter's line on the contents page, in chapter order (books/lines.py); None where none passed.
+    contents_lines: list[str | None] = field(default_factory=list)
 
 
 @dataclass
@@ -127,7 +133,22 @@ async def write_book(claude: Claude, material: Material) -> Written:
         written.spend.dollars += cost
         written.spend.calls += 1
         written.book.facts = stated_schools(material, facts)
+        await _contents_lines(claude, written)
     return written
+
+
+async def _contents_lines(claude: Claude, written: Written) -> None:
+    """The contents lines, by the same step every book's lines come from, written from the finished chapters."""
+    book = written.book
+    chapters = [{"id": str(n), "title": c.title, "text": c.text} for n, c in enumerate(book.chapters)]
+    found = await fit(
+        claude,
+        {"title": book.title, "blurb": book.blurb, "chapters": chapters},
+        lines=[c["id"] for c in chapters],
+    )
+    written.spend.dollars += found.cost
+    written.spend.calls += 1
+    book.contents_lines = [found.lines.get(c["id"]) for c in chapters]
 
 
 def facts_text(material: Material) -> str:

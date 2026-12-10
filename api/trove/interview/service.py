@@ -26,6 +26,7 @@ from starlette.concurrency import run_in_threadpool
 
 from trove.ai.client import Claude, ClaudeRefused, ai_not_set_up, breaker, librarian_status
 from trove.auth.service import full_names_of, on_account_deleted
+from trove.books import lines as book_lines
 from trove.books import service as books
 from trove.books.models import MyBookResponse
 from trove.checkouts import service as checkouts
@@ -1398,6 +1399,10 @@ async def write_book(database: AsyncDatabase, claude: Claude, interview_id: str)
             }
         },
     )
+    # The contents lines and Ask me about topics, from the chapters just saved: after the book is shown, while the
+    # member reviews it. Best-effort.
+    if made := await books.get_book_of(database, interview["user_id"]):
+        await book_lines.refresh(database, claude, made["_id"])
 
 
 async def own_draft(database: AsyncDatabase, user: dict, chapter_id: str) -> dict:
@@ -1948,6 +1953,8 @@ async def apply_revision(
             raise conflict("That can't be applied to your book as it is now. Please look at it again.")
         if removed:
             await remember_removed(database, interview["_id"], removed)
+        # The new and improved chapters' contents lines.
+        background.add_task(book_lines.refresh, database, claude, book["_id"])
     declined = [
         _remembered(change)
         for change in proposal["changes"]

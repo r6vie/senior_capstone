@@ -2,7 +2,7 @@
   "key": "jing-lyon",
   "full_name": "Jing Lyon",
   "title": "Ten years to finish the degree",
-  "blurb": "I was at the top of my high school class, and then at Case I was struggling just to keep up. After I took a leave of absence, I felt like a total failure as a college dropout and bounced around part-time jobs for a year. Then I walked onto a battery factory floor and found my calling. The second time at Case was no easier, and I would never be the ideal student.",
+  "blurb": "I was at the top of my high school class, and then at Case I was struggling just to keep up. After I took a leave of absence, I felt like a total failure as a college dropout and bounced around part-time jobs for a year. Then I walked onto a battery factory floor and found my calling.",
   "design": "watercolor/bloom",
   "chapters": [
     {
@@ -11,7 +11,8 @@
       "quotes": [
         "I meandered and held on through sophomore year before I finally broke and took a leave of absence.",
         "Feeling like a total failure as a college dropout, I bounced around part-time jobs with no clear direction for a year, until I landed a position with a local battery startup – Stratum Energy Systems."
-      ]
+      ],
+      "contents_line": "Struggling to keep up at Case, then a leave of absence and a year of part-time jobs"
     },
     {
       "title": "Absorbing every skill on the factory floor",
@@ -19,7 +20,8 @@
       "quotes": [
         "I started on the ground floor, absorbing every new skill like a sponge, from welding to electrochemistry. I excelled at understanding the technology and developing new products and processes.",
         "Little did I know on that fateful day, when I first walked onto the factory floor, I had found my calling."
-      ]
+      ],
+      "contents_line": "Starting on a battery factory floor and realizing it was my calling"
     },
     {
       "title": "An electric bicycle with a fuel cell",
@@ -27,7 +29,8 @@
       "quotes": [
         "After three years, I launched EcoSpinners – a novel electric bicycle that leveraged the battery and fuel cell technologies that I had helped develop.",
         "Organizations like the Great Lakes Energy Institute and Blackstone LaunchPad (now CWRU LaunchNet) helped me develop my idea from concept to prototype to a company that could actually raise money."
-      ]
+      ],
+      "contents_line": "Building EcoSpinners, an electric bicycle with a fuel cell, while still at Case"
     },
     {
       "title": "Lost without the company I built",
@@ -35,7 +38,8 @@
       "quotes": [
         "By my last semester, EcoSpinners was on the brink of folding, and I had no idea what I was going to do next.",
         "I had acquired a lot of skills and experience in the 10 years since I first stepped on campus, but I felt lost without the company that I had built with my sweat and tears."
-      ]
+      ],
+      "contents_line": "Being lost once EcoSpinners was on the brink of folding in my last semester"
     }
   ],
   "source": {
@@ -53,9 +57,7 @@
   },
   "ask_me_about": [
     "Leaving college and coming back",
-    "Learning welding and electrochemistry on the job",
-    "Building an electric bicycle with a fuel cell",
-    "Going from concept to prototype to fundable",
+    "Learning welding and electrochemistry",
     "Feeling lost when a company folds"
   ],
   "about_line": "I founded EcoSpinners, an electric bicycle company, and later worked at an energy tech incubator that supports startups in Ohio.",
@@ -77,6 +79,14 @@
       "electric bicycles"
     ]
   },
+  "sources": [
+    {
+      "name": "Case Alumnus",
+      "url": "https://casealumnus.org/essays/an-entrepreneurs-journey/",
+      "year": 2022,
+      "kind": "interview"
+    }
+  ],
   "source_line": "Written from their words in Case Alumnus (2022)",
   "source_url": "https://casealumnus.org/essays/an-entrepreneurs-journey/",
   "shelf": "veale"

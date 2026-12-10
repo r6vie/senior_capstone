@@ -2,7 +2,7 @@
   "key": "mark-gorski",
   "full_name": "Mark Gorski",
   "title": "Your body's data is an asset",
-  "blurb": "I started by asking why an athlete misses a shot, and what was happening in their body when they did. We collected streaming health data from athletes in live squash matches, and our prediction models came out roughly 10-15% more accurate in absolute terms than traditional statistics alone. I think the company that collects your data shouldn't be the only one who gets paid for it.",
+  "blurb": "I started by asking why an athlete misses a shot, and what was happening in their body when they did. We collected streaming health data from athletes in live squash matches, and our prediction models came out roughly 10-15% more accurate in absolute terms than traditional statistics alone.",
   "design": "watercolor/umbrellas",
   "chapters": [
     {
@@ -11,7 +11,8 @@
       "quotes": [
         "I always had this belief that if we could understand what was happening with the human body physiologically in any given scenario or activity such as a live sporting event, we would be able to better understand why certain outcomes occurred.",
         "The sport itself met our criteria of being played in a controlled environment with limited and definable variables across tournaments, where the activity had a defined beginning and end, and there was a defined outcome for the individual (win or loss)."
-      ]
+      ],
+      "contents_line": "Why athletes make or miss the shot, and why we started in squash"
     },
     {
       "title": "Proving live health data predicts the point",
@@ -19,7 +20,8 @@
       "quotes": [
         "At the same time, we had a secondary goal of actually proving that athlete data had predictive value in live events, which at the time was more theoretical as no one actually had the data to prove or disprove it.",
         "And what we found was that our in-game prediction models using real-time, continuous, streaming health data currently exhibit a ~10-15% absolute increase in prediction accuracy compared to using traditional statistics alone."
-      ]
+      ],
+      "contents_line": "Whether live health data predicts the point, and by how much"
     },
     {
       "title": "Your data on an auction block",
@@ -27,7 +29,8 @@
       "quotes": [
         "In the 23andMe model, you, as the individual, do not have control over your data and do not see any monetary compensation.",
         "In our model, the individual shares in the revenue generated from the distribution and monetization of their data."
-      ]
+      ],
+      "contents_line": "Why the individual should share in revenue and decide whether to sell"
     },
     {
       "title": "Using a law degree without practicing",
@@ -36,7 +39,8 @@
         "I never formally practiced as a lawyer, but I use my legal background and knowledge I learned at Case Law pretty much every day.",
         "I feel lucky to have had the early exposure to contracts and other agreements at IMG while I was still in law school",
         "I also feel my law degree has helped me become a much better communicator."
-      ]
+      ],
+      "contents_line": "Using a law degree every day without ever practicing as a lawyer"
     }
   ],
   "source": {
@@ -60,11 +64,10 @@
     "passages": 44
   },
   "ask_me_about": [
-    "Predicting outcomes from in-game health data",
+    "Predicting outcomes from health data",
     "Starting a company in squash",
     "Personal data as an asset you control",
-    "Using a law degree without practicing",
-    "Why 'anonymous' data isn't that anonymous"
+    "Using a law degree without practicing"
   ],
   "about_line": "I co-founded Sports Data Labs, building tech around how athletes and individuals collect, control and monetize their personal data.",
   "cwru": [
@@ -87,6 +90,20 @@
     "city": "Cleveland",
     "stage": "funded"
   },
+  "sources": [
+    {
+      "name": "CWRU Newsroom",
+      "url": "https://case.edu/news/cwru-entrepreneur-mark-gorski-leads-charge-athlete-data-innovation",
+      "year": 2025,
+      "kind": "interview"
+    },
+    {
+      "name": "Forbes",
+      "url": "https://www.forbes.com/councils/forbestechcouncil/2022/04/19/the-digital-currency-youll-use-to-buy-your-next-car-your-health-data/",
+      "year": 2022,
+      "kind": "essay"
+    }
+  ],
   "source_line": "Written from their words in CWRU Newsroom (2025) and Forbes (2022)",
   "source_url": "https://case.edu/news/cwru-entrepreneur-mark-gorski-leads-charge-athlete-data-innovation",
   "shelf": "veale"

@@ -2,7 +2,7 @@
   "key": "matthew-macewan",
   "full_name": "Matthew MacEwan",
   "title": "I never had entrepreneurship in my plan",
-  "blurb": "I never had entrepreneurship in my master plan; I thought I would be more of a medical practitioner. But this technology commanded my attention, and I felt it needed to get out to patients, even if that meant helping just one. I found a business mentor first, then people skilled in operations. You cannot completely go it alone.",
+  "blurb": "I never had entrepreneurship in my master plan; I thought I would be more of a medical practitioner. But this technology commanded my attention, and I felt it needed to get out to patients, even if that meant helping just one. I found a business mentor first, then people skilled in operations.",
   "design": "watercolor/cappadocia",
   "chapters": [
     {
@@ -11,7 +11,8 @@
       "quotes": [
         "I never had entrepreneurship in my master plan. I thought I would be more of a medical practitioner.",
         "But this technology commanded my attention. I felt it needed to get out to patients."
-      ]
+      ],
+      "contents_line": "Why this technology pulled a medical hopeful into entrepreneurship"
     },
     {
       "title": "You cannot completely go it alone",
@@ -19,14 +20,16 @@
       "quotes": [
         "I realized early on that I had scientific and clinical knowledge, but I did not have an extensive track record of creating companies.",
         "I needed people with complementary skill sets. I found a business mentor first, then people who were skilled in operations. You cannot completely go it alone."
-      ]
+      ],
+      "contents_line": "Admitting what you lack as a founder, and who to find to fill the gap"
     },
     {
       "title": "Taking the leap of faith",
       "text": "In a student setting, you cannot always dedicate yourself fully to a business. But eventually, you have to take a leap of faith if you want the company to grow faster. You have to commit to these projects and see them through.",
       "quotes": [
         "In a student setting, you cannot always dedicate yourself fully to a business. But eventually, you have to take a leap of faith if you want the company to grow faster."
-      ]
+      ],
+      "contents_line": "Balancing a student schedule against a company that needs you to commit"
     },
     {
       "title": "Getting close to the work as a student",
@@ -34,7 +37,8 @@
       "quotes": [
         "If you’re interested in scientific entrepreneurship, take every opportunity to be hands-on in the lab. At the same time, seek out campus startups.",
         "Some parts of the journey can be taught in a classroom, but a lot of it comes from being around people who are trying to build something."
-      ]
+      ],
+      "contents_line": "Getting hands-on in the lab and around campus startups as a student"
     }
   ],
   "source": {
@@ -53,9 +57,8 @@
   "ask_me_about": [
     "Realizing what I lacked as a founder",
     "Finding a business mentor first",
-    "Taking the leap from student to company",
-    "Getting hands-on in the lab and campus startups",
-    "Synthetic options in wound care"
+    "Taking the leap from student",
+    "Getting hands-on in the lab"
   ],
   "about_line": "I founded Acera Surgical, which makes synthetic materials for wound care, and it was acquired by Solventum.",
   "cwru": [
@@ -77,6 +80,14 @@
     ],
     "stage": "sold"
   },
+  "sources": [
+    {
+      "name": "CWRU Newsroom",
+      "url": "https://case.edu/news/cwru-roots-725-million-wound-care-company",
+      "year": 2026,
+      "kind": "interview"
+    }
+  ],
   "source_line": "Written from their words in CWRU Newsroom (2026)",
   "source_url": "https://case.edu/news/cwru-roots-725-million-wound-care-company",
   "shelf": "veale"

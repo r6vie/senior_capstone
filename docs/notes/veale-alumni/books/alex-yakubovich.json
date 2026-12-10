@@ -2,7 +2,7 @@
   "key": "alex-yakubovich",
   "full_name": "Alex Yakubovich",
   "title": "New eyes in an industry",
-  "blurb": "We talked to hundreds of customers, and it took us almost a year, in an industry we didn't really know. Coming in as new folks with new eyes was a real advantage. When a prospect said they couldn't use what we'd built, we came back in a day or a week and asked again. We were pretty much stressed out at every stage.",
+  "blurb": "We talked to hundreds of customers, and it took us almost a year, in an industry we didn't really know. Coming in as new folks with new eyes was a real advantage. When a prospect said they couldn't use what we'd built, we came back in a day or a week and asked again.",
   "design": "watercolor/sprouts",
   "chapters": [
     {
@@ -11,14 +11,16 @@
       "quotes": [
         "every time we'd start a new project, we would have to learn a new industry, a new environment, a new client base, and kinda like start from scratch.",
         "in the future, every restaurant chain is gonna want people to just order online."
-      ]
+      ],
+      "contents_line": "Learning every new industry from scratch, starting with a restaurant client"
     },
     {
       "title": "How about now?",
       "text": "We built the first thing, then went to a prospect or a customer and asked, well, how is this? In a day, in a week, we'd come back and ask, okay, how about now? And they'd say, oh, yeah. Now we can use it.",
       "quotes": [
         "And then in a, you know, in a day, in a week, we'd come back and we'd say, okay, how about how about now?"
-      ]
+      ],
+      "contents_line": "Going back to prospects a day or a week later to ask how it is now"
     },
     {
       "title": "Happy before, stressed throughout",
@@ -26,7 +28,8 @@
       "quotes": [
         "pretty much stressed out at every stage, including this one",
         "but we were really happy before."
-      ]
+      ],
+      "contents_line": "Happy about the financial outcome, but really happy before it, and stressed at every stage"
     }
   ],
   "source": {
@@ -58,9 +61,9 @@
   },
   "ask_me_about": [
     "Talking to hundreds of customers",
-    "Coming into procurement with new eyes",
-    "Starting from scratch with each new industry",
-    "Returning to prospects within a week"
+    "Starting from scratch with each industry",
+    "Returning to prospects within a week",
+    "Stress at every stage"
   ],
   "about_line": "I co-founded Scout RFP, procurement software that we sold to Workday.",
   "cwru": [
@@ -80,6 +83,19 @@
     ],
     "stage": "sold"
   },
+  "sources": [
+    {
+      "name": "Lay of The Land podcast",
+      "url": "https://www.layoftheland.fm/47-stan-garber-alex-yakubovich-scout-rfp/",
+      "kind": "podcast"
+    },
+    {
+      "name": "Think magazine",
+      "url": "https://case.edu/think/fall2020/basement-dreams.html",
+      "year": 2020,
+      "kind": "article"
+    }
+  ],
   "source_line": "Written from their words in Lay of The Land podcast and Think magazine (2020)",
   "source_url": "https://www.layoftheland.fm/47-stan-garber-alex-yakubovich-scout-rfp/",
   "shelf": "veale"

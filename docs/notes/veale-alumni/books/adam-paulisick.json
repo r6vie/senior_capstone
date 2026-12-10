@@ -2,7 +2,7 @@
   "key": "adam-paulisick",
   "full_name": "Adam Paulisick",
   "title": "Can't OpenAI just do that?",
-  "blurb": "I've watched founders get cornered by investors with one question about Google, and now we hear \"Can't OpenAI just do that?\" a lot. I've tested with a lot of prospective students, and almost every time they're underwhelmed if not resentful about the university chatbot. I also think less than 5% of the planet should probably be an early-stage technology entrepreneur.",
+  "blurb": "I've tested with a lot of prospective students, and almost every time they're underwhelmed if not resentful about the university chatbot. I also think less than 5% of the planet should probably be an early-stage technology entrepreneur.",
   "design": "watercolor/beneath",
   "chapters": [
     {
@@ -11,7 +11,8 @@
       "quotes": [
         "OpenAI’s strength lies in its breadth. Its models are trained on vast datasets scraped from the internet, enabling them to perform an astonishing array of tasks, from drafting emails to generating code. However, the very breadth that gives OpenAI its power also limits its depth.",
         "To be clear, this is not an either or but rather a both where OpenAI + specialized AI can work together exactly like generalists work with specialists inside of a business."
-      ]
+      ],
+      "contents_line": "Why OpenAI's breadth limits its depth on data that changes weekly"
     },
     {
       "title": "Why prospective students are underwhelmed by the chatbot",
@@ -19,7 +20,8 @@
       "quotes": [
         "we have tested with a LOT of prospective students and almost every time they are underwhelmed if not resentful.",
         "University staff often prioritize solutions that make their own jobs easier or fit seamlessly into existing workflows, even at the expense of the prospective student experience."
-      ]
+      ],
+      "contents_line": "Why students are underwhelmed by the chatbot, and one deadline it got wrong"
     },
     {
       "title": "Testing with real applicants, painful as it is",
@@ -27,7 +29,8 @@
       "quotes": [
         "Conduct usability testing with real applicants before committing to a plan.  We use a very specific benchmarking protocol against key areas like financial aid, campus life, and of course program curriculum.",
         "This is painful at times but you would be amazed at what the gap is between your “best in class” website and the detail people require when making decisions for thousands of dollars per year."
-      ]
+      ],
+      "contents_line": "Testing with real applicants before committing, and the gap it reveals"
     },
     {
       "title": "Connect with the problem before you found",
@@ -35,7 +38,8 @@
       "quotes": [
         "Deeply connect with the problem you want to solve. While greed is occasionally enough of a motivator, it's almost never enough to persist through years of building.",
         "The more privilege you have, the easier it is to quit. Decide up front of how much you love thinking about the problem, and how intrinsically motivated you are to solve it."
-      ]
+      ],
+      "contents_line": "Why few should be early-stage founders, and what to decide up front"
     }
   ],
   "source": {
@@ -81,9 +85,8 @@
   },
   "ask_me_about": [
     "Why OpenAI can't do everything",
-    "Why university chatbots underwhelm students",
+    "University chatbots underwhelm students",
     "Testing chatbots with real applicants",
-    "Connecting with the problem you build on",
     "Who should be an early-stage founder"
   ],
   "about_line": "I'm co-founder and CEO of skilly, which builds Agentic AI that sells products and services.",
@@ -106,6 +109,38 @@
     "city": "Pittsburgh",
     "stage": "funded"
   },
+  "sources": [
+    {
+      "name": "CWRU Newsroom",
+      "url": "https://case.edu/news/qa-two-cwru-alumni-entrepreneurs-open-door-students-share-ai-insights",
+      "year": 2026,
+      "kind": "interview"
+    },
+    {
+      "name": "skilly Thoughts blog",
+      "url": "https://thoughts.skillyai.com/thoughts-blog/cant-google-errr-openai-do-that",
+      "year": 2024,
+      "kind": "essay"
+    },
+    {
+      "name": "skilly Thoughts blog",
+      "url": "https://thoughts.skillbuilder.io/thoughts-blog/its-not-your-fault-prospective-students-hate-your-chatbot-well---kinda",
+      "year": 2024,
+      "kind": "essay"
+    },
+    {
+      "name": "Technical.ly",
+      "url": "https://technical.ly/civic-news/ai-employee-technology-nonprofit-jobs/",
+      "year": 2025,
+      "kind": "article"
+    },
+    {
+      "name": "The Link",
+      "url": "https://magazine.cs.cmu.edu/building-at-the-speed-of-ai",
+      "year": 2026,
+      "kind": "article"
+    }
+  ],
   "source_line": "Written from their words in CWRU Newsroom (2026), skilly Thoughts blog (2024), a web publication (2025) and The Link (2026)",
   "source_url": "https://case.edu/news/qa-two-cwru-alumni-entrepreneurs-open-door-students-share-ai-insights",
   "shelf": "veale"

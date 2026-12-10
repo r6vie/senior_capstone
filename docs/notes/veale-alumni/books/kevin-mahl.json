@@ -2,7 +2,7 @@
   "key": "kevin-mahl",
   "full_name": "Kevin Mahl",
   "title": "Building with a racing mentality",
-  "blurb": "Getting 30 of our tractor-trailers into a downtown Chicago street race, unloaded and parked, was a big, big challenge, and rain made it more of an adventure. As a teenager I ran a small livestock enterprise separate from my family's business. Now I want to put talent displaced by NASCAR's new car to work, and I think we can build with performance and engineering, creating in a sense the reputation Silicon Valley built with software.",
+  "blurb": "Getting 30 of our tractor-trailers into a downtown Chicago street race, unloaded and parked, was a big, big challenge, and rain made it more of an adventure. Now I want to put talent displaced by NASCAR's new car to work, and I think we can build with performance and engineering.",
   "design": "watercolor/sea-cliffs",
   "chapters": [
     {
@@ -10,14 +10,16 @@
       "text": "Each week presents its own set of challenges. New to the schedule in 2023 was a street race in downtown Chicago. Getting 30 of our tractor-trailers into the race venue, unloaded, parked and then restaged to load after the race was a big, big challenge. Throw in some rain, and it made it even that much more of an adventure.",
       "quotes": [
         "Getting 30 of our tractor-trailers into the race venue, unloaded, parked and then restaged to load after the race was a big, big challenge, as you can imagine."
-      ]
+      ],
+      "contents_line": "Parking 30 tractor-trailers at a downtown Chicago street race, in the rain"
     },
     {
       "title": "A livestock business of my own",
       "text": "I grew up on a farm: 1,500 acres, 500 hogs, 100 sheep. As a teenager I had a small livestock enterprise, separate from my family's business, and I had to pay attention to costs, efficiency, productivity, sales and profits. Those are all the things any business of any size would need to manage. That experience really stoked my entrepreneurial spirit.",
       "quotes": [
         "I had a small livestock enterprise as a teenager that was separate from my family's business, and I had to pay attention to costs, efficiency, productivity, sales and profits—all of the things that any business of any size would need to manage."
-      ]
+      ],
+      "contents_line": "Running a small livestock enterprise as a teen, apart from my family's business"
     },
     {
       "title": "Putting displaced racing talent to work",
@@ -25,7 +27,8 @@
       "quotes": [
         "First Turn Innovations was put together to harness some of this displaced talent to create new ideas and businesses.",
         "We have some really talented people with a ‘racing' mentality—speed, efficiency and access to capital."
-      ]
+      ],
+      "contents_line": "Why teams stopped needing engineers and scientists after NASCAR's 2022 car"
     }
   ],
   "source": {
@@ -43,9 +46,9 @@
   },
   "ask_me_about": [
     "Moving 30 trailers into a street race",
-    "Running a livestock business as a teenager",
+    "Running a livestock business as a teen",
     "Putting displaced engineers to new work",
-    "Building with performance and engineering"
+    "Performance and engineering"
   ],
   "about_line": "We deliver essentially all the NASCAR teams' tires, wheels and pit equipment, and I started First Turn Innovations to create new businesses.",
   "cwru": [
@@ -66,6 +69,14 @@
     ],
     "stage": "funded"
   },
+  "sources": [
+    {
+      "name": "Think magazine",
+      "url": "https://case.edu/think/fall2023/start-me-up.html",
+      "year": 2023,
+      "kind": "interview"
+    }
+  ],
   "source_line": "Written from their words in Think magazine (2023)",
   "source_url": "https://case.edu/think/fall2023/start-me-up.html",
   "shelf": "veale"

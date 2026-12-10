@@ -2,7 +2,7 @@
   "key": "max-pennington",
   "full_name": "Max Pennington",
   "title": "A cup, a mesh, a laundry load",
-  "blurb": "My co-founders and I put a mesh on a cup, ran a load of laundry, and were shocked at what came out. Three years and a lot of prototype iterations later we have a filter that does the job, and it was a lot harder than we thought. Early filters flooded my apartment, and we ended up learning from how fish filter. I think getting this to scale will fall on legislators.",
+  "blurb": "Three years and a lot of prototype iterations later we have a filter that does the job, and it was a lot harder than we thought. Early filters flooded my apartment, and we ended up learning from how fish filter. I think getting this to scale will fall on legislators.",
   "design": "watercolor/fold",
   "chapters": [
     {
@@ -11,7 +11,8 @@
       "quotes": [
         "I was in an internship at Procter and Gamble and I was doing life cycle assessments. So trying to look at paper versus plastic packaging and figure out really what was better for the environment.",
         "And we basically just took a cup, cut the end of it off, put, like a filter mesh on it, and ran a load of laundry. And we were shocked at just what came out."
-      ]
+      ],
+      "contents_line": "Asking how plastic gets out into the world besides littering"
     },
     {
       "title": "The filter that flooded my apartment",
@@ -19,7 +20,8 @@
       "quotes": [
         "So I remember we put on some early iterations of filters that already exist today on my washing machine in my apartment and it actually flooded my apartment.",
         "I think it was more just we were so stuck that it seemed like the only place to turn"
-      ]
+      ],
+      "contents_line": "Early filters flooded my apartment, so they turned to how fish filter"
     },
     {
       "title": "Light a couple of feet away",
@@ -27,7 +29,8 @@
       "quotes": [
         "And three years later, and a lot of development and prototype iterations later, we have a filter that's able to do it. So it was a lot harder than we thought it was going to be",
         "I actually liked the naive perspective that we had that it was going to be easy and that light was just a couple of feet away because it just gave you something to just keep going."
-      ]
+      ],
+      "contents_line": "Three years of prototypes before a filter that does the job"
     },
     {
       "title": "Testifying that the technology exists",
@@ -35,7 +38,8 @@
       "quotes": [
         "we've actually gone to testify and the main pushback is really, hey, the technology doesn't exist yet. Which our response is obviously, hey, we're launching our filter and it does do all of the things that you say it doesn't do.",
         "to get it at scale where everybody has an integrated microplastic system, it's really going to fall on the legislators to demand that"
-      ]
+      ],
+      "contents_line": "Answering the claim that the technology doesn't exist yet"
     }
   ],
   "source": {
@@ -66,10 +70,10 @@
     "passages": 24
   },
   "ask_me_about": [
-    "Filtering microplastics at the washing machine",
+    "Filtering microplastics",
     "Learning from how fish filter",
     "Testifying in front of legislators",
-    "Taking the bet on Case over a full ride"
+    "Prototype iterations"
   ],
   "about_line": "I co-founded CLEANR, building a filter that catches microplastics coming out of the washing machine.",
   "cwru": [
@@ -90,6 +94,26 @@
     ],
     "stage": "funded"
   },
+  "sources": [
+    {
+      "name": "ECO SPEAKS CLE podcast",
+      "url": "https://www.buzzsprout.com/1862346/episodes/17554552",
+      "year": 2025,
+      "kind": "podcast"
+    },
+    {
+      "name": "Lay of The Land podcast",
+      "url": "https://www.layoftheland.fm/211-max-pennington-cleanr-microplastics-macro-solutions/",
+      "year": 2025,
+      "kind": "podcast"
+    },
+    {
+      "name": "Case Alumni Association",
+      "url": "https://casealumni.org/stories/startups/a-cleanr-wash/",
+      "year": 2022,
+      "kind": "article"
+    }
+  ],
   "source_line": "Written from their words in ECO SPEAKS CLE podcast (2025), Lay of The Land podcast (2025) and Case Alumni Association (2022)",
   "source_url": "https://www.buzzsprout.com/1862346/episodes/17554552",
   "shelf": "veale"

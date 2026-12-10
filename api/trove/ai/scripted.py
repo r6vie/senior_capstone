@@ -737,6 +737,28 @@ def _facts(_text: str) -> dict:
     return {"organizations": [], "fields": [], "schools": [], "city": None, "stage": None}
 
 
+def _short(text: str, limit: int) -> str:
+    """`text` cut back to whole words that fit `limit`."""
+    if len(text) <= limit:
+        return text
+    return text[:limit].rsplit(" ", 1)[0].rstrip(",;:")
+
+
+def _fit(text: str) -> dict:
+    """A book's contents lines and topics (books/lines.py): each chapter's first sentence, cut to fit, and the first
+    chapters' titles as topics. Only the parts asked for."""
+    chapters = re.findall(r'<chapter number="(\d+)">\nTitle: ([^\n]*)\n(.*?)\n</chapter>', text, re.S)
+    asked = text.rsplit("Set:", 1)[-1]
+    wanted = set(re.findall(r"\d+", asked.split(";")[0])) if "lines for chapters" in asked else set()
+    lines = [
+        {"chapter": int(number), "line": _short(re.split(r"(?<=[.!?])\s", body.strip())[0], 90)}
+        for number, _title, body in chapters
+        if number in wanted
+    ]
+    topics = [_short(title, 40) for _number, title, _body in chapters[:4]] if "topics" in asked else []
+    return {"lines": lines, "topics": topics}
+
+
 REPLIES = {
     "discovery/ask": _librarian,
     "discovery/fallback": _fallback,
@@ -752,6 +774,7 @@ REPLIES = {
     "interview/finish": _finish,
     "interview/blurb": _blurb,
     "interview/facts": _facts,
+    "books/fit": _fit,
     "checkouts/start": _start,
 }
 

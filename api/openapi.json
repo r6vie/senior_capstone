@@ -845,7 +845,7 @@
           "Books"
         ],
         "summary": "Edit My Book",
-        "description": "Change the book's title or back cover, in the member's own words, or its cover design. On a\npublished book it's live at once, and POST /interview/book/undo takes back words. 409 while proposed\nchanges wait, except for the design, which no proposal touches.",
+        "description": "Change the book's title, summary (`blurb`) or Ask me about topics, in the member's own words, or its cover\ndesign. On a published book it's live at once, and POST /interview/book/undo takes back the title and summary.\n409 while proposed changes wait, except for the design and topics, which no proposal touches.",
         "operationId": "edit_my_book_books_me_patch",
         "requestBody": {
           "content": {
@@ -919,7 +919,7 @@
           "Books"
         ],
         "summary": "Edit My Chapter",
-        "description": "Change a chapter's title or text. Its quotes stay. Text the member saves is theirs: a change of\ntitle never writes over it.",
+        "description": "Change a chapter's title or text. Its quotes stay. Text the member saves is theirs: a change of\ntitle never writes over it. A new text gets a new contents line a moment later, in the background.",
         "operationId": "edit_my_chapter_books_me_chapters__chapter_id__patch",
         "security": [
           {
@@ -3852,6 +3852,17 @@
             "type": "string",
             "title": "Text"
           },
+          "contents_line": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contents Line"
+          },
           "quotes": {
             "items": {
               "type": "string"
@@ -3989,7 +4000,7 @@
             "anyOf": [
               {
                 "type": "string",
-                "maxLength": 80,
+                "maxLength": 60,
                 "minLength": 1
               },
               {
@@ -4002,7 +4013,7 @@
             "anyOf": [
               {
                 "type": "string",
-                "maxLength": 600,
+                "maxLength": 300,
                 "minLength": 1
               },
               {
@@ -4010,6 +4021,23 @@
               }
             ],
             "title": "Blurb"
+          },
+          "ask_me_about": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "maxLength": 40,
+                  "minLength": 1
+                },
+                "type": "array",
+                "maxItems": 4
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ask Me About"
           },
           "design": {
             "anyOf": [
@@ -4068,7 +4096,7 @@
         "additionalProperties": false,
         "type": "object",
         "title": "BookEdit",
-        "description": "The member's own words for their book's title or back cover (plain text), or its cover design."
+        "description": "The member's own words for their book's title, summary (`blurb`) or Ask me about topics (plain text), or its\ncover design. Topics are the whole list as it should be: [] clears them."
       },
       "BookmarksResponse": {
         "properties": {
@@ -4200,6 +4228,17 @@
           "text": {
             "type": "string",
             "title": "Text"
+          },
+          "contents_line": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contents Line"
           }
         },
         "type": "object",
@@ -4216,7 +4255,7 @@
             "anyOf": [
               {
                 "type": "string",
-                "maxLength": 100,
+                "maxLength": 60,
                 "minLength": 1
               },
               {
@@ -4414,7 +4453,7 @@
             "anyOf": [
               {
                 "type": "string",
-                "maxLength": 80,
+                "maxLength": 60,
                 "minLength": 1
               },
               {
@@ -6232,6 +6271,14 @@
             "type": "array",
             "title": "Chapters"
           },
+          "ask_me_about": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Ask Me About",
+            "default": []
+          },
           "copies": {
             "type": "integer",
             "title": "Copies"
@@ -6893,6 +6940,28 @@
             },
             "type": "array",
             "title": "Chapters"
+          },
+          "ask_me_about": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Ask Me About",
+            "default": []
+          },
+          "source_note": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/SourcePart"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Note"
           },
           "bookmarked": {
             "type": "boolean",
@@ -7642,6 +7711,31 @@
           "question_id"
         ],
         "title": "SkipRequest"
+      },
+      "SourcePart": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "SourcePart",
+        "description": "A piece of an unclaimed book's source note. With a url, it's the source's name, shown as a link to it."
       },
       "SparkRequest": {
         "properties": {

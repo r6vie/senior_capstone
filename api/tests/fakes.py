@@ -40,6 +40,7 @@ def check_room_to_answer(params: dict) -> None:
 
 
 EMPTY_FACTS = '{"organizations": [], "fields": [], "schools": [], "city": null, "stage": null}'
+EMPTY_FIT = '{"lines": [], "topics": []}'
 
 
 class FakeClaude(Claude):
@@ -51,6 +52,7 @@ class FakeClaude(Claude):
         model: str = "claude-opus-5-5",
         notes: list[BetaMessage] | None = None,
         facts: list[BetaMessage] | None = None,
+        fits: list[BetaMessage] | None = None,
     ):
         self.model = model
         self.responses = list(responses or [])
@@ -63,6 +65,9 @@ class FakeClaude(Claude):
         # step's reply.
         self.facts = facts
         self.fact_requests: list[dict] = []
+        # The same for a book's contents lines and topics (books/lines.py): nothing set by default.
+        self.fits = fits
+        self.fit_requests: list[dict] = []
 
     async def create(self, **params) -> BetaMessage:
         """The next scripted reply. A queued exception (an SDK error, BudgetExceeded) is raised instead, through
@@ -71,6 +76,9 @@ class FakeClaude(Claude):
         if prompt_name(params.get("system")) == "interview/facts":
             self.fact_requests.append(self.request(params))
             return self.facts.pop(0) if self.facts else text_message(EMPTY_FACTS)
+        if prompt_name(params.get("system")) == "books/fit":
+            self.fit_requests.append(self.request(params))
+            return self.fits.pop(0) if self.fits else text_message(EMPTY_FIT)
         with calling():
             queue = self.responses
             self.requests.append(self.request(params))

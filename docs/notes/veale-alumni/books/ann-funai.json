@@ -2,7 +2,7 @@
   "key": "ann-funai",
   "full_name": "Ann Funai",
   "title": "Pulling off the blinders",
-  "blurb": "My team would tell you I'm a cynical optimist about AI agents. We've seen firsthand what it looks like to try them before addressing platform integrations and data format inconsistencies. I think of legacy systems as a vintage race car, and I believe agents should augment humans, not replace them. I also agree that culture eats strategy for breakfast.",
+  "blurb": "My team would tell you I'm a cynical optimist about AI agents. I think of legacy systems as a vintage race car, and I believe agents should augment humans, not replace them. I also agree that culture eats strategy for breakfast.",
   "design": "watercolor/mesa",
   "chapters": [
     {
@@ -11,7 +11,8 @@
       "quotes": [
         "Think about your legacy systems as a vintage race car. Even though it was created in an era of older technology, the potential is there.",
         "We’ve seen firsthand what it looks like to try using AI agents before addressing critical platform integrations and data format inconsistencies."
-      ]
+      ],
+      "contents_line": "Why AI on top of old software falls short, and the modernizations that helped"
     },
     {
       "title": "Culture eats strategy, and small wins pay",
@@ -19,7 +20,8 @@
       "quotes": [
         "Humans often resist change because they think it will bring a negative impact. Resistance to AI is no different, and it can hinder adoption and value realization.",
         "So maybe you start small and get some wins. When my team implemented AI-driven automation and reduced manual tasks, it resulted in cost savings and efficiency gains that helped earn organizational buy-in."
-      ]
+      ],
+      "contents_line": "How cost savings and efficiency from small AI wins earned organizational buy-in"
     },
     {
       "title": "Humans and machines, Tony Stark and the suit",
@@ -27,7 +29,8 @@
       "quotes": [
         "I am a staunch advocate for retaining the human touch in work processes.",
         "My team would tell you I’m a cynical optimist, but make no mistake, I am a huge optimist when it comes to using AI agents and AI assistants to drive business transformation."
-      ]
+      ],
+      "contents_line": "Why AI should augment humans, with Tony Stark in the Iron Man suit as the picture"
     },
     {
       "title": "Wall Street wasn't where my heart was",
@@ -35,7 +38,8 @@
       "quotes": [
         "They all wanted to go to Wall Street—and that was not what I wanted to do with my degree",
         "It’s okay, instead of being like, ‘I must be this at all times’, to say, ‘Okay, I’m just gonna pull off the blinders, like, let’s see what happens for a semester,’"
-      ]
+      ],
+      "contents_line": "Leaving Wall Street plans behind, and trying a semester to see what happens"
     }
   ],
   "source": {
@@ -62,8 +66,7 @@
     "Integrating AI with legacy systems",
     "Earning AI buy-in with small wins",
     "AI agents that augment humans",
-    "Pulling off the blinders in college",
-    "A VC firm that's 85–90% female"
+    "Pulling off the blinders in college"
   ],
   "cwru": [
     {
@@ -82,6 +85,20 @@
       "ai"
     ]
   },
+  "sources": [
+    {
+      "name": "CWRU Newsroom",
+      "url": "https://case.edu/news/how-cwru-computer-science-grad-landed-venture-capital",
+      "year": 2026,
+      "kind": "article"
+    },
+    {
+      "name": "IBM Think",
+      "url": "https://www.ibm.com/think/insights/cios-ai-agents-business-transformation",
+      "year": 2025,
+      "kind": "essay"
+    }
+  ],
   "source_line": "Written from their words in CWRU Newsroom (2026) and IBM Think (2025)",
   "source_url": "https://case.edu/news/how-cwru-computer-science-grad-landed-venture-capital",
   "shelf": "veale"

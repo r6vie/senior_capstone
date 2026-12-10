@@ -506,8 +506,8 @@ def test_prompts_state_the_grounding_rule():
 
 def test_a_long_blurb_is_cut_back_to_whole_sentences():
     sentence = "I learned this one the slow way. "
-    assert engine._usable_blurb(sentence * 30) == (sentence * 18).strip()
-    assert len((sentence * 18).strip()) <= engine.MAX_BLURB
+    assert engine._usable_blurb(sentence * 30) == (sentence * 9).strip()
+    assert len((sentence * 9).strip()) <= engine.MAX_BLURB
     assert engine._usable_blurb("I " + "know " * 200 + ". Short.") is None
 
 

@@ -2,7 +2,7 @@
   "key": "peter-galen",
   "full_name": "Peter Galen",
   "title": "Making expensive things simple",
-  "blurb": "I like taking expensive, high-end things and making them simple, high-quality, and easy to use. I've found that consumer grade components are actually much better, and I once worked two years in a chemical factory to force myself to mature. For a design engineer, I think six years of work experience will pay off much more than a PhD.",
+  "blurb": "I like taking expensive, high-end things and making them simple, high-quality, and easy to use. I've found that consumer grade components are actually much better, and I once worked two years in a chemical factory to force myself to mature.",
   "design": "watercolor/drift",
   "chapters": [
     {
@@ -11,7 +11,8 @@
       "quotes": [
         "I’ve found that consumer grade components are actually much better. In addition to being much less expensive, consumer grade components tend to be better quality.",
         "You can’t afford to put as much thought into something you are only making a few thousand of, even if you try to be more careful and pay more attention to your finished products."
-      ]
+      ],
+      "contents_line": "Why consumer grade parts are better, and why millions of units changes the design"
     },
     {
       "title": "Dropping out to work in a chemical factory",
@@ -20,7 +21,8 @@
         "I carried a 2.0 GPA for my first 3 years of college. Basically, I only went to class for tests.",
         "I tried a few majors but none of them seemed to stick, so I dropped out of school and worked in a chemical factory for 2 years to force myself to mature.",
         "My advice would be don’t go to college before you have motivation."
-      ]
+      ],
+      "contents_line": "Why a 2.0 GPA and a dropped-out year led to two years in a chemical factory"
     },
     {
       "title": "Getting the everyday things really good",
@@ -28,7 +30,8 @@
       "quotes": [
         "What I love doing is taking expensive, high-end things, and making them simple, high-quality, and easy to use.",
         "Most people focus on adding new features and capabilities, the flashy stuff. I focus on the core, most important capabilities, and making the things that people use every day really, really good."
-      ]
+      ],
+      "contents_line": "Taking expensive, high-end things and making the everyday parts really good"
     },
     {
       "title": "A year modeling versus a year building",
@@ -36,7 +39,8 @@
       "quotes": [
         "You can spend a year working on an incredible model of how something works or you can spend a year building something that actually works.",
         "if you want to be more of a design engineer and create or work on devices and products, I think 6 years of work experience will pay off much more than a PhD."
-      ]
+      ],
+      "contents_line": "Why a year building something beats a year modeling it, and six years over a PhD"
     }
   ],
   "source": {
@@ -53,11 +57,10 @@
     "passages": 11
   },
   "ask_me_about": [
-    "Why consumer grade components are better",
+    "Consumer grade components",
     "Making high-end things simple",
-    "Focusing on the core, not flashy features",
-    "A PhD versus six years of work experience",
-    "Dropping out and working in a chemical factory"
+    "Focusing on the core",
+    "Six years versus a PhD"
   ],
   "cwru": [
     {
@@ -74,6 +77,14 @@
       "diagnostics"
     ]
   },
+  "sources": [
+    {
+      "name": "CWRU Newsroom",
+      "url": "https://case.edu/news/cwru-entrepreneur-peter-galen-builds-affordable-medical-diagnostics-innovation-and-impact",
+      "year": 2025,
+      "kind": "interview"
+    }
+  ],
   "source_line": "Written from their words in CWRU Newsroom (2025)",
   "source_url": "https://case.edu/news/cwru-entrepreneur-peter-galen-builds-affordable-medical-diagnostics-innovation-and-impact",
   "shelf": "veale"
