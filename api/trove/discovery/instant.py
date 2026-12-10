@@ -300,32 +300,19 @@ class Index:
                 self.chapters.append(entry)
         # Every word of a book except its author's name: a word here is a topic, whoever else it names. A company in
         # someone's facts is one too ("Ford" the company, not only Ford the author).
-        self.public_words = {
+        self.topic_words = {
             w
             for book in books
             for value in [book["title"], book.get("blurb") or "", " ".join(book.get("ask_me_about") or [])]
             + [f"{c['title']} {chapter_text(c)}" for c in book.get("chapters", [])]
             for w in words(value)
-        }
-        self.topic_words = self.public_words | {w for text in self.facts.values() for w in words(text)}
+        } | {w for text in self.facts.values() for w in words(text)}
         self.books = books
         count = len(self.chapters) or 1
         self.average = sum(c.length for c in self.chapters) / count or 1.0
         frequency = Counter(term for c in self.chapters for term in c.weights)
         self.idf = {term: math.log(1 + (count - n + 0.5) / (n + 0.5)) for term, n in frequency.items()}
         self.vocabulary = set(self.idf) | set().union(*_SYNONYM_GROUPS)
-
-    def private_words(self, book_id: str) -> set[str]:
-        """The stems of a book's search facts that no reader could read anywhere on the shelf: its company, its
-        class year. A word some book writes ("medical", "Cleveland") is no secret, whoever's facts it is in."""
-        if not hasattr(self, "_public_stems"):
-            self._public_stems = {stem(w) for w in self.public_words}
-        # By stem: "Sciences" in a school's name is no secret where a book writes "science".
-        return {
-            stem(w)
-            for w in words(self.facts.get(book_id, ""))
-            if w not in STOP_WORDS and (w.isdigit() or stem(w) not in self._public_stems)
-        }
 
     def _alternatives(self, term: str) -> dict[str, float]:
         """What one query term may match, with how much each counts."""

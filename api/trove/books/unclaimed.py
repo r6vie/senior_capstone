@@ -33,7 +33,7 @@ And, optionally, what search may find them by:
     cwru          their CWRU degrees: one or a list of {school, degree, year}, any part known.
     facts         {organizations, fields, city, stage}: companies and organizations they built or worked at, their
                   field ("medtech"), their city, how far their venture got ("idea", "funded" or "sold").
-                  With `cwru`, these are the book's search facts (discovery/facts.py): found, never shown.
+                  With `cwru`, these are the book's search facts (discovery/facts.py): not printed on the book.
     source_line   where the book was written from, e.g. "Written from their words in Case Alumnus (2024)", and
     source_url    the source itself. Kept on the book for the author page (Josef, 2026-12-09), not served yet.
 

@@ -1,15 +1,14 @@
-"""Search facts: what an author has told the library that members may find them by, but never see
-(docs/design/smart-search.md, "Search facts").
+"""Search facts: what an author has told the library that members may find them by. Not printed on the book; the
+Librarian may say them (docs/design/smart-search.md, "Search facts").
 
 The demo has to find a person by the company they built, their field, where and when they studied at CWRU, their
 city and how far their venture got (Josef, 2026-12-09). A book's own words say some of that only by chance, so each
 book may carry a private record of it. Like the employers rule of 2026-12-06 ("not tags but searchable"), these are
 the author's own facts, meant to be found: the word match (instant.py) matches them, and the Librarian reads them to
-know whose book a member is looking for, but no reader is ever shown one, and a line the Librarian writes that
-would repeat one is dropped (ask.py).
+know whose book a member is looking for and may say one as why a book fits. They aren't printed on the book.
 
 Filled from the seed file for a book whose person hasn't joined yet (books/unclaimed.py); a member's own come from
-what they declare and from their résumé, later. Neither readers nor, for now, the author ever see them (Josef,
+what they declare and from their résumé, later. The author doesn't see them, for now (Josef,
 2026-12-09). Stored in `search_facts`, one document per book: {_id: book id, author_id, by: {source: facts},
 updated_at}, one part per source (`SOURCES`), merged when read.
 """

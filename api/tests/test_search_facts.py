@@ -141,7 +141,7 @@ def test_the_new_synonyms_and_phrases(books, written, searched):
 # Never shown.
 
 
-def leaky_answer(chapter_id: str, why: str, heading: str = "This author has been there.") -> str:
+def answer(chapter_id: str, why: str, heading: str = "This author has been there.") -> str:
     pick = {"chapter_id": chapter_id, "fit": "exact", "sentence": 1, "why": why}
     reply = {"decision": "answer", "kind": "choose", "question": "", "need_token": "", "options": []}
     return json.dumps({**reply, "picks": [pick], "heading": heading, "nearby": []})
@@ -154,7 +154,7 @@ async def run(claude, books, index, need) -> list[dict]:
 async def test_the_librarian_reads_the_facts_of_the_books_it_reads(books, fake_claude):
     book = books[0]
     index = with_facts(books, book["title"], ACME)
-    fake_claude.responses.append(text_message(leaky_answer(book["chapters"][0]["id"], "Built it.")))
+    fake_claude.responses.append(text_message(answer(book["chapters"][0]["id"], "Built it.")))
     found = await run(fake_claude, books, index, "Quellwater")
     assert [e["type"] for e in found] == ["words", "decision", "pick", "heading", "done"]
     # The word match it shows at once finds them by their facts too.
@@ -165,43 +165,25 @@ async def test_the_librarian_reads_the_facts_of_the_books_it_reads(books, fake_c
     assert "Quellwater" not in fake_claude.requests[0]["messages"][0]["content"][0]["text"]
 
 
-async def test_a_line_that_would_show_a_fact_is_dropped(books, fake_claude):
+async def test_a_line_may_say_what_the_author_told_the_library(books, fake_claude):
     book = books[0]
     index = with_facts(books, book["title"], ACME)
     chapter_id = book["chapters"][0]["id"]
-    # The member asked for medtech; the pick's line names the company they never wrote. The book stays, and its line
-    # says only that it matches.
-    fake_claude.responses.append(text_message(leaky_answer(chapter_id, "Sold Quellwater Medical.")))
-    found = await run(fake_claude, books, index, "medtech")
-    pick = next(e for e in found if e["type"] == "pick")
-    assert pick["book_id"] == book["_id"] and pick["why"] == ask.FOUND_BY_FACTS
-    assert "Quellwater" not in json.dumps(found)
+    # Josef, 2026-12-09: the hidden reason is part of the magic, so the Librarian says it.
     fake_claude.responses.append(
-        text_message(leaky_answer(chapter_id, "Built it.", heading="A Weatherhead alum from 2009."))
+        text_message(answer(chapter_id, "Sold Quellwater Medical.", heading="A Weatherhead alum from 2009."))
     )
     found = await run(fake_claude, books, index, "medtech founder")
-    assert [e["type"] for e in found] == ["words", "decision", "pick", "done"]
+    pick = next(e for e in found if e["type"] == "pick")
+    assert pick["book_id"] == book["_id"] and pick["why"] == "Sold Quellwater Medical."
+    assert {"type": "heading", "heading": "A Weatherhead alum from 2009."} in found
 
 
-async def test_a_line_may_say_what_the_member_wrote(books, fake_claude):
+def test_a_choice_may_name_what_its_authors_told_the_library(books):
     book = books[0]
-    index = with_facts(books, book["title"], ACME)
-    fake_claude.responses.append(
-        text_message(
-            leaky_answer(book["chapters"][0]["id"], "Worked at Quellwater.", heading="Quellwater, yes.")
-        )
-    )
-    found = await run(fake_claude, books, index, "anyone from quellwater")
-    assert [e["type"] for e in found] == ["words", "decision", "pick", "heading", "done"]
-
-
-def test_words_the_shelf_writes_are_no_secret(books):
-    book = books[0]
-    index = with_facts(books, book["title"], {"organizations": ["Quellwater Medical"], "city": "Cleveland"})
-    private = index.private_words(book["_id"])
-    assert "quellwater" in private
-    written = {w for w in ("medical", "cleveland") if w in index.public_words}
-    assert written and not written & private
+    shelf = ask._Shelf(books, {book["_id"]: "Quellwater Medical"})
+    kept = shelf.options([{"label": "Someone from Quellwater", "book_ids": [book["_id"]]}], "choose")
+    assert [o["book_ids"] for o in kept] == [[book["_id"]]]
 
 
 # From the seed file.
@@ -283,25 +265,6 @@ async def test_a_members_own_answers_outrank_their_resume(database):
     assert found["city"] == "Toledo" and sorted(found["organizations"]) == ["Acme", "Globex"]
     await facts.save(database, "b1", "m1", facts.Facts(city="Cleveland"), source="declared")
     assert (await facts.load(database, ["b1"]))["b1"]["city"] == "Cleveland"
-
-
-def test_a_word_from_the_same_group_as_the_need_shows_nothing_new(books):
-    book = books[0]
-    shelf = ask._Shelf(
-        books, with_facts(books, book["title"], ACME), said="someone who sold a medtech company"
-    )
-    # They typed "sold": "exit" and "acquired" tell them nothing more.
-    assert not shelf.leaks("Took the company to an exit.", [book["_id"]])
-    assert shelf.leaks("Sold Quellwater.", [book["_id"]])
-
-
-def test_a_word_the_shelf_writes_in_another_form_is_no_secret(books):
-    book = books[0]
-    index = with_facts(
-        books, book["title"], {"schools": [{"school": "College of Arts and Sciences", "year": 2015}]}
-    )
-    assert "science" in index.public_words
-    assert instant.stem("sciences") not in index.private_words(book["_id"])
 
 
 def test_the_books_whose_facts_match_the_need_say_so_and_come_first(books):

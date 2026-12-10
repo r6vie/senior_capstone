@@ -97,8 +97,6 @@ COMPACT_CHARS = 400_000
 # When that finds nothing, any book sharing any one word or concept with the need is read: the Librarian may find
 # one next door, or searches nearby that the shelf answers.
 ANY_WORD = 1e-6
-# A pick's line when the Librarian's own would show a search fact (facts.py): the book matches, and says no more.
-FOUND_BY_FACTS = "Their book: they match what you searched for."
 # A heading shorter than this isn't a line ("x").
 MIN_HEADING = 12
 
@@ -252,39 +250,20 @@ def _objects(text: str, name: str) -> tuple[list[dict], bool]:
     return objects, False
 
 
-# Words of a book's search facts that every author on the shelf shares, so saying them reveals nothing.
+# Words of a book's search facts that every author on the shelf shares, so they tell no book apart.
 _SAID_OF_EVERYONE = frozenset(
     instant.stem(w) for w in instant.words(f"{search_facts.CWRU_WORDS} alumni student class")
 )
 
 
 class _Shelf:
-    """The shelf as the member sees it, for checking picks and choices. With the word `index`, its books' search
-    facts are kept out of every line, unless the member wrote them (`said`) or the book itself says them."""
+    """The shelf as the member sees it, for checking picks and choices. A line may say what a book's author told
+    the library (`facts`, facts.py) as well as what the book says: that is often why it's the one."""
 
-    def __init__(self, books: list[dict], index: instant.Index | None = None, said: str = ""):
+    def __init__(self, books: list[dict], facts: dict[str, str] | None = None):
         self.books = {b["_id"]: b for b in books}
         self.chapters = {c["id"]: (b, c) for b in books for c in b.get("chapters", [])}
-        # What the member wrote, with its synonyms and a stage's other words: someone who typed "sold" has been told
-        # nothing by "exit".
-        typed = instant.with_synonyms(set(instant.terms(said)))
-        stages = [set(instant.terms(w)) for w in search_facts.STAGE_WORDS.values()]
-        self.said = typed | {t for stage in stages if stage & typed for t in stage}
-        self.private = (
-            {book_id: index.private_words(book_id) - _SAID_OF_EVERYONE for book_id in self.books}
-            if index is not None
-            else {}
-        )
-
-    def leaks(self, line: str, book_ids: list[str] | None = None) -> bool:
-        """Whether a line names one of these books' search facts that neither the book nor the member says: facts
-        find a book, never show on it (facts.py)."""
-        said = set(instant.terms(line)) - self.said
-        for book_id in self.private if book_ids is None else book_ids:
-            named = said & self.private.get(book_id, set())
-            if named and named - set(instant.terms(_public_text(self.books[book_id]))):
-                return True
-        return False
+        self.facts = facts or {}
 
     def pick(self, raw: dict, taken: set[str]) -> dict | None:
         """The pick as the member sees it, with its fit, or None when it fails a check."""
@@ -301,12 +280,9 @@ class _Shelf:
         text = chapter_text(chapter)
         numbered = sentences(text)
         why = " ".join(pick.why.split())
-        if not 1 <= pick.sentence <= len(numbered) or not why or len(why) > MAX_WHY or _guesses(why, text):
+        known = f"{text} {self.facts.get(book['_id'], '')}"
+        if not 1 <= pick.sentence <= len(numbered) or not why or len(why) > MAX_WHY or _guesses(why, known):
             return None
-        if self.leaks(why, [book["_id"]]):
-            # The right book, with a line that would show its author's search facts: it keeps its place and its
-            # sentence, and says only that it matches.
-            why = FOUND_BY_FACTS
         return {
             "fit": pick.fit,
             "book_id": book["_id"],
@@ -318,9 +294,12 @@ class _Shelf:
 
     def _words_of(self, book_ids: list[str]) -> str:
         return " ".join(
-            f"{b['title']} {c['title']} {chapter_text(c)}"
-            for b in (self.books[i] for i in book_ids)
-            for c in b.get("chapters", [])
+            [
+                f"{b['title']} {c['title']} {chapter_text(c)}"
+                for b in (self.books[i] for i in book_ids)
+                for c in b.get("chapters", [])
+            ]
+            + [self.facts.get(i, "") for i in book_ids]
         )
 
     def options(self, raw: list[dict], kind: str) -> list[dict]:
@@ -344,7 +323,6 @@ class _Shelf:
                 and len(label) <= MAX_LABEL
                 and books
                 and not _guesses(label)
-                and not self.leaks(label, books)
                 and instant.shares_a_word(label, self._words_of(books))
                 and len(kept) < MAX_OPTIONS[kind]
             ):
@@ -353,16 +331,9 @@ class _Shelf:
         return kept
 
 
-def _public_text(book: dict) -> str:
-    """Everything a reader sees of a book, as words a line may use."""
-    return " ".join(
-        [book["title"], book.get("blurb") or "", " ".join(book.get("ask_me_about") or [])]
-        + [f"{c['title']} {chapter_text(c)}" for c in book.get("chapters", [])]
-    )
-
-
 def facts_text(books: list[dict], index: instant.Index, need: str = "") -> str:
-    """The search facts of the books the Librarian reads, for knowing whose book a member is looking for. A book
+    """The search facts of the books the Librarian reads, for knowing whose book a member is looking for and
+    saying why it's theirs. A book
     whose facts hold a word of the need, other than what every author shares ("CWRU", "class"), says so and comes
     first: comparing a class year across a dozen lines is easy for code and easy for a fast model to get wrong."""
     asked = instant.with_synonyms(_content(need)) - _SAID_OF_EVERYONE
@@ -378,9 +349,8 @@ def facts_text(books: list[dict], index: instant.Index, need: str = "") -> str:
     lines = [json.dumps(row, ensure_ascii=False) for row in rows]
     if not lines:
         return ""
-    # Said where the Librarian reads them, as well as in its prompt: these find a book, and the member never sees them.
     return (
-        '<facts about="what these authors told the library so members could find them; not in their books, never shown to the member">\n'
+        '<facts about="what these authors told the library so members could find them, beyond what their books say">\n'
         + "\n".join(lines)
         + "\n</facts>"
     )
@@ -1039,7 +1009,7 @@ async def librarian(
         logger.warning("The Librarian's look over the shelf failed: %s", type(error).__name__)
         yield {"type": "done", "decision": "nothing", "rejected": 0, "failed": True}
         return
-    shelf = _Shelf(read, index, said=searched)
+    shelf = _Shelf(read, {book["_id"]: index.described.get(book["_id"], "") for book in read})
     shelf_text = catalog_text(read)
     found = hints(read, searched, index)
     known = facts_text(read, index, searched)
@@ -1102,7 +1072,7 @@ async def librarian(
     except _FAILURES as error:
         logger.warning("Ask the Librarian failed: %s", type(error).__name__)
         failed = True
-    async for event in _close(reading, shown, need, rejected, failed=failed, shelf=shelf):
+    async for event in _close(reading, shown, need, rejected, failed=failed):
         yield event
 
 
@@ -1113,12 +1083,11 @@ async def _close(
     rejected: int,
     *,
     failed: bool = False,
-    shelf: _Shelf | None = None,
 ) -> AsyncIterator[dict]:
     """The end of a search: its heading when it's clean, nearby searches when nothing fits, and done."""
     if not failed:
         heading = _clean_line(_string(reading.text, "heading"), MAX_HEADING)
-        if len(heading) < MIN_HEADING or (shelf is not None and shelf.leaks(heading)):
+        if len(heading) < MIN_HEADING:
             heading = ""
         if reading.decision == "answer":
             heading = _honest_heading(heading, reading.picks)
