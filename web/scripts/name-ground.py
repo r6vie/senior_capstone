@@ -7,10 +7,12 @@ The colour is the art's own ground where its ink already reads best: in the titl
 
     uv run --no-project --with pillow python web/scripts/name-ground.py
 
-It reports any ground under 4.5:1 with its ink; those go to Design rather than being lightened by hand.
+A ground under 4.5:1 with its ink is moved away from the ink in OKLCH lightness alone, hue and chroma kept, in small
+steps until it reaches 4.5:1 (Design, 2026-12-10: umbrellas' #7a8da1 at 3.0:1 becomes #5c6e81). The ink never changes.
 """
 
 import json
+import math
 import re
 from pathlib import Path
 
@@ -45,6 +47,54 @@ def hex_colour(value):
     return tuple(int(value[i : i + 2], 16) for i in (1, 3, 5))
 
 
+def channel_linear(value):
+    value /= 255
+    return value / 12.92 if value <= 0.04045 else ((value + 0.055) / 1.055) ** 2.4
+
+
+def channel_srgb(value):
+    value = min(1.0, max(0.0, value))
+    value = value * 12.92 if value <= 0.0031308 else 1.055 * value ** (1 / 2.4) - 0.055
+    return round(value * 255)
+
+
+def to_oklch(colour):
+    red, green, blue = (channel_linear(value) for value in colour[:3])
+    l = (0.4122214708 * red + 0.5363325363 * green + 0.0514459929 * blue) ** (1 / 3)
+    m = (0.2119034982 * red + 0.6806995451 * green + 0.1073969566 * blue) ** (1 / 3)
+    s = (0.0883024619 * red + 0.2817188376 * green + 0.6299787005 * blue) ** (1 / 3)
+    lightness = 0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s
+    a = 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s
+    b = 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s
+    return lightness, math.hypot(a, b), math.atan2(b, a)
+
+
+def from_oklch(lightness, chroma, hue):
+    a, b = chroma * math.cos(hue), chroma * math.sin(hue)
+    l = (lightness + 0.3963377774 * a + 0.2158037573 * b) ** 3
+    m = (lightness - 0.1055613458 * a - 0.0638541728 * b) ** 3
+    s = (lightness - 0.0894841775 * a - 1.2914855480 * b) ** 3
+    linear = (
+        4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+        -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+        -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s,
+    )
+    return tuple(channel_srgb(value) for value in linear)
+
+
+def readable(ground, ink):
+    """The ground, its OKLCH lightness moved away from the ink in small steps until it reaches 4.5:1 with it."""
+    if contrast(ink, ground) >= 4.5:
+        return ground
+    lightness, chroma, hue = to_oklch(ground)
+    away = -1 if luminance(ink) > luminance(ground) else 1
+    for step in range(1, 201):
+        moved = from_oklch(min(1, max(0, lightness + away * step * 0.0025)), chroma, hue)
+        if contrast(ink, moved) >= 4.5:
+            return moved
+    return ground
+
+
 def framed(path):
     """The art as the cover shows it: cropped to fill the frame plus its bleed, at SCALE x the shelf book."""
     image = Image.open(path).convert("RGB")
@@ -75,16 +125,19 @@ def main():
         x0, y0, x1, y1 = ((value + BLEED) * SCALE for value in TITLE)
         pixels = sorted(image.crop((x0, y0, x1, y1)).get_flattened_data(), key=lambda colour: -contrast(ink, colour))
         best = pixels[: len(pixels) // 8]
-        ground = tuple(sorted(colour[channel] for colour in best)[len(best) // 2] for channel in range(3))
+        median = tuple(sorted(colour[channel] for colour in best)[len(best) // 2] for channel in range(3))
+        ground = readable(median, ink)
         art["nameGround"] = "#%02x%02x%02x" % ground
         ratio = contrast(ink, ground)
+        if ground != median:
+            print(f"{art['key']:16} moved from #%02x%02x%02x ({contrast(ink, median):.1f}:1)" % median)
         if ratio < 4.5:
             low.append(f"{art['key']} {art['nameGround']} {ratio:.1f}:1")
         print(f"{art['key']:16} {art['nameGround']}  {ratio:4.1f}:1")
         text = with_ground(text, art["key"], art["nameGround"])
     MANIFEST.write_text(text)
     if low:
-        print("Under 4.5:1 with the ink (tell Design):", ", ".join(low))
+        print("Still under 4.5:1 with the ink (tell Design):", ", ".join(low))
 
 
 if __name__ == "__main__":
