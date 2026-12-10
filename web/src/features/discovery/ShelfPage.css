@@ -529,6 +529,16 @@ button.book {
     padding-left: calc(var(--s-5) - 18px);
   }
 }
+/* A shelved book with interview work open: Your book and Your interview side by side (ShelfBlocks), a request
+   waiting on the member across the top. */
+@media (min-width: 960px) {
+  .front-desk:has(.blk-interview) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .front-desk:has(.blk-interview) > :not(.blk-mine) {
+    grid-column: 1 / -1;
+  }
+}
 /* Two blocks side by side need room for a title and a button each; under that they stack. */
 @media (max-width: 959px) {
   .front-desk {
