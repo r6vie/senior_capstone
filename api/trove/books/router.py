@@ -36,10 +36,12 @@ async def shelf(
     user: dict | None = Depends(get_reader),
     database: AsyncDatabase = Depends(get_database),
 ) -> ShelfPage:
-    """Books on the shelf, newest first. Open to visitors without an account (rate-limited by address)."""
+    """Books on the shelf, newest first: the library's Recently added. A partner's books stand on their partner
+    shelf instead (/books/partner-shelves), so the two rows never open alike. Open to visitors without an account
+    (rate-limited by address)."""
     # Ask for one extra book to know whether there is another page.
     try:
-        books = await list_shelf(database, limit=limit + 1, after=after, cards_only=True)
+        books = await list_shelf(database, limit=limit + 1, after=after, cards_only=True, partner_books=False)
     except ValueError:
         raise HTTPException(status_code=422, detail="This shelf position is not valid.") from None
     page = books[:limit]

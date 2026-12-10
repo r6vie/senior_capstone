@@ -144,11 +144,23 @@ export type CheckoutState =
   | { kind: "ready"; checkout: Checkout; thread: Thread | null; meeting: Meeting | null };
 
 const POLL_MS = 20_000;
+/** While someone is here, the conversation alone is re-read this often, so the other's words feel live. */
+const THREAD_MS = 3_000;
+/** Nothing typed, moved or received for this long: back to the slow poll alone, to spare the server. */
+const IDLE_MS = 3 * 60_000;
+
+/** What can change in a conversation between two reads. */
+const mark = (thread: Thread) =>
+  [thread.can_write, thread.open_until, ...thread.messages.map((message) => message.id)].join();
 
 /** Loads the checkout, its conversation and its meeting, and keeps them fresh while the page is in view. */
 export function useCheckout(id: string) {
   const [state, setState] = useState<CheckoutState>({ kind: "loading" });
   const generation = useRef(0);
+  // Bumped when a message is sent from here: a read that left before it would take it off the screen.
+  const sent = useRef(0);
+  const shown = useRef(state);
+  shown.current = state;
 
   const load = useCallback(async () => {
     const mine = ++generation.current;
@@ -214,12 +226,70 @@ export function useCheckout(id: string) {
     };
   }, [load]);
 
+  useEffect(() => {
+    let active = Date.now();
+    let reading = false;
+    let gone = false;
+
+    async function read() {
+      const was = shown.current;
+      if (reading || was.kind !== "ready" || document.visibilityState !== "visible") return;
+      reading = true;
+      const before = { load: generation.current, sent: sent.current };
+      try {
+        const { data } = await api.GET("/messages/{checkout_id}", {
+          params: { path: { checkout_id: was.checkout.id } },
+        });
+        // A full load or a send since then knows more than this answer does.
+        if (gone || !data || before.load !== generation.current || before.sent !== sent.current) return;
+        const old = was.thread;
+        if (old && mark(old) === mark(data)) return;
+        active = Date.now();
+        const seen = new Set(old?.messages.map((message) => message.id));
+        // The app's own lines mean the checkout or the meeting moved on: fetch those with them.
+        const moved =
+          !old ||
+          old.can_write !== data.can_write ||
+          data.messages.some((message) => !seen.has(message.id) && message.kind !== "message");
+        if (moved) await load();
+        else setState((now) => (now.kind === "ready" ? { ...now, thread: data } : now));
+      } catch {
+        // A missed read is made up by the next one.
+      } finally {
+        reading = false;
+      }
+    }
+
+    const timer = window.setInterval(() => {
+      if (Date.now() - active < IDLE_MS) void read();
+    }, THREAD_MS);
+    const wake = () => {
+      const idle = Date.now() - active >= IDLE_MS;
+      active = Date.now();
+      if (idle) void read();
+    };
+    const back = () => {
+      active = Date.now();
+      void read();
+    };
+    const signs = ["pointermove", "pointerdown", "keydown", "wheel", "touchstart"] as const;
+    for (const sign of signs) window.addEventListener(sign, wake, { passive: true });
+    window.addEventListener("focus", back);
+    return () => {
+      gone = true;
+      window.clearInterval(timer);
+      for (const sign of signs) window.removeEventListener(sign, wake);
+      window.removeEventListener("focus", back);
+    };
+  }, [load]);
+
   /** Put a fresh meeting in place (the API answers a change with it) without waiting for the next load. */
   const setMeeting = useCallback((meeting: Meeting) => {
     setState((was) => (was.kind === "ready" ? { ...was, meeting } : was));
   }, []);
 
   const setThread = useCallback((update: (thread: Thread) => Thread) => {
+    sent.current += 1;
     setState((was) => (was.kind === "ready" && was.thread ? { ...was, thread: update(was.thread) } : was));
   }, []);
 

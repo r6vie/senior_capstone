@@ -25,6 +25,14 @@ async def test_a_seeded_book_with_a_shelf_stands_on_that_partner_shelf(client, d
     assert set(book) == set((await client.get("/books")).json()["books"][0])
 
 
+async def test_recently_added_leaves_partner_books_to_their_own_shelf(client, database, tmp_path):
+    # QC, 2026-12-10: the newest books were all Veale's, so Recently added opened exactly as the Veale shelf did.
+    await seed_people(database, tmp_path, VEALE, OTHER)
+    recent = (await client.get("/books")).json()["books"]
+    assert unclaimed.book_id_of("ines-varga") not in [book["id"] for book in recent]
+    assert recent != [] and all(book["author_name"] != "Ines Varga" for book in recent)
+
+
 async def test_with_no_partner_books_there_is_no_shelf(client, database, tmp_path):
     await seed_people(database, tmp_path, OTHER)
     assert (await client.get("/books/partner-shelves")).json() == {"shelves": []}
