@@ -1984,11 +1984,19 @@
       "y": 0
     },
     "ContentsScene.dc.html": {
-      "h": 6529,
+      "h": 5772,
       "page": "opening",
-      "title": "The contents page: showing the whole scene · 3 options",
+      "title": "The contents page: the whole scene under a dot screen · B and two readable versions",
       "w": 1760,
       "x": 7520,
+      "y": 0
+    },
+    "CoverNames.dc.html": {
+      "h": 5140,
+      "page": "opening",
+      "title": "Covers: a name that reads, only where it needs to",
+      "w": 1760,
+      "x": 9400,
       "y": 0
     }
   },
@@ -2405,7 +2413,8 @@
     "LibMarks.dc.html",
     "MatchMark.dc.html",
     "CwruMark.dc.html",
-    "ContentsScene.dc.html"
+    "ContentsScene.dc.html",
+    "CoverNames.dc.html"
   ],
   "pages": [
     {
