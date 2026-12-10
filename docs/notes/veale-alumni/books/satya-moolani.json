@@ -1,0 +1,99 @@
+{
+  "key": "satya-moolani",
+  "full_name": "Satya Moolani",
+  "title": "Make fast, sell faster",
+  "blurb": "I built a flashcard remote for myself while studying for the MCAT. It takes more research and development, but it's gratifying on a different level.",
+  "design": "watercolor/lake",
+  "chapters": [
+    {
+      "title": "Why I chose hardware over software",
+      "text": "A lot of people make software because it's super easy now. I would think of ways that hardware can help other students. You're building something physical that changes behavior. Every day I would get all the orders and drop them off at each post office, and I was involved in every step of the process. It takes more research and development, but it's gratifying on a different level.",
+      "quotes": [
+        "You’re building something physical that changes behavior. Every day I would get all the orders and drop them off at each post office—I was involved in every step of the process. It takes more research and development, but it’s gratifying on a different level."
+      ]
+    },
+    {
+      "title": "Make fast and sell faster",
+      "text": "Our mindset was: make fast and sell faster. We asked, how much money do we have to invest to see if this idea works? There were no branded remotes that worked directly with Anki on the market. We started cold-emailing medical schools and almost every university to get group orders. From the first hundred students, we made iterations, and it was trial and error at first.",
+      "quotes": [
+        "Our mindset was: make fast and sell faster. We asked, ‘How much money do we have to invest to see if this idea works?’ There were no branded remotes that worked directly with Anki on the market. We started cold-emailing medical schools and almost every university to get group orders.",
+        "From the first hundred students, we made iterations. It was trial and error with outreach and ads at first, and now we’re expanding to different avenues."
+      ]
+    },
+    {
+      "title": "Manufacturing across a language barrier",
+      "text": "First priority was making sure it worked. We teamed up with a manufacturer in China and had to get really good at communication, even with a language barrier. We've been building trust with them for three years, and we hope to license our remote with different universities. I focus more on the operational and marketing side, and my brother is numbers-oriented.",
+      "quotes": [
+        "We teamed up with a manufacturer in China and had to get really good at communication, even with a language barrier. We’ve been building trust with them for three years and hope to license our remote with different universities."
+      ]
+    },
+    {
+      "title": "Founding a company with my brother",
+      "text": "My brother and I had different perspectives, and we were not necessarily solving a problem but rather making an existing solution more convenient. Finding someone you trust is everything. Three people or fewer is a good number. If one person is busy, they can fall back on the other to manage the company, which is a balance we're achieving now.",
+      "quotes": [
+        "My brother and I had different perspectives, and we were not necessarily solving a problem but rather making an existing solution more convenient. Finding someone you trust is everything.",
+        "Three people or fewer is a good number. If one person is busy, they can fall back on the other to manage the company, which is a balance we’re achieving now."
+      ]
+    }
+  ],
+  "source": {
+    "written_from": [
+      {
+        "title": "Studying, upgraded: CWRU alum Satya Moolani builds a better way to power through flashcards",
+        "url": "https://case.edu/news/studying-upgraded-cwru-alum-satya-moolani-builds-better-way-power-through-flashcards",
+        "publication": "CWRU Newsroom",
+        "year": 2026,
+        "kind": "Q&A"
+      },
+      {
+        "title": "Weatherhead student, Satya Moolani, receives $495K grant to create a sense of purpose for older adults",
+        "url": "https://case.edu/news/weatherhead-student-satya-moolani-receives-495k-grant-create-sense-purpose-older-adults",
+        "publication": "CWRU Newsroom",
+        "year": 2022,
+        "kind": "quoted article"
+      },
+      {
+        "title": "Nonprofit using technology to keep seniors engaged during COVID-19",
+        "url": "https://www.owensborotimes.com/news/2020/04/nonprofit-using-technology-to-keep-seniors-engaged-during-covid-19/",
+        "publication": "The Owensboro Times",
+        "year": 2020,
+        "kind": "quoted article"
+      }
+    ],
+    "cwru_stated": "CWR '22 (cognitive science), MGT '22 (healthcare management), stated in the article",
+    "passages": 26
+  },
+  "ask_me_about": [
+    "Choosing hardware over software",
+    "Cold-emailing universities for group orders",
+    "Working with a manufacturer in China",
+    "Founding with my brother",
+    "Building a flashcard remote for the MCAT"
+  ],
+  "about_line": "I co-founded StudyRemote, a handheld flashcard remote for students, with my brother.",
+  "cwru": [
+    {
+      "school": "CWRU",
+      "year": 2022
+    },
+    {
+      "school": "CWRU",
+      "year": 2022
+    }
+  ],
+  "facts": {
+    "organizations": [
+      "StudyRemote",
+      "Anki Remote",
+      "Create Circles"
+    ],
+    "fields": [
+      "edtech",
+      "hardware",
+      "medical education"
+    ],
+    "stage": "funded"
+  },
+  "source_line": "Written from their words in CWRU Newsroom (2022, 2026) and The Owensboro Times (2020)",
+  "source_url": "https://case.edu/news/studying-upgraded-cwru-alum-satya-moolani-builds-better-way-power-through-flashcards"
+}

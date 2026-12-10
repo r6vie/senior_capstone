@@ -156,3 +156,8 @@ Not yet run (the $2 cap was reached): Xyla Foxlin, Michael Rosenfield, Ari Lewis
 
 ### Last nine (8fc0cd60, 2026-12-09)
 Written: Xyla Foxlin, Michael Rosenfield (his about line says Decipher in the past tense: "where we worked on"). The run then stopped at Ari Lewis: his source line named his blog by its web address, which the contact check refuses. That is now fixed ("their own blog"), and one bad file no longer stops the rest. Ari Lewis, Franco Kraiselburd, Adam Paulisick, Ann Funai, Chioma Onukwuire, Satya Moolani and Siddharth Rajupet still need a run.
+
+### The seven lost books, re-run (8fc0cd60, 2026-12-09, $0.87)
+Written (6): Ari Lewis, Franco Kraiselburd, Ann Funai, Chioma Onukwuire, Satya Moolani, Siddharth Rajupet. Ann Funai's about line ("I'm a CIO who…") was removed by hand: no source states her current role. Ari Lewis's about line speaks only of the past (the hedge fund, acquired).
+
+Adam Paulisick: written but refused by the seed contact check, most likely a web address or an @-handle from his skilly blog in the text; the run now keeps such a book as `<key>.unseedable.json` so its one line can be fixed by hand, but this one was lost before that change.

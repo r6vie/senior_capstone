@@ -1,0 +1,113 @@
+{
+  "key": "ari-lewis",
+  "full_name": "Ari Lewis",
+  "title": "Why I chose Cleveland",
+  "blurb": "When I said I was moving to Cleveland, one person asked if I meant Cleveland, Ohio, before asking if I was feeling OK. I crunched the numbers, and a four-bedroom duplex came to $1,300 a month against $5,000 for a two-bedroom in Manhattan. In the month and a half I worked with a writing coach, my newsletter list grew 49%. I'm a night owl, and it works for me.",
+  "design": "watercolor/contour",
+  "chapters": [
+    {
+      "title": "Do I need to be in New York?",
+      "text": "After college I went back to New York and started a cryptocurrency hedge fund. Before my next ventures I asked a basic question: do I really need or even want to be in New York? I crunched numbers and analyzed my options in a way that would have made my Case Western professors proud. I just bought a four-bedroom, two-bathroom duplex with a $1,300 mortgage. In Manhattan, a two-bedroom would have cost me $5,000 a month in rent. When I added everything up, the answer was Cleveland.",
+      "quotes": [
+        "I crunched numbers and analyzed my options in a fashion that would have made my Case Western professors proud. When I added everything up, the answer was Cleveland.",
+        "I just purchased a four-bedroom, two-bathroom duplex with a mortgage of only $1,300 a month."
+      ]
+    },
+    {
+      "title": "Quantity doesn't equal quality",
+      "text": "Before I worked with a writing coach, I published nine essays a month: eight for my newsletter and one for a business paper. I learned quickly that quantity doesn't equal quality. Awkward phrasing, run-on sentences, you name it, I wrote it, and now my ear knows better. In the month and a half we worked together my newsletter list grew 49%, and my mom, my proofreader for ages, said my writing had improved.",
+      "quotes": [
+        "Before connecting with Randal, I published nine essays a month: eight for my newsletter and one for Crain's Cleveland Business. In that period, I learned quickly that quantity doesn't equal quality.",
+        "By the end of my coaching boot camp with Randal, she complimented me on how much my writing had improved."
+      ]
+    },
+    {
+      "title": "When their guard is up",
+      "text": "When you first meet someone, especially in a sales capacity, their guard is up. They're expecting to be sold to. I think the better move is to get to know them and see the meeting from their perspective: what makes them tick, what their challenges are, how to create value for them. Afterward, I believe it's important to take notes, like their birthday or their children's names. The next time, it shows you paid attention and really cared.",
+      "quotes": [
+        "When you first meet someone especially in a sales capacity, their guard is up. They are expecting you to sell them. Instead, get to know them.",
+        "The next time you interact with them, it gives you an opportunity to demonstrate that you paid attention and really cared about the relationship."
+      ]
+    },
+    {
+      "title": "It's OK to say no",
+      "text": "Some people, especially when they're starting out, think they have to accept all the business that comes their way. It's OK to say no. It goes back to creating long-term value: is the revenue outweighing the stress the client might cause? I think it's important not to think only in dollars, but in quality of life and the types of people you want to be involved with in business. Saying no is also about time management.",
+      "quotes": [
+        "It's OK to say no. It goes back to creating long-term value. In this case, is the revenue coming in outweighing the stress that the client might cause?"
+      ]
+    }
+  ],
+  "source": {
+    "written_from": [
+      {
+        "title": "Weatherhead Alum: Yes, I Moved to Cleveland. Here's Why (his op-ed)",
+        "url": "https://case.edu/weatherhead/about/news-and-events/news/weatherhead-alum-yes-i-moved-cleveland-heres-why",
+        "publication": "Weatherhead news",
+        "year": 2019,
+        "kind": "transcript"
+      },
+      {
+        "title": "Eight Lessons I Learned From Hiring a Writing Coach (his own essay)",
+        "url": "https://www.arilewis.com/aris-posts/nb79cps2558ad5k88qusj2g761nph0",
+        "publication": "arilewis.com blog",
+        "year": 2020,
+        "kind": "essay"
+      },
+      {
+        "title": "What I Learned From a Nobel Laureate on Impostor Syndrome (his own essay)",
+        "url": "https://www.arilewis.com/aris-posts/what-i-learned-from-a-nobel-laureate-on-impostor-syndrome",
+        "publication": "arilewis.com blog",
+        "year": 2020,
+        "kind": "essay (the story he retells is someone else's and is left out)"
+      },
+      {
+        "title": "Building a Meaningful Network (his own essay)",
+        "url": "https://www.arilewis.com/aris-posts/building-a-meaningful-network",
+        "publication": "arilewis.com blog",
+        "year": 2020,
+        "kind": "essay (his takeaways from interviewing a friend)"
+      },
+      {
+        "title": "Yes, I moved to Cleveland. Here's why. (copy on his own site; only passages not in Source 1)",
+        "url": "https://www.arilewis.com/aris-posts/yes-i-moved-to-cleveland-heres-why",
+        "publication": "arilewis.com blog",
+        "year": null,
+        "kind": "essay"
+      }
+    ],
+    "cwru_stated": "Weatherhead BS '17 (Weatherhead news intro to his op-ed)",
+    "passages": 33
+  },
+  "ask_me_about": [
+    "Moving from New York to Cleveland",
+    "Working with a writing coach",
+    "Reading drafts aloud",
+    "Taking notes after meeting someone",
+    "Saying no to clients"
+  ],
+  "about_line": "I returned to New York after college to start a cryptocurrency hedge fund, which was acquired.",
+  "cwru": [
+    {
+      "school": "Weatherhead",
+      "degree": "BS",
+      "year": 2017
+    }
+  ],
+  "facts": {
+    "organizations": [
+      "Payload",
+      "Green Block Group",
+      "Grasshopper Capital"
+    ],
+    "fields": [
+      "blockchain",
+      "space",
+      "media",
+      "consulting"
+    ],
+    "city": "Cleveland",
+    "stage": "sold"
+  },
+  "source_line": "Written from their words in Weatherhead news (2019) and their own blog (2020)",
+  "source_url": "https://case.edu/weatherhead/about/news-and-events/news/weatherhead-alum-yes-i-moved-cleveland-heres-why"
+}
