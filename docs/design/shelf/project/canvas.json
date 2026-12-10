@@ -2,6 +2,14 @@
   "v": 3,
   "attachments": {},
   "boards": {
+    "NavTabs.dc.html": {
+      "h": 1800,
+      "page": "navtabs",
+      "title": "Top-bar tabs · today’s tabs polished · APPROVED (Josef, 12-10); only the tabs are spec",
+      "w": 1760,
+      "x": 0,
+      "y": 0
+    },
     "AddingEnough.dc.html": {
       "h": 4021,
       "page": "interview2",
@@ -1998,6 +2006,14 @@
       "w": 1760,
       "x": 9400,
       "y": 0
+    },
+    "CoverNamesFix.dc.html": {
+      "h": 2300,
+      "page": "opening",
+      "title": "Cover names: the measuring fix",
+      "w": 1760,
+      "x": 11280,
+      "y": 0
     }
   },
   "createdOnFiles": {
@@ -2168,6 +2184,7 @@
     }
   },
   "order": [
+    "NavTabs.dc.html",
     "TalkToBook.dc.html",
     "PartnerShelf.dc.html",
     "ReadingList.dc.html",
@@ -2414,7 +2431,8 @@
     "MatchMark.dc.html",
     "CwruMark.dc.html",
     "ContentsScene.dc.html",
-    "CoverNames.dc.html"
+    "CoverNames.dc.html",
+    "CoverNamesFix.dc.html"
   ],
   "pages": [
     {
@@ -2540,6 +2558,10 @@
     {
       "id": "emails",
       "name": "Emails"
+    },
+    {
+      "id": "navtabs",
+      "name": "Top-bar tabs"
     }
   ],
   "title": "Trove Shelf"

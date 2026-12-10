@@ -323,7 +323,13 @@ sure we implement good logic on when to show it and when not, so it doesn't appe
    occupies (its line boxes, not the column). Map the rectangle into the image with the same `object-fit: cover`
    crop the cover uses.
 2. **The test:** for every pixel there, the WCAG contrast between that pixel and the art's `coverInk`. The label turns
-   on when **more than 2% of those pixels are below 3:1**. On the test set this catches exactly the three blended
+   on when **more than 3% of those pixels are below 3:1** (2% until 2026-12-10, when names at 2.2% on mesa and lagoon
+   proved to read fine; board `CoverNamesFix`). Contrast is the whole test: a busyness (edge density) measure was tried
+   on all 40 arts and set aside, since every busy name that contrast lets through still reads.
+   **Sample the bitmap, not the display size:** a shelf cover's picture comes from a srcset, so `naturalWidth`/
+   `naturalHeight` are the density-corrected display size (198 × 288), not the bitmap's (472 × 688). Map the name's
+   rectangle with the bitmap's own size (`createImageBitmap(image)`, or a fresh `Image` of `currentSrc` with no srcset),
+   or the sample comes from the wrong part of the painting. On the test set this catches exactly the three blended
    names and none of the nine others (the next highest was 0.4%; values in the mock below).
 3. **Same answer at every size.** Measure in the 176 × 257 shelf-book frame (the art and type scale together by
    `--bs`), and use that answer for the shelf book, the large book, the reader's flight and the phone, so a name never
