@@ -56,9 +56,13 @@ def main(paths: list[Path], out: Path, since_year: int | None = None) -> int:
         if written.book is None:
             report.append(f"- refused {material.key} ({cost}): {written.refused}")
             continue
+        try:
+            seeded = seed_file(material, written.book)
+        except ValueError as error:  # one bad file shouldn't lose the books after it
+            report.append(f"- unseedable {material.key} ({cost}): {error}")
+            continue
         (out / f"{material.key}.json").write_text(
-            json.dumps(seed_file(material, written.book), indent=2, ensure_ascii=False) + "\n",
-            encoding="utf-8",
+            json.dumps(seeded, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
         )
         notes = [f"dropped {', '.join(written.dropped)}"] if written.dropped else []
         notes += [f"cut: {' | '.join(written.cut)}"] if written.cut else []

@@ -1,0 +1,97 @@
+{
+  "key": "xyla-foxlin",
+  "full_name": "Xyla Foxlin",
+  "title": "Fail faster, build anyway",
+  "blurb": "I applied to college for marketing and psychology because a career quiz told me I'd be good at it, and found my way into building through theatre tech. In my university's makerspace I ended up teaching senior students how to solder. I spoke up about pilots avoiding mental health care because someone had to. At supersonic speeds, there's no such thing as cutting corners.",
+  "design": "watercolor/bloom",
+  "chapters": [
+    {
+      "title": "A career quiz said marketing",
+      "text": "I applied to college for marketing and psychology, or even just no major, because a career quiz told me I'd be good at it. I was looking at five schools I'd gotten into and half of them didn't have engineering programs. My friends asked why I'd go to one of those, and when I asked why I'd do engineering, they told me that's all I cared about. I found my way into building through working on tech for theatre productions.",
+      "quotes": [
+        "I actually applied to college for marketing and psychology because that’s what a career quiz told me I’d be good at. I found my way into building through working on tech for theatre productions.",
+        "I was talking about this to my friends and they were like, ‘Why would you go there? It doesn’t have an engineering program.’ And I was like, ‘Why would I do engineering?’ and they were like, ‘That’s all you care about.’"
+      ]
+    },
+    {
+      "title": "Someone has to say something",
+      "text": "I've watched my friends suffer. I've watched marriages fall apart and careers fall apart because pilots I knew couldn't go get help, and it's so unbelievably avoidable. Everyone was scared and nobody wanted to admit it. As I got ready to post the video, I thought it didn't matter what the outcome was for me: someone had to say something, and I was probably one of the best positioned people to say it. It's been one of the most challenging things I've done, but it's also made me stronger, and I hope it's helped push the conversation forward.",
+      "quotes": [
+        "Someone has to say something, and looking around the world, I’m probably one of the best positioned people to say it.",
+        "I’ve watched my friends suffer. I’ve watched marriages fall apart and careers fall apart all because pilots I knew couldn’t go get help and it’s so unbelievably avoidable.",
+        "It’s been one of the most challenging things I’ve done, but it’s also made me stronger, and I hope it’s helped push the conversation forward."
+      ]
+    },
+    {
+      "title": "No corners to cut at supersonic speeds",
+      "text": "Creators joke about something called YouTube-done, where the final 10% of a project gets rushed just to get a video out. I try not to do that, but in rocketry that mindset simply doesn't work. At supersonic speeds there's no such thing as cutting corners, and everything has to be done to the highest standard, regardless of timelines. All of your work comes down to a two-second engine burn, and it either goes exactly to plan or fails spectacularly. That's one of the things I love most about it.",
+      "quotes": [
+        "At supersonic speeds, there is no such thing as cutting corners. Everything has to be done to the highest standard, regardless of timelines.",
+        "There’s a joke among creators called “YouTube-done”, where sometimes the final 10% of a project gets rushed just to get a video out. I try not to do that, but in rocketry, that mindset simply doesn’t work."
+      ]
+    },
+    {
+      "title": "Teaching seniors to solder",
+      "text": "My biggest frustration in engineering school was the lack of hands-on learning. I was lucky to work at my university's makerspace, a huge facility filled with tools and workshops. While I was there, I found myself teaching senior students how to solder or even use basic tools like a hand drill. That shouldn't happen. We can't be sending graduates into the workforce without practical skills.",
+      "quotes": [
+        "My biggest frustration in engineering school was the lack of hands-on learning. I was lucky to work at my university’s makerspace, a huge facility filled with tools and workshops. While I was there, I found myself teaching senior students how to solder or even use basic tools like a hand drill.",
+        "That shouldn’t happen. We can’t be sending graduates into the workforce without practical skills."
+      ]
+    }
+  ],
+  "source": {
+    "written_from": [
+      {
+        "title": "STEM Creator Xyla Foxlin Engineered The Career Of Her Dreams",
+        "url": "https://www.hercampus.com/career/stem-creator-xyla-foxlin-engineer-pilot-dream-job/",
+        "publication": "Her Campus",
+        "year": 2026,
+        "kind": "quoted article"
+      },
+      {
+        "title": "Xyla Foxlin – Engineer, Rocket Scientist, Maker, and Relentless Joy-Seeker (customer spotlight Q&A)",
+        "url": "https://www.totalboat.com/blogs/customer-spotlight/spotlight-xyla-foxlin-engineer-rocket-scientist",
+        "publication": "TotalBoat blog",
+        "year": 2025,
+        "kind": "Q&A (the publisher is a sponsor of hers)"
+      },
+      {
+        "title": "Xyla Foxlin Interview: Record-Breaking Rockets, Engineering and Hands-On Learning",
+        "url": "https://www.thestudentpocketguide.com/2026/03/entertainment/technology/xyla-foxlin-interview/",
+        "publication": "Student Pocket Guide",
+        "year": 2026,
+        "kind": "Q&A"
+      }
+    ],
+    "cwru_stated": "CWRU engineering (mechanical and aerospace major per Observer 2017); Her Campus says she graduated in 2019",
+    "passages": 44
+  },
+  "ask_me_about": [
+    "Applying to college by career quiz",
+    "Teaching seniors to solder",
+    "Pilots and mental health care",
+    "Why rocketry allows no corner cutting",
+    "Building a canoe with my uncle"
+  ],
+  "about_line": "I make a YouTube channel where I build things like a wooden rocket and a canoe, as an excuse to keep learning.",
+  "cwru": [
+    {
+      "school": "CWRU",
+      "year": 2019
+    }
+  ],
+  "facts": {
+    "organizations": [
+      "Parihug"
+    ],
+    "fields": [
+      "aerospace",
+      "aviation",
+      "hardware"
+    ],
+    "city": "Los Angeles",
+    "stage": "funded"
+  },
+  "source_line": "Written from their words in Her Campus (2026), TotalBoat blog (2025) and Student Pocket Guide (2026)",
+  "source_url": "https://www.hercampus.com/career/stem-creator-xyla-foxlin-engineer-pilot-dream-job/"
+}

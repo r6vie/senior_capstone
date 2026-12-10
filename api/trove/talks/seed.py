@@ -1,5 +1,6 @@
 """A written book as a `scripts/seed_unclaimed.py` file (trove.books.unclaimed.SeedPerson)."""
 
+import re
 from hashlib import sha256
 from typing import get_args
 
@@ -18,7 +19,7 @@ def source_line(material: Material) -> str | None:
     years: dict[str, list[int]] = {}
     for source in material.sources:
         if source.publication:
-            found = years.setdefault(source.publication, [])
+            found = years.setdefault(_unlinked(source.publication), [])
             if source.year and source.year not in found:
                 found.append(source.year)
     named = [
@@ -28,6 +29,15 @@ def source_line(material: Material) -> str | None:
         return None
     joined = named[0] if len(named) == 1 else ", ".join(named[:-1]) + " and " + named[-1]
     return f"Written from their words in {joined}"
+
+
+def _unlinked(publication: str) -> str:
+    """ "arilewis.com blog" would be a way to reach them, which the book never carries before a checkout."""
+    return (
+        "their own blog"
+        if re.search(r"\b[\w-]+\.(com|org|net|io|co|me|blog)\b", publication)
+        else publication
+    )
 
 
 def design_for(key: str) -> str:
