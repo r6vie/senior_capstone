@@ -23,7 +23,6 @@ import { useShelf } from "./useShelf";
 import { WishlistShelf } from "./WishlistShelf";
 import "./ShelfPage.css";
 import { usePageTitle } from "../../ui/usePageTitle";
-import { useBookStepping } from "./useBookStepping";
 import { useRecommendation } from "./useRecommendation";
 
 // These two sample groupings restore the earlier shelf preview; Recently added still contains
@@ -93,14 +92,16 @@ function Arrow({ back }: { back?: boolean }) {
  * one ink ledge, in the bay (BayBack.tsx). The next book peeks in at the edge. There is no separate "whole shelf" page. */
 function ShelfRow({ name, children, busy }: { name: string; children: ReactNode; busy?: boolean }) {
   const row = useRef<HTMLDivElement>(null);
-  useBookStepping(row);
   const [ends, setEnds] = useState({ start: true, end: true });
 
+  // Read on every scroll event, so it renders only when an end is reached or left.
   const look = useCallback(() => {
     const element = row.current;
     if (!element) return;
     const max = element.scrollWidth - element.clientWidth;
-    setEnds({ start: element.scrollLeft <= 1, end: element.scrollLeft >= max - 1 });
+    const start = element.scrollLeft <= 1;
+    const end = element.scrollLeft >= max - 1;
+    setEnds((now) => (now.start === start && now.end === end ? now : { start, end }));
   }, []);
 
   useEffect(() => {

@@ -47,6 +47,9 @@
 /* Shadow 3 on the floor: the floor's own dots, darker, beside each row book and in the empty place. */
 .sw-tone.tone {
   z-index: 1;
+  /* While the row scrolls, the shade drawn where it last rested goes with it in whole dots (the floor's 7px), so its
+     dots stay on the floor's; it is drawn afresh where the row comes to rest (WheelSearch, SHIFT_REST_MS). */
+  translate: round(nearest, calc(var(--row-shift, 0px) - var(--drawn-shift, 0px)), 7px) 0;
 }
 /* The bay's ledge, alone: in search the floor is already the shade. */
 .sw-ledge {
@@ -64,6 +67,8 @@
   position: absolute;
   z-index: 2;
   inset: 0;
+  /* A sideways swipe here is the row's, never the browser's back and forward. */
+  overscroll-behavior-x: contain;
 }
 .sw-books .sh-stage {
   transform: none;

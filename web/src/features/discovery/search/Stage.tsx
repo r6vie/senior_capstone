@@ -33,8 +33,9 @@ export type StagedBook = {
   shiftMs?: number;
   /** Moves and shows at once, with no transition (round 2, 5: the book that was up is back in its place at once). */
   instant?: boolean;
-  /** Sideways along a row that scrolls like a shelf (px); moves at once. */
-  shift?: number;
+  /** Sideways along a row that scrolls like a shelf (px), or "row": the row's live `--row-shift`, which a scroll moves
+   *  without a render (WheelSearch). Moves at once. */
+  shift?: number | "row";
   /** Its depth as it travels (the wheel's turn): each z from `at` ms into the move, the last its place's. `id` is the
    *  move's, so one move's path plays once. */
   depth?: { id: number; path: { z: number; at: number }[] };
@@ -194,7 +195,8 @@ export function Stage({
           book.shiftMs && transition !== "none" ? `, translate ${book.shiftMs}ms ${TRAVEL}` : "";
         const style = {
           transform: transformOf(place),
-          translate: book.shift ? `${book.shift}px 0` : undefined,
+          translate:
+            book.shift === "row" ? "var(--row-shift, 0px) 0" : book.shift ? `${book.shift}px 0` : undefined,
           zIndex: place.z,
           opacity: gone ? 0 : 1,
           transition: transition + shifting,

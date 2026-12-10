@@ -9,7 +9,6 @@ import {
   useMemo,
   useRef,
   useState,
-  type WheelEvent,
 } from "react";
 import { createPortal } from "react-dom";
 import { artFor } from "../../../ui/art/bookArt";
@@ -99,6 +98,8 @@ const STEP_REPEAT = 300;
 const STEP_FADE_MS = 160;
 /** A horizontal swipe this long steps to the next book (a phone). */
 const SWIPE = 40;
+/** A sideways scroll rests once its wheel events stop for this long; then the row's shade is drawn where it stands. */
+const SHIFT_REST_MS = 140;
 
 /** Every size that differs between a wide screen and a phone (round 2, "Phone": the wheel is the desktop's at
  *  W 196, so its places scale by 196/300; the header is 56; the row is 120 wide books 132 apart from x 24 on a ledge
@@ -369,6 +370,14 @@ export function WheelSearch({
   const [risen, setRisen] = useState<string | null>(null);
   const [rowFormed, setRowFormed] = useState(false);
   const [rowShift, setRowShift] = useState(0);
+  // The row's live place while it scrolls: written straight to `--row-shift` on the layer each frame, with no render
+  // (a render of this page per wheel event dropped frames, most in Safari), and handed to rowShift once it rests.
+  const liveShift = useRef(0);
+  const shiftTarget = useRef(0);
+  const shiftFrame = useRef(0);
+  const shiftRest = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [shiftSet, setShiftSet] = useState(0);
+  const books_ = useRef<HTMLElement>(null);
   // A phone's row under a finger (round 2, "Phone", d).
   const drag = useRef<{ x: number; y: number; shift: number; row: boolean; moved: boolean } | null>(null);
   const dragged = useRef(false);
@@ -1287,7 +1296,7 @@ export function WheelSearch({
         // Chosen from the row (a click, a step), it slides up out of the row and dissolves as the 3D book turns in.
         fadeUp: isUp && up.arrival.kind === "side",
         instant: up.back === card.id || (isUp && up.landed),
-        shift: rising ? 0 : rowShift,
+        shift: rising ? 0 : "row",
         shiftMs: phone && !dragging ? 260 : 0,
       };
     }
@@ -1330,7 +1339,14 @@ export function WheelSearch({
         className="sw-tone"
         grid={grid}
         groups={groups}
-        style={{ top: `${floorTop}px`, width: `${size.width}px`, height: `${floorH}px` }}
+        style={
+          {
+            top: `${floorTop}px`,
+            width: `${size.width}px`,
+            height: `${floorH}px`,
+            "--drawn-shift": `${rowShift}px`,
+          } as CSSProperties
+        }
       />
     );
   }, [
@@ -1353,17 +1369,74 @@ export function WheelSearch({
   // The row scrolls sideways like a shelf.
   const rowWidth = up ? ROW_X * 2 + up.row.length * ROW_STEP - (ROW_STEP - ROW_W) : 0;
   const rowLeast = Math.min(0, size.width - rowWidth);
-  const onWheel = (event: WheelEvent) => {
-    if (mode !== "up" || phone) return;
-    const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
-    setRowShift((now) => Math.max(rowLeast, Math.min(0, now - delta)));
+  const scrolling = useRef({ on: false, least: 0 });
+  scrolling.current = { on: mode === "up" && !phone, least: rowLeast };
+  /** Puts the row at `to` now (a drag) or eases it there over the next frames (a wheel), with no render. */
+  const moveRow = (to: number, ease: boolean) => {
+    shiftTarget.current = to;
+    if (!ease) {
+      cancelAnimationFrame(shiftFrame.current);
+      shiftFrame.current = 0;
+      liveShift.current = to;
+      layer.current?.style.setProperty("--row-shift", `${to}px`);
+      return;
+    }
+    if (shiftFrame.current) return;
+    const tick = () => {
+      const gap = shiftTarget.current - liveShift.current;
+      // A trackpad's small steps are followed exactly; a mouse wheel's notch glides over a few frames.
+      liveShift.current = Math.abs(gap) > 40 ? liveShift.current + gap * 0.35 : shiftTarget.current;
+      layer.current?.style.setProperty("--row-shift", `${liveShift.current}px`);
+      shiftFrame.current = liveShift.current === shiftTarget.current ? 0 : requestAnimationFrame(tick);
+    };
+    shiftFrame.current = requestAnimationFrame(tick);
   };
+  /** The row's place becomes the page's: the shade is drawn there, and a phone's snap eases from it. */
+  const restRow = (to: number) => {
+    shiftTarget.current = to;
+    setRowShift(to);
+    setShiftSet((n) => n + 1);
+  };
+  // The committed place, written to the variable as it renders: a reset, a snap, or the end of a scroll.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: shiftSet re-writes an unchanged place after a drag
+  useLayoutEffect(() => {
+    cancelAnimationFrame(shiftFrame.current);
+    shiftFrame.current = 0;
+    liveShift.current = rowShift;
+    shiftTarget.current = rowShift;
+    layer.current?.style.setProperty("--row-shift", `${rowShift}px`);
+  }, [rowShift, shiftSet]);
+  // The row scrolls sideways like a shelf. A listener of its own, not React's: React's wheel listener is passive, so
+  // it couldn't keep a sideways swipe from going on to Safari's back and forward.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: moveRow and restRow read only refs and setters
+  useEffect(() => {
+    const element = books_.current;
+    if (!element) return;
+    const onWheel = (event: WheelEvent) => {
+      const { on, least } = scrolling.current;
+      if (!on) return;
+      const sideways = Math.abs(event.deltaX) > Math.abs(event.deltaY);
+      if (sideways) event.preventDefault();
+      const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? 400 : 1;
+      const delta = (sideways ? event.deltaX : event.deltaY) * unit;
+      const to = Math.max(least, Math.min(0, shiftTarget.current - delta));
+      moveRow(to, true);
+      if (shiftRest.current) clearTimeout(shiftRest.current);
+      shiftRest.current = setTimeout(() => restRow(shiftTarget.current), SHIFT_REST_MS);
+    };
+    element.addEventListener("wheel", onWheel, { passive: false });
+    return () => {
+      element.removeEventListener("wheel", onWheel);
+      if (shiftRest.current) clearTimeout(shiftRest.current);
+      cancelAnimationFrame(shiftFrame.current);
+    };
+  }, []);
 
   // A phone: the row is dragged sideways and snaps to a book; a swipe across the book up top or its words steps.
   const onPointerDown = (event: ReactPointerEvent) => {
     if (!phone || mode !== "up") return;
     const row = Boolean((event.target as Element).closest(".sw-books"));
-    drag.current = { x: event.clientX, y: event.clientY, shift: rowShift, row, moved: false };
+    drag.current = { x: event.clientX, y: event.clientY, shift: liveShift.current, row, moved: false };
     dragged.current = false;
   };
   const onPointerMove = (event: ReactPointerEvent) => {
@@ -1375,10 +1448,10 @@ export function WheelSearch({
       drag.current = null;
       return;
     }
+    if (!now.moved) setDragging(true);
     now.moved = true;
     dragged.current = true;
-    setDragging(true);
-    setRowShift(Math.max(rowLeast - 40, Math.min(40, now.shift + dx)));
+    moveRow(Math.max(rowLeast - 40, Math.min(40, now.shift + dx)), false);
   };
   const onPointerUp = (event: ReactPointerEvent) => {
     const now = drag.current;
@@ -1389,7 +1462,7 @@ export function WheelSearch({
       if (!now.moved) return;
       setDragging(false);
       // Snaps so a book's left edge meets the row's start.
-      setRowShift((shift) => Math.max(rowLeast, Math.min(0, Math.round(shift / ROW_STEP) * ROW_STEP)));
+      restRow(Math.max(rowLeast, Math.min(0, Math.round(liveShift.current / ROW_STEP) * ROW_STEP)));
       return;
     }
     if (Math.abs(dx) > SWIPE && Math.abs(dx) > Math.abs(event.clientY - now.y)) step(dx < 0 ? 1 : -1);
@@ -1548,9 +1621,9 @@ export function WheelSearch({
           </div>
         )}
         <section
+          ref={books_}
           className="sw-books"
           aria-label="Books"
-          onWheel={onWheel}
           // The lift is the wheel's alone: with a book up, the row stays on its ledge under the keyboard rather than
           // riding over the book's words (QC 2026-12-07, iOS).
           // Nor does a wheel that has dropped away (nothing found) come back up between the chips and the keyboard.
