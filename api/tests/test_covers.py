@@ -43,10 +43,15 @@ def test_a_cover_is_the_shelf_book_at_2x():
 
 def test_a_long_title_is_balanced_onto_its_lines():
     font = covers._font(800, 58)
-    lines = covers._balanced("A VERY LONG TITLE THAT NEEDS THREE LINES", font, 0.58, 282)
-    assert len(lines) == len(covers._wrap("A VERY LONG TITLE THAT NEEDS THREE LINES", font, 0.58, 282))
-    widths = [covers._width(font, line, 0.58) for line in lines]
-    assert max(widths) - min(widths) < 120
+    title = "A VERY LONG TITLE THAT NEEDS THREE LINES"
+    lines = covers._balanced(title, font, 0.58, 282)
+    greedy = covers._wrap(title, font, 0.58, 282)
+    assert len(lines) == len(greedy)
+    # Balanced: the same number of lines, set no wider than the greedy wrap's widest. (A spread between lines
+    # depends on the font's exact advances, which differ a little between FreeType builds.)
+    widest = max(covers._width(font, line, 0.58) for line in lines)
+    assert widest <= max(covers._width(font, line, 0.58) for line in greedy)
+    assert widest < 282
 
 
 def test_the_address_changes_with_the_cover():
