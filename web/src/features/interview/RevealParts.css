@@ -1,77 +1,12 @@
-/* The reveal (StartReveal): three white books on a shelf, the chosen one open while it's written, review in that
+/* After the reveal (StartReveal): the chosen book open while it's written, review in that
    same open book. The book frame is IntroBook.css's. Tokens only, apart from the books' own measures. */
 
-/* The titles, the waits and review all sit in the open book's width. */
-.iv-act:has(.rv-shelf),
+/* The waits and review sit in the open book's width. */
 .iv-act:has(.rv-open) {
   --act-width: 1180px;
 }
 
-/* ---------- Three titles on a shelf ---------- */
-.rv-shelf {
-  display: grid;
-  justify-items: center;
-  /* Room above for a lifted book, so its top is never cut off. */
-  padding-top: 48px;
-}
-.rv-books {
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  display: flex;
-  justify-content: center;
-  align-items: flex-end;
-  gap: 104px;
-}
-.rv-book {
-  --w: 230px;
-  flex: none;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--ink);
-  text-align: left;
-  cursor: pointer;
-  /* The books rise onto the shelf, one after another. */
-  animation: rv-rise 420ms ease-out calc(var(--i) * 120ms) both;
-  transition:
-    transform 250ms ease,
-    opacity 250ms ease,
-    filter 250ms ease;
-}
-.rv-book:disabled {
-  cursor: default;
-}
-.rv-face {
-  position: relative;
-  isolation: isolate;
-  display: block;
-  width: var(--w);
-  aspect-ratio: 236 / 344;
-}
-.rv-why-beside {
-  display: none;
-}
-/* Its dot shadow. */
-.rv-face::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: 7px -7px -7px 7px;
-  border-radius: 3px 6px 6px 3px;
-  background: radial-gradient(circle, var(--ink) 1px, transparent 1.4px) 0 0 / 4px 4px;
-}
-.rv-book:focus-visible {
-  outline: var(--line-heavy) solid var(--ink);
-  outline-offset: 6px;
-}
-@keyframes rv-rise {
-  from {
-    opacity: 0;
-    transform: translateY(24px);
-  }
-}
+/* ---------- The white cover, for a book with no watercolour ---------- */
 .rv-cover {
   position: absolute;
   inset: 0;
@@ -105,89 +40,6 @@
   letter-spacing: 0.16em;
   text-transform: uppercase;
 }
-/* The bookmark slides down into the chosen book. */
-.rv-ribbon {
-  position: absolute;
-  z-index: -2;
-  right: 22%;
-  top: 0;
-  width: 22px;
-  height: 80px;
-  background: var(--ink);
-  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 84%, 0 100%);
-  opacity: 0;
-  transform: translateY(-80px);
-  transition:
-    transform 250ms ease,
-    opacity 250ms ease;
-}
-.rv-book[data-on] {
-  transform: translateY(-26px);
-}
-.rv-book[data-on] .rv-cover {
-  border-width: 4px;
-}
-.rv-book[data-on] .rv-ribbon {
-  opacity: 1;
-  transform: translateY(-30px);
-}
-/* The other two sit back, as the unchosen designs do in the design picker. */
-.rv-shelf[data-picked] .rv-book:not([data-on]) {
-  opacity: 0.5;
-  transform: scale(0.92);
-}
-.rv-ledge {
-  position: relative;
-  justify-self: stretch;
-  height: 14px;
-  background: var(--ink);
-}
-.rv-ledge::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 14px;
-  height: 14px;
-  background: repeating-linear-gradient(135deg, var(--ink) 0 2px, transparent 2px 7px);
-}
-.rv-whys {
-  display: grid;
-  grid-template-columns: repeat(3, 260px);
-  justify-content: center;
-  gap: 104px;
-  margin-top: 30px;
-}
-.rv-why {
-  margin: 0;
-  font: italic 400 18px / 1.45 var(--font-serif);
-  text-align: center;
-  opacity: 0;
-  transform: translateY(6px);
-  transition:
-    opacity 300ms ease,
-    transform 300ms ease,
-    color 250ms ease;
-}
-.rv-why[data-shown] {
-  opacity: 1;
-  transform: none;
-}
-.rv-why[data-dim] {
-  color: var(--ink-2);
-}
-.rv-pick {
-  display: block;
-  margin: 0 auto 10px;
-  font: 700 12px / 1 var(--font-display);
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  font-style: normal;
-}
-.rv-go {
-  margin-top: 30px;
-}
-
 /* ---------- The open book: title page and contents ---------- */
 .rv-titlepage {
   display: grid;
@@ -419,33 +271,12 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .rv-book,
   .rv-toc[data-arriving] li {
     animation: none;
-  }
-  .rv-book,
-  .rv-ribbon,
-  .rv-why {
-    transition: none;
   }
 }
 
 /* ---------- Narrower screens ---------- */
-@media (max-width: 1099px) {
-  .rv-books {
-    gap: 40px;
-  }
-  .rv-book {
-    --w: 180px;
-  }
-  .rv-whys {
-    grid-template-columns: repeat(3, 180px);
-    gap: 40px;
-  }
-  .rv-why {
-    font-size: 16px;
-  }
-}
 @media (max-width: 1099px) {
   /* The open book stacks its pages; the tabs may wrap, so they sit in the page's flow rather than over it. */
   .rv-open .ib-right {
@@ -464,52 +295,6 @@
   /* The stacked pages carry no offset shadow: the button's right edge meets the page's. */
   .rv-under {
     margin-right: 0;
-  }
-  /* A phone: one book to a row, its reason beside it. */
-  .rv-shelf {
-    justify-items: stretch;
-    padding-top: var(--s-2);
-  }
-  .rv-books {
-    display: grid;
-    gap: 14px;
-  }
-  .rv-book {
-    --w: 110px;
-    display: grid;
-    grid-template-columns: var(--w) minmax(0, 1fr);
-    gap: var(--s-4);
-    align-items: center;
-    padding: 14px 14px 14px 12px;
-    border: var(--line) solid var(--ink);
-    background: var(--white);
-  }
-  .rv-book[data-on] {
-    transform: none;
-    outline: var(--line-heavy) solid var(--ink);
-    outline-offset: 3px;
-  }
-  .rv-shelf[data-picked] .rv-book:not([data-on]) {
-    transform: none;
-  }
-  .rv-book:disabled .rv-why-beside {
-    opacity: 0;
-  }
-  .rv-why-beside {
-    display: block;
-    transition: opacity 300ms ease;
-    font: italic 400 15.5px / 1.4 var(--font-serif);
-  }
-  .rv-ledge,
-  .rv-whys {
-    display: none;
-  }
-  /* The name readable at this size, and the button's dot shadow inside the screen (audit m10). */
-  .rv-book .rv-author {
-    font-size: 9.5px;
-  }
-  .rv-go > .button {
-    width: calc(100% - 7px);
   }
   /* The page tabs stay on one line and scroll sideways if they must. */
   .rv-tabs {
@@ -607,20 +392,6 @@
 }
 
 /* ---------- The chosen book comes forward and opens (StartReveal, Writing; Josef 2026-11-24) ---------- */
-/* After the pick the other two slide away and the chosen one stays. */
-.rv-shelf[data-leaving] .rv-book:not([data-on]) {
-  opacity: 0;
-  transform: translateY(40px) scale(0.9);
-  transition:
-    opacity 320ms ease-in,
-    transform 320ms ease-in;
-}
-.rv-shelf[data-leaving] .rv-ledge,
-.rv-shelf[data-leaving] .rv-whys,
-.rv-shelf[data-leaving] .rv-go {
-  opacity: 0;
-  transition: opacity 320ms ease-in;
-}
 /* The title page is the cover's inside, a leaf turning about the spine. */
 .rv-leaf {
   position: relative;
@@ -753,9 +524,6 @@
   }
   .rv-leaf-cover {
     display: none;
-  }
-  .rv-shelf[data-leaving] * {
-    transition: none;
   }
 }
 @keyframes rv-fade {

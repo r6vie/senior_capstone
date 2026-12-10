@@ -11,161 +11,29 @@ import { useLocation } from "react-router-dom";
 import { ArtImage } from "../../ui/art/ArtImage";
 import { type BookArt, coverInk, pageInk } from "../../ui/art/bookArt";
 import { Button } from "../../ui/Button";
-import { TypedInk } from "../../ui/TypedInk";
-import type { BookEdit, ChapterEdit, DraftBook, TitleOption } from "./interviewClient";
+import type { BookEdit, ChapterEdit, DraftBook } from "./interviewClient";
 import { reducedMotion } from "./librarian/pen";
 import "./IntroBook.css";
 import "./RevealParts.css";
 import { CoverTitle } from "../../ui/CoverTitle";
 
-// The reveal (StartReveal, approved by Josef 2026-11-23/24): the three titles as white books on a shelf,
-// the chosen book open while it's written, and review in that same open book.
-
-// ---------- Three titles on a shelf ----------
-
-const LETTER_MS = 24;
-// Each book starts a moment after the last one's title is on.
-const NEXT_BOOK_MS = 700;
-const RISE_STAGGER_MS = 120;
-const SLIDE_AWAY_MS = 320;
-
-function useTitleTyping(titles: TitleOption[]): number[] {
-  const [typed, setTyped] = useState<number[]>(() =>
-    reducedMotion() ? titles.map((option) => option.title.length) : titles.map(() => 0),
-  );
-  // Restarts only for other titles, not for the same titles sent again.
-  const key = titles.map((option) => option.id).join();
-  // biome-ignore lint/correctness/useExhaustiveDependencies: keyed by the titles' ids on purpose
-  useEffect(() => {
-    if (reducedMotion()) return;
-    const timers: ReturnType<typeof setTimeout>[] = [];
-    let at = RISE_STAGGER_MS * titles.length + 300;
-    titles.forEach((option, index) => {
-      for (let letter = 1; letter <= option.title.length; letter++) {
-        const count = letter;
-        timers.push(
-          setTimeout(
-            () => setTyped((now) => now.map((n, i) => (i === index ? count : n))),
-            at + letter * LETTER_MS,
-          ),
-        );
-      }
-      at += option.title.length * LETTER_MS + NEXT_BOOK_MS;
-    });
-    return () => {
-      for (const timer of timers) clearTimeout(timer);
-    };
-  }, [key]);
-  return typed;
-}
-
-/** A white book with its title lettered on and the member's name under it. */
-function WhiteBook({ title, author, typed }: { title: string; author: string; typed?: number }) {
-  return (
-    <span className="rv-cover">
-      <span className="rv-title">
-        {/* The whole title holds its place from the first letter; the typed letters are ink. */}
-        <TypedInk text={title} count={typed ?? title.length} />
-      </span>
-      <span className="rv-author">{author}</span>
-    </span>
-  );
-}
-
-export function TitleShelf({
-  titles,
-  author,
-  busy,
-  error,
-  failed,
-  onChoose,
-}: {
-  titles: TitleOption[];
-  author: string;
-  busy: boolean;
-  error: ReactNode;
-  /** The last choice didn't go through: the shelf comes back as it was. */
-  failed: boolean;
-  onChoose: (titleId: string) => void;
-}) {
-  const typed = useTitleTyping(titles);
-  const [picked, setPicked] = useState<string | null>(null);
-  // Choosing: the other two slide away first, then the chosen book comes forward and opens.
-  const [leaving, setLeaving] = useState(false);
-  const choose = (id: string) => {
-    if (leaving) return;
-    setLeaving(true);
-    setTimeout(() => onChoose(id), reducedMotion() ? 0 : SLIDE_AWAY_MS);
-  };
-  useEffect(() => {
-    if (failed && !busy) setLeaving(false);
-  }, [failed, busy]);
-  const all = typed.every((count, index) => count >= (titles[index]?.title.length ?? 0));
-  return (
-    <div className="rv-shelf" data-picked={picked ? true : undefined} data-leaving={leaving || undefined}>
-      {/* The whole book is what you choose (replaces the cards and their radio buttons). */}
-      <fieldset className="rv-books">
-        <legend className="iv-visually-hidden">Choose a title</legend>
-        {titles.map((option, index) => {
-          const shown = (typed[index] ?? 0) > 0 || reducedMotion();
-          return (
-            <button
-              key={option.id}
-              type="button"
-              aria-pressed={picked === option.id}
-              aria-describedby={`rv-why-${option.id}`}
-              className="rv-book"
-              data-on={picked === option.id || undefined}
-              style={{ "--i": index } as CSSProperties}
-              disabled={!shown}
-              onClick={() => setPicked(option.id)}
-            >
-              <span className="rv-face">
-                <span className="rv-ribbon" aria-hidden="true" />
-                <WhiteBook title={option.title} author={author} typed={typed[index]} />
-              </span>
-              {/* On a phone the reason sits beside its book; on a wide screen it's under the shelf. */}
-              <span className="rv-why-beside" aria-hidden="true">
-                {picked === option.id && <span className="rv-pick">Your pick</span>}
-                {option.why}
-              </span>
-            </button>
-          );
-        })}
-      </fieldset>
-      <div className="rv-ledge" aria-hidden="true" />
-      <div className="rv-whys">
-        {titles.map((option, index) => (
-          <p
-            key={option.id}
-            id={`rv-why-${option.id}`}
-            className="rv-why"
-            data-shown={(typed[index] ?? 0) >= option.title.length || undefined}
-            data-dim={(picked && picked !== option.id) || undefined}
-          >
-            {picked === option.id && <span className="rv-pick">Your pick</span>}
-            {option.why}
-          </p>
-        ))}
-      </div>
-      {error}
-      <div className="rv-go">
-        <Button
-          disabled={!picked || !all}
-          aria-busy={busy || leaving}
-          onClick={() => picked && choose(picked)}
-        >
-          Choose this title
-        </Button>
-      </div>
-    </div>
-  );
-}
+// After the reveal (StartReveal, approved by Josef 2026-11-23/24): the chosen book open while it's written, and review in
+// that same open book.
 
 // ---------- The chosen book, open while it's written ----------
 
 /** Where the opening starts: the closed cover, as big and where the book on screen was (the reveal's book). */
 export type OpeningFrom = { x: number; y: number; width: number; height: number };
+
+/** A white cover with the title and the member's name, for a book that has no watercolour. */
+function WhiteBook({ title, author }: { title: string; author: string }) {
+  return (
+    <span className="rv-cover">
+      <span className="rv-title">{title}</span>
+      <span className="rv-author">{author}</span>
+    </span>
+  );
+}
 
 /** The open book as the shelf's reader draws it: board, spine, page edge and two pages. */
 export function OpenBook({
