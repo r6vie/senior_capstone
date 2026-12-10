@@ -93,15 +93,17 @@ def reply(payload: dict) -> object:
     return text_message(json.dumps(payload))
 
 
+PHRASES = [
+    {"kind": "organization", "text": "Invented Packaging Co"},
+    {"kind": "field", "text": "Materials"},
+    {"kind": "milestone", "text": "Raised a seed round"},
+]
 FACTS = {
-    "organizations": ["Invented Packaging Co"],
-    "fields": ["materials"],
     "schools": [
         {"school": "CWRU", "degree": "BS", "year": 2015},
         {"school": "CWRU", "degree": "MBA", "year": 2019},
     ],
-    "city": None,
-    "stage": "funded",
+    "phrases": PHRASES,
 }
 
 
@@ -201,11 +203,7 @@ async def test_a_clean_draft_becomes_a_seed_file_with_the_author_page():
     assert file["source_url"] == "https://example.com/rosa"
     # The MBA year isn't in what the source states, so only the BS stands.
     assert file["cwru"] == [{"school": "CWRU", "degree": "BS", "year": 2015}]
-    assert file["facts"] == {
-        "organizations": ["Invented Packaging Co"],
-        "fields": ["materials"],
-        "stage": "funded",
-    }
+    assert file["facts"] == {"phrases": PHRASES}
     assert file["design"] == seed.design_for("rosa-tamm")
     # The contents lines come from the step every book's lines come from (books/lines.py), and the sources from the notes.
     assert [c["contents_line"] for c in file["chapters"]] == [

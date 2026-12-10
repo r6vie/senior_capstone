@@ -33,8 +33,8 @@ And, optionally, what search may find them by:
                   chips on the author's plate. Searchable.
     about_line    one line about them. Kept on the book; searchable once the book shows it.
     cwru          their CWRU degrees: one or a list of {school, degree, year}, any part known.
-    facts         {organizations, fields, city, stage}: companies and organizations they built or worked at, their
-                  field ("medtech"), their city, how far their venture got ("idea", "funded" or "sold").
+    facts         {phrases: [{kind, text}]}: short phrases a stranger might share with them or look them up for,
+                  kind one of place, school, organization, activity, milestone, field ("Varsity swimming").
                   With `cwru`, these are the book's search facts (discovery/facts.py): not printed on the book.
     sources       where the book was written from: a list of {name, url, year, kind}, kind one of "interview",
                   "podcast", "talk", "essay" or "article". It becomes the line under the plate, "Written from
@@ -81,7 +81,7 @@ from trove.books.models import (
 )
 from trove.books.partners import PARTNER_SHELVES
 from trove.books.service import WHITE_COVER, EditRefused, check_text
-from trove.discovery.facts import Facts, School
+from trove.discovery.facts import Facts, Phrase, School, upgraded
 from trove.interview.engine import MAX_BLURB, MAX_CHAPTERS, MIN_CHAPTERS
 
 PLACEHOLDER_PREFIX = "unclaimed-"
@@ -115,14 +115,15 @@ class SeedSource(_Strict):
 
 
 class SeedFacts(_Strict):
-    """What search may find them by, besides their CWRU degrees (discovery/facts.py)."""
+    """What search may find them by, besides their CWRU degrees (discovery/facts.py). A file in the first shape
+    ({organizations, fields, city, stage}) is read as phrases."""
 
-    organizations: list[Annotated[str, Field(min_length=1, max_length=120)]] = Field(
-        default=[], max_length=12
-    )
-    fields: list[Annotated[str, Field(min_length=1, max_length=120)]] = Field(default=[], max_length=8)
-    city: Annotated[str, Field(min_length=1, max_length=120)] | None = None
-    stage: Literal["idea", "funded", "sold"] | None = None
+    phrases: list[Phrase] = Field(default=[], max_length=24)
+
+    @model_validator(mode="before")
+    @classmethod
+    def _first_shape(cls, given: object) -> object:
+        return upgraded(given) if isinstance(given, dict) else given
 
 
 class SeedPerson(_Strict):
@@ -295,13 +296,7 @@ def source_note(person: SeedPerson) -> list[dict] | None:
 
 def search_facts_of(person: SeedPerson) -> Facts:
     found = person.facts or SeedFacts()
-    return Facts(
-        organizations=found.organizations,
-        fields=found.fields,
-        schools=person.cwru,
-        city=found.city,
-        stage=found.stage,
-    )
+    return Facts(schools=person.cwru, phrases=found.phrases)
 
 
 @dataclass

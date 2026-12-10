@@ -31,7 +31,7 @@ from trove.books.service import (
 )
 from trove.checkouts.service import fully_checked_out
 from trove.discovery import concepts, facts
-from trove.discovery.facts import Facts, School, Source
+from trove.discovery.facts import Facts, Phrase, School, Source
 from trove.discovery.models import LibrarianRecommendation, LibrariansPick, SearchResponse, SearchResult
 from trove.interview.service import has_open_interview
 
@@ -199,7 +199,8 @@ def declared_facts(details: dict) -> Facts:
     """A member's own city, program and class year (auth's `cwru_details_of`) as the facts search finds them by."""
     program, year = details.get("program"), details.get("class_year")
     schools = [School(program=program, year=year)] if program or year else []
-    return Facts(schools=schools, city=details.get("city"))
+    city = details.get("city")
+    return Facts(schools=schools, phrases=[Phrase(kind="place", text=city)] if city else [])
 
 
 async def share_declared_facts(database: AsyncDatabase, author_id: str) -> None:
