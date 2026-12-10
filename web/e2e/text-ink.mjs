@@ -11,6 +11,8 @@
 //   - a clipping box, drawn again with its overflow showing, gains ink just past an edge: an overhang, a descender or
 //     an accent the clip took (more than half a line past the edge is the rest of the text, an ellipsis or a clamp's
 //     by design, and passes).
+// A list that is scrolling isn't judged (what's past its edge is scrolled away, not cut), and a field too narrow for
+// the probe gets a short one with the same reach.
 // Search (web/src/features/discovery/search) has its own checks and is left out.
 //
 //   TROVE_ORIGIN=http://localhost:5173 TROVE_SESSION=<token> npm --prefix web run test:text-ink
@@ -39,6 +41,7 @@ const tokens = {
 };
 const checkout = process.env.TROVE_CHECKOUT;
 const PROBE = "Mensah Č “gyj”";
+const SHORT_PROBE = "Čgj";
 
 const ONLY = process.env.PAGES?.split(",");
 const ALL_PAGES = [
@@ -91,6 +94,10 @@ function candidates() {
     if (!field && element.querySelector("input, textarea, select, [contenteditable]")) continue;
     // A scrolling list or a page isn't a text box: its edges cut whole items, which is what it's for.
     if (!field && element.getBoundingClientRect().height > 400) continue;
+    // Nor is a shorter one that is scrolling: showing its overflow loses the scroll, and the two pictures no longer
+    // hold the same words (the checkout room's messages and week).
+    if (!field && /auto|scroll/.test(style.overflowY) && element.scrollHeight > element.clientHeight + 1)
+      continue;
     const id = `ink${out.length}`;
     element.dataset.inkId = id;
     out.push({
@@ -257,12 +264,15 @@ for (const engine of engines) {
         for (const mode of modes) {
           if (item.field)
             await page.evaluate(
-              ({ id, value }) => {
+              ({ id, value, short }) => {
                 const element = document.querySelector(`[data-ink-id="${id}"]`);
                 if (element.isContentEditable) element.textContent = value;
                 else element.value = value;
+                // A probe longer than the field (Class year, 100px on a phone) scrolls its own descenders out of sight.
+                if (value && element.tagName === "INPUT" && element.scrollWidth > element.clientWidth + 1)
+                  element.value = short;
               },
-              { id: item.id, value: mode === "probe" ? PROBE : "" },
+              { id: item.id, value: mode === "probe" ? PROBE : "", short: SHORT_PROBE },
             );
           // The box's own words with an accent over a capital and descenders put in front, as a name like Čapek or a
           // title with a "g" would draw.
