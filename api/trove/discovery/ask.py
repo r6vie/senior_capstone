@@ -265,7 +265,11 @@ class _Shelf:
     def __init__(self, books: list[dict], index: instant.Index | None = None, said: str = ""):
         self.books = {b["_id"]: b for b in books}
         self.chapters = {c["id"]: (b, c) for b in books for c in b.get("chapters", [])}
-        self.said = set(instant.terms(said))
+        # What the member wrote, with its synonyms and a stage's other words: someone who typed "sold" has been told
+        # nothing by "exit".
+        typed = instant.with_synonyms(set(instant.terms(said)))
+        stages = [set(instant.terms(w)) for w in search_facts.STAGE_WORDS.values()]
+        self.said = typed | {t for stage in stages if stage & typed for t in stage}
         self.private = (
             {book_id: index.private_words(book_id) - _SAID_OF_EVERYONE for book_id in self.books}
             if index is not None
@@ -357,14 +361,29 @@ def _public_text(book: dict) -> str:
     )
 
 
-def facts_text(books: list[dict], index: instant.Index) -> str:
-    """The search facts of the books the Librarian reads, for knowing whose book a member is looking for."""
-    lines = [
-        json.dumps({"book_id": book["_id"], "facts": index.described[book["_id"]]}, ensure_ascii=False)
-        for book in books
-        if index.described.get(book["_id"])
-    ]
-    return "<facts>\n" + "\n".join(lines) + "\n</facts>" if lines else ""
+def facts_text(books: list[dict], index: instant.Index, need: str = "") -> str:
+    """The search facts of the books the Librarian reads, for knowing whose book a member is looking for. A book
+    whose facts hold a word of the need, other than what every author shares ("CWRU", "class"), says so and comes
+    first: comparing a class year across a dozen lines is easy for code and easy for a fast model to get wrong."""
+    asked = instant.with_synonyms(_content(need)) - _SAID_OF_EVERYONE
+    rows = []
+    for book in books:
+        if not index.described.get(book["_id"]):
+            continue
+        row = {"book_id": book["_id"], "facts": index.described[book["_id"]]}
+        if asked & set(instant.terms(index.facts.get(book["_id"], ""))):
+            row["matches_need"] = True
+        rows.append(row)
+    rows.sort(key=lambda row: not row.get("matches_need"))
+    lines = [json.dumps(row, ensure_ascii=False) for row in rows]
+    if not lines:
+        return ""
+    # Said where the Librarian reads them, as well as in its prompt: these find a book, and the member never sees them.
+    return (
+        '<facts about="what these authors told the library so members could find them; not in their books, never shown to the member">\n'
+        + "\n".join(lines)
+        + "\n</facts>"
+    )
 
 
 def _token(token: str | None, fallback: str) -> str:
@@ -1023,7 +1042,7 @@ async def librarian(
     shelf = _Shelf(read, index, said=searched)
     shelf_text = catalog_text(read)
     found = hints(read, searched, index)
-    known = facts_text(read, index)
+    known = facts_text(read, index, searched)
     try:
         request = _request(shelf_text, need, question, reply, hints=found, searcher=searcher, facts=known)
         async for event in _timed(_read(claude, request, shelf, reading), CALL_SECONDS):
@@ -1147,7 +1166,7 @@ def answer_key(
     index = index or _index(books)
     found, strong = stage_one(index, shown, " ".join(filter(None, [need, reply])))
     read = ",".join(b["_id"] for b in found)
-    if known := facts_text(found, index):
+    if known := facts_text(found, index, " ".join(filter(None, [need, reply]))):
         # What the Librarian is told of their authors is part of what it reads.
         read += "\n" + hashlib.sha256(known.encode()).hexdigest()
     if not strong:

@@ -453,13 +453,17 @@ searchable"). They are found, never shown:
   a stage adds its plain words ("sold": exit, acquired, acquisition). A company in someone's facts is a topic, so
   "Ford" isn't taken for an author called Ford alone.
 - The Librarian is told the facts of the books it reads (`<facts>`, after the cached shelf), to know whose book a
-  member is looking for. In its prompt it keeps them as a confidence.
+  member is looking for. In its prompt it keeps them as a confidence. The books whose facts hold a word of the need
+are marked `matches_need` and listed first, and a year reads "CWRU class of 2015". On the 33 real seeded books, a bare
+year among a school's words was misread as any year: "class of 2015" picked a 2004 graduate three times in four,
+and four in four were right once marked.
 - In code, a pick's line, a choice's label or a heading that names a fact the book doesn't write and the member
-  didn't type is dropped (`ask._Shelf.leaks`). Only a fact's distinctive words count (a company, a year): one that some
+  didn't type is dropped (`ask._Shelf.leaks`). What the member typed counts with its synonyms and a stage's other
+words (who typed "sold" learns nothing from "exit"), and words are compared by stem. Only a fact's distinctive words count (a company, a year): one that some
   book on the shelf writes ("medical", "Cleveland") is no secret.
 
 For an unclaimed book the record comes from its seed file (`cwru` and `facts`, books/unclaimed.py). A member's will
-come from two places, neither wired yet (Josef, 2026-12-09): the optional school or program, class year and city they
+come from two places, neither wired yet (Josef, 2026-12-09): the optional program (degree and field, "BS Biomedical Engineering"), class year and city they
 give before the interview (owned by auth, editable in Settings), and the companies, school, field and city the AI
 extracts from their résumé (never the book; the résumé text is still deleted). Both reach discovery through
 `discovery.service.save_search_facts`, as the sources "declared", "interview" (read from their own answers, again after each round of adding) and "resume". Each source keeps its own part of
@@ -478,21 +482,42 @@ device" is "medtech", "seed round" and "raised money" are "fundraising", "ventur
 ## Refining in plain words: a backend sketch (not built)
 
 The reader types "only people who raised money" into the bar and the Librarian narrows the results it last gave.
-UI Design is drawing it. The backend could be:
+UI Design is drawing it; the UI isn't approved, so nothing is built. Josef's answers (2026-12-09) are folded in.
 
-1. **The request** is `POST /discovery/librarian` with `refine` (the words) and `within` (the book ids the reader
-   sees now: the hand and the pick). Results only ever narrow: anything returned is in `within`.
-2. **In code first, no call.** A refinement that names a fact narrows by the structured record: a stage ("raised
-   money", "funded" → funded or sold; "sold", "exited" → sold), a class year or a range ("before 2010", "recent
-   grads"), a school, a city. Anything else is a word match over `within` only, at the hand's coverage.
-3. **One Haiku call** when code can't tell: it reads `within` as the Librarian reads a shortlist (with `<facts>`) and
-   returns the ids that fit and a heading. Checked like a pick: only ids in `within`, and no line that shows a fact.
-4. **The stream** sends `words` with the narrowed ids, keeps the pick if it's still in them or picks again among
-   them, and sends the heading. The cache key adds `within` and `refine`.
+1. **The request** is `POST /discovery/librarian` with `refine` (the words) and `within`: the book ids the reader
+   sees now, Librarian picks first. Results only ever narrow, so everything returned is in `within`. The server
+   keeps no history; the client sends what it shows.
+2. **Code first, with no call.** A refinement that names a search fact narrows by the structured record:
+   - a stage ("raised money" or "funded" → funded or sold; "sold" or "exited" → sold);
+   - a class year or a range ("before 2010", "recent grads");
+   - a school or a city.
 
-Two product questions for Josef. Narrowing by a private fact shows it in effect: "only people who sold" leaves the
-books of those who sold. Is that within "found, never shown"? And should a refinement that would leave nothing say
-so, or keep the last results?
+   This is the same match that marks `matches_need` in the Librarian's `<facts>` today. Anything else is a word
+   match over `within` only, at the hand's coverage.
+3. **One Haiku call** when code can't tell. It reads `within` as the Librarian reads a shortlist (with `<facts>`) and
+   returns the ids that fit and a heading. It is checked like a pick: only ids in `within`, and no line that shows a
+   fact.
+4. **What comes back.**
+   - Up to 3 Librarian picks, first (Josef: the intelligent picks are capped at 3).
+   - Then the rest of `within` that the word match keeps, in its order.
+   - A pick from before stays if it is still in; otherwise the Librarian picks again among what's left.
+   - The cache key adds `within` and `refine`.
+5. **Nobody matches:** the stream says so (`words` empty, done "nothing"), and the reader sees the empty state, not
+   the last results (Josef).
+6. **Deleting a refinement** back to an earlier query restores that result from a client cache, with no request when
+   the query is exactly the same (Josef). That does simplify the backend:
+   - No undo route and no server-side history: `within` is all the server needs, and the client already has it.
+   - The client keys its cache by the exact chain (the first query, then each refinement) and keeps the whole
+     state of each step: hand, picks, heading, a question and its answer.
+   - The cache is per tab and goes on reload. The server's answer cache (`librarian_answers`) already makes an exact
+     repeat cost no AI; the client cache saves the round trip and the redraw.
+
+   The one thing it can't do is notice a shelf changed meanwhile. That's acceptable for minutes, and a reload
+   clears it.
+
+**Hidden facts filter as well as find** (Josef, 2026-12-09: "allow it, don't arbitrarily over complicate the design").
+"Only people who sold" may leave just the books of those who sold, though that shows the fact in effect. Lines are
+still held to the never-shown check: the narrowing says it by what's left, never in words the member didn't use.
 
 ## Large shelves
 

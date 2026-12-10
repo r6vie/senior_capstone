@@ -38,8 +38,10 @@ class _Strict(BaseModel):
 
 
 class School(_Strict):
-    """One degree, or a stretch of study: any part may be unknown."""
+    """One degree, or a stretch of study: any part may be unknown. A member declares a `program` (degree and field,
+    as they'd say it: "MBA", "BS Biomedical Engineering") and a year; a seed may give the school and degree apart."""
 
+    program: Name | None = Field(default=None, description='e.g. "BS Biomedical Engineering"')
     school: Name | None = Field(default=None, description='e.g. "Weatherhead School of Management"')
     degree: Annotated[str, Field(min_length=1, max_length=40)] | None = Field(
         default=None, description='e.g. "MBA", "BS"'
@@ -61,7 +63,12 @@ def words(facts: dict, *, year: int | None = None) -> str:
     year = year or datetime.now(UTC).year
     found = [*facts.get("organizations", []), *facts.get("fields", [])]
     for school in facts.get("schools", []):
-        found += [school.get("school") or "", school.get("degree") or "", CWRU_WORDS]
+        found += [
+            school.get("program") or "",
+            school.get("school") or "",
+            school.get("degree") or "",
+            CWRU_WORDS,
+        ]
         if graduated := school.get("year"):
             found.append(f"{graduated} class of {graduated} {graduated % 100:02d}")
             found.append("alumni" if graduated <= year else "student")
@@ -76,11 +83,14 @@ def described(facts: dict) -> str:
     """The facts as the Librarian reads them, in one line."""
     parts = []
     for school in facts.get("schools", []):
+        # The year as members ask for it, first: a bare year among a school's words was misread as any year.
         studied = ", ".join(
-            str(p) for p in (school.get("school"), school.get("degree"), school.get("year")) if p
+            p
+            for p in (school.get("program"), school.get("degree"), school.get("school"))
+            if p and p != "CWRU"
         )
-        if studied:
-            parts.append(f"studied at CWRU: {studied}")
+        year = f"CWRU class of {school['year']}" if school.get("year") else "studied at CWRU"
+        parts.append(f"{year} ({studied})" if studied else year)
     if facts.get("organizations"):
         parts.append("companies and organizations: " + ", ".join(facts["organizations"]))
     if facts.get("fields"):

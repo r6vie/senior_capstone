@@ -160,7 +160,7 @@ async def test_the_librarian_reads_the_facts_of_the_books_it_reads(books, fake_c
     # The word match it shows at once finds them by their facts too.
     assert found[0]["book_ids"][:1] == [book["_id"]]
     said = fake_claude.requests[0]["messages"][0]["content"][1]["text"]
-    assert "<facts>" in said and "Quellwater Medical" in said and "Weatherhead" in said
+    assert "<facts " in said and "Quellwater Medical" in said and "Weatherhead" in said
     # Not in the cached prefix: the shelf's text is the same for every search.
     assert "Quellwater" not in fake_claude.requests[0]["messages"][0]["content"][0]["text"]
 
@@ -283,3 +283,50 @@ async def test_a_members_own_answers_outrank_their_resume(database):
     assert found["city"] == "Toledo" and sorted(found["organizations"]) == ["Acme", "Globex"]
     await facts.save(database, "b1", "m1", facts.Facts(city="Cleveland"), source="declared")
     assert (await facts.load(database, ["b1"]))["b1"]["city"] == "Cleveland"
+
+
+def test_a_word_from_the_same_group_as_the_need_shows_nothing_new(books):
+    book = books[0]
+    shelf = ask._Shelf(
+        books, with_facts(books, book["title"], ACME), said="someone who sold a medtech company"
+    )
+    # They typed "sold": "exit" and "acquired" tell them nothing more.
+    assert not shelf.leaks("Took the company to an exit.", [book["_id"]])
+    assert shelf.leaks("Sold Quellwater.", [book["_id"]])
+
+
+def test_a_word_the_shelf_writes_in_another_form_is_no_secret(books):
+    book = books[0]
+    index = with_facts(
+        books, book["title"], {"schools": [{"school": "College of Arts and Sciences", "year": 2015}]}
+    )
+    assert "science" in index.public_words
+    assert instant.stem("sciences") not in index.private_words(book["_id"])
+
+
+def test_the_books_whose_facts_match_the_need_say_so_and_come_first(books):
+    index = instant.Index(
+        books,
+        facts={
+            books[0]["_id"]: facts.words({"schools": [{"year": 2004}]}),
+            books[1]["_id"]: facts.words(ACME),
+        },
+        described={
+            books[0]["_id"]: facts.described({"schools": [{"year": 2004}]}),
+            books[1]["_id"]: facts.described(ACME),
+        },
+    )
+    lines = [json.loads(line) for line in ask.facts_text(books, index, "class of 2009").split("\n")[1:-1]]
+    assert lines[0] == {"book_id": books[1]["_id"], "facts": facts.described(ACME), "matches_need": True}
+    # "Class" is every alumnus's: it marks nobody.
+    assert "matches_need" not in lines[1]
+    assert facts.described(ACME).startswith("CWRU class of 2009 (MBA, Weatherhead School of Management)")
+
+
+async def test_a_member_declares_a_program_and_a_year(books, database):
+    declared = facts.Facts(schools=[{"program": "BS Biomedical Engineering", "year": 2019}], city="Columbus")
+    await facts.save(database, books[2]["_id"], "m1", declared, source="declared")
+    found = (await facts.load(database, [books[2]["_id"]]))[books[2]["_id"]]
+    assert facts.described(found) == "CWRU class of 2019 (BS Biomedical Engineering); city: Columbus"
+    index = with_facts(books, books[2]["title"], found)
+    assert first(index, "biomedical engineering 2019") == books[2]["title"]
