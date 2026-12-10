@@ -90,3 +90,8 @@ Total $0.26
 - failed alexander-chen: AIAway: 503: The Librarian has stepped away for a little while. Nothing you’ve written is lost.
 
 Total $1.38
+
+## Paulisick re-run, 2026-12-09
+- wrote adam-paulisick ($0.122, 7 calls): Can't OpenAI just do that?; cut: chapter 3: An admissions officer says, "We've reduced email inquiries by 30%, so the chatbot must be working well!" Meanwhile students are abandoning inquiries midway because they can't get meaningful answers.
+
+Total $0.12
