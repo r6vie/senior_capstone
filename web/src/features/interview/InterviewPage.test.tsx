@@ -21,7 +21,7 @@ function renderWith(
   client: InterviewClient,
   saveMemberContext: (context: MemberContext) => Promise<void> = async () => undefined,
 ) {
-  render(
+  return render(
     <AuthProvider>
       <MemoryRouter>
         <InterviewPage client={client} saveMemberContext={saveMemberContext} />
@@ -940,9 +940,28 @@ describe("InterviewPage", () => {
       expect(await screen.findByRole("button", { name: "Open my book" })).toBeTruthy();
     });
 
+    it("keeps its first cover in the browser, so a new tab shows the same one", async () => {
+      stillMotion();
+      localStorage.clear();
+      const stored = () =>
+        Object.keys(localStorage)
+          .filter((key) => key.startsWith("trove_reveal:"))
+          .map((key) => (JSON.parse(localStorage.getItem(key) ?? "{}") as { design?: string }).design);
+      const first = renderWith(at({ id: "me", stage: "choosing", titles }));
+      await screen.findByRole("heading", { name: "Here is your book." });
+      const drawn = stored();
+      expect(drawn).toHaveLength(1);
+      first.unmount();
+      sessionStorage.clear();
+      renderWith(at({ id: "me", stage: "choosing", titles }));
+      await screen.findByRole("heading", { name: "Here is your book." });
+      expect(stored()).toEqual(drawn);
+    });
+
     it("takes a title of the member's own: the cover follows, and an empty one falls back", async () => {
       stillMotion();
       sessionStorage.clear();
+      localStorage.clear();
       const client = at({ id: "own", stage: "choosing", titles });
       const choose = vi.spyOn(client, "chooseTitle").mockResolvedValue(reviewing());
       renderWith(client);
@@ -968,6 +987,7 @@ describe("InterviewPage", () => {
     it("moves the tick back to the title before when the member's own is left empty", async () => {
       stillMotion();
       sessionStorage.clear();
+      localStorage.clear();
       renderWith(at({ id: "own", stage: "choosing", titles }));
       const field = await screen.findByLabelText("My own title");
       fireEvent.focus(field);
