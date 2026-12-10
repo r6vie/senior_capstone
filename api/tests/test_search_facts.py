@@ -272,3 +272,14 @@ async def test_each_source_keeps_its_own_part(database):
     await facts.save(database, "b1", "m1", facts.Facts(), source="resume")
     await facts.save(database, "b1", "m1", facts.Facts(), source="declared")
     assert await database.search_facts.count_documents({}) == 0
+
+
+async def test_a_members_own_answers_outrank_their_resume(database):
+    await facts.save(database, "b1", "m1", facts.Facts(organizations=["Acme"], city="Akron"), source="resume")
+    await facts.save(
+        database, "b1", "m1", facts.Facts(organizations=["Globex"], city="Toledo"), source="interview"
+    )
+    found = (await facts.load(database, ["b1"]))["b1"]
+    assert found["city"] == "Toledo" and sorted(found["organizations"]) == ["Acme", "Globex"]
+    await facts.save(database, "b1", "m1", facts.Facts(city="Cleveland"), source="declared")
+    assert (await facts.load(database, ["b1"]))["b1"]["city"] == "Cleveland"
