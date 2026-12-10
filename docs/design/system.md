@@ -594,6 +594,94 @@ With the keyboard up, the floor fades with the wheel (150ms), so no strip of dot
 **Reduced motion:** no drift and no lift. The spectacles stay at the hello place playing Listen, and the books
 cross-fade in place (150ms).
 
+### Build handoff: the book, reading and editing (canvas page "The book", boards `AuthorPage3`, `BookStates`, `MyBookEdit`; approved by Josef 2026-12-09; not built yet)
+
+This is one design for every open book: a reader's book, an unclaimed book, the example, and your own book in My book. The boards' notes give every measurement. The mock CSS and JS that drew the boards are in `docs/design/shelf/handoff-book/` (see its README). Where they disagree with this handoff, this handoff wins. Questions go to Trove UI Design.
+
+**Opening a book (desktop).**
+- **Left page:** the author plate.
+  - A double ink rule: 2px, then 7px of white, then 1.5px.
+  - Inside, centred:
+    - The author (display caps 12).
+    - The name in serif italic 42. Names over 22 characters step down to 34 and wrap.
+    - The CWRU line: program · year, with the tick when verified.
+    - 24px of space, then the summary (serif 17.5, at most 420 wide).
+    - Ask me about and up to four chips. Chips are not buttons and have no hover.
+  - The plate starts level with the book title.
+- **Under the plate:** Ask to check out (red), with the square Wishlist button (50px, the ribbon) beside it. The pair sits 30px under the plate, centred together.
+- **The sun, changed at approval:** a halftone disc about 700px across, its centre 170px below the plate, so only a low, wide arc shows.
+  - Dots sit on a 7px grid and grow from nothing to 2.1px toward the heart.
+  - **One colour: the book's colour (the warm accent taken from its art).** There is no blend to the page ink as on the boards.
+  - It prints at 55%, so it can pass under the chips.
+  - Dot tone only: no blur, no gradient fills.
+- **Right page:** the contents, set like a printed contents page.
+  - The title in serif 44.
+  - Each chapter:
+    - its title in serif 21, which wraps freely;
+    - a dot leader along the title's last line, which stops 26px short of the number;
+    - the number in display 22, in a 46px column.
+  - Under each chapter, its summary: one line in serif italic 16, ending in an ellipsis. Rows are tight (8px above, 9px below).
+  - Past five chapters the summaries are hidden.
+  - No paper boxes behind the leader or the number.
+  - The scene always starts below the contents. If less than 90px of room is left, there is no scene band.
+
+**Reading a chapter.**
+- **Left page:** the book title (serif 40), the author in serif italic, then the contents in the same style.
+  - The chapter you're in is in full ink, with its summary and a filled 8px dot hung 19px into the margin.
+  - The other chapters are grey, title only.
+  - Ask to check out and the square sit under the contents, and the scene at the foot.
+- **Right page:** Chapter N (display caps), the title in serif 40, then the text in serif 19. Paragraphs are indented, not spaced.
+  - There is no "Next chapter" line at the bottom.
+- **Dots:** both the filled current-chapter dot and the hollow hover dot (2px ring) sit at `top: .3em`, centred on the lowercase letters.
+- **Hover never underlines.** A contents line is one target, from the title to the number.
+
+**States** (`BookStates`):
+- Keyboard focus is always the system ring: 3px ink.
+- Ask keeps the app's red hover and press.
+- The square and the Wishlist button warm to `--paper-sunk` on hover. A tip (ink, white display caps) names them on hover and focus: "Wishlist" or "On your wishlist".
+- **Unclaimed book:** no red button. The white Wishlist button sits centred instead, with "Written from X's 2024 interview with the Veale Institute." under it. The partner's name is a link.
+- **Your own book seen in the reader:** "My book" (secondary) instead of the buttons.
+- **The example book:** no buttons, and "Example book" under the plate.
+- **Loading, error, missing:** shown inside the plate, using the app's words: "Opening the book…", "Couldn’t open this book." with Try again, and "This book isn’t on the shelf anymore."
+- **The loading state should almost never be seen.** Opening a book has always been instant: the book's content is preloaded before the transition, and the page turns with it in place. Keep that.
+  - Don't add a fetch or a wait that makes "Opening the book…" show up more often.
+  - It exists only for a cold deep link on a slow connection.
+
+**Lengths (text never shrinks to fit).**
+- Text sizes stay as the app has them: chapter text 19px on desktop and 18px on a phone; contents titles 21px.
+- The caps are lowered instead (API and validation changes):
+  - author summary 300 characters (today `MAX_BLURB` 600);
+  - book title 60 (today `MAX_BOOK_TITLE` 80);
+  - chapter titles 60 (today `MAX_CHAPTER_TITLE` 100).
+- **Ask me about topics are new data:** up to four per author, each short. They need an API field. Plan it with the orchestrator and the API seat.
+- No topics: the Ask me about label is left out and the plate closes up.
+
+**Phone.** One page at a time: the author, the contents, a chapter.
+- 16px side margins.
+- The author page has no box. The sun runs edge to edge across the foot, under the button.
+- Ask and the square stay fixed at the foot, 16px from both edges. The app today insets the right side 7px more; fix that.
+- The contents scene is pinned at the foot. Its mask fade starts 12px under the last line of text, so the art never sits behind words. Desktop does not get this follow-the-text fade.
+
+**My book, editing** (`MyBookEdit`). This replaces the title-page AutoField, the pen on the art and the Back cover page of today's OwnBook. The summary on the plate replaces the blurb.
+- **The page:** "My book", then on the right **Edit** (secondary: pencil and the word) beside On the shelf. Then the spread, then the Librarian box.
+  - Edit is a toggle (`aria-pressed`). Pressed, it fills with ink and reads **Done**.
+  - Off, the book reads exactly as readers see it, without Close the book or the buttons.
+- **Editing puts a field on everything editable, in place:**
+  - the summary;
+  - the topics (a × inside each chip; a dashed "+ Add a topic" chip while there are fewer than four, which becomes the input when pressed; Enter adds the topic, Escape or an empty chip drops it);
+  - the book title;
+  - each chapter's title and text;
+  - the design (a 44px brush button in the scene's lower-right corner, with the tip "Change the design", which opens the DesignPicker).
+- **Fields:** 2px ink, white, with keyboard focus as the system ring.
+  - **Measured to the ink of the letters: 14px above and 14px below in every field.** Sides: 14–16px on desktop, 10–12px on a phone.
+  - The title field starts 14px under "Chapter N". The text field starts 22px under the title field. The summary field starts 18px under the CWRU line.
+  - The chapter text box shows ten whole lines and scrolls inside. It ends under a whole line, never through one: the scrolling area is inside the padding (see `text-box-fit.js`). On a phone it grows with the text instead.
+  - The summary shows a count from 250 characters ("290 / 300", display caps 11, grey, in the lower-right corner of the box) and stops at 300.
+- **Autosave as today** (AutoField): no Save and no Cancel.
+  - A failed save shows "That didn't save. Try again." under the field, in place of Remove this chapter.
+- **Remove this chapter** (quiet button) sits 18px under the text, with its confirm "Remove this chapter?" Remove · Keep it. It is gone when the book is at the minimum number of chapters, or while a save is failing.
+- **Phone:** Edit and Done take Close's place in the top bar, at least 44px high and 104px wide.
+
 ### Build handoff: where the Terms of Use and Privacy Policy links live (canvas page "Terms and Privacy", board `LegalLinks`; approved by Josef 2026-12-08; not built yet)
 
 Three places. Each is the quietest thing where it sits. There is no site footer, and this doesn't add one. The page

@@ -1,0 +1,233 @@
+.br-left.br-static{overflow:hidden}
+.br-left.br-static > .br-page-art{display:none}
+.br-close-words{text-decoration:none}
+.br-left .br-head{position:absolute;z-index:3;top:23px;left:52px;right:auto;margin:0;padding:0}
+.br-left .br-close{margin-left:-8px}
+.br-right,.br-right *{outline:none!important}
+:root{--band-top:92px;--band-h:200px}
+/* left: the person, centred like a portrait page */
+/* right: the book */
+/* right: the book */
+.bk-band{position:absolute;z-index:0;left:0;right:0;top:var(--band-top);height:var(--band-h);width:100%;object-fit:cover;object-position:center 78%;-webkit-mask:linear-gradient(to bottom,transparent 0,#000 18%,#000 72%,transparent 100%);mask:linear-gradient(to bottom,transparent 0,#000 18%,#000 72%,transparent 100%)}
+.bk{position:absolute;z-index:1;left:var(--bk-l,60px);right:var(--bk-r,60px);top:calc(var(--band-top) + var(--band-h) + 20px - 76px);bottom:46px;display:flex;flex-direction:column}
+.bk-title{margin:76px 0 0;font:600 38px/1.05 var(--font-serif);letter-spacing:-.015em;color:var(--ink);text-wrap:balance}
+.bk-toc{margin:18px 0 0;padding:0;list-style:none;border-top:1.5px solid var(--ink)}
+.bk-toc li{display:grid;grid-template-columns:34px 1fr 16px;align-items:baseline;padding:10px 0 11px;border-bottom:1px solid var(--rule)}
+.bk-toc b{font:700 17px/1 var(--font-display)}
+.bk-toc strong{display:block;font:600 18px/1.25 var(--font-serif)}
+.bk-toc span{display:block;margin-top:3px;font:400 14px/1.4 var(--font-sans);color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bk-toc i{font:700 18px/1 var(--font-display);font-style:normal;text-align:right}
+.bk-cta{margin-top:auto}
+:root{--band-top:90px;--band-h:158px}
+.bk{top:calc(var(--band-top) + var(--band-h) + 20px)}
+.bk-title{margin:0}
+.bk-toc{margin-top:18px}
+.bk-toc li{padding:9px 0 10px}
+:root{--band-h:146px}
+.bk-toc li{padding:8px 0 9px}
+.bk{top:var(--band-top);bottom:auto}
+.bk-cta{margin-top:26px}
+.bk-band{top:auto;bottom:0;height:var(--foot-h,200px);object-position:center bottom;-webkit-mask:linear-gradient(to bottom,transparent 0,#000 42%);mask:linear-gradient(to bottom,transparent 0,#000 42%)}
+.br-right .br-curl{z-index:2}
+/* ---- author page, shared ---- */
+.au{position:absolute;z-index:1;left:60px;right:56px;top:var(--band-top)}
+.au-name{margin:0;font:600 30px/1.1 var(--font-serif);letter-spacing:-.01em;color:var(--ink)}
+.au-cwru{display:flex;gap:7px;align-items:center;margin:8px 0 0;font:600 12.5px/1.2 var(--font-display);letter-spacing:.14em;text-transform:uppercase;color:var(--ink-2)}
+.au-cwru svg{flex:none;width:13px;height:13px}
+.au-bio{margin:0;font:400 17.5px/1.58 var(--font-serif);color:var(--ink);text-wrap:pretty}
+.au-ask{margin-top:28px}
+.au-ask h3{margin:0 0 11px;font:600 12px/1 var(--font-display);letter-spacing:.16em;text-transform:uppercase;color:var(--ink-2)}
+.au-chips{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style:none}
+.au-chips li{display:inline-flex;align-items:center;min-height:34px;padding:5px 13px;border:1.5px solid var(--ink);border-radius:var(--r);background:var(--white);font:500 14px/1.25 var(--font-sans)}
+/* A: the epigraph — the author's own words lead */
+.au-q .au-qm{display:block;height:64px;margin:-6px 0 0 -4px;font:600 120px/1 var(--font-serif);color:var(--ink)}
+.au-quote{margin:0;max-width:470px;font:italic 400 31px/1.24 var(--font-serif);letter-spacing:-.01em;color:var(--ink);text-wrap:balance}
+.au-q .au-by{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin:22px 0 0;padding:16px 0 0;border-top:1.5px solid var(--ink)}
+.au-q .au-by .au-name{font-size:24px}
+.au-q .au-by .au-cwru{margin:0}
+.au-q .au-bio{margin-top:22px;max-width:470px}
+/* B: the author's title page — the name lettered like a cover */
+.au-t{text-align:center;display:flex;flex-direction:column;align-items:center;left:56px}
+.au-big{position:relative;margin:4px 0 0;font:700 92px/.84 var(--font-display);letter-spacing:-.005em;text-transform:uppercase;color:var(--ink)}
+.au-big span{display:block;position:relative;z-index:1}
+.au-big::before{content:attr(data-t);white-space:pre;position:absolute;z-index:0;left:5px;top:5px;right:-5px;color:transparent;
+  background:radial-gradient(circle,var(--bk-ink) 1.15px,transparent 1.6px) 0 0/5px 5px;-webkit-background-clip:text;background-clip:text}
+.au-t .au-cwru{margin-top:16px}
+.au-dots{display:flex;gap:9px;margin:22px 0 0}
+.au-dots i{width:5px;height:5px;border-radius:50%;background:var(--ink)}
+.au-t .au-bio{margin-top:22px;max-width:440px;text-align:left}
+.au-drop::first-letter{float:left;margin:7px 10px 0 0;font:700 70px/.74 var(--font-display);color:var(--ink)}
+.au-t .au-ask{display:flex;flex-direction:column;align-items:center}
+.au-t .au-chips{justify-content:center;max-width:450px}
+/* C: endpaper and bookplate — the book's ink as a dot-tone endpaper, the author on a plate */
+.au-end{position:absolute;inset:0;z-index:0;background:radial-gradient(circle,var(--bk-ink) 1.25px,transparent 1.75px) 0 0/7px 7px;
+  -webkit-mask:linear-gradient(to bottom,rgba(0,0,0,.28),rgba(0,0,0,.9));mask:linear-gradient(to bottom,rgba(0,0,0,.28),rgba(0,0,0,.9))}
+.au-e{top:84px;bottom:52px;left:52px;right:52px;display:flex;align-items:center}
+.au-plate{width:100%;box-sizing:border-box;padding:38px 40px 36px;background:var(--white);border:2px solid var(--ink);border-radius:var(--r);box-shadow:0 0 0 7px var(--white),0 0 0 8.5px var(--ink)}
+.au-of{margin:0 0 10px;font:600 12px/1 var(--font-display);letter-spacing:.18em;text-transform:uppercase;color:var(--ink-2)}
+.au-e .au-name{font-size:36px}
+.au-rule{display:block;width:36px;height:2px;margin:20px 0 18px;background:var(--ink)}
+.br-left .br-head{background:none}
+.au-drop::first-letter{all:unset}
+.au-t .au-bio{text-align:center;max-width:430px}
+.au-t .au-big{font-size:96px}
+.au-q{top:104px}
+.au-quote{font-size:33px;max-width:480px}
+.au-q .au-bio{margin-top:24px}
+.au-q .au-ask{margin-top:30px}
+/* C: words never on dots — the close sits on a paper tab */
+.au-end{-webkit-mask:linear-gradient(to bottom,rgba(0,0,0,.18),rgba(0,0,0,.7));mask:linear-gradient(to bottom,rgba(0,0,0,.18),rgba(0,0,0,.7))}
+.br-left:has(.au-e) .br-head{background:var(--paper);padding:6px 12px 6px 8px;margin:-6px 0 0 -8px;border-radius:var(--r)}
+/* C, round 2: no endpaper; the book's colour washes up from the foot inside the plate */
+.au-end{display:none}
+.br-left:has(.au-e) .br-head{background:none;padding:0;margin:0}
+.au-plate{background:linear-gradient(to bottom,var(--white) 0,var(--white) 48%,var(--w1) 82%,var(--w2) 100%)}
+/* C, round 3: dot tone, not a linear wash — a dot field in the book's ink fills the plate's foot, below the words */
+.au-plate{position:relative;overflow:hidden;background:var(--white);padding-bottom:150px}
+.au-plate > *{position:relative;z-index:1}
+.au-plate::after{content:"";position:absolute;z-index:0;left:0;right:0;bottom:0;height:170px;
+  background:radial-gradient(circle,var(--bk-ink) 1.3px,transparent 1.8px) 0 0/7px 7px;
+  -webkit-mask:linear-gradient(to bottom,transparent 0,rgba(0,0,0,.35) 35%,#000 100%);mask:linear-gradient(to bottom,transparent 0,rgba(0,0,0,.35) 35%,#000 100%)}
+.au-e{top:84px;bottom:40px;align-items:stretch}
+.au-plate{display:flex;flex-direction:column}
+.au-plate{padding-bottom:0}
+.au-plate::after{position:relative;flex:1;min-height:110px;height:auto;margin:30px -40px 0;
+  -webkit-mask:linear-gradient(to bottom,transparent 0,rgba(0,0,0,.4) 40%,#000 100%);mask:linear-gradient(to bottom,transparent 0,rgba(0,0,0,.4) 40%,#000 100%)}
+/* C, round 4: the dots run up behind the chips, so the plate only needs to be as tall as its words */
+.au-e{bottom:auto;align-items:flex-start}
+.au-plate{padding-bottom:40px}
+.au-plate::after{position:absolute;flex:none;left:0;right:0;bottom:0;height:150px;min-height:0;margin:0;
+  -webkit-mask:linear-gradient(to bottom,transparent 0,rgba(0,0,0,.35) 30%,#000 100%);mask:linear-gradient(to bottom,transparent 0,rgba(0,0,0,.35) 30%,#000 100%)}
+.au-plate::after{height:116px}
+/* ---- bookplate versions ---- */
+/* 2: lettered in the book's ink — display caps name, the plate's rules and dots all in the book's colour */
+.pv-2{border-color:var(--bk-ink);box-shadow:0 0 0 7px var(--white),0 0 0 8.5px var(--bk-ink)}
+.pv-2 .au-of{color:var(--bk-ink);opacity:.75}
+.pv-2 .au-name{font:700 58px/.9 var(--font-display);letter-spacing:.005em;text-transform:uppercase;color:var(--bk-ink)}
+.pv-2 .au-cwru{margin-top:12px}
+.pv-2 .au-rule{width:100%;height:1.5px;margin:22px 0 20px;background:var(--bk-ink);opacity:.9}
+.pv-2 .au-bio{font-size:17.5px}
+/* 3: centred and warm — italic name between hairlines, dots from the art's sky into its ink */
+.pv-3{text-align:center;align-items:center;padding-left:46px;padding-right:46px}
+.pv-3 .au-of{display:flex;align-items:center;gap:12px;justify-content:center;width:100%}
+.pv-3 .au-of::before,.pv-3 .au-of::after{content:"";flex:0 0 34px;height:1px;background:var(--ink-2)}
+.pv-3 .au-name{font:italic 500 42px/1.08 var(--font-serif);letter-spacing:-.01em}
+.pv-3 .au-cwru{justify-content:center;margin-top:12px}
+.pv-3 .au-rule{display:flex;gap:7px;width:auto;height:auto;background:none;margin:20px 0 18px}
+.pv-3 .au-rule::before{content:"· · ·";font:700 18px/1 var(--font-serif);letter-spacing:.1em;color:var(--ink)}
+.pv-3 .au-bio{font-size:17.5px;max-width:420px}
+.pv-3 .au-ask{display:flex;flex-direction:column;align-items:center}
+.pv-3 .au-chips{justify-content:center}
+.pv-3::before{content:"";position:absolute;z-index:0;left:0;right:0;bottom:0;height:116px;
+  background:radial-gradient(circle,var(--warm) 1.3px,transparent 1.8px) 0 0/7px 7px;
+  -webkit-mask:linear-gradient(to bottom,transparent 0,#000 70%);mask:linear-gradient(to bottom,transparent 0,#000 70%)}
+.pv-3::after{background:radial-gradient(circle,var(--bk-ink) 1.3px,transparent 1.8px) 3.5px 3.5px/7px 7px;height:70px;
+  -webkit-mask:linear-gradient(to bottom,transparent 0,#000 100%);mask:linear-gradient(to bottom,transparent 0,#000 100%)}
+.pv-3::before{height:122px;background:radial-gradient(circle,var(--warm) 1.5px,transparent 2px) 0 0/7px 7px;-webkit-mask:linear-gradient(to bottom,transparent 0,#000 45%);mask:linear-gradient(to bottom,transparent 0,#000 45%)}
+.pv-3::after{height:60px}
+/* 3, round 2: no hairlines around The author, no dot divider; space does the work */
+.pv-3 .au-of::before,.pv-3 .au-of::after{content:none}
+.pv-3 .au-rule{display:block;height:0;margin:0 0 24px}
+.pv-3 .au-rule::before{content:none}
+/* the button returns to the author page, centred under the plate on the plate's axis */
+.au-e{flex-direction:column;align-items:stretch}
+.au-cta{display:flex;justify-content:center;margin-top:30px}
+/* the chapter list, with room to breathe */
+.bk-title{margin:0}
+.bk-toc{margin-top:26px}
+.bk-toc li{grid-template-columns:40px 1fr 18px;padding:17px 0 18px}
+.bk-toc strong{font-size:19px;line-height:1.25}
+.bk-toc span{margin-top:6px;font-size:14.5px;line-height:1.45;white-space:normal;overflow:visible;max-width:400px}
+.bk-band{object-position:center 62%}
+.bk-band{object-position:center bottom}
+/* a little tighter (Josef, 12-09) */
+.bk-toc{margin-top:16px}
+.bk-toc li{padding:13px 0 14px}
+.bk-toc span{margin-top:4px}
+/* ---- right page versions ---- */
+/* 2: centred contents, mirroring the plate */
+.rv-2{text-align:center}
+.rv-2 .bk-title{font-style:italic;font-weight:500;font-size:40px}
+.rv-2 .bk-toc{border-top:none;margin-top:22px}
+.rv-2 .bk-toc li{display:block;padding:12px 0 13px;border-bottom:none}
+.rv-2 .bk-toc li + li{border-top:1px solid var(--rule)}
+.rv-2 .bk-toc b{display:block;margin-bottom:6px;font:600 12px/1 var(--font-display);letter-spacing:.16em;text-transform:uppercase;color:var(--ink-2)}
+.rv-2 .bk-toc b::before{content:"Chapter "}
+.rv-2 .bk-toc strong{font-size:20px}
+.rv-2 .bk-toc span{max-width:none;margin-top:4px}
+.rv-2 .bk-toc i{display:none}
+.rv-2 .bk-toc li + li{border-top:none}
+/* 3: a book's contents page — titles run on dot leaders to the chapter number */
+.rv-3 .bk-toc{border-top:none;margin-top:20px}
+.rv-3 .bk-toc li{grid-template-columns:auto 1fr auto;grid-template-areas:"t l n" "s s s";column-gap:10px;padding:12px 0 13px;border-bottom:none}
+.rv-3 .bk-toc li > div{display:contents}
+.rv-3 .bk-toc strong{grid-area:t;font-size:20px}
+.rv-3 .bk-toc li::before{content:"";grid-area:l;align-self:end;height:4px;margin-bottom:6px;background:radial-gradient(circle,var(--ink) 1.1px,transparent 1.5px) 0 50%/8px 4px repeat-x}
+.rv-3 .bk-toc b{grid-area:n;font:700 22px/1 var(--font-display);align-self:end}
+.rv-3 .bk-toc span{grid-area:s;margin-top:5px;font:italic 400 16px/1.4 var(--font-serif);color:var(--ink-2)}
+.rv-3 .bk-toc i{display:none}
+.rv-2 .bk-toc{margin-top:14px}.rv-2 .bk-toc li{padding:9px 0 10px}.rv-2 .bk-toc b{margin-bottom:5px}
+/* generated halftone replaces the CSS dot fields */
+.au-plate.has-dots::before,.au-plate.has-dots::after{content:none}
+.au-dots-svg{position:absolute!important;z-index:0!important;left:0;top:0;pointer-events:none}
+.au-plate.has-dots{padding-bottom:40px}
+.au-plate.has-dots.dot-sky{padding-top:104px}
+.au-plate.has-dots.dot-sky{padding-top:80px}
+.au-plate.has-dots.dot-sunrise{padding-bottom:92px}
+.au-plate.has-dots.dot-hills{padding-bottom:52px}
+/* sunrise, round 2: a bigger, paler sun that may pass under the words (Josef, 12-09); normal chin */
+.au-plate.has-dots.dot-sunrise{padding-bottom:34px}
+.dot-sunrise .au-dots-svg{opacity:.32}
+.dot-sunrise .au-dots-svg{opacity:.55}
+.rv-3 .bk-toc{margin-top:14px}.rv-3 .bk-toc li,.ph-bk .bk-toc li{padding:8px 0 9px}.rv-3 .bk-toc span{margin-top:3px}
+/* Wishlist (approved 12-09): the square ribbon beside Ask; an unclaimed book has only the worded button */
+.au-cta{gap:12px;align-items:stretch}
+.sqb{display:inline-grid;place-items:center;width:50px;min-height:50px;box-sizing:border-box;padding:0;border:2px solid var(--ink);border-radius:var(--r);background:var(--white);color:var(--ink);cursor:pointer}
+.sqb svg{width:22px;height:22px}
+.wlb{display:inline-flex;align-items:center;gap:10px;height:50px;padding:0 20px 0 16px;box-sizing:border-box;border:2px solid var(--ink);border-radius:var(--r);background:var(--white);color:var(--ink);font:700 17px/1 var(--font-display);letter-spacing:.14em;text-transform:uppercase;cursor:pointer}
+.wlb svg{width:22px;height:22px;flex:none}
+.au-src{margin:14px 0 0;text-align:center;font:400 14px/1.4 var(--font-sans);color:var(--ink-2)}
+.au-src u{color:var(--ink);text-underline-offset:3px}
+/* edge cases */
+.au-bio.au-long{font-size:16px;line-height:1.55}
+.rv-3 .bk-toc span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.rv-3 .bk-toc.bk-many span{display:none}
+.rv-3 .bk-toc.bk-many li{padding:7px 0 8px}
+.rv-3 .bk-toc strong{text-wrap:pretty}
+.au-st{min-height:300px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px}
+.au-state{margin:0;font:italic 400 20px/1.4 var(--font-serif);color:var(--ink-2);text-align:center}
+.au-example{margin:30px 0 0;text-align:center;font:600 12.5px/1 var(--font-display);letter-spacing:.16em;text-transform:uppercase;color:var(--ink-2)}
+.rv-3 .bk-toc li{grid-template-columns:minmax(0,max-content) minmax(28px,1fr) auto}
+/* long words step down, never clip: names over 22 characters, titles over 40, summaries over 400 */
+.au-plate .au-name.au-name-long{font-size:34px!important;line-height:1.08!important}
+.bk .bk-title.bk-title-long{font-size:32px!important;line-height:1.1!important}
+.au-plate .au-bio.au-long{font-size:15.5px!important;line-height:1.5!important}
+.au-plate.pv-3:has(.au-long){padding-top:26px;padding-bottom:26px}
+.au-plate:has(.au-long) .au-rule{height:14px}
+.rv-3 .bk-toc span{-webkit-line-clamp:1}
+/* contents lines, set like a printed contents page: the title wraps freely, the leader runs along its last line to the number */
+.bk-toc li,.rv-3 .bk-toc li{display:block!important;position:relative;padding:8px 0 9px}
+.bk-toc li::before{content:none!important}
+.bk-toc .tl{position:relative;margin:0;padding-right:46px;line-height:1.25}
+.bk-toc .tl::before{content:"";position:absolute;left:0;right:0;bottom:.32em;height:4px;background:radial-gradient(circle,var(--ink) 1.1px,transparent 1.5px) 0 50%/8px 4px repeat-x}
+.bk-toc .tl strong{position:relative;padding-right:10px;background:var(--paper);-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.bk-toc .tl b{position:absolute;right:0;bottom:0;padding-left:10px;background:var(--paper);line-height:1.25}
+.rv-3 .bk-toc .tl strong{font:600 21px/1.25 var(--font-serif)}
+.rv-3 .bk-toc .tl b{font:700 22px/1.25 var(--font-display)}
+.bk-toc span{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden;margin-top:4px}
+/* the app's reading sizes: chapter text 19 on a desktop, 18 on a phone */
+.ch-p{font-size:19px!important;line-height:1.55!important}
+.ph-ch .ch-p{font-size:18px!important;line-height:1.6!important}
+/* no shrinking of the author's words: long summaries keep the size */
+.au-plate .au-bio.au-long{font-size:17.5px!important;line-height:1.6!important}
+/* left contents in a chapter: other chapters grey, the current one in ink with its dot */
+.bk-left .bk-toc li:not(.cur) .tl strong,.bk-left .bk-toc li:not(.cur) .tl b{color:var(--ink-2)}
+.bk-left .bk-toc li:not(.cur) .tl::before{background-image:radial-gradient(circle,var(--rule-strong,#b9b9b4) 1.1px,transparent 1.5px)}
+.bk-left .bk-toc .tl strong{font:600 19px/1.25 var(--font-serif)}
+.bk-left .bk-toc .tl b{font:700 20px/1.25 var(--font-display)}
+.bk-left .bk-toc li.cur .tl strong::before{content:"";position:absolute;left:-19px;top:.45em;width:8px;height:8px;border-radius:50%;background:var(--ink);transform:none}
+.bk-toc .tl strong{display:inline!important;text-wrap:wrap}
+.pv-3 .au-rule{margin:0 0 18px}.au-cta{margin-top:24px}
+.bk-toc .tl b{background:none!important}.bk-toc .tl::before{right:40px!important}
+.bk-toc .tl::before{right:26px!important}.bk-toc .tl{padding-right:36px}
+.bk-toc li.cur .tl strong::before,.bk-left .bk-toc li.cur .tl strong::before,.bk-toc li.is-hover .tl strong::after{top:.3em!important;transform:none!important}
