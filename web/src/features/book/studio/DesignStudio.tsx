@@ -58,23 +58,8 @@ export function StudioPanel({
   onBack: () => void;
 }) {
   const heading = useRef<HTMLHeadingElement>(null);
-  const grid = useRef<HTMLUListElement>(null);
   useEffect(() => {
     heading.current?.focus({ preventScroll: true });
-  }, []);
-  // Opening, the design the book wears is brought into view, once. After that the grid stays wherever the member left
-  // it: choosing a design or Shuffle never moves it (Josef, 2026-12-10). Only the grid scrolls, never the page around it
-  // (QC 2026-12-07: scrollIntoView panned the whole page on a phone).
-  useEffect(() => {
-    const scroller = grid.current?.parentElement;
-    const option = grid.current?.querySelector<HTMLElement>('[aria-pressed="true"]');
-    if (!scroller || !option) return;
-    // Offsets, not client rects: in iOS Safari the rects of zoomed covers don't match the scroll coordinates, and
-    // the strip opened a screen off-centre (QC 2026-12-07). The scroller is the options' offset parent.
-    scroller.scrollTo?.({
-      top: option.offsetTop - (scroller.clientHeight - option.offsetHeight) / 2,
-      left: option.offsetLeft - (scroller.clientWidth - option.offsetWidth) / 2,
-    });
   }, []);
   return (
     <section className="ds-panel" aria-labelledby="ds-title">
@@ -87,8 +72,9 @@ export function StudioPanel({
           Shuffle
         </button>
       </div>
+      {/* Never scrolled for the member: it opens at the top and stays where they leave it (Josef, 2026-12-10). */}
       <div className="ds-scroll">
-        <ul className="ds-grid" ref={grid}>
+        <ul className="ds-grid">
           {BOOK_ARTS.map((art) => (
             <li key={art.id}>
               <button

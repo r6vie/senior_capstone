@@ -224,11 +224,13 @@
 }
 
 /* ---------- The heads: Close on the left page, the tabs on the right ---------- */
+/* Both heads keep the author's frame's own distance from the book's edge: the ✕ starts where the frame does, and the
+   last tab's figure ends as far in on the other side (Josef, 2026-12-10). */
 .br-head {
   position: absolute;
   top: 22px;
-  left: 56px;
-  right: 56px;
+  left: 32px;
+  right: 32px;
   height: 44px;
   display: flex;
   align-items: center;
@@ -282,6 +284,11 @@
   .br-tabs button:hover {
     color: var(--ink);
   }
+}
+/* The last tab is a chapter's figure, centred in its square: the square's spare half goes past the line, so the figure
+   is what lines up, and the figures stay evenly spaced. */
+.br-tabs button:last-child {
+  margin-right: -14px;
 }
 .br-tabs button[aria-current] {
   color: var(--ink);

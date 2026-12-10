@@ -6,9 +6,10 @@ import { StudioPanel } from "./DesignStudio";
 afterEach(cleanup);
 
 describe("StudioPanel", () => {
-  it("brings the worn design into view on opening, then never moves the grid again", () => {
+  it("never scrolls the grid, on opening or on a new design", () => {
     const scrollTo = vi.fn();
     Element.prototype.scrollTo = scrollTo;
+    Element.prototype.scrollIntoView = scrollTo;
     const panel = (at: number) => (
       <StudioPanel
         trying={BOOK_ARTS[at] as (typeof BOOK_ARTS)[number]}
@@ -23,6 +24,6 @@ describe("StudioPanel", () => {
     const view = render(panel(0));
     view.rerender(panel(7));
     view.rerender(panel(21));
-    expect(scrollTo).toHaveBeenCalledTimes(1);
+    expect(scrollTo).not.toHaveBeenCalled();
   });
 });
