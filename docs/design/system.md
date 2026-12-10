@@ -637,7 +637,7 @@ by `--bs` (`ui/styles.css`, the lettered book).
 - The hover handoff (board `BookHover`, row C) gives its lengths for a 150px book. Scale them with the book (the
   hinge sits at 11/150 of the width, the spine copy at 12.5/150). Built: `.book-rise` takes them from `--bs`.
 
-### Build handoff: the contents page, the whole scene under a dot screen, no summaries (canvas page "The book", board `ContentsScene`, "B without summaries"; approved by Josef 2026-12-10; not built yet)
+### Build handoff: the contents page, the whole scene under a dot screen, no summaries (canvas page "The book", board `ContentsScene`, "B without summaries"; approved by Josef 2026-12-10; built 2026-12-10 in `e947ef4d`, Scene's `whole` prop in `BookReader`, `PhoneReader` and `OwnBook`)
 
 **What.** The contents page's scene no longer fades in over a short band under the list. The whole painting fills the
 right page behind the words, and the contents sit on a screen of paper-coloured dots. Chapter summaries
@@ -676,7 +676,7 @@ right page behind the words, and the contents sit on a screen of paper-coloured 
 **Mock code:** `docs/design/shelf/handoff-contents/` (`contents-mock.css` and `contents-mock.js` are what drew the board
 on the running app; the approved option is the `fd-bn` class with the `fd-b` rules). Questions go to UI Design.
 
-### Build handoff: a label under the author's name, only where the name blends (canvas page "The book", board `CoverNames`, "The label, hugging the name"; approved by Josef 2026-12-10; not built yet)
+### Build handoff: a label under the author's name, only where the name blends (canvas page "The book", board `CoverNames`, "The label, hugging the name"; approved by Josef 2026-12-10; built 2026-12-10 in `842dfa51`, `web/src/ui/art/nameLabel.ts`; the general legibility rule below is being built)
 
 **What.** On a few watercolour covers the author's name lands on busy paint and blends in (thread, umbrellas,
 sunflowers on the 12-cover test). On those covers only, the name sits on a flat label in the cover's own ground
