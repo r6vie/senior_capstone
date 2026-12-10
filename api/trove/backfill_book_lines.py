@@ -1,15 +1,18 @@
 """Give the books written before the new book page what it needs (docs/design/system.md, "Build handoff: the book"):
-a contents line under each chapter and Ask me about topics, from each book's own words (books/lines.py). Unclaimed
-and sample books also get a summary cut to 300 characters and a title cut to 60 where theirs run longer, and their
-topics fitted to four short ones. Safe to run again: it only fills what is missing or too long.
+a contents line under each chapter and Ask me about topics, from each book's own words (books/lines.py). A summary over
+300 characters or a title over 60 is shortened, in the book's own words (Josef, 2026-12-09: "Yes, AI shortens"), and an
+unclaimed or sample book's topics are fitted to four short ones. Safe to run again: it only fills what is missing or
+too long.
 
-    python3 scripts/backfill_book_lines.py                  # dry run on your dev database: counts, no AI, no writes
+    python3 scripts/backfill_book_lines.py                  # dry run on your dev database: writes nothing
     python3 scripts/backfill_book_lines.py --write          # your dev database (MONGODB_DATABASE)
     python3 scripts/backfill_book_lines.py --live --write   # trove_prod, at release only
 
-A member's own long summary or title is left alone until Josef decides (2026-12-09); `--members-long` would cut those
-too. With --write each book costs one Haiku call (well under a cent; the budget guard applies) unless AI_MODE=scripted,
-and is saved as soon as its call comes back, so a run that stops part-way keeps what it did.
+The dry run lists what each book needs, and shows each summary and title that would be shortened, before -> after, so
+they can be read before anything is written: those few cost one Haiku call each. With --write each book costs one Haiku
+call (well under a cent; the budget guard applies) unless AI_MODE=scripted, and is saved as soon as its call comes
+back, so a run that stops part-way keeps what it did. --write writes its own new shortening, which may differ a
+little from the dry run's.
 """
 
 import asyncio
@@ -43,7 +46,7 @@ class Needs:
         return ", ".join(parts + [name for name in ("topics", "summary", "title") if getattr(self, name)])
 
 
-def needs_of(book: dict, *, members_long: bool = False) -> Needs:
+def needs_of(book: dict) -> Needs:
     """What `book` is missing. A member's topics are written only if they never had any: [] is their choice."""
     ours = not can_be_checked_out(book)  # unclaimed or sample: no member's own words to keep
     topics = book.get("ask_me_about")
@@ -51,8 +54,8 @@ def needs_of(book: dict, *, members_long: bool = False) -> Needs:
         lines=[c["id"] for c in book["chapters"] if not c.get("contents_line")],
         topics=topics is None
         or (ours and (len(topics) > MAX_TOPICS or any(len(topic) > MAX_TOPIC for topic in topics))),
-        summary=(ours or members_long) and len(book.get("blurb") or "") > MAX_BLURB,
-        title=(ours or members_long) and len(book["title"]) > MAX_BOOK_TITLE,
+        summary=len(book.get("blurb") or "") > MAX_BLURB,
+        title=len(book["title"]) > MAX_BOOK_TITLE,
     )
 
 
@@ -80,9 +83,40 @@ async def backfill(database, claude, book: dict, needs: Needs) -> lines.Fit:
     return found
 
 
+async def preview(claude, shortened: list[tuple[dict, Needs]]) -> float:
+    """Each summary and title that would be shortened, before -> after. Writes nothing."""
+    limit = asyncio.Semaphore(CONCURRENT_BOOKS)
+
+    async def one(book: dict, needs: Needs) -> tuple[dict, Needs, lines.Fit | None]:
+        async with limit:
+            try:
+                return book, needs, await lines.fit(claude, book, summary=needs.summary, title=needs.title)
+            except Exception:  # shown as not shortened
+                return book, needs, None
+
+    spent = 0.0
+    print("\nShortened (dry run):")
+    for book, needs, found in await asyncio.gather(*(one(book, needs) for book, needs in shortened)):
+        spent += found.cost if found else 0.0
+        whose = "unclaimed" if book.get("unclaimed") else "sample" if book.get("is_sample") else "member"
+        print(f"\n## {book['title']} ({whose})")
+        for name, wanted, before, after in (
+            ("Title", needs.title, book["title"], found and found.title),
+            ("Summary", needs.summary, book.get("blurb"), found and found.summary),
+        ):
+            if wanted:
+                print(f"{name}, before ({len(before)}): {before}")
+                print(
+                    f"{name}, after ({len(after)}): {after}"
+                    if after
+                    else f"{name}: couldn't shorten it in its own words; left as it is"
+                )
+    return spent
+
+
 async def main(argv: list[str]) -> int:
     settings = get_settings()
-    live, write, members_long = "--live" in argv, "--write" in argv, "--members-long" in argv
+    live, write = "--live" in argv, "--write" in argv
     if not settings.mongodb_uri:
         print("Set MONGODB_URI in .env first.", file=sys.stderr)
         return 1
@@ -93,10 +127,11 @@ async def main(argv: list[str]) -> int:
     try:
         database = client[settings.mongodb_database]
         books = [book async for book in database.books.find({})]
-        todo = [(book, needs) for book in books if (needs := needs_of(book, members_long=members_long)).any()]
+        todo = [(book, needs) for book in books if (needs := needs_of(book)).any()]
         for book, needs in todo:
             print(f"- {book['title']}: {needs.describe()}")
-        if not write:
+        shortened = [(book, needs) for book, needs in todo if needs.summary or needs.title]
+        if not todo or (not write and not shortened):
             print(
                 f"\n{settings.mongodb_database}: {len(todo)} of {len(books)} books need something (dry run)."
             )
@@ -106,6 +141,13 @@ async def main(argv: list[str]) -> int:
         except HTTPException as error:
             print(error.detail, file=sys.stderr)
             return 1
+        if not write:
+            spent = await preview(claude, shortened)
+            print(
+                f"\n{settings.mongodb_database}: {len(todo)} of {len(books)} books need something; {len(shortened)}"
+                f" shortened above for ${spent:.3f} (dry run: nothing written)."
+            )
+            return 0
         limit = asyncio.Semaphore(CONCURRENT_BOOKS)
         spent, failed = 0.0, []
 

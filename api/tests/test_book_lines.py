@@ -168,8 +168,8 @@ def test_what_a_book_needs():
     member_book = book(blurb="b" * 301, title="t" * 61)
     member_book["chapters"][1]["contents_line"] = "Has one"
     needs = backfill.needs_of(member_book)
-    assert (needs.lines, needs.topics, needs.summary, needs.title) == (["c1"], True, False, False)
-    assert backfill.needs_of(member_book, members_long=True).summary
+    # A member's own long summary and title are shortened too (Josef, 2026-12-09: "Yes, AI shortens").
+    assert (needs.lines, needs.topics, needs.summary, needs.title) == (["c1"], True, True, True)
     unclaimed = book(unclaimed=True, blurb="b" * 301, ask_me_about=["a"] * 5)
     needs = backfill.needs_of(unclaimed)
     assert (needs.topics, needs.summary, needs.title) == (True, True, False)
@@ -222,3 +222,15 @@ async def test_a_seed_file_is_fitted_from_its_own_words():
     assert fitted["sources"] == [
         {"name": "Case Alumnus", "url": "https://x.org/a", "year": 2024, "kind": "interview"}
     ]
+
+
+async def test_the_dry_run_shows_each_shortening_before_and_after(capsys):
+    long = book(blurb=book()["blurb"] + " More words of mine here." * 10, title="Thick without gums " * 4)
+    claude = FakeClaude(
+        fits=[fit_reply(summary="I make sauces thick without gums.", title="Thick without gums")]
+    )
+    spent = await backfill.preview(claude, [(long, backfill.needs_of(long))])
+    shown = capsys.readouterr().out
+    assert "Title, after (18): Thick without gums" in shown
+    assert "Summary, after (33): I make sauces thick without gums." in shown
+    assert f"Summary, before ({len(long['blurb'])})" in shown and spent >= 0
