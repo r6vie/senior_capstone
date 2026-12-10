@@ -3208,6 +3208,20 @@ export interface components {
             book_ids: string[];
         };
         /**
+         * WordsQuote
+         * @description A short quote from a book in the hand, word for word from one of its chapters (quotes.py).
+         */
+        WordsQuote: {
+            /** Chapter Id */
+            chapter_id: string;
+            /** Chapter Title */
+            chapter_title: string;
+            /** Text */
+            text: string;
+            /** Marks */
+            marks: number[][];
+        };
+        /**
          * WordsResponse
          * @description The hand for what's typed so far: at most nine books, best first, and at most four threads.
          */
@@ -3218,6 +3232,10 @@ export interface components {
             threads: components["schemas"]["SearchThread"][];
             /** Near */
             near?: string[];
+            /** Quotes */
+            quotes?: {
+                [key: string]: components["schemas"]["WordsQuote"];
+            };
             /** Open */
             open?: boolean;
         };

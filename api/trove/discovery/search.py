@@ -22,8 +22,8 @@ from pymongo import ReturnDocument
 from pymongo.asynchronous.database import AsyncDatabase
 from pymongo.errors import DuplicateKeyError
 
-from trove.books.service import list_shelf, shelf_cursor
-from trove.discovery import concepts, facts, instant, tagging
+from trove.books.service import chapter_text, list_shelf, shelf_cursor
+from trove.discovery import concepts, facts, instant, quotes, tagging
 
 SETTINGS_PATH = Path(__file__).with_name("search.yaml")
 HAND = 9
@@ -200,16 +200,18 @@ def words(snapshot: Shelf, query: str, chosen: list[str], *, asker_id: str) -> d
     books = [b for b in snapshot.books if b["author_id"] != asker_id]
     named = snapshot.index.names(query) if query.strip() else None
     near: list[str] = []
+    results: dict[str, dict] = {}
     if named is not None:
         ids = [b["_id"] for b, _ in named if b["author_id"] != asker_id]
         near = [b["_id"] for b, exact in named if not exact]
     elif query.strip():
         allowed = {b["_id"] for b in books}
-        ids = [
-            r["book"]["_id"]
+        results = {
+            r["book"]["_id"]: r
             for r in snapshot.index.search(query, MATCHES, typing=True)
             if r["book"]["_id"] in allowed
-        ]
+        }
+        ids = list(results)
     else:
         ids = [b["_id"] for b in books]
     ids = [i for i in ids if all(_has(snapshot.tags.get(i, []), t, loose=True) for t in chosen)]
@@ -217,10 +219,27 @@ def words(snapshot: Shelf, query: str, chosen: list[str], *, asker_id: str) -> d
     offered = _threads(snapshot, hand, query, chosen) if hand and (query.strip() or chosen) else []
     return {
         "book_ids": hand,
+        "quotes": _quotes(snapshot, hand, results),
         "threads": offered,
         "near": [i for i in near if i in hand],
         "open": _open(query),
     }
+
+
+def _quotes(snapshot: Shelf, hand: list[str], results: dict[str, dict]) -> dict[str, dict]:
+    """A short quote for each book in the hand (quotes.py): from the chapter the words matched, with the matched
+    words marked, or a good sentence of its first chapter when nothing was searched or a name was."""
+    by_id = {b["_id"]: b for b in snapshot.books}
+    found = {}
+    for book_id in hand:
+        result = results.get(book_id)
+        if result is not None:
+            found[book_id] = quotes.quote(result["chapter"], result["matched"])
+            continue
+        chapter = next((c for c in by_id[book_id].get("chapters", []) if chapter_text(c).strip()), None)
+        if chapter is not None:
+            found[book_id] = quotes.quote(chapter, set())
+    return found
 
 
 def _open(query: str) -> bool:

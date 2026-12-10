@@ -188,8 +188,8 @@ async def test_each_pick_is_sent_on_before_the_reply_has_finished(books):
     when = []
     async for event in ask.librarian(claude, books, "my parents want me to be a doctor"):
         when.append((event["type"], claude.sent))
-    # The Librarian names one book; the second is never shown.
-    assert [kind for kind, _ in when] == ["words", "decision", "pick", "heading", "done"]
+    # Up to three books, each sent on as soon as it's checked.
+    assert [kind for kind, _ in when] == ["words", "decision", "pick", "pick", "heading", "done"]
     assert all(sent < total for kind, sent in when if kind in ("decision", "pick"))
 
 
@@ -273,7 +273,8 @@ async def test_unknown_chapters_a_book_twice_and_a_fourth_pick_are_dropped(books
         ]
     )
     found = await events(claude, books, "starting over")
-    assert len(of(found, "pick")) == ask.MAX_PICKS and found[-1]["rejected"] == 5
+    # The made-up chapter, the second chapter of one book and the fourth book.
+    assert len(of(found, "pick")) == ask.MAX_PICKS and found[-1]["rejected"] == 3
     assert len({e["book_id"] for e in of(found, "pick")}) == ask.MAX_PICKS
 
 
@@ -742,7 +743,12 @@ async def test_a_near_pick_shows_only_when_nothing_exact_came_and_the_heading_ow
 
 def test_a_heading_over_an_exact_pick_never_says_nothing_fits():
     assert ask._honest_heading("Nothing on that yet.", [{"match": "exact"}]) == ""
-    assert ask._honest_heading("These authors left.", [{"match": "exact"}] * 2) == "These authors left."
+    # The heading sits over the first pick and speaks of it alone.
+    assert ask._honest_heading("These authors left.", [{"match": "exact"}] * 2) == ""
+    assert (
+        ask._honest_heading("This author left the track.", [{"match": "exact"}] * 2)
+        == "This author left the track."
+    )
 
 
 async def test_after_nothing_a_book_next_door_is_looked_for_and_shown_as_near(books):
