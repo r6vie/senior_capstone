@@ -215,11 +215,6 @@
   font-size: 14px;
   color: var(--ink-2);
 }
-.iv-saved {
-  font-size: 14px;
-  letter-spacing: 0.04em;
-  color: var(--ink-2);
-}
 /* A whole sentence as an action: caps would break the system's rule, so it reads as a link. */
 .iv-textlink {
   justify-self: start;

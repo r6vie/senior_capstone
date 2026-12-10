@@ -148,7 +148,6 @@ interface Props {
 export function AnswerPanel({ draftKey, busy, onSend, onSkip, note, aside, exit, librarian }: Props) {
   const [mode, setMode] = useState<Mode>("typing");
   const [text, setText] = useState(() => readDraft(draftKey));
-  const [draftSaved, setDraftSaved] = useState(false);
   const [micStopped, setMicStopped] = useState(false);
   const speech = useSpeech();
   const canSpeak = speechSupported();
@@ -196,11 +195,7 @@ export function AnswerPanel({ draftKey, busy, onSend, onSkip, note, aside, exit,
   const dictatingNow = mode === "recording";
   useEffect(() => {
     if (dictatingNow) return;
-    setDraftSaved(false);
-    const timer = setTimeout(() => {
-      writeDraft(draftKey, text);
-      setDraftSaved(text.trim().length > 0);
-    }, 600);
+    const timer = setTimeout(() => writeDraft(draftKey, text), 600);
     return () => clearTimeout(timer);
   }, [draftKey, text, dictatingNow]);
 
@@ -419,7 +414,6 @@ export function AnswerPanel({ draftKey, busy, onSend, onSkip, note, aside, exit,
       )}
       {!listening && aside}
       {!listening && <span className="iv-grow" />}
-      {draftSaved && !listening && <span className="iv-saved">Saved</span>}
       {/* While listening, Send stops, waits for the last words, and sends them all. */}
       <Button
         onClick={send}
