@@ -68,41 +68,112 @@ function linkTo(name: string) {
 }
 
 const titleField = async () => (await screen.findByLabelText("Title")) as HTMLTextAreaElement;
+/** The book, as readers see it, is up. */
+const bookShown = () => screen.findByRole("heading", { name: book.title });
+/** Edit, in the page's header: a field on everything that can be changed. */
+const startEditing = async () => fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
 
 describe("my book, open", () => {
   beforeEach(() => localStorage.clear());
   afterEach(() => vi.useRealTimers());
 
-  it("is the open book: the title page carries the book's art, the contents end with the back cover", async () => {
+  it("reads as readers see it: the author's plate, the title and the contents over the scene, no fields", async () => {
+    const withTopics = {
+      ...book,
+      askMeAbout: ["Pinball", "Solenoids"],
+      chapters: book.chapters.map((c) => ({ ...c, contentsLine: `Line for ${c.title}` })),
+    };
+    show(client("shelf", { myBook: async () => withTopics }));
+    expect(await bookShown()).toBeTruthy();
+    expect(screen.getByRole("heading", { name: book.authorName })).toBeTruthy();
+    expect(screen.getByText(book.blurb ?? "")).toBeTruthy();
+    expect(screen.getByText("Pinball")).toBeTruthy();
+    expect(document.querySelector("img.bp-scene-art")?.getAttribute("src")).toBe(artFor("nora-book").page);
+    const rows = [...document.querySelectorAll(".bp-toc li strong")].map((row) => row.textContent);
+    expect(rows).toEqual(["One", "Two", "Three", "Four"]);
+    expect(screen.getByText("Line for Two")).toBeTruthy();
+    // No back cover, no fields, no brush until Edit is pressed.
+    expect(screen.queryByText("Back cover")).toBeNull();
+    expect(document.querySelector("textarea")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Change the design" })).toBeNull();
+  });
+
+  it("Edit is a toggle: pressed it reads Done and puts fields on the summary, topics and title", async () => {
     show(client("shelf"));
+    const toggle = await screen.findByRole("button", { name: "Edit" });
+    expect(toggle.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-pressed")).toBe("true");
+    expect(toggle.textContent).toBe("Done");
     expect((await titleField()).value).toBe(book.title);
-    expect(screen.getByText(`by ${book.authorName}`)).toBeTruthy();
-    const art = artFor("nora-book");
-    expect(document.querySelector("img.mb-page-art")?.getAttribute("src")).toBe(art.page);
-    const rows = [...document.querySelectorAll(".rv-toc li")].map(
-      (row) => row.querySelector(".rv-toc-t")?.textContent,
-    );
-    expect(rows).toEqual(["One", "Two", "Three", "Four", "Back cover"]);
+    expect((screen.getByLabelText("Summary") as HTMLTextAreaElement).value).toBe(book.blurb);
+    expect(screen.getByRole("button", { name: "+ Add a topic" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Change the design" })).toBeTruthy();
+    fireEvent.click(toggle);
+    expect(document.querySelector("textarea")).toBeNull();
   });
 
   it("saves the title as it's typed, with no Save button", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const edit = vi.fn(async () => ({ ...book, title: "My own title" }));
     show(client("shelf", { editBook: edit }));
+    await startEditing();
     fireEvent.change(await titleField(), { target: { value: "My own title" } });
     expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
     await act(() => vi.advanceTimersByTimeAsync(1000));
     expect(edit).toHaveBeenCalledWith({ title: "My own title" });
   });
 
+  it("caps the summary at 300 and counts from 250", async () => {
+    show(client("shelf"));
+    await startEditing();
+    const summary = (await screen.findByLabelText("Summary")) as HTMLTextAreaElement;
+    expect(summary.maxLength).toBe(300);
+    expect(screen.queryByText(/\/ 300/)).toBeNull();
+    fireEvent.change(summary, { target: { value: "x".repeat(260) } });
+    expect(screen.getByText("260 / 300")).toBeTruthy();
+    expect((await titleField()).maxLength).toBe(60);
+  });
+
+  it("adds a topic with Enter, drops an empty one, and removes one with its cross, saving the whole list", async () => {
+    // The API answers with the book as saved.
+    const edit = vi.fn(async (change: { askMeAbout?: string[] }) => ({
+      ...book,
+      askMeAbout: change.askMeAbout,
+    }));
+    show(client("shelf", { myBook: async () => ({ ...book, askMeAbout: ["Pinball"] }), editBook: edit }));
+    await startEditing();
+    fireEvent.click(await screen.findByRole("button", { name: "+ Add a topic" }));
+    const input = screen.getByLabelText("New topic") as HTMLInputElement;
+    expect(input.maxLength).toBe(40);
+    fireEvent.change(input, { target: { value: "Solenoids" } });
+    fireEvent.keyDown(input, { key: "Enter" });
+    await waitFor(() => expect(edit).toHaveBeenCalledWith({ askMeAbout: ["Pinball", "Solenoids"] }));
+    fireEvent.click(screen.getByRole("button", { name: "+ Add a topic" }));
+    fireEvent.keyDown(screen.getByLabelText("New topic"), { key: "Escape" });
+    expect(screen.queryByLabelText("New topic")).toBeNull();
+    expect(edit).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole("button", { name: "Remove Pinball" }));
+    await waitFor(() => expect(edit).toHaveBeenLastCalledWith({ askMeAbout: ["Solenoids"] }));
+  });
+
+  it("offers no new topic at four", async () => {
+    show(client("shelf", { myBook: async () => ({ ...book, askMeAbout: ["A", "B", "C", "D"] }) }));
+    await startEditing();
+    await screen.findByRole("button", { name: "Remove D" });
+    expect(screen.queryByRole("button", { name: "+ Add a topic" })).toBeNull();
+  });
+
   it("opens a chapter with its title and text as fields, the contents beside it", async () => {
     const edit = vi.fn(async () => book);
     show(client("shelf", { editChapter: edit }));
+    await startEditing();
     fireEvent.click(await screen.findByRole("button", { name: "Chapter 2" }));
     const title = screen.getByLabelText("Chapter 2 title") as HTMLTextAreaElement;
     expect(title.value).toBe("Two");
+    expect(title.maxLength).toBe(60);
     expect((screen.getByLabelText("Chapter 2 text") as HTMLTextAreaElement).value).toBe("About Two.");
-    expect(document.querySelector('.rv-toc button[aria-current="page"]')?.textContent).toContain("Two");
+    expect(document.querySelector('.bp-toc li[aria-current="page"]')?.textContent).toContain("Two");
     fireEvent.change(title, { target: { value: "Two, again" } });
     fireEvent.blur(title);
     await waitFor(() => expect(edit).toHaveBeenCalledWith("1", { title: "Two, again" }));
@@ -114,6 +185,9 @@ describe("my book, open", () => {
     const edit = vi.fn(async () => withBody);
     show(client("shelf", { myBook: async () => withBody, editChapter: edit }));
     fireEvent.click(await screen.findByRole("button", { name: "Chapter 1" }));
+    // Read first, as readers see it.
+    expect(screen.getByText(body)).toBeTruthy();
+    await startEditing();
     const text = screen.getByLabelText("Chapter 1 text") as HTMLTextAreaElement;
     expect(text.value).toBe(body);
     fireEvent.change(text, { target: { value: `${body} And then I fixed it.` } });
@@ -121,18 +195,7 @@ describe("my book, open", () => {
     await waitFor(() => expect(edit).toHaveBeenCalledWith("0", { text: `${body} And then I fixed it.` }));
   });
 
-  it("opens the back cover as one field that saves itself", async () => {
-    const edit = vi.fn(async () => book);
-    show(client("shelf", { editBook: edit }));
-    fireEvent.click(await screen.findByRole("button", { name: "Back cover" }));
-    const field = screen.getByLabelText("Back cover") as HTMLTextAreaElement;
-    expect(field.value).toBe(book.blurb);
-    fireEvent.change(field, { target: { value: "Thirty machines, and counting." } });
-    fireEvent.blur(field);
-    await waitFor(() => expect(edit).toHaveBeenCalledWith({ blurb: "Thirty machines, and counting." }));
-  });
-
-  it("shows the server's reason when a save is refused, and keeps what was typed", async () => {
+  it("shows the server's reason when a save is refused, in place of Remove this chapter", async () => {
     const { InterviewError } = await import("../interview/interviewClient");
     const refuse = vi.fn(async () => {
       throw new InterviewError(
@@ -140,18 +203,24 @@ describe("my book, open", () => {
       );
     });
     show(client("shelf", { editChapter: refuse }));
+    await startEditing();
     fireEvent.click(await screen.findByRole("button", { name: "Chapter 1" }));
+    expect(screen.getByRole("button", { name: "Remove this chapter" })).toBeTruthy();
     const text = screen.getByLabelText("Chapter 1 text") as HTMLTextAreaElement;
     fireEvent.change(text, { target: { value: "Email me at a@b.com" } });
     fireEvent.blur(text);
     expect((await screen.findByRole("alert")).textContent).toMatch(/Contact details are shared only/);
     expect(text.value).toBe("Email me at a@b.com");
+    expect(screen.queryByRole("button", { name: "Remove this chapter" })).toBeNull();
   });
 
-  it("removes a chapter after asking, keeping the back cover", async () => {
+  it("removes a chapter after asking", async () => {
     const remove = vi.fn(async () => undefined);
     show(client("shelf", { removeFromShelf: remove }));
     fireEvent.click(await screen.findByRole("button", { name: "Chapter 4" }));
+    // Only while editing.
+    expect(screen.queryByRole("button", { name: "Remove this chapter" })).toBeNull();
+    await startEditing();
     fireEvent.click(screen.getByRole("button", { name: "Remove this chapter" }));
     expect(remove).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Remove Four" }));
@@ -160,6 +229,7 @@ describe("my book, open", () => {
 
   it("can't remove a chapter at three chapters, or from a draft", async () => {
     show(client("shelf", { myBook: async () => ({ ...book, chapters: book.chapters.slice(0, 3) }) }));
+    await startEditing();
     fireEvent.click(await screen.findByRole("button", { name: "Chapter 1" }));
     expect(screen.queryByRole("button", { name: "Remove this chapter" })).toBeNull();
   });
@@ -212,7 +282,7 @@ describe("on the shelf", () => {
 
   it("isn't there for a draft, which isn't on the shelf yet", async () => {
     show(client("draft"));
-    expect(await titleField()).toBeTruthy();
+    expect(await bookShown()).toBeTruthy();
     expect(screen.queryByRole("switch")).toBeNull();
     expect(linkTo("Review your book")).toBe("/interview");
   });
@@ -221,6 +291,7 @@ describe("on the shelf", () => {
 describe("changing the design", () => {
   it("closes the book and shows every design, the current one chosen", async () => {
     show(client("shelf"));
+    await startEditing();
     fireEvent.click(await screen.findByRole("button", { name: "Change the design" }));
     expect(await screen.findByRole("heading", { name: "Design studio" })).toBeTruthy();
     const art = artFor("nora-book");
@@ -232,27 +303,29 @@ describe("changing the design", () => {
     expect(screen.getByRole("button", { name: art.name, pressed: true })).toBeTruthy();
   });
 
-  it("saves the chosen design to the book and shows it on the title page", async () => {
+  it("saves the chosen design to the book and shows it in the scene", async () => {
     const save = vi.fn(async (edit: { design?: string }) => ({ ...book, design: edit.design ?? null }));
     show(client("shelf", { editBook: save }));
+    await startEditing();
     fireEvent.click(await screen.findByRole("button", { name: "Change the design" }));
     const next = BOOK_ARTS.find((art) => art.id !== artFor("nora-book").id);
     fireEvent.click(screen.getByRole("button", { name: next?.name }));
     fireEvent.click(screen.getByRole("button", { name: "Use this design" }));
     expect(await titleField()).toBeTruthy();
     expect(save).toHaveBeenCalledWith({ design: next?.id });
-    expect(document.querySelector("img.mb-page-art")?.getAttribute("src")).toBe(next?.page);
+    expect(document.querySelector("img.bp-scene-art")?.getAttribute("src")).toBe(next?.page);
   });
 
-  it("goes back to the book as it was, with the keyboard on the pen", async () => {
+  it("goes back to the book as it was, with the keyboard on the brush", async () => {
     show(client("shelf"));
+    await startEditing();
     fireEvent.click(await screen.findByRole("button", { name: "Change the design" }));
     fireEvent.click(screen.getByRole("button", { name: "Back to my book" }));
     expect(await titleField()).toBeTruthy();
     await waitFor(() =>
       expect(document.activeElement).toBe(screen.getByRole("button", { name: "Change the design" })),
     );
-    expect(document.querySelector("img.mb-page-art")?.getAttribute("src")).toBe(artFor("nora-book").page);
+    expect(document.querySelector("img.bp-scene-art")?.getAttribute("src")).toBe(artFor("nora-book").page);
   });
 });
 
@@ -301,7 +374,7 @@ describe("MyBookPage", () => {
 
   it("has no Undo, sparks, reading question or 'what you said'", async () => {
     show(client("shelf", { myBook: async () => ({ ...book, canUndo: true }) }));
-    await titleField();
+    await bookShown();
     expect(screen.queryByRole("button", { name: /Undo/ })).toBeNull();
     expect(screen.queryByText("For your next questions")).toBeNull();
     expect(screen.queryByText(/what you said/i)).toBeNull();
@@ -388,7 +461,7 @@ describe("MyBookPage", () => {
   it("shows the page while it loads, then starts the keyboard at the heading", async () => {
     show(client("shelf"));
     expect(screen.getByRole("heading", { name: "My book" })).toBeTruthy();
-    await titleField();
+    await bookShown();
     const heading = screen.getByRole("heading", { level: 1, name: "My book" });
     await waitFor(() => expect(document.activeElement).toBe(heading));
   });
@@ -445,7 +518,8 @@ describe("MyBookPage", () => {
     show(client("shelf", { nextQuestion: async () => asked }));
     const pad = (await screen.findByLabelText("Your answer")) as HTMLTextAreaElement;
     fireEvent.change(pad, { target: { value: "Half an answer." } });
-    fireEvent.click(screen.getByRole("button", { name: "Change the design" }));
+    await startEditing();
+    fireEvent.click(await screen.findByRole("button", { name: "Change the design" }));
     fireEvent.click(await screen.findByRole("button", { name: "Back to my book" }));
     expect(((await screen.findByLabelText("Your answer")) as HTMLTextAreaElement).value).toBe(
       "Half an answer.",
@@ -550,7 +624,7 @@ describe("MyBookPage", () => {
 
   it("shows no performance numbers", async () => {
     show(client("shelf"));
-    await titleField();
+    await bookShown();
     const text = document.body.textContent ?? "";
     expect(text).not.toMatch(/cop(y|ies)|checkouts?\b|views?\b/i);
   });
@@ -581,41 +655,42 @@ describe("my book on a phone", () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it("is one page at a time, the cover first, with tabs for every page", async () => {
+  it("is one page at a time, the author first, with tabs for every page", async () => {
     show(client("shelf"));
     const tabs = await screen.findByRole("navigation", { name: "Pages of this book" });
     expect([...tabs.querySelectorAll("button")].map((tab) => tab.textContent)).toEqual([
-      "Cover",
+      "The author",
       "Contents",
       "1",
       "2",
       "3",
       "4",
-      "Back cover",
     ]);
-    expect(screen.getByRole("button", { name: "Cover" }).getAttribute("aria-current")).toBe("page");
+    expect(screen.getByRole("button", { name: "The author" }).getAttribute("aria-current")).toBe("page");
+    expect(screen.getByRole("heading", { name: book.authorName })).toBeTruthy();
+    await startEditing();
+    expect((screen.getByLabelText("Summary") as HTMLTextAreaElement).value).toBe(book.blurb);
+    fireEvent.click(screen.getByRole("button", { name: "Contents" }));
     expect((await titleField()).value).toBe(book.title);
-    // The blurb is edited on the Back cover page only.
-    expect(screen.queryByLabelText("Blurb")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Back cover" }));
-    expect((screen.getByLabelText("Back cover") as HTMLTextAreaElement).value).toBe(book.blurb);
-    fireEvent.click(screen.getByRole("button", { name: "Cover" }));
     // No spread on a phone.
     expect(document.querySelector(".ib-page")).toBeNull();
   });
 
   it("opens a chapter on its own page, its title and text as labelled fields", async () => {
     show(client("shelf"));
+    await startEditing();
     fireEvent.click(await screen.findByRole("button", { name: "Chapter 3" }));
-    expect((screen.getByLabelText("Chapter title") as HTMLTextAreaElement).value).toBe("Three");
-    expect((screen.getByLabelText("Text") as HTMLTextAreaElement).value).toBe("About Three.");
+    expect((screen.getByLabelText("Chapter 3 title") as HTMLTextAreaElement).value).toBe("Three");
+    expect((screen.getByLabelText("Chapter 3 text") as HTMLTextAreaElement).value).toBe("About Three.");
     expect(screen.queryByLabelText("Title")).toBeNull();
   });
 
   it("changes the cover in the same Design studio: a design is tried, then used, and it saves", async () => {
     const save = vi.fn(async (edit: { design?: string }) => ({ ...book, design: edit.design ?? null }));
     show(client("shelf", { editBook: save }));
-    fireEvent.click(await screen.findByRole("button", { name: "Change the cover" }));
+    await startEditing();
+    fireEvent.click(await screen.findByRole("button", { name: "Contents" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Change the design" }));
     expect(await screen.findByRole("heading", { name: "Design studio" })).toBeTruthy();
     const current = artFor("nora-book");
     const options = [...document.querySelectorAll<HTMLButtonElement>(".ds-opt")];

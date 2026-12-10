@@ -205,28 +205,24 @@
   cursor: progress;
 }
 
+/* Edit, beside On the shelf: a toggle. Pressed, it fills with ink and reads Done (board MyBookEdit). */
+.mb-edit {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.mb-edit[aria-pressed="true"] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--white);
+}
+.mb-tools {
+  display: flex;
+  align-items: center;
+  gap: var(--s-4);
+  margin-left: auto;
+}
 /* ---------- The open book ---------- */
-/* The design's scene fills the title page behind its words. */
-.mb-page-art {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: bottom;
-}
-/* A page holding fields starts higher; its byline sits 12px under the title, 14px in. */
-.mb-own[data-page="contents"] .ib-left {
-  padding-top: var(--s-8);
-}
-.mb-own .rv-text {
-  font-size: 17px;
-  line-height: 1.6;
-}
-.mb-own .rv-toc:not(.mb-toc-compact) button {
-  padding: var(--s-4) 10px var(--s-4) var(--s-3);
-}
 /* The lifted corners turn the pages, as in the shelf's reader (BookReader.css, .br-curl). */
 .mb-curl {
   position: absolute;
@@ -269,53 +265,6 @@
 }
 .mb-curl-back::after {
   background: linear-gradient(45deg, transparent 48.5%, var(--ink) 49%, var(--ink) 51%, transparent 51.5%);
-}
-.mb-titlepage .rv-booktitle .rv-fld {
-  color: var(--page-ink, var(--ink));
-}
-.mb-titlepage .mb-by {
-  margin: 12px 0 0 14px;
-}
-/* The pen on the art changes the design. */
-.mb-pen {
-  position: absolute;
-  z-index: 2;
-  left: 18px;
-  bottom: 18px;
-  display: grid;
-  place-items: center;
-  width: var(--tap);
-  height: var(--tap);
-  padding: 0;
-  border: var(--line) solid var(--ink);
-  border-radius: 0;
-  background: var(--white);
-  color: var(--ink);
-  cursor: pointer;
-}
-@media (hover: hover) {
-  .mb-pen:hover {
-    background: var(--ink);
-    color: var(--white);
-  }
-}
-.mb-pen:focus-visible {
-  outline: var(--line-heavy) solid var(--ink);
-  outline-offset: 2px;
-}
-/* The contents beside an open chapter: titles only, and the open one inked. */
-.mb-toc-compact button {
-  padding: 11px 10px 11px 12px;
-}
-.mb-toc-compact .rv-toc-t {
-  font-size: 17px;
-}
-.mb-toc-compact b {
-  font-size: 18px;
-}
-.mb-own .rv-toc button[aria-current] {
-  background: var(--ink);
-  color: var(--white);
 }
 .mb-own > .message {
   margin: var(--s-4) 6px 0;
@@ -572,6 +521,12 @@
   .mb-title {
     font-size: 34px;
   }
+  /* Edit and Done: at least 44 x 104 on a phone. */
+  .mb-edit {
+    justify-content: center;
+    min-width: 104px;
+    min-height: 44px;
+  }
   .mb-switch {
     gap: var(--s-2);
     font-size: 12px;
@@ -581,24 +536,6 @@
     --w: 48px;
     --h: 28px;
     --k: 18px;
-  }
-  .mb-own .rv-toc {
-    margin: 0;
-    padding: 0;
-  }
-  .mb-own .rv-toc button,
-  .mb-own .rv-toc:not(.mb-toc-compact) button {
-    grid-template-columns: 24px 1fr 12px;
-    gap: 0 10px;
-    padding: 13px 0;
-  }
-  .mb-own .rv-toc-t {
-    font-size: 18px;
-    line-height: 1.25;
-  }
-  .mb-own .rv-toc-s {
-    font-size: 13.5px;
-    line-height: 1.4;
   }
   .mb-lib,
   .mb-lib[data-asks] {
@@ -682,67 +619,6 @@
 }
 .mb-leaf {
   padding-top: 22px;
-}
-.mb-phone .rv-toc {
-  margin-top: -8px;
-}
-/* The cover, on its ledge, with the pen on its lower-right corner. */
-.mb-stage {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-.mb-stage .ledge {
-  align-self: stretch;
-  height: 10px;
-  margin: 0 calc(-1 * var(--s-4));
-  border-radius: 0;
-}
-.mb-stage .ledge::after {
-  top: 10px;
-}
-.mb-stage-book {
-  position: relative;
-}
-.mb-cover-book.book {
-  --bs: 1.17;
-}
-.mb-pen-round {
-  left: auto;
-  right: -26px;
-  bottom: 9px;
-  z-index: 3;
-  border-radius: 50%;
-}
-.mb-fields {
-  display: grid;
-  gap: 16px;
-}
-.mb-stage + .mb-fields {
-  margin-top: 34px;
-}
-.mb-phone .rv-field {
-  gap: 7px;
-}
-.mb-phone .rv-fld {
-  min-height: 52px;
-  padding: 12px 14px;
-  border-radius: var(--r);
-  font: 400 17px / 1.55 var(--font-serif);
-}
-.mb-phone .mb-f-title .rv-fld {
-  font: 600 22px / 1.2 var(--font-serif);
-}
-.mb-phone .mb-f-text .rv-fld {
-  min-height: 160px;
-}
-.mb-num {
-  display: block;
-  margin: 2px 0 14px;
-  font: 800 56px / 0.8 var(--font-display);
-}
-.mb-phone .rv-confirm {
-  margin: 14px 0 0 -12px;
 }
 .mb-phone > .message {
   margin: var(--s-4) 0 0;

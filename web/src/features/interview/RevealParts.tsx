@@ -324,6 +324,9 @@ export function AutoField({
   long,
   grow,
   shown,
+  max,
+  countFrom,
+  onProblem,
 }: {
   label: string;
   value: string;
@@ -336,12 +339,23 @@ export function AutoField({
   grow?: boolean;
   /** The label shown above the field rather than only read out. */
   shown?: boolean;
+  /** The most characters it takes; with `countFrom`, a count shows from that many on ("290 / 300"). */
+  max?: number;
+  countFrom?: number;
+  /** Told when a save fails and when one lands again, so the page can make room for the message. */
+  onProblem?: (problem: string | null) => void;
 }) {
   const id = useId();
   const field = useRef<HTMLTextAreaElement>(null);
   const problemId = useId();
   const [text, setText] = useState(value);
-  const [problem, setProblem] = useState<string | null>(null);
+  const [problem, setShownProblem] = useState<string | null>(null);
+  const told = useRef(onProblem);
+  told.current = onProblem;
+  const setProblem = (next: string | null) => {
+    setShownProblem(next);
+    told.current?.(next);
+  };
   const saved = useRef(value);
   const focused = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -420,6 +434,7 @@ export function AutoField({
         className="rv-fld"
         value={text}
         rows={1}
+        maxLength={max}
         aria-invalid={problem ? true : undefined}
         aria-describedby={problem ? problemId : undefined}
         onFocus={() => {
@@ -441,6 +456,11 @@ export function AutoField({
           timer.current = setTimeout(() => save(now), SAVE_AFTER_MS);
         }}
       />
+      {max !== undefined && countFrom !== undefined && text.length >= countFrom && (
+        <span className="rv-count" aria-hidden="true">
+          {text.length} / {max}
+        </span>
+      )}
       {problem && (
         <p id={problemId} className="message message-error rv-problem" role="alert">
           <span>!</span>

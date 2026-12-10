@@ -17,6 +17,8 @@ export interface DraftChapter {
   text: string;
   /** The member's own words behind this chapter. Only they ever see them. */
   quotes: string[];
+  /** The one line under its title in the contents. Absent on chapters written before it. */
+  contentsLine?: string | null;
 }
 
 export interface DraftBook {
@@ -24,6 +26,8 @@ export interface DraftBook {
   authorName: string;
   /** The back-cover blurb, in the member's own voice. Null on books written before blurbs. */
   blurb: string | null;
+  /** What to ask the author about: up to four short topics, on the author's plate. */
+  askMeAbout?: string[];
   chapters: DraftChapter[];
   /** The book's id and chosen cover design, for its art (ui/art/bookArt.ts). Absent before the book is saved. */
   bookId?: string;
@@ -190,6 +194,8 @@ export interface LastRound {
 export interface BookEdit {
   title?: string;
   blurb?: string;
+  /** The whole list of topics as it should be. */
+  askMeAbout?: string[];
   /** A cover design: an art's id from ui/art/bookArt.ts. */
   design?: string;
 }

@@ -1,30 +1,134 @@
-import { type CSSProperties, Fragment, type ReactNode, useEffect, useRef, useState } from "react";
-import { ArtImage } from "../../ui/art/ArtImage";
-import { type BookArt, coverInk, pageInk } from "../../ui/art/bookArt";
-import { CoverTitle } from "../../ui/CoverTitle";
+import { Fragment, type ReactNode, useEffect, useRef, useState } from "react";
+import type { BookArt } from "../../ui/art/bookArt";
+import { pageInk } from "../../ui/art/bookArt";
 import { useNarrow } from "../../ui/useNarrow";
+import {
+  AuthorPlate,
+  ChapterText,
+  Contents,
+  type ContentsChapter,
+  Scene,
+  Topics,
+} from "../discovery/BookPages";
+import { COUNT_BLURB_FROM, MAX_BLURB, MAX_BOOK_TITLE, MAX_CHAPTER_TITLE } from "../interview/InterviewPage";
 import type { BookEdit, ChapterEdit, DraftBook } from "../interview/interviewClient";
 import { AutoField, OpenBook } from "../interview/RevealParts";
+import "./OwnBook.css";
 
-// My book D2 (approved by Josef 2026-11-23): the shelf's own open book, opened to its author and written in where it
-// is. The title page carries the book's design and the pen that changes it; the contents end with the back cover;
-// a chapter or the back cover opens on the right with the contents beside it. Everything saves as it's typed.
-// On a phone (docs/design/system.md, "Trove on a phone"): one page at a time under tabs that stick, the cover first.
+// My book (board MyBookEdit, approved by Josef 2026-12-09; docs/design/system.md, "Build handoff: the book, reading and
+// editing"): the member's book set exactly as readers see it, the same pages as the reader (BookPages.tsx). Edit, in
+// the page's header, puts a field on everything that can be changed, where it is: the summary and the topics on the
+// plate, the title, each chapter's title and text, and a brush on the scene for the design. Everything saves as it's
+// typed. On a phone, one page at a time under tabs: the author, the contents, a chapter.
 
-type Page = { kind: "cover" } | { kind: "contents" } | { kind: "chapter"; id: string } | { kind: "back" };
+type Page = { kind: "author" } | { kind: "contents" } | { kind: "chapter"; id: string };
 
-function PenIcon() {
+/** As many topics as the plate holds, each as long as a chip (books/models.py). */
+const MAX_TOPICS = 4;
+const MAX_TOPIC = 40;
+
+function BrushIcon() {
   return (
-    <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor">
-      <path d="M3 17l1-4L14 3l3 3L7 16l-4 1z" strokeWidth="2" strokeLinejoin="round" />
-      <path d="M12 5l3 3" strokeWidth="2" />
+    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor">
+      <path d="M14.5 4.5l5 5-7.5 7.5-5-5z" strokeWidth="2" strokeLinejoin="round" />
+      <path d="M7 12c-2.5 0-4 1.6-4 4v4h4c2.4 0 4-1.5 4-4" strokeWidth="2" strokeLinejoin="round" />
     </svg>
+  );
+}
+
+function Cross() {
+  return (
+    <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor">
+      <path d="M2 2l8 8M10 2l-8 8" strokeWidth="2" />
+    </svg>
+  );
+}
+
+/** The topics, editing: a cross in each chip, and while there's room a dashed "+ Add a topic" that becomes the input.
+ *  Enter adds what's written; Escape, or leaving it empty, drops it. Every change saves the whole list. */
+function TopicsEditor({
+  topics,
+  onSave,
+  track,
+}: {
+  topics: readonly string[];
+  onSave: (topics: string[]) => Promise<void>;
+  track: (save: Promise<void>) => void;
+}) {
+  const [list, setList] = useState<string[]>([...topics]);
+  const [adding, setAdding] = useState(false);
+  const [draft, setDraft] = useState("");
+  const addButton = useRef<HTMLButtonElement>(null);
+  const joined = topics.join("\n");
+  // biome-ignore lint/correctness/useExhaustiveDependencies: follows the saved list, by its content
+  useEffect(() => setList([...topics]), [joined]);
+  const save = (next: string[]) => {
+    setList(next);
+    track(onSave(next));
+  };
+  const finish = (keep: boolean) => {
+    const topic = draft.trim();
+    setAdding(false);
+    setDraft("");
+    if (keep && topic && !list.some((item) => item.toLowerCase() === topic.toLowerCase()))
+      save([...list, topic]);
+    requestAnimationFrame(() => addButton.current?.focus());
+  };
+  return (
+    <Topics topics={list}>
+      <ul className="bp-chips mb-chips">
+        {list.map((topic) => (
+          <li key={topic}>
+            <span>{topic}</span>
+            <button
+              type="button"
+              aria-label={`Remove ${topic}`}
+              onClick={() => save(list.filter((item) => item !== topic))}
+            >
+              <Cross />
+            </button>
+          </li>
+        ))}
+        {list.length < MAX_TOPICS &&
+          (adding ? (
+            <li className="mb-adding">
+              <input
+                // biome-ignore lint/a11y/noAutofocus: the chip the member just pressed becomes this input
+                autoFocus
+                aria-label="New topic"
+                maxLength={MAX_TOPIC}
+                size={Math.max(8, draft.length + 1)}
+                value={draft}
+                onChange={(event) => setDraft(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") {
+                    event.preventDefault();
+                    finish(true);
+                  } else if (event.key === "Escape") {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    finish(false);
+                  }
+                }}
+                onBlur={() => finish(true)}
+              />
+            </li>
+          ) : (
+            <li className="mb-add">
+              <button type="button" ref={addButton} onClick={() => setAdding(true)}>
+                + Add a topic
+              </button>
+            </li>
+          ))}
+      </ul>
+    </Topics>
   );
 }
 
 export function OwnBook({
   book,
   art,
+  editing,
   canRemove,
   onEditBook,
   onEditChapter,
@@ -33,25 +137,30 @@ export function OwnBook({
 }: {
   book: DraftBook;
   art: BookArt | null;
+  /** Edit is pressed: everything that can be changed is a field. */
+  editing: boolean;
   canRemove: boolean;
   onEditBook: (edit: BookEdit) => Promise<void>;
   onEditChapter: (chapterId: string, edit: ChapterEdit) => Promise<void>;
   /** Saves under way have landed by the time this is called. */
   onRemove: (chapterId: string) => Promise<void>;
-  /** The pen on the art: the book closes and the designs open. */
+  /** The brush on the scene: the designs open. */
   onDesign: () => void;
 }) {
   const narrow = useNarrow();
-  const [chosenPage, setPage] = useState<Page>(() => ({ kind: narrow ? "cover" : "contents" }));
-  // The spread has no cover page: its title page is the contents' left-hand page.
-  const page: Page = !narrow && chosenPage.kind === "cover" ? { kind: "contents" } : chosenPage;
+  const [chosenPage, setPage] = useState<Page>(() => ({ kind: narrow ? "author" : "contents" }));
+  // The spread has no page of its own for the author: the plate is the contents' left-hand page.
+  const page: Page = !narrow && chosenPage.kind === "author" ? { kind: "contents" } : chosenPage;
   const tabRow = useRef<HTMLElement>(null);
   const [confirming, setConfirming] = useState(false);
   const pending = useRef(new Set<Promise<void>>());
   const [lost, setLost] = useState<string | null>(null);
+  // Which of the open chapter's fields can't save: while one can't, its message takes Remove this chapter's place.
+  const [failing, setFailing] = useState<Record<string, boolean>>({});
   const track = (save: Promise<void>) => {
     pending.current.add(save);
     save
+      .then(() => setLost(null))
       .catch((reason) => setLost(reason instanceof Error ? reason.message : "That didn’t save. Try again."))
       .finally(() => pending.current.delete(save));
   };
@@ -78,25 +187,37 @@ export function OwnBook({
   useEffect(() => {
     if (page.kind === "chapter" && !chapter) setPage({ kind: "contents" });
   }, [page, chapter]);
+  useEffect(() => {
+    if (!editing) setConfirming(false);
+  }, [editing]);
   const go = (next: Page) => {
     moved.current = true;
     setConfirming(false);
+    setFailing({});
     setPage(next);
   };
-  const hasBack = book.blurb !== null;
   const current = (next: Page) =>
     next.kind === page.kind && (next.kind !== "chapter" || (page.kind === "chapter" && page.id === next.id))
       ? true
       : undefined;
-  // The pages in order, for the lifted corners: contents, each chapter, then the back cover.
+  // The pages in order, for the lifted corners: the contents, then each chapter.
   const order: Page[] = [
     { kind: "contents" },
     ...book.chapters.map((item): Page => ({ kind: "chapter", id: item.id })),
-    ...(hasBack ? [{ kind: "back" } as Page] : []),
   ];
   const here = order.findIndex((item) => current(item));
   const after = order[here + 1];
   const before = here > 0 ? order[here - 1] : undefined;
+  const toChapter = (number: number) => {
+    const target = book.chapters[number - 1];
+    if (target) go({ kind: "chapter", id: target.id });
+  };
+  const listed: ContentsChapter[] = book.chapters.map((item) => ({
+    id: item.id,
+    title: item.title,
+    contents_line: item.contentsLine ?? null,
+  }));
+  const topics = book.askMeAbout ?? [];
 
   const tabs = (
     <nav className="rv-tabs" aria-label="Pages of this book">
@@ -118,54 +239,77 @@ export function OwnBook({
           {index + 1}
         </button>
       ))}
-      {hasBack && (
-        <button
-          type="button"
-          aria-current={current({ kind: "back" }) && "page"}
-          onClick={() => go({ kind: "back" })}
-        >
-          Back cover
-        </button>
-      )}
     </nav>
   );
 
-  /** The contents: in full on their own page, compact beside an open chapter. */
-  const contents = (compact: boolean) => (
-    <ol className={compact ? "rv-toc mb-toc-compact" : "rv-toc"}>
-      {book.chapters.map((item, index) => (
-        <li key={item.id} style={{ "--i": index } as CSSProperties}>
-          <button
-            type="button"
-            aria-current={current({ kind: "chapter", id: item.id }) && "page"}
-            onClick={() => go({ kind: "chapter", id: item.id })}
-          >
-            <b>{index + 1}</b>
-            <span className="rv-toc-t">{item.title}</span>
-            <i aria-hidden="true">›</i>
-            {!compact && <span className="rv-toc-s">{item.text}</span>}
-          </button>
-        </li>
-      ))}
-      {hasBack && (
-        <li className="rv-toc-back">
-          <button
-            type="button"
-            aria-current={current({ kind: "back" }) && "page"}
-            onClick={() => go({ kind: "back" })}
-          >
-            <b />
-            <span className="rv-toc-t">Back cover</span>
-            <i aria-hidden="true">›</i>
-            {!compact && <span className="rv-toc-s">{book.blurb}</span>}
-          </button>
-        </li>
-      )}
-    </ol>
+  /** The author's plate: as readers see it, or with the summary and the topics as fields. */
+  const plate = (
+    // On a phone the plate has no box and My book no fixed foot, so the sun would sit behind the words: none there.
+    <AuthorPlate author={book.authorName} summary={book.blurb} topics={topics} withSun={!narrow}>
+      {editing ? (
+        <>
+          <AutoField
+            label="Summary"
+            track={track}
+            grow
+            className="mb-f-summary"
+            max={MAX_BLURB}
+            countFrom={COUNT_BLURB_FROM}
+            value={book.blurb ?? ""}
+            onSave={(blurb) => onEditBook({ blurb })}
+          />
+          <TopicsEditor topics={topics} track={track} onSave={(askMeAbout) => onEditBook({ askMeAbout })} />
+        </>
+      ) : undefined}
+    </AuthorPlate>
   );
 
-  const removal = chapter && canRemove && (
-    <div className="rv-confirm">
+  const bookTitle = (level: 1 | 2) =>
+    editing ? (
+      <>
+        <h2 className="visually-hidden" ref={heading} tabIndex={-1}>
+          Contents
+        </h2>
+        <AutoField
+          label="Title"
+          track={track}
+          grow
+          className="mb-f-title"
+          max={MAX_BOOK_TITLE}
+          value={book.title}
+          onSave={(title) => onEditBook({ title })}
+        />
+      </>
+    ) : level === 1 ? (
+      <h2 className="mb-book-title" ref={heading} tabIndex={-1}>
+        {book.title}
+      </h2>
+    ) : (
+      <h2 className="mb-book-title" ref={heading} tabIndex={-1}>
+        {book.title}
+      </h2>
+    );
+
+  /** The scene at a page's foot; editing, the brush that changes the design sits in its corner. */
+  const scene = (withBrush: boolean) => (
+    <>
+      {art && <Scene src={art.page} />}
+      {withBrush && editing && (
+        <span className="mb-design">
+          <button type="button" aria-label="Change the design" onClick={onDesign}>
+            <BrushIcon />
+          </button>
+          <span className="mb-tip" aria-hidden="true">
+            Change the design
+          </span>
+        </span>
+      )}
+    </>
+  );
+
+  const failed = Object.values(failing).some(Boolean);
+  const removal = chapter && editing && canRemove && !failed && (
+    <div className="mb-remove">
       {confirming ? (
         <>
           <b>Remove this chapter?</b>
@@ -194,6 +338,56 @@ export function OwnBook({
     </div>
   );
 
+  /** A chapter's own page: Chapter N, its title and its words, as fields while editing. */
+  const chapterPage = chapter && (
+    <article className="mb-chapter" aria-label={chapter.title}>
+      <p className="mb-chapter-k">Chapter {at + 1}</p>
+      {editing ? (
+        <>
+          <h2 className="visually-hidden" ref={heading} tabIndex={-1}>
+            Chapter {at + 1}
+          </h2>
+          <AutoField
+            key={`t-${chapter.id}`}
+            label={`Chapter ${at + 1} title`}
+            track={track}
+            grow
+            className="mb-f-chtitle"
+            max={MAX_CHAPTER_TITLE}
+            value={chapter.title}
+            onSave={(title) => onEditChapter(chapter.id, { title })}
+            onProblem={(problem) => setFailing((was) => ({ ...was, title: Boolean(problem) }))}
+          />
+          <AutoField
+            key={`s-${chapter.id}`}
+            label={`Chapter ${at + 1} text`}
+            track={track}
+            grow
+            className="mb-f-text"
+            value={chapter.text}
+            onSave={(text) => onEditChapter(chapter.id, { text })}
+            onProblem={(problem) => setFailing((was) => ({ ...was, text: Boolean(problem) }))}
+          />
+          {removal}
+        </>
+      ) : (
+        <>
+          <h2 className="mb-chapter-title" ref={heading} tabIndex={-1}>
+            {chapter.title}
+          </h2>
+          {chapter.text && <ChapterText text={chapter.text} />}
+        </>
+      )}
+    </article>
+  );
+
+  const problem = lost && !failed && (
+    <p className="message message-error rv-problem" role="alert">
+      <span>!</span>
+      <span>{lost}</span>
+    </p>
+  );
+
   if (narrow) {
     const tab = (target: Page, name: ReactNode, label?: string) => (
       <button
@@ -206,221 +400,86 @@ export function OwnBook({
       </button>
     );
     let leaf: ReactNode;
-    if (page.kind === "cover") {
+    if (page.kind === "author") {
       leaf = (
         <>
           <h2 className="visually-hidden" ref={heading} tabIndex={-1}>
-            Cover
+            The author
           </h2>
-          <div className="mb-stage">
-            <div className="mb-stage-book">
-              <span className="book mb-cover-book" aria-hidden="true">
-                <span className="book-cover" style={art ? coverInk(art) : undefined}>
-                  {art && <ArtImage className="book-art" src={art.cover} />}
-                  <CoverTitle title={book.title} />
-                  <span className="book-author">{book.authorName}</span>
-                </span>
-              </span>
-              <button
-                type="button"
-                className="mb-pen mb-pen-round"
-                aria-label="Change the cover"
-                onClick={onDesign}
-              >
-                <PenIcon />
-              </button>
-            </div>
-            <div className="ledge" />
-          </div>
-          <div className="mb-fields">
-            <AutoField
-              label="Title"
-              shown
-              grow
-              track={track}
-              className="mb-f-title"
-              value={book.title}
-              onSave={(title) => onEditBook({ title })}
-            />
-            {/* The blurb is written on the Back cover page, where readers find it (Josef, 2026-12-05). */}
-          </div>
+          <div className="mb-phone-plate">{plate}</div>
         </>
       );
     } else if (page.kind === "contents") {
       leaf = (
-        <>
-          <h2 className="visually-hidden" ref={heading} tabIndex={-1}>
-            Contents
-          </h2>
-          {contents(false)}
-        </>
-      );
-    } else if (chapter) {
-      leaf = (
-        <>
-          <span className="mb-num" aria-hidden="true">
-            {at + 1}
-          </span>
-          <h2 className="visually-hidden" ref={heading} tabIndex={-1}>
-            Chapter {at + 1}
-          </h2>
-          <div className="mb-fields">
-            <AutoField
-              key={`t-${chapter.id}`}
-              label="Chapter title"
-              shown
-              grow
-              track={track}
-              className="mb-f-title"
-              value={chapter.title}
-              onSave={(title) => onEditChapter(chapter.id, { title })}
-            />
-            <AutoField
-              key={`s-${chapter.id}`}
-              label="Text"
-              shown
-              grow
-              track={track}
-              className="mb-f-text"
-              value={chapter.text}
-              onSave={(text) => onEditChapter(chapter.id, { text })}
-            />
-          </div>
-          {removal}
-        </>
+        <div className="mb-phone-contents">
+          {bookTitle(2)}
+          <Contents chapters={listed} onOpen={toChapter} />
+          {scene(true)}
+        </div>
       );
     } else {
-      leaf = (
-        <>
-          <h2 className="visually-hidden" ref={heading} tabIndex={-1}>
-            Back cover
-          </h2>
-          <div className="mb-fields">
-            <AutoField
-              label="Back cover"
-              shown
-              grow
-              track={track}
-              className="mb-f-text"
-              value={book.blurb ?? ""}
-              onSave={(blurb) => onEditBook({ blurb })}
-            />
-          </div>
-        </>
-      );
+      leaf = chapterPage;
     }
     return (
-      <div className="mb-own mb-phone" data-page={page.kind}>
+      <div
+        className="mb-own mb-phone"
+        data-page={page.kind}
+        data-editing={editing || undefined}
+        style={art ? pageInk(art) : undefined}
+      >
         <nav className="mb-tabs" aria-label="Pages of this book" ref={tabRow}>
-          {tab({ kind: "cover" }, "Cover")}
+          {tab({ kind: "author" }, "The author")}
           {tab({ kind: "contents" }, "Contents")}
           {book.chapters.map((item, index) => (
             <Fragment key={item.id}>
               {tab({ kind: "chapter", id: item.id }, index + 1, `Chapter ${index + 1}`)}
             </Fragment>
           ))}
-          {hasBack && tab({ kind: "back" }, "Back cover")}
         </nav>
         <div className="mb-leaf">{leaf}</div>
-        {lost && (
-          <p className="message message-error rv-problem" role="alert">
-            <span>!</span>
-            <span>{lost}</span>
-          </p>
-        )}
+        {problem}
       </div>
     );
   }
 
-  let left: ReactNode;
-  let right: ReactNode;
-  if (page.kind === "contents") {
-    left = (
-      <div className="rv-titlepage mb-titlepage" style={art ? pageInk(art) : undefined}>
-        <AutoField
-          label="Title"
-          track={track}
-          className="rv-booktitle"
-          value={book.title}
-          onSave={(title) => onEditBook({ title })}
-        />
-        <p className="rv-by mb-by">by {book.authorName}</p>
-      </div>
-    );
-    right = (
-      <>
-        <h2 className="ib-pname" ref={heading} tabIndex={-1}>
-          Contents
-        </h2>
-        {contents(false)}
-      </>
-    );
-  } else {
-    left = (
-      <>
-        <h2 className="ib-pname">Contents</h2>
-        {contents(true)}
-      </>
-    );
-    right = chapter ? (
-      <div className="rv-chapter">
-        <span className="rv-num" aria-hidden="true">
-          {at + 1}
-        </span>
-        <h2 className="visually-hidden" ref={heading} tabIndex={-1}>
-          Chapter {at + 1}
-        </h2>
-        <AutoField
-          key={`t-${chapter.id}`}
-          label={`Chapter ${at + 1} title`}
-          track={track}
-          className="rv-ct"
-          value={chapter.title}
-          onSave={(title) => onEditChapter(chapter.id, { title })}
-        />
-        <AutoField
-          key={`s-${chapter.id}`}
-          label={`Chapter ${at + 1} text`}
-          track={track}
-          className="rv-text"
-          long
-          grow
-          value={chapter.text}
-          onSave={(text) => onEditChapter(chapter.id, { text })}
-        />
-        {removal}
-      </div>
+  const left =
+    page.kind === "contents" ? (
+      <div className="mb-plate-side">{plate}</div>
     ) : (
-      <div className="rv-back">
-        <h2 className="ib-pname" ref={heading} tabIndex={-1}>
-          Back cover
-        </h2>
-        <AutoField
-          label="Back cover"
-          track={track}
-          className="rv-text"
-          long
-          grow
-          value={book.blurb ?? ""}
-          onSave={(blurb) => onEditBook({ blurb })}
-        />
-      </div>
+      <>
+        <div className="mb-words">
+          <p className="mb-side-title">{book.title}</p>
+          <p className="mb-side-by">{book.authorName}</p>
+          <Contents chapters={listed} current={at + 1} onOpen={toChapter} />
+        </div>
+        {scene(false)}
+      </>
     );
-  }
+  const right =
+    page.kind === "contents" ? (
+      <>
+        <div className="mb-words">
+          {bookTitle(1)}
+          <Contents chapters={listed} onOpen={toChapter} />
+        </div>
+        {scene(true)}
+      </>
+    ) : (
+      chapterPage
+    );
 
   return (
-    <div className="mb-own" data-page={page.kind}>
+    <div
+      className="mb-own"
+      data-page={page.kind}
+      data-editing={editing || undefined}
+      style={art ? pageInk(art) : undefined}
+    >
       <OpenBook
         label="Your book"
         left={
           <>
-            {page.kind === "contents" && art && <ArtImage className="mb-page-art" src={art.page} />}
             {left}
-            {page.kind === "contents" && (
-              <button type="button" className="mb-pen" aria-label="Change the design" onClick={onDesign}>
-                <PenIcon />
-              </button>
-            )}
             {before && (
               <button
                 type="button"
@@ -435,7 +494,8 @@ export function OwnBook({
           <>
             <div className="ib-head ib-head-right">{tabs}</div>
             {right}
-            {after && (
+            {/* Editing, the brush has the contents' corner. */}
+            {after && !(editing && page.kind === "contents") && (
               <button
                 type="button"
                 className="mb-curl"
@@ -446,12 +506,7 @@ export function OwnBook({
           </>
         }
       />
-      {lost && (
-        <p className="message message-error rv-problem" role="alert">
-          <span>!</span>
-          <span>{lost}</span>
-        </p>
-      )}
+      {problem}
     </div>
   );
 }

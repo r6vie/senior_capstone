@@ -103,7 +103,14 @@ function toBook(book: MyBookResponse): DraftBook {
     title: book.title,
     authorName: book.author_name,
     blurb: book.blurb,
-    chapters: book.chapters.map(({ id, title, text, quotes }) => ({ id, title, text, quotes })),
+    askMeAbout: book.ask_me_about ?? [],
+    chapters: book.chapters.map(({ id, title, text, quotes, contents_line }) => ({
+      id,
+      title,
+      text,
+      quotes,
+      contentsLine: contents_line ?? null,
+    })),
     bookId: book.id,
     design: book.design ?? null,
   };
@@ -446,7 +453,12 @@ export const apiInterviewClient: InterviewClient = {
     ended(await api.POST("/interview/revision", { body }));
   },
   async editBook(edit) {
-    const body = { ...edit, design: edit.design as BookEditBody["design"] };
+    const { askMeAbout, ...rest } = edit;
+    const body = {
+      ...rest,
+      ...(askMeAbout ? { ask_me_about: askMeAbout } : {}),
+      design: edit.design as BookEditBody["design"],
+    };
     return toMyBook(unwrap(await api.PATCH("/books/me", { body })));
   },
   async editChapter(chapterId, edit) {

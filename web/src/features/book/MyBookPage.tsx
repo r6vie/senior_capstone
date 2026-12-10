@@ -67,6 +67,15 @@ function NoBookYet({ stage }: { stage: BookStage }) {
 }
 
 /** On the shelf, as a switch: turning it off takes the book off the shelf, and on puts it back. */
+function PencilIcon() {
+  return (
+    <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor">
+      <path d="M3 17l1-4L14 3l3 3L7 16l-4 1z" strokeWidth="2" strokeLinejoin="round" />
+      <path d="M12 5l3 3" strokeWidth="2" />
+    </svg>
+  );
+}
+
 function ShelfSwitch({
   on,
   busy,
@@ -303,12 +312,14 @@ export function MyBookPage({ client = apiInterviewClient }: { client?: Interview
   const saving = useRef(false);
   const onShelfNow = useRef(false);
   const [designing, setDesigning] = useState(false);
-  // Leaving the picker hands the keyboard back to the pen that opened it.
+  // Edit puts a field on everything that can be changed; off, the book reads as readers see it.
+  const [editing, setEditing] = useState(false);
+  // Leaving the picker hands the keyboard back to the brush that opened it.
   const backToPen = useRef(false);
   useEffect(() => {
     if (designing || !backToPen.current) return;
     backToPen.current = false;
-    document.querySelector<HTMLElement>(".mb-pen")?.focus({ preventScroll: true });
+    document.querySelector<HTMLElement>(".mb-design button")?.focus({ preventScroll: true });
   }, [designing]);
   const [savingDesign, setSavingDesign] = useState(false);
   const [designProblem, setDesignProblem] = useState<string | null>(null);
@@ -476,37 +487,50 @@ export function MyBookPage({ client = apiInterviewClient }: { client?: Interview
       <LeftoverWords />
       <div className="mb-top">
         {title}
-        {onShelf && (
-          <ShelfSwitch
-            on={wanted ?? book.status === "on_shelf"}
-            busy={switching}
-            onChange={async (on) => {
-              latest.current = on;
-              setWanted(on);
-              if (saving.current) return;
-              saving.current = true;
-              setSwitching(true);
-              onShelfNow.current = book.status === "on_shelf";
-              while (latest.current !== null && latest.current !== onShelfNow.current) {
-                const target = latest.current;
-                await attempt(
-                  async () => {
-                    const saved = await (target ? client.putBackOnShelf() : client.takeOffShelf());
-                    onShelfNow.current = saved.status === "on_shelf";
-                    setBook(saved);
-                  },
-                  () => undefined,
-                ).catch(() => undefined);
-                // attempt() reloads and says so when a save is refused; then the page shows what's true.
-                if (onShelfNow.current !== target) break;
-              }
-              latest.current = null;
-              saving.current = false;
-              setWanted(null);
-              setSwitching(false);
-            }}
-          />
-        )}
+        <div className="mb-tools">
+          {!designing && (
+            <button
+              type="button"
+              className="button button-secondary mb-edit"
+              aria-pressed={editing}
+              onClick={() => setEditing((was) => !was)}
+            >
+              {!editing && <PencilIcon />}
+              {editing ? "Done" : "Edit"}
+            </button>
+          )}
+          {onShelf && (
+            <ShelfSwitch
+              on={wanted ?? book.status === "on_shelf"}
+              busy={switching}
+              onChange={async (on) => {
+                latest.current = on;
+                setWanted(on);
+                if (saving.current) return;
+                saving.current = true;
+                setSwitching(true);
+                onShelfNow.current = book.status === "on_shelf";
+                while (latest.current !== null && latest.current !== onShelfNow.current) {
+                  const target = latest.current;
+                  await attempt(
+                    async () => {
+                      const saved = await (target ? client.putBackOnShelf() : client.takeOffShelf());
+                      onShelfNow.current = saved.status === "on_shelf";
+                      setBook(saved);
+                    },
+                    () => undefined,
+                  ).catch(() => undefined);
+                  // attempt() reloads and says so when a save is refused; then the page shows what's true.
+                  if (onShelfNow.current !== target) break;
+                }
+                latest.current = null;
+                saving.current = false;
+                setWanted(null);
+                setSwitching(false);
+              }}
+            />
+          )}
+        </div>
       </div>
       {designing && art ? (
         <DesignStudio
@@ -545,6 +569,7 @@ export function MyBookPage({ client = apiInterviewClient }: { client?: Interview
           <OwnBook
             book={book}
             art={art}
+            editing={editing}
             canRemove={onShelf && !open && book.chapters.length > MIN_CHAPTERS}
             onEditBook={editBook}
             onEditChapter={editChapter}

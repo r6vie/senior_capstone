@@ -1354,11 +1354,13 @@ export function InterviewPage({
 }
 
 // The API's limits (books/models.py and the engine's).
-export const MAX_BOOK_TITLE = 80;
-export const MAX_CHAPTER_TITLE = 100;
+export const MAX_BOOK_TITLE = 60;
+export const MAX_CHAPTER_TITLE = 60;
 // The API's limit on a chapter's text the member writes (api/trove/books/models.py, MAX_CHAPTER_TEXT).
 export const MAX_CHAPTER_TEXT = 1200;
-export const MAX_BLURB = 600;
+export const MAX_BLURB = 300;
+/** A summary shows its count from here on (the book handoff, Josef 2026-12-09). */
+export const COUNT_BLURB_FROM = 250;
 
 export function bookFields(book: DraftBook) {
   return [
