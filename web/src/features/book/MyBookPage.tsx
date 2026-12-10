@@ -488,17 +488,6 @@ export function MyBookPage({ client = apiInterviewClient }: { client?: Interview
       <div className="mb-top">
         {title}
         <div className="mb-tools">
-          {!designing && (
-            <button
-              type="button"
-              className="button button-secondary mb-edit"
-              aria-pressed={editing}
-              onClick={() => setEditing((was) => !was)}
-            >
-              {!editing && <PencilIcon />}
-              {editing ? "Done" : "Edit"}
-            </button>
-          )}
           {onShelf && (
             <ShelfSwitch
               on={wanted ?? book.status === "on_shelf"}
@@ -529,6 +518,17 @@ export function MyBookPage({ client = apiInterviewClient }: { client?: Interview
                 setSwitching(false);
               }}
             />
+          )}
+          {!designing && (
+            <button
+              type="button"
+              className="button button-secondary mb-edit"
+              aria-pressed={editing}
+              onClick={() => setEditing((was) => !was)}
+            >
+              {!editing && <PencilIcon />}
+              {editing ? "Done" : "Edit"}
+            </button>
           )}
         </div>
       </div>
