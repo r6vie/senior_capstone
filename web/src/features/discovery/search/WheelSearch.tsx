@@ -19,7 +19,7 @@ import { reducedMotion } from "../../interview/librarian/pen";
 import type { BookCard } from "../BookReader";
 import { useChapterNumber } from "./chapterNumber";
 import { between, type Fit, fitStage, type Stack, underPanel } from "./fit";
-import { HERO_H, HERO_W, type HeroArrival, HeroBook } from "./HeroBook";
+import { HERO_H, HERO_W, type HeroArrival, HeroBook, RISE_EASE } from "./HeroBook";
 import { BOOK_RATIO, leaving, type Place, standing } from "./hand";
 import { spring } from "./motion";
 import { loadCheckedExamples } from "./Prompt";
@@ -83,6 +83,8 @@ const CLOSE_MS = 240;
 /** The answer folds into the field's token (its own 280ms rise) before the panel closes. */
 const FOLD_MS = 280;
 const RISE_MS = 520;
+/** When the 3D book takes over the pick's rise from the flat one: about a third of the way, while it still moves. */
+const HANDOFF_MS = 180;
 const ROW_AFTER = 260;
 const ROW_APART = 30;
 const TURN_MS = 400;
@@ -208,10 +210,6 @@ type Words = "hidden" | "mark" | "all";
 
 const travel = (ms: number, delay = 0): Look => ({
   motion: `transform ${ms}ms ${TRAVEL}, --tone ${ms}ms ease`,
-  delay,
-});
-const landing = (ms: number, delay = 0): Look => ({
-  motion: `transform ${ms}ms ${spring(ms)}, --tone ${ms}ms ease`,
   delay,
 });
 /** Onto the results shelf: the same spring a little softer, so a book settles on the ledge without a wobble (Josef
@@ -1074,9 +1072,10 @@ export function WheelSearch({
       const key = showing.find((book) => book.card.id === card.id)?.key;
       if (card.id === row[0]?.id) {
         look.set(key ?? `${card.id}~up`, {
-          ...landing(RISE_MS),
+          // One eased curve to the spot (no spring: its overshoot and late settle read as a snap), which the 3D book
+          // takes over part-way along (HANDOFF_MS).
+          motion: `transform ${RISE_MS}ms ${RISE_EASE}, --tone ${RISE_MS}ms ease`,
           from: key ? undefined : under(wheelPlace(0, W)),
-          enterMs: key ? undefined : RISE_MS,
         });
         continue;
       }
@@ -1106,9 +1105,57 @@ export function WheelSearch({
           (card.id === row[0]?.id ? `${card.id}~up` : `${card.id}~row`),
       })),
     );
-    // As the best lands it turns from flat to its three-quarter rest and the floor takes its colour.
-    at(RISE_MS, () => {
-      setUp((now) => (now ? { ...now, landed: true } : now));
+    // Part-way up, the 3D book takes over from the flat one where it stands and carries on along the same curve,
+    // turning from flat to its three-quarter rest as it comes, so the move and the turn end together (Josef
+    // 2026-12-09: one movement, not a rise and then a turn). The floor takes its colour.
+    at(HANDOFF_MS, () => {
+      const best = row[0]?.id;
+      // Without these (an older browser, a test's DOM) the 3D book simply lands where the flat one is going.
+      const able =
+        typeof DOMMatrixReadOnly !== "undefined" && typeof CSSTransition !== "undefined" && !reducedMotion();
+      const book =
+        best && able
+          ? layer.current?.querySelector<HTMLElement>(`.sw-books .sh-book[data-id="${best}"]`)
+          : null;
+      const cover = book?.querySelector<HTMLElement>(".sh-book-open");
+      const box = cover?.getBoundingClientRect();
+      // Its tilt (the wheel's fan, easing to upright) and true width: the box of a tilted book is wider than it.
+      const matrix = book ? new DOMMatrixReadOnly(getComputedStyle(book).transform) : null;
+      const angle = matrix ? Math.atan2(matrix.b, matrix.a) : 0;
+      const ratio = cover?.offsetWidth ? cover.offsetHeight / cover.offsetWidth : 1;
+      const trueWidth = box ? box.width / (Math.abs(Math.cos(angle)) + ratio * Math.abs(Math.sin(angle))) : 0;
+      // The moment that measure shows, on the clock the book's own move runs on: Chrome samples a move at the frame's
+      // time and Safari at the moment it is read, and the move's start plus its current time is right in both.
+      const going = book
+        ?.getAnimations?.()
+        .find((one) => one instanceof CSSTransition && one.transitionProperty === "transform");
+      const at =
+        going?.startTime != null && going.currentTime != null
+          ? Number(going.startTime) + Number(going.currentTime)
+          : Number(document.timeline?.currentTime ?? performance.now());
+      setUp((now) =>
+        now
+          ? {
+              ...now,
+              landed: true,
+              arrival: box?.width
+                ? {
+                    kind: "flat",
+                    fly: {
+                      from: {
+                        x: box.left + box.width / 2,
+                        y: box.top + box.height / 2,
+                        width: trueWidth,
+                        angle: (angle * 180) / Math.PI,
+                      },
+                      ms: RISE_MS - HANDOFF_MS,
+                      at,
+                    },
+                  }
+                : now.arrival,
+            }
+          : now,
+      );
       const art = row[0] ? artFor(row[0].id, row[0].design) : null;
       setFloor({ colour: art?.halo ?? null, ms: 600 });
     });
