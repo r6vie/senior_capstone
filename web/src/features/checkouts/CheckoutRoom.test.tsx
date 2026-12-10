@@ -1,6 +1,6 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { forgetDesigns } from "./bookDesigns";
 import { CheckoutRoom } from "./CheckoutRoom";
 import { inDays, lending, meeting, message, reading, thread } from "./fixtures";
@@ -577,4 +577,66 @@ it("shows the site's lost page when the checkout isn't there", async () => {
   expect(
     await screen.findByRole("heading", { level: 1, name: "That page isn’t on the shelf." }),
   ).toBeTruthy();
+});
+
+describe("the conversation stays live", () => {
+  const first = message();
+  const reply = message({
+    id: "m2",
+    kind: "message",
+    from_me: false,
+    text: "Tuesday works",
+    sent_at: "2026-12-06T15:00:00Z",
+  });
+  const asked = (path: string) => api.GET.mock.calls.filter(([called]) => called === path).length;
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  async function openRoom() {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    setUp({ reading: [reading()] }, thread([first]));
+    open();
+    await screen.findByText("Waiting for an answer");
+  }
+
+  it("shows the other's message within seconds, reading only the conversation", async () => {
+    await openRoom();
+    api.routes.GET["/messages/{checkout_id}"] = { data: thread([first, reply]) };
+    await act(() => vi.advanceTimersByTimeAsync(3_000));
+    expect(screen.getByText("Tuesday works")).toBeTruthy();
+    expect(asked("/checkouts/{checkout_id}")).toBe(1);
+  });
+
+  it("reads the checkout too when the app has written a line", async () => {
+    await openRoom();
+    const line = message({ id: "n1", kind: "note", text: "The meeting moved.", from_me: false });
+    api.routes.GET["/messages/{checkout_id}"] = { data: thread([first, line]) };
+    await act(() => vi.advanceTimersByTimeAsync(3_000));
+    expect(asked("/checkouts/{checkout_id}")).toBe(2);
+  });
+
+  it("rests when nobody has stirred, and reads at once when they do", async () => {
+    await openRoom();
+    await act(() => vi.advanceTimersByTimeAsync(10 * 60_000));
+    const rested = asked("/messages/{checkout_id}");
+    await act(() => vi.advanceTimersByTimeAsync(60_000));
+    // The slow poll alone: three in a minute.
+    expect(asked("/messages/{checkout_id}") - rested).toBe(3);
+    const before = asked("/messages/{checkout_id}");
+    await act(async () => {
+      fireEvent.pointerMove(window);
+    });
+    expect(asked("/messages/{checkout_id}") - before).toBe(1);
+  });
+
+  it("asks for nothing while the tab is hidden", async () => {
+    await openRoom();
+    const hidden = vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+    const before = api.GET.mock.calls.length;
+    await act(() => vi.advanceTimersByTimeAsync(60_000));
+    expect(api.GET.mock.calls.length).toBe(before);
+    hidden.mockRestore();
+  });
 });
