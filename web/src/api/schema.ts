@@ -307,7 +307,9 @@ export interface paths {
         };
         /**
          * Shelf
-         * @description Books on the shelf, newest first. Open to visitors without an account (rate-limited by address).
+         * @description Books on the shelf, newest first: the library's Recently added. A partner's books stand on their partner
+         *     shelf instead (/books/partner-shelves), so the two rows never open alike. Open to visitors without an account
+         *     (rate-limited by address).
          */
         get: operations["shelf_books_get"];
         put?: never;

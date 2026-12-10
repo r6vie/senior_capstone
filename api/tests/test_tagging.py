@@ -211,6 +211,33 @@ async def test_the_theme_shelves_route_shows_full_shelves_to_visitors(client, da
     assert "chapters" not in found[0]["books"][0]
 
 
+def test_a_book_on_several_theme_shelves_opens_only_one_of_them():
+    from types import SimpleNamespace
+
+    from trove.discovery.search import theme_shelves
+
+    # Newest first: b0 to b3 stand on both shelves, b4 to b7 only on Getting a yes, b8 only on When it goes wrong.
+    books = [{"_id": f"b{n}"} for n in range(9)]
+    both, pitched, failed = ["b0", "b1", "b2", "b3"], ["b4", "b5", "b6", "b7"], ["b8"]
+
+    def chapters(book_id: str) -> list[dict]:
+        moments = [{"tag": "getting-buy-in"}] * (book_id in both + pitched) + [{"tag": "rejection"}] * (
+            book_id in both + failed
+        )
+        return [{"_id": f"{book_id}-1", "book_id": book_id, "moment": moments}]
+
+    found = theme_shelves(SimpleNamespace(books=books, tags={b["_id"]: chapters(b["_id"]) for b in books}))
+    rows = {s["title"]: [b["_id"] for b in s["books"]] for s in found}
+    # In turns (the taxonomy's order), each shelf opens with what it alone has, then what no other opened with.
+    assert rows["Getting a yes"] == ["b4", "b5", "b6", "b7", "b0", "b1", "b2", "b3"]
+    assert rows["When it goes wrong"] == ["b8", "b0", "b1", "b2", "b3"]
+    # Getting a yes ran out of books no other shelf opened with, so its shared ones follow, newest first.
+    # Nothing is hidden: every book still stands on each shelf it belongs to.
+    assert set(rows["Getting a yes"]) == set(both + pitched) and set(rows["When it goes wrong"]) == set(
+        both + failed
+    )
+
+
 def test_every_shelf_and_example_uses_known_tags():
     data = tagging.vocabulary()
     for shelf in data["shelves"]:

@@ -126,22 +126,48 @@ def forget_shelf() -> None:
 # Theme shelves (taxonomy.yaml): the library page's rows between Recently added and the partner shelves.
 
 
+# A row's opening: about what a wide screen shows before the arrows.
+THEME_LEAD = 6
+
+
 def theme_shelves(snapshot: Shelf) -> list[dict]:
-    """Each theme shelf holding at least `min_books` books, in the taxonomy's order, with its books in shelf order
-    (newest first): `{"key", "title", "books"}`."""
+    """Each theme shelf holding at least `min_books` books, in the taxonomy's order: `{"key", "title", "books"}`.
+
+    A book stands on every shelf it belongs to, but one book can belong to several, and newest first the rows would
+    open alike. So the rows' openings are drafted in turns, each shelf taking the book it has that no other shelf
+    has opened with, preferring one that stands on the fewest shelves (its own, ideally), newer first. Once its
+    opening is full, or a shelf has nothing unshared left, the rest follow newest first."""
     by_id = {b["_id"]: b for b in snapshot.books}
-    found = []
-    for shelf_found in tagging.shelves({i: snapshot.tags[i] for i in by_id if i in snapshot.tags}):
-        if shelf_found["shown"]:
-            on = set(shelf_found["book_ids"])
-            found.append(
-                {
-                    "key": "-".join(instant.words(shelf_found["name"])),
-                    "title": shelf_found["name"],
-                    "books": [b for b in snapshot.books if b["_id"] in on],
-                }
-            )
-    return found
+    order = {b["_id"]: n for n, b in enumerate(snapshot.books)}
+    shown = [
+        found
+        for found in tagging.shelves({i: snapshot.tags[i] for i in by_id if i in snapshot.tags})
+        if found["shown"]
+    ]
+    shelves_of: dict[str, int] = {}
+    for found in shown:
+        for book_id in found["book_ids"]:
+            shelves_of[book_id] = shelves_of.get(book_id, 0) + 1
+    openings: list[list[str]] = [[] for _ in shown]
+    opened: set[str] = set()
+    for _ in range(THEME_LEAD):
+        for found, opening in zip(shown, openings, strict=True):
+            free = [i for i in found["book_ids"] if i not in opened]
+            if free:
+                pick = min(free, key=lambda i: (shelves_of[i], order[i]))
+                opening.append(pick)
+                opened.add(pick)
+    result = []
+    for found, opening in zip(shown, openings, strict=True):
+        rest = sorted((i for i in found["book_ids"] if i not in opening), key=order.__getitem__)
+        result.append(
+            {
+                "key": "-".join(instant.words(found["name"])),
+                "title": found["name"],
+                "books": [by_id[i] for i in [*opening, *rest]],
+            }
+        )
+    return result
 
 
 # Threads.

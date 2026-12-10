@@ -133,9 +133,11 @@ async def list_shelf(
     after: str | None = None,
     can_check_out_only: bool = False,
     cards_only: bool = False,
+    partner_books: bool = True,
 ) -> list[dict]:
     """Books on the shelf, newest first, in the same shape as `get_public_book`. `can_check_out_only` leaves out
-    unclaimed and sample books (`can_be_checked_out`); `cards_only` leaves out the chapters (CARD_FIELDS).
+    unclaimed and sample books (`can_be_checked_out`); `cards_only` leaves out the chapters (CARD_FIELDS);
+    `partner_books=False` leaves out the books standing on a partner shelf (partners.py).
 
     A book whose copies are all out quietly leaves the shelf until one comes back (docs/trove.md §6).
     It still opens from a direct link. `after` is `shelf_cursor(...)` of the last book of the
@@ -148,6 +150,8 @@ async def list_shelf(
     # Hidden books would leave a page short, so keep reading until it's full or the shelf runs out.
     while len(shelf) < limit:
         query: dict = {"status": ON_SHELF, **(CAN_CHECK_OUT if can_check_out_only else {})}
+        if not partner_books:
+            query["shelf"] = {"$nin": list(PARTNER_SHELVES)}
         if after is not None:
             published_at, book_id = _decode_cursor(after)
             query["$or"] = [
