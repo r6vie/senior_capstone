@@ -1,12 +1,14 @@
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Response
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Response, status
 from pymongo.asynchronous.database import AsyncDatabase
 
 from trove.ai.client import Claude, optional_claude
 from trove.auth.service import get_current_user, get_reader
+from trove.books import bookmarks
 from trove.books import service as books
 from trove.books.models import (
     BookCard,
     BookEdit,
+    BookmarksResponse,
     ChapterEdit,
     MyBookResponse,
     MyBookState,
@@ -148,6 +150,43 @@ async def put_back(
     return await _own_view(database, book, user["_id"])
 
 
+@router.get("/bookmarks", response_model=BookmarksResponse)
+async def my_bookmarks(
+    user: dict = Depends(get_current_user),
+    database: AsyncDatabase = Depends(get_database),
+) -> BookmarksResponse:
+    """The member's bookmarked books that are on the shelf, newest bookmark first. Private to them."""
+    cards = await books.shelf_cards(database, await bookmarks.bookmarked_ids(database, user["_id"]))
+    return BookmarksResponse(books=[BookCard.model_validate(_card(book)) for book in cards])
+
+
+@router.put("/{book_id}/bookmark", status_code=status.HTTP_204_NO_CONTENT)
+async def bookmark_book(
+    book_id: str,
+    user: dict = Depends(get_current_user),
+    database: AsyncDatabase = Depends(get_database),
+) -> Response:
+    """Bookmark a book on the shelf (unclaimed and sample books too). Not one's own book. Safe to repeat."""
+    book = await get_public_book(database, book_id)
+    if book is None:
+        raise HTTPException(status_code=404, detail="This book isn\u2019t on the shelf.")
+    if book["author_id"] == user["_id"]:
+        raise HTTPException(status_code=422, detail="Your own book can\u2019t be bookmarked.")
+    await bookmarks.bookmark(database, user["_id"], book_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.delete("/{book_id}/bookmark", status_code=status.HTTP_204_NO_CONTENT)
+async def unbookmark_book(
+    book_id: str,
+    user: dict = Depends(get_current_user),
+    database: AsyncDatabase = Depends(get_database),
+) -> Response:
+    """Remove a bookmark, whether or not the book is still on the shelf. Safe to repeat."""
+    await bookmarks.unbookmark(database, user["_id"], book_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
 @router.get("/{book_id}/cover.png", response_class=Response, include_in_schema=False)
 async def cover_picture(
     book_id: str,
@@ -174,4 +213,5 @@ async def open_book(
     book = await get_public_book(database, book_id)
     if book is None:
         raise HTTPException(status_code=404, detail="This book isn\u2019t on the shelf.")
-    return PublicBookResponse.model_validate(_card(book))
+    marked = user is not None and await bookmarks.is_bookmarked(database, user["_id"], book_id)
+    return PublicBookResponse.model_validate({**_card(book), "bookmarked": marked})

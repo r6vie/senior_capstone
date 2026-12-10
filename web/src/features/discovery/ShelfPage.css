@@ -452,9 +452,10 @@ button.book {
   touch-action: pan-y;
   scrollbar-width: none;
   /* The bay runs to the window's edges (ShelfShadow), so the scroller does too and its padding keeps the books in
-     the column. Room above for the bay's back (26px over the books) and the hover lift. */
-  margin: calc(-1 * var(--s-2)) calc(-1 * var(--gutter)) 0;
-  padding: var(--s-6) var(--gutter) 0;
+     the column. Room above for the bay's back (26px over the books), the hover lift and a bookmarked cover's ribbon,
+     which a risen, swinging cover lifts 34px above the book (6px more padding, 6px more pulled up: nothing moves). */
+  margin: calc(-1 * var(--s-2) - 6px) calc(-1 * var(--gutter)) 0;
+  padding: calc(var(--s-6) + 6px) var(--gutter) 0;
 }
 /* Shelf books an eighth bigger than the lettered book (Josef, 2026-12-08, board ShelfScale row A): 198 x 289, and
    139 x 204 on a phone. The gaps between them stay. */

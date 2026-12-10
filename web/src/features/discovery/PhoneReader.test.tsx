@@ -75,6 +75,7 @@ beforeEach(() => {
     if (path === "/discovery/recommendation")
       return response({ state: "create_book", book: null, reason: null });
     if (path === "/checkouts") return response({ reading: [], lending: [] });
+    if (path === "/books/bookmarks") return response({ books: [] });
     throw new Error(`Unexpected path ${path}`);
   });
 });

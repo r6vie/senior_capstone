@@ -12,7 +12,7 @@ from pymongo.asynchronous.database import AsyncDatabase
 from pymongo.errors import DuplicateKeyError
 
 from trove.auth.service import full_names_of, on_account_deleted
-from trove.books import covers, tombstones
+from trove.books import bookmarks, covers, tombstones
 from trove.books.models import CAN_CHECK_OUT, DEFAULT_COPIES, MyBookResponse, can_be_checked_out  # noqa: F401 (contract)
 
 ON_SHELF = "on_shelf"
@@ -59,6 +59,7 @@ async def ensure_indexes(database: AsyncDatabase) -> None:
     # One book per member (docs/trove.md §3), even if two requests create one at the same moment.
     await database.books.create_index("author_id", unique=True, name="books_author_unique")
     await database.books.create_index([("status", 1), *SHELF_SORT], name="books_shelf_newest_first")
+    await bookmarks.ensure_indexes(database)
 
 
 async def get_public_book(database: AsyncDatabase, book_id: str) -> dict | None:
@@ -70,6 +71,15 @@ async def get_public_book(database: AsyncDatabase, book_id: str) -> dict | None:
     return await _named(
         database, await database.books.find_one({"_id": book_id, "status": ON_SHELF}, PUBLIC_FIELDS)
     )
+
+
+async def shelf_cards(database: AsyncDatabase, book_ids: list[str]) -> list[dict]:
+    """Those books that are on the shelf, as shelf cards (CARD_FIELDS, with the author's name), in the order
+    given. A book whose copies are all out is still here: it opens from a direct link."""
+    found = await database.books.find({"_id": {"$in": book_ids}, "status": ON_SHELF}, CARD_FIELDS).to_list()
+    await with_author_names(database, found)
+    by_id = {book["_id"]: book for book in found}
+    return [by_id[book_id] for book_id in book_ids if book_id in by_id]
 
 
 async def get_book_of(database: AsyncDatabase, user_id: str) -> dict | None:

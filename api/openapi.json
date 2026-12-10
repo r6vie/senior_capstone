@@ -951,6 +951,113 @@
         ]
       }
     },
+    "/books/bookmarks": {
+      "get": {
+        "tags": [
+          "Books"
+        ],
+        "summary": "My Bookmarks",
+        "description": "The member's bookmarked books that are on the shelf, newest bookmark first. Private to them.",
+        "operationId": "my_bookmarks_books_bookmarks_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookmarksResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/books/{book_id}/bookmark": {
+      "put": {
+        "tags": [
+          "Books"
+        ],
+        "summary": "Bookmark Book",
+        "description": "Bookmark a book on the shelf (unclaimed and sample books too). Not one's own book. Safe to repeat.",
+        "operationId": "bookmark_book_books__book_id__bookmark_put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "book_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Book Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Books"
+        ],
+        "summary": "Unbookmark Book",
+        "description": "Remove a bookmark, whether or not the book is still on the shelf. Safe to repeat.",
+        "operationId": "unbookmark_book_books__book_id__bookmark_delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "book_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Book Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/books/{book_id}": {
       "get": {
         "tags": [
@@ -3889,6 +3996,23 @@
         "title": "BookEdit",
         "description": "The member's own words for their book's title or back cover (plain text), or its cover design."
       },
+      "BookmarksResponse": {
+        "properties": {
+          "books": {
+            "items": {
+              "$ref": "#/components/schemas/BookCard"
+            },
+            "type": "array",
+            "title": "Books"
+          }
+        },
+        "type": "object",
+        "required": [
+          "books"
+        ],
+        "title": "BookmarksResponse",
+        "description": "The signed-in member's bookmarked books on the shelf, newest bookmark first."
+      },
       "CancelRequest": {
         "properties": {
           "note": {
@@ -6607,6 +6731,11 @@
             },
             "type": "array",
             "title": "Chapters"
+          },
+          "bookmarked": {
+            "type": "boolean",
+            "title": "Bookmarked",
+            "default": false
           }
         },
         "type": "object",

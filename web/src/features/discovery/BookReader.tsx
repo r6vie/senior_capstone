@@ -16,6 +16,7 @@ import { Button } from "../../ui/Button";
 import { useNarrow } from "../../ui/useNarrow";
 import "./BookReader.css";
 import { AskButton } from "./AskButton";
+import { BookmarkButton } from "./BookmarkButton";
 import { cropLike } from "./coverCrop";
 import { PhoneReader } from "./PhoneReader";
 import { useReaderBook } from "./useReaderBook";
@@ -657,7 +658,10 @@ function SpreadReader({ bookId, card, origin, example, onDismiss, onNavigate, ch
         My book
       </Link>
     ) : (
-      <AskButton bookId={book.id} canCheckOut={book.can_check_out} onNavigate={onNavigate} />
+      <span className="ask-pair">
+        <AskButton bookId={book.id} canCheckOut={book.can_check_out} onNavigate={onNavigate} />
+        <BookmarkButton book={book} initially={book.bookmarked} />
+      </span>
     );
 
   const close = (
