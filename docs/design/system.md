@@ -571,8 +571,11 @@ the `/bookmark` routes keep that name). Only these pieces were approved; the boa
   add a book or take it off. Not on the member's own book, not for a visitor, never red.
 - **The Wishlist shelf**: the library's last shelf, the existing shelf row, newest first, only while it holds a book.
   No tab, page or count.
-- **Held:** an unclaimed book's own version (no red button; the button with its word, "Wishlist") waits for Josef's
-  approval. Until then an unclaimed book shows the disabled Ask to check out and the square button, as any book.
+- **A book that can't be checked out** (unclaimed, or a sample: `can_check_out` false; approved by Josef 2026-12-09):
+  no red button and no greyed Ask to check out. The Wishlist stands alone with its word: the ribbon icon and
+  "Wishlist" in the buttons' display caps, white, 2px ink border, the buttons' height (48px), the full width on a
+  phone as Ask is (`.bookmark-worded`). It adds to and takes off the same list. A visitor sees no button there at all.
+  Nothing is ever sent to anyone.
 - `web/e2e/bookmarks.mjs`: the button, the ribbon and the shelf, desktop and phone, Chrome and WebKit.
 
 ### The recommended book in 3D on a wide screen (Josef, 2026-12-09; built 2026-12-09)

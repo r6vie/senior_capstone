@@ -223,6 +223,86 @@ async function runCase(browser, width) {
     await context.close();
   }
 
+  // A book that can't be checked out (an unclaimed one; none may be on the dev shelf, so the open book's answer says
+  // so): no Ask to check out, only the worded Wishlist, which adds and removes it like the square one.
+  const lone = await newPage(browser, width, true);
+  try {
+    await lone.page.route(/\/api\/books\/[^/?]+$/, async (route) => {
+      if (route.request().method() !== "GET" || route.request().url().endsWith("/bookmarks"))
+        return route.continue();
+      const response = await route.fetch();
+      const body = await response.json();
+      await route.fulfill({ response, json: { ...body, unclaimed: true, can_check_out: false } });
+    });
+    let label = null;
+    for (let index = 0; index < 6 && !label; index += 1) {
+      const name = await openBook(lone.page, lone.mobile, index);
+      if (await lone.page.locator("dialog[open] .bookmark-worded:visible").count()) label = name;
+      else await closeBook(lone.page);
+    }
+    check(Boolean(label), "unclaimed: no book showed the worded Wishlist");
+    if (label) {
+      const dialog = lone.page.locator("dialog[open]");
+      check(
+        (await dialog.getByRole("button", { name: "Ask to check out" }).count()) === 0 &&
+          (await dialog.getByRole("link", { name: "Ask to check out" }).count()) === 0,
+        "unclaimed: an Ask to check out is still there",
+      );
+      check((await dialog.locator(".button-primary:visible").count()) === 0, "unclaimed: a red button shows");
+      const wish = dialog.locator(".bookmark-worded:visible");
+      check(
+        (await wish.textContent()).trim().toLowerCase() === "wishlist",
+        "unclaimed: the button doesn't say Wishlist",
+      );
+      const size = await box(wish);
+      check(
+        near(size.height, 48),
+        `unclaimed: the button is ${size.height.toFixed(1)}px high, not the buttons' 48`,
+      );
+      check(
+        (await wish.getAttribute("aria-pressed")) === "false",
+        "unclaimed: aria-pressed isn't false at first",
+      );
+      const put = lone.page.waitForResponse(
+        (r) => r.url().includes("/bookmark") && r.request().method() === "PUT",
+      );
+      await press(wish, lone.mobile);
+      check((await put).status() === 204, "unclaimed: PUT /bookmark didn't answer 204");
+      await lone.page.waitForTimeout(400);
+      check(
+        (await wish.getAttribute("aria-pressed")) === "true",
+        "unclaimed: aria-pressed isn't true after pressing",
+      );
+      const fill = await wish.locator("svg").evaluate((svg) => getComputedStyle(svg).fill);
+      check(fill !== "none", "unclaimed: the ribbon didn't fill");
+      // Pressed again it comes off; a third press puts it back, for the shelf and the cover.
+      for (const [method, pressed] of [
+        ["DELETE", "false"],
+        ["PUT", "true"],
+      ]) {
+        const sent = lone.page.waitForResponse(
+          (r) => r.url().includes("/bookmark") && r.request().method() === method,
+        );
+        await press(wish, lone.mobile);
+        check((await sent).status() === 204, `unclaimed: ${method} /bookmark didn't answer 204`);
+        await lone.page.waitForTimeout(400);
+        check(
+          (await wish.getAttribute("aria-pressed")) === pressed,
+          `unclaimed: aria-pressed isn't ${pressed}`,
+        );
+      }
+      await closeBook(lone.page);
+      check((await shelfNames(lone.page)).at(-1) === "Wishlist", "unclaimed: no Wishlist shelf last");
+      check(
+        (await covers(lone.page, label).locator("svg.book-ribbon").count()) > 0,
+        "unclaimed: the cover has no ribbon",
+      );
+    }
+  } finally {
+    await clearBookmarks(lone.page).catch(() => undefined);
+    await lone.context.close();
+  }
+
   // A visitor has no bookmark button.
   const visitor = await newPage(browser, width, false);
   try {

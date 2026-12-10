@@ -33,6 +33,18 @@
   stroke-width: 2.4;
   stroke-linejoin: round;
 }
+/* The worded button, alone on a book that can't be checked out: the ribbon and "Wishlist" in the buttons' caps. */
+.bookmark-worded {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: var(--s-2);
+  width: auto;
+  padding: 0 22px 0 18px;
+  font: 700 17px / 1 var(--font-display);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
 .bookmark-button[aria-pressed="true"] svg {
   fill: currentColor;
 }

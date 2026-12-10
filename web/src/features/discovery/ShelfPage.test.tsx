@@ -394,7 +394,7 @@ describe("D1 shelf and reader", () => {
     expect(await screen.findByText("Checkout form")).toBeTruthy();
     expect(document.documentElement.style.overflow).not.toBe("hidden");
   });
-  it("offers a sample book's Ask to check out only disabled, on the book's can_check_out (QA 12-07, area 5)", async () => {
+  it("offers a book that can't be checked out only its Wishlist, on the book's can_check_out", async () => {
     const original = api.GET.getMockImplementation();
     api.GET.mockImplementation(async (path: string) => {
       // A sample: no unclaimed flag, so only can_check_out says it can't be checked out.
@@ -403,10 +403,11 @@ describe("D1 shelf and reader", () => {
     });
     renderShelf("/books/real-book");
     const dialog = await screen.findByRole("dialog", { name: book.title });
-    const ask = (await within(dialog).findByRole("button", {
-      name: "Ask to check out",
-    })) as HTMLButtonElement;
-    expect(ask.disabled).toBe(true);
+    // No Ask to check out at all, disabled or not: the Wishlist alone, with its word (Josef, 2026-12-09).
+    const wish = await within(dialog).findByRole("button", { name: "Wishlist" });
+    expect(wish.getAttribute("aria-pressed")).toBe("false");
+    expect(wish.textContent).toContain("Wishlist");
+    expect(within(dialog).queryByRole("button", { name: "Ask to check out" })).toBeNull();
     expect(within(dialog).queryByRole("link", { name: "Ask to check out" })).toBeNull();
   });
   it("retries pagination without losing or duplicating books", async () => {

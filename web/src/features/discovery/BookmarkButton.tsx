@@ -4,10 +4,20 @@ import type { BookCard } from "./BookReader";
 import { setBookmarked, useBookmarks } from "./bookmarks";
 import "./Bookmarks.css";
 
-/** The open book's bookmark, which members see as their Wishlist (Josef, 2026-12-09; the code keeps "bookmark"): a square beside Ask to check out, the ribbon outlined, filled once bookmarked
- *  (docs/design/decisions.md, 2026-12-09). The only place a book is bookmarked or its bookmark removed. A signed-in
- *  member's only: never on their own book (the caller leaves it out) and never to a visitor. */
-export function BookmarkButton({ book, initially }: { book: BookCard; initially?: boolean }) {
+/** The open book's bookmark, which members see as their Wishlist (Josef, 2026-12-09; the code keeps "bookmark"): a
+ *  square beside Ask to check out, the ribbon outlined, filled once bookmarked (docs/design/decisions.md,
+ *  2026-12-09). The only place a book is bookmarked or its bookmark removed. A signed-in member's only: never on their
+ *  own book (the caller leaves it out) and never to a visitor. `worded`: a book that can't be checked out (unclaimed,
+ *  or a sample) has no Ask to check out, and the button stands alone with its word, "Wishlist". */
+export function BookmarkButton({
+  book,
+  initially,
+  worded,
+}: {
+  book: BookCard;
+  initially?: boolean;
+  worded?: boolean;
+}) {
   const { user } = useAuth();
   const marks = useBookmarks(user?.id ?? null);
   const [busy, setBusy] = useState(false);
@@ -19,7 +29,7 @@ export function BookmarkButton({ book, initially }: { book: BookCard; initially?
     <span className="bookmark">
       <button
         type="button"
-        className="bookmark-button"
+        className={worded ? "bookmark-button bookmark-worded" : "bookmark-button"}
         aria-label="Wishlist"
         aria-pressed={on}
         disabled={busy}
@@ -42,11 +52,15 @@ export function BookmarkButton({ book, initially }: { book: BookCard; initially?
         <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
           <path d="M6 3h12v18l-6-5-6 5z" />
         </svg>
+        {worded && <span aria-hidden="true">Wishlist</span>}
       </button>
-      {/* The name stays Wishlist and aria-pressed says whether it is: the tip is for the eye only. */}
-      <span className="bookmark-tip" aria-hidden="true">
-        {name}
-      </span>
+      {/* The name stays Wishlist and aria-pressed says whether it is: the tip is for the eye only. The worded
+          button says its word itself, and its ribbon fills. */}
+      {!worded && (
+        <span className="bookmark-tip" aria-hidden="true">
+          {name}
+        </span>
+      )}
     </span>
   );
 }

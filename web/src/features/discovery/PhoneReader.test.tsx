@@ -100,7 +100,7 @@ describe("The book on a phone", () => {
     expect(dialog.querySelectorAll(".pr-marks i")).toHaveLength(5);
   });
 
-  it("offers a sample book's Ask to check out only disabled (QA 12-07, area 5)", async () => {
+  it("offers a book that can't be checked out only its Wishlist, no Ask to check out", async () => {
     const sample = { ...book, unclaimed: false, can_check_out: false };
     const original = api.GET.getMockImplementation();
     api.GET.mockImplementation(async (path: string) =>
@@ -108,10 +108,11 @@ describe("The book on a phone", () => {
     );
     renderAt(`/books/${book.id}`);
     const dialog = await screen.findByRole("dialog", { name: book.title });
-    const ask = (await within(dialog).findByRole("button", {
-      name: "Ask to check out",
-    })) as HTMLButtonElement;
-    expect(ask.disabled).toBe(true);
+    // No Ask to check out at all, disabled or not: the Wishlist alone, with its word (Josef, 2026-12-09).
+    const wish = await within(dialog).findByRole("button", { name: "Wishlist" });
+    expect(wish.getAttribute("aria-pressed")).toBe("false");
+    expect(wish.textContent).toContain("Wishlist");
+    expect(within(dialog).queryByRole("button", { name: "Ask to check out" })).toBeNull();
     expect(within(dialog).queryByRole("link", { name: "Ask to check out" })).toBeNull();
   });
 
