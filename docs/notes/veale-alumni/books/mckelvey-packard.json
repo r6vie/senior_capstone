@@ -2,7 +2,7 @@
   "key": "mckelvey-packard",
   "full_name": "McKelvey Packard",
   "title": "Thinking outside the Bluetooth box",
-  "blurb": "I had multiple employees tell me the technology we wanted to build wasn't possible, and they quit. We made it work anyway and now hold a patent on it. Back in high school I designed an electric car by taking out the batteries, then emailed the concept to Elon Musk. I'm still convinced it was the inspiration for the Model 3.",
+  "blurb": "I had multiple employees tell me the technology we wanted to build wasn't possible, and they quit. We made it work anyway and now hold a patent on it. Back in high school I designed an electric car by taking out the batteries.",
   "design": "watercolor/beneath",
   "chapters": [
     {
@@ -10,7 +10,8 @@
       "text": "When we first started developing the technology, it wasn't how Bluetooth and wireless communication typically works. It was very difficult, and multiple employees told us, \"Hey, this isn't possible. This isn't how this technology works.\" They ended up quitting. It made us work really hard to figure out how to make it work, and thankfully now we have a patent on it.",
       "quotes": [
         "And so they actually ended up quitting, but it made us work really hard to figure out the technology and figure out how we could make this work. And thankfully now we have a patent on it."
-      ]
+      ],
+      "contents_line": "Why engineers said the technology wasn't possible, and how we made it work"
     },
     {
       "title": "Taking the low burn Midwest route",
@@ -18,7 +19,8 @@
       "quotes": [
         "So we didn't immediately move to the Bay Area or anything to try to build the company as quickly as possible.",
         "And so yeah, taking the low burn journey of a Midwest company."
-      ]
+      ],
+      "contents_line": "Building a Midwest company from Cleveland, and why we didn't move to the Bay Area"
     },
     {
       "title": "The cheaper electric car I emailed to Musk",
@@ -26,14 +28,16 @@
       "quotes": [
         "I knew the way to make that work is that you had to make it more efficient and ultimately remove the batteries that were in the vehicle because reducing the amount of batteries would decrease the weight of the vehicle.",
         "I actually ended up emailing Elon Musk the concept for the car. To this day, I am still convinced that it was the inspiration for the Model 3."
-      ]
+      ],
+      "contents_line": "Designing a cheaper electric car in high school and emailing the concept to Musk"
     },
     {
       "title": "Security that's so easy it's second nature",
       "text": "Data breaches are on the rise, and they're always linked back to basic protections on the user side. The current solutions aren't really user-friendly, and organizations opt for what's most convenient for their users, so they won't put protections in place. People often think that to be secure, a solution has to be more complicated. We're flipping that on its head.",
       "quotes": [
         "And people often think that in order to be secure, your solution has to be more complicated. So we are flipping that on the head."
-      ]
+      ],
+      "contents_line": "Why breaches keep rising, and why security doesn't have to be complicated"
     }
   ],
   "source": {
@@ -50,10 +54,10 @@
     "passages": 23
   },
   "ask_me_about": [
-    "Bluetooth that talks to many devices at once",
-    "Building a company the low burn Midwest way",
-    "An affordable electric car, designed in high school",
-    "Why people skip 2FA and password managers"
+    "The low burn Midwest route",
+    "Affordable electric car in high school",
+    "Skipping 2FA and password managers",
+    "Wireless tech others called impossible"
   ],
   "about_line": "I co-founded Everykey, which makes patented proximity-based authentication.",
   "cwru": [
@@ -72,6 +76,14 @@
     "city": "Cleveland",
     "stage": "funded"
   },
+  "sources": [
+    {
+      "name": "EisnerAmper TechTalk podcast",
+      "url": "https://www.eisneramper.com/insights/technology/startup-redefining-password-management-and-security-podcast-0824/",
+      "year": 2024,
+      "kind": "talk"
+    }
+  ],
   "source_line": "Written from their words in EisnerAmper TechTalk podcast (2024)",
   "source_url": "https://www.eisneramper.com/insights/technology/startup-redefining-password-management-and-security-podcast-0824/"
 }

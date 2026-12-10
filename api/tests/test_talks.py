@@ -176,7 +176,9 @@ async def test_the_writer_can_say_there_is_no_book():
 
 
 async def test_a_clean_draft_becomes_a_seed_file_with_the_author_page():
-    lines = [{"chapter": n, "line": f"Line {n}"} for n in (1, 2, 3)]
+    lines = [
+        {"chapter": n, "line": f"The {word} line"} for n, word in ((1, "first"), (2, "second"), (3, "third"))
+    ]
     claude = FakeClaude(
         [reply(draft()), audit()],
         facts=[facts()],
@@ -206,9 +208,11 @@ async def test_a_clean_draft_becomes_a_seed_file_with_the_author_page():
     }
     assert file["design"] == seed.design_for("rosa-tamm")
     # The contents lines come from the step every book's lines come from (books/lines.py), and the sources from the notes.
-    assert [c["contents_line"] for c in file["chapters"]] == ["Line 1", "Line 2", "Line 3"][
-        : len(file["chapters"])
-    ]
+    assert [c["contents_line"] for c in file["chapters"]] == [
+        "The first line",
+        "The second line",
+        "The third line",
+    ][: len(file["chapters"])]
     assert file["sources"] == [
         {"name": "Invented Magazine", "url": "https://example.com/rosa", "year": 2024, "kind": "article"}
     ]

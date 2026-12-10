@@ -2,7 +2,7 @@
   "key": "nathan-kundtz",
   "full_name": "Nathan Kundtz",
   "title": "The lazy skipper",
-  "blurb": "I stepped back as CEO because I felt the company needed someone more adept at running a larger organization, and I wanted to get back to what I loved. Sailing taught me the importance of being lazy, and the more people you manage, the more that matters. I also think the winning investments tend to be the ones that came to you in the most unusual ways.",
+  "blurb": "I stepped back as CEO because I felt the company needed someone more adept at running a larger organization, and I wanted to get back to what I loved. Sailing taught me the importance of being lazy, and the more people you manage, the more that matters.",
   "design": "watercolor/drift",
   "chapters": [
     {
@@ -10,7 +10,8 @@
       "text": "As the company grew, I felt it needed someone more adept at running a larger organization. I was a technical researcher at heart, and I wanted to get back to what I loved. So I stepped back as CEO.",
       "quotes": [
         "As the company grew, I felt it needed someone more adept at running a larger organization. I was a technical researcher at heart, and I wanted to get back to what I loved."
-      ]
+      ],
+      "contents_line": "Why the company needed someone better at running a larger organization"
     },
     {
       "title": "The lazy skipper and the exhausted one",
@@ -18,7 +19,8 @@
       "quotes": [
         "There’s the lazy skipper who lets the crew run the boat and steps in only during the storm, and there’s the exhausted skipper who tries to do the work of the whole ship and misses the important things.",
         "But the more people you manage, the more you need to step back and make space for them to contribute, be creative and learn."
-      ]
+      ],
+      "contents_line": "The lazy skipper who lets the crew run the boat, and the exhausted one who doesn't"
     },
     {
       "title": "Divided by 35, not 35%",
@@ -26,7 +28,8 @@
       "quotes": [
         "If you look at where the energy goes, about 90% is consumed by a compute-intensive part of the process called pre-fill. We found a way to handle that most expensive part with light instead of electronics.",
         "Our solution brings power consumption down by a factor of 35. Not 35%—whatever your current consumption is, divided by 35."
-      ]
+      ],
+      "contents_line": "Handling pre-fill with light, which divides your power use by 35"
     },
     {
       "title": "Weeding out the lemons",
@@ -34,7 +37,8 @@
       "quotes": [
         "Look at a portfolio of investments and ask which ones paid off. The winners tend to be the ones that came to you in the most unusual ways.",
         "Pay attention to why you’re the one getting the opportunity, instead of assuming everyone got it."
-      ]
+      ],
+      "contents_line": "Why the winning investments tend to come in the most unusual ways"
     }
   ],
   "source": {
@@ -51,7 +55,6 @@
     "passages": 14
   },
   "ask_me_about": [
-    "Metamaterial cloak experiments",
     "Handling compute with light",
     "Stepping back as CEO",
     "Being a lazy skipper",
@@ -78,6 +81,14 @@
     ],
     "city": "Austin"
   },
+  "sources": [
+    {
+      "name": "CWRU Newsroom",
+      "url": "https://case.edu/news/cwru-entrepreneur-studied-invisibility-cloaks-now-hes-working-cut-ais-energy-use",
+      "year": 2026,
+      "kind": "interview"
+    }
+  ],
   "source_line": "Written from their words in CWRU Newsroom (2026)",
   "source_url": "https://case.edu/news/cwru-entrepreneur-studied-invisibility-cloaks-now-hes-working-cut-ais-energy-use"
 }

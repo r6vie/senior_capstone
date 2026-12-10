@@ -2,7 +2,7 @@
   "key": "john-knific",
   "full_name": "John Knific",
   "title": "Saving time versus making money",
-  "blurb": "I saw music schools asking applicants to burn and mail a DVD, and streaming video seemed a lot easier. In B2B I think there are only three value propositions, and we pivoted when we saw we were saving people more time than making them money. We shipped four versions of one app to cohorts of 50 to a hundred students before the mechanic worked.",
+  "blurb": "I saw music schools asking applicants to burn and mail a DVD, and streaming video seemed a lot easier. In B2B I think there are only three value propositions, and we pivoted when we saw we were saving people more time than making them money.",
   "design": "watercolor/drift",
   "chapters": [
     {
@@ -12,7 +12,8 @@
         "In B2B, there's only really three value propositions. You can save people time, save people money, or make people money.",
         "we realized we were saving people more time than making them money, which is when we pivoted to enrollment.",
         "we didn't raise a dollar more capital. Basically the three of us, plus a couple additional employees reshipped the software, refocus it on enrollment"
-      ]
+      ],
+      "contents_line": "Why saving people time beat making them money, and how the pivot to enrollment happened"
     },
     {
       "title": "Four versions of one app",
@@ -26,14 +27,16 @@
       "text": "Most schools, if you're applying to a music school, you mail a physical DVD. You burn a DVD and you mail it. And I'm looking at streaming video and saying, well, that seems a lot easier.",
       "quotes": [
         "most schools, if you're applying to a music school, you mail a physical DVD, you burn a DVD and you mail it. And I'm looking at streaming video and saying, well, that seems a lot easier."
-      ]
+      ],
+      "contents_line": "Why mailing a physical DVD for music school auditions seemed harder than streaming video"
     },
     {
       "title": "Choosing to stay in Cleveland",
       "text": "I made the choice to stay in Cleveland. We got married. I focus a ton of energy on family, and this is truly an amazing place to raise a family.",
       "quotes": [
         "I made the choice to stay in Cleveland. We got married. We've I focus a ton of energy on family, and this is truly an amazing place to raise a family."
-      ]
+      ],
+      "contents_line": "Why staying in Cleveland to raise a family was the choice you made"
     }
   ],
   "source": {
@@ -52,9 +55,8 @@
   "ask_me_about": [
     "Pivoting to enrollment",
     "Three B2B value propositions",
-    "Testing an app with student cohorts",
-    "Streaming video for music school auditions",
-    "Staying in Cleveland"
+    "Testing with student cohorts",
+    "Streaming music auditions"
   ],
   "about_line": "I co-founded DecisionDesk, Wisr (acquired by EAB), K2 Venture Partners and the campus app Squad.",
   "cwru": [
@@ -75,6 +77,14 @@
     ],
     "city": "Cleveland"
   },
+  "sources": [
+    {
+      "name": "Lay of The Land podcast",
+      "url": "https://www.layoftheland.fm/199-john-knific-squad-the-edtech-guru/",
+      "year": 2024,
+      "kind": "podcast"
+    }
+  ],
   "source_line": "Written from their words in Lay of The Land podcast (2024)",
   "source_url": "https://www.layoftheland.fm/199-john-knific-squad-the-edtech-guru/"
 }

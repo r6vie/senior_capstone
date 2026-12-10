@@ -2,7 +2,7 @@
   "key": "john-dulin",
   "full_name": "John Dulin",
   "title": "Outsiders in the defense buying system",
-  "blurb": "I came to defense from a physics degree, machine learning and quant finance, and found that few defense businesses have technical challenges bigger than their business ones. We were outsiders, so we asked insiders for help and built a board around them. I think the future of defense is AI, and the future of AI is defense.",
+  "blurb": "I came to defense from a physics degree, machine learning and quant finance, and found that few defense businesses have technical challenges bigger than their business ones. We were outsiders, so we asked insiders for help and built a board around them.",
   "design": "watercolor/umbrellas",
   "chapters": [
     {
@@ -11,7 +11,8 @@
       "quotes": [
         "For us, crossing the “Valley of Death” has been very difficult. This is the period a defense company goes through in between winning their first few small R&D pilot contracts and winning their first large volume contract.",
         "we learned very quickly that one of the keys to succeeding is creating an efficient sales process to prevent wasted time and resources."
-      ]
+      ],
+      "contents_line": "Getting from your first small R&D pilot contracts to a first large volume contract"
     },
     {
       "title": "We were outsiders, so we asked insiders",
@@ -19,7 +20,8 @@
       "quotes": [
         "We recognized we were outsiders — so we reached out to insiders who knew the problems and players and asked for their help.",
         "What will our first contract look like? Who are those stakeholders?"
-      ]
+      ],
+      "contents_line": "Testing maritime AI on drug interdiction, and asking insiders for help"
     },
     {
       "title": "My joke about McNamara and the Pentagon",
@@ -27,7 +29,8 @@
       "quotes": [
         "So when we talk about all of the non-program of record ways we fight for contracts as small startups — OTAs, SBIRs, subcontracts, commercial agreements, etc. — we are talking about workarounds to McNamara’s system.",
         "It takes years to work through the cycle."
-      ]
+      ],
+      "contents_line": "Robert McNamara's top-down Taylorism and why programs of record take years"
     },
     {
       "title": "Trying is different from being persistent",
@@ -35,7 +38,8 @@
       "quotes": [
         "When building a startup, you have to try with all of your will, remove all excuses, and try every method available to you to move forward.",
         "Most school and work experience just teaches you to be persistent, to repeatedly work at a problem in a certain manner."
-      ]
+      ],
+      "contents_line": "Why trying with all your will differs from being persistent"
     },
     {
       "title": "Moonshot or lean: know who you are",
@@ -43,7 +47,8 @@
       "quotes": [
         "I think you need to be really clear with yourself and your investors on who you are.",
         "I think it's like, just know who you are."
-      ]
+      ],
+      "contents_line": "Deciding whether you are the moonshot company or the lean MVP company"
     }
   ],
   "source": {
@@ -75,7 +80,6 @@
   },
   "ask_me_about": [
     "Crossing the Valley of Death",
-    "Why defense AI is harder than commercial AI",
     "How McNamara shaped defense acquisitions",
     "Trying versus being persistent",
     "Moonshot or lean MVP"
@@ -100,6 +104,26 @@
     ],
     "stage": "funded"
   },
+  "sources": [
+    {
+      "name": "CWRU Newsroom",
+      "url": "https://case.edu/news/cwru-entrepreneur-john-dulin-startup-lessons-and-growing-business",
+      "year": 2024,
+      "kind": "interview"
+    },
+    {
+      "name": "Vine Ventures blog",
+      "url": "https://vineventures.com/blog/meet-john-dulin-the-founder-harnessing-ai-to-keep-america-safe/",
+      "year": 2023,
+      "kind": "interview"
+    },
+    {
+      "name": "Infinite Curiosity Pod",
+      "url": "https://buzzsprout.com/1940011/14321470",
+      "year": 2024,
+      "kind": "podcast"
+    }
+  ],
   "source_line": "Written from their words in CWRU Newsroom (2024), Vine Ventures blog (2023) and Infinite Curiosity Pod (2024)",
   "source_url": "https://case.edu/news/cwru-entrepreneur-john-dulin-startup-lessons-and-growing-business"
 }

@@ -2,7 +2,7 @@
   "key": "jordan-swisher",
   "full_name": "Jordan Swisher",
   "title": "Start with the product, work backward",
-  "blurb": "I think I got an 8% on my first organic chemistry exam, and I've looked at problems like a retrosynthetic pathway ever since: start with the product and work step by step backward. Spending more money to move faster is a trade-off I think you should almost always be willing to make, because the clock is always ticking. All things equal, I'd take someone motivated over someone with an edge in experience.",
+  "blurb": "I think I got an 8% on my first organic chemistry exam, and I've looked at problems like a retrosynthetic pathway ever since. All things equal, I'd take someone motivated over someone with an edge in experience.",
   "design": "watercolor/flock",
   "chapters": [
     {
@@ -11,7 +11,8 @@
       "quotes": [
         "Funny story: I think I got an 8% on my first-ever organic chemistry exam; turns out, partial credit isn’t always a thing.",
         "I look at problems the way I’d look at a retrosynthetic pathway—start with the product and work step by step backward."
-      ]
+      ],
+      "contents_line": "How an 8% on a first organic chemistry exam led to working backward from the product"
     },
     {
       "title": "All things equal, I'd hire motivated",
@@ -19,7 +20,8 @@
       "quotes": [
         "All things equal, I’d take someone motivated to make things work over someone with an edge in experience or a niche skill set.",
         "That attitude of striving toward success is rare, and early hires will make or break the company."
-      ]
+      ],
+      "contents_line": "Why motivation beats an edge in experience or a niche skill set when hiring early people"
     },
     {
       "title": "Spend the money, the clock is ticking",
@@ -27,14 +29,16 @@
       "quotes": [
         "Spending more money to move faster is a trade-off you should almost always be willing to make, because the clock is always ticking.",
         "Lack of focus has killed more startups than almost anything else."
-      ]
+      ],
+      "contents_line": "Why spending more to move faster is almost always worth it, since the clock is ticking"
     },
     {
       "title": "Always say yes to the meeting",
       "text": "Always say yes to the meeting. If someone wants to talk, do it. If there's a networking opportunity, take it. Networking is an improvable skill, and the better you are at it, the more doors will open.",
       "quotes": [
         "Always say yes to the meeting. If someone wants to talk, do it. If there’s a networking opportunity, take it."
-      ]
+      ],
+      "contents_line": "Why always saying yes to meetings and networking opens more doors"
     }
   ],
   "source": {
@@ -54,8 +58,7 @@
     "Working backward like a retrosynthesis",
     "Spending money to move faster",
     "Hiring motivation over experience",
-    "Always saying yes to the meeting",
-    "Pitching at every level of sophistication"
+    "Always saying yes to the meeting"
   ],
   "about_line": "I co-founded a stealth startup making industrial chemicals with electricity.",
   "cwru": [
@@ -76,6 +79,14 @@
       "chemistry"
     ]
   },
+  "sources": [
+    {
+      "name": "CWRU Newsroom",
+      "url": "https://case.edu/news/can-startup-create-next-big-step-organic-chemistry-electricity-cwru-alum-trying",
+      "year": 2026,
+      "kind": "interview"
+    }
+  ],
   "source_line": "Written from their words in CWRU Newsroom (2026)",
   "source_url": "https://case.edu/news/can-startup-create-next-big-step-organic-chemistry-electricity-cwru-alum-trying"
 }

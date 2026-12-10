@@ -2,7 +2,7 @@
   "key": "ethan-pickering",
   "full_name": "Ethan Pickering",
   "title": "Hands dirty before the screen",
-  "blurb": "I grew up on a farm outside Cleveland, and by 12 I was directing and managing high school students helping in the fields. Some of the thinking from my fluid mechanics PhD, where algorithms track particles, now applies to how my co-founder and I track chickens. I think too many AgTech startups are designed behind a screen, and they fail to make an impact in the field.",
+  "blurb": "I think too many AgTech startups are designed behind a screen, and they fail to make an impact in the field. Some of the thinking from my fluid mechanics PhD, where algorithms track particles, now applies to how my co-founder and I track chickens.",
   "design": "watercolor/lake",
   "chapters": [
     {
@@ -11,7 +11,8 @@
       "quotes": [
         "To solve a problem in AgTech, you really have to make a point to dive into the front lines of agriculture and get your hands dirty early.",
         "Too often, AgTech startups are designed behind a screen, simplifying a problem that is not simple and failing to make an impact in the field."
-      ]
+      ],
+      "contents_line": "Why AgTech startups should work from the customer's side"
     },
     {
       "title": "From rare events to tracking chickens",
@@ -19,7 +20,8 @@
       "quotes": [
         "The original idea behind Prophet AI was to discover rare events in pharmaceutical research. Once we heard about the problems in animal production, we pivoted.",
         "That work uses algorithms to track particles, and some of that thinking now applies to how my co-founder and I track chickens."
-      ]
+      ],
+      "contents_line": "How Prophet AI pivoted from rare events to tracking chickens"
     },
     {
       "title": "Managing people at twelve",
@@ -27,7 +29,8 @@
       "quotes": [
         "By 12, I was already directing and managing high school students helping in the fields.",
         "Those experiences taught me to understand what individuals value, to motivate them through growth and to find the common purpose that unites everyone."
-      ]
+      ],
+      "contents_line": "Directing high school students at 12 and growing a roadside market"
     }
   ],
   "source": {
@@ -45,10 +48,9 @@
   },
   "ask_me_about": [
     "Getting your hands dirty in AgTech",
-    "Pivoting from pharma research to animal production",
-    "Tracking particles and tracking chickens",
-    "Directing high school students in the fields",
-    "Agriculture as the first biotechnology"
+    "Pivoting to animal production",
+    "Tracking particles, tracking chickens",
+    "Directing high school students"
   ],
   "about_line": "I co-founded Prophet AI, which uses computer vision for poultry health.",
   "cwru": [
@@ -73,6 +75,14 @@
       "animal health"
     ]
   },
+  "sources": [
+    {
+      "name": "CWRU Newsroom",
+      "url": "https://case.edu/news/family-farm-ai-startup-cwru-alumni-entrepreneurs-path",
+      "year": 2026,
+      "kind": "interview"
+    }
+  ],
   "source_line": "Written from their words in CWRU Newsroom (2026)",
   "source_url": "https://case.edu/news/family-farm-ai-startup-cwru-alumni-entrepreneurs-path"
 }

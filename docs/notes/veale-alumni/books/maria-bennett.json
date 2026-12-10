@@ -11,7 +11,8 @@
       "quotes": [
         "Restoring function was our primary endpoint. Pain reduction was secondary.",
         "That taught me to cast a wide enough net when you collect data. The result you consider secondary may be the one that matters most."
-      ]
+      ],
+      "contents_line": "Why pain relief mattered more to patients and families than the primary result"
     },
     {
       "title": "A weekend to decide on running the company",
@@ -19,7 +20,8 @@
       "quotes": [
         "He asked me to run the company and gave me the weekend to think about it.",
         "I told him I couldn’t do anything about my age or my gender. But I could build a company that would attract passionate people to advance this technology and improve patients’ lives."
-      ]
+      ],
+      "contents_line": "Running the company with two boys at home, and one weekend to decide"
     },
     {
       "title": "We never put a for sale sign out",
@@ -27,7 +29,8 @@
       "quotes": [
         "We turned down term sheets that would have diluted our earlier investors or changed our governance.",
         "We never put a “for sale” sign in the yard. A board member told us early on to build the company to compete."
-      ]
+      ],
+      "contents_line": "Turning down term sheets that would have changed who we were"
     },
     {
       "title": "Green in the middle of blue",
@@ -35,7 +38,8 @@
       "quotes": [
         "Our color is green, and most medical device companies are blue. Over time, we became the green in the middle of a sea of blue",
         "With Medtronic, we asked whether it could reach more patients, but also whether the cultures fit."
-      ]
+      ],
+      "contents_line": "Being the green in a sea of blue, and asking whether acquirers' cultures fit"
     }
   ],
   "source": {
@@ -55,8 +59,7 @@
     "Secondary results that matter most",
     "Deciding to run the company",
     "Turning down term sheets",
-    "Standing out as the green in a sea of blue",
-    "Choosing an acquirer on culture fit"
+    "The green in a sea of blue"
   ],
   "about_line": "I founded SPR Therapeutics, which makes SPRINT nerve stimulation for pain, and which Medtronic acquired.",
   "cwru": [
@@ -76,6 +79,14 @@
     ],
     "stage": "sold"
   },
+  "sources": [
+    {
+      "name": "CWRU Newsroom",
+      "url": "https://case.edu/news/cwru-alumna-maria-bennett-built-pain-treatment-company-sold-650-million",
+      "year": 2026,
+      "kind": "interview"
+    }
+  ],
   "source_line": "Written from their words in CWRU Newsroom (2026)",
   "source_url": "https://case.edu/news/cwru-alumna-maria-bennett-built-pain-treatment-company-sold-650-million"
 }

@@ -2,7 +2,7 @@
   "key": "reid-tileston",
   "full_name": "Reid Tileston",
   "title": "Equity employee to business owner",
-  "blurb": "I quit a finance job in San Francisco and opened gyms with partners, and the biggest thing we got wrong was not listening to the franchisor. Later I bought a business with trucks I knew nothing about and had a mechanic go through every vehicle on a Sunday. I decided against an ESOP because I realized I was doing it partly because I thought it was cool. I think the biggest pleasure and the biggest pain of owning a business both come from people.",
+  "blurb": "I quit a finance job in San Francisco and opened gyms with partners, and the biggest thing we got wrong was not listening to the franchisor. I think the biggest pleasure and the biggest pain of owning a business both come from people.",
   "design": "watercolor/lake",
   "chapters": [
     {
@@ -11,7 +11,8 @@
       "quotes": [
         "And then what I really realized about it, which is the key to having peer groups, is that I was doing the ESOP because I thought it was cool to do an ESOP for like employee ownership",
         "I'm like, I'm going to pay all the team members this amount of money in cash today as opposed to doing the esop."
-      ]
+      ],
+      "contents_line": "Why I passed on an ESOP and paid the team cash for the business instead"
     },
     {
       "title": "I was an equity employee, not an owner",
@@ -19,7 +20,8 @@
       "quotes": [
         "I had no idea how to run a business, so I had to learn that. But the biggest thing is we didn't listen to the franchisor.",
         "We decided we wanted to go to a bigger, more competitive market."
-      ]
+      ],
+      "contents_line": "Why going to a bigger, competitive market with the franchisor's advice ignored hurt"
     },
     {
       "title": "The Sunday the mechanic inspected every truck",
@@ -27,7 +29,8 @@
       "quotes": [
         "So I was very scared by the capex of the business overall, both on the grease trap side and on this and on the vector side as well.",
         "They had to come in on a Sunday, ironically, an outsourced mechanic, right, to go down and look at every single vehicle."
-      ]
+      ],
+      "contents_line": "Hiring a mechanic to inspect every truck on a Sunday before buying the business"
     },
     {
       "title": "Making people earn the job on a roof",
@@ -35,7 +38,8 @@
       "quotes": [
         "But she physically chose to go up there on the roof and help the technician clean grease off of a fan.",
         "she showed up 15 minutes early every single day will not 90% of days, not 99% of days, every single day."
-      ]
+      ],
+      "contents_line": "Making a new hire work through a temp agency, and a field day on a roof"
     },
     {
       "title": "Getting lonely running the business",
@@ -43,7 +47,8 @@
       "quotes": [
         "I think the biggest struggle that I had is I got lonely running the business.",
         "I strongly advise practitioners to find that group."
-      ]
+      ],
+      "contents_line": "Getting lonely running the business, and why I advise joining a peer group"
     }
   ],
   "source": {
@@ -67,11 +72,10 @@
     "passages": 52
   },
   "ask_me_about": [
-    "Why I didn't do the ESOP",
-    "Who you take money from",
-    "Diligence on trucks before buying",
-    "Finding a peer group while operating",
-    "Slow, temp-first hiring"
+    "Passing on an ESOP",
+    "Buying trucks you know nothing about",
+    "Slow, temp-first hiring",
+    "Finding a peer group"
   ],
   "about_line": "I want to be the world's best teacher of Entrepreneurship Through Acquisition, and I'm going to get back to owning a business.",
   "cwru": [
@@ -92,6 +96,20 @@
     ],
     "stage": "funded"
   },
+  "sources": [
+    {
+      "name": "CWRU Newsroom",
+      "url": "https://case.edu/news/reaching-summit-becoming-nations-first-phd-graduate-entrepreneurship-through-acquisition",
+      "year": 2026,
+      "kind": "article"
+    },
+    {
+      "name": "Acquiring Minds",
+      "url": "https://acquiringminds.co/articles/reid-tileston-giddings-hawkins",
+      "year": 2024,
+      "kind": "interview"
+    }
+  ],
   "source_line": "Written from their words in CWRU Newsroom (2026) and Acquiring Minds (2024)",
   "source_url": "https://case.edu/news/reaching-summit-becoming-nations-first-phd-graduate-entrepreneurship-through-acquisition"
 }

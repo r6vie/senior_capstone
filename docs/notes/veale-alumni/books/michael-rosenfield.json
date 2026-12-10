@@ -2,7 +2,7 @@
   "key": "michael-rosenfield",
   "full_name": "Michael Rosenfield",
   "title": "The right problem for the right person",
-  "blurb": "We set out to build an AI coding assistant that traced code execution, and we changed direction when we realized that the right code-level runtime data makes LLMs quite effective at debugging. I think a generated test is still a static guess, and the real problems start when it meets the live app. I also believe entering industry sets you up for success, and you can always jump ship later.",
+  "blurb": "I think a generated test is still a static guess, and the real problems start when it meets the live app. I also believe entering industry sets you up for success, and you can always jump ship later.",
   "design": "watercolor/sprouts",
   "chapters": [
     {
@@ -12,7 +12,8 @@
         "You can say to a CWRU student: ‘I’ve got a really good queen mattress cover, you’re all going to love it!” And then you find out they don’t actually have queen mattresses. So you change it to twin mattress covers, but they cost a thousand dollars.",
         "You need to find somebody who feels the pain of a problem largely enough that they will use your product, then strike a balance between that and proceeding in the right direction.",
         "You always have to solve a problem in the right way for the right person."
-      ]
+      ],
+      "contents_line": "Finding customers who feel the pain enough to use your product"
     },
     {
       "title": "The insight that changed what we built",
@@ -20,7 +21,8 @@
       "quotes": [
         "We were initially building an AI coding assistant that traced code execution to teach it how a specific codebase behaves",
         "In doing so, we realized that if you capture the right code-level runtime data (local variables, request, arguments, etc.) LLMs become quite effective at figuring out the impact of errors and debugging them."
-      ]
+      ],
+      "contents_line": "How capturing code-level runtime data made LLMs good at debugging"
     },
     {
       "title": "A generated test is a static guess",
@@ -28,7 +30,8 @@
       "quotes": [
         "A generated test is still a static guess. The real problems start when it meets the live app: the browser is logged out, a modal appears, a feature flag changes the path, a selector is stale, or the app changed in a way that requires updating the test without changing what it is supposed to verify.",
         "That is the gap between “Claude wrote a script” and “we have durable E2E coverage.”"
-      ]
+      ],
+      "contents_line": "Why a generated test is a static guess until it meets the live app"
     },
     {
       "title": "What accelerators want to see",
@@ -36,7 +39,8 @@
       "quotes": [
         "Prove to accelerators that you can build in tandem with the customers’ wants, whether that’s with a family friend, other students, or in your parents’ industry.",
         "It goes beyond education—it’s about being able to build something from start to finish."
-      ]
+      ],
+      "contents_line": "Demonstrating you can build from start to finish, in tandem with customers' wants"
     },
     {
       "title": "Why I'd start in industry first",
@@ -44,7 +48,8 @@
       "quotes": [
         "Mostly things you can only learn through practice, like how to do a sales call and build product intuition.",
         "Entering industry sets you up for success and you can always choose to jump ship later to start your own independent business."
-      ]
+      ],
+      "contents_line": "Why starting at a full-time job with an onboarding program comes first"
     }
   ],
   "source": {
@@ -78,8 +83,7 @@
     "Finding customers who feel the pain",
     "What accelerators look for",
     "Starting in industry before a startup",
-    "Why a generated test is a static guess",
-    "Working with a co-founder from engineering"
+    "Why a generated test is a static guess"
   ],
   "about_line": "I co-founded Decipher, where we worked on infrastructure for autonomously generating and maintaining end-to-end tests.",
   "cwru": [
@@ -100,6 +104,26 @@
     ],
     "stage": "funded"
   },
+  "sources": [
+    {
+      "name": "CWRU Newsroom",
+      "url": "https://case.edu/news/bug-stops-here-how-cwru-alum-left-google-build-ai-startup",
+      "year": 2026,
+      "kind": "interview"
+    },
+    {
+      "name": "Hacker News",
+      "url": "https://news.ycombinator.com/item?id=39739297",
+      "year": 2024,
+      "kind": "article"
+    },
+    {
+      "name": "Hacker News",
+      "url": "https://news.ycombinator.com/item?id=47249977",
+      "year": 2026,
+      "kind": "article"
+    }
+  ],
   "source_line": "Written from their words in CWRU Newsroom (2026) and Hacker News (2024, 2026)",
   "source_url": "https://case.edu/news/bug-stops-here-how-cwru-alum-left-google-build-ai-startup"
 }

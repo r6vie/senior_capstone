@@ -2,7 +2,7 @@
   "key": "chris-wentz",
   "full_name": "Chris Wentz",
   "title": "Not all sunshine and rainbows",
-  "blurb": "I built a universal key for myself and found consumers weren't even the best market for it. We emailed the name at number 1 on our list, expecting to get to number 15 or 16 before anyone returned a call, and he replied about an hour later. Delivery ran multiple years late, and five to ten times I thought we might not be in business a month later.",
+  "blurb": "I built a universal key for myself and found consumers weren't even the best market for it. Delivery ran multiple years late, and five to ten times I thought we might not be in business a month later.",
   "design": "watercolor/autumn-hills",
   "chapters": [
     {
@@ -11,7 +11,8 @@
       "quotes": [
         "But through that effort, ironically, kinda what we found was that consumers aren't even the best market for this product. Really, it's enterprises.",
         "They're the ones that have entire IT departments who obsess on a daily basis over the security of the company and would, you know, have some serious losses if the company was hacked."
-      ]
+      ],
+      "contents_line": "Why consumers aren't the best market, and why enterprises are"
     },
     {
       "title": "Who am I to hold your passwords?",
@@ -19,7 +20,8 @@
       "quotes": [
         "we emailed John, and he replies back, like, an hour later saying, Chris, this is the coolest effing thing I've ever seen. I wanna be involved.",
         "I'm not sure if I can trust this random company called Everykey out of Cleveland, Ohio that I've never heard of before with all my passwords."
-      ]
+      ],
+      "contents_line": "Trusting an unknown company from Cleveland with all their passwords"
     },
     {
       "title": "I can't code to save my life",
@@ -28,7 +30,8 @@
         "I've got a computer science degree myself, but I can't code to save my life.",
         "It took us, many months, even many, you know, multiple years longer than we had originally anticipated to actually deliver, these products to people.",
         "I I can probably count, you know, 5 to 10 times where I felt like, hey. We might not be in business a month from now."
-      ]
+      ],
+      "contents_line": "Hiring people smarter than me, delivery years late, and some dark days"
     }
   ],
   "source": {
@@ -75,6 +78,20 @@
     "city": "Cleveland",
     "stage": "funded"
   },
+  "sources": [
+    {
+      "name": "Lay of The Land podcast",
+      "url": "https://www.layoftheland.fm/75-chris-wentz-everykey/",
+      "year": 2022,
+      "kind": "podcast"
+    },
+    {
+      "name": "UCI ANTrepreneur Center",
+      "url": "https://antrepreneur.uci.edu/2023/07/10/lg-and-us-air-force-accelerators-led-to-3-2-million-in-revenue-how-did-everykey-do-it",
+      "year": 2023,
+      "kind": "interview"
+    }
+  ],
   "source_line": "Written from their words in Lay of The Land podcast (2022) and UCI ANTrepreneur Center (2023)",
   "source_url": "https://www.layoftheland.fm/75-chris-wentz-everykey/"
 }

@@ -2,7 +2,7 @@
   "key": "katie-colbaugh",
   "full_name": "Katie Colbaugh",
   "title": "Unfinished ideas and decades of know-how",
-  "blurb": "I left my job as a manager to build the machine learning technology I wish I had. We're not using LLMs or generative AI; we build tailored models based on the processes we address. I teach yoga and once worked as a technician at an auto shop, and I think the hands-on knowledge a technical team builds over decades is hard to replace.",
+  "blurb": "I left my job as a manager to build the machine learning technology I wish I had. We're not using LLMs or generative AI; we build tailored models based on the processes we address. I think the hands-on knowledge a technical team builds over decades is hard to replace.",
   "design": "watercolor/sprouts",
   "chapters": [
     {
@@ -11,7 +11,8 @@
       "quotes": [
         "The technical team usually has decades of hands-on empirical knowledge that is hard to train, transfer and replace. People are retiring, and losing members at any level can be detrimental, costing you years.",
         "We’re not using LLMs or generative AI. We’re building tailored machine models based on processes we address."
-      ]
+      ],
+      "contents_line": "Why decades of hands-on know-how is hard to train, transfer or replace"
     },
     {
       "title": "Working with unfinished ideas",
@@ -19,7 +20,8 @@
       "quotes": [
         "Personally, I’m used to presenting a product in its final stages. Building a company involved extensive work in the early stages before the product was ready.",
         "In the entrepreneurial journey, you work with unfinished ideas. So that can be exciting on some days—difficult on others."
-      ]
+      ],
+      "contents_line": "Working with unfinished ideas in the early stages, before the product is ready"
     },
     {
       "title": "Why I ask through a connection",
@@ -27,7 +29,8 @@
       "quotes": [
         "It’s easier to have a referral than to do cold online outreach via email. Reaching out personally or through a connection is important. Not many people, when asked for help, will reject you.",
         "I made numerous introductions through friends at the university and my master’s advisor, who connected me with a slew of people in Cleveland."
-      ]
+      ],
+      "contents_line": "Why a referral or personal introduction works better than cold email"
     },
     {
       "title": "Yoga, an auto shop and experience",
@@ -35,7 +38,8 @@
       "quotes": [
         "I also teach yoga, and I run into so many interesting people and get insightful ideas while practicing. And I spent time working as a technician at an auto shop, which helped me learn how things work from a different perspective.",
         "My advice is to get as much experience as possible, which gives rise to passion and innovation. It’s not always corporate or the job you think you should have."
-      ]
+      ],
+      "contents_line": "Teaching yoga, an auto shop job, and why varied experience matters most"
     }
   ],
   "source": {
@@ -52,11 +56,10 @@
     "passages": 11
   },
   "ask_me_about": [
-    "Hands-on knowledge leaving with retirements",
+    "Hands-on knowledge leaving retirements",
     "Tailored models instead of generative AI",
     "Working with unfinished ideas",
-    "Asking for help through a referral",
-    "Teaching yoga and working at an auto shop"
+    "Asking for help through a referral"
   ],
   "about_line": "I'm a co-founder of Leucite, building machine learning technology for materials manufacturers.",
   "cwru": [
@@ -80,6 +83,14 @@
       "materials"
     ]
   },
+  "sources": [
+    {
+      "name": "CWRU Newsroom",
+      "url": "https://case.edu/news/mars-rover-crystals-machine-learning-cwru-alums-ai-built-materials-manufacturing",
+      "year": 2026,
+      "kind": "interview"
+    }
+  ],
   "source_line": "Written from their words in CWRU Newsroom (2026)",
   "source_url": "https://case.edu/news/mars-rover-crystals-machine-learning-cwru-alums-ai-built-materials-manufacturing"
 }

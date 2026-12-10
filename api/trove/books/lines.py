@@ -72,9 +72,12 @@ def _numbers(text: str) -> set[str]:
     return set(re.findall(r"\d+(?:[.,]\d+)?", text))
 
 
-def usable_line(line: str, chapter_title: str) -> str | None:
+def usable_line(line: str, chapter: dict) -> str | None:
+    """A line that fits, says something its title doesn't, and has no number the chapter doesn't."""
     line = " ".join(line.split())
-    if not line or len(line) > MAX_CONTENTS_LINE or line.casefold() == chapter_title.casefold():
+    if not line or len(line) > MAX_CONTENTS_LINE or line.casefold() == chapter["title"].casefold():
+        return None
+    if not _numbers(line) <= _numbers(f"{chapter['title']} {chapter_text(chapter)}"):
         return None
     if _FRAMING.search(line) or not _passes(line):
         return None
@@ -98,6 +101,10 @@ def usable_topics(topics: list[str]) -> list[str] | None:
 def usable_summary(summary: str, book: dict) -> str | None:
     """A shorter summary only if it is the old one cut: no number and no word the book doesn't already have."""
     summary = " ".join(summary.split())
+    if len(summary) > MAX_BLURB:
+        # The model often runs a little long: its last whole sentence that fits, as the interview's blurbs are cut.
+        ends = [m.end() for m in re.finditer(r"[.!?](?=\s|$)", summary[: MAX_BLURB + 1])]
+        summary = summary[: ends[-1]] if ends else ""
     said = f"{book.get('blurb') or ''} {' '.join(chapter_text(c) for c in book['chapters'])}"
     if not summary or len(summary) > MAX_BLURB or not _passes(summary):
         return None
@@ -166,7 +173,7 @@ async def fit(
     found = Fit(cost=cost_of(FIT_MODEL, response.usage))
     for item in raw.lines:
         chapter = by_number.get(item.chapter)
-        if item.chapter in wanted and chapter and (line := usable_line(item.line, chapter["title"])):
+        if item.chapter in wanted and chapter and (line := usable_line(item.line, chapter)):
             found.lines[chapter["id"]] = line
     found.topics = usable_topics(raw.topics) if topics else None
     found.summary = usable_summary(raw.summary, book) if summary and raw.summary else None

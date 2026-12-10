@@ -65,12 +65,12 @@ async def test_only_lines_and_topics_that_pass_the_checks_are_kept():
     assert "lines for chapters 1, 2; topics" in claude.fit_requests[0]["messages"][-1]["content"]
 
 
-def test_a_line_is_not_its_title_nor_about_the_chapter():
-    assert lines.usable_line("Starch, slowly", "Starch, slowly") is None
-    assert lines.usable_line("In this chapter, starch", "Starch, slowly") is None
-    assert (
-        lines.usable_line("  Cooking   starch for an hour ", "Starch, slowly") == "Cooking starch for an hour"
-    )
+def test_a_line_is_not_its_title_nor_about_the_chapter_nor_a_new_number():
+    chapter = book()["chapters"][0]
+    assert lines.usable_line("Starch, slowly", chapter) is None
+    assert lines.usable_line("In this chapter, starch", chapter) is None
+    assert lines.usable_line("Cooking starch for 2 hours", chapter) is None
+    assert lines.usable_line("  Cooking   starch for an hour ", chapter) == "Cooking starch for an hour"
 
 
 def test_a_shorter_summary_may_only_cut_the_old_one():
@@ -78,6 +78,10 @@ def test_a_shorter_summary_may_only_cut_the_old_one():
     assert lines.usable_summary("I make sauces thick without gums. It took me 3 years.", old)
     assert lines.usable_summary("I make sauces thick without gums. It took me 4 years.", old) is None
     assert lines.usable_summary("I make award-winning sauces.", old) is None
+    long = "I make sauces thick without gums. " + "I learned it in a hospital kitchen. " * 9
+    assert (
+        lines.usable_summary(long, old).endswith("kitchen.") and len(lines.usable_summary(long, old)) <= 300
+    )
     assert lines.usable_title("Thick without", old) == "Thick without"
     assert lines.usable_title("Thick and creamy", old) is None
 

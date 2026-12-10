@@ -10,7 +10,8 @@
       "text": "A lot of people make software because it's super easy now. I would think of ways that hardware can help other students. You're building something physical that changes behavior. Every day I would get all the orders and drop them off at each post office, and I was involved in every step of the process. It takes more research and development, but it's gratifying on a different level.",
       "quotes": [
         "You’re building something physical that changes behavior. Every day I would get all the orders and drop them off at each post office—I was involved in every step of the process. It takes more research and development, but it’s gratifying on a different level."
-      ]
+      ],
+      "contents_line": "Why hardware can help students more than software, and the work it takes"
     },
     {
       "title": "Make fast and sell faster",
@@ -25,7 +26,8 @@
       "text": "First priority was making sure it worked. We teamed up with a manufacturer in China and had to get really good at communication, even with a language barrier. We've been building trust with them for three years, and we hope to license our remote with different universities. I focus more on the operational and marketing side, and my brother is numbers-oriented.",
       "quotes": [
         "We teamed up with a manufacturer in China and had to get really good at communication, even with a language barrier. We’ve been building trust with them for three years and hope to license our remote with different universities."
-      ]
+      ],
+      "contents_line": "Working with a manufacturer across a language barrier, and building trust over three years"
     },
     {
       "title": "Founding a company with my brother",
@@ -33,7 +35,8 @@
       "quotes": [
         "My brother and I had different perspectives, and we were not necessarily solving a problem but rather making an existing solution more convenient. Finding someone you trust is everything.",
         "Three people or fewer is a good number. If one person is busy, they can fall back on the other to manage the company, which is a balance we’re achieving now."
-      ]
+      ],
+      "contents_line": "Co-founding with my brother, and why finding someone you trust is everything"
     }
   ],
   "source": {
@@ -65,10 +68,9 @@
   },
   "ask_me_about": [
     "Choosing hardware over software",
-    "Cold-emailing universities for group orders",
+    "Cold-emailing universities",
     "Working with a manufacturer in China",
-    "Founding with my brother",
-    "Building a flashcard remote for the MCAT"
+    "Founding with my brother"
   ],
   "about_line": "I co-founded StudyRemote, a handheld flashcard remote for students, with my brother.",
   "cwru": [
@@ -94,6 +96,26 @@
     ],
     "stage": "funded"
   },
+  "sources": [
+    {
+      "name": "CWRU Newsroom",
+      "url": "https://case.edu/news/studying-upgraded-cwru-alum-satya-moolani-builds-better-way-power-through-flashcards",
+      "year": 2026,
+      "kind": "interview"
+    },
+    {
+      "name": "CWRU Newsroom",
+      "url": "https://case.edu/news/weatherhead-student-satya-moolani-receives-495k-grant-create-sense-purpose-older-adults",
+      "year": 2022,
+      "kind": "article"
+    },
+    {
+      "name": "The Owensboro Times",
+      "url": "https://www.owensborotimes.com/news/2020/04/nonprofit-using-technology-to-keep-seniors-engaged-during-covid-19/",
+      "year": 2020,
+      "kind": "article"
+    }
+  ],
   "source_line": "Written from their words in CWRU Newsroom (2022, 2026) and The Owensboro Times (2020)",
   "source_url": "https://case.edu/news/studying-upgraded-cwru-alum-satya-moolani-builds-better-way-power-through-flashcards"
 }

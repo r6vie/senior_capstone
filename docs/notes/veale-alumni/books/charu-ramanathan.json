@@ -2,7 +2,7 @@
   "key": "charu-ramanathan",
   "full_name": "Charu Ramanathan",
   "title": "Finding real problems to solve",
-  "blurb": "We were writing NIH grants every year, promising the government this would be a clinical tool someday, and at some point I asked whether we'd do it one publication at a time or do something about it. I took responsibility for things I had never done, including raising funding and watching it disappear. I think work-life balance is just not realistic.",
+  "blurb": "We were writing NIH grants every year, promising the government this would be a clinical tool someday, and at some point I asked whether we'd do it one publication at a time or do something about it. I think work-life balance is just not realistic.",
   "design": "watercolor/rain",
   "chapters": [
     {
@@ -11,7 +11,8 @@
       "quotes": [
         "We're writing NIH grants every year asking money from the government that this would be a clinical tool someday.",
         "The technology I worked on was electrocardiographic imaging, and it was really ripe for clinical translation."
-      ]
+      ],
+      "contents_line": "Why yearly NIH grants for a future clinical tool led to licensing the technology"
     },
     {
       "title": "Work-life balance is just not realistic",
@@ -19,7 +20,8 @@
       "quotes": [
         "You know, we talk about work-life balance. That's just not realistic.",
         "But on the upside, these things make me a better time manager. They build resilience in many ways and help me think about my coworkers with a lot more empathy."
-      ]
+      ],
+      "contents_line": "Why balance isn't realistic, and how the demands made me a better time manager"
     },
     {
       "title": "Seeing the gender bias in business",
@@ -27,14 +29,16 @@
       "quotes": [
         "As a scientist, I wasn't so aware of the gender bias initially. But as you get into the business world, you really start to see those biases.",
         "I can answer all their questions, but if they have a foundational problem with the fact that I'm a female founder, that's something I can't fix."
-      ]
+      ],
+      "contents_line": "Gender bias in business, and the foundational doubts I can't fix"
     },
     {
       "title": "Go volunteer in a soup kitchen",
       "text": "Step outside your comfort zone. Go volunteer in a soup kitchen. Attend a music event of a genre you don't usually listen to. Do something in a real-life experience, not just a virtual one. When you show civic responsibility and contribute to the community, you learn how real people live in different parts of our society, and then you start to grow as a human being and find real problems to solve.",
       "quotes": [
         "Step outside your comfort zone. Go volunteer in a soup kitchen. Attend a music event of a genre you don't usually listen to."
-      ]
+      ],
+      "contents_line": "Why volunteering at a soup kitchen helps you find real problems to solve"
     }
   ],
   "source": {
@@ -66,10 +70,9 @@
   },
   "ask_me_about": [
     "Moving research from grants to a company",
-    "Raising funding and watching it disappear",
     "Being a female founder in business",
     "Why work-life balance isn't realistic",
-    "Finding real problems outside your bubble"
+    "Finding real problems to solve"
   ],
   "about_line": "I co-founded CardioInsight, which we sold to Medtronic, and I'm now building Vitalxchange.",
   "cwru": [
@@ -91,6 +94,26 @@
     ],
     "stage": "sold"
   },
+  "sources": [
+    {
+      "name": "CWRU Newsroom",
+      "url": "https://case.edu/news/cwru-entrepreneur-charu-ramanathan-shares-her-perspective-entrepreneurship-and-being-woman-stem",
+      "year": 2024,
+      "kind": "interview"
+    },
+    {
+      "name": "Veale Institute site",
+      "url": "https://case.edu/entrepreneurship/about/cwru-entrepreneurs/finding-path-forward-brings-alumni-startup-founder-and-student-funder-together",
+      "year": 2023,
+      "kind": "article"
+    },
+    {
+      "name": "Lay of The Land podcast",
+      "url": "https://www.layoftheland.fm/33-charu-ramanathan-phd-vitalxchange/",
+      "year": 2021,
+      "kind": "podcast"
+    }
+  ],
   "source_line": "Written from their words in CWRU Newsroom (2024), Veale Institute site (2023) and Lay of The Land podcast (2021)",
   "source_url": "https://case.edu/news/cwru-entrepreneur-charu-ramanathan-shares-her-perspective-entrepreneurship-and-being-woman-stem"
 }

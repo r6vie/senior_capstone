@@ -2,7 +2,7 @@
   "key": "cal-al-dhubaib",
   "full_name": "Cal Al-Dhubaib",
   "title": "Sometimes the best AI is less AI",
-  "blurb": "I worked on a transcript-processing project where the best we could get was 90% accuracy, and the client asked which 10% was wrong. Early on, I watched hospital projects get put on the shelf because there wasn't a satisfactory way to say how to handle the risk. I think AI has to be boring to be practical, and that failures come when the right systems aren't designed around its error rate.",
+  "blurb": "Early on, I watched hospital projects get put on the shelf because there wasn't a satisfactory way to say how to handle the risk. I think AI has to be boring to be practical, and that failures come when the right systems aren't designed around its error rate.",
   "design": "watercolor/stars",
   "chapters": [
     {
@@ -11,21 +11,24 @@
       "quotes": [
         "And so what we ended up doing was studying when the AI was most likely to be wrong.",
         "And so it's not automating a hundred percent of the workflow, but it's automating enough of it in an area where it's safe and you're more likely to have a more accurate result in the column that you trust."
-      ]
+      ],
+      "contents_line": "Which 10% is wrong, and why international and trimester transcripts go to a human"
     },
     {
       "title": "Hospital projects put on the shelf",
       "text": "Early on, in 2016, 17, 18, I'd show hospital systems the predictive models we could build with machine learning. Then we'd say the models had to perform well across all demographics, so they wouldn't underperform for certain minority groups. The response sometimes was, wow, that sounds like a lot of liability. A lot of projects ended up on the shelf because the risk tolerance wasn't there, and there wasn't a satisfactory way to say, here's how you handle this.",
       "quotes": [
         "What would end up happening is that in those early days, I'm talking 20 16, 17 18, the response sometimes was, wow, that sounds like a lot of liability, and we're not sure that the lift we would even get across the whole population is worth going through this project."
-      ]
+      ],
+      "contents_line": "Why hospital projects stalled when there was no way to handle the risk"
     },
     {
       "title": "22 ways to define fairness",
       "text": "We were building a model for student admissions, and part of the requirement was meeting quality expectations across different demographics. The client asked how we'd assert that. I told them we had to understand how they define fairness, because there are 22 different ways of calculating it, and frankly that's out of scope for the engineer. I can tell you the formulas. I need them to tell me their policy and what's correct for them.",
       "quotes": [
         "Well, we come back to them with, we have to understand how you define fairness, because there's 22 different ways of calculating fairness. And frankly, that's outta scope for the engineer."
-      ]
+      ],
+      "contents_line": "Why 22 ways to define fairness means the client has to state their policy"
     },
     {
       "title": "Where the paint assistant stops",
@@ -33,7 +36,8 @@
       "quotes": [
         "And there were some of the decisions that we had to make along the way about what type of advice was acceptable and non-acceptable.",
         "So if at any point in the conversation it starts to veer into that direction, it quickly prompts the user with, here's our hotline for help with this particular inquiry."
-      ]
+      ],
+      "contents_line": "Why the paint assistant gives color advice but not mixing or applying help"
     },
     {
       "title": "The question that gets overlooked",
@@ -41,7 +45,8 @@
       "quotes": [
         "And then the third question, and this is the most important question that often gets overlooked, is what do you do then? How do you get it done? Have you actually stress tested that plan?",
         "The failures come about because the right systems weren't designed around it."
-      ]
+      ],
+      "contents_line": "Three questions for governance, and why the third one gets overlooked"
     }
   ],
   "source": {
@@ -89,7 +94,6 @@
     "Strategic AI minimization",
     "Defining fairness for a model",
     "Why AI has to be boring",
-    "Trust engineering and who owns it",
     "Observability for AI in production"
   ],
   "about_line": "I founded Pandata, an AI consultancy for heavily regulated industries, which was acquired in 2024.",
@@ -113,6 +117,38 @@
     ],
     "stage": "sold"
   },
+  "sources": [
+    {
+      "name": "Case Alumnus",
+      "url": "https://casealumnus.org/features/doing-ai-the-right-way/",
+      "year": 2023,
+      "kind": "article"
+    },
+    {
+      "name": "Case Alumni Association",
+      "url": "https://casealumni.org/stories/alumni/startup-champion/",
+      "year": 2026,
+      "kind": "article"
+    },
+    {
+      "name": "Lay of The Land podcast",
+      "url": "https://www.layoftheland.fm/60-cal-al-dhubaib-pandata/",
+      "year": 2022,
+      "kind": "podcast"
+    },
+    {
+      "name": "AI News",
+      "url": "https://www.artificialintelligence-news.com/news/cal-al-dhubaib-pandata-on-developing-ethical-ai-solutions/",
+      "year": 2022,
+      "kind": "interview"
+    },
+    {
+      "name": "The Digital Project Manager podcast",
+      "url": "https://www.buzzsprout.com/109730/18692695/transcript",
+      "year": 2026,
+      "kind": "podcast"
+    }
+  ],
   "source_line": "Written from their words in Case Alumnus (2023), Case Alumni Association (2026), Lay of The Land podcast (2022), AI News (2022) and The Digital Project Manager podcast (2026)",
   "source_url": "https://casealumnus.org/features/doing-ai-the-right-way/"
 }

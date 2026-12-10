@@ -11,14 +11,16 @@
       "quotes": [
         "For a couple of years, it really was do or die. I kept coming back to: What’s my why? I believed in what we were doing and that we could get through it.",
         "I didn’t get everything right, but I hope they know I was fighting for the company and trying to do right by our people"
-      ]
+      ],
+      "contents_line": "Keeping to my why through a couple of years of do or die"
     },
     {
       "title": "Planning ahead for growth that hadn't transpired",
       "text": "One of the hardest things was realizing we had planned ahead for growth that hadn't transpired. We needed to make cuts in a difficult job market.",
       "quotes": [
         "One of the hardest was realizing we had planned ahead for growth that hadn’t transpiredand needed to make cuts in a difficult job market."
-      ]
+      ],
+      "contents_line": "Cuts made after planning ahead for growth that hadn't transpired"
     },
     {
       "title": "Never the smartest person in the room",
@@ -27,7 +29,8 @@
         "I am very proud to say I am far from the smartest person at my company. My job is to assemble people who are more intelligent and experienced in specific domains than I am, and then put together an operating system that lets them thrive.",
         "I never want to be the smartest person in the room, because then there’s nothing to learn.",
         "I’ve also tried to shape my role around my strengths while building a team that balances my weaknesses."
-      ]
+      ],
+      "contents_line": "Assembling people more intelligent than me and an operating system for them"
     }
   ],
   "source": {
@@ -44,10 +47,8 @@
     "passages": 11
   },
   "ask_me_about": [
-    "Succeeding a founder",
     "Making cuts in a difficult job market",
     "Building a team smarter than me",
-    "Feeling average at CWRU",
     "Asking what my why is"
   ],
   "about_line": "I'm CEO of eVisit, and I love working with companies already a couple of chapters away from the beginning.",
@@ -68,6 +69,14 @@
       "software"
     ]
   },
+  "sources": [
+    {
+      "name": "CWRU Newsroom",
+      "url": "https://case.edu/news/different-route-healthcare-entrepreneurship",
+      "year": 2026,
+      "kind": "interview"
+    }
+  ],
   "source_line": "Written from their words in CWRU Newsroom (2026)",
   "source_url": "https://case.edu/news/different-route-healthcare-entrepreneurship"
 }

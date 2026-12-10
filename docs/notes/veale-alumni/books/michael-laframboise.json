@@ -2,7 +2,7 @@
   "key": "michael-laframboise",
   "full_name": "Michael LaFramboise",
   "title": "The 70 IQ option",
-  "blurb": "I dropped out of Columbia to build a low-cost, edge-deployed laser system while the big players were building exquisite ones. We use parts from the automotive and industrial sectors, and we always choose the 70 IQ design option over the 130 IQ one. It gets harder as the company grows, but I try to spend at least a quarter of my time doing technical work.",
+  "blurb": "I dropped out of Columbia to build a low-cost, edge-deployed laser system while the big players were building exquisite ones. We use parts from the automotive and industrial sectors, and we always choose the 70 IQ design option over the 130 IQ one.",
   "design": "watercolor/rain",
   "chapters": [
     {
@@ -19,7 +19,8 @@
       "quotes": [
         "The primes were building very big and exquisite laser systems, but I realized there was a need for a low-cost, edge-deployed alternative, so I dropped out of Columbia to build that.",
         "Why would you invest R&D in a system that’s going to obsolete your existing revenue stream? That’s why startups win."
-      ]
+      ],
+      "contents_line": "Why big primes won't fund a laser that obsoletes their existing revenue stream"
     },
     {
       "title": "A quarter of my time on technical work",
@@ -27,7 +28,8 @@
       "quotes": [
         "It gets harder as the company grows, but I try to spend at least a quarter of my time doing that.",
         "If you didn’t build something yourself, it’s very hard to know how it works."
-      ]
+      ],
+      "contents_line": "Why I spend at least a quarter of my time on technical work as the company grows"
     }
   ],
   "source": {
@@ -44,10 +46,10 @@
     "passages": 9
   },
   "ask_me_about": [
-    "Building a Corolla instead of a Ferrari",
-    "Choosing the 70 IQ design option",
-    "Why startups win against big existing players",
-    "Staying technical as the company grows"
+    "Building a Corolla, not a Ferrari",
+    "Choosing the 70 IQ option",
+    "Why startups win",
+    "Staying technical as company grows"
   ],
   "about_line": "I'm the co-founder of Aurelius Systems, building low-cost laser systems to shoot down drones.",
   "cwru": [
@@ -68,6 +70,14 @@
     ],
     "city": "San Francisco"
   },
+  "sources": [
+    {
+      "name": "CWRU Newsroom",
+      "url": "https://case.edu/news/next-generation-defense-technology-michael-laframboises-thoughts-entrepreneurship-defense",
+      "year": 2025,
+      "kind": "interview"
+    }
+  ],
   "source_line": "Written from their words in CWRU Newsroom (2025)",
   "source_url": "https://case.edu/news/next-generation-defense-technology-michael-laframboises-thoughts-entrepreneurship-defense"
 }

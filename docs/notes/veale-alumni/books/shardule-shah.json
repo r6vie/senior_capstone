@@ -2,7 +2,7 @@
   "key": "shardule-shah",
   "full_name": "Shardule Shah",
   "title": "Zoom dating my co-founder",
-  "blurb": "I met my co-founder at a virtual networking event and spent hours on Zoom getting to know him as a person before we shared a room. Then I invited him to stay with my family instead of booking a hotel, and that sealed the deal. I also believe the bar is not high for a VC to be thought of well by founders: just be human and be kind, and don't ghost.",
+  "blurb": "I met my co-founder at a virtual networking event and spent hours on Zoom getting to know him as a person before we shared a room. Then I invited him to stay with my family instead of booking a hotel, and that sealed the deal.",
   "design": "watercolor/autumn",
   "chapters": [
     {
@@ -11,7 +11,8 @@
       "quotes": [
         "What “sealed the deal” was when Prakrit came to meet me in May of 2021. I invited him to stay with me and my family – not put him up in a nearby hotel. He fit right in and it was like having another family member come stay with us.",
         "I knew that I was good at building teams, motivating people, and getting ideas moving, but I was not necessarily the one to develop the initial idea."
-      ]
+      ],
+      "contents_line": "Zoom dating a co-founder, and inviting him to stay with my family"
     },
     {
       "title": "Platform or asset? We could do both",
@@ -19,7 +20,8 @@
       "quotes": [
         "When we were whiteboarding it became relatively clear that we can do both. To me that was really one of the points where I thought: “there are multiple avenues for success scientifically and commercially.”",
         "So for me the “go” moment was the realization that this was not only a great technology, but we had the ability to be both a platform and asset company."
-      ]
+      ],
+      "contents_line": "Platform versus asset, and why we could do both"
     },
     {
       "title": "Don't ghost founders, and a good no",
@@ -27,7 +29,8 @@
       "quotes": [
         "What is not acceptable in my eyes, and we have had this happen to us, is the concept of “ghosting.” We value VC time, I hope that they value our time.",
         "It actually makes it more likely for me as a founder to recommend that VC to other companies, even though they passed on us."
-      ]
+      ],
+      "contents_line": "Why ghosting is unacceptable, and what a good no means"
     },
     {
       "title": "If your cash hits zero, you're worth zero",
@@ -35,7 +38,8 @@
       "quotes": [
         "But at the end of the day, if your cash runs out to zero, then your company is worth zero.",
         "Be scrappy, look to angel networks, strategic partners, non-dilutive funding"
-      ]
+      ],
+      "contents_line": "Why running out of cash makes your company worth zero"
     }
   ],
   "source": {
@@ -76,8 +80,7 @@
     "Finding a co-founder over Zoom",
     "Platform versus asset company",
     "Investors who ghost founders",
-    "Taking the cash to keep going",
-    "Hiring for a startup mindset"
+    "Taking the cash to keep going"
   ],
   "about_line": "I co-founded Lime Therapeutics, which is developing drugs for dysfunctional lipid metabolism.",
   "cwru": [
@@ -99,6 +102,32 @@
     ],
     "stage": "funded"
   },
+  "sources": [
+    {
+      "name": "CWRU Newsroom",
+      "url": "https://case.edu/news/cwru-entrepreneur-shardule-shahs-mission-revolutionize-disease-treatment-through-lipid-science",
+      "year": 2025,
+      "kind": "interview"
+    },
+    {
+      "name": "Veale Institute site",
+      "url": "https://case.edu/entrepreneurship/about/cwru-entrepreneurs/cwrus-alumni-venture-fund-brings-together-medical-student-and-life-sciences-startup",
+      "year": 2023,
+      "kind": "article"
+    },
+    {
+      "name": "Biomarker",
+      "url": "https://biomarker.substack.com/p/lime-therapeutics-shardule-shah-ceo",
+      "year": 2023,
+      "kind": "interview"
+    },
+    {
+      "name": "The Unicorns Blog",
+      "url": "https://theunicornsblog.substack.com/p/leading-with-purpose-shardule-shahs",
+      "year": 2024,
+      "kind": "article"
+    }
+  ],
   "source_line": "Written from their words in CWRU Newsroom (2025), Veale Institute site (2023), Biomarker (2023) and The Unicorns Blog (2024)",
   "source_url": "https://case.edu/news/cwru-entrepreneur-shardule-shahs-mission-revolutionize-disease-treatment-through-lipid-science"
 }

@@ -2,7 +2,7 @@
   "key": "mark-armenante",
   "full_name": "Mark Armenante",
   "title": "Don't get stuck with titles",
-  "blurb": "I took a director job at a company no one ever heard of, after running a couple hundred people, and went home to explain it to my parents. I sat on an audit committee once and my eyes glazed over. I was a good head of sales and a good founder, but not a great CEO. I think you have to set your pride aside.",
+  "blurb": "I took a director job at a company no one ever heard of, after running a couple hundred people, and went home to explain it to my parents. I was a good head of sales and a good founder, but not a great CEO. I think you have to set your pride aside.",
   "design": "watercolor/city",
   "chapters": [
     {
@@ -10,7 +10,8 @@
       "text": "I was an executive vice president with a couple hundred people working for me when Oracle, still a small company in 1986, offered me a job as a director to start a new group. I had to go home and explain to my mom and dad that I wasn't an executive vice president anymore, that I was a director working for a company no one ever heard from. Don't get stuck with titles and positions. I've seen so many people turn down a great opportunity in a great new industry because they couldn't hold on to the prestige they thought they had, and it's a grave mistake.",
       "quotes": [
         "and uh so again i had to go home explain to my mom and dad that i wasn't an executive vice president anymore i was a director working for this company that no one ever heard from which is kind of another lesson i've learned along the way don't get stuck with titles uh and positions i've seen so many"
-      ]
+      ],
+      "contents_line": "Explaining to my parents I was now a director, not an executive vice president"
     },
     {
       "title": "A good founder, not a great CEO",
@@ -18,7 +19,8 @@
       "quotes": [
         "i'm just not a good administrator you know i know how to sell i know how to to roughly build the company and motivate people and get things done but uh i remember i was once on the audit committee of Veeva systems i didn't belong there it was just my eyes glazed over i had no interest",
         "you have to be aware you have to set your pride aside and i've seen companies where they can't and uh companies either fail or you know the investors get involved and you're thrown out of the position uh it's not pretty"
-      ]
+      ],
+      "contents_line": "Why we hired a younger CEO, and why I stayed on as chairman to steer"
     },
     {
       "title": "My first venture and Europe's mistakes",
@@ -26,7 +28,8 @@
       "quotes": [
         "and at pharma systems i learned that you got to watch your corporate structure because um the seed of the company started in the uk and i kind of took a a u.s company create the u.s company as an independent company but we cross guaranteed each other's loans each other's uh finances and in the end i ended up paying for their mistakes over in europe",
         "one of the lessons learned there is keep up to date on your payroll taxes because when the irs comes to your door knocks on it and says we're here to shut you down it's uh it's a life lesson"
-      ]
+      ],
+      "contents_line": "Pharma Systems: four years of cross guaranteed loans and paying for Europe's mistakes"
     },
     {
       "title": "What customers say versus what they need",
@@ -34,7 +37,8 @@
       "quotes": [
         "because the customer will tell you what they want but it's rarely what they want they tell you what they think they want uh you have to go and understand what they number one what they really need and not only what they want but what's the person who's making the decision you know his or her boss what do they want to because that's who's buying",
         "walking into someone's office looking around an office or their desk and seeing what's there you see a picture of someone's kids and maybe someone's square dancing or mountain climbing"
-      ]
+      ],
+      "contents_line": "Why customers' stated wants differ from what they need, and why office visits matter"
     },
     {
       "title": "Shakespeare, and wishing I'd taken more",
@@ -42,7 +46,8 @@
       "quotes": [
         "my three favorite courses at uh at case were taught by david orenstein and he taught me comedies tragedies and histories shakespeare and they were the three best courses i had at the university",
         "i think i can still recite henry the act henry the the third act three scene one uh from memory and uh you know it builds a builds a bond with someone"
-      ]
+      ],
+      "contents_line": "Taking Shakespeare courses as a science student, and why I wish I'd taken more"
     }
   ],
   "source": {
@@ -69,8 +74,7 @@
     "Not getting stuck with titles",
     "Knowing you aren't the right CEO",
     "Lessons from a first failed venture",
-    "What customers really need versus say",
-    "Taking liberal arts courses as a scientist"
+    "What customers really need versus say"
   ],
   "about_line": "I co-founded Veeva Systems, and I now work on restaurants, wine and farming.",
   "cwru": [
@@ -95,6 +99,20 @@
     ],
     "stage": "sold"
   },
+  "sources": [
+    {
+      "name": "CWRU Newsroom",
+      "url": "https://case.edu/news/how-alum-mark-armenante-built-career-big-risks-and-zero-regrets",
+      "year": 2026,
+      "kind": "article"
+    },
+    {
+      "name": "Veale Institute for Entrepreneurship",
+      "url": "https://www.youtube.com/watch?v=sV4MvoVE8SI",
+      "year": 2020,
+      "kind": "talk"
+    }
+  ],
   "source_line": "Written from their words in CWRU Newsroom (2026) and Veale Institute for Entrepreneurship (2020)",
   "source_url": "https://case.edu/news/how-alum-mark-armenante-built-career-big-risks-and-zero-regrets"
 }

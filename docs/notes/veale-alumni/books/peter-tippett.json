@@ -2,7 +2,7 @@
   "key": "peter-tippett",
   "full_name": "Peter Tippett",
   "title": "Where a market will be",
-  "blurb": "I theorized how a computer virus had to work, and the math of a bacterium on a petri dish was intuitively obvious to me. I didn't start out thinking I was good at starting companies. I didn't think keeping all the medical records in one place was the right way to go. I still have that desire to actually fix things.",
+  "blurb": "I theorized how a computer virus had to work, and the math of a bacterium on a petri dish was intuitively obvious to me. I didn't start out thinking I was good at starting companies. I still have that desire to actually fix things.",
   "design": "watercolor/lakefront",
   "chapters": [
     {
@@ -43,10 +43,10 @@
     "passages": 10
   },
   "ask_me_about": [
-    "The math of how viruses replicate",
-    "Where a market will be in a few years",
+    "The math of virus replication",
+    "Where a market will be",
     "Keeping medical records in one place",
-    "Medical records usable by machines and people"
+    "Medical records for machines and people"
   ],
   "about_line": "I'm making it easier for you or your doctor to have your complete medical record, usable by machines and people.",
   "cwru": [
@@ -73,6 +73,14 @@
     ],
     "stage": "sold"
   },
+  "sources": [
+    {
+      "name": "Think magazine",
+      "url": "https://case.edu/think/spring2017/entrepreneur.html",
+      "year": 2017,
+      "kind": "article"
+    }
+  ],
   "source_line": "Written from their words in Think magazine (2017)",
   "source_url": "https://case.edu/think/spring2017/entrepreneur.html"
 }

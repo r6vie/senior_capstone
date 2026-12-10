@@ -2,7 +2,7 @@
   "key": "elizabeth-clayborne",
   "full_name": "Elizabeth Clayborne",
   "title": "Doing it all on maternity leave",
-  "blurb": "I taped tongue depressors together in the ER because nothing on the market let people treat a nosebleed at home. I did an accelerator while breastfeeding a newborn, since maternity leave was the only time the program allowed. In 2023 I took a significant pay cut to go full time on my business, and I think it was the best decision I have ever made.",
+  "blurb": "I did an accelerator while breastfeeding a newborn, since maternity leave was the only time the program allowed. In 2023 I took a significant pay cut to go full time on my business, and I think it was the best decision I have ever made.",
   "design": "watercolor/thread",
   "chapters": [
     {
@@ -11,7 +11,8 @@
       "quotes": [
         "The accelerator program “required” that I was a full time CEO so the only time I could participate was during my maternity leave.",
         "Since the program was fully virtual due to COVID I was able to breast feed my newborn infant through the program and received my first funding and executive management support which was all the lift I needed to go on an raise my first $1M in capital and bring NasaClip to market."
-      ]
+      ],
+      "contents_line": "Breastfeeding my newborn through a fully virtual accelerator on maternity leave"
     },
     {
       "title": "Being a resident, not faculty, when I started",
@@ -19,7 +20,8 @@
       "quotes": [
         "One of the first things I did was a patent search, right, to look to see what was available or what had been patented, and there was really nothing that did this combination of medication with compression.",
         "Now, fortunately, because I was a resident and not a faculty member, I was not employed by the university, so my IP is 100% applied to my company, which was key when moving forward later on."
-      ]
+      ],
+      "contents_line": "Why nothing combined medication with compression, and why my IP stayed with my company"
     },
     {
       "title": "Leaving the stability of being a doctor",
@@ -27,7 +29,8 @@
       "quotes": [
         "One of the most challenging decisions I had to make was to stop working full time as an Emergency Physician and start working full time on my business.",
         "So in 2023 I took the plunge and the significant pay cut to put my all behind NasaClip, it was the best decision I have ever made."
-      ]
+      ],
+      "contents_line": "Giving up a stable doctor's career and a significant pay cut for my business"
     },
     {
       "title": "The question the resident didn't ask",
@@ -35,7 +38,8 @@
       "quotes": [
         "My masters in bioethics taught me the importance of looking at a patient as a whole human being, not just an object with a disease.",
         "The resident came up with a big treatment plan - what tests to conduct, what specialist to bring in, etc., but didn’t think to ask what caused the broken arm in the first place."
-      ]
+      ],
+      "contents_line": "A young woman's broken arm, and the question the resident didn't ask about its cause"
     },
     {
       "title": "Entrepreneurs work even more hours",
@@ -43,7 +47,8 @@
       "quotes": [
         "I do think it's equally as important as an entrepreneur that you have some work-life balance because as my board tells me all the time if I'm not okay, the company is not going to be okay.",
         "I do think I was surprised that because I thought I came from a background where I already did things that were really hard, that this wouldn't be as challenging."
-      ]
+      ],
+      "contents_line": "Being surprised how hard running a company is, and what my board tells me"
     }
   ],
   "source": {
@@ -77,8 +82,7 @@
     "Doing an accelerator on maternity leave",
     "Patents and IP as a resident",
     "Leaving full-time emergency medicine",
-    "Asking what caused the injury",
-    "Staying clinical while running a company"
+    "Asking what caused the injury"
   ],
   "about_line": "I'm an emergency physician and CEO of NasaClip, a hands-free nosebleed rescue device I invented while I was a resident.",
   "cwru": [
@@ -105,6 +109,26 @@
     ],
     "stage": "funded"
   },
+  "sources": [
+    {
+      "name": "CWRU Newsroom",
+      "url": "https://case.edu/news/solving-er-problem-home-how-cwru-entrepreneur-turned-simple-idea-life-changing-startup",
+      "year": 2025,
+      "kind": "interview"
+    },
+    {
+      "name": "CanvasRebel Magazine",
+      "url": "https://canvasrebel.com/meet-elizabeth-clayborne/",
+      "year": 2025,
+      "kind": "interview"
+    },
+    {
+      "name": "Entrepreneur Rx podcast",
+      "url": "https://www.johnshufeldtmd.com/elizabeth-clayborne/",
+      "year": 2022,
+      "kind": "podcast"
+    }
+  ],
   "source_line": "Written from their words in CWRU Newsroom (2025), CanvasRebel Magazine (2025) and Entrepreneur Rx podcast (2022)",
   "source_url": "https://case.edu/news/solving-er-problem-home-how-cwru-entrepreneur-turned-simple-idea-life-changing-startup"
 }

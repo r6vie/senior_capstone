@@ -2,7 +2,7 @@
   "key": "robin-mansukhani",
   "full_name": "Robin Mansukhani",
   "title": "It won't be crowded",
-  "blurb": "I saw my grandmother suffer through heart disease and then dementia in her final years, and that was the largest push to work on Alzheimer's first. The more I thought about it, the less it was only about dementia. I also think CWRU drives you harder than an Ivy League school, which is better for you in the long run.",
+  "blurb": "I saw my grandmother suffer through heart disease and then dementia in her final years. The more I thought about it, the less it was only about dementia. I also think CWRU drives you harder than an Ivy League school, which is better for you in the long run.",
   "design": "watercolor/rain",
   "chapters": [
     {
@@ -11,7 +11,8 @@
       "quotes": [
         "I saw my grandmother suffer through heart disease and then dementia in her final years.",
         "That was the largest push in wanting to work first on Alzheimer's and then as I thought more about it, I realized it wasn't just dementia I wanted to work on. I wanted to work on ways to promote systemic improvements in health span."
-      ]
+      ],
+      "contents_line": "Watching her grandmother's decline, and wanting systemic improvements in health span"
     },
     {
       "title": "Running from security, into lonely",
@@ -20,7 +21,8 @@
         "For those who have that itch to be an entrepreneur, just know it's going to be lonely, but once you get into it, you may never want to go back.",
         "Most people are going to say it won’t work because they can't fathom doing it themselves, but you have to know differently.",
         "If you're a person that can run away from security and run into things that are more challenging and more entrepreneurial, it won't be crowded. I can promise you that."
-      ]
+      ],
+      "contents_line": "Why entrepreneurship is lonely, and why it won't be crowded"
     },
     {
       "title": "No excuses made at CWRU",
@@ -29,7 +31,8 @@
         "Yeah, the work ethic. Case Western Reserve University is tough. There's a lot of work and there were no excuses made when work didn't get done.",
         "That kind of hardens you and it teaches you how to rise up to what's needed to succeed.",
         "CWRU drives you harder than an Ivy League school, which is better for you in the long run."
-      ]
+      ],
+      "contents_line": "CWRU's tough work ethic, with no excuses made, and why it drives you harder"
     }
   ],
   "source": {
@@ -53,11 +56,9 @@
     "passages": 15
   },
   "ask_me_about": [
-    "Working on health span, not just dementia",
-    "Running toward entrepreneurship, not security",
-    "Why CWRU's work ethic stuck",
-    "Making sure everyone has a voice on the team",
-    "Taking CWRU on the cap table"
+    "Health span, not just dementia",
+    "Running toward entrepreneurship",
+    "Why CWRU's work ethic stuck"
   ],
   "about_line": "I founded Deciduous Therapeutics, restoring the immune system's ability to do what it was intended to do.",
   "cwru": [
@@ -78,6 +79,20 @@
     "city": "San Francisco",
     "stage": "funded"
   },
+  "sources": [
+    {
+      "name": "CWRU Newsroom",
+      "url": "https://case.edu/news/cwru-entrepreneur-robin-mansukhani-harnessing-immune-system-combat-aging-and-disease",
+      "year": 2025,
+      "kind": "interview"
+    },
+    {
+      "name": "Veale Institute site",
+      "url": "https://case.edu/entrepreneurship/about/cwru-entrepreneurs/shared-passion-healthy-longevity-inspired-alumni-venture-fund-investment",
+      "year": 2023,
+      "kind": "article"
+    }
+  ],
   "source_line": "Written from their words in CWRU Newsroom (2025) and Veale Institute site (2023)",
   "source_url": "https://case.edu/news/cwru-entrepreneur-robin-mansukhani-harnessing-immune-system-combat-aging-and-disease"
 }
