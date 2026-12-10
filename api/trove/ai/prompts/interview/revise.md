@@ -30,7 +30,7 @@ A sharp nonfiction editor: plain, specific, confident, in the member's own langu
 {{interview/_chapter}}
 - `note`: one line to the member, in the second person, stating only what was added ("Adds the list you wrote before you opened the offer."). No adjectives, no flattery.
 
-If nothing changes, repeat the current blurb. Otherwise write the back cover as it would read with every change approved, keeping as much of the current one as is still true:
+If nothing changes, repeat the current blurb. Otherwise write the summary under their name as it would read with every change approved, keeping as much of the current one as is still true:
 
 {{interview/_blurb}}
 

@@ -124,7 +124,11 @@ async def test_examples_are_short_and_each_finds_a_book(client, shelf):
 
 async def test_the_librarian_streams_its_answer(client, shelf, fake_claude):
     _, headers = await sign_in(client)
-    fake_claude.responses.append(text_message(answer(shelf, "From Pre-Med to Product", "Telling my parents")))
+    fake_claude.responses.append(
+        text_message(
+            answer(shelf, "From Pre-Med to Product", "Telling my parents I wasn't going to medical school")
+        )
+    )
     response = await client.post(
         "/discovery/librarian", json={"need": "my parents want me to be a doctor"}, headers=headers
     )
@@ -155,7 +159,9 @@ async def test_a_name_is_answered_without_a_call_and_without_topic_books(
 async def test_a_reply_may_list_several_answers(client, shelf, fake_claude):
     _, headers = await sign_in(client)
     fake_claude.responses.append(
-        text_message(answer(shelf, "Money for Nonprofits", "Writing for the reviewer"))
+        text_message(
+            answer(shelf, "Money for Nonprofits", "Writing grants after reading them for a foundation")
+        )
     )
     body = {"need": "a nonprofit", "question": "What would help most?", "reply": ["Writing grants", "Donors"]}
     response = await client.post("/discovery/librarian", json=body, headers=headers)
@@ -176,7 +182,11 @@ async def test_without_ai_the_hand_still_deals_and_nothing_is_said(client, shelf
 async def test_fresh_calls_are_limited_but_cached_answers_are_not(client, database, shelf, fake_claude):
     _, headers = await sign_in(client)
     allowance = search.settings()["librarian_calls_per_hour"]
-    fake_claude.responses.append(text_message(answer(shelf, "From Pre-Med to Product", "Telling my parents")))
+    fake_claude.responses.append(
+        text_message(
+            answer(shelf, "From Pre-Med to Product", "Telling my parents I wasn't going to medical school")
+        )
+    )
     need = {"need": "my parents want me to be a doctor"}
     assert (await client.post("/discovery/librarian", json=need, headers=headers)).status_code == 200
     # The rest of the hour's allowance, used up.
@@ -214,7 +224,11 @@ async def test_the_librarian_knows_who_is_asking_from_their_own_book_only(
             "chapters": [{"id": "own-1", "title": "Tutoring the intro lab", "text": "I tutored."}],
         }
     )
-    fake_claude.responses.append(text_message(answer(shelf, "From Pre-Med to Product", "Telling my parents")))
+    fake_claude.responses.append(
+        text_message(
+            answer(shelf, "From Pre-Med to Product", "Telling my parents I wasn't going to medical school")
+        )
+    )
     await client.post("/discovery/librarian", json={"need": "teaching my brother to code"}, headers=headers)
     said = fake_claude.requests[0]["messages"][0]["content"][1]["text"]
     assert "<searcher>" in said and "Debugging Out Loud" in said and "Tutoring the intro lab" in said
@@ -224,7 +238,11 @@ async def test_the_librarian_knows_who_is_asking_from_their_own_book_only(
 
 async def test_without_a_book_the_librarian_is_told_nothing_about_the_searcher(client, shelf, fake_claude):
     _, headers = await sign_in(client)
-    fake_claude.responses.append(text_message(answer(shelf, "From Pre-Med to Product", "Telling my parents")))
+    fake_claude.responses.append(
+        text_message(
+            answer(shelf, "From Pre-Med to Product", "Telling my parents I wasn't going to medical school")
+        )
+    )
     await client.post(
         "/discovery/librarian", json={"need": "my parents want me to be a doctor"}, headers=headers
     )

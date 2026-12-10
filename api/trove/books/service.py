@@ -345,6 +345,11 @@ def text_edited(chapter: dict) -> bool:
     return bool(chapter.get("text_edited") or chapter.get("body_edited"))
 
 
+def title_edited(chapter: dict) -> bool:
+    """Whether the member wrote this chapter's title themselves: the Librarian never replaces it."""
+    return bool(chapter.get("title_edited"))
+
+
 def chapter_text(chapter: dict) -> str:
     """A stored chapter's text. Chapters from before 2026-12-05 have a `summary` and maybe a `body`."""
     return chapter.get("text") or chapter.get("body") or chapter.get("summary") or ""
@@ -358,13 +363,22 @@ def revised_chapters(
     # An improved chapter takes the text the member approved, in place of any they wrote before.
     replacements = {chapter["id"]: chapter for chapter in improved}
     result = [
-        replacements.get(chapter["id"], chapter) for chapter in chapters if chapter["id"] not in removed
+        _kept_title(chapter, replacements.get(chapter["id"], chapter))
+        for chapter in chapters
+        if chapter["id"] not in removed
     ]
     for chapter in added:
         position = chapter.get("position")
         index = len(result) if position is None else max(0, min(position - 1, len(result)))
         result.insert(index, {key: value for key, value in chapter.items() if key != "position"})
     return result
+
+
+def _kept_title(old: dict, new: dict) -> dict:
+    """A title the member wrote stays, whatever the improved chapter is called."""
+    if new is old or not title_edited(old):
+        return new
+    return new | {"title": old["title"], "title_edited": True}
 
 
 async def apply_revision(
@@ -562,7 +576,7 @@ async def edit_chapter(
         raise EditRefused(404, "That chapter isn\u2019t in your book.")
     changes: dict = {}
     if title is not None:
-        changes[f"chapters.{index}.title"] = title
+        changes |= {f"chapters.{index}.title": title, f"chapters.{index}.title_edited": True}
     if text is not None:
         changes |= {f"chapters.{index}.text": text, f"chapters.{index}.text_edited": True}
     if book["status"] != DRAFT:

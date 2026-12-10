@@ -11,10 +11,10 @@ author lived that situation, by its own text: chosen by reading the chapters, no
 
 # Leaving one path for another after school.
 _AFTER_SCHOOL = [
-    ("From Pre-Med to Product", "Telling my parents"),
-    ("Translating for My Parents", "Getting into public health from the side door"),
-    ("The Accidental Data Scientist", "Physics trains you for messy data"),
-    ("Weather Is a Business", "Coding your way into meteorology"),
+    ("From Pre-Med to Product", "Telling my parents I wasn't going to medical school"),
+    ("Translating for My Parents", "Entering public health through a clinic front desk"),
+    ("The Accidental Data Scientist", "Using a physics degree to audit messy data"),
+    ("Weather Is a Business", "Going from atmospheric science to data pipelines"),
     ("Not Going to Medical School", "Telling my parents no"),
     ("Not Going to Medical School", "Teaching myself data science"),
     ("The Paperwork That Keeps Patients Safe", "Falling into regulatory affairs"),
@@ -28,10 +28,10 @@ _AFTER_SCHOOL = [
 ]
 # Changing course once working.
 _CHANGING_COURSE = [
-    ("Teaching Kids Who Hate Math", "Leaving teaching, and coming back"),
-    ("From Pre-Med to Product", "Telling my parents"),
-    ("Translating for My Parents", "Getting into public health from the side door"),
-    ("The Quiet Founder", "Starting again"),
+    ("Teaching Kids Who Hate Math", "Leaving teaching for tech, and going back"),
+    ("From Pre-Med to Product", "Telling my parents I wasn't going to medical school"),
+    ("Translating for My Parents", "Entering public health through a clinic front desk"),
+    ("The Quiet Founder", "Starting a second company after a failure"),
     ("Leaving a Good Job for a Bad Idea", "Six good years at Progressive"),
     ("From Big Tech to a High School Classroom", "Why I left to teach"),
     ("From the Army to the Hospital Basement", "Leaving the Army for hospital operations"),
@@ -50,10 +50,10 @@ _LEAVING = [
     ("Corporate Lawyer", "Mentoring the Associate Who Wanted to Quit"),
 ]
 _GRAD_SCHOOL = [
-    ("Translating for My Parents", "Getting into public health from the side door"),
-    ("Lab Notebooks and Late Buses", "Failing experiments on schedule"),
-    ("Lab Notebooks and Late Buses", "The cold email that worked"),
-    ("The Accidental Data Scientist", "Physics trains you for messy data"),
+    ("Translating for My Parents", "Entering public health through a clinic front desk"),
+    ("Lab Notebooks and Late Buses", "Planning research around experiments that fail"),
+    ("Lab Notebooks and Late Buses", "Getting into a research lab by cold emailing a professor"),
+    ("The Accidental Data Scientist", "Using a physics degree to audit messy data"),
     ("Hydrogen, Slowly", "Choosing a national lab over a startup"),
     ("The Chemistry of Paint", "Industry instead of a postdoc"),
     ("Lassi Between Lab Shifts", "Electrodes, hydrogen and a stubborn PhD"),
@@ -62,30 +62,30 @@ _GRAD_SCHOOL = [
     # Medical school is graduate school too: applying, or deciding not to.
     ("Residency, Rounds and the Long Middle", "Applying to medical school twice"),
     ("Not Going to Medical School", "Telling my parents no"),
-    ("From Pre-Med to Product", "Telling my parents"),
+    ("From Pre-Med to Product", "Telling my parents I wasn't going to medical school"),
     ("Managing People You Have Never Met", "Why I went back for an MBA"),
     ("The Paperwork That Keeps Patients Safe", "Falling into regulatory affairs"),
 ]
 _FIRST_JOB = [
-    ("The Accidental Data Scientist", "Physics trains you for messy data"),
-    ("The Accidental Data Scientist", "Asking the dumb question"),
-    ("Weather Is a Business", "Coding your way into meteorology"),
-    ("Supply Chains Are People", "The spreadsheet that ran a factory"),
-    ("Coaching the Bench", "The players who don't start"),
-    ("Arguing for a Living", "Losing and going back the next day"),
+    ("The Accidental Data Scientist", "Using a physics degree to audit messy data"),
+    ("The Accidental Data Scientist", "Asking the question everyone else nodded through"),
+    ("Weather Is a Business", "Going from atmospheric science to data pipelines"),
+    ("Supply Chains Are People", "Rebuilding a plant schedule after a spreadsheet failure"),
+    ("Coaching the Bench", "Developing bench players as an assistant coach"),
+    ("Arguing for a Living", "Recovering from a lost case as a young attorney"),
     ("Opening My Own Practice", "Dental school was the easy part"),
     ("Case Interviews and Honey Jars", "What the first year of consulting is really like"),
     ("Counting What Matters", "Busy season at EY"),
     ("Residency, Rounds and the Long Middle", "The intern year"),
     ("Leaving a Good Job for a Bad Idea", "Six good years at Progressive"),
     # The first month at a new company, unsure what they had to offer.
-    ("From Pre-Med to Product", "Clinical knowledge is a skill"),
+    ("From Pre-Med to Product", "Using clinical experience in health software"),
     # A filler book on the large shelf (filler.py): a first year in a new job, nervous.
     ("Airline Pilot", "The Right Seat"),
 ]
 # The shelf has little on this: building a community where you are is the nearest a sample book comes.
 _NEW_CITY = [
-    ("Growing Food in the City", "Community before customers"),
+    ("Growing Food in the City", "Opening an urban farm to its neighbors"),
     ("Streets Are for People", "Growing up in São Paulo traffic"),
     ("From Big Tech to a High School Classroom", "Cricket in a parking lot"),
     ("Leaving a Good Job for a Bad Idea", "Pickup soccer on Sundays"),
@@ -96,23 +96,23 @@ _NEW_CITY = [
     ("ESL Teacher Abroad", "Lines and Lights"),
 ]
 _STUCK = [
-    ("Teaching Kids Who Hate Math", "Leaving teaching, and coming back"),
+    ("Teaching Kids Who Hate Math", "Leaving teaching for tech, and going back"),
     ("Leaving a Good Job for a Bad Idea", "Six good years at Progressive"),
     ("From Big Tech to a High School Classroom", "Why I left to teach"),
-    ("Concerts in Empty Rooms", "Practicing less, better"),
-    ("Lab Notebooks and Late Buses", "Failing experiments on schedule"),
-    ("The Quiet Founder", "Starting again"),
-    ("Translating for My Parents", "Getting into public health from the side door"),
-    ("From Pre-Med to Product", "Telling my parents"),
+    ("Concerts in Empty Rooms", "Changing how I practice after a bad audition"),
+    ("Lab Notebooks and Late Buses", "Planning research around experiments that fail"),
+    ("The Quiet Founder", "Starting a second company after a failure"),
+    ("Translating for My Parents", "Entering public health through a clinic front desk"),
+    ("From Pre-Med to Product", "Telling my parents I wasn't going to medical school"),
     ("Not Going to Medical School", "Teaching myself data science"),
 ]
 _MED_SCHOOL = [
-    ("From Pre-Med to Product", "Telling my parents"),
-    ("From Pre-Med to Product", "Clinical knowledge is a skill"),
+    ("From Pre-Med to Product", "Telling my parents I wasn't going to medical school"),
+    ("From Pre-Med to Product", "Using clinical experience in health software"),
     ("Not Going to Medical School", "Telling my parents no"),
     ("The Insole That Taught Me Engineering", "Leaving premed in my second year"),
     ("Residency, Rounds and the Long Middle", "Applying to medical school twice"),
-    ("Translating for My Parents", "Getting into public health from the side door"),
+    ("Translating for My Parents", "Entering public health through a clinic front desk"),
 ]
 
 

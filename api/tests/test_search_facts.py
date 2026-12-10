@@ -135,7 +135,8 @@ def test_ask_me_about_topics_are_searched(books):
 def test_the_new_synonyms_and_phrases(books, written, searched):
     shelf = copy.deepcopy(books)
     shelf[5]["chapters"][0]["text"] = written
-    assert first(instant.Index(shelf), searched) == shelf[5]["title"], (written, searched)
+    # Near the top, not first: a sample's chapter "Raising money with stories instead of reports" fairly ranks too.
+    assert shelf[5]["title"] in top(instant.Index(shelf), searched, 2), (written, searched)
 
 
 # Never shown.
