@@ -339,8 +339,14 @@ sure we implement good logic on when to show it and when not, so it doesn't appe
 **`nameGround` per art (build time, once).** The colour under the title where the ink already reads best: in the
 title area of the 176 × 257 frame, sort the pixels by contrast with `coverInk`, take the best eighth, and use their
 per-channel median. Store as a hex in the manifest. On the test set this gives contrast with the ink of 4.7 (umbrellas)
-to 10+ (thread, sunflowers). If an art's `nameGround` comes out under 4.5:1 with its ink, tell Design rather than
-lighten it by hand.
+to 10+ (thread, sunflowers). If an art's `nameGround` comes out under 4.5:1 with its ink, move it in OKLCH
+lightness only (hue and chroma kept), away from the ink, in small steps until it reaches 4.5:1; it stays the
+painting's own colour, only deeper or paler (2026-12-10, from umbrellas: computed #7a8da1 at 3.0:1 becomes
+#5c6e81 at 4.6:1). Never change an art's `coverInk` for this.
+
+**Umbrellas gets a label on every book, and that is right.** Its cream ink sits at about 2.7:1 on its whole upper
+paint, so the measurement turns the label on wherever the name lands. That is the rule working, not the label
+appearing unnecessarily; don't add a per-art exception.
 
 **Mock code:** `docs/design/shelf/handoff-cover-names/` (`covers_mock.py` writes the 12-cover page with the label and
 the width fit; `measure_mock.py` computes the 2%/3:1 test and `nameGround` from a render). Questions go to UI Design.
