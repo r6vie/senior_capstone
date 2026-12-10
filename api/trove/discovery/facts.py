@@ -78,6 +78,36 @@ def words(facts: dict, *, year: int | None = None) -> str:
     return " ; ".join(f for f in found if f)
 
 
+# A venture's stage as a member reads it in a search result.
+STAGE_PHRASES: dict[str, str] = {
+    "idea": "Working on an early-stage idea",
+    "funded": "Raised money for their venture",
+    "sold": "Sold their venture",
+}
+
+
+def phrases(facts: dict) -> list[tuple[str, str]]:
+    """Each fact as a short phrase a search result may show in a quote's place ("CWRU class of 2015, BS Biomedical
+    Engineering", "Acera Surgical", "Sold their venture"), with the words it is found by, as `words` gives them."""
+    found = []
+    for school in facts.get("schools", []):
+        studied = ", ".join(
+            p
+            for p in (school.get("program"), school.get("degree"), school.get("school"))
+            if p and p != "CWRU"
+        )
+        year = f"CWRU class of {school['year']}" if school.get("year") else "Studied at CWRU"
+        found.append((f"{year}, {studied}" if studied else year, words({"schools": [school]})))
+    found += [(name, name) for name in facts.get("organizations", [])]
+    # A field is kept as said ("medtech"); shown alone, it starts a line.
+    found += [(name[:1].upper() + name[1:], name) for name in facts.get("fields", [])]
+    if facts.get("city"):
+        found.append((facts["city"], facts["city"]))
+    if facts.get("stage"):
+        found.append((STAGE_PHRASES[facts["stage"]], STAGE_WORDS[facts["stage"]]))
+    return found
+
+
 def described(facts: dict) -> str:
     """The facts as the Librarian reads them, in one line."""
     parts = []

@@ -407,10 +407,10 @@ def test_book_flags_from_the_quality_round():
     assert "steps in text" in rules(lint_book(book(chapters=[steps] * 3), [turn()]))
 
 
-def test_evals_run_the_product_on_opus_and_the_member_on_the_cheap_model():
+def test_evals_run_the_product_model_whatever_the_env_says():
     # A .env pointing the app at a cheap model must not change what an eval measures.
     claude = FakeClaude([])
     claude.model = "claude-haiku-5-5"
-    assert product_client(claude).model == "claude-opus-5-5"
+    assert product_client(claude).model == "claude-sonnet-5-5"
     assert member_client(claude).model == "claude-sonnet-5-5"
     assert claude.model == "claude-haiku-5-5"

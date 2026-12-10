@@ -332,11 +332,10 @@ facets:
 # any one clause; within a clause every facet listed must match that same chapter. A shelf shows only when
 # it holds at least `min_books` books. Names are editorial and stable; the tags can grow underneath them.
 min_books: 4
-# Shelves marked `waits` hold fewer than 4 sample books today. They show by themselves once real books
-# reach 4, so they're proposed now rather than dropped.
 shelves:
-  # The demo's shelves first, beside "From the Veale Institute" (Josef, 2026-12-09: "at least 4 shelves ... good
-  # categories that we have people for"): each holds 9 to 17 of the 53 Veale books.
+  # Only these six, in this order, on the library page between Recently added and the partner shelves (Josef,
+  # 2026-12-09: "let's go with the new shelves and remove the old shelves"). Each held 9 to 17 of the 53 Veale books.
+  # The old shelves' tags stay in the vocabulary: search and threads still use them.
   - name: Changing course
     about: Leaving a track, switching fields or majors, and finding the next one.
     rule:
@@ -361,47 +360,3 @@ shelves:
     about: Persuading investors, engineers, donors, developers and boards.
     rule:
       - {moment: [getting-buy-in, negotiating]}
-  # The rest show once they hold `min_books`.
-  - name: Starting over
-    waits: true
-    about: Coming back after leaving, or beginning again in a new country.
-    rule:
-      # Not failure-and-recovery: that is "When it goes wrong", and as a second tag it is often loose.
-      - {moment: [coming-back, moving-countries]}
-  - name: Starting out
-    about: First jobs, first labs, and learning how a place really works.
-    rule:
-      - {moment: [first-job, first-job-search, getting-into-research, learning-the-unwritten-rules]}
-  - name: Under pressure
-    about: Nerves, doubt, burnout and being behind, and making the pace last.
-    rule:
-      - {moment: [nerves-and-pressure, imposter-feelings, burnout, being-behind]}
-  - name: Seeing what people need
-    about: Watching and asking until the real need shows.
-    rule:
-      - {moment: [learning-what-people-need]}
-  - name: Fixing what's broken
-    about: Seeing how a process fails people and changing it.
-    rule:
-      - {moment: [fixing-a-broken-system]}
-  - name: Making a living
-    about: Money, pricing, and turning down the wrong money or work.
-    rule:
-      - {moment: [money-decisions, saying-no]}
-  - name: Building something
-    waits: true
-    about: Starting companies, programs and projects from nothing.
-    rule:
-      - {moment: [starting-something]}
-      - {world: [startups]}
-  - name: Family in the picture
-    waits: true
-    about: Telling family, caring for them, working with them, being the first.
-    rule:
-      - {moment: [telling-family, first-in-family, family-responsibilities]}
-  - name: Teaching and explaining
-    waits: true
-    about: Classrooms, tutoring and making hard things clear.
-    rule:
-      - {moment: [teaching-and-explaining]}
-      - {world: [education]}

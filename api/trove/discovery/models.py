@@ -60,14 +60,19 @@ def _optional(schema: dict, *names: str) -> None:
 
 
 class WordsQuote(BaseModel):
-    """A short quote from a book in the hand, word for word from one of its chapters (quotes.py)."""
+    """How a book in the hand came up (quotes.py), shown beside it."""
 
-    chapter_id: str
-    chapter_title: str
-    text: str
-    # [start, end) character offsets in `text` of the words that were searched, to mark. Empty when the book was
-    # found by what isn't in its text (search concepts, facts, tags), by its author's name, or with nothing typed.
-    marks: list[list[int]]
+    # text: the words are in the book, and `quote` is one or two of its sentences, word for word. fact: found by
+    # what its author told the library, and `quote` is that fact's short phrase (not their words: no quotation
+    # marks). concept: found through a related idea, and `quote` is the sentence that idea came from.
+    kind: Literal["text", "fact", "concept"]
+    quote: str
+    # The chapter `quote` is from; null for a fact.
+    chapter_id: str | None
+    chapter_title: str | None
+    # [start, end) character offsets in `quote` of at most two matched whole words, to set in bold. Empty for a
+    # concept, and for a hand dealt with nothing typed or by an author's name.
+    matches: list[list[int]]
 
 
 class WordsResponse(BaseModel):
@@ -82,7 +87,7 @@ class WordsResponse(BaseModel):
     # The books in `book_ids` that are only near what was typed: a member's name by a close spelling. Every other
     # book matched the words themselves. Never drawn apart from the rest.
     near: list[str] = []
-    # A short quote for each book in `book_ids`, by its id.
+    # How each book in `book_ids` came up, by its id. The books are ordered text, then fact, then concept.
     quotes: dict[str, WordsQuote] = {}
     # What's typed may still be on its way to asking something: its last word is unfinished, or a word too common to
     # search on ("learning ", "how to "). A hand that comes back empty then is no answer, and the wheel keeps its books.
@@ -172,3 +177,17 @@ LibrarianEvent = Annotated[
     WordsEvent | DecisionEvent | QuestionEvent | PickEvent | HeadingEvent | TryEvent | DoneEvent,
     Field(discriminator="type"),
 ]
+
+
+class ThemeShelf(BaseModel):
+    """A theme shelf on the library page (taxonomy.yaml `shelves`): its name and the books on it, newest first."""
+
+    key: str
+    title: str
+    books: list[BookCard]
+
+
+class ThemeShelves(BaseModel):
+    """The theme shelves holding at least `min_books` books, in the taxonomy's order."""
+
+    shelves: list[ThemeShelf]

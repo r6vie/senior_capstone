@@ -11,7 +11,8 @@ are numbered so every tag can cite one. Code then keeps only what holds:
 Only the approved public text is read: the book's title and back cover, and each chapter's title and text.
 Never a résumé or an interview.
 
-Not wired to the shelf yet (that is Trove API's step 3). `scripts/tag_books.py` runs it over shelved books.
+The theme shelves (`shelves`) are the library page's rows, served by GET /discovery/shelves (search.theme_shelves).
+`scripts/tag_books.py` runs the tagging over shelved books.
 """
 
 import copy
@@ -371,3 +372,8 @@ async def save_catalogue(database: AsyncDatabase, book: dict, documents: list[di
     )
     for document in documents:
         await database.catalogue.replace_one({"_id": document["_id"]}, document, upsert=True)
+    # The theme shelves follow the new tags at once in this process; another (the backfill script) waits out the
+    # search snapshot's few seconds. Imported here: search imports this module.
+    from trove.discovery.search import forget_shelf
+
+    forget_shelf()

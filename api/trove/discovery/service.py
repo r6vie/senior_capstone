@@ -40,6 +40,11 @@ async def refresh_search_concepts(database: AsyncDatabase, claude, author_id: st
     """After an author's book changed (published, edited, revised, undone): its search concepts are written again,
     in the background, so an edited chapter is found by more than its own words. Without AI, nothing happens now;
     a later edit or search tries again. Never raises."""
+    # The search snapshot and the theme shelves read the shelf again at once. Imported here: search imports this
+    # module's neighbours.
+    from trove.discovery.search import forget_shelf
+
+    forget_shelf()
     if claude is None:
         return
     book = (await shelf_books_of(database, [author_id])).get(author_id)

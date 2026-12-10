@@ -3440,6 +3440,33 @@
         }
       }
     },
+    "/discovery/shelves": {
+      "get": {
+        "tags": [
+          "Discovery"
+        ],
+        "summary": "Theme Shelves",
+        "description": "The library's theme shelves (taxonomy.yaml), each with its books as shelf cards, newest first. Only the ones\nholding at least `min_books` books. Open to visitors, like the shelf.",
+        "operationId": "theme_shelves_discovery_shelves_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ThemeShelves"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/discovery/search": {
       "get": {
         "tags": [
@@ -7992,6 +8019,50 @@
         "title": "StretchIn",
         "description": "A stretch of free time, on the hour or the half hour at both ends."
       },
+      "ThemeShelf": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "books": {
+            "items": {
+              "$ref": "#/components/schemas/BookCard"
+            },
+            "type": "array",
+            "title": "Books"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "title",
+          "books"
+        ],
+        "title": "ThemeShelf",
+        "description": "A theme shelf on the library page (taxonomy.yaml `shelves`): its name and the books on it, newest first."
+      },
+      "ThemeShelves": {
+        "properties": {
+          "shelves": {
+            "items": {
+              "$ref": "#/components/schemas/ThemeShelf"
+            },
+            "type": "array",
+            "title": "Shelves"
+          }
+        },
+        "type": "object",
+        "required": [
+          "shelves"
+        ],
+        "title": "ThemeShelves",
+        "description": "The theme shelves holding at least `min_books` books, in the taxonomy's order."
+      },
       "Thread": {
         "properties": {
           "checkout_id": {
@@ -8352,19 +8423,42 @@
       },
       "WordsQuote": {
         "properties": {
-          "chapter_id": {
+          "kind": {
             "type": "string",
+            "enum": [
+              "text",
+              "fact",
+              "concept"
+            ],
+            "title": "Kind"
+          },
+          "quote": {
+            "type": "string",
+            "title": "Quote"
+          },
+          "chapter_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Chapter Id"
           },
           "chapter_title": {
-            "type": "string",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Chapter Title"
           },
-          "text": {
-            "type": "string",
-            "title": "Text"
-          },
-          "marks": {
+          "matches": {
             "items": {
               "items": {
                 "type": "integer"
@@ -8372,18 +8466,19 @@
               "type": "array"
             },
             "type": "array",
-            "title": "Marks"
+            "title": "Matches"
           }
         },
         "type": "object",
         "required": [
+          "kind",
+          "quote",
           "chapter_id",
           "chapter_title",
-          "text",
-          "marks"
+          "matches"
         ],
         "title": "WordsQuote",
-        "description": "A short quote from a book in the hand, word for word from one of its chapters (quotes.py)."
+        "description": "How a book in the hand came up (quotes.py), shown beside it."
       },
       "WordsResponse": {
         "properties": {

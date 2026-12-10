@@ -11,6 +11,7 @@ import { ShelfPage } from "./ShelfPage";
 import { forgetPartnerShelves } from "./usePartnerShelves";
 import { forgetPick } from "./usePick";
 import { forgetShelf } from "./useShelf";
+import { forgetThemeShelves } from "./useThemeShelves";
 
 vi.mock("../auth/AuthProvider", async (original) => ({
   ...(await original<typeof import("../auth/AuthProvider")>()),
@@ -125,6 +126,13 @@ beforeEach(() => {
     if (path === "/checkouts") return response({ reading: [], lending: [] });
     if (path === "/books/bookmarks") return response({ books: [] });
     if (path === "/books/partner-shelves") return response({ shelves: [] });
+    if (path === "/discovery/shelves")
+      return response({
+        shelves: [
+          { key: "changing-course", title: "Changing course", books: [changingCourse] },
+          { key: "getting-a-yes", title: "Getting a yes", books: [startingOver] },
+        ],
+      });
     throw new Error(`Unexpected path ${path}`);
   });
 });
@@ -136,6 +144,7 @@ afterEach(() => {
   forgetShelf();
   forgetBookmarks();
   forgetPartnerShelves();
+  forgetThemeShelves();
   vi.restoreAllMocks();
 });
 /** The default answers, with `paths` answered differently. */
@@ -213,6 +222,29 @@ describe("Partner shelves (Josef, 2026-12-09)", () => {
     // Only the title: no other words, links or images about the partner.
     expect(within(partner).queryAllByRole("link")).toHaveLength(0);
     expect(partner.querySelectorAll("img:not(.book img)")).toHaveLength(0);
+  });
+
+  it("orders the rows Recently added, the themes, the partners, then the Wishlist", async () => {
+    answering({
+      "/books/bookmarks": { books: [book] },
+      "/books/partner-shelves": {
+        shelves: [{ key: "veale", title: "From the Veale Institute", books: [startingOver] }],
+      },
+    });
+    renderShelf();
+    await screen.findByRole("region", { name: "Wishlist" });
+    await screen.findByRole("region", { name: "From the Veale Institute" });
+    const names = screen
+      .getAllByRole("region")
+      .filter((region) => region.closest(".shelves"))
+      .map((region) => region.getAttribute("aria-label") ?? region.querySelector("h2, h3")?.textContent);
+    expect(names).toEqual([
+      "Recently added",
+      "Changing course",
+      "Getting a yes",
+      "From the Veale Institute",
+      "Wishlist",
+    ]);
   });
 
   it("has no partner shelf without books", async () => {
@@ -294,7 +326,7 @@ describe("D1 shelf and reader", () => {
         name: `${changingCourse.title}, by ${changingCourse.author_name}`,
       }),
     ).toBeTruthy();
-    const starting = screen.getByRole("region", { name: "Starting over" });
+    const starting = screen.getByRole("region", { name: "Getting a yes" });
     expect(
       within(starting).getByRole("button", {
         name: `${startingOver.title}, by ${startingOver.author_name}`,

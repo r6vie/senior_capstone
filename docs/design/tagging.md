@@ -7,7 +7,7 @@ Status: approved direction, 2026-12-06 (Josef). The vocabulary and shelf rules s
 Search, the theme shelves and personal ordering all depend on one thing: how well the shelf knows what each chapter is about and whom it would help. Today it knows almost nothing.
 
 - **No tags exist.** A book has a title, a back cover and 3–5 chapters (a title, plus a 3–5 sentence summary in the author's voice).
-- **The theme shelves are fake.** "Changing course" and "Starting over" are lists of sample-book titles typed into `ShelfPage.tsx`, so a real member's book can never appear on them.
+- **The theme shelves were fake** (fixed 2026-12-09: six theme shelves from the catalogue, served by `GET /discovery/shelves`). They were lists of sample-book titles typed into `ShelfPage.tsx`, so a real member's book could never appear on them.
 - **Search sees only the words.** Search and the Librarian read the raw text on every call.
 - **The plan already rules out genres.** `docs/trove.md` says the shelves will be grouped by categories that are "not genres", because "chapters vary too much for one genre per book".
 
