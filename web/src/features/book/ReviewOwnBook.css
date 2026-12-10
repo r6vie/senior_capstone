@@ -1,0 +1,42 @@
+/* The book before it goes on the shelf (ReviewOwnBook.tsx): My book's book and Edit, with the way on under it. */
+.rev-own > .rv-under .rev-edit {
+  margin-right: auto;
+  margin-left: 6px;
+}
+.rev-own > .message,
+.rev-own > .iv-note,
+.rev-own > .iv-others {
+  margin: var(--s-4) 6px 0;
+}
+@media (min-width: 1100px) {
+  /* A shorter window: the pages give up height so Put it on the shelf stays in the first view; a long page scrolls. */
+  .rev-own .mb-own .ib-page {
+    height: clamp(560px, calc(100dvh - 250px), 684px);
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+/* A phone has pages under tabs, with no cover to swing: the book fades in. */
+@media (max-width: 719px) {
+  .rev-own[data-opening] .mb-own {
+    animation: rev-in 300ms ease both;
+  }
+}
+/* The phone's pages carry their own paper: on the way to the shelf a copy of them travels over the library. */
+.rev-book.rv-open {
+  background: var(--paper);
+}
+/* The way on waits for the book to be open. */
+.rev-own[data-opening] > .rv-under {
+  animation: rev-in 300ms ease 600ms both;
+}
+@keyframes rev-in {
+  from {
+    opacity: 0;
+  }
+}
+/* The designs take My book's width, not the interview's narrow column: there the covers piled on each other. */
+.iv-act:has(.rev-own .ds-studio) {
+  --act-width: 1192px;
+}

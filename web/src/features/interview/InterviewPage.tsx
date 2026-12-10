@@ -20,6 +20,7 @@ import {
 } from "../account/MemberContextFields";
 import { useAuth } from "../auth/AuthProvider";
 import { joinReturn, setJoinReturn } from "../auth/joinReturn";
+import { ReviewOwnBook } from "../book/ReviewOwnBook";
 import { AnswerPanel, clearDraft, draftKeyFor, keepDraft, takeOrphanDrafts } from "./AnswerPanel";
 import { doneWithHandedAnswer, handedAnswer } from "./answerHandOff";
 import { apiInterviewClient } from "./apiInterviewClient";
@@ -57,7 +58,7 @@ import { reducedMotion } from "./librarian/pen";
 import { useAnnouncer } from "./librarian/useAnnouncer";
 import type { Reaction } from "./librarian/useLibrarian";
 import { ChangesScreen, WaitBox } from "./ProposedChanges";
-import { type OpeningFrom, ReviewBook, WritingBook } from "./RevealParts";
+import { type OpeningFrom, WritingBook } from "./RevealParts";
 import { shelveAway } from "./shelveAway";
 import { UndoChanges } from "./UndoChanges";
 import { takeIntoPlace, Welcome, WelcomeBack, WelcomeShell } from "./Welcome";
@@ -1549,8 +1550,8 @@ function ReviewScreen({
   }
 
   const body = (
-    // Review is the shelf's open book (StartReveal): every word a field that saves itself.
-    <ReviewBook
+    // Review is My book's own book, with its Edit toggle (Josef, 2026-12-10).
+    <ReviewOwnBook
       book={book}
       opening={opening}
       art={art}
@@ -1566,7 +1567,7 @@ function ReviewScreen({
         <>
           {blurbAtRemoval !== undefined && blurbAtRemoval !== book.blurb && (
             <p className="iv-note" role="status">
-              Back cover rewritten to match.
+              Summary rewritten to match.
             </p>
           )}
           {others !== null && (

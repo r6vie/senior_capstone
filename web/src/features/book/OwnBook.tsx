@@ -12,7 +12,7 @@ import {
 } from "../discovery/BookPages";
 import { COUNT_BLURB_FROM, MAX_BLURB, MAX_BOOK_TITLE, MAX_CHAPTER_TITLE } from "../interview/InterviewPage";
 import type { BookEdit, ChapterEdit, DraftBook } from "../interview/interviewClient";
-import { AutoField, OpenBook } from "../interview/RevealParts";
+import { AutoField, OpenBook, type OpeningFrom } from "../interview/RevealParts";
 import "./OwnBook.css";
 
 // My book (board MyBookEdit, approved by Josef 2026-12-09; docs/design/system.md, "Build handoff: the book, reading and
@@ -134,6 +134,7 @@ export function OwnBook({
   onEditChapter,
   onRemove,
   onDesign,
+  opening,
 }: {
   book: DraftBook;
   art: BookArt | null;
@@ -146,6 +147,8 @@ export function OwnBook({
   onRemove: (chapterId: string) => Promise<void>;
   /** The brush on the scene: the designs open. */
   onDesign: () => void;
+  /** Before it's shelved, arriving from the reveal: the spread opens from the closed cover (OpenBook). */
+  opening?: { title: string; author: string; art?: BookArt; from?: OpeningFrom | null } | null;
 }) {
   const narrow = useNarrow();
   const [chosenPage, setPage] = useState<Page>(() => ({ kind: narrow ? "author" : "contents" }));
@@ -477,6 +480,7 @@ export function OwnBook({
     >
       <OpenBook
         label="Your book"
+        opening={opening}
         left={
           <>
             {left}
