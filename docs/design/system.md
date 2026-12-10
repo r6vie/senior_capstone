@@ -322,14 +322,25 @@ sure we implement good logic on when to show it and when not, so it doesn't appe
 1. **What's measured:** the art itself (the cover file), not the rendered page, under the rectangle the name's text
    occupies (its line boxes, not the column). Map the rectangle into the image with the same `object-fit: cover`
    crop the cover uses.
-2. **The test:** for every pixel there, the WCAG contrast between that pixel and the art's `coverInk`. The label turns
-   on when **more than 3% of those pixels are below 3:1** (2% until 2026-12-10, when names at 2.2% on mesa and lagoon
-   proved to read fine; board `CoverNamesFix`). Contrast is the whole test: a busyness (edge density) measure was tried
-   on all 40 arts and set aside, since every busy name that contrast lets through still reads.
+2. **The test (2026-12-10, general legibility rule, board `CoverNamesRule`).** Measure only the paint the letters
+   touch: each glyph of the name plus 1.5px around it (the glyph mask dilated by 1.5px), in the art itself, in the
+   176 × 257 frame. The name gets a label when **either**
+   - **it blends:** more than **2%** of that paint is under **2.5:1** WCAG contrast with `coverInk`, **or**
+   - **it's busy:** the lightness spread of that paint (standard deviation of CIE L*, 0–100) is over **12**
+     (streaks, flocks, brushwork behind the strokes).
+   No per-art lists, exceptions or tuning for one cover. Calibrated on 400 cases (40 arts × 5 title lengths × a one-
+   and a two-line name), each judged by eye; thresholds picked on 32 arts and checked on 8 held out: 1 false positive
+   and 1 miss out of 80 there, 10 and 8 out of 320 in training. The box-wide "share under 3:1" rule did worse (15 false
+   positives in training). Data: `docs/design/shelf/handoff-cover-names/calibration-400.json`; features:
+   `glyph_features.py`.
+   **Glyph mask in the browser:** for each character of the name, take its rectangle with a `Range` over that one
+   character, and `fillText` the character into an offscreen canvas at that position, in the name's computed font
+   (so letter spacing needs no canvas support). Dilate by 1.5px (3 device px at 2x), then read the art's pixels under
+   the mask.
    **Sample the bitmap, not the display size:** a shelf cover's picture comes from a srcset, so `naturalWidth`/
-   `naturalHeight` are the density-corrected display size (198 × 288), not the bitmap's (472 × 688). Map the name's
-   rectangle with the bitmap's own size (`createImageBitmap(image)`, or a fresh `Image` of `currentSrc` with no srcset),
-   or the sample comes from the wrong part of the painting. On the test set this catches exactly the three blended
+   `naturalHeight` are the density-corrected display size (198 × 288), not the bitmap's (472 × 688). Map with the
+   bitmap's own size (`createImageBitmap(image)`, or a fresh `Image` of `currentSrc` with no srcset), or the sample
+   comes from the wrong part of the painting. On the test set this catches exactly the three blended
    names and none of the nine others (the next highest was 0.4%; values in the mock below).
 3. **Same answer at every size.** Measure in the 176 × 257 shelf-book frame (the art and type scale together by
    `--bs`), and use that answer for the shelf book, the large book, the reader's flight and the phone, so a name never
