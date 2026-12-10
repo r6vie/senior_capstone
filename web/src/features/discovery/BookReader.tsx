@@ -461,7 +461,9 @@ function SpreadReader({ bookId, card, origin, onDismiss, onNavigate, chapter, sh
     const element = object.current;
     if (element && fit.current) {
       const box = element.getBoundingClientRect();
-      const [x = 0, y = 0] = fit.current.style.translate.split(" ").map((part) => Number.parseFloat(part) || 0);
+      const [x = 0, y = 0] = fit.current.style.translate
+        .split(" ")
+        .map((part) => Number.parseFloat(part) || 0);
       fit.current.style.translate = `${x + shelving.over.x + shelving.over.width / 2 - (box.left + box.width / 2)}px ${
         y + shelving.over.y + shelving.over.height / 2 - (box.top + box.height / 2)
       }px`;
