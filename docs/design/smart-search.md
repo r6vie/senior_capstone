@@ -498,7 +498,8 @@ UI Design is drawing it; the UI isn't approved, so nothing is built. Josef's ans
    returns the ids that fit and a heading. It is checked like a pick: only ids in `within`, and no line that shows a
    fact.
 4. **What comes back.**
-   - Up to 3 Librarian picks, first (Josef: the intelligent picks are capped at 3).
+   - Up to 3 Librarian picks, first. The 3 belongs to the multi-book search design (SearchMany), not yet approved:
+     until it is, the first search keeps one pick (`MAX_PICKS`), and when it is, both go to up to 3 together.
    - Then the rest of `within` that the word match keeps, in its order.
    - A pick from before stays if it is still in; otherwise the Librarian picks again among what's left.
    - The cache key adds `within` and `refine`.
