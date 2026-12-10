@@ -171,7 +171,8 @@ class PublicBookResponse(BookCard):
     chapters: list[Chapter]
     # The author's Ask me about chips, in their words. Empty: the label is left out and the plate closes up.
     ask_me_about: Topics = []
-    # The plate's CWRU line, from the author's account. Null when they gave no program or year: the line is left out.
+    # The plate's CWRU line, from the author's account, or an unclaimed book's seed. Null when there's no program or
+    # year: the line is left out.
     author_cwru: AuthorCwru | None = None
     # An unclaimed book only: where it was written from, read in order, e.g. [{"text": "Written from Emily's 2024
     # interview with "}, {"text": "Case Alumnus", "url": "https://…"}, {"text": "."}]. Null on every other book.

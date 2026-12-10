@@ -46,6 +46,7 @@ PUBLIC_FIELDS = {
     "ask_me_about": 1,
     # Where an unclaimed book was written from (unclaimed.py), as the parts of one line.
     "source_note": 1,
+    "author_cwru": 1,
     "copies": 1,
     "published_at": 1,
     # A book made for someone who hasn't joined yet (unclaimed.py). Its `author_id` is a placeholder, not a member.
@@ -181,8 +182,8 @@ async def with_author_names(database: AsyncDatabase, books: list[dict]) -> list[
     names, cwru = await asyncio.gather(full_names_of(database, authors), cwru_lines_of(database, authors))
     for book in books:
         book["author_name"] = names.get(book["author_id"]) or book.get("author_name", "")
-        # The plate's CWRU line, from the author's account. Unclaimed books have no account, so none.
-        book["author_cwru"] = cwru.get(book["author_id"])
+        # The plate's CWRU line: from the author's account, else what an unclaimed book was seeded with.
+        book["author_cwru"] = cwru.get(book["author_id"]) or book.get("author_cwru")
     return books
 
 
