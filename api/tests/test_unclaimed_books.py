@@ -405,6 +405,26 @@ async def test_visitors_see_it_with_the_full_name_and_the_unclaimed_flag(client,
     assert_private(shelf.text + opened.text)
 
 
+SOURCE = {
+    "source_line": "Written from their words in an invented magazine (2025)",
+    "source_url": "https://example.com/interview",
+}
+
+
+def test_the_source_line_and_link_are_optional_and_checked(tmp_path):
+    assert problems_for(tmp_path, **SOURCE) == []
+    assert problems_for(tmp_path, source_url="not a link")
+    assert problems_for(tmp_path, source_line="Write to ines@example.com")
+
+
+async def test_the_source_is_stored_but_not_served_until_the_author_page_exists(client, database, tmp_path):
+    await seed_people(database, tmp_path, {**copy.deepcopy(PERSON), **SOURCE})
+    stored = await database.books.find_one({"_id": BOOK_ID})
+    assert (stored["source_line"], stored["source_url"]) == (SOURCE["source_line"], SOURCE["source_url"])
+    for response in (await client.get(f"/books/{BOOK_ID}"), await client.get("/books")):
+        assert "invented magazine" not in response.text and "example.com/interview" not in response.text
+
+
 async def test_a_members_book_is_not_marked_unclaimed(client, database, seeded):
     await member(client, database, "Maya")
     client.cookies.clear()
