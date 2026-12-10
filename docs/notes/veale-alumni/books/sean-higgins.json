@@ -1,49 +1,33 @@
 {
   "key": "sean-higgins",
   "full_name": "Sean Higgins",
-  "title": "Counting light bulbs, then cybersecurity",
-  "blurb": "I started my career writing programs to count light bulbs, and I never could have drawn the line from there to cybersecurity. I bought equipment from a salesman who stayed in touch, and in 1992 I became his first engineer. I think people are the weakest link.",
+  "title": "From counting light bulbs to cybersecurity",
+  "blurb": "I started my career writing programs to count light bulbs, and now I'm a cybersecurity expert. In 1992 I became his first engineer, the salesman I'd bought equipment from. I think people are our weakest link.",
   "design": "watercolor/hills",
   "chapters": [
     {
-      "title": "Drawing a line from light bulbs to cybersecurity",
-      "text": "I started my career writing programs to count light bulbs, and now I'm a cybersecurity expert. If you had asked me to draw a line from there to here, I would not have been able to do that. I just knew the next two or three steps I wanted to take. You can have a big picture, but it's going to change.",
+      "title": "Going from light bulbs to cybersecurity",
+      "text": "I started my career writing programs to count light bulbs at GE Lighting. I got the chance to be the \"IT guy\" at their plant in Ontario, where I had to set up connectivity between the Canadian and U.S. operations. I bought the equipment from a fellow named Robert Herjavec, and like a good salesman he stayed in touch. In 1992 I became his first engineer. I couldn't have drawn the line from there to here. I just knew the next two or three steps.",
       "quotes": [
-        "I started my career writing programs to count light bulbs, now I’m a cybersecurity expert. If you had asked me to draw a line from there to here, I would not have been able to do that."
-      ],
-      "contents_line": "Why he could only see the next two or three steps of his career"
+        "In 1992, I became his first engineer.",
+        "If you had asked me to draw a line from there to here, I would not have been able to do that."
+      ]
     },
     {
-      "title": "Building a robot to play air hockey",
-      "text": "GE wanted me to get a master's, and I had no idea what to study. Someone suggested robotics, and I thought, what the heck, robots are cool. It turned out to be the first course Wyatt Newman taught at Case, and I got to see the lab he was building out. I ended up getting my master's under him. For my thesis, I built a robot to play air hockey.",
+      "title": "A robotics master's at Case",
+      "text": "GE wanted me to get a master's, and I had no idea what to study. Someone suggested robotics, and I thought, what the heck, robots are cool. It turned out to be the first course Wyatt Newman taught at Case. I got to see the lab he was building out, ended up getting my master's under him, and for my thesis I built a robot to play air hockey. I think what Case offered me was a different way to think.",
       "quotes": [
-        "GE wanted me to get a master’s. I had no idea what to study. Someone suggested robotics."
-      ],
-      "contents_line": "How a GE master's request led to a thesis robot that plays air hockey"
+        "For my thesis, I built a robot to play air hockey.",
+        "I think what Case offered to me was a different way to think."
+      ]
     },
     {
-      "title": "People are our weakest link",
-      "text": "Unfortunately, people are our weakest link, and we have to constantly teach them. It comes down to simple things: if you're not expecting a package and FedEx sends you an urgent message about one, that's junk, get rid of it. But they keep finding different ways to get to you. A lot of creative people out there can probably find a way in. We have to stay vigilant.",
+      "title": "Why people are the weakest link",
+      "text": "There's so much connectivity in our lives, and there are bad actors who take advantage of it. There are a lot of creative people out there who can probably find a way in. We have to stay vigilant, and we have to constantly teach people, because unfortunately people are our weakest link. If you're not expecting a package and FedEx sends an urgent message, that's junk, get rid of it.",
       "quotes": [
-        "We have to constantly teach people, because unfortunately people are our weakest link."
-      ],
-      "contents_line": "Why people remain the weakest link, and the junk messages to watch for"
-    },
-    {
-      "title": "We listened to our customers and installed firewalls",
-      "text": "We listened to our customers. Companies were starting to use the internet for business, and they wanted to set up private networks. They needed firewalls, the protection for secure connections. We started installing firewalls. We were the first in Canada, and pretty soon we were No. 1 in the market.",
-      "quotes": [
-        "We listened to our customers. Companies were starting to use the internet for business."
-      ],
-      "contents_line": "Listening to customers who wanted private networks, and the firewalls that followed"
-    },
-    {
-      "title": "The equipment I bought from a salesman",
-      "text": "I was writing programs to count light bulbs at GE Lighting when I got the chance to be the \"IT guy\" at one of their plants. The first thing I had to do was set up connectivity between the Canadian and U.S. operations, which meant buying equipment. I happened to buy it from a fellow named Robert Herjavec. Like a good salesman, he stayed in touch, and in 1992 I became his first engineer.",
-      "quotes": [
-        "I happened to buy the equipment from a fellow named Robert Herjavec. Like a good salesman, he stayed in touch. In 1992, I became his first engineer."
-      ],
-      "contents_line": "Buying equipment from a salesman who stayed in touch and became his first engineer"
+        "We have to constantly teach people, because unfortunately people are our weakest link.",
+        "There are bad actors who take advantage of all this connectivity."
+      ]
     }
   ],
   "source": {
@@ -60,11 +44,11 @@
     "passages": 10
   },
   "ask_me_about": [
-    "Spotting junk messages",
-    "Air hockey robot",
-    "Next two or three steps"
+    "Firewalls early on",
+    "Robotics at Case",
+    "People as weak link"
   ],
-  "about_line": "I'm a cybersecurity expert, and I co-founded the Herjavec Group with Robert Herjavec.",
+  "about_line": "I co-founded the Herjavec Group, a cybersecurity company, and now I work as a consultant.",
   "cwru": [
     {
       "school": "Case Institute of Technology",
@@ -75,8 +59,12 @@
   "facts": {
     "phrases": [
       {
-        "kind": "organization",
-        "text": "Herjavec Group"
+        "kind": "school",
+        "text": "Purdue computer science degree"
+      },
+      {
+        "kind": "school",
+        "text": "Robotics lab under Wyatt Newman at Case"
       },
       {
         "kind": "organization",
@@ -84,7 +72,23 @@
       },
       {
         "kind": "organization",
-        "text": "Case Alumni Association"
+        "text": "Herjavec Group"
+      },
+      {
+        "kind": "organization",
+        "text": "Case Alumni Association board"
+      },
+      {
+        "kind": "place",
+        "text": "Worked in Oakville, Ontario"
+      },
+      {
+        "kind": "milestone",
+        "text": "Co-founded Herjavec Group"
+      },
+      {
+        "kind": "milestone",
+        "text": "First engineer at Herjavec Group"
       },
       {
         "kind": "field",
@@ -92,11 +96,11 @@
       },
       {
         "kind": "field",
-        "text": "Networking"
+        "text": "Firewalls and secure networking"
       },
       {
-        "kind": "milestone",
-        "text": "Raised money for their venture"
+        "kind": "field",
+        "text": "Cybersecurity consulting"
       }
     ]
   },

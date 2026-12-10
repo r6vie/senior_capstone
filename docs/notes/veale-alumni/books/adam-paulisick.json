@@ -2,44 +2,45 @@
   "key": "adam-paulisick",
   "full_name": "Adam Paulisick",
   "title": "Can't OpenAI just do that?",
-  "blurb": "I've tested with a lot of prospective students, and almost every time they're underwhelmed if not resentful about the university chatbot. I also think less than 5% of the planet should probably be an early-stage technology entrepreneur.",
+  "blurb": "I co-founded skilly, which builds agentic AI that sells products and services, and we get asked a lot whether OpenAI can't just do that. We've tested with a lot of prospective students and almost every time they're underwhelmed.",
   "design": "watercolor/beneath",
   "chapters": [
     {
-      "title": "Why OpenAI won't do everything",
-      "text": "For years investors cornered founders with one question about Google. Now it's \"Can't OpenAI just do that?\" and we get it a lot. OpenAI's strength is breadth, and that breadth limits its depth: the data is generalized, often months or even years out of date. A local bakery's special menu for the day is unlikely to be captured. A client's answer to \"Do you deliver to my zip code?\" changes weekly or monthly as they expand. It's not an either-or but a both, like generalists working with specialists.",
+      "title": "Competing with OpenAI as a specialist",
+      "text": "In earlier tech booms, investors cornered founders with a daunting question about what happens if Google moves into your market. Now we get \"Can't OpenAI just do that?\" a lot, because skilly builds agentic AI that sells products and services. OpenAI's breadth is its strength, and that same breadth limits its depth. With one client, the simple question \"Do you deliver to my zip code?\" changes weekly or monthly as they rapidly expand. It's a both, not an either-or, like generalists and specialists inside a business.",
       "quotes": [
-        "OpenAI’s strength lies in its breadth. Its models are trained on vast datasets scraped from the internet, enabling them to perform an astonishing array of tasks, from drafting emails to generating code. However, the very breadth that gives OpenAI its power also limits its depth.",
+        "We saw this first hand with clients like https://www.harvie.farm where the simple question of “Do you deliver to my zip code?” changes on a weekly or monthly basis as they rapidly expand.",
         "To be clear, this is not an either or but rather a both where OpenAI + specialized AI can work together exactly like generalists work with specialists inside of a business."
       ],
-      "contents_line": "Why OpenAI's breadth limits its depth on data that changes weekly"
+      "contents_line": "A client's zip code question changes weekly as they rapidly expand"
     },
     {
-      "title": "Why prospective students are underwhelmed by the chatbot",
-      "text": "Most everyone at a university feels they have a chatbot for prospective students, alumni and partners. We have tested with a lot of prospective students and almost every time they are underwhelmed if not resentful. University staff often prioritize solutions that make their own jobs easier or fit existing workflows, even at the expense of the student. Early on we saw one fail: a student asked about the deadline for applying without test scores and got \"Applications are due March 15.\" It was designed with internal deadlines in mind.",
+      "title": "Testing chatbots with real applicants",
+      "text": "We have tested with a lot of prospective students, and almost every time they're underwhelmed if not resentful. University staff often prioritize what makes their own jobs easier, even at the expense of the prospective student experience. Early on, benchmarking against other chat experiences, a student asked about the deadline for applying without test scores, and the chatbot just said applications are due March 15. We use a very specific benchmarking protocol. It's painful at times, but you'd be amazed at the gap between a best-in-class website and the detail people need.",
       "quotes": [
         "we have tested with a LOT of prospective students and almost every time they are underwhelmed if not resentful.",
-        "University staff often prioritize solutions that make their own jobs easier or fit seamlessly into existing workflows, even at the expense of the prospective student experience."
-      ],
-      "contents_line": "Why students are underwhelmed by the chatbot, and one deadline it got wrong"
-    },
-    {
-      "title": "Testing with real applicants, painful as it is",
-      "text": "When admissions staff see a chatbot handling basic tasks, they anchor their satisfaction to that baseline. My advice is to test with real applicants before committing to a plan, using a very specific benchmarking protocol against key areas like financial aid, campus life and, of course, program curriculum. It's painful at times, and you'd be amazed at the gap between your best-in-class website and the detail people require.",
-      "quotes": [
-        "Conduct usability testing with real applicants before committing to a plan.  We use a very specific benchmarking protocol against key areas like financial aid, campus life, and of course program curriculum.",
         "This is painful at times but you would be amazed at what the gap is between your “best in class” website and the detail people require when making decisions for thousands of dollars per year."
       ],
-      "contents_line": "Testing with real applicants before committing, and the gap it reveals"
+      "contents_line": "A student asked the chatbot about applying without test scores, and got March 15"
     },
     {
-      "title": "Connect with the problem before you found",
-      "text": "Less than 5% of the planet should probably be an early-stage technology entrepreneur, and it doesn't need to be the first thing anyone does after graduation. Greed is occasionally enough of a motivator, but it's almost never enough to persist through years of building. The more privilege you have, the easier it is to quit. Decide up front how much you love thinking about the problem, and how intrinsically motivated you are to solve it.",
+      "title": "Deciding whether to be a founder",
+      "text": "Greed is occasionally enough of a motivator, but it's almost never enough to persist through years of building. The more privilege you have, the easier it is to quit. Decide up front how much you love thinking about the problem. An authentic connection is always present with the most successful people I have seen.",
       "quotes": [
-        "Deeply connect with the problem you want to solve. While greed is occasionally enough of a motivator, it's almost never enough to persist through years of building.",
-        "The more privilege you have, the easier it is to quit. Decide up front of how much you love thinking about the problem, and how intrinsically motivated you are to solve it."
+        "I have generally found that less than 5% of the planet should probably be an early-stage technology entrepreneur",
+        "Deeply connect with the problem you want to solve. While greed is occasionally enough of a motivator, it's almost never enough to persist through years of building."
       ],
-      "contents_line": "Why few should be early-stage founders, and what to decide up front"
+      "contents_line": "Greed is rarely enough to keep building for years; decide how much you love the problem"
+    },
+    {
+      "title": "Building an incubator shaped like a class",
+      "text": "The number one thing we screen for is intention and commitment, and we bet on people who are thinking big. This is an incubator that has a class shape, not a class that has an incubator. What AI has really unlocked is that you no longer need to overspend and overcommit to a really broad set of stakeholders until you've proven value.",
+      "quotes": [
+        "The number one thing we screen for is intention and commitment",
+        "This is an incubator that has a class shape, not a class that has an incubator.",
+        "The thing that AI has really unlocked is that you no longer need to overspend and overcommit to a really broad set of stakeholders until you’ve proven value"
+      ],
+      "contents_line": "An incubator shaped like a class, screening for intention and commitment"
     }
   ],
   "source": {
@@ -84,11 +85,11 @@
     "passages": 33
   },
   "ask_me_about": [
-    "Breadth vs depth",
-    "University chatbots",
-    "Testing with applicants"
+    "Specialized AI agents",
+    "Founder motivation",
+    "Testing with students"
   ],
-  "about_line": "I'm co-founder and CEO of skilly, which builds Agentic AI that sells products and services.",
+  "about_line": "I co-founded skilly, which builds Agentic AI that sells products and services.",
   "cwru": [
     {
       "school": "CWRU",
@@ -98,36 +99,34 @@
   "facts": {
     "phrases": [
       {
-        "kind": "organization",
-        "text": "skilly"
-      },
-      {
-        "kind": "organization",
-        "text": "SkillBuilder.io"
-      },
-      {
-        "kind": "organization",
-        "text": "Carnegie Mellon School of Computer Science"
-      },
-      {
-        "kind": "field",
-        "text": "Ai"
-      },
-      {
-        "kind": "field",
-        "text": "Education"
-      },
-      {
         "kind": "place",
-        "text": "Pittsburgh"
+        "text": "Based in Pittsburgh"
       },
       {
-        "kind": "milestone",
-        "text": "Raised money for their venture"
+        "kind": "organization",
+        "text": "Co-founder and CEO of skilly"
+      },
+      {
+        "kind": "organization",
+        "text": "Distinguished Service Professor, CMU School of Computer Science"
+      },
+      {
+        "kind": "field",
+        "text": "AI guidance agents"
+      },
+      {
+        "kind": "field",
+        "text": "Agentic AI for sales"
       }
     ]
   },
   "sources": [
+    {
+      "name": "The Link",
+      "url": "https://magazine.cs.cmu.edu/building-at-the-speed-of-ai",
+      "year": 2026,
+      "kind": "article"
+    },
     {
       "name": "CWRU Newsroom",
       "url": "https://case.edu/news/qa-two-cwru-alumni-entrepreneurs-open-door-students-share-ai-insights",
@@ -150,12 +149,6 @@
       "name": "Technical.ly",
       "url": "https://technical.ly/civic-news/ai-employee-technology-nonprofit-jobs/",
       "year": 2025,
-      "kind": "article"
-    },
-    {
-      "name": "The Link",
-      "url": "https://magazine.cs.cmu.edu/building-at-the-speed-of-ai",
-      "year": 2026,
       "kind": "article"
     }
   ],

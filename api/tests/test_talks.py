@@ -199,6 +199,9 @@ async def test_a_clean_draft_becomes_a_seed_file_with_the_author_page():
     )
     file = seed.seed_file(material(), written.book)
     SeedPerson.model_validate(file)
+    # Topics left off still make a file: the backfill writes them later.
+    written.book.ask_me_about = None
+    assert seed.seed_file(material(), written.book)["ask_me_about"] == []
     assert file["source_line"] == "Written from their words in Invented Magazine (2024)"
     assert file["source_url"] == "https://example.com/rosa"
     # The MBA year isn't in what the source states, so only the BS stands.

@@ -2,51 +2,53 @@
   "key": "cal-al-dhubaib",
   "full_name": "Cal Al-Dhubaib",
   "title": "Sometimes the best AI is less AI",
-  "blurb": "Early on, I watched hospital projects get put on the shelf because there wasn't a satisfactory way to say how to handle the risk. I think AI has to be boring to be practical, and that failures come when the right systems aren't designed around its error rate.",
+  "blurb": "I work on trustworthy AI for heavily regulated industries like healthcare, energy and finance. Early on, hospital projects I worked on got put on the shelf because the risk tolerance wasn't there. I think AI has to be boring to be practical.",
   "design": "watercolor/stars",
   "chapters": [
     {
-      "title": "Which 10% is wrong?",
-      "text": "We were using LLM-based extraction on student transcripts, which come in so many different formats. The best we got was 90% accuracy, and the first thing the client asked was which 10% of the time it's wrong. Otherwise you're rolling the dice, and they can't run a business off that. So we studied when the AI was most likely to be wrong, like international transcripts and trimester versus quarter systems, and sent those to a human queue.",
+      "title": "Starting a data company in college",
+      "text": "When I was in college, I was studying computational neuroscience and working in healthcare research, and I became enamored with data. I was like, we have data, we don't know what to do with it, and that was the birth of the company. I really had no one in my sphere who was an entrepreneur. I didn't know entrepreneurs, and I didn't have mentors. A LinkedIn search for a data scientist in Northeast Ohio showed fewer than 150 names.",
       "quotes": [
-        "And so what we ended up doing was studying when the AI was most likely to be wrong.",
-        "And so it's not automating a hundred percent of the workflow, but it's automating enough of it in an area where it's safe and you're more likely to have a more accurate result in the column that you trust."
+        "when I was in college, I was studying computational neuroscience and working in healthcare research, and I became enamored with data",
+        "I really had no one in my sphere that was an entrepreneur. I didn't know entrepreneurs. I didn't have mentors.",
+        "There was a severe lack of data science talent in Northeast Ohio when I started Pandata, if you did a search on LinkedIn, a data scientist, or data analytics, you would see fewer than 150 names."
       ],
-      "contents_line": "Which 10% is wrong, and why international and trimester transcripts go to a human"
+      "contents_line": "A LinkedIn search for a data scientist in Northeast Ohio showed fewer than 150 names."
     },
     {
-      "title": "Hospital projects put on the shelf",
-      "text": "Early on, in 2016, 17, 18, I'd show hospital systems the predictive models we could build with machine learning. Then we'd say the models had to perform well across all demographics, so they wouldn't underperform for certain minority groups. The response sometimes was, wow, that sounds like a lot of liability. A lot of projects ended up on the shelf because the risk tolerance wasn't there, and there wasn't a satisfactory way to say, here's how you handle this.",
+      "title": "Using less AI on student transcripts",
+      "text": "A funny statement resonated with me: sometimes the best AI is less AI. We were processing student transcripts for a higher ed institution, trying to go beyond traditional robotic process automation and use LLM based extraction for higher accuracy. These transcripts come in so many different formats. The best we got was 90% accuracy, and the first thing they asked was which 10% of the time it's wrong. We studied when the AI was most likely to be wrong, sent those transcripts to a manual human queue, and had AI process the rest.",
       "quotes": [
-        "What would end up happening is that in those early days, I'm talking 20 16, 17 18, the response sometimes was, wow, that sounds like a lot of liability, and we're not sure that the lift we would even get across the whole population is worth going through this project."
+        "And the best we were able to get was 90% accuracy, which is pretty good for an AI based solution in this context.",
+        "if the transcript comes from any of these sources, we're going to have that go into a manual human queue. And then we're gonna have AI process the rest."
       ],
-      "contents_line": "Why hospital projects stalled when there was no way to handle the risk"
+      "contents_line": "A funny statement resonated with me: sometimes the best AI is less AI."
     },
     {
-      "title": "22 ways to define fairness",
-      "text": "We were building a model for student admissions, and part of the requirement was meeting quality expectations across different demographics. The client asked how we'd assert that. I told them we had to understand how they define fairness, because there are 22 different ways of calculating it, and frankly that's out of scope for the engineer. I can tell you the formulas. I need them to tell me their policy and what's correct for them.",
+      "title": "Hospital AI projects that got shelved",
+      "text": "Around 2016 to 2018 I'd show hospital systems how machine learning could build predictive models. Then we'd say the models had to perform well across all demographics, so they weren't underperforming in certain minority groups. Sometimes the response was that it sounded like a lot of liability, and they weren't sure the lift across the whole population was worth it. A lot of projects ended up on the shelf because the risk tolerance just wasn't there, and we had no satisfactory 1, 2, 3, 4 for how to handle it.",
       "quotes": [
-        "Well, we come back to them with, we have to understand how you define fairness, because there's 22 different ways of calculating fairness. And frankly, that's outta scope for the engineer."
+        "What would end up happening is that in those early days, I'm talking 20 16, 17 18, the response sometimes was, wow, that sounds like a lot of liability, and we're not sure that the lift we would even get across the whole population is worth going through this project.",
+        "And so early on, I remember working with some hospital systems and we would show them how we could use machine learning to build various different predictive models."
       ],
-      "contents_line": "Why 22 ways to define fairness means the client has to state their policy"
+      "contents_line": "A lot of projects ended up on the shelf because the risk tolerance just wasn't there."
     },
     {
-      "title": "Where the paint assistant stops",
-      "text": "Home Depot found that one of the biggest drop-off points was people getting overwhelmed by color selection, and I'm one of them. So they built a generative experience for product selection. It's not as trivial as it sounds: it has to respect color science and style guides and be grounded in products that exist. We also decided what advice was acceptable. Picking a color is fine. Mixing or applying paint is not, and the assistant gives a hotline number.",
+      "title": "Defining fairness for an admissions model",
+      "text": "A client building a student admissions model needed it to meet quality expectations across demographics, and they asked how we were going to assert that. I can tell you the formulas and how to calculate them. I'm going to need to lean on you to say what your policy is and what is correct for you.",
       "quotes": [
-        "And there were some of the decisions that we had to make along the way about what type of advice was acceptable and non-acceptable.",
-        "So if at any point in the conversation it starts to veer into that direction, it quickly prompts the user with, here's our hotline for help with this particular inquiry."
-      ],
-      "contents_line": "Why the paint assistant gives color advice but not mixing or applying help"
+        "Well, we come back to them with, we have to understand how you define fairness, because there's 22 different ways of calculating fairness. And frankly, that's outta scope for the engineer.",
+        "I can tell you what formula is and how to calculate them in various different ways. I'm gonna need to lean on you to say, what is your policy?"
+      ]
     },
     {
-      "title": "The question that gets overlooked",
-      "text": "With clients on governance, I say you want to answer three questions. What have you done upfront to test that you've minimized the risk? Once it's in production, how will you know when it's making a mistake? The third is the most important and often overlooked: what do you do then? Have you actually stress tested that plan? The failures come from systems that weren't designed around the error rate.",
+      "title": "Where a paint-color assistant stops",
+      "text": "I happen to be color challenged, despite all my experience learning about paint: which version of eggshell white do I want? One of the biggest drop-off points for paint shoppers was getting overwhelmed by color selection, so they decided to build a generative experience around product selection. It isn't as trivial as it sounds, because it has to respect color science and style guides and be grounded in products that exist. We had decisions to make about what advice was acceptable. Selecting a color is fine, but if the conversation veers into mixing or applying paint, it gives the user a hotline.",
       "quotes": [
-        "And then the third question, and this is the most important question that often gets overlooked, is what do you do then? How do you get it done? Have you actually stress tested that plan?",
-        "The failures come about because the right systems weren't designed around it."
+        "And this is actually not as trivial as it sounds because it has to respect color science. It has to respect style guides. It also has to be grounded in products that actually exist.",
+        "So selecting a color is fine. Figuring out how to formulate it or how to mix paint, or how to apply it. Was something that they decided, for example, that they wanted to have a higher level of quality control over it."
       ],
-      "contents_line": "Three questions for governance, and why the third one gets overlooked"
+      "contents_line": "Selecting a color is fine, but mixing or applying paint gets the user a hotline."
     }
   ],
   "source": {
@@ -91,51 +93,82 @@
     "passages": 48
   },
   "ask_me_about": [
-    "Boring AI in practice",
+    "Trust engineering",
     "Defining fairness",
-    "Handling AI errors"
+    "Less AI, not more"
   ],
-  "about_line": "I founded Pandata, an AI consultancy for heavily regulated industries, which was acquired in 2024.",
+  "about_line": "I founded Pandata, an AI consultancy that was acquired in 2024, and I work on trustworthy AI.",
   "cwru": [
     {
       "school": "CWRU",
-      "degree": "Data Science",
       "year": 2016
     }
   ],
   "facts": {
     "phrases": [
       {
-        "kind": "organization",
-        "text": "Pandata"
+        "kind": "place",
+        "text": "Grew up in Dhahran, Saudi Arabia"
       },
       {
         "kind": "organization",
-        "text": "Rubrik"
-      },
-      {
-        "kind": "organization",
-        "text": "Further"
-      },
-      {
-        "kind": "field",
-        "text": "Ai"
-      },
-      {
-        "kind": "field",
-        "text": "Data science"
-      },
-      {
-        "kind": "field",
-        "text": "Healthcare"
+        "text": "Founded Pandata"
       },
       {
         "kind": "milestone",
-        "text": "Sold their venture"
+        "text": "Bootstrapped Pandata from his dorm room"
+      },
+      {
+        "kind": "milestone",
+        "text": "Pandata acquired in 2024"
+      },
+      {
+        "kind": "organization",
+        "text": "Principal technologist at Rubrik"
+      },
+      {
+        "kind": "organization",
+        "text": "Head of AI & Data Science at Further"
+      },
+      {
+        "kind": "milestone",
+        "text": "CAA Young Alumni Leadership Award 2026"
+      },
+      {
+        "kind": "milestone",
+        "text": "Crain's Cleveland 20 in their 20s"
+      },
+      {
+        "kind": "field",
+        "text": "AI consulting"
+      },
+      {
+        "kind": "field",
+        "text": "Trustworthy AI in regulated industries"
+      },
+      {
+        "kind": "field",
+        "text": "Explainable AI"
+      },
+      {
+        "kind": "field",
+        "text": "AI governance and trust engineering"
       }
     ]
   },
   "sources": [
+    {
+      "name": "The Digital Project Manager podcast",
+      "url": "https://www.buzzsprout.com/109730/18692695/transcript",
+      "year": 2026,
+      "kind": "podcast"
+    },
+    {
+      "name": "Lay of The Land podcast",
+      "url": "https://www.layoftheland.fm/60-cal-al-dhubaib-pandata/",
+      "year": 2022,
+      "kind": "podcast"
+    },
     {
       "name": "Case Alumnus",
       "url": "https://casealumnus.org/features/doing-ai-the-right-way/",
@@ -149,22 +182,10 @@
       "kind": "article"
     },
     {
-      "name": "Lay of The Land podcast",
-      "url": "https://www.layoftheland.fm/60-cal-al-dhubaib-pandata/",
-      "year": 2022,
-      "kind": "podcast"
-    },
-    {
       "name": "AI News",
       "url": "https://www.artificialintelligence-news.com/news/cal-al-dhubaib-pandata-on-developing-ethical-ai-solutions/",
       "year": 2022,
       "kind": "interview"
-    },
-    {
-      "name": "The Digital Project Manager podcast",
-      "url": "https://www.buzzsprout.com/109730/18692695/transcript",
-      "year": 2026,
-      "kind": "podcast"
     }
   ],
   "source_line": "Written from their words in Case Alumnus (2023), Case Alumni Association (2026), Lay of The Land podcast (2022), AI News (2022) and The Digital Project Manager podcast (2026)",

@@ -1,36 +1,38 @@
 {
   "key": "artur-grabowski",
   "full_name": "Artur Grabowski",
-  "title": "Mostly noise, then instantly clear",
-  "blurb": "Some early revenue looked like a sign and was just noise. Then we met 20 or 30 hosting companies and every one said they needed it now, though saying you want something is different from paying for it. I was never on a path to start something just to say I started it.",
+  "title": "It felt very binary",
+  "blurb": "I build WordPress site-building tools for web hosts. For a while we kept iterating and it felt like this wasn't it, until we moved to serving hosting companies.",
   "design": "watercolor/fold",
   "chapters": [
     {
-      "title": "It felt very binary",
-      "text": "We iterated a lot, and it felt very binary: for a while, it was like, this isn't it. Sometimes we'd get a little revenue and think maybe this was it, but looking back, that was just noise. Then we shifted from trying to serve the end user to serving the web hosting market as a B2B business. It was instantly clear this was the right path, though it took a while to get there.",
+      "title": "Finding product-market fit by going B2B",
+      "text": "We iterated a lot, and it felt very binary: for a while, it was like, this isn't it. Sometimes we'd get a little revenue and think maybe this is it, but looking back, that was just noise. Then we shifted from serving the end user to serving the web hosting market as a B2B business, and it was clear this was the right path. Once we really had it, it was super clear, but it took a while.",
       "quotes": [
         "For us, it was when we shifted from trying to serve the end user to serving the web hosting market as a B2B business. It was instantly clear this was the right path.",
-        "Sometimes we’d get a little revenue and think, “Maybe this is it,” but looking back, that was just noise."
+        "Sometimes we’d get a little revenue and think, “Maybe this is it,” but looking back, that was just noise.",
+        "Once we really had it, it was super clear, but it took a while."
       ],
-      "contents_line": "Why we moved from serving end users to web hosts as a B2B business"
+      "contents_line": "Sometimes we'd get a little revenue and think maybe this is it, but that was just noise."
     },
     {
-      "title": "Every single one said yes",
-      "text": "We met with 20 or 30 hosting companies and told them what we were thinking about building for them, based on what we already had. Every single one said they needed that now. Of course, it's easy to say you want something; it's different to actually pay for it.",
-      "quotes": [
-        "There, we met with 20 or 30 hosting companies and told them what we were thinking about building for them, based on what we already had. Every single one said, “Yes, we need that now.” Of course, it’s easy to say you want something; it’s different to actually pay for it."
-      ],
-      "contents_line": "Why 20 or 30 hosting companies said yes, and why saying yes isn't paying"
-    },
-    {
-      "title": "I wasn't starting something to say I had",
-      "text": "The opportunity I identified with Extendify, I wouldn't even have known existed if I hadn't worked at Automattic and other companies first. I was not on a path to just start something so that I could say I started something. If you have an amazing idea and the resources to execute, go for it. But even if you want to be an entrepreneur, you're more likely to succeed when you're a bit older and have more industry insight.",
+      "title": "Starting a company with industry experience",
+      "text": "I was not on a path to start something just so I could say I started something. The opportunity I identified, I wouldn't even have known existed if I hadn't worked at Automattic and other companies first. For me, entrepreneurship is a means to an end, not the end itself. If starting something is the best way to achieve my goals, I'll do it, but I'm also happy to work for someone else if that's the better path.",
       "quotes": [
         "The opportunity I identified with Extendify, for example, I wouldn’t have even known existed if I hadn’t worked at Automattic and other companies first.",
-        "I was not on a path to be in to just start something so that I could say I started something.",
-        "So, if you have an amazing idea and the resources to execute, go for it. But even if you want to be an entrepreneur, you’re more likely to succeed when you’re a bit older and have more industry insight and knowledge of how things work."
+        "So, for me, entrepreneurship is a means to an end, not the end itself. If starting something is the best way to achieve my goals, I’ll do it, but I’m also happy to work for someone else if that’s the better path.",
+        "But even if you want to be an entrepreneur, you’re more likely to succeed when you’re a bit older and have more industry insight and knowledge of how things work."
       ],
-      "contents_line": "Why I wasn't starting something just to say I had, and what Automattic taught me"
+      "contents_line": "I wouldn't have known this opportunity existed without my years at Automattic"
+    },
+    {
+      "title": "Luck, conferences and hard work",
+      "text": "We worked really hard, traveled more than I ever have for work, and went to all these random conferences we thought might not lead to anything. But we'd meet one person who knew another person, and so on. Founding showed me how much luck is involved, how many things just happen that weren't planned but then turn into something. There's that saying, you make your own luck: the harder you work, the more chances you give yourself to be lucky.",
+      "quotes": [
+        "We’ve worked really hard, traveled more than I ever have for work, and attended all these random conferences that we thought might not lead to anything. But we’d meet one person who knew another person, and so on.",
+        "It also highlighted how much luck is involved—how many things just happen that weren’t planned but then turn into something."
+      ],
+      "contents_line": "Random conferences, one person who knew another, and luck I didn't plan for"
     }
   ],
   "source": {
@@ -54,10 +56,11 @@
     "passages": 20
   },
   "ask_me_about": [
+    "Product-market fit",
     "Selling to web hosts",
-    "When to start a company"
+    "Founding later"
   ],
-  "about_line": "I founded Extendify, a WordPress site-building company that sells to web hosts.",
+  "about_line": "I founded Extendify, which builds WordPress site-building for web hosts.",
   "cwru": [
     {
       "school": "CWRU",
@@ -72,23 +75,31 @@
       },
       {
         "kind": "organization",
-        "text": "Adobe"
-      },
-      {
-        "kind": "organization",
         "text": "Automattic"
       },
       {
-        "kind": "field",
-        "text": "Software"
-      },
-      {
-        "kind": "field",
-        "text": "Web"
+        "kind": "organization",
+        "text": "Adobe"
       },
       {
         "kind": "milestone",
-        "text": "Raised money for their venture"
+        "text": "Co-founded Extendify"
+      },
+      {
+        "kind": "milestone",
+        "text": "Extendify in CWRU Alumni Venture Fund portfolio"
+      },
+      {
+        "kind": "field",
+        "text": "WordPress site-building"
+      },
+      {
+        "kind": "field",
+        "text": "B2B sales to web hosts"
+      },
+      {
+        "kind": "place",
+        "text": "Emigrated from Poland to Cleveland area"
       }
     ]
   },

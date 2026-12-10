@@ -1,46 +1,36 @@
 {
   "key": "peter-galen",
   "full_name": "Peter Galen",
-  "title": "Making expensive things simple",
-  "blurb": "I like taking expensive, high-end things and making them simple, high-quality, and easy to use. I've found that consumer grade components are actually much better, and I once worked two years in a chemical factory to force myself to mature.",
+  "title": "Simple, good, and easy to use",
+  "blurb": "I like taking expensive, high-end things and making them simple, high-quality and easy to use. I carried a 2.0 GPA for my first three years of college, then worked in a chemical factory for two years. For a design engineer, I think six years of work beats a PhD.",
   "design": "watercolor/drift",
   "chapters": [
     {
-      "title": "Why consumer grade components are better",
-      "text": "I've found that consumer grade components are actually much better. They're much less expensive, and they tend to be better quality too. If you make millions of something, you can afford to put much more engineering into its design and manufacturing process. You can't afford to put as much thought into something you're only making a few thousand of, even if you try to be more careful and pay more attention to your finished products.",
+      "title": "Dropping out and working in a chemical factory",
+      "text": "I carried a 2.0 GPA for my first 3 years of college. Basically, I only went to class for tests. I was unmotivated and had no idea what I wanted to do. I tried a few majors but none of them seemed to stick, so I dropped out and worked in a chemical factory for 2 years to force myself to mature. My advice would be don’t go to college before you have motivation.",
       "quotes": [
-        "I’ve found that consumer grade components are actually much better. In addition to being much less expensive, consumer grade components tend to be better quality.",
-        "You can’t afford to put as much thought into something you are only making a few thousand of, even if you try to be more careful and pay more attention to your finished products."
-      ],
-      "contents_line": "Why consumer grade parts are better, and why millions of units changes the design"
-    },
-    {
-      "title": "Dropping out to work in a chemical factory",
-      "text": "I carried a 2.0 GPA for my first three years of college. Basically, I only went to class for tests. I was unmotivated and had no idea what I wanted to do. I tried a few majors but none of them seemed to stick, so I dropped out and worked in a chemical factory for two years to force myself to mature. My advice would be don't go to college before you have motivation.",
-      "quotes": [
-        "I carried a 2.0 GPA for my first 3 years of college. Basically, I only went to class for tests.",
         "I tried a few majors but none of them seemed to stick, so I dropped out of school and worked in a chemical factory for 2 years to force myself to mature.",
         "My advice would be don’t go to college before you have motivation."
       ],
-      "contents_line": "Why a 2.0 GPA and a dropped-out year led to two years in a chemical factory"
+      "contents_line": "I only went to class for tests, so I dropped out and worked a chemical factory"
     },
     {
-      "title": "Getting the everyday things really good",
-      "text": "What I love doing is taking expensive, high-end things and making them simple, high-quality, and easy to use. Most people focus on adding new features and capabilities, the flashy stuff. I focus on the core, most important capabilities, and making the things that people use every day really, really good.",
+      "title": "Making expensive products simple and good",
+      "text": "What I love doing is taking expensive, high-end things, and making them simple, high-quality, and easy to use. Most people focus on adding new features, the flashy stuff. I focus on the core, most important capabilities, and making the things people use every day really, really good. I’ve found that consumer grade components are actually much better: if you make millions of something, you can afford to put much more engineering into its design and manufacturing process.",
       "quotes": [
-        "What I love doing is taking expensive, high-end things, and making them simple, high-quality, and easy to use.",
-        "Most people focus on adding new features and capabilities, the flashy stuff. I focus on the core, most important capabilities, and making the things that people use every day really, really good."
+        "I focus on the core, most important capabilities, and making the things that people use every day really, really good.",
+        "I’ve found that consumer grade components are actually much better."
       ],
-      "contents_line": "Taking expensive, high-end things and making the everyday parts really good"
+      "contents_line": "Taking expensive, high-end things and making them simple, good and easy to use"
     },
     {
-      "title": "A year modeling versus a year building",
-      "text": "You can spend a year working on an incredible model of how something works. Or you can spend a year building something that actually works. If you want to be more of a design engineer and create or work on devices and products, I think six years of work experience will pay off much more than a PhD.",
+      "title": "A PhD or six years of work experience",
+      "text": "You can spend a year working on an incredible model of how something works, or you can spend a year building something that actually works. If you want to be more of a design engineer and create or work on devices and products, I think 6 years of work experience will pay off much more than a PhD.",
       "quotes": [
         "You can spend a year working on an incredible model of how something works or you can spend a year building something that actually works.",
-        "if you want to be more of a design engineer and create or work on devices and products, I think 6 years of work experience will pay off much more than a PhD."
+        "On the other hand, if you want to be more of a design engineer and create or work on devices and products, I think 6 years of work experience will pay off much more than a PhD."
       ],
-      "contents_line": "Why a year building something beats a year modeling it, and six years over a PhD"
+      "contents_line": "You can spend a year on an incredible model, or a year building something that works"
     }
   ],
   "source": {
@@ -57,10 +47,11 @@
     "passages": 11
   },
   "ask_me_about": [
-    "Consumer components",
-    "Making high-end simple",
-    "Focusing on the core"
+    "Consumer-grade parts",
+    "PhD versus work",
+    "Dropping out"
   ],
+  "about_line": "I co-founded Hemex Health, and I love making expensive, high-end things simple, high-quality, and easy to use.",
   "cwru": [
     {
       "school": "CIT",
@@ -71,15 +62,11 @@
     "phrases": [
       {
         "kind": "organization",
-        "text": "Hemex Health"
+        "text": "Co-founder of Hemex Health"
       },
       {
         "kind": "field",
-        "text": "Medtech"
-      },
-      {
-        "kind": "field",
-        "text": "Diagnostics"
+        "text": "Point-of-care blood diagnostics"
       }
     ]
   },

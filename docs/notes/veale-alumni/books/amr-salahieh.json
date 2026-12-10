@@ -1,37 +1,37 @@
 {
   "key": "amr-salahieh",
   "full_name": "Amr Salahieh",
-  "title": "Headfirst, with a garage lab",
-  "blurb": "I set up my garage as a lab and started consulting to earn money. It was lonely enough that I'd visit the dry cleaner just to have a conversation. I believe you can't be an entrepreneur part-time.",
+  "title": "Headfirst, from a garage lab",
+  "blurb": "I started on my own with a garage set up as a lab and consulting to pay the bills. I still measure success by products being used in patients.",
   "design": "watercolor/flock",
   "chapters": [
     {
-      "title": "Setting up a lab in my garage",
-      "text": "When I first went out on my own, I set up my garage as a lab and started consulting to earn money. It was lonely. I'm a social person, and I was so desperate for someone to talk to that I'd visit the dry cleaner just to have a conversation. That consulting eventually led to a collaboration that produced an embolic protection device, a tiny filter that catches dangerous blood clots during heart procedures.",
+      "title": "Going out on my own from a garage",
+      "text": "When I first went out on my own, I set up my garage as a lab and started consulting to earn money. It was lonely. I'm a social person, and I was so desperate for someone to talk to that I'd visit the dry cleaner just to have a conversation. That consulting eventually led to a collaboration that produced an embolic protection device, a tiny filter that catches dangerous blood clots during heart procedures. It sold to Boston Scientific.",
       "quotes": [
         "When I first went out on my own, I set up my garage as a lab and started consulting to earn money.",
-        "It was lonely—I’m a social person, and I was so desperate for someone to talk to that I’d visit the dry cleaner just to have a conversation."
+        "It was lonely—I’m a social person, and I was so desperate for someone to talk to that I’d visit the dry cleaner just to have a conversation.",
+        "That consulting eventually led to a collaboration that produced an embolic protection device—a tiny filter that catches dangerous blood clots during heart procedures. It sold to Boston Scientific."
       ],
-      "contents_line": "I'd visit the dry cleaner just to have someone to talk to"
+      "contents_line": "A garage lab, consulting for rent money, and a dry cleaner I visited to talk"
     },
     {
-      "title": "An interview where I had no clue",
-      "text": "There was no internet. When people from the company came to campus, I got so excited during the interview that the HR person said, \"Are you okay? Do you want to slow down?\"",
+      "title": "Going from student to medical devices",
+      "text": "I had no clue what a catheter was and no clue where Santa Clara was, and there was no internet. The co-op was with a company then owned by Eli Lilly. When their people came to campus, I got so excited during the interview that the HR person said, \"Are you okay? Do you want to slow down?\"",
       "quotes": [
         "I had no clue what a catheter was and no clue where Santa Clara was—there was no internet.",
         "When people from ACS came to campus, I got so excited during the interview that the HR person said, “Are you okay? Do you want to slow down?”"
       ],
-      "contents_line": "The interview where I got so excited the HR person asked me to slow down"
+      "contents_line": "No clue what a catheter was, and the HR person asking if I was okay"
     },
     {
-      "title": "You can't be an entrepreneur part-time",
-      "text": "My advice: when you're ready, go headfirst. You can't be an entrepreneur part-time. I also recommend people work for another company in a field they love first, ideally with investors and technology being developed. And somebody with experience who has seen what you want to execute and has done it is critical, as is someone who understands the market and investors.",
+      "title": "Dreaming of medicine, finding another way",
+      "text": "The student who dreamed of becoming a doctor is still driven by the same goal. I just found a different way to get there. For me, the most important measure of success is still products being used in patients.",
       "quotes": [
-        "My advice: when you’re ready, go headfirst. You can’t be an entrepreneur part-time.",
-        "I recommend people work for another company in a field they love first, ideally with investors and technology being developed.",
-        "Somebody with experience who has seen what you want to execute and has done it is critical, as is someone who understands the market and investors."
+        "The student who dreamed of becoming a doctor is still driven by the same goal. I just found a different way to get there.",
+        "But the most important measure of success, for me, is still products being used in patients."
       ],
-      "contents_line": "Why you can't be an entrepreneur part-time, and who to learn from first"
+      "contents_line": "Still aiming for patients, just by a different road than the one I dreamed of"
     }
   ],
   "source": {
@@ -48,37 +48,54 @@
     "passages": 12
   },
   "ask_me_about": [
-    "Running a garage lab",
-    "Going headfirst",
-    "Working elsewhere first"
+    "Going out on my own"
   ],
+  "about_line": "I founded Shifamed, a medtech company in Silicon Valley, and six of its companies have been acquired.",
   "cwru": [
     {
       "school": "Case School of Engineering",
+      "degree": "BS",
+      "year": 1989
+    },
+    {
+      "school": "Case School of Engineering",
+      "degree": "BS",
       "year": 1989
     }
   ],
   "facts": {
     "phrases": [
       {
-        "kind": "organization",
-        "text": "Shifamed"
+        "kind": "place",
+        "text": "Grew up in Syria and Lebanon"
+      },
+      {
+        "kind": "school",
+        "text": "Finished high school in France"
       },
       {
         "kind": "organization",
-        "text": "Advanced Cardiovascular Systems"
+        "text": "Founder and CEO of Shifamed"
+      },
+      {
+        "kind": "milestone",
+        "text": "Inventor on 400+ patent applications"
+      },
+      {
+        "kind": "milestone",
+        "text": "Embolic protection device sold to Boston Scientific"
+      },
+      {
+        "kind": "milestone",
+        "text": "Six Shifamed companies acquired"
       },
       {
         "kind": "field",
         "text": "Medtech"
       },
       {
-        "kind": "field",
-        "text": "Cardiovascular"
-      },
-      {
-        "kind": "milestone",
-        "text": "Sold their venture"
+        "kind": "place",
+        "text": "Silicon Valley"
       }
     ]
   },

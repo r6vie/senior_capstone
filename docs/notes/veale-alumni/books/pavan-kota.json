@@ -1,35 +1,45 @@
 {
   "key": "pavan-kota",
   "full_name": "Pavan Kota",
-  "title": "Flipping the script on diagnostics",
-  "blurb": "During COVID we couldn't do much in the lab, so we asked whether our core technology would run on the digital PCR machine next door. We're not building new hardware, we're improving what already exists using data science.",
+  "title": "Improving hardware that already exists",
+  "blurb": "I'm working on improving existing diagnostic hardware with data science instead of building new machines. I left premed for engineering, then did a PhD to become a technical founder. I'd have collected more preclinical data earlier.",
   "design": "watercolor/sunflowers",
   "chapters": [
     {
-      "title": "Why we're not building new hardware",
-      "text": "We're trying to flip the script on a typical diagnostics company. We're not building new hardware, we're improving hardware that already exists, using data science. Raising capital to build new hardware and sell it into hospitals is an extremely difficult path. New hardware means major capital expense and workflow disruption.",
+      "title": "Choosing data science over new hardware",
+      "text": "We're trying to flip the script on a typical diagnostics company. We're not building new hardware. We're improving hardware that already exists, using data science. Raising capital to build new hardware and sell it into hospitals is an extremely difficult path. New hardware means major capital expense and workflow disruption.",
       "quotes": [
         "We’re trying to flip the script on a typical diagnostics company. We’re not building new hardware—we’re improving hardware that already exists, using data science.",
         "Raising capital to build new hardware and sell it into hospitals is an extremely difficult path. New hardware means major capital expense and workflow disruption."
       ],
-      "contents_line": "Why improving existing hardware beats raising money to build new machines"
+      "contents_line": "We're not building new hardware. We're improving the hardware that already exists."
     },
     {
-      "title": "Real success with cold LinkedIn outreach",
-      "text": "I've had real success through cold LinkedIn outreach, and exceptional conversations that led to introductions to exactly the right people. My one piece of advice: when you're asking someone for their time, have a very specific ask. Vague outreach rarely gets a response.",
+      "title": "What I'd do differently as a founder",
+      "text": "I would have pushed harder to collect more preclinical data while the company was still under the university ecosystem. Early potential investors asked questions I didn't have data to answer, and collecting it wouldn't have been a major lift while I still had access to Rice's resources. I would also have developed sector-specific mentors earlier. That could have helped me better define the milestones that attract successive rounds of funding.",
+      "quotes": [
+        "Early potential investors asked questions I didn’t have data to answer—and collecting it wouldn’t have been a major lift while I still had access to Rice’s resources.",
+        "I would also have developed sector-specific mentors earlier. That could have helped me better define the milestones that attract successive rounds of funding."
+      ],
+      "contents_line": "The preclinical data I didn't collect while I still had Rice's resources."
+    },
+    {
+      "title": "Cold LinkedIn outreach and specific asks",
+      "text": "I've had real success through cold LinkedIn outreach, and some exceptional conversations that led to introductions to exactly the right people. My one piece of advice is that when you're asking someone for their time, you need a very specific ask. Vague outreach rarely gets a response.",
       "quotes": [
         "I’ve had real success through cold LinkedIn outreach and have had exceptional conversations that led to introductions to exactly the right people.",
         "One piece of advice: when you’re asking someone for their time, have a very specific ask. Vague outreach rarely gets a response."
       ],
-      "contents_line": "How cold LinkedIn outreach worked, and why a specific ask gets replies"
+      "contents_line": "Cold LinkedIn outreach, and the one thing that gets a reply: a very specific ask."
     },
     {
-      "title": "Testing our technology on the lab next door",
-      "text": "During COVID we weren't allowed to do a lot in the labs. So we asked ourselves whether we could demonstrate our core technology on the digital PCR machine available in the lab next door.",
+      "title": "From premed to technical founder",
+      "text": "When I started at CWRU I was majoring in biomedical engineering on the premed track. I quickly dropped the premed piece when I realized I connected more with the engineering side. I went to grad school at Rice to develop deep technical skills to become a technical founder, and I wanted to bring my lab work as close as possible to clinical translation.",
       "quotes": [
-        "During COVID, we weren’t allowed to do a lot in the labs, so we asked ourselves whether we could demonstrate our core technology on the digital PCR machine available in the lab next door."
+        "When I started at CWRU, I was majoring in biomedical engineering on the premed track. I quickly dropped the premed piece when I realized I connected more with the engineering side.",
+        "I went to grad school at Rice University to develop deep technical skills to become a technical founder."
       ],
-      "contents_line": "Testing core technology on a digital PCR machine in the lab next door"
+      "contents_line": "I quickly dropped the premed track when I realized I connected more with engineering."
     }
   ],
   "source": {
@@ -46,11 +56,14 @@
     "passages": 12
   },
   "ask_me_about": [
-    "Cold LinkedIn outreach"
+    "Software over hardware",
+    "Cold LinkedIn outreach",
+    "Early preclinical data"
   ],
-  "about_line": "I co-founded Anvil Diagnostics, which identifies pathogens in hours on PCR machines that already exist.",
+  "about_line": "I co-founded Anvil Diagnostics, improving existing hardware with data science instead of building new hardware.",
   "cwru": [
     {
+      "program": "Biomedical engineering",
       "school": "Case School of Engineering",
       "year": 2017
     }
@@ -59,15 +72,31 @@
     "phrases": [
       {
         "kind": "organization",
-        "text": "Anvil Diagnostics"
+        "text": "Co-founder, Anvil Diagnostics"
+      },
+      {
+        "kind": "place",
+        "text": "Cambridge, MA"
+      },
+      {
+        "kind": "school",
+        "text": "PhD bioengineering, Rice University"
+      },
+      {
+        "kind": "organization",
+        "text": "Activate Fellow"
       },
       {
         "kind": "field",
-        "text": "Diagnostics"
+        "text": "Pathogen diagnostics"
       },
       {
         "kind": "field",
-        "text": "Medtech"
+        "text": "Digital PCR"
+      },
+      {
+        "kind": "field",
+        "text": "Data science"
       }
     ]
   },

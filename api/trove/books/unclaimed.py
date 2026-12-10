@@ -241,13 +241,14 @@ MAX_SOURCES = 2
 
 
 def _shown_name(source: SeedSource) -> tuple[str, str | None]:
-    """The name a source is shown by, and its link. A name that reads as a web address would be a way to reach the
-    person before a checkout, so it's shown by its kind, without a link."""
+    """The name a source is shown by, and its link. Every source links to where it comes from (Josef, 2026-12-09); a
+    name that reads as a web address is shown by its kind instead, since names on a book never carry addresses."""
+    url = str(source.url) if source.url else None
     try:
         check_text(source.name)
     except EditRefused:
-        return _PLAIN_NAMES.get(source.kind or "", "Article"), None
-    return source.name, str(source.url) if source.url else None
+        return _PLAIN_NAMES.get(source.kind or "", "Article"), url
+    return source.name, url
 
 
 def source_note(person: SeedPerson) -> list[dict] | None:

@@ -464,7 +464,7 @@ def test_at_most_two_sources_each_once_and_a_web_address_named_by_its_kind():
     person = unclaimed.SeedPerson.model_validate({**copy.deepcopy(PERSON), "sources": sources})
     assert unclaimed.source_note(person) == [
         {"name": "Weatherhead News", "url": "https://example.com/a", "year": 2019},
-        {"name": "Personal blog", "url": None, "year": 2020},
+        {"name": "Personal blog", "url": "https://someone.com/1", "year": 2020},
     ]
 
 

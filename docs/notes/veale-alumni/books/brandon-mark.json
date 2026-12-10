@@ -2,34 +2,45 @@
   "key": "brandon-mark",
   "full_name": "Brandon Mark",
   "title": "Building dental clinics from scratch",
-  "blurb": "We build each dental clinic from scratch rather than acquiring existing practices, because practices should stay clinician-led, with patient care at the center. I studied how one chain scaled past 1,000 clinics, then decided the best way to learn was to work there directly.",
+  "blurb": "I build dental clinics from scratch in Canada, and I keep them clinician-led with patient care at the center. My downtown Toronto flagship was in a designated heritage building, and I'd spend less energy on it if I started over.",
   "design": "watercolor/umbrellas",
   "chapters": [
     {
-      "title": "What I'd change about the heritage flagship",
-      "text": "Heritage retrofits are far trickier than new builds. It was frustrating at times, but I learned a ton. With my flagship in downtown Toronto, a designated heritage building, I'd do it differently now. I'd start earlier and spend less energy on that one location, given the complexities of working with a building like that.",
+      "title": "Building clinics from scratch, not buying them",
+      "text": "Practices should stay clinician-led, with patient care at the center. That's why we build each clinic from scratch rather than acquiring existing practices. The flagship in downtown Toronto was a designated heritage building, and heritage retrofits are far trickier than new builds. It was frustrating at times, but I learned a ton. I'd start earlier and spend less energy on that flagship.",
       "quotes": [
+        "Practices should stay clinician-led, with patient care at the center. That’s why we build each clinic from scratch rather than acquiring existing practices.",
         "I’d start earlier and spend less energy on the flagship location in downtown Toronto—especially given the complexities of working with a designated heritage building.",
         "Heritage retrofits are far trickier than new builds. It was frustrating at times, but I learned a ton."
       ],
-      "contents_line": "Why I'd start earlier and spend less energy on my heritage flagship"
+      "contents_line": "The Toronto heritage building that taught me more than any new build could"
     },
     {
-      "title": "Why we build every clinic from scratch",
-      "text": "Practices should stay clinician-led, with patient care at the center. That's why we build each clinic from scratch rather than acquiring existing practices. A lot of people still find dentistry intimidating. We focus on creating clinics that feel warm and nonjudgmental. When it's easy and feels good, people actually come in.",
+      "title": "Learning to scale from inside a big chain",
+      "text": "I spent time studying how Aspen Dental scaled to over 1,000 clinics. At some point it became clear the best way to learn was to work there directly, so I did. Running multiple locations means juggling legal, finances and operations. You have to stay in the quarterback role and trust the people around you.",
       "quotes": [
-        "Practices should stay clinician-led, with patient care at the center. That’s why we build each clinic from scratch rather than acquiring existing practices.",
-        "A lot of people still find dentistry intimidating. We focus on creating clinics that feel warm and nonjudgmental."
+        "I also spent time studying how Aspen Dental scaled to over 1,000 clinics. At some point, it became clear the best way to learn was to work there directly—so I did.",
+        "When you’re running multiple locations and juggling legal, finances and operations, you have to stay in the quarterback role and trust the people around you."
       ],
-      "contents_line": "Why practices stay clinician-led, and why each clinic starts from scratch"
+      "contents_line": "Juggling legal, finances and operations across multiple locations at Aspen Dental"
     },
     {
-      "title": "Learning to scale by working inside",
-      "text": "I spent time studying how Aspen Dental scaled to over 1,000 clinics. At some point it became clear the best way to learn was to work there directly, so I did.",
+      "title": "Running a mind with ADHD and hyperfocus",
+      "text": "After dental school, I learned I have ADHD, which explains a lot in hindsight. When I'm interested in something, I can hyperfocus for hours, sometimes working until 3 a.m. without realizing how much time has passed. In dental school I was running entrepreneurial projects in parallel, which forced me to get disciplined and figure out what actually mattered.",
       "quotes": [
-        "I also spent time studying how Aspen Dental scaled to over 1,000 clinics. At some point, it became clear the best way to learn was to work there directly—so I did."
+        "After dental school, I learned I have ADHD, which explains a lot in hindsight.",
+        "When I’m interested in something, I can hyperfocus for hours—sometimes working until 3 a.m. without realizing how much time has passed.",
+        "At the same time, I was running entrepreneurial projects in parallel—which forced me to get disciplined and figure out what actually mattered."
       ],
-      "contents_line": "How studying Aspen Dental led me to work inside it to learn to scale"
+      "contents_line": "Working until 3 a.m. without realizing how much time has passed"
+    },
+    {
+      "title": "Making dentistry feel less intimidating",
+      "text": "A lot of people still find dentistry intimidating. We focus on creating clinics that feel warm and nonjudgmental. When it's easy and feels good, people actually come in.",
+      "quotes": [
+        "A lot of people still find dentistry intimidating. We focus on creating clinics that feel warm and nonjudgmental. When it’s easy and feels good, people actually come in."
+      ],
+      "contents_line": "Clinics that feel warm and nonjudgmental, so people actually come in"
     }
   ],
   "source": {
@@ -46,11 +57,11 @@
     "passages": 11
   },
   "ask_me_about": [
+    "Building dental clinics",
     "Heritage retrofits",
-    "Building from scratch",
-    "Learning to scale"
+    "Hyperfocus and ADHD"
   ],
-  "about_line": "I founded mh2 Dental, where we build dental clinics from scratch in Canada.",
+  "about_line": "I founded mh2 Dental, which builds de novo dental clinics in Canada, and earlier ran the oral-care brand Hygiene Dr.",
   "cwru": [
     {
       "school": "CWRU School of Dental Medicine",
@@ -62,27 +73,31 @@
     "phrases": [
       {
         "kind": "organization",
-        "text": "mh2 Dental"
+        "text": "Founder of mh2 Dental"
       },
       {
         "kind": "organization",
-        "text": "Hygiene Dr."
+        "text": "Ran Hygiene Dr. oral-care brand"
       },
       {
         "kind": "organization",
-        "text": "Aspen Dental"
-      },
-      {
-        "kind": "field",
-        "text": "Dental"
-      },
-      {
-        "kind": "field",
-        "text": "Healthcare"
+        "text": "Worked at Aspen Dental"
       },
       {
         "kind": "milestone",
-        "text": "Raised money for their venture"
+        "text": "Opened three mh2 Dental locations in first year"
+      },
+      {
+        "kind": "place",
+        "text": "Toronto, Canada"
+      },
+      {
+        "kind": "field",
+        "text": "Dentistry"
+      },
+      {
+        "kind": "field",
+        "text": "De novo dental clinic development"
       }
     ]
   },

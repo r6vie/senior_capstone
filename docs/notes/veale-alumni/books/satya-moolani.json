@@ -1,43 +1,36 @@
 {
   "key": "satya-moolani",
   "full_name": "Satya Moolani",
-  "title": "Make fast, sell faster",
-  "blurb": "I built a flashcard remote for myself while studying for the MCAT. It takes more research and development, but it's gratifying on a different level.",
+  "title": "Make fast and sell faster",
+  "blurb": "I co-founded a handheld flashcard remote with my brother, and I built it for myself first while studying for the MCAT. I also work on pairing students with older adults in assisted living. I love the MedEd and education technology space.",
   "design": "watercolor/lake",
   "chapters": [
     {
-      "title": "Why I chose hardware over software",
-      "text": "A lot of people make software because it's super easy now. I would think of ways that hardware can help other students. You're building something physical that changes behavior. Every day I would get all the orders and drop them off at each post office, and I was involved in every step of the process. It takes more research and development, but it's gratifying on a different level.",
+      "title": "Building hardware instead of software",
+      "text": "A lot of people make software because it's super easy now. I would think of ways hardware can help other students. I built the remote for myself first and used it studying for the MCAT, which is how I knew it worked. Every day I got all the orders and dropped them off at each post office. I was involved in every step of the process. It takes more research and development, but it's gratifying on a different level.",
       "quotes": [
-        "You’re building something physical that changes behavior. Every day I would get all the orders and drop them off at each post office—I was involved in every step of the process. It takes more research and development, but it’s gratifying on a different level."
+        "I built it for myself first. I used StudyRemote while studying for the MCAT, which is how I knew it worked.",
+        "You’re building something physical that changes behavior. Every day I would get all the orders and drop them off at each post office—I was involved in every step of the process."
       ],
-      "contents_line": "Why hardware can help students more than software, and the work it takes"
+      "contents_line": "Every day I dropped the orders off at each post office myself"
     },
     {
-      "title": "Make fast and sell faster",
-      "text": "Our mindset was: make fast and sell faster. We asked, how much money do we have to invest to see if this idea works? There were no branded remotes that worked directly with Anki on the market. We started cold-emailing medical schools and almost every university to get group orders. From the first hundred students, we made iterations, and it was trial and error at first.",
+      "title": "Getting a first product to market",
+      "text": "Our mindset was make fast and sell faster. We asked how much money we had to invest to see if the idea worked. There were no branded remotes that worked directly with Anki on the market. We started cold-emailing medical schools and almost every university to get group orders. We teamed up with a manufacturer in China and had to get really good at communication, even with a language barrier. We've been building trust with them for three years.",
       "quotes": [
-        "Our mindset was: make fast and sell faster. We asked, ‘How much money do we have to invest to see if this idea works?’ There were no branded remotes that worked directly with Anki on the market. We started cold-emailing medical schools and almost every university to get group orders.",
-        "From the first hundred students, we made iterations. It was trial and error with outreach and ads at first, and now we’re expanding to different avenues."
+        "We started cold-emailing medical schools and almost every university to get group orders.",
+        "We teamed up with a manufacturer in China and had to get really good at communication, even with a language barrier."
       ],
-      "contents_line": "We started cold-emailing medical schools and almost every university for group orders"
+      "contents_line": "We cold-emailed medical schools and almost every university for group orders"
     },
     {
-      "title": "Manufacturing across a language barrier",
-      "text": "First priority was making sure it worked. We teamed up with a manufacturer in China and had to get really good at communication, even with a language barrier. We've been building trust with them for three years, and we hope to license our remote with different universities. I focus more on the operational and marketing side, and my brother is numbers-oriented.",
+      "title": "Starting a company with my brother",
+      "text": "I've always had my brother as a collaborator. We had different perspectives, and we weren't necessarily solving a problem but making an existing solution more convenient. I focus more on the operational and marketing side, and he's numbers-oriented. Three people or fewer is a good number. If one person is busy, they can fall back on the other to manage the company. If you're missing a skill set, you find people who can help.",
       "quotes": [
-        "We teamed up with a manufacturer in China and had to get really good at communication, even with a language barrier. We’ve been building trust with them for three years and hope to license our remote with different universities."
+        "My brother and I had different perspectives, and we were not necessarily solving a problem but rather making an existing solution more convenient.",
+        "Three people or fewer is a good number. If one person is busy, they can fall back on the other to manage the company"
       ],
-      "contents_line": "Working with a manufacturer across a language barrier, and building trust over three years"
-    },
-    {
-      "title": "Founding a company with my brother",
-      "text": "My brother and I had different perspectives, and we were not necessarily solving a problem but rather making an existing solution more convenient. Finding someone you trust is everything. Three people or fewer is a good number. If one person is busy, they can fall back on the other to manage the company, which is a balance we're achieving now.",
-      "quotes": [
-        "My brother and I had different perspectives, and we were not necessarily solving a problem but rather making an existing solution more convenient. Finding someone you trust is everything.",
-        "Three people or fewer is a good number. If one person is busy, they can fall back on the other to manage the company, which is a balance we’re achieving now."
-      ],
-      "contents_line": "Co-founding with my brother, and why finding someone you trust is everything"
+      "contents_line": "Three people or fewer is a good number, and one can fall back on the other"
     }
   ],
   "source": {
@@ -69,17 +62,17 @@
   },
   "ask_me_about": [
     "Hardware over software",
-    "Cold-emailing schools",
-    "Manufacturer in China"
+    "Founding with my brother",
+    "Intergenerational care"
   ],
-  "about_line": "I co-founded StudyRemote, a handheld flashcard remote for students, with my brother.",
+  "about_line": "I co-founded StudyRemote, a handheld flashcard remote that lets students study without a phone or laptop in hand.",
   "cwru": [
     {
       "school": "CWRU",
       "year": 2022
     },
     {
-      "school": "CWRU",
+      "school": "Weatherhead School of Management",
       "year": 2022
     }
   ],
@@ -87,31 +80,35 @@
     "phrases": [
       {
         "kind": "organization",
-        "text": "StudyRemote"
-      },
-      {
-        "kind": "organization",
-        "text": "Anki Remote"
-      },
-      {
-        "kind": "organization",
-        "text": "Create Circles"
-      },
-      {
-        "kind": "field",
-        "text": "Edtech"
-      },
-      {
-        "kind": "field",
-        "text": "Hardware"
-      },
-      {
-        "kind": "field",
-        "text": "Medical education"
+        "text": "Co-founder of StudyRemote"
       },
       {
         "kind": "milestone",
-        "text": "Raised money for their venture"
+        "text": "Sold 25,000+ StudyRemote units"
+      },
+      {
+        "kind": "organization",
+        "text": "Directed Cleveland chapter of Create Circles"
+      },
+      {
+        "kind": "place",
+        "text": "Cleveland"
+      },
+      {
+        "kind": "field",
+        "text": "MedEd and education technology"
+      },
+      {
+        "kind": "field",
+        "text": "Healthcare administration"
+      },
+      {
+        "kind": "field",
+        "text": "Hardware product development"
+      },
+      {
+        "kind": "field",
+        "text": "Operations and marketing"
       }
     ]
   },

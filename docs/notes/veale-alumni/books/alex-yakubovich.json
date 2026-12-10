@@ -1,35 +1,36 @@
 {
   "key": "alex-yakubovich",
   "full_name": "Alex Yakubovich",
-  "title": "New eyes in an industry",
-  "blurb": "We talked to hundreds of customers, and it took us almost a year, in an industry we didn't really know. Coming in as new folks with new eyes was a real advantage. When a prospect said they couldn't use what we'd built, we came back in a day or a week and asked again.",
+  "title": "Learning an industry from scratch",
+  "blurb": "I co-founded a restaurant ordering company and later a procurement software company. We came in as new folks with new eyes, and I think that was a real advantage.",
   "design": "watercolor/sprouts",
   "chapters": [
     {
-      "title": "Starting from scratch every time",
-      "text": "Every time we started a new project, we had to learn a new industry, a new environment, a new client base, and kinda start from scratch. Then our first restaurant client had a pretty rudimentary online ordering system and wanted to redo it. We loved ordering online from Papa John's, which had really invested in theirs. We thought every restaurant chain was going to want people to just order online.",
+      "title": "Starting a business while still in college",
+      "text": "By the time we entered college we were doing a nice six figure business in website design and software design, as young college students. Every time we started a new project, we had to learn a new industry, a new environment, a new client base, and kinda start from scratch. Then a client wanted to redo a rudimentary online ordering system.",
       "quotes": [
+        "by the time we, we entered college and, you know, our freshman senior year, we were doing, like, you know, a nice 6 figure business as, these, you know, young college students in in just website design and software design.",
         "every time we'd start a new project, we would have to learn a new industry, a new environment, a new client base, and kinda like start from scratch.",
-        "in the future, every restaurant chain is gonna want people to just order online."
+        "They had a pretty rudimentary online ordering system and they wanted to redo it."
       ],
-      "contents_line": "Learning every new industry from scratch, starting with a restaurant client"
+      "contents_line": "A client asked us to redo a rudimentary online ordering system, so we learned it all"
     },
     {
-      "title": "How about now?",
-      "text": "We built the first thing, then went to a prospect or a customer and asked, well, how is this? In a day, in a week, we'd come back and ask, okay, how about now? And they'd say, oh, yeah. Now we can use it.",
+      "title": "Talking to hundreds of customers first",
+      "text": "Talking to hundreds of customers sounds daunting, and it took us months, almost a year, actually. We didn't really know procurement and came into the industry as new folks with new eyes, which was a real advantage. What we kept hearing was about the software that already existed, and there's a lot of it from the big names.",
       "quotes": [
-        "And then in a, you know, in a day, in a week, we'd come back and we'd say, okay, how about how about now?"
+        "Talking to hundreds of customers is it sounds daunting, and and it took us months months to do it almost a year, actually.",
+        "The thing that we kept hearing from these interviews was that the software that existed, and there's a lot of software from SAP oracle IBM"
       ],
-      "contents_line": "Going back to prospects a day or a week later to ask how it is now"
+      "contents_line": "Hundreds of customers, months of listening, and we came in as new folks with new eyes"
     },
     {
-      "title": "Happy before, stressed throughout",
-      "text": "Of course, we were happy about the financial outcome. But we were really happy before. We were pretty much stressed out at every stage, including this one.",
+      "title": "Building the product with prospects",
+      "text": "The first thing we built, we took into a prospect or a customer and asked, how is this? They'd say they couldn't use it because it didn't have something. In a day, in a week, we'd come back and ask, how about now? And they'd say, oh, yeah. Now we can use it.",
       "quotes": [
-        "pretty much stressed out at every stage, including this one",
-        "but we were really happy before."
+        "And then in a, you know, in a day, in a week, we'd come back and we'd say, okay, how about how about now? And they would be like, oh, yeah. Now we can use it."
       ],
-      "contents_line": "Happy about the financial outcome, but really happy before it, and stressed at every stage"
+      "contents_line": "We'd take a prospect the first build and come back a day later: how about now?"
     }
   ],
   "source": {
@@ -60,11 +61,11 @@
     "passages": 14
   },
   "ask_me_about": [
-    "Talking to customers",
-    "Starting from scratch",
-    "Returning to prospects"
+    "Customer interviews",
+    "Co-founder roles",
+    "Online ordering"
   ],
-  "about_line": "I co-founded Scout RFP, procurement software that we sold to Workday.",
+  "about_line": "I co-founded Onosys, online ordering for restaurant chains, which we sold to LivingSocial, and Scout RFP, which we sold to Workday.",
   "cwru": [
     {
       "school": "CWRU"
@@ -73,28 +74,36 @@
   "facts": {
     "phrases": [
       {
-        "kind": "organization",
-        "text": "Onosys"
+        "kind": "place",
+        "text": "Born in Moscow"
+      },
+      {
+        "kind": "place",
+        "text": "Family moved from Moscow to Cleveland in early 1990s"
       },
       {
         "kind": "organization",
-        "text": "Scout RFP"
+        "text": "Co-founded ONOSYS"
       },
       {
-        "kind": "field",
-        "text": "Software"
-      },
-      {
-        "kind": "field",
-        "text": "Procurement"
-      },
-      {
-        "kind": "field",
-        "text": "Food"
+        "kind": "organization",
+        "text": "Co-founded Scout RFP"
       },
       {
         "kind": "milestone",
-        "text": "Sold their venture"
+        "text": "Sold ONOSYS to LivingSocial in 2012"
+      },
+      {
+        "kind": "milestone",
+        "text": "Sold Scout RFP to Workday for $540M in 2019"
+      },
+      {
+        "kind": "field",
+        "text": "Procurement software"
+      },
+      {
+        "kind": "field",
+        "text": "Online ordering software for restaurant chains"
       }
     ]
   },
