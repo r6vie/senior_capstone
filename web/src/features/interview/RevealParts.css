@@ -237,7 +237,10 @@
    whole book drawn down to that size, so on its first frame this is the reveal's book exactly. */
 .rv-leaf-art > .b3 {
   display: block;
-  transform: scale(calc(1 / var(--from-sx, 1)), calc(1 / var(--from-sy, 1)));
+  transform: scale(
+    calc(1 / var(--from-sx, 1) / var(--from-drawn, 1)),
+    calc(1 / var(--from-sy, 1) / var(--from-drawn, 1))
+  );
   transform-origin: 0 0;
 }
 @media (min-width: 1100px) {

@@ -59,10 +59,11 @@ export function OpenBook({
     const whole = element.getBoundingClientRect();
     element.style.animation = "";
     if (!whole.width) return;
-    // The book may be drawn scaled (the review's spread): the move is given in its own measure.
+    // The book may be drawn scaled (the review's spread, fitted to the window): the screen's measures below are all
+    // taken at that scale, and the move is given in the book's own.
     const drawn = whole.width / (element.offsetWidth || whole.width);
     // The board is 6px in from the book's sides and 8px from its head and foot (IntroBook.css).
-    const cover = { width: whole.width / 2 - 6, height: whole.height - 16 };
+    const cover = { width: whole.width / 2 - 6 * drawn, height: whole.height - 16 * drawn };
     const sx = from.width / cover.width;
     const sy = from.height / cover.height;
     const x = from.x + from.width / 2 - (whole.left + whole.width / 2) - (sx * cover.width) / 2;
@@ -71,6 +72,7 @@ export function OpenBook({
     element.style.setProperty("--from-y", `${y / drawn}px`);
     element.style.setProperty("--from-sx", String(sx));
     element.style.setProperty("--from-sy", String(sy));
+    element.style.setProperty("--from-drawn", String(drawn));
   }, []);
   return (
     <div
