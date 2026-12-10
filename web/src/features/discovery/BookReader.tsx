@@ -764,20 +764,21 @@ function SpreadReader({ bookId, card, origin, onDismiss, onNavigate, chapter }: 
   function leafStrip(turn: { from: number; to: number }, ahead: boolean, index: number): ReactNode {
     if (index >= LEAF_STRIPS) return null;
     const width = PAGE_W / LEAF_STRIPS;
-    // A right page's slice by the spine starts at its left edge; a left page's at its right edge.
-    const near = index * width;
-    const far = PAGE_W - (index + 1) * width;
+    // A right page's slice by the spine starts at its left edge; a left page's at its right edge. Strips are drawn a
+    // pixel wider than their share (BookReader.css), which a left page's slice must allow for: without it every left
+    // page on the leaf sat a pixel out from the spine, and the gutter rule showed beside the static one, a pixel wider.
+    const at = { right: -index * width, left: 1 - (PAGE_W - (index + 1) * width) };
     const front: Side = ahead ? "right" : "left";
     const back: Side = ahead ? "left" : "right";
     return (
       <div className="br-strip">
         <div className="br-face">
-          <div className={`br-page br-${front}`} style={{ left: -(ahead ? near : far) }}>
+          <div className={`br-page br-${front}`} style={{ left: at[front] }}>
             {pageOf(turn.from, front, true)}
           </div>
         </div>
         <div className="br-face br-face-back">
-          <div className={`br-page br-${back}`} style={{ left: -(ahead ? far : near) }}>
+          <div className={`br-page br-${back}`} style={{ left: at[back] }}>
             {pageOf(turn.to, back, true)}
           </div>
         </div>
