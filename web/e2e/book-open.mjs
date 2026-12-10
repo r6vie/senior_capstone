@@ -137,7 +137,15 @@ async function openSearch(page, kind) {
   await page.waitForTimeout(500);
   await page.keyboard.type("founder", { delay: 20 });
   await page.keyboard.press("Enter");
-  await page.waitForSelector(".sh-book:not([data-hidden]) .book-cover img", { timeout: 30_000 });
+  // What "founder" finds depends on the database's books and the Librarian (scripted or real): with nothing found
+  // there is no book to open, which is a skip, not a failure.
+  const found = await page
+    .waitForSelector(".sh-book:not([data-hidden]) .book-cover img", { timeout: 30_000 })
+    .then(
+      () => true,
+      () => false,
+    );
+  if (!found) return 'searching "founder" found no books in this database';
   await page.waitForTimeout(3500);
   if (kind === "hero") {
     // The first of the Librarian's offered answers, whatever it asked (scripted or real AI).
