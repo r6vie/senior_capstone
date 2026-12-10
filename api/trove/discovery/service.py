@@ -17,7 +17,7 @@ from pymongo.errors import DuplicateKeyError
 from trove.ai.client import AIAway, Claude, ClaudeRefused, text_of
 from trove.ai.prompts import load_prompt
 from trove.ai.scripted import ScriptedClaude
-from trove.auth.service import on_account_deleted
+from trove.auth.service import cwru_details_of, on_account_deleted
 from trove.books.models import BookCard
 from trove.books.service import (
     PUBLISHED,
@@ -31,7 +31,7 @@ from trove.books.service import (
 )
 from trove.checkouts.service import fully_checked_out
 from trove.discovery import concepts, facts
-from trove.discovery.facts import Facts, Source
+from trove.discovery.facts import Facts, School, Source
 from trove.discovery.models import LibrarianRecommendation, LibrariansPick, SearchResponse, SearchResult
 from trove.interview.service import has_open_interview
 
@@ -193,6 +193,23 @@ async def save_search_facts(
     unclaimed book, what a member declared (auth), or what was read from their résumé (interview). Each source
     replaces only its own part."""
     await facts.save(database, book_id, author_id, found, source=source)
+
+
+def declared_facts(details: dict) -> Facts:
+    """A member's own city, program and class year (auth's `cwru_details_of`) as the facts search finds them by."""
+    program, year = details.get("program"), details.get("class_year")
+    schools = [School(program=program, year=year)] if program or year else []
+    return Facts(schools=schools, city=details.get("city"))
+
+
+async def share_declared_facts(database: AsyncDatabase, author_id: str) -> None:
+    """Give the member's declared details to their book's search facts, if they have a book yet (a book made later
+    takes them when it is: interview/facts.py)."""
+    book = await get_book_of(database, author_id)
+    if book is None:
+        return
+    found = declared_facts(await cwru_details_of(database, author_id))
+    await save_search_facts(database, book["_id"], author_id, found, source="declared")
 
 
 async def forget_books(database: AsyncDatabase, book_ids: list[str]) -> None:

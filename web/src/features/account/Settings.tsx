@@ -5,7 +5,14 @@ import { errorMessage, NO_CONNECTION } from "../../api/errors";
 import { Button } from "../../ui/Button";
 import { useAuth } from "../auth/AuthProvider";
 import { LegalShort } from "../legal/LegalLinks";
-import { type Affiliation, MemberContextFields } from "./MemberContextFields";
+import {
+  type Affiliation,
+  CwruDetailsFields,
+  cwruBody,
+  cwruDetailsOf,
+  MemberContextFields,
+  yearUnfinished,
+} from "./MemberContextFields";
 import "./Settings.css";
 
 // Settings, under the book (docs/design/system.md, "Build handoff: your book and settings, one page"): one block, the
@@ -89,6 +96,47 @@ function PlaceRow() {
   const latest = useRef<{ affiliations: Affiliation[]; founder: boolean } | null>(null);
   const saving = useRef(false);
 
+  // City, program and class year: saved on leaving a field or after a pause in typing, like the contact details.
+  const [details, setDetails] = useState(() => cwruDetailsOf(user));
+  const typedDetails = useRef(details);
+  typedDetails.current = details;
+  const keptDetails = useRef(JSON.stringify(cwruBody(details)));
+  const pause = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const savingDetails = useRef(false);
+  const detailsAgain = useRef(false);
+  useEffect(() => () => clearTimeout(pause.current), []);
+
+  async function saveDetails(paused = false) {
+    clearTimeout(pause.current);
+    // A class year half typed waits for the rest of it at a pause; leaving the field says why it can't be kept.
+    if (yearUnfinished(typedDetails.current)) {
+      if (!paused) setProblem("A class year is four digits, like 2019.");
+      return;
+    }
+    if (savingDetails.current) {
+      detailsAgain.current = true;
+      return;
+    }
+    const body = cwruBody(typedDetails.current);
+    if (JSON.stringify(body) === keptDetails.current) return;
+    savingDetails.current = true;
+    const { data, error } = await api
+      .PUT("/auth/me/cwru", { body })
+      .catch(() => ({ data: undefined, error: NO_CONNECTION }));
+    savingDetails.current = false;
+    if (!data) setProblem(errorMessage(error));
+    else {
+      keptDetails.current = JSON.stringify(body);
+      setProblem(null);
+      flash();
+      await Promise.resolve(refreshUser()).catch(() => undefined);
+    }
+    if (detailsAgain.current) {
+      detailsAgain.current = false;
+      void saveDetails(paused);
+    }
+  }
+
   async function save(next: { affiliations: Affiliation[]; founder: boolean }) {
     // A member always has a place, so with none there's nothing to save (founder rests until one is ticked).
     if (next.affiliations.length === 0) return;
@@ -130,6 +178,15 @@ function PlaceRow() {
           }}
         />
       </div>
+      <CwruDetailsFields
+        value={details}
+        onChange={(next) => {
+          setDetails(next);
+          clearTimeout(pause.current);
+          pause.current = setTimeout(() => void saveDetails(true), PAUSE_MS);
+        }}
+        onBlur={() => void saveDetails()}
+      />
       {problem && <Problem>{problem}</Problem>}
     </Row>
   );

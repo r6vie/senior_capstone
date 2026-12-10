@@ -90,6 +90,10 @@ async def share(database: AsyncDatabase, user_id: str) -> None:
         return
     for source, found in (interview.get("search_facts") or {}).items():
         await save_search_facts(database, book["_id"], user_id, Facts.model_validate(found), source=source)
+    # And what they declared before the interview (city, program, class year), now that there is a book to find.
+    from trove.discovery.service import share_declared_facts
+
+    await share_declared_facts(database, user_id)
 
 
 async def refresh_from_answers(database: AsyncDatabase, claude: Claude, interview: dict) -> None:

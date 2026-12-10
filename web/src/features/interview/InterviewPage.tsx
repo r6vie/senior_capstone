@@ -11,7 +11,13 @@ import { ErrorPage, type PrepareBack, useWaking } from "../../ui/ErrorPage";
 import { type ExpressionName, LibrarianRig } from "../../ui/rig";
 import { ONCE } from "../../ui/rig/expressions";
 import { usePageTitle } from "../../ui/usePageTitle";
-import type { Affiliation, MemberContext } from "../account/MemberContextFields";
+import {
+  type Affiliation,
+  type CwruDetails,
+  cwruBody,
+  cwruDetailsOf,
+  type MemberContext,
+} from "../account/MemberContextFields";
 import { useAuth } from "../auth/AuthProvider";
 import { joinReturn, setJoinReturn } from "../auth/joinReturn";
 import { AnswerPanel, clearDraft, draftKeyFor, keepDraft, takeOrphanDrafts } from "./AnswerPanel";
@@ -238,9 +244,13 @@ function placeOf(state: InterviewState | null): string {
   return state.stage === "drafting" && state.failed ? "draftingFailed" : state.stage;
 }
 
-async function saveContext(context: MemberContext): Promise<void> {
-  const { data, error } = await api.PUT("/auth/me/context", { body: context });
-  if (!data) throw new InterviewError(errorMessage(error));
+async function saveContext(context: MemberContext, details: CwruDetails): Promise<void> {
+  const [placed, detailed] = await Promise.all([
+    api.PUT("/auth/me/context", { body: context }),
+    api.PUT("/auth/me/cwru", { body: cwruBody(details) }),
+  ]);
+  if (!placed.data) throw new InterviewError(errorMessage(placed.error));
+  if (!detailed.data) throw new InterviewError(errorMessage(detailed.error));
 }
 
 export function InterviewPage({
@@ -248,7 +258,7 @@ export function InterviewPage({
   saveMemberContext,
 }: {
   client?: InterviewClient;
-  saveMemberContext?: (context: MemberContext) => Promise<void>;
+  saveMemberContext?: (context: MemberContext, details: CwruDetails) => Promise<void>;
 }) {
   usePageTitle("Your interview");
   const { user, refreshUser } = useAuth();
@@ -835,8 +845,8 @@ export function InterviewPage({
     if (!state) {
       const persistContext =
         saveMemberContext ??
-        (async (context: MemberContext) => {
-          await saveContext(context);
+        (async (context: MemberContext, details: CwruDetails) => {
+          await saveContext(context, details);
           await refreshUser().catch(() => undefined);
         });
       return (
@@ -847,12 +857,13 @@ export function InterviewPage({
           started={Boolean(retry)}
           initialAffiliations={user?.affiliations ?? []}
           initialFounder={user?.founder ?? false}
-          onStart={(resume, context) =>
+          initialDetails={cwruDetailsOf(user)}
+          onStart={(resume, context, details) =>
             run(
               resume ? "The Librarian is reading your résumé…" : "The Librarian is getting ready…",
               // "Already started" means an earlier press got through: load that interview rather than refuse.
               () =>
-                persistContext(context)
+                persistContext(context, details)
                   .then(() => client.start(resume))
                   .catch(async (reason) => {
                     if (!(reason instanceof InterviewError && reason.conflict)) throw reason;
@@ -1393,6 +1404,7 @@ function StartScreen({
   started,
   initialAffiliations,
   initialFounder,
+  initialDetails,
   onStart,
 }: {
   userId: string;
@@ -1402,7 +1414,8 @@ function StartScreen({
   started: boolean;
   initialAffiliations: Affiliation[];
   initialFounder: boolean;
-  onStart: (resume: File | null, context: MemberContext) => void;
+  initialDetails: CwruDetails;
+  onStart: (resume: File | null, context: MemberContext, details: CwruDetails) => void;
 }) {
   // Stays set through the retry's wait, so Start doesn't flash back while Try again is working.
   const [exists, setExists] = useState(started);
@@ -1426,6 +1439,7 @@ function StartScreen({
       busy={busy}
       initialAffiliations={initialAffiliations}
       initialFounder={initialFounder}
+      initialDetails={initialDetails}
       onStart={onStart}
     />
   );

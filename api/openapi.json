@@ -481,6 +481,53 @@
         ]
       }
     },
+    "/auth/me/cwru": {
+      "put": {
+        "tags": [
+          "Accounts"
+        ],
+        "summary": "Update My Cwru Details",
+        "description": "City, program and class year, each optional (an empty one clears it). Search finds the member's book by them;\nno reader sees them.",
+        "operationId": "update_my_cwru_details_auth_me_cwru_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CwruDetailsUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/auth/logout": {
       "post": {
         "tags": [
@@ -4538,6 +4585,51 @@
         ],
         "title": "CurrentChapter"
       },
+      "CwruDetailsUpdate": {
+        "properties": {
+          "city": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "City"
+          },
+          "program": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Program"
+          },
+          "class_year": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 2100.0,
+                "minimum": 1900.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Class Year"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "CwruDetailsUpdate",
+        "description": "Where the member lives now, and what and when they studied at CWRU, in their own words: each optional, and an\nempty one clears it (board CwruFields, Josef 2026-12-09). Only search uses them for now; the author page will\nshow program and class year once its design is approved."
+      },
       "DecisionEvent": {
         "properties": {
           "type": {
@@ -7903,6 +7995,39 @@
               }
             ],
             "title": "Founder"
+          },
+          "city": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "City"
+          },
+          "program": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Program"
+          },
+          "class_year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Class Year"
           },
           "verified": {
             "type": "boolean",

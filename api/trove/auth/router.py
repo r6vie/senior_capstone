@@ -10,6 +10,7 @@ from starlette.concurrency import run_in_threadpool
 from trove.auth.models import (
     ContactDetailsResponse,
     ContactDetailsUpdate,
+    CwruDetailsUpdate,
     DeleteAccountRequest,
     LoginRequest,
     LoginResponse,
@@ -40,6 +41,7 @@ from trove.auth.service import (
     public_user,
     require_csrf_header,
     set_contact_details,
+    set_cwru_details,
     set_email_notifications,
     set_member_context,
     set_session_cookie,
@@ -256,6 +258,22 @@ async def update_my_context(
 ) -> UserResponse:
     """Record student, alumni or not-part-of-CWRU, and founder context. It never restricts who the member can meet."""
     changes = await set_member_context(database, user["_id"], data)
+    return public_user({**user, **changes})
+
+
+@router.put("/me/cwru", response_model=UserResponse)
+async def update_my_cwru_details(
+    data: CwruDetailsUpdate,
+    user: dict = Depends(get_current_user),
+    database: AsyncDatabase = Depends(get_database),
+) -> UserResponse:
+    """City, program and class year, each optional (an empty one clears it). Search finds the member's book by them;
+    no reader sees them."""
+    # Imported here: discovery imports this feature's service.
+    from trove.discovery.service import share_declared_facts
+
+    changes = await set_cwru_details(database, user["_id"], data)
+    await share_declared_facts(database, user["_id"])
     return public_user({**user, **changes})
 
 

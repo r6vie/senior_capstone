@@ -198,6 +198,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/me/cwru": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Update My Cwru Details
+         * @description City, program and class year, each optional (an empty one clears it). Search finds the member's book by them;
+         *     no reader sees them.
+         */
+        put: operations["update_my_cwru_details_auth_me_cwru_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/logout": {
         parameters: {
             query?: never;
@@ -1902,6 +1923,20 @@ export interface components {
             /** Text */
             text: string;
         };
+        /**
+         * CwruDetailsUpdate
+         * @description Where the member lives now, and what and when they studied at CWRU, in their own words: each optional, and an
+         *     empty one clears it (board CwruFields, Josef 2026-12-09). Only search uses them for now; the author page will
+         *     show program and class year once its design is approved.
+         */
+        CwruDetailsUpdate: {
+            /** City */
+            city?: string | null;
+            /** Program */
+            program?: string | null;
+            /** Class Year */
+            class_year?: number | null;
+        };
         /** DecisionEvent */
         DecisionEvent: {
             /**
@@ -3123,6 +3158,12 @@ export interface components {
             affiliations: ("current_student" | "alumni" | "not_cwru")[] | null;
             /** Founder */
             founder: boolean | null;
+            /** City */
+            city?: string | null;
+            /** Program */
+            program?: string | null;
+            /** Class Year */
+            class_year?: number | null;
             /** Verified */
             verified: boolean;
             /** Time Zone */
@@ -3530,6 +3571,39 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["MemberContextUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_my_cwru_details_auth_me_cwru_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CwruDetailsUpdate"];
             };
         };
         responses: {

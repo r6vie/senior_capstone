@@ -14,7 +14,13 @@ from pymongo.asynchronous.database import AsyncDatabase
 from pymongo.errors import DuplicateKeyError
 
 from trove.auth.claims import ensure_claim_indexes
-from trove.auth.models import ContactDetailsResponse, ContactDetailsUpdate, MemberContextUpdate, UserResponse
+from trove.auth.models import (
+    ContactDetailsResponse,
+    ContactDetailsUpdate,
+    CwruDetailsUpdate,
+    MemberContextUpdate,
+    UserResponse,
+)
 from trove.core.config import get_settings
 from trove.core.database import get_database
 
@@ -45,6 +51,9 @@ USER_FIELDS = {
     "time_zone": 1,
     "affiliations": 1,
     "founder": 1,
+    "city": 1,
+    "program": 1,
+    "class_year": 1,
     "created_at": 1,
 }
 
@@ -80,6 +89,9 @@ def public_user(user: dict) -> UserResponse:
         email_notifications=user.get("email_notifications", True),
         affiliations=user.get("affiliations"),
         founder=user.get("founder"),
+        city=user.get("city"),
+        program=user.get("program"),
+        class_year=user.get("class_year"),
         verified=user.get("verified", True),
         created_at=user["created_at"],
         time_zone=user.get("time_zone"),
@@ -352,6 +364,23 @@ async def set_member_context(database: AsyncDatabase, user_id: str, context: Mem
     changes = context.model_dump()
     await database.users.update_one({"_id": user_id}, {"$set": changes})
     return changes
+
+
+async def set_cwru_details(database: AsyncDatabase, user_id: str, details: CwruDetailsUpdate) -> dict:
+    """Save the member's city, program and class year as given; an empty one is removed."""
+    changes = details.model_dump()
+    kept = {key: value for key, value in changes.items() if value is not None}
+    gone = {key: "" for key, value in changes.items() if value is None}
+    await database.users.update_one(
+        {"_id": user_id}, {"$set": kept, "$unset": gone} if gone else {"$set": kept}
+    )
+    return changes
+
+
+async def cwru_details_of(database: AsyncDatabase, user_id: str) -> dict:
+    """Contract: the member's city, program and class year, each None until given."""
+    user = await database.users.find_one({"_id": user_id}, {"city": 1, "program": 1, "class_year": 1}) or {}
+    return {key: user.get(key) for key in ("city", "program", "class_year")}
 
 
 async def first_name_of(database: AsyncDatabase, user_id: str) -> str | None:

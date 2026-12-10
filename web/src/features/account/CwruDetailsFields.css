@@ -1,0 +1,26 @@
+/* City, program and class year: one row under the chips (board CwruFields), City first. On a phone City runs the
+   width and Program and Class year share the next line. */
+.cwru-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr) minmax(96px, 0.5fr);
+  gap: 14px;
+  width: 100%;
+  min-width: 0;
+}
+.cwru-field {
+  min-width: 0;
+}
+.cwru-field input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+}
+@media (max-width: 719px) {
+  .cwru-fields {
+    grid-template-columns: minmax(0, 1fr) 104px;
+    gap: 12px;
+  }
+  .cwru-city {
+    grid-column: 1 / -1;
+  }
+}
