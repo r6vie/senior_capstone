@@ -1,0 +1,87 @@
+{
+  "key": "ann-funai",
+  "full_name": "Ann Funai",
+  "title": "Pulling off the blinders",
+  "blurb": "My team would tell you I'm a cynical optimist about AI agents. We've seen firsthand what it looks like to try them before addressing platform integrations and data format inconsistencies. I think of legacy systems as a vintage race car, and I believe agents should augment humans, not replace them. I also agree that culture eats strategy for breakfast.",
+  "design": "watercolor/mesa",
+  "chapters": [
+    {
+      "title": "Your legacy systems are a vintage race car",
+      "text": "In a rush to use the shiny new toy, many CIOs and tech leaders just add chatbots or copilots on top of existing software, with no clear strategy for integrating AI at a deeper platform level. We've seen firsthand what it looks like to try AI agents before addressing platform integrations and data format inconsistencies. I think of legacy systems as a vintage race car: the potential is there, and it needs some select modernizations. For my team, that included optimizing our infrastructure and application environments and investing in API-first architectures.",
+      "quotes": [
+        "Think about your legacy systems as a vintage race car. Even though it was created in an era of older technology, the potential is there.",
+        "We’ve seen firsthand what it looks like to try using AI agents before addressing critical platform integrations and data format inconsistencies."
+      ]
+    },
+    {
+      "title": "Culture eats strategy, and small wins pay",
+      "text": "Culture eats strategy for breakfast, and I agree with Peter Drucker. Putting AI agents into our business practices is a prime lesson in how powerful culture can be, for better or worse. Humans often resist change because they think it will bring a negative impact, and resistance to AI is no different. So maybe you start small and get some wins. When my team implemented AI-driven automation and reduced manual tasks, the cost savings and efficiency gains helped earn organizational buy-in.",
+      "quotes": [
+        "Humans often resist change because they think it will bring a negative impact. Resistance to AI is no different, and it can hinder adoption and value realization.",
+        "So maybe you start small and get some wins. When my team implemented AI-driven automation and reduced manual tasks, it resulted in cost savings and efficiency gains that helped earn organizational buy-in."
+      ]
+    },
+    {
+      "title": "Humans and machines, Tony Stark and the suit",
+      "text": "The future of work is not about humans versus machines; it's about humans and machines working together to achieve better outcomes. I'll borrow from another leader who said AI is like Tony Stark with the Iron Man suit on. My team would tell you I'm a cynical optimist, but make no mistake, I'm a huge optimist about AI agents and assistants driving business transformation. I'm a staunch advocate for retaining the human touch in work, and AI agents should augment humans, not replace them.",
+      "quotes": [
+        "I am a staunch advocate for retaining the human touch in work processes.",
+        "My team would tell you I’m a cynical optimist, but make no mistake, I am a huge optimist when it comes to using AI agents and AI assistants to drive business transformation."
+      ]
+    },
+    {
+      "title": "Wall Street wasn't where my heart was",
+      "text": "They all wanted to go to Wall Street, and that was not what I wanted to do with my degree. That wasn't where my heart was; I was interested in different uses of the technology. It's okay, instead of saying 'I must be this at all times', to pull off the blinders and see what happens for a semester.",
+      "quotes": [
+        "They all wanted to go to Wall Street—and that was not what I wanted to do with my degree",
+        "It’s okay, instead of being like, ‘I must be this at all times’, to say, ‘Okay, I’m just gonna pull off the blinders, like, let’s see what happens for a semester,’"
+      ]
+    }
+  ],
+  "source": {
+    "written_from": [
+      {
+        "title": "How a CWRU computer science grad landed in venture capital",
+        "url": "https://case.edu/news/how-cwru-computer-science-grad-landed-venture-capital",
+        "publication": "CWRU Newsroom",
+        "year": 2026,
+        "kind": "quoted article"
+      },
+      {
+        "title": "What CIOs need to know about using AI agents for business transformation",
+        "url": "https://www.ibm.com/think/insights/cios-ai-agents-business-transformation",
+        "publication": "IBM Think",
+        "year": 2025,
+        "kind": "her own essay"
+      }
+    ],
+    "cwru_stated": "CWR '97, computer science; played women's soccer (stated in the article)",
+    "passages": 26
+  },
+  "ask_me_about": [
+    "Integrating AI with legacy systems",
+    "Earning AI buy-in with small wins",
+    "AI agents that augment humans",
+    "Pulling off the blinders in college",
+    "A VC firm that's 85–90% female"
+  ],
+  "cwru": [
+    {
+      "school": "CWRU",
+      "year": 1997
+    }
+  ],
+  "facts": {
+    "organizations": [
+      "IBM",
+      "Under Armour",
+      "PeopleAdmin"
+    ],
+    "fields": [
+      "enterprise software",
+      "ai"
+    ]
+  },
+  "source_line": "Written from their words in CWRU Newsroom (2026) and IBM Think (2025)",
+  "source_url": "https://case.edu/news/how-cwru-computer-science-grad-landed-venture-capital"
+}

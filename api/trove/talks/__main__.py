@@ -60,6 +60,10 @@ def main(paths: list[Path], out: Path, since_year: int | None = None) -> int:
             seeded = seed_file(material, written.book)
         except ValueError as error:  # one bad file shouldn't lose the books after it
             report.append(f"- unseedable {material.key} ({cost}): {error}")
+            # Kept as written, so a person can fix the one line rather than paying for the book again.
+            (out / f"{material.key}.unseedable.json").write_text(
+                written.book.model_dump_json(indent=2), encoding="utf-8"
+            )
             continue
         (out / f"{material.key}.json").write_text(
             json.dumps(seeded, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
