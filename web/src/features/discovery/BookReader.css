@@ -165,6 +165,11 @@
 }
 
 /* ---------- Pages: flat planes, each carrying all of its own content ---------- */
+/* Under the closed cover, before the flight starts, the pages' contents wait: laid out in the flight's first frames
+   instead of the one the click waits for (BookReader.tsx, pagesLater). */
+.book-reader[data-pages-later] .br-page > * {
+  content-visibility: hidden;
+}
 .br-page {
   position: absolute;
   /* Its own stacking context, so a page's art stays on the page. */

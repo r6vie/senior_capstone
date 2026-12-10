@@ -426,14 +426,17 @@ function SpreadReader({ bookId, card, origin, onDismiss, onNavigate, chapter }: 
   // they come in during the flight, under the cover, long before it has swung open far enough to show them (Josef,
   // 2026-12-08: "it waits for at least a second before it opens").
   const ready = artLoaded;
+  // Until the flight starts, the pages' contents under the closed cover are not laid out (BookReader.css): most of
+  // the first frame's cost, which held the cover still for a click's first 50ms (Josef 2026-12-10).
+  const [pagesLater, setPagesLater] = useState(true);
   useEffect(() => {
     let frame = 0;
     // The reader's first frame is slow to draw (its layers, its art). Played before that frame is up, the opening's
-    // clock runs while nothing shows and the book appears already part-way open. So it starts a frame after the
-    // book has been drawn at rest.
+    // clock runs while nothing shows and the book appears already part-way open. So it starts in the frame after the
+    // book has been drawn at rest (one frame, not two: Josef 2026-12-10, "it waits longer before it starts opening").
     const go = () => {
       frame = requestAnimationFrame(() => {
-        frame = requestAnimationFrame(() => {
+        {
           const shelfBook = document.querySelector<HTMLElement>(".book[data-out]");
           const source = shelfBook ?? document.querySelector<HTMLElement>("[data-reader-source]");
           // Fitted again as both are now drawn: WebKit can draw the held pose a pixel off what it measured before
@@ -448,7 +451,9 @@ function SpreadReader({ bookId, card, origin, onDismiss, onNavigate, chapter }: 
           // is let go of its held pose.
           if (shelfBook) delete shelfBook.dataset.under;
           unpinPose(source);
-        });
+          // The pages' contents are drawn now, under the cover, long before it has swung far enough to show them.
+          setPagesLater(false);
+        }
       });
     };
     if (ready) {
@@ -557,6 +562,8 @@ function SpreadReader({ bookId, card, origin, onDismiss, onNavigate, chapter }: 
       // more after the click (most in Low Power Mode), and hiding the cover at once showed neither for that frame.
       if (shelfBook) shelfBook.dataset.under = "true";
     }
+    // No flight to hold it (reduced motion, no place to fly from): the pages are drawn at once, in the first frame.
+    if (!element?.dataset.arrive || reduced()) setPagesLater(false);
     // Once it has arrived the opening is over: pages mounted later (a turn) must not replay its take-over.
     const arrived = (event: AnimationEvent) => {
       if (event.target === element && event.animationName === "br-move") delete element?.dataset.arrive;
@@ -796,6 +803,7 @@ function SpreadReader({ bookId, card, origin, onDismiss, onNavigate, chapter }: 
     <dialog
       ref={dialog}
       className="book-reader"
+      data-pages-later={pagesLater || undefined}
       style={pageInk(art)}
       aria-label={title}
       onCancel={(event) => {
