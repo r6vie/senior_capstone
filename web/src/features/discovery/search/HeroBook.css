@@ -28,6 +28,19 @@
     transform: rotateY(0deg) rotateX(0deg);
   }
 }
+/* A swap in search: the book that was up slides down out of its place and dissolves, quickly, under the book turning
+   in (Stage.tsx, SWAP_OUT_MS; the row book chosen slides up the other way). */
+.sh-hero-book.b3[data-leaving] {
+  z-index: 3;
+  pointer-events: none;
+  animation: sh-hero-out var(--swap-out, 240ms) cubic-bezier(0.3, 0, 0.2, 1) both;
+}
+@keyframes sh-hero-out {
+  to {
+    translate: 0 calc(64px * var(--k));
+    opacity: 0;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .sh-hero-book .b3-book {
     transition: none;

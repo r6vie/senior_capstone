@@ -79,8 +79,10 @@ export const HeroBook = forwardRef<
     style?: CSSProperties;
     /** It opens on a click: it turns to face the pointer on hover (HeroBook.css). */
     onOpen?: () => void;
+    /** The book that was up, sliding down out of its place and dissolving as another turns in (HeroBook.css). */
+    leaving?: boolean;
   }
->(function HeroBook({ card, width = HERO_W, arrival, yaw: rest = REST_YAW, style, onOpen }, front) {
+>(function HeroBook({ card, width = HERO_W, arrival, yaw: rest = REST_YAW, style, onOpen, leaving }, front) {
   const turn = useRef<HTMLDivElement>(null);
   const art = artFor(card.id, card.design);
   const start = arrival.kind === "flat" ? 0 : arrival.kind === "side" ? rest + 14 * arrival.from : rest;
@@ -109,6 +111,7 @@ export const HeroBook = forwardRef<
         } as CSSProperties
       }
       data-turn={onOpen ? "" : undefined}
+      data-leaving={leaving || undefined}
       onClick={onOpen}
       aria-hidden="true"
     >

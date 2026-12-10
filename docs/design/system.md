@@ -562,11 +562,28 @@ Desktop and tablet only (720px and wider). **The phone's flat book and its round
   `web/src/features/discovery/search/HeroBook.tsx`, the same component, not a copy): at its rest, yawed 24°, as wide
   as the flat book it replaces (176 × 1.08 = 190px; 144px in a short window), centred where it was, so the rays, the
   layout and the words stay exactly as they were. It arrives with the hero's own fade and doesn't turn as it comes.
-- Clicking it (or Ask to check out) opens the book as search does: the book turns square to the screen (120ms,
-  `settleFlat`), and the book screen's flight starts from its flat cover; once the book is closed it turns back to its
+- Clicking it (or Ask to check out) opens the book as search does: the book turns square to the screen
+  (`settleFlat`), and the book screen's flight starts from its flat cover; once the book is closed it turns back to its
   rest. It stays in its place under the open book, as in search. Its whole face is one button, named for the book.
 - `web/e2e/book-open.mjs`, "recommended book": the 3D book at 1440, the flat one at 390, and the book screen's cover
   lands on it within 1px in Chrome and WebKit.
+
+### The 3D book and search's motion, polished (Josef, 2026-12-09; built 2026-12-09)
+
+- **The 3D book turns to face you on hover** (the shelf's recommended book, search's book up top; the shelf's on key
+  focus too): square to the screen in 380ms `cubic-bezier(0.45, 0.05, 0.25, 1)`, back to its rest yaw in 300ms
+  `cubic-bezier(0.45, 0, 0.55, 1)`, the other books' hover timings (`search/HeroBook.css`). A click opens it straight
+  from the front; with no hover (touch, keys) the click turns it first, over the part of the turn left, on the same
+  ease. Closed again, it eases back to its rest, or stays facing under the pointer. Search's book opens on a click too.
+- **The open starts from the cropped cover.** A 3D front shows its art cropped where the painting runs round the
+  spine; the book screen's flying cover starts with exactly that crop and eases out to the whole cover as it flies
+  (`discovery/coverCrop.ts`, desktop and phone). `book-open.mjs` checks the art within 1px in the first frame.
+- **A swap in search** (a row book chosen, or a step): the row book slides up out of the row and dissolves, the book
+  that was up slides down and dissolves, each 240ms `cubic-bezier(0.3, 0, 0.2, 1)`, while the new book turns in as
+  before (`Stage.tsx`, `SWAP_OUT_MS`).
+- **The spectacles' trips between marks** (into the mark by a book's words, up to the field's end and back): one
+  eased glide, size and place in one transform, 640ms plus up to 180 by distance, `cubic-bezier(0.45, 0.05, 0.25, 1)`.
+  Into a book's mark the path is a smooth curve that comes in level from the left, never a corner (`Specs.tsx`).
 
 ### Build handoff: shelf books an eighth bigger (canvas page "The shelf · scale", board `ShelfScale`, row A; approved by Josef 2026-12-08; built 2026-12-08)
 

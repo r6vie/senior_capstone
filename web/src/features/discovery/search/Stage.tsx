@@ -26,6 +26,9 @@ export type StagedBook = {
   enterMs?: number;
   /** Not shown, and never fading: the book up top stands in its row place unseen (round 2, 5). */
   hidden?: boolean;
+  /** Hidden by going up: it slides up out of its place and dissolves (a row book chosen to be the book up top), rather
+   *  than going at once. */
+  fadeUp?: boolean;
   /** How long the sideways shift eases (a row snapping to a book); none follows at once. */
   shiftMs?: number;
   /** Moves and shows at once, with no transition (round 2, 5: the book that was up is back in its place at once). */
@@ -36,6 +39,13 @@ export type StagedBook = {
    *  move's, so one move's path plays once. */
   depth?: { id: number; path: { z: number; at: number }[] };
 };
+
+/** A swap in search (a row book goes up, the book up top comes down): each leaving book slides its own way and
+ *  dissolves, quickly, so the new book's arrival reads as one move (Josef 2026-12-09). */
+export const SWAP_OUT_MS = 240;
+export const SWAP_OUT_EASE = "cubic-bezier(0.3, 0, 0.2, 1)";
+/** How far it slides, as a share of the book's width. */
+const FADE_UP = 0.24;
 
 const keyOf = (book: StagedBook) => book.key ?? book.card.id;
 
@@ -165,16 +175,21 @@ export function Stage({
   return (
     <section className="sh-stage" aria-label={label}>
       {shown.map((book) => {
-        const place = book.state === "enter" ? (book.from ?? leaving(book.place, width)) : book.place;
+        const raised =
+          book.hidden && book.fadeUp ? { ...book.place, drop: book.place.drop - FADE_UP * width } : null;
+        const place =
+          book.state === "enter" ? (book.from ?? leaving(book.place, width)) : (raised ?? book.place);
         const gone = book.state !== "here" || book.hidden;
         const arrive = book.enterMs ? `transform ${book.enterMs}ms ${spring(book.enterMs)}` : book.motion;
         const transition = still
           ? `opacity 150ms ease`
-          : book.state === "enter" || book.hidden || book.instant
-            ? "none"
-            : book.state === "leave"
-              ? `transform ${LEAVE_MS}ms ${TRAVEL}, opacity ${LEAVE_MS}ms ease, --tone ${LEAVE_MS}ms ease`
-              : `${arrive ?? `transform ${ENTER_MS}ms ${TRAVEL}`}, opacity ${ENTER_MS}ms ease`;
+          : raised && book.state === "here"
+            ? `transform ${SWAP_OUT_MS}ms ${SWAP_OUT_EASE}, opacity ${SWAP_OUT_MS}ms ease`
+            : book.state === "enter" || book.hidden || book.instant
+              ? "none"
+              : book.state === "leave"
+                ? `transform ${LEAVE_MS}ms ${TRAVEL}, opacity ${LEAVE_MS}ms ease, --tone ${LEAVE_MS}ms ease`
+                : `${arrive ?? `transform ${ENTER_MS}ms ${TRAVEL}`}, opacity ${ENTER_MS}ms ease`;
         const shifting =
           book.shiftMs && transition !== "none" ? `, translate ${book.shiftMs}ms ${TRAVEL}` : "";
         const style = {

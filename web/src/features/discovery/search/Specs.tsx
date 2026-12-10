@@ -2,6 +2,7 @@ import { type CSSProperties, type RefObject, useLayoutEffect, useRef, useState }
 import { createPortal } from "react-dom";
 import { type ExpressionName, LibrarianRig } from "../../../ui/rig";
 import { reducedMotion } from "../../interview/librarian/pen";
+import { bezier } from "./glide";
 import { TRAVEL } from "./Stage";
 
 // One Librarian (docs/design/system.md, round 2, 4; Josef: "there is one identity of the librarian"): there is only
@@ -68,6 +69,33 @@ const EDGE = 12;
 /** Below this width the search is laid out for a phone (WheelSearch). */
 const PHONE_BELOW = 720;
 
+/** The glide into a mark in the words, before its distance adds to it. */
+const INK_GLIDE_MS = 640;
+/** Its ease: the app's glides' (glide.ts, the search field's), gentle out and slow in. */
+const INK_EASING = "cubic-bezier(0.45, 0.05, 0.25, 1)";
+const INK_EASE = bezier(0.45, 0.05, 0.25, 1);
+
+/** The spectacles' way into a mark, as keyframes of their offset from it (dx, dy at their start size `scale`): a cubic
+ *  curve that leaves level and arrives level from `aside`, sampled finely with its time eased as a whole, so the path
+ *  has no corner and the speed no step. */
+function curveIn(dx: number, dy: number, scale: number, aside: number, around: boolean): Keyframe[] {
+  // Out to the margin at its own height first (a phone), else half way across, then level in from the left.
+  const one = around ? { x: aside, y: dy } : { x: (dx + aside) / 2, y: dy };
+  const two = { x: aside, y: 0 };
+  const at = (t: number, a: number, b: number, c: number, d: number) =>
+    (1 - t) ** 3 * a + 3 * (1 - t) ** 2 * t * b + 3 * (1 - t) * t * t * c + t ** 3 * d;
+  const steps = 40;
+  const frames: Keyframe[] = [];
+  for (let step = 0; step <= steps; step++) {
+    const t = INK_EASE(step / steps);
+    const x = at(t, dx, one.x, two.x, 0);
+    const y = at(t, dy, one.y, two.y, 0);
+    const size = scale + (1 - scale) * t;
+    frames.push({ transform: `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px) scale(${size.toFixed(4)})` });
+  }
+  return frames;
+}
+
 export function Specs({
   spot,
   approach = { kind: "move" },
@@ -91,6 +119,8 @@ export function Specs({
   const element = useRef<HTMLDivElement>(null);
   const [box, setBox] = useState<Box | null>(null);
   const last = useRef<Box | null>(null);
+  // Whether they were at a mark (the field's end, the words' mark), for the way they leave it.
+  const wasAtMark = useRef(false);
   const spotKey =
     spot.kind === "hidden"
       ? "hidden"
@@ -114,6 +144,8 @@ export function Specs({
       was = { left: rect.left, top: rect.top, width: rect.width };
     }
     for (const animation of running) animation.cancel();
+    const fromMark = wasAtMark.current;
+    wasAtMark.current = spot.kind === "mark";
     last.current = next;
     setBox(next);
     if (!node || !next) return;
@@ -150,28 +182,35 @@ export function Specs({
     const scale = was.width / next.width;
     if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5 && Math.abs(scale - 1) < 0.01) return;
     const distance = Math.hypot(dx, dy);
+    const from = `translate(${dx}px, ${dy}px) scale(${scale})`;
+    if (approach.kind === "left") {
+      // Into a mark in the words (the line above a book up top), shrinking to its size: one smooth curve that comes in
+      // level from the left, eased as a whole (Josef 2026-12-09: it was "too jagged and too fast", two straight legs
+      // with a corner at the turn, most of the way in its first third). Just left of the mark, never past the
+      // window's 12px margin (UI Design re-check 12-08: on a phone the hero mark sits at x 21).
+      const aside = -Math.min(Math.max(64, next.width * 2.2), Math.max(0, next.left - EDGE));
+      // On a phone the mark is under the book: from the watching place above it, the pair goes out to the margin at
+      // its own height first and comes down beside the cover, never across its top edge.
+      const around = window.innerWidth < PHONE_BELOW && dy < -100;
+      node.animate(curveIn(dx, dy, scale, aside, around), {
+        duration: Math.round(INK_GLIDE_MS + Math.min(180, distance / 4)),
+        easing: "linear",
+      });
+      return;
+    }
+    // Between a mark and another place (up into the field's end, down from it to the mark by a book's words): the
+    // glide into a mark's, slower and eased as one, its size and place in one transform (Josef 2026-12-09: these
+    // moves "don't feel polished").
+    if (approach.kind === "move" && !approach.ms && (spot.kind === "mark" || fromMark)) {
+      node.animate([{ transform: from }, { transform: "none" }], {
+        duration: Math.round(INK_GLIDE_MS + Math.min(180, distance / 4)),
+        easing: INK_EASING,
+      });
+      return;
+    }
     const duration =
       approach.kind === "move" && approach.ms ? approach.ms : Math.round(420 + Math.min(100, distance / 6));
-    const from = `translate(${dx}px, ${dy}px) scale(${scale})`;
-    // Just left of the mark, but never past the window's 12px margin (UI Design re-check 12-08: on a phone the hero
-    // mark sits at x 21, and the pair went fully off-screen for a frame or two).
-    const aside = -Math.min(Math.max(64, next.width * 2.2), Math.max(0, next.left - EDGE));
-    const near = `translate(${aside}px, 0px) scale(${1 + (scale - 1) * 0.2})`;
-    // On a phone the mark is under the book: from the watching place above it, the pair first goes out to the margin
-    // at its own height and comes down beside the cover, never across its top edge.
-    const around = approach.kind === "left" && window.innerWidth < PHONE_BELOW && dy < -100;
-    const frames: Keyframe[] =
-      approach.kind === "left"
-        ? [
-            { transform: from },
-            ...(around
-              ? [{ transform: `translate(${aside}px, ${dy}px) scale(${1 + (scale - 1) * 0.5})`, offset: 0.3 }]
-              : []),
-            { transform: near, offset: 0.62 },
-            { transform: "none" },
-          ]
-        : [{ transform: from }, { transform: "none" }];
-    node.animate(frames, { duration, easing: TRAVEL });
+    node.animate([{ transform: from }, { transform: "none" }], { duration, easing: TRAVEL });
   }, [spotKey, measure]);
 
   // A mark moves with its page (a resize) or its field (the header's field grows as search opens): the spectacles
