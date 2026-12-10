@@ -139,6 +139,7 @@ export function Contents({
   const list = useRef<HTMLOListElement>(null);
   // Where each leader starts: its title's last line box, measured, as CSS can't reach it. Again whenever the list's
   // width changes (fonts arriving, a resize), before paint so a leader never shows under a word.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: new chapters are new titles, so the leaders are measured again
   useLayoutEffect(() => {
     const element = list.current;
     if (!element) return;
