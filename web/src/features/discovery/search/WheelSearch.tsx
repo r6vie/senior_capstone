@@ -1,5 +1,6 @@
 import {
   type CSSProperties,
+  type ReactNode,
   type PointerEvent as ReactPointerEvent,
   type RefObject,
   useCallback,
@@ -18,6 +19,7 @@ import { pageColours, Tone, type ToneGroup } from "../../../ui/Tone";
 import { reducedMotion } from "../../interview/librarian/pen";
 import type { BookCard } from "../BookReader";
 import { useChapterNumber } from "./chapterNumber";
+import type { WordsQuote } from "./contract";
 import { between, type Fit, fitStage, type Stack, underPanel } from "./fit";
 import { HERO_H, HERO_W, type HeroArrival, HeroBook, RISE_EASE } from "./HeroBook";
 import { BOOK_RATIO, leaving, type Place, standing } from "./hand";
@@ -1758,6 +1760,7 @@ export function WheelSearch({
                 <HeroWords
                   card={card}
                   pick={said ?? null}
+                  quote={said ? null : (search.quotes[card.id] ?? null)}
                   note={noteFor(card)}
                   mark={() => undefined}
                   onOpen={() => undefined}
@@ -1784,6 +1787,7 @@ export function WheelSearch({
             <HeroWords
               card={upCard}
               pick={pick ?? null}
+              quote={pick ? null : (search.quotes[upCard.id] ?? null)}
               note={noteFor(upCard)}
               mark={(element) => {
                 heroMark.current = element;
@@ -1902,21 +1906,45 @@ function Chevron({ back }: { back?: boolean }) {
   );
 }
 
+/** A words-search quote with its matches in bold: at most the first two, as the server's ranges give them (offsets
+ *  into the quote as sent, so they are taken before any trim moves them). Concept quotes have none. */
+function Marked({ text, quote }: { text: string; quote: WordsQuote }) {
+  const shift = quote.quote.indexOf(text);
+  const ranges = (quote.kind === "concept" ? [] : quote.matches)
+    .flatMap(([start, end]) => (start == null || end == null ? [] : [[start - shift, end - shift] as const]))
+    .filter(([start, end]) => start >= 0 && end <= text.length && start < end)
+    .sort((a, b) => a[0] - b[0])
+    .filter((range, index, all) => index === 0 || range[0] >= (all[index - 1]?.[1] ?? 0))
+    .slice(0, 2);
+  const parts: ReactNode[] = [];
+  let at = 0;
+  for (const [start, end] of ranges) {
+    parts.push(text.slice(at, start), <strong key={start}>{text.slice(start, end)}</strong>);
+    at = end;
+  }
+  parts.push(text.slice(at));
+  return <>{parts}</>;
+}
+
 /** The words beside the book up top (round 2, 2), under the Librarian's line when the book has one (`noteFor`). */
 function HeroWords({
   card,
   pick,
+  quote,
   note,
   mark,
   onOpen,
 }: {
   card: BookCard;
   pick: { why: string; sentence: string; chapter_id: string; chapter_title: string } | null;
+  /** How a words-search book came up (not a pick): its sentence, a hidden fact, or a related idea's sentence. */
+  quote: WordsQuote | null;
   note: string | null;
   mark: (element: HTMLSpanElement | null) => void;
   onOpen: () => void;
 }) {
-  const chapter = useChapterNumber(card.id, pick?.chapter_id);
+  const chapter = useChapterNumber(card.id, pick?.chapter_id ?? quote?.chapter_id ?? undefined);
+  const said = quote?.quote.trim();
   return (
     <>
       {note && pick && (
@@ -1933,6 +1961,26 @@ function HeroWords({
         <blockquote className="sw-sentence sw-fade" style={{ "--at": 0 } as CSSProperties}>
           “{pick.sentence}”
         </blockquote>
+      ) : quote && said ? (
+        // A words-search book (board MatchMark, option C, Josef 2026-12-09): its own sentence with the typed words in
+        // bold; a hidden fact's phrase, bold but unquoted, since they aren't the author's words; or the sentence a
+        // related idea came from, unmarked, under its chapter's title.
+        <>
+          {quote.kind === "concept" && quote.chapter_title && (
+            <p className="sw-chapter sw-fade" style={{ "--at": 0 } as CSSProperties}>
+              {quote.chapter_title}
+            </p>
+          )}
+          <blockquote className="sw-sentence sw-fade" style={{ "--at": 0 } as CSSProperties}>
+            {quote.kind === "fact" ? (
+              <Marked text={said} quote={quote} />
+            ) : (
+              <>
+                “<Marked text={said} quote={quote} />”
+              </>
+            )}
+          </blockquote>
+        </>
       ) : card.blurb?.trim() ? (
         // A book that isn't a pick: the cover up top already shows its title; its blurb, in the same quotation marks
         // as a pick's sentence (Josef 2026-12-09).
@@ -1948,7 +1996,7 @@ function HeroWords({
       )}
       <p className="sw-from sw-fade" style={{ "--at": 1 } as CSSProperties}>
         {card.author_name}
-        {pick && chapter ? ` · Chapter ${chapter}` : ""}
+        {(pick || quote?.chapter_id) && chapter ? ` · Chapter ${chapter}` : ""}
       </p>
       <p className="sw-open sw-fade" style={{ "--at": 2 } as CSSProperties}>
         <button type="button" className="button button-primary" onClick={onOpen}>

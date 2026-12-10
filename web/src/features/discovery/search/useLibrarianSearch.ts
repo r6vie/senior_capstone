@@ -2,7 +2,15 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../../../api/client";
 import { useWhenBack } from "../../../api/status";
 import { postEvents, StreamError } from "../../../api/stream";
-import type { LibrarianEvent, LibrarianRequest, Pick, Question, Thread, WordsResponse } from "./contract";
+import type {
+  LibrarianEvent,
+  LibrarianRequest,
+  Pick,
+  Question,
+  Thread,
+  WordsQuote,
+  WordsResponse,
+} from "./contract";
 
 // The search's state (docs/design/system.md, "Build handoff: Librarian search"; timings from smart-search.md, "The
 // API"): every key re-deals the hand from the instant word match, with threads to narrow it; a pause in typing asks
@@ -57,6 +65,8 @@ export type SearchState = {
   matched: string[];
   /** Threads that would narrow the books on screen. */
   threads: Thread[];
+  /** How each matched book came up: its words, a hidden fact, or a related idea (`WordsQuote`). */
+  quotes: Record<string, WordsQuote>;
   /** What's typed may still be on its way to asking something (its last word unfinished, or a common word like
    * "to"), so a match of nothing is no answer yet: the wheel keeps its books (QC 2026-12-07). */
   open: boolean;
@@ -79,6 +89,7 @@ const START: SearchState = {
   looking: false,
   matched: [],
   threads: [],
+  quotes: {},
   open: false,
   pending: false,
   favoured: [],
@@ -250,7 +261,7 @@ export function useLibrarianSearch({
       matching.current?.abort();
       const threads = threadIds(kept);
       if (!need.trim() && !threads.length) {
-        setState((now) => ({ ...now, matched: [], threads: [], open: false, pending: false }));
+        setState((now) => ({ ...now, matched: [], threads: [], quotes: {}, open: false, pending: false }));
         return;
       }
       // A last word with no space after it is still being typed, and the API matches it as the start of a word; a
@@ -262,7 +273,14 @@ export function useLibrarianSearch({
           const open = found.open ?? !/\s$/.test(need);
           return open && !found.book_ids.length && now.matched.length
             ? { ...now, open, pending: false }
-            : { ...now, matched: found.book_ids, threads: found.threads, open, pending: false };
+            : {
+                ...now,
+                matched: found.book_ids,
+                threads: found.threads,
+                quotes: found.quotes ?? {},
+                open,
+                pending: false,
+              };
         });
       const key = wordsKey(need, kept);
       const remember = (found: WordsResponse) => {

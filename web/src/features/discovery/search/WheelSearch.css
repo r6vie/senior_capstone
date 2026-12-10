@@ -135,6 +135,18 @@
   margin: 0;
   font: 400 22px / 1.45 var(--font-serif);
 }
+/* The typed words in a words search's quote (board MatchMark, option C): the quote's own serif, bold, nothing else. */
+.sw-sentence strong {
+  font-weight: 700;
+}
+/* Over a related idea's sentence: the chapter it came from, set as the author line under it. */
+.sw-chapter {
+  margin: 0 0 10px;
+  font: 700 11.5px / 1.2 var(--font-display);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
 .sw-from {
   margin: 14px 0 0;
   font: 700 11.5px / 1.2 var(--font-display);

@@ -13,6 +13,7 @@ export type Pick = Schemas["PickEvent"];
 export type Thread = Schemas["SearchThread"];
 export type LibrarianRequest = Schemas["LibrarianRequest"];
 export type WordsResponse = Schemas["WordsResponse"];
+export type WordsQuote = Schemas["WordsQuote"];
 
 export type LibrarianEvent =
   | { event: "words"; data: Schemas["WordsEvent"] }
