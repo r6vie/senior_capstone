@@ -263,6 +263,9 @@ export interface ReaderProps {
   onNavigate?: () => void;
   /** Opens at this chapter (its id) instead of the title page: the one a Librarian's pick quoted. */
   chapter?: string;
+  /** Put on the shelf from the interview's review (interview/shelveAway.ts): it starts open, its spread laid over the
+   *  review's open book (`over`), with no opening, and at once closes as it does onto the shelf, onto `closeTo`. */
+  shelving?: { over: BookOrigin; closeTo: BookOrigin };
 }
 
 /** Where a reader opened at `chapter` starts: that chapter's place among the book's chapters, set once, when the
@@ -291,7 +294,7 @@ export function BookReader(props: ReaderProps) {
   return useNarrow() ? <PhoneReader {...props} /> : <SpreadReader {...props} />;
 }
 
-function SpreadReader({ bookId, card, origin, onDismiss, onNavigate, chapter }: ReaderProps) {
+function SpreadReader({ bookId, card, origin, onDismiss, onNavigate, chapter, shelving }: ReaderProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const fit = useRef<HTMLDivElement>(null);
   const object = useRef<HTMLDivElement>(null);
@@ -435,6 +438,26 @@ function SpreadReader({ bookId, card, origin, onDismiss, onNavigate, chapter }: 
   // Until the flight starts, the pages' contents under the closed cover are not laid out (BookReader.css): most of
   // the first frame's cost, which held the cover still for a click's first 50ms (Josef 2026-12-10).
   const [pagesLater, setPagesLater] = useState(true);
+
+  // Put on the shelf: once it is drawn with its pages and the shelf behind it is in, it closes, as on the shelf, onto
+  // the book in the middle. The shelf says so (interview/shelveAway.ts sends "shelve" to the dialog).
+  // biome-ignore lint/correctness/useExhaustiveDependencies: it closes once
+  useEffect(() => {
+    const modal = dialog.current;
+    if (!shelving || !ready || !book || !modal) return;
+    let frame = 0;
+    const shelve = () => {
+      frame = requestAnimationFrame(() => {
+        frame = requestAnimationFrame(() => closeBook());
+      });
+    };
+    modal.dataset.shelvingReady = "true";
+    modal.addEventListener("shelve", shelve, { once: true });
+    return () => {
+      modal.removeEventListener("shelve", shelve);
+      cancelAnimationFrame(frame);
+    };
+  }, [ready, book]);
   useEffect(() => {
     let frame = 0;
     // The reader's first frame is slow to draw (its layers, its art). Played before that frame is up, the opening's
@@ -484,7 +507,7 @@ function SpreadReader({ bookId, card, origin, onDismiss, onNavigate, chapter }: 
     const element = object.current;
     // Where the book's place on the shelf is now (it kept its room, hidden, while the book was out).
     const shelfBook = document.querySelector<HTMLElement>(".book[data-out]");
-    const place = shelfBook?.getBoundingClientRect() ?? origin;
+    const place = shelving?.closeTo ?? shelfBook?.getBoundingClientRect() ?? origin;
     if (!modal || !element || !place?.width || reduced()) {
       onDismiss();
       return;
@@ -545,6 +568,19 @@ function SpreadReader({ bookId, card, origin, onDismiss, onNavigate, chapter }: 
     modal.showModal();
     fitToRoom();
     const element = object.current;
+    if (shelving && element && fit.current) {
+      // Laid over the review's open book, board on board, spine on spine, so taking over from it moves nothing.
+      // The two books share their build (board 8px in at head and foot, 6px at the sides), but not quite their
+      // shape: the review's pages are shorter on a short window. Fitted to whichever is tighter, it never stands
+      // past the review's book.
+      const k = Math.min(shelving.over.width / BOOK_W, shelving.over.height / BOOK_H);
+      fit.current.style.setProperty("--k", String(k));
+      setScale(k);
+      const box = element.getBoundingClientRect();
+      fit.current.style.translate = `${shelving.over.x + shelving.over.width / 2 - (box.left + box.width / 2)}px ${
+        shelving.over.y + shelving.over.height / 2 - (box.top + box.height / 2)
+      }px`;
+    }
     // A second run (React's development double-run) restarts the opening cleanly.
     if (element) delete element.dataset.arrive;
     // Opened from a hover, the opening starts from the book as it is that moment: lifted, its cover part-open. It is
@@ -812,6 +848,7 @@ function SpreadReader({ bookId, card, origin, onDismiss, onNavigate, chapter }: 
       ref={dialog}
       className="book-reader"
       data-pages-later={pagesLater || undefined}
+      data-shelving={shelving ? true : undefined}
       style={pageInk(art)}
       aria-label={title}
       onCancel={(event) => {

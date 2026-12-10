@@ -830,3 +830,15 @@ button.book {
     opacity: 0;
   }
 }
+
+/* The book just put on the shelf, in the middle of the screen: the book screen closes onto it, and it drops away
+   (interview/shelveAway.ts). Hidden until then, as a book on the shelf is while it is out. */
+.shelve-stand {
+  position: fixed;
+  z-index: 1;
+  visibility: hidden;
+  pointer-events: none;
+}
+.shelve-stand > .book.book {
+  --bs: inherit;
+}
