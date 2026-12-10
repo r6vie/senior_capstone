@@ -166,6 +166,18 @@ class BookmarksResponse(BaseModel):
     books: list[BookCard]
 
 
+class PartnerShelf(BaseModel):
+    """A partner's shelf in the library (partners.py): its title and books, and nothing else about the partner."""
+
+    key: str
+    title: str
+    books: list[BookCard]
+
+
+class PartnerShelves(BaseModel):
+    shelves: list[PartnerShelf]
+
+
 class ShelfPage(BaseModel):
     books: list[BookCard]
     # Pass as `after` to get the next page; null on the last page.

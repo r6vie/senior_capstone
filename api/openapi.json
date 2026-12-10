@@ -779,6 +779,33 @@
         }
       }
     },
+    "/books/partner-shelves": {
+      "get": {
+        "tags": [
+          "Books"
+        ],
+        "summary": "Partner Shelves",
+        "description": "The partner shelves that have books (partners.py), each with its title and books, newest first. Open to\nvisitors, like the shelf.",
+        "operationId": "partner_shelves_books_partner_shelves_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerShelves"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/books/me": {
       "get": {
         "tags": [
@@ -6541,6 +6568,49 @@
         ],
         "title": "NotificationSettingsUpdate",
         "description": "The one email switch. Account emails, like the welcome message, are sent either way."
+      },
+      "PartnerShelf": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "books": {
+            "items": {
+              "$ref": "#/components/schemas/BookCard"
+            },
+            "type": "array",
+            "title": "Books"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "title",
+          "books"
+        ],
+        "title": "PartnerShelf",
+        "description": "A partner's shelf in the library (partners.py): its title and books, and nothing else about the partner."
+      },
+      "PartnerShelves": {
+        "properties": {
+          "shelves": {
+            "items": {
+              "$ref": "#/components/schemas/PartnerShelf"
+            },
+            "type": "array",
+            "title": "Shelves"
+          }
+        },
+        "type": "object",
+        "required": [
+          "shelves"
+        ],
+        "title": "PartnerShelves"
       },
       "PasswordForgotRequest": {
         "properties": {

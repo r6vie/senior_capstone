@@ -12,6 +12,8 @@ from trove.books.models import (
     ChapterEdit,
     MyBookResponse,
     MyBookState,
+    PartnerShelf,
+    PartnerShelves,
     PublicBookResponse,
     ShelfPage,
 )
@@ -44,6 +46,25 @@ async def shelf(
     return ShelfPage(
         books=[BookCard.model_validate(_card(book)) for book in page],
         next=shelf_cursor(page[-1]) if len(books) > limit else None,
+    )
+
+
+@router.get("/partner-shelves", response_model=PartnerShelves)
+async def partner_shelves(
+    user: dict | None = Depends(get_reader),
+    database: AsyncDatabase = Depends(get_database),
+) -> PartnerShelves:
+    """The partner shelves that have books (partners.py), each with its title and books, newest first. Open to
+    visitors, like the shelf."""
+    return PartnerShelves(
+        shelves=[
+            PartnerShelf(
+                key=shelf["key"],
+                title=shelf["title"],
+                books=[BookCard.model_validate(_card(book)) for book in shelf["books"]],
+            )
+            for shelf in await books.partner_shelves(database)
+        ]
     )
 
 

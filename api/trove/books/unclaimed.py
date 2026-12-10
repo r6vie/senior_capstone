@@ -36,6 +36,7 @@ And, optionally, what search may find them by:
                   With `cwru`, these are the book's search facts (discovery/facts.py): found, never shown.
     source_line   where the book was written from, e.g. "Written from their words in Case Alumnus (2024)", and
     source_url    the source itself. Kept on the book for the author page (Josef, 2026-12-09), not served yet.
+    shelf         a partner shelf in the library, by its key in partners.py ("veale"). Kept on the book.
 
 `python -m trove.talks` writes these files from a person's public interview or talk (trove/talks).
 """
@@ -71,6 +72,7 @@ from trove.books.models import (
     MAX_CHAPTER_TITLE,
     Design,
 )
+from trove.books.partners import PARTNER_SHELVES
 from trove.books.service import WHITE_COVER, EditRefused, check_text
 from trove.discovery.facts import Facts, School
 from trove.interview.engine import MAX_BLURB, MAX_CHAPTERS, MIN_CHAPTERS
@@ -123,6 +125,17 @@ class SeedPerson(_Strict):
     facts: SeedFacts | None = None
     source_line: Annotated[str, Field(min_length=1, max_length=MAX_SOURCE_LINE)] | None = None
     source_url: HttpUrl | None = None
+    # The partner shelf the book stands on in the library, by its key in partners.py (e.g. "veale"), or none.
+    shelf: str | None = None
+
+    @field_validator("shelf")
+    @classmethod
+    def known_shelf(cls, value: str | None) -> str | None:
+        if value is not None and value not in PARTNER_SHELVES:
+            raise ValueError(
+                f"Unknown shelf {value!r}: the shelves are {', '.join(sorted(PARTNER_SHELVES))}."
+            )
+        return value
 
     @field_validator("cwru", mode="before")
     @classmethod
@@ -189,6 +202,7 @@ def book_document(person: SeedPerson) -> dict:
         # For the author page; no response model serves them until it's built.
         "source_line": person.source_line,
         "source_url": str(person.source_url) if person.source_url else None,
+        "shelf": person.shelf,
     }
 
 

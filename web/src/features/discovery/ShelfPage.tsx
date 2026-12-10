@@ -17,6 +17,7 @@ import { LibrarianMark } from "./LibrarianMark";
 import { fadeLeavingBook } from "./PhoneReader";
 import { useRaysClearOfWords } from "./raysClear";
 import { HeroBook, settleFlat, unsettle } from "./search/HeroBook";
+import { usePartnerShelves } from "./usePartnerShelves";
 import { useBookState, usePick } from "./usePick";
 import { useShelf } from "./useShelf";
 import { WishlistShelf } from "./WishlistShelf";
@@ -244,6 +245,7 @@ export function ShelfPage() {
   const { user, loading: signingIn, unsure, retry: retryAccount } = useAuth();
   const member = Boolean(user);
   const bookmarks = useBookmarks(user?.id ?? null);
+  const partnerShelves = usePartnerShelves();
   const bookState = useBookState(member);
   // The band always recommends a real book from the library (Josef, 2026-12-07). Once the member's book is on the
   // shelf it is the Librarian's recommendation, picked against it; everyone else, visitors too, gets the library's
@@ -582,6 +584,23 @@ export function ShelfPage() {
               ))}
             </ShelfRow>
           )}
+          {/* Partner shelves (Josef, 2026-12-09): a title and the books, nothing else about the partner; only with books. */}
+          {partnerShelves.map((partner) => (
+            <ShelfRow key={partner.key} name={partner.title}>
+              {partner.books.map((book) => (
+                <BookObject
+                  key={book.id}
+                  id={book.id}
+                  design={book.design}
+                  book={{ title: book.title, authorName: book.author_name }}
+                  out={outPlace === `${partner.key}/${book.id}`}
+                  onOpen={(element) => open(book, element, `${partner.key}/${book.id}`)}
+                  onInterest={() => interest(book.id, book.design)}
+                  shelf
+                />
+              ))}
+            </ShelfRow>
+          ))}
           {/* The member's Wishlist (named so by Josef, 2026-12-09; bookmarks inside), last of all and only while there is one, newest first (decisions.md, 2026-12-09). */}
           <WishlistShelf books={bookmarks.books} holding={Boolean(bookId)}>
             {(shown) => (
