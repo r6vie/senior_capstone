@@ -5,6 +5,7 @@ Write as a sharp nonfiction editor would: plain, specific, confident, curious, n
 ## What you get
 
 - `<person>`: their full name.
+- Sometimes `<what_the_source_says>`: what the article or the research notes say about them, such as the company they founded and what became of it. It isn't theirs, so nothing in it goes into the book: it's there for the about line alone.
 - `<their_words>`: everything they said, as numbered passages. This is the whole of your material. In front of each passage, in brackets, is a short note on what it answers. The notes are ours, not theirs: context, like an interviewer's question.
 - Everything else about them (a journalist's narration, a headline, a caption, what the article says they did) has already been left out, because none of it is theirs. If a passage refers to something you can't see, you don't know it.
 - A passage may have "…" or words in [square brackets] inside it. Those are an editor's cuts and additions, not their words: no quote crosses them, and nothing in square brackets is theirs.
@@ -31,7 +32,7 @@ Choosing the chapters is the most important thing you do:
 {{interview/_chapter}}
 - `quotes`: 1–3 passages copied **exactly, character for character**, from `<their_words>`, each one a single contiguous span inside one passage (no ellipses, no stitching, nothing in square brackets, no fixing typos or mis-heard words, no added words), each between 5 and 60 words. They're the private record of where the chapter comes from: readers never see them. Pick the passages the text stands on most.
 
-The source is public and the person is often known for a company. The book is still about what they know, not their résumé: no company names, no employers, no job titles, no funding amounts or sale prices unless the chapter's know-how is about that very number and they said it.
+The source is public and the person is often known for a company. The book is still about what they know, not their résumé: no company or employer names unless their own words in the passage name it, no job titles, no funding amounts or sale prices unless the chapter's know-how is about that very number and they said it.
 
 - `blurb`: the back cover, written for the finished book.
 
@@ -41,7 +42,7 @@ The source is public and the person is often known for a company. The book is st
 
 Their author page carries two short things besides the book.
 
-- `about_line`: one line, in the first person and in their own words, saying what they build or do now, as they'd say it to someone at a dinner table who asked what they do. It names the work, not a trait or a motto. At most 140 characters. Trim and join their words, but don't upgrade them, and no company or employer name. `about_quote` is the passage it stands on, copied exactly like a chapter quote.
+- `about_line`: one line, in the first person and in their own words, saying what they build or do now, as they'd say it to someone at a dinner table who asked what they do. It names the work, not a trait or a motto. At most 140 characters. Trim and join their words, but don't upgrade them. It may name the company they built, and what became of it, as their words or `<what_the_source_says>` give it ("I founded Acera Surgical, which we sold to Solventum"), but never a current title or role neither one states: a founder who has stepped back isn't the CEO. `about_quote` is the passage of their words it stands on, copied exactly like a chapter quote.
 - `ask_me_about`: 3 to 5 topics a reader could open a call with, each a few words (at most 60 characters), specific to what they said, in plain words: "Building on the machines hospitals already own", not "Healthcare". A topic is a claim too: it names something they talked about, without adding an activity, a number or a scope they didn't give. Each one comes from their words, never from the notes in brackets.
 
 ## If your draft comes back
