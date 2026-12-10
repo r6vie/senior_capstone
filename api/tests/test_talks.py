@@ -385,6 +385,31 @@ def test_a_publication_named_by_its_web_address_isnt_a_way_to_reach_them():
     found = material()
     found.sources = [
         SourceInfo(publication="arilewis.com blog", year=2020),
+        SourceInfo(publication="Technical.ly", year=2025),
         SourceInfo(publication="Crain's", year=2019),
     ]
-    assert seed.source_line(found) == "Written from their words in their own blog (2020) and Crain's (2019)"
+    assert (
+        seed.source_line(found)
+        == "Written from their words in a web publication (2020, 2025) and Crain's (2019)"
+    )
+
+
+def test_a_book_that_cant_be_seeded_is_kept_as_written(tmp_path, monkeypatch):
+    from trove.talks import __main__ as cli
+
+    book = writer.TalkBook(
+        title="A title",
+        blurb="A blurb.",
+        chapters=[],
+        about_line="Write me at me@example.com",
+        ask_me_about=None,
+    )
+
+    async def written(_materials):
+        return [writer.Written(book=book)]
+
+    monkeypatch.setattr(cli, "parse_notes", lambda _path: material())
+    monkeypatch.setattr(cli, "write_all", written)
+    assert cli.main([tmp_path / "x.md"], tmp_path) == 0
+    kept = json.loads((tmp_path / f"{material().key}.unseedable.json").read_text())
+    assert kept["about_line"] == "Write me at me@example.com" and "facts" in kept

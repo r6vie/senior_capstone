@@ -1,10 +1,10 @@
 """A written book as a `scripts/seed_unclaimed.py` file (trove.books.unclaimed.SeedPerson)."""
 
-import re
 from hashlib import sha256
 from typing import get_args
 
 from trove.books.models import Design
+from trove.books.service import EditRefused, check_text
 from trove.books.unclaimed import SeedPerson
 from trove.talks.sources import Material
 from trove.talks.writer import TalkBook
@@ -32,12 +32,13 @@ def source_line(material: Material) -> str | None:
 
 
 def _unlinked(publication: str) -> str:
-    """ "arilewis.com blog" would be a way to reach them, which the book never carries before a checkout."""
-    return (
-        "their own blog"
-        if re.search(r"\b[\w-]+\.(com|org|net|io|co|me|blog)\b", publication)
-        else publication
-    )
+    """A web address is a way to reach someone, which a book never carries before a checkout, so the source line
+    can't name "arilewis.com blog" or even "Technical.ly". The same test as the book's own contact check."""
+    try:
+        check_text(publication)
+    except EditRefused:
+        return "a web publication"
+    return publication
 
 
 def design_for(key: str) -> str:

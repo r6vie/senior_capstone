@@ -10,6 +10,7 @@ Each book is written, checked and either saved as FOLDER/<key>.json or refused w
 import asyncio
 import json
 import sys
+from dataclasses import asdict
 from pathlib import Path
 
 import anthropic
@@ -62,7 +63,10 @@ def main(paths: list[Path], out: Path, since_year: int | None = None) -> int:
             report.append(f"- unseedable {material.key} ({cost}): {error}")
             # Kept as written, so a person can fix the one line rather than paying for the book again.
             (out / f"{material.key}.unseedable.json").write_text(
-                written.book.model_dump_json(indent=2), encoding="utf-8"
+                json.dumps(
+                    asdict(written.book), indent=2, ensure_ascii=False, default=lambda o: o.model_dump()
+                ),
+                encoding="utf-8",
             )
             continue
         (out / f"{material.key}.json").write_text(
