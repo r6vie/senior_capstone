@@ -1,5 +1,6 @@
 import { type CSSProperties, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import { readAndRemember, recall } from "../../api/remember";
 import { artFor } from "../../ui/art/bookArt";
 import { Button } from "../../ui/Button";
 import { PageLoading } from "../../ui/Loading";
@@ -291,18 +292,57 @@ function NextStep({
   }
 }
 
+/** What the page needs before it shows, remembered between visits (api/remember.ts), as is the question last asked. */
+type Page = {
+  stage: BookStage;
+  book: MyBook | null;
+  bookId: string | null;
+  lastRound: LastRound;
+  removal: { chapterId: string; title: string } | null;
+};
+type Question = Awaited<ReturnType<InterviewClient["nextQuestion"]>>;
+const MEMORY = "my-book";
+const QUESTION = "my-book-question";
+
+async function readPage(client: InterviewClient): Promise<Page> {
+  // All together, so the next step is drawn once, right the first time.
+  const [stage, book, lastRound, own] = await Promise.all([
+    client.stage(),
+    client.myBook(),
+    client.lastRound().catch(() => ({ empty: false })),
+    loadOwnBook(),
+  ]);
+  const removal = stage === "changesWaiting" ? await client.openRemoval().catch(() => null) : null;
+  return { stage, book, bookId: own?.id ?? null, lastRound, removal };
+}
+
+/** Read ahead of the click (app/App.tsx). Not the next question, which can ask the Librarian to write one. */
+export function preloadMyBook(): void {
+  if (!recall(MEMORY)) readAndRemember(MEMORY, () => readPage(apiInterviewClient)).catch(() => undefined);
+}
+
 export function MyBookPage({ client = apiInterviewClient }: { client?: InterviewClient }) {
   usePageTitle("My book");
-  const [stage, setStage] = useState<BookStage | null>(null);
-  const [book, setBook] = useState<MyBook | null>(null);
+  // Only the app's own client is remembered: another one is a different book.
+  const remembers = client === apiInterviewClient;
+  const [before] = useState(() => (remembers ? recall<Page>(MEMORY) : null));
+  const [stage, setStage] = useState<BookStage | null>(before?.stage ?? null);
+  const [book, setBook] = useState<MyBook | null>(before?.book ?? null);
   // The book's id chooses its cover art (ui/art/bookArt.ts); the interview client's book doesn't carry it.
-  const [bookId, setBookId] = useState<string | null>(null);
+  const [bookId, setBookId] = useState<string | null>(before?.bookId ?? null);
   const [failed, setFailed] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [retrying, setRetrying] = useState(false);
-  const [removal, setRemoval] = useState<{ chapterId: string; title: string } | null>(null);
-  const [lastRound, setLastRound] = useState<LastRound>({ empty: false });
-  const [ask, setAsk] = useState<Ask | null>(null);
+  const [removal, setRemoval] = useState<{ chapterId: string; title: string } | null>(
+    before?.removal ?? null,
+  );
+  const [lastRound, setLastRound] = useState<LastRound>(before?.lastRound ?? { empty: false });
+  const [ask, setAsk] = useState<Ask | null>(() => {
+    const next = before ? recall<NonNullable<Question>>(QUESTION) : null;
+    return next
+      ? { question: next.question, answer: (text) => client.answerNext(next.questionId, text) }
+      : null;
+  });
   const [switching, setSwitching] = useState(false);
   // The switch moves at once; the server catches up, and if it refuses, the page shows what's true.
   const [wanted, setWanted] = useState<boolean | null>(null);
@@ -340,11 +380,12 @@ export function MyBookPage({ client = apiInterviewClient }: { client?: Interview
     },
     problem: padProblem,
   };
-  const stageNow = useRef<BookStage | null>(null);
+  const stageNow = useRef<BookStage | null>(before?.stage ?? null);
   const heading = useRef<HTMLHeadingElement>(null);
 
   const draw = useCallback(async () => {
-    const next = await client.nextQuestion().catch(() => null);
+    const read = remembers ? readAndRemember(QUESTION, () => client.nextQuestion()) : client.nextQuestion();
+    const next = await read.catch(() => null);
     setAsk(
       next
         ? {
@@ -353,20 +394,18 @@ export function MyBookPage({ client = apiInterviewClient }: { client?: Interview
           }
         : null,
     );
-  }, [client]);
+  }, [client, remembers]);
 
   const load = useCallback(async () => {
     setFailed(false);
     try {
-      // All together, so the next step is drawn once, right the first time.
-      const [nextStage, nextBook, nextRound, own] = await Promise.all([
-        client.stage(),
-        client.myBook(),
-        client.lastRound().catch(() => ({ empty: false })),
-        loadOwnBook(),
-      ]);
-      const nextRemoval =
-        nextStage === "changesWaiting" ? await client.openRemoval().catch(() => null) : null;
+      const {
+        stage: nextStage,
+        book: nextBook,
+        bookId: nextId,
+        lastRound: nextRound,
+        removal: nextRemoval,
+      } = await (remembers ? readAndRemember(MEMORY, () => readPage(client)) : readPage(client));
       // On the shelf, or with a round open, the Librarian asks its next question here. It is drawn after the page is
       // up (the first draw after a round takes a few seconds), in its place in the block.
       if (nextStage === "shelf" || nextStage === "adding") {
@@ -378,13 +417,13 @@ export function MyBookPage({ client = apiInterviewClient }: { client?: Interview
       stageNow.current = nextStage;
       setStage(nextStage);
       setBook(nextBook);
-      setBookId(own?.id ?? null);
+      setBookId(nextId);
       setLastRound(nextRound);
       setRemoval(nextRemoval);
     } catch {
       setFailed(true);
     }
-  }, [client, draw]);
+  }, [client, draw, remembers]);
 
   useEffect(() => {
     load();

@@ -12,6 +12,7 @@ import { Link } from "react-router-dom";
 import type { components } from "../../api/schema";
 import { ArtImage } from "../../ui/art/ArtImage";
 import { coverInk, pageInk } from "../../ui/art/bookArt";
+import { useNameLabel } from "../../ui/art/nameLabel";
 import { Button } from "../../ui/Button";
 import { useNarrow } from "../../ui/useNarrow";
 import "./BookReader.css";
@@ -84,8 +85,9 @@ function turnStops(from: number, to: number): number[] {
   const count = Math.min(Math.abs(to - from), MAX_LEAVES);
   return Array.from({ length: count + 1 }, (_, step) => from + Math.round((step * (to - from)) / count));
 }
-/** Closing's length (BookReader.css, "Closing"). */
+/** Closing's length (BookReader.css, "Closing"), and putting a book on the shelf's, which closes it as it falls away. */
 const CLOSE_MS = 560;
+const SHELVE_MS = 950;
 /** The longest a book waits in its shelf place for its contents before it opens anyway. */
 const HOLD_MS = 600;
 const PAGE_W = 570;
@@ -264,7 +266,8 @@ export interface ReaderProps {
   /** Opens at this chapter (its id) instead of the title page: the one a Librarian's pick quoted. */
   chapter?: string;
   /** Put on the shelf from the interview's review (interview/shelveAway.ts): it starts open, its spread laid over the
-   *  review's open book (`over`), with no opening, and at once closes as it does onto the shelf, onto `closeTo`. */
+   *  review's open book (`over`), with no opening, and closes as it does onto the shelf, but onto `closeTo`, a book
+   *  below the foot of the screen, gathering speed as it goes (BookReader.css, data-shelving). */
   shelving?: { over: BookOrigin; closeTo: BookOrigin };
 }
 
@@ -311,6 +314,8 @@ function SpreadReader({ bookId, card, origin, onDismiss, onNavigate, chapter, sh
     card?.title ??
     (missing ? "Book unavailable" : error ? "Couldn’t open this book" : "Opening book");
   const author = book?.author_name ?? card?.author_name;
+  // The name's label where it blends into the paint, as the shelf book has it (ui/art/nameLabel.ts).
+  const nameLabel = useNameLabel(art, book?.title ?? card?.title ?? "", author ?? "");
   const chapters = book?.chapters ?? [];
   const last = chapters.length;
   // Opened at a quoted chapter: its spread, before the cover swings open onto it.
@@ -550,7 +555,7 @@ function SpreadReader({ bookId, card, origin, onDismiss, onNavigate, chapter, sh
     });
     element.addEventListener("animationcancel", finish);
     // A hidden tab renders no frames, so no animation ends: close on time regardless.
-    setTimeout(finish, CLOSE_MS + 150);
+    setTimeout(finish, (shelving ? SHELVE_MS : CLOSE_MS) + 150);
   }
 
   // ---------- Opening: one move. The book, a 3D object with a cover and a page block, travels from its place
@@ -667,7 +672,13 @@ function SpreadReader({ bookId, card, origin, onDismiss, onNavigate, chapter, sh
   // ---------- The pages ----------
   const isOwn = Boolean(book && ownBook?.id === book.id);
   const ask =
-    !book || missing ? null : isOwn ? (
+    !book || missing ? null : !ownBook ? (
+      // Whose book this is isn't known yet: its button's room, held empty, so Wishlist never shows for a frame on
+      // one's own book before My book (Josef, 2026-12-10).
+      <span className="br-ask-wait" aria-hidden="true">
+        <span className="button button-secondary">My book</span>
+      </span>
+    ) : isOwn ? (
       <Link to="/my-book" className="button button-secondary" onClick={onNavigate}>
         My book
       </Link>
@@ -934,7 +945,11 @@ function SpreadReader({ bookId, card, origin, onDismiss, onNavigate, chapter, sh
             <div className="br-cover-rim br-cover-spine" />
             <div className="br-cover-rim br-cover-head" />
             <div className="br-cover-rim br-cover-foot" />
-            <div className="br-cover-front" style={coverInk(art)}>
+            <div
+              className="br-cover-front"
+              style={coverInk(art)}
+              data-name-label={nameLabel !== null || undefined}
+            >
               <ArtImage className="br-cover-art" src={art.cover} />
               <div className="br-cover-type">
                 <strong>{printed ? printLines(printed.title) : title}</strong>

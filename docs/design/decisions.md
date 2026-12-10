@@ -2,6 +2,14 @@
 
 Decisions Josef has made about Trove's look and feel. Newest first.
 
+## 2026-12-10: top-bar tabs, polished (board NavTabs)
+
+Josef asked for the tabs to be less cheap; after three rounds of new styles were turned down ("too radical, just polish
+the current"), he approved today's tabs polished: each tab a 40px box (the wordmark's height) centred on its line, 5px
+corners, 16px/700 caps; hover ink 8%, pressed ink 14%; the current page marked by a short 3px rounded ink bar just under
+the word, inside the box, in place of the full-height underline at the bar's foot; focus a 3px ink outline. Only the tabs
+are spec; the rest of the bar on the board is a rough redraw.
+
 ## 2026-12-07: no red ink on the book; the review is StartRevealOne frame 5
 
 - Josef: "I want the red ink on the book removed from the app". The Librarian's handwritten sign-off under the title
@@ -11,6 +19,11 @@ Decisions Josef has made about Trove's look and feel. Newest first.
 - The review after the reveal is StartRevealOne frame 5, "The book opens": no Librarian line above the book (Josef had
   "Here is your book. Edit or remove anything that doesn't sound like you." taken off the frame), the open book, and
   red "Put it on the shelf" under it on the left with no shadow. It replaces StartReveal frame 6 (2026-11-24).
+## 2026-12-10: the contents page shows the whole scene under a dot screen, and summaries are gone (canvas page "The book", board ContentsScene, "B without summaries"; approved by Josef)
+
+- The whole painting sits behind the contents page; the words sit on a paper dot screen, with no paper boxes behind titles or numbers. The long soft fade (A) and the narrower contents (C) were set aside, as were the denser screen (B1) and the lighter art (B2).
+- Chapter summaries are dropped completely: from the contents page, from the contents beside a chapter, from My book, and the AI stops writing them. Rows are 9px above and 10px below each title.
+
 ## 2026-12-10: a hugging label under a blended author's name, only where measured (canvas page "The book", board CoverNames; approved by Josef)
 
 - Where the name lands on busy paint, it sits on a flat label in the cover's ground colour, as wide as its widest line. Everywhere else, no label.

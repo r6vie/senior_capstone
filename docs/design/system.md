@@ -637,6 +637,45 @@ by `--bs` (`ui/styles.css`, the lettered book).
 - The hover handoff (board `BookHover`, row C) gives its lengths for a 150px book. Scale them with the book (the
   hinge sits at 11/150 of the width, the spine copy at 12.5/150). Built: `.book-rise` takes them from `--bs`.
 
+### Build handoff: the contents page, the whole scene under a dot screen, no summaries (canvas page "The book", board `ContentsScene`, "B without summaries"; approved by Josef 2026-12-10; not built yet)
+
+**What.** The contents page's scene no longer fades in over a short band under the list. The whole painting fills the
+right page behind the words, and the contents sit on a screen of paper-coloured dots. Chapter summaries
+(`contents_line`) are dropped from Trove entirely.
+
+**The scene.**
+- The page art (`pages/<key>.webp`) fills the whole contents page behind everything: `inset: 0`,
+  `object-fit: cover`, `object-position: center bottom`, no mask. It replaces `.bp-scene`'s "room left under the words,
+  none under 90px" logic and its short `linear-gradient` mask on this page.
+- The dot screen: a layer between the art and the words, from the page top to 90px under the last contents line. Its
+  fill is `radial-gradient(circle, var(--paper) 1.95px, transparent 2.25px) 0 0 / 4px 4px`, about 75% paper. Its
+  last 150px fade out by `mask-image`, not by a gradient fill. Dot tone only, never blur.
+- No paper boxes behind the words. Titles and numbers have no background. The dot leader starts 8px after the title's
+  last word (measure the last line box of the title, `getClientRects()`) and runs to the number column as today. This
+  replaces the leader-under-a-paper-title trick (`.bp-tl strong { background: var(--paper) }`).
+- Phone: the same screen behind the contents, ending 90px under the last line, with the art pinned at the foot as today.
+
+**Spacing, with no summaries.**
+- Each contents row: `padding: 9px 0 10px` on the row's button (today 8 and 9 with a summary).
+- 18px between the book's title and the first row (`.bp-toc` margin-top; today 14).
+- Title type, numbers and leaders are unchanged.
+
+**Summaries, removed everywhere (Josef: "dropped completely").**
+1. The contents page: no line under any title.
+2. The contents beside a chapter (the left page mid-book): today the current chapter shows its summary. Drop it. The
+   current chapter keeps its ink and its filled dot in the margin, and the others stay grey. Row spacing there matches
+   the contents page: 9px above, 10px below.
+3. The AI stops writing them: remove `contents_line` from the book-writing prompt(s) in `api/trove/ai/prompts/` and from
+   the model the AI fills, and update the evals that check it.
+4. My book (editing), and My book right after the book is created: no summary field, no summary shown, nothing that
+   asks the member to write one.
+5. Everywhere else they were shown (search results, the phone book, the reveal after the interview, emails): drop them.
+   Search for `contents_line` across `api/` and `web/` and remove each use. Existing stored values may stay in the
+   database unused; removing the field from the API models is the builder's call. Regenerate the typed client after.
+
+**Mock code:** `docs/design/shelf/handoff-contents/` (`contents-mock.css` and `contents-mock.js` are what drew the board
+on the running app; the approved option is the `fd-bn` class with the `fd-b` rules). Questions go to UI Design.
+
 ### Build handoff: a label under the author's name, only where the name blends (canvas page "The book", board `CoverNames`, "The label, hugging the name"; approved by Josef 2026-12-10; not built yet)
 
 **What.** On a few watercolour covers the author's name lands on busy paint and blends in (thread, umbrellas,
@@ -659,8 +698,25 @@ sure we implement good logic on when to show it and when not, so it doesn't appe
 1. **What's measured:** the art itself (the cover file), not the rendered page, under the rectangle the name's text
    occupies (its line boxes, not the column). Map the rectangle into the image with the same `object-fit: cover`
    crop the cover uses.
-2. **The test:** for every pixel there, the WCAG contrast between that pixel and the art's `coverInk`. The label turns
-   on when **more than 2% of those pixels are below 3:1**. On the test set this catches exactly the three blended
+2. **The test (2026-12-10, general legibility rule, board `CoverNamesRule`).** Measure only the paint the letters
+   touch: each glyph of the name plus 1.5px around it (the glyph mask dilated by 1.5px), in the art itself, in the
+   176 × 257 frame. The name gets a label when **either**
+   - **it blends:** more than **2%** of that paint is under **2.5:1** WCAG contrast with `coverInk`, **or**
+   - **it's busy:** the lightness spread of that paint (standard deviation of CIE L*, 0–100) is over **12**
+     (streaks, flocks, brushwork behind the strokes).
+   No per-art lists, exceptions or tuning for one cover. Calibrated on 400 cases (40 arts × 5 title lengths × a one-
+   and a two-line name), each judged by eye; thresholds picked on 32 arts and checked on 8 held out: 1 false positive
+   and 1 miss out of 80 there, 10 and 8 out of 320 in training. The box-wide "share under 3:1" rule did worse (15 false
+   positives in training). Data: `docs/design/shelf/handoff-cover-names/calibration-400.json`; features:
+   `glyph_features.py`.
+   **Glyph mask in the browser:** for each character of the name, take its rectangle with a `Range` over that one
+   character, and `fillText` the character into an offscreen canvas at that position, in the name's computed font
+   (so letter spacing needs no canvas support). Dilate by 1.5px (3 device px at 2x), then read the art's pixels under
+   the mask.
+   **Sample the bitmap, not the display size:** a shelf cover's picture comes from a srcset, so `naturalWidth`/
+   `naturalHeight` are the density-corrected display size (198 × 288), not the bitmap's (472 × 688). Map with the
+   bitmap's own size (`createImageBitmap(image)`, or a fresh `Image` of `currentSrc` with no srcset), or the sample
+   comes from the wrong part of the painting. On the test set this catches exactly the three blended
    names and none of the nine others (the next highest was 0.4%; values in the mock below).
 3. **Same answer at every size.** Measure in the 176 × 257 shelf-book frame (the art and type scale together by
    `--bs`), and use that answer for the shelf book, the large book, the reader's flight and the phone, so a name never
@@ -676,8 +732,14 @@ sure we implement good logic on when to show it and when not, so it doesn't appe
 **`nameGround` per art (build time, once).** The colour under the title where the ink already reads best: in the
 title area of the 176 × 257 frame, sort the pixels by contrast with `coverInk`, take the best eighth, and use their
 per-channel median. Store as a hex in the manifest. On the test set this gives contrast with the ink of 4.7 (umbrellas)
-to 10+ (thread, sunflowers). If an art's `nameGround` comes out under 4.5:1 with its ink, tell Design rather than
-lighten it by hand.
+to 10+ (thread, sunflowers). If an art's `nameGround` comes out under 4.5:1 with its ink, move it in OKLCH
+lightness only (hue and chroma kept), away from the ink, in small steps until it reaches 4.5:1; it stays the
+painting's own colour, only deeper or paler (2026-12-10, from umbrellas: computed #7a8da1 at 3.0:1 becomes
+#5c6e81 at 4.6:1). Never change an art's `coverInk` for this.
+
+**Umbrellas gets a label on every book, and that is right.** Its cream ink sits at about 2.7:1 on its whole upper
+paint, so the measurement turns the label on wherever the name lands. That is the rule working, not the label
+appearing unnecessarily; don't add a per-art exception.
 
 **Mock code:** `docs/design/shelf/handoff-cover-names/` (`covers_mock.py` writes the 12-cover page with the label and
 the width fit; `measure_mock.py` computes the 2%/3:1 test and `nameGround` from a render). Questions go to UI Design.

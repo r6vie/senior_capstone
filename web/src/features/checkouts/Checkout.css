@@ -1200,6 +1200,8 @@
 /* ===== The index (option C) ===== */
 .ix {
   display: grid;
+  /* The column is the page's width, never its widest child's: the Past meets row scrolls inside it. */
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--s-6);
   max-width: 1176px;
   margin: 0 auto;

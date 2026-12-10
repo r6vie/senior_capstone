@@ -78,6 +78,16 @@ export function loadedOwnBook(): Own | null {
   return own && Date.now() - own.at < FRESH_MS ? ownReady : null;
 }
 
+/** Whose own book the answer kept here is (undefined: no one has said). */
+let ownMember: string | null | undefined;
+
+/** Who is signed in (null: a visitor). Another member than the answer kept here was asked for, so it is forgotten;
+ *  the same one keeps it, even across the shell mounting again (from the interview, which read it on the way out). */
+export function ownBookFor(member: string | null): void {
+  if (member !== ownMember) forgetOwnBook();
+  ownMember = member;
+}
+
 /** The member's own book changed (its design), so the next look fetches it again. */
 export function forgetOwnBook(): void {
   own = null;

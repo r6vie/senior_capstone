@@ -30,10 +30,10 @@
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   </head>
   <body>
-    <!-- Shown from the first paint (the stylesheet above blocks it until styled) until the app's script has
-         loaded and replaces it: on a slow connection that script takes seconds, and the page would be blank.
-         The same still placeholder as ui/Loading.tsx. -->
-    <div id="root"><div class="loading-screen"><p role="status" class="loading-say">Loading</p></div></div>
+    <!-- Held from the first paint until the app's script has loaded and replaces it. The word is for screen
+         readers only: styled inline, since in development no stylesheet exists yet and a bare "Loading" would
+         sit in the corner (Josef, 2026-12-10). The screen stays plain paper until the app paints whole. -->
+    <div id="root"><div class="loading-screen"><p role="status" class="loading-say" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap">Loading</p></div></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

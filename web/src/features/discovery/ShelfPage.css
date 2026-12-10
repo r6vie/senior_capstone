@@ -831,8 +831,8 @@ button.book {
   }
 }
 
-/* The book just put on the shelf, in the middle of the screen: the book screen closes onto it, and it drops away
-   (interview/shelveAway.ts). Hidden until then, as a book on the shelf is while it is out. */
+/* The book just put on the shelf, below the foot of the screen: the book screen closes onto it as onto a shelf book,
+   falling away (interview/shelveAway.ts). Never seen: it gives the close its cover's print and its landing. */
 .shelve-stand {
   position: fixed;
   z-index: 1;

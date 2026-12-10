@@ -21,6 +21,7 @@ import {
 import { useAuth } from "../auth/AuthProvider";
 import { joinReturn, setJoinReturn } from "../auth/joinReturn";
 import { ReviewOwnBook } from "../book/ReviewOwnBook";
+import { ownBookFor } from "../discovery/bookPreload";
 import { AnswerPanel, clearDraft, draftKeyFor, keepDraft, takeOrphanDrafts } from "./AnswerPanel";
 import { doneWithHandedAnswer, handedAnswer } from "./answerHandOff";
 import { apiInterviewClient } from "./apiInterviewClient";
@@ -748,6 +749,9 @@ export function InterviewPage({
             authorName: shelved?.authorName ?? "",
             design: shelved?.design,
           };
+          // The library's shell keeps what this reads of the member's own book (My book, not Wishlist, from the first
+          // frame of the close) only if it knows whose it is.
+          ownBookFor(user?.id ?? null);
           await shelveAway(book, (shelving) => {
             shelvedAway.current = true;
             // Into the library by its own book screen, which closes the book as on the shelf (ShelfPage); back to a

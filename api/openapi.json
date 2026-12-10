@@ -5408,6 +5408,17 @@
             "type": "string",
             "title": "Book Title"
           },
+          "book_design": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Book Design"
+          },
           "reader_name": {
             "type": "string",
             "title": "Reader Name"
@@ -7280,6 +7291,17 @@
           "book_title": {
             "type": "string",
             "title": "Book Title"
+          },
+          "book_design": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Book Design"
           },
           "author_name": {
             "type": "string",
