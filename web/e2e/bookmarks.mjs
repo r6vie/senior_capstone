@@ -75,7 +75,17 @@ const ask = (page) => page.locator("dialog[open] .ask-pair:visible").first();
 
 /** Opens the n-th book of the first shelf row; returns its title label, or null when the book is the member's own. */
 async function openBook(page, mobile, index) {
-  const book = page.locator(".shelf-row").first().locator(".shelf-books > .book").nth(index);
+  // Covers are found again by their label, so the book must be the only one with it: a database can hold copies
+  // with the same title and author (test books), which would be counted as this one. From `index` on, the first such.
+  const row = page.locator(".shelf-row").first().locator(".shelf-books > .book");
+  const unique = await page.evaluate((from) => {
+    const label = (b) => (b.getAttribute("aria-label") ?? "").replace(/, on your wishlist$/, "");
+    const all = [...document.querySelectorAll("button.book")].map(label);
+    const first = [...document.querySelector(".shelf-row").querySelectorAll(".shelf-books > .book")];
+    const at = first.findIndex((b, i) => i >= from && all.filter((l) => l === label(b)).length === 1);
+    return at < 0 ? from : at;
+  }, index);
+  const book = row.nth(unique);
   const label = (await book.getAttribute("aria-label")).replace(/, on your wishlist$/, "");
   await book.scrollIntoViewIfNeeded();
   await page.waitForTimeout(400);
