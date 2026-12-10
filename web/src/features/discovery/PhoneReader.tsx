@@ -12,6 +12,7 @@ import { Link } from "react-router-dom";
 import { ArtImage } from "../../ui/art/ArtImage";
 import { coverInk, pageInk } from "../../ui/art/bookArt";
 import { Button } from "../../ui/Button";
+import { AuthorPlate, ChapterText, Contents, type CwruLine, Scene, SourceNote, Sun } from "./BookPages";
 import { type ReaderProps, useStartChapter } from "./BookReader";
 import { cropLike } from "./coverCrop";
 import "./PhoneReader.css";
@@ -51,7 +52,8 @@ const SPRING_MS = 180;
 const PULL_CLOSE = 120;
 
 type Rect = { x: number; y: number; width: number; height: number };
-type Page = { kind: "title" } | { kind: "contents" } | { kind: "chapter"; number: number } | { kind: "back" };
+// One page at a time: the author, the contents, a chapter (board AuthorPage3, phone).
+type Page = { kind: "title" } | { kind: "contents" } | { kind: "chapter"; number: number };
 
 function reduced(): boolean {
   return Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
@@ -166,14 +168,12 @@ export function PhoneReader({
     (missing ? "Book unavailable" : error ? "Couldn’t open this book" : "Opening book");
   const author = book?.author_name ?? card?.author_name;
   const chapters = book?.chapters ?? [];
-  const blurb = book?.blurb;
   const pages: Page[] =
     book && !missing
       ? [
           { kind: "title" },
           { kind: "contents" },
           ...chapters.map((_, at) => ({ kind: "chapter" as const, number: at + 1 })),
-          ...(blurb ? [{ kind: "back" as const }] : []),
         ]
       : [{ kind: "title" }];
   const count = pages.length;
@@ -577,113 +577,81 @@ export function PhoneReader({
       </span>
     );
 
+  // Opening, failed or gone: said where the author would be.
   const state = missing ? (
-    // Why it's gone, and the way back (audit m13).
-    <div className="empty" role="status">
-      <p>This book isn’t on the shelf anymore. Its author has taken it down, for now or for good.</p>
+    <>
+      <p role="status">This book isn’t on the shelf anymore.</p>
       <Button variant="secondary" onClick={() => close()}>
         Back to the shelf
       </Button>
-    </div>
+    </>
   ) : error ? (
-    <div className="message message-error" role="alert">
-      <p>{error}</p>
+    <>
+      <p role="alert">{error}</p>
       <Button variant="secondary" onClick={retry}>
         Try again
       </Button>
-    </div>
+    </>
   ) : !book ? (
     <p role="status">Opening the book…</p>
   ) : null;
-
-  const backAt = blurb ? count - 1 : -1;
+  const cwru = (book as { author_cwru?: CwruLine | null } | null)?.author_cwru ?? null;
 
   function pageContent(page: Page): ReactNode {
     if (page.kind === "title")
       return (
         <>
-          <ArtImage className="pr-page-art" src={art.page} />
-          {example && <span className="caption pr-caption">Example book</span>}
-          <h1 className="pr-title" data-page-heading tabIndex={-1}>
+          <h1 className="pr-hidden" data-page-heading tabIndex={-1}>
             {title}
           </h1>
-          {author && <p className="byline pr-byline">by {author}</p>}
-          {blurb && <p className="pr-blurb">{blurb}</p>}
-          {state}
+          <AuthorPlate
+            author={author ?? ""}
+            cwru={cwru}
+            summary={book?.blurb}
+            topics={book?.ask_me_about ?? []}
+            state={state}
+            withSun={false}
+          />
+          {!state && example && <p className="pr-example">Example book</p>}
+          {!state && book && !book.can_check_out && book.source_note && (
+            <SourceNote parts={book.source_note} />
+          )}
+          {/* The sun runs edge to edge across the foot, under the button. */}
+          {!state && (
+            <div className="pr-sun">
+              <Sun />
+            </div>
+          )}
         </>
       );
     if (page.kind === "contents")
       return (
         <>
-          <h2 className="pr-page-name" data-page-heading tabIndex={-1}>
-            Contents
-          </h2>
-          <ol className="pr-toc">
-            {chapters.map((chapter, at) => (
-              <li key={chapter.id}>
-                <button type="button" onClick={() => turnTo(at + 2)}>
-                  <b aria-hidden="true">{at + 1}</b>
-                  <span className="pr-toc-title">{chapter.title}</span>
-                  {chapter.text && <span className="pr-toc-summary">{chapter.text}</span>}
-                </button>
-              </li>
-            ))}
-            {blurb && (
-              <li className="pr-toc-back">
-                <button type="button" onClick={() => turnTo(backAt)}>
-                  Back cover
-                </button>
-              </li>
-            )}
-          </ol>
+          <div className="pr-words">
+            <h2 className="pr-book-title" data-page-heading tabIndex={-1}>
+              {title}
+            </h2>
+            <Contents chapters={chapters} onOpen={(chapter) => turnTo(chapter + 1)} />
+          </div>
+          <Scene src={art.page} />
         </>
       );
-    if (page.kind === "chapter") {
-      const chapter = chapters[page.number - 1];
-      const next = chapters[page.number];
-      if (!chapter) return null;
-      return (
-        <article aria-label={chapter.title}>
-          <span className="pr-number" aria-hidden="true">
-            {page.number}
-          </span>
-          <h2 className="pr-chapter-title" data-page-heading tabIndex={-1}>
-            {chapter.title}
-          </h2>
-          {chapter.text && <p className="pr-text">{chapter.text}</p>}
-          {/* The next chapter's title ends the page, and leads on to it. */}
-          {next ? (
-            <button type="button" className="pr-next" onClick={() => turnTo(page.number + 2)}>
-              <b aria-hidden="true">{page.number + 1}</b>
-              <span>{next.title}</span>
-              <i aria-hidden="true">›</i>
-            </button>
-          ) : (
-            blurb && (
-              <button type="button" className="pr-next pr-next-back" onClick={() => turnTo(backAt)}>
-                <span>Back cover</span>
-                <i aria-hidden="true">›</i>
-              </button>
-            )
-          )}
-        </article>
-      );
-    }
+    const chapter = chapters[page.number - 1];
+    if (!chapter) return null;
     return (
-      <>
-        <h2 className="pr-page-name" data-page-heading tabIndex={-1}>
-          Back cover
+      <article aria-label={chapter.title}>
+        <p className="pr-chapter-k">Chapter {page.number}</p>
+        <h2 className="pr-chapter-title" data-page-heading tabIndex={-1}>
+          {chapter.title}
         </h2>
-        <p className="pr-back">{blurb}</p>
-        {author && <p className="byline pr-byline">by {author}</p>}
-      </>
+        {chapter.text && <ChapterText text={chapter.text} />}
+      </article>
     );
   }
 
   function pageName(page: Page) {
-    if (page.kind === "title") return "Title page";
+    if (page.kind === "title") return "The author";
     if (page.kind === "contents") return "Contents";
-    if (page.kind === "back") return "Back cover";
     return `Chapter ${page.number}`;
   }
 
