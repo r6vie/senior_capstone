@@ -60,10 +60,10 @@ describe("AnswerPanel in the Librarian's box", () => {
     click(/Speak/);
     const foot = document.querySelector(".lib-card .lib-afoot");
     expect(foot?.querySelector("canvas.iv-wave")).toBeTruthy();
-    // The same button, now Stop; Send still there, waiting.
+    // The same button, now Stop; Send still there, and it works (it stops, then sends).
     expect(screen.getByRole("button", { name: "Stop" })).toBe(speak);
     expect(screen.queryByRole("button", { name: "Cancel" })).toBeNull();
-    expect(screen.getByRole("button", { name: "Send answer" })).toHaveProperty("disabled", true);
+    expect(screen.getByRole("button", { name: "Send answer" })).toHaveProperty("disabled", false);
     expect(screen.getByRole("status").textContent).toBe("Listening");
     expect(screen.getByRole("textbox", { name: "Your answer" })).toBeTruthy();
     microphone().say("Words.");
@@ -351,6 +351,124 @@ describe("AnswerPanel with the microphone", () => {
     });
     expect(field().value).toBe("Heard this much.");
     expect(screen.getByText(/Speech recognition needs a connection/)).toBeTruthy();
+  });
+});
+
+describe("Send while dictating (Josef, 2026-12-09)", () => {
+  const onSend = vi.fn();
+  const onFinish = vi.fn();
+  // A browser that, like Chrome, settles the last words a moment after stop() and only then ends.
+  function slowToEnd(last: string) {
+    microphone().stop = function (this: FakeRecognition) {
+      setTimeout(() => {
+        this.say(last);
+        this.die();
+      }, 400);
+    };
+  }
+
+  beforeEach(() => {
+    localStorage.clear();
+    onSend.mockReset();
+    onFinish.mockReset();
+    FakeRecognition.instances = [];
+    vi.stubGlobal("SpeechRecognition", FakeRecognition);
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  function panel(exit?: boolean) {
+    render(
+      <AnswerPanel
+        draftKey="draft"
+        busy={false}
+        onSend={onSend}
+        exit={
+          exit
+            ? { label: "That’s enough", labelWithWords: "Send this, then write the changes", onFinish }
+            : undefined
+        }
+      />,
+    );
+  }
+  const wait = (ms: number) =>
+    act(() => {
+      vi.advanceTimersByTime(ms);
+    });
+
+  it("stops listening, waits for the last words, and sends the whole answer in one tap", () => {
+    panel();
+    fireEvent.change(field(), { target: { value: "Typed first." } });
+    click(/Speak/);
+    slowToEnd("and the very last words");
+    microphone().say("Said aloud", true);
+    microphone().say("and the very", false);
+    click("Send answer");
+    // Not yet: the last words are still on their way, and Send shows it is working.
+    expect(onSend).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Send answer" }).getAttribute("aria-busy")).toBe("true");
+    wait(400);
+    expect(onSend).toHaveBeenCalledTimes(1);
+    expect(onSend).toHaveBeenCalledWith("Typed first. Said aloud and the very last words");
+    expect(screen.queryByRole("button", { name: "Stop" })).toBeNull();
+  });
+
+  it("sends once however often Send is pressed while the words come in", () => {
+    panel();
+    click(/Speak/);
+    slowToEnd("two");
+    microphone().say("One", true);
+    click("Send answer");
+    click("Send answer");
+    fireEvent.keyDown(field(), { key: "Enter", metaKey: true });
+    wait(400);
+    expect(onSend).toHaveBeenCalledTimes(1);
+    expect(onSend).toHaveBeenCalledWith("One two");
+  });
+
+  it("sends with the keyboard's Send too", () => {
+    panel();
+    click(/Speak/);
+    microphone().say("Said with keys", true);
+    fireEvent.keyDown(field(), { key: "Enter", ctrlKey: true });
+    expect(onSend).toHaveBeenCalledWith("Said with keys");
+  });
+
+  it("still sends when the browser never ends recognition", () => {
+    panel();
+    click(/Speak/);
+    microphone().stop = () => {};
+    microphone().say("Heard before Send", false);
+    click("Send answer");
+    expect(onSend).not.toHaveBeenCalled();
+    wait(STOP_GRACE_MS);
+    expect(onSend).toHaveBeenCalledWith("Heard before Send");
+  });
+
+  it("with nothing heard and nothing typed, stops and sends nothing", () => {
+    panel();
+    click(/Speak/);
+    click("Send answer");
+    expect(onSend).not.toHaveBeenCalled();
+    expect(screen.queryByRole("button", { name: "Stop" })).toBeNull();
+  });
+
+  it("the adding round's way out takes the dictated words with it, the last ones too", () => {
+    panel(true);
+    click(/Speak/);
+    slowToEnd("in the end");
+    microphone().say("One more story", true);
+    const out = screen.getByRole("button", { name: "Send this, then write the changes" });
+    expect(out).toHaveProperty("disabled", false);
+    fireEvent.click(out);
+    expect(onFinish).not.toHaveBeenCalled();
+    wait(400);
+    expect(onFinish).toHaveBeenCalledTimes(1);
+    expect(onFinish).toHaveBeenCalledWith("One more story in the end");
+    expect(onSend).not.toHaveBeenCalled();
   });
 });
 

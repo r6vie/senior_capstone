@@ -16,6 +16,7 @@
     "test:partner-shelf": "node e2e/partner-shelf.mjs",
     "test:cwru-fields": "node e2e/cwru-fields.mjs",
     "test:dictation": "node e2e/dictation.mjs",
+    "test:dictation-send": "node e2e/dictation-send.mjs",
     "test:page-swaps": "node e2e/page-swaps.mjs",
     "test:search-field": "node e2e/search-field.mjs",
     "test:search-resize": "node e2e/search-resize.mjs",
