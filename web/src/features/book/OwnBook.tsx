@@ -218,7 +218,6 @@ export function OwnBook({
   const listed: ContentsChapter[] = book.chapters.map((item) => ({
     id: item.id,
     title: item.title,
-    contents_line: item.contentsLine ?? null,
   }));
   const topics = book.askMeAbout ?? [];
 
@@ -296,7 +295,7 @@ export function OwnBook({
   /** The scene at a page's foot; editing, the brush that changes the design sits in its corner. */
   const scene = (withBrush: boolean) => (
     <>
-      {art && <Scene src={art.page} />}
+      {art && <Scene src={art.page} whole={withBrush} />}
       {withBrush && editing && (
         <span className="mb-design">
           <button type="button" aria-label="Change the design" onClick={onDesign}>

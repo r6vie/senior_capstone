@@ -23,13 +23,12 @@ file per person, in the shape of `unclaimed_example/rosa-delgado.json`:
     title, blurb
     design     a watercolour cover, "watercolor/<name>" (books/models.py, Design)
     chapters   3 to 5 of {title, text, quotes}: each chapter needs at least one grounding quote, the person's own
-               words from their interview material that the chapter rests on. Optionally `contents_line`, the
-               line under its title on the contents page (at most 90 characters; books/lines.py writes one).
+               words from their interview material that the chapter rests on.
     source     anything (object, list or text): what we know about them and their material. Private, never served.
 
 And, optionally, what search may find them by:
 
-    ask_me_about  up to 4 short topics (24 characters each) a call can cover, in their words: the Ask me about
+    ask_me_about  up to 3 short topics (24 characters each) a call can cover, in their words: the Ask me about
                   chips on the author's plate. Searchable.
     about_line    one line about them. Kept on the book; searchable once the book shows it.
     cwru          their CWRU degrees: one or a list of {school, degree, year}, any part known.
@@ -88,7 +87,6 @@ PLACEHOLDER_PREFIX = "unclaimed-"
 MAX_QUOTE = 600
 MAX_ABOUT_LINE = 160
 MAX_SOURCE_LINE = 200
-MAX_CONTENTS_LINE = 90
 Text = Annotated[str, Field(min_length=1)]
 
 
@@ -101,7 +99,6 @@ class SeedChapter(_Strict):
     text: Text = Field(max_length=MAX_CHAPTER_TEXT)
     # Grounding: every chapter rests on the person's own words, as a real book's chapters do.
     quotes: list[Annotated[str, Field(min_length=1, max_length=MAX_QUOTE)]] = Field(min_length=1)
-    contents_line: Annotated[str, Field(min_length=1, max_length=MAX_CONTENTS_LINE)] | None = None
 
 
 SourceKind = Literal["interview", "podcast", "talk", "essay", "article"]
@@ -177,7 +174,6 @@ class SeedPerson(_Strict):
                 self.source_line or "",
                 *self.ask_me_about,
                 *(text for chapter in self.chapters for text in (chapter.title, chapter.text)),
-                *(chapter.contents_line or "" for chapter in self.chapters),
             )
         except EditRefused as error:
             raise ValueError(error.detail) from None
@@ -209,7 +205,6 @@ def book_document(person: SeedPerson) -> dict:
                 "title": chapter.title,
                 "text": chapter.text,
                 "quotes": chapter.quotes,
-                **({"contents_line": chapter.contents_line} if chapter.contents_line else {}),
             }
             for number, chapter in enumerate(person.chapters, start=1)
         ],

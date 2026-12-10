@@ -1,5 +1,6 @@
-"""A book's contents lines and Ask me about topics (books/lines.py), the caps the new book page set, and the backfill
-for books written before it (docs/design/system.md, "Build handoff: the book"; Josef 2026-12-09)."""
+"""A book's Ask me about topics (books/lines.py), the caps the new book page set, and the backfill for books written
+before it (docs/design/system.md, "Build handoff: the book"; Josef 2026-12-09). Chapters have no contents lines
+(Josef, 2026-12-10)."""
 
 import json
 
@@ -13,12 +14,8 @@ from trove.books import lines
 from trove.talks import refit
 
 
-def fit_reply(lines_: list[tuple[int, str]] = (), topics: list[str] = (), **parts) -> object:
-    return text_message(
-        json.dumps(
-            {"lines": [{"chapter": n, "line": line} for n, line in lines_], "topics": list(topics), **parts}
-        )
-    )
+def fit_reply(topics: list[str] = (), **parts) -> object:
+    return text_message(json.dumps({"topics": list(topics), **parts}))
 
 
 def book(**fields) -> dict:
@@ -44,11 +41,10 @@ async def author(client, database, fake_claude):
 # What the model writes is checked in code before anything is kept.
 
 
-async def test_only_lines_and_topics_that_pass_the_checks_are_kept():
+async def test_only_topics_that_pass_the_checks_are_kept():
     claude = FakeClaude(
         fits=[
             fit_reply(
-                [(1, "Why an hour of slow heat beats any gum"), (2, "x" * 91), (3, "Not a chapter")],
                 [
                     "Thickening without gums",
                     "Thickening without gums",
@@ -59,18 +55,9 @@ async def test_only_lines_and_topics_that_pass_the_checks_are_kept():
             )
         ]
     )
-    found = await lines.fit(claude, book(), lines=["c1", "c2"], topics=True)
-    assert found.lines == {"c1": "Why an hour of slow heat beats any gum"}
+    found = await lines.fit(claude, book(), topics=True)
     assert found.topics == ["Thickening without gums", "Hospital food"]
-    assert "lines for chapters 1, 2; topics" in claude.fit_requests[0]["messages"][-1]["content"]
-
-
-def test_a_line_is_not_its_title_nor_about_the_chapter_nor_a_new_number():
-    chapter = book()["chapters"][0]
-    assert lines.usable_line("Starch, slowly", chapter) is None
-    assert lines.usable_line("In this chapter, starch", chapter) is None
-    assert lines.usable_line("Cooking starch for 2 hours", chapter) is None
-    assert lines.usable_line("  Cooking   starch for an hour ", chapter) == "Cooking starch for an hour"
+    assert "Set: topics." in claude.fit_requests[0]["messages"][-1]["content"]
 
 
 def test_a_shorter_summary_may_only_cut_the_old_one():
@@ -88,29 +75,19 @@ def test_a_shorter_summary_may_only_cut_the_old_one():
 
 async def test_nothing_asked_calls_nothing():
     claude = FakeClaude()
-    assert (await lines.fit(claude, book(), lines=[])).lines == {}
+    assert (await lines.fit(claude, book())).topics is None
     assert claude.fit_requests == []
 
 
-# Saving: lines only onto the text they came from, topics only where there were none.
-
-
-async def test_a_line_waits_if_its_chapter_changed_meanwhile(database):
-    await database.books.insert_one(book())
-    stale = book()
-    stale["chapters"][0]["text"] = "What the chapter said before."
-    await lines.save_lines(database, stale, {"c1": "Old line", "c2": "Swallowing is the whole problem"})
-    saved = (await database.books.find_one({"_id": "b1"}))["chapters"]
-    assert [c.get("contents_line") for c in saved] == [None, "Swallowing is the whole problem"]
+# Saving: topics only where there were none.
 
 
 async def test_refresh_fills_missing_topics_but_keeps_a_cleared_list(database):
     await database.books.insert_one(book())
-    claude = FakeClaude(fits=[fit_reply([(1, "Slow heat"), (2, "Swallowing")], ["Hospital food"])])
+    claude = FakeClaude(fits=[fit_reply(["Hospital food"])])
     await lines.refresh(database, claude, "b1")
     saved = await database.books.find_one({"_id": "b1"})
     assert saved["ask_me_about"] == ["Hospital food"]
-    assert [c["contents_line"] for c in saved["chapters"]] == ["Slow heat", "Swallowing"]
     # Everything there: nothing to ask.
     await lines.refresh(database, claude, "b1")
     assert len(claude.fit_requests) == 1
@@ -150,15 +127,12 @@ async def test_the_caps_are_lower_now(client, author):
     assert (await edit_chapter(client, author, chapter, title="t" * 61)).status_code == 422
 
 
-async def test_a_new_chapter_text_gets_a_new_line(client, database, author, fake_claude):
-    fake_claude.fits = [fit_reply([(1, "What the new words are about")])]
+async def test_a_chapter_edit_writes_no_line(client, database, author, fake_claude):
     chapter = (await my_book(client, author))["chapters"][0]["id"]
-    await edit_chapter(client, author, chapter, title="Only the title")
-    assert fake_claude.fit_requests == []
     response = await edit_chapter(client, author, chapter, text="My own new words about it.")
     assert response.status_code == 200
-    assert "Set: lines for chapters 1;" in fake_claude.fit_requests[0]["messages"][-1]["content"]
-    assert (await my_book(client, author))["chapters"][0]["contents_line"] == "What the new words are about"
+    assert fake_claude.fit_requests == []
+    assert "contents_line" not in (await my_book(client, author))["chapters"][0]
 
 
 # The backfill and the seed-file refit.
@@ -166,10 +140,9 @@ async def test_a_new_chapter_text_gets_a_new_line(client, database, author, fake
 
 def test_what_a_book_needs():
     member_book = book(blurb="b" * 301, title="t" * 61)
-    member_book["chapters"][1]["contents_line"] = "Has one"
     needs = backfill.needs_of(member_book)
     # A member's own long summary and title are shortened too (Josef, 2026-12-09: "Yes, AI shortens").
-    assert (needs.lines, needs.topics, needs.summary, needs.title) == (["c1"], True, True, True)
+    assert (needs.topics, needs.summary, needs.title) == (True, True, True)
     unclaimed = book(unclaimed=True, blurb="b" * 301, ask_me_about=["a" * 25])
     needs = backfill.needs_of(unclaimed)
     assert (needs.topics, needs.summary, needs.title, needs.trim) == (True, True, False, False)
@@ -183,17 +156,10 @@ async def test_the_backfill_keeps_a_members_edit_made_meanwhile(database):
     await database.books.insert_one(book(unclaimed=True, ask_me_about=["a" * 25]))
     read = await database.books.find_one({"_id": "b1"})
     await database.books.update_one({"_id": "b1"}, {"$set": {"title": "Edited meanwhile"}})
-    claude = FakeClaude(
-        fits=[
-            fit_reply(
-                [(1, "Slow heat"), (2, "Swallowing")], ["Sauces"], summary="I make sauces thick without gums."
-            )
-        ]
-    )
+    claude = FakeClaude(fits=[fit_reply(["Sauces"], summary="I make sauces thick without gums.")])
     await backfill.backfill(database, claude, read, backfill.needs_of(read))
     saved = await database.books.find_one({"_id": "b1"})
     assert saved["ask_me_about"] == ["Sauces"] and saved["blurb"] == read["blurb"]
-    assert [c["contents_line"] for c in saved["chapters"]] == ["Slow heat", "Swallowing"]
 
 
 async def test_a_seed_file_is_fitted_from_its_own_words():
@@ -209,18 +175,9 @@ async def test_a_seed_file_is_fitted_from_its_own_words():
         },
     }
     needs = refit.needs_of(person)
-    assert (needs.lines, needs.topics, needs.summary) == (["0", "1"], True, True)
-    claude = FakeClaude(
-        fits=[
-            fit_reply(
-                [(1, "Slow heat"), (2, "Swallowing")],
-                ["One", "Two"],
-                summary="I make sauces thick without gums.",
-            )
-        ]
-    )
+    assert (needs.topics, needs.summary) == (True, True)
+    claude = FakeClaude(fits=[fit_reply(["One", "Two"], summary="I make sauces thick without gums.")])
     fitted, _cost = await refit.refit(claude, person, needs)
-    assert [c["contents_line"] for c in fitted["chapters"]] == ["Slow heat", "Swallowing"]
     assert fitted["ask_me_about"] == ["One", "Two"] and fitted["blurb"] == "I make sauces thick without gums."
     assert fitted["sources"] == [
         {"name": "Case Alumnus", "url": "https://x.org/a", "year": 2024, "kind": "interview"}
