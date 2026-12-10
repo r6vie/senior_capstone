@@ -161,3 +161,5 @@ Written: Xyla Foxlin, Michael Rosenfield (his about line says Decipher in the pa
 Written (6): Ari Lewis, Franco Kraiselburd, Ann Funai, Chioma Onukwuire, Satya Moolani, Siddharth Rajupet. Ann Funai's about line ("I'm a CIO who…") was removed by hand: no source states her current role. Ari Lewis's about line speaks only of the past (the hedge fund, acquired).
 
 Adam Paulisick: written but refused by the seed contact check, most likely a web address or an @-handle from his skilly blog in the text; the run now keeps such a book as `<key>.unseedable.json` so its one line can be fixed by hand, but this one was lost before that change.
+
+Adam Paulisick: written on a re-run ($0.12), seeded cleanly after the source-line fix (Technical.ly is now "a web publication").
