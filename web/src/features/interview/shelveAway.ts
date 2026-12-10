@@ -136,7 +136,10 @@ function drawn(root: HTMLElement, max: number): Promise<void> {
     const look = () => {
       const now = performance.now();
       const pictures = [...root.querySelectorAll("img")].every((picture) => picture.complete);
-      if (now - began >= max || (now - changed >= QUIET_MS && pictures && root.querySelector(".book:not(.shelve-stand .book)"))) {
+      if (
+        now - began >= max ||
+        (now - changed >= QUIET_MS && pictures && root.querySelector(".book:not(.shelve-stand .book)"))
+      ) {
         watch.disconnect();
         resolve();
       } else requestAnimationFrame(look);

@@ -927,7 +927,9 @@ describe("InterviewPage", () => {
       expect(lead.checked).toBe(true);
       fireEvent.click(screen.getByRole("radio", { name: "Second Title" }));
       expect((screen.getByRole("radio", { name: "Second Title" }) as HTMLInputElement).checked).toBe(true);
-      expect(document.querySelector(".b3 .b3-lettering:not([data-out]) .book-title")?.textContent).toBe("Second Title");
+      expect(document.querySelector(".b3 .b3-lettering:not([data-out]) .book-title")?.textContent).toBe(
+        "Second Title",
+      );
       expect(screen.queryByRole("link", { name: "Leave for now" })).toBeNull();
       expect(screen.queryByRole("button", { name: "Leave for now" })).toBeNull();
       fireEvent.click(screen.getByRole("button", { name: /Edit design/ }));
@@ -948,7 +950,9 @@ describe("InterviewPage", () => {
         true,
       );
       // Nothing typed yet: the cover keeps the title chosen before.
-      expect(document.querySelector(".b3 .b3-lettering:not([data-out]) .book-title")?.textContent).toBe(titles[0]?.title);
+      expect(document.querySelector(".b3 .b3-lettering:not([data-out]) .book-title")?.textContent).toBe(
+        titles[0]?.title,
+      );
       fireEvent.change(field, { target: { value: "Notes From the Fry Stand" } });
       expect(document.querySelector(".b3 .b3-lettering:not([data-out]) .book-title")?.textContent).toBe(
         "Notes From the Fry Stand",
@@ -973,7 +977,9 @@ describe("InterviewPage", () => {
       expect((screen.getByRole("radio", { name: titles[0]?.title ?? "" }) as HTMLInputElement).checked).toBe(
         true,
       );
-      expect(document.querySelector(".b3 .b3-lettering:not([data-out]) .book-title")?.textContent).toBe(titles[0]?.title);
+      expect(document.querySelector(".b3 .b3-lettering:not([data-out]) .book-title")?.textContent).toBe(
+        titles[0]?.title,
+      );
     });
 
     it("sends the chosen title with the design the book wears", async () => {
