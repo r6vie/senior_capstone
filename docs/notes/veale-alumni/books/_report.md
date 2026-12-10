@@ -57,3 +57,11 @@
 - refused xyla-foxlin ($0.024, 1 calls): Not enough for a book: The material is eight one-sentence answers, and none of them holds a story, decision or detail beyond a single stated view, so three chapters would have to be stretched past what she said.
 
 Total $4.18
+
+## Re-run, 2026-12-09
+- refused elizabeth-clayborne ($0.111, 6 calls): Only 2 chapters held up against their words (a book needs 3).
+- refused franco-kraiselburd ($0.021, 1 calls): Not enough for a book: Only the story of writing to Caplan holds a moment and a decision of his own; the Brazil move, the wound statistics and the cost goal are one-line statements, and the bus story breaks off before it says anything.
+- refused mark-gorski ($0.017, 1 calls): Not enough for a book: The answers are mostly general statements and slogans about data, selling and entrepreneurship, with too few moments, decisions or judgments of his own to carry three conversations without inventing detail.
+- wrote john-knific ($0.111, 7 calls): Saving time versus making money
+
+Total $0.26

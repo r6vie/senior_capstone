@@ -143,3 +143,8 @@ Each has enough material, but the draft couldn't be grounded. A second run, or a
 - refused franco-kraiselburd: Only 2 chapters held up against their words (a book needs 3).
 - refused john-knific: Couldn't ground the title after 2 rewrites (title: They said they realized they were saving people more time than making them money, a comparison, not a flat claim that saving time made no money.).
 - refused mark-gorski: Only 2 chapters held up against their words (a book needs 3).
+
+### Re-run of the four grounding refusals (2026-12-09, $0.26)
+- John Knific: written ("Saving time versus making money").
+- Elizabeth Clayborne: refused again; only 2 chapters held up.
+- Franco Kraiselburd and Mark Gorski: refused this time as not enough material, so they join the list waiting on more sources.
