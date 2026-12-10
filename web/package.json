@@ -12,6 +12,7 @@
     "test": "vitest run",
     "api:generate": "openapi-typescript ../api/openapi.json -o src/api/schema.ts",
     "test:book-open": "node e2e/book-open.mjs",
+    "test:close-name": "node e2e/close-name.mjs",
     "test:cwru-fields": "node e2e/cwru-fields.mjs",
     "test:dictation": "node e2e/dictation.mjs",
     "test:page-swaps": "node e2e/page-swaps.mjs",

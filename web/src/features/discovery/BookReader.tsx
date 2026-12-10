@@ -229,6 +229,24 @@ function fitToCover(element: HTMLElement, book: HTMLElement) {
   }
 }
 
+/** The close lands on the shelf book's cover as it is drawn, edge for edge, as the opening starts from it
+ *  (fitToCover): its last frame is measured and corrected, then it plays from the start, all before a frame is drawn.
+ *  Aimed from the model alone it landed a pixel or so off, and the cover and its name moved at the handoff (Josef,
+ *  2026-12-09: "the name on the title jumps down"). */
+function fitLanding(modal: HTMLElement, element: HTMLElement, book: HTMLElement) {
+  const animations = animationsIn(modal);
+  if (!animations.length) return;
+  for (const animation of animations) {
+    animation.pause();
+    animation.currentTime = Number(animation.effect?.getComputedTiming().endTime ?? 0);
+  }
+  fitToCover(element, book);
+  for (const animation of animations) {
+    animation.currentTime = 0;
+    animation.play();
+  }
+}
+
 /** From a 3D book, the flight's art starts cropped as its front shows it (coverCrop.ts; BookReader.css, br-art-crop). */
 function cropLikeCover(element: HTMLElement, book: HTMLElement) {
   element.style.removeProperty("--art-crop");
@@ -446,6 +464,9 @@ function SpreadReader({ bookId, card, origin, example, onDismiss, onNavigate, ch
     set("--print-title", px(Number.parseFloat(getComputedStyle(titleType).fontSize) * across));
     set("--print-name", px(Number.parseFloat(getComputedStyle(name).fontSize) * across));
     set("--print-gap", px((nameBox.top - titleBox.bottom) * across));
+    // The name's room above for an accent is padding (the gap above is measured to its box, padding and all), so it
+    // is printed too: without it the name landed that much higher than the shelf book's and dropped at the handoff.
+    set("--print-name-pad", px(Number.parseFloat(getComputedStyle(name).paddingTop) * across));
     set("--print-hinge", px((Number.parseFloat(hinge.left) + outline) * across - COVER_OUTLINE));
     set("--print-hinge-width", px(Number.parseFloat(hinge.width) * across));
     const lines = { title: linesOf(title), name: linesOf(name) };
@@ -539,6 +560,9 @@ function SpreadReader({ bookId, card, origin, example, onDismiss, onNavigate, ch
     } else if (aim(element, place, risen ? { ...risen, angle: 0 } : FLAT)) {
       if (risen) element.style.setProperty("--reader-open", `${landSwing.current ?? 0}deg`);
       modal.dataset.leave = "true";
+      // Landing flat, it lands on the cover as drawn. (Landing risen, the swung shelf cover's perspective is not the
+      // flight's, so no fit of the box lines the two up; it lands as the model aims.)
+      if (shelfBook && !risen) fitLanding(modal, element, shelfBook);
     } else {
       finish();
       return;
