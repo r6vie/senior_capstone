@@ -594,6 +594,16 @@ With the keyboard up, the floor fades with the wheel (150ms), so no strip of dot
 **Reduced motion:** no drift and no lift. The spectacles stay at the hello place playing Listen, and the books
 cross-fade in place (150ms).
 
+### Build handoff: the match in bold, in a words search's quote (canvas page "Librarian search", board `MatchMark`, option C; approved by Josef 2026-12-09; not built yet)
+
+When a book comes up from the words typed in search (the words search, `/discovery/words`, not a Librarian pick), the words beside the book up top (`HeroWords` in `WheelSearch.tsx`) show a quote, not the blurb. The quote is a sentence or two from the book that hold the typed words, and the matched words are set in bold.
+
+- **The look:** the matched words in the quote's own serif at weight 700. Same size, same ink. No underline, no colour, no background. The rest of the quote is unchanged (`.sw-sentence`, 22px desktop, 18px on a phone). Under it, as for a pick: "AUTHOR · CHAPTER N".
+- **What is marked:** only the words typed, as whole words, so "pitch" marks "pitching". At most the first two matches in the quote. Punctuation next to a word stays regular weight.
+- **A Librarian pick** keeps today's quote, unmarked: the Librarian's note already says why.
+- **No sentence holds the words** (for example a title or thread match): keep today's fallback, the blurb unquoted.
+- **New API data:** the words search returns only book ids today. It needs, per book, the quote (one or two sentences from a chapter), the chapter id, and the character ranges of the matches. That goes to the API seat with the orchestrator. Mark the ranges with `<strong>` in the client, never HTML from the server.
+
 ### Build handoff: the book, reading and editing (canvas page "The book", boards `AuthorPage3`, `BookStates`, `MyBookEdit`; approved by Josef 2026-12-09; not built yet)
 
 This is one design for every open book: a reader's book, an unclaimed book, the example, and your own book in My book. The boards' notes give every measurement. The mock CSS and JS that drew the boards are in `docs/design/shelf/handoff-book/` (see its README). Where they disagree with this handoff, this handoff wins. Questions go to Trove UI Design.

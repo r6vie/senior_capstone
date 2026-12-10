@@ -2,6 +2,11 @@
 
 Decisions Josef has made about Trove's look and feel. Newest first.
 
+## 2026-12-09: several people in search, not chosen; the match in bold (Josef)
+
+- **SearchMany (canvas page "Search: several books") is not chosen.** Josef: "I don't like the 'Three people, three ways in' designs, let's leave what we have today". Today's search stays. When the Librarian finds more than one person (up to three), the second and third picks also get the Librarian's explanation above their quote as you step sideways to them. The board is marked "Not chosen".
+- **The match, marked in the quote (board `MatchMark`, canvas page "Librarian search"; approved by Josef):** for a book found by the words you typed rather than by the Librarian, the quote is a sentence from the book that holds those words, and the matched words are set in bold. Three options were drawn on today's search (an ink underline, a dot-tone band in the book's colour, bold). Josef: "option C, just the bolding of the text looks best, approved." Bold only: the rest of the quote stays as it is. The words search returns only book ids today, so the sentence and where the words sit in it are new API data.
+
 ## 2026-12-07: when something goes wrong, sitewide (canvas page "When things go wrong", board ErrorPages; approved by Josef)
 
 - **One page, four kinds:** not on the shelf, something broke, no connection, the Librarian is away. Each has one

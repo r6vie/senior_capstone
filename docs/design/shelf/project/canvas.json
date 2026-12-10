@@ -1115,7 +1115,7 @@
     "SearchMany.dc.html": {
       "h": 4430,
       "page": "searchmany",
-      "title": "Search: several books, and refining in plain words",
+      "title": "Search: several books · not chosen (Josef, 2026-12-09)",
       "w": 1760,
       "x": 0,
       "y": 0
@@ -1966,6 +1966,14 @@
       "w": 1760,
       "x": 3760,
       "y": 0
+    },
+    "MatchMark.dc.html": {
+      "h": 5056,
+      "page": "search",
+      "title": "Search · the match in bold (approved)",
+      "w": 1760,
+      "x": 20680,
+      "y": 0
     }
   },
   "createdOnFiles": {
@@ -2378,7 +2386,8 @@
     "BookStates.dc.html",
     "MyBookEdit.dc.html",
     "CwruFields.dc.html",
-    "LibMarks.dc.html"
+    "LibMarks.dc.html",
+    "MatchMark.dc.html"
   ],
   "pages": [
     {
