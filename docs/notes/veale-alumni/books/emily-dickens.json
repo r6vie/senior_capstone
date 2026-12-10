@@ -1,0 +1,94 @@
+{
+  "key": "emily-dickens",
+  "full_name": "Emily Dickens",
+  "title": "Doing what no one's really done",
+  "blurb": "I started part-time the summer after my senior year as a battery tester, and the founder also needed me to set up the electrochemistry lab. Before that I had a co-op with great mentors, and I still never felt a big sense of mission. I was also pursuing a master's, with a lot on my plate. I think you are going to see zinc batteries on the grid.",
+  "design": "watercolor/sunflowers",
+  "chapters": [
+    {
+      "title": "Turning down GE for something more",
+      "text": "It was a hard one. GE was a good experience, and I had great mentors. I just never felt a big sense of mission. I told my advisor I wanted to do something more. He knew my research background and my passion for energy storage, and he said, \"Let me see if I can get you into it.\" He introduced me to the founder of Octet.",
+      "quotes": [
+        "It was a hard one. GE was a good experience. I had great mentors. I just never felt a big sense of mission.",
+        "He knew my research background, my passion for energy storage."
+      ]
+    },
+    {
+      "title": "Hired as a battery tester, handed a lab",
+      "text": "I started part-time, the summer after my senior year. The founder needed a battery tester. Then he said, \"Oh, and I need you to set up our electrochemistry lab.\" It was daunting at first, and I had to dive right in. It was the R&D stage, and I was also pursuing my master's in engineering management. I had a lot on my plate.",
+      "quotes": [
+        "I started part-time, the summer after my senior year. Onas needed a battery tester.",
+        "It was daunting at first. I had to dive right in."
+      ]
+    },
+    {
+      "title": "Why zinc, and why for the grid",
+      "text": "We're trying to improve the performance of zinc batteries and make them rechargeable, so they can be used on the grid. Flashlight batteries are zinc. They're safe, they're water based, and zinc is plentiful. They're not as light or energy dense as lithium ion, which is why those are in consumer electronics and electric vehicles. But zinc batteries are safer. They're better as a big battery.",
+      "quotes": [
+        "We’re trying to improve the performance of zinc batteries, make them rechargeable, so they can be used on the grid.",
+        "But zinc batteries are safer. They’re better as a big battery."
+      ]
+    },
+    {
+      "title": "Sometimes I was the one representing the team",
+      "text": "We worked with suppliers to find materials for lighting products. I saw sales negotiations and was part of cross-functional teams with engineers, buyers and product managers. The sale of the division was pending, so we were short staffed, and sometimes I was the one representing the team.",
+      "quotes": [
+        "The sale of the division was pending, so we were short staffed, and sometimes I was the one representing the team.",
+        "I saw sales negotiations and was part of cross-functional teams — engineers, buyers, product managers."
+      ]
+    }
+  ],
+  "source": {
+    "written_from": [
+      {
+        "title": "Starting small, thinking big",
+        "url": "https://casealumnus.org/uncategorized/starting-small-thinking-big/",
+        "publication": "Case Alumnus",
+        "year": 2024,
+        "kind": "Q&A"
+      },
+      {
+        "title": "Alum advances sustainability through battery innovation",
+        "url": "https://case.edu/news/alum-advances-sustainability-through-battery-innovation",
+        "publication": "CWRU Newsroom",
+        "year": 2026,
+        "kind": "quoted article"
+      }
+    ],
+    "cwru_stated": "BS chemical engineering '19, MEM '20 (Case Alumnus interview)",
+    "passages": 18
+  },
+  "ask_me_about": [
+    "Leaving a good co-op for a sense of mission",
+    "Setting up an electrochemistry lab",
+    "Why zinc batteries suit the grid",
+    "Representing a short-staffed sourcing team"
+  ],
+  "about_line": "I'm chief commercial officer at Octet Scientific, where we're working to make zinc batteries rechargeable for the grid.",
+  "cwru": [
+    {
+      "school": "CWRU",
+      "degree": "BS",
+      "year": 2019
+    },
+    {
+      "school": "CWRU",
+      "degree": "MEM",
+      "year": 2020
+    }
+  ],
+  "facts": {
+    "organizations": [
+      "Octet Scientific",
+      "GE"
+    ],
+    "fields": [
+      "batteries",
+      "clean energy",
+      "electrochemistry"
+    ],
+    "city": "Cleveland"
+  },
+  "source_line": "Written from their words in Case Alumnus (2024) and CWRU Newsroom (2026)",
+  "source_url": "https://casealumnus.org/uncategorized/starting-small-thinking-big/"
+}

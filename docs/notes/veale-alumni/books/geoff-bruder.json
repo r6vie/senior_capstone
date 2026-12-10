@@ -1,0 +1,82 @@
+{
+  "key": "geoff-bruder",
+  "full_name": "Geoff Bruder",
+  "title": "A fire lit in me",
+  "blurb": "I licensed my patented NASA technology to a group in Silicon Valley and got to see what works and what doesn't when running a startup. We vibrate the oxygen in the air faster than the fuel can use it. I think engineering is a team sport.",
+  "design": "watercolor/umbrellas",
+  "chapters": [
+    {
+      "title": "From auto mechanic to chasing big problems",
+      "text": "Out of high school I was an auto mechanic, taking night classes at a community college. I was slowly working toward an engineering degree but didn’t yet have the drive to fully go down the path. Then one day I was driving and thinking about what I wanted to do in life. I had a fire lit in me to chase really big problems.",
+      "quotes": [
+        "Out of high school, I was an auto mechanic and took night classes at a community college.",
+        "Then one day I was driving and thinking about what I wanted to do in life. I had a fire lit in me to chase really big problems."
+      ]
+    },
+    {
+      "title": "Spinning out an idea others stalled on",
+      "text": "I licensed my patented technology at NASA to a group in Silicon Valley, then joined them as one of their first three employees to help commercialize it. I got to see what works and what doesn't when running a startup. The idea has been tried dozens of times, but many have hit a wall in terms of execution and scaling it up.",
+      "quotes": [
+        "I licensed my patented technology at NASA to a group in Silicon Valley, then joined them as one of their first three employees to help commercialize it.",
+        "The idea has been tried dozens of times, but many have hit a wall in terms of execution and how to scale it up."
+      ]
+    },
+    {
+      "title": "Bounce it off others, even the dumb ideas",
+      "text": "Look for what's been done before. In engineering, our first instinct is to go and solve every problem on our own, but there are existing solutions to draw inspiration from. Don't be afraid to reach out and bounce ideas off others, especially if you think they're dumb. Engineering is a team sport, and getting feedback from a different perspective can free ideas up.",
+      "quotes": [
+        "In engineering, our first instinct is to go and solve every problem on our own, but there are existing solutions you can draw inspiration from.",
+        "Engineering is a team sport. Getting feedback from a different perspective can free ideas up."
+      ]
+    },
+    {
+      "title": "Niche NASA technology that can save lives",
+      "text": "What we build came from working on niche NASA technology, and the original technology might not have had much impact beyond NASA. We've put a lot of work into it and shaped it into something that can save lots of lives. We vibrate the oxygen in the air faster than the fuel can use it, so it breaks the chemical reaction.",
+      "quotes": [
+        "The original technology might not have had much impact beyond NASA. We’ve put a lot of work into it and shaped it into something that can save lots of lives.",
+        "We vibrate the oxygen in the air faster than the fuel can use it, so it breaks the chemical reaction."
+      ]
+    }
+  ],
+  "source": {
+    "written_from": [
+      {
+        "title": "Fighting fire with sound? A CWRU alum is turning NASA research into a fire-safety startup",
+        "url": "https://case.edu/news/fighting-fire-sound-cwru-alum-turning-nasa-research-fire-safety-startup",
+        "publication": "CWRU Newsroom",
+        "year": 2026,
+        "kind": "Q&A"
+      }
+    ],
+    "cwru_stated": "GRS '14, master's in aerospace engineering, Case School of Engineering (stated in the article)",
+    "passages": 10
+  },
+  "ask_me_about": [
+    "Moving from auto mechanic to engineer",
+    "Licensing a NASA patent",
+    "Why earlier attempts hit a wall on scaling",
+    "Bouncing ideas off others",
+    "Looking at what's been done before"
+  ],
+  "about_line": "I co-founded Sonic Fire Tech, where we break a fire's chemical reaction by vibrating the oxygen in the air.",
+  "cwru": [
+    {
+      "school": "Case School of Engineering",
+      "degree": "Master's",
+      "year": 2014
+    }
+  ],
+  "facts": {
+    "organizations": [
+      "Sonic Fire Tech",
+      "NASA Glenn"
+    ],
+    "fields": [
+      "fire suppression",
+      "aerospace"
+    ],
+    "stage": "funded"
+  },
+  "source_line": "Written from their words in CWRU Newsroom (2026)",
+  "source_url": "https://case.edu/news/fighting-fire-sound-cwru-alum-turning-nasa-research-fire-safety-startup"
+}

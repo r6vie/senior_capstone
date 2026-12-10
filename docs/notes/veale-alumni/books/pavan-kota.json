@@ -1,0 +1,69 @@
+{
+  "key": "pavan-kota",
+  "full_name": "Pavan Kota",
+  "title": "Flipping the script on diagnostics",
+  "blurb": "During COVID we couldn't do much in the lab, so we asked whether our core technology would run on the digital PCR machine next door. We're not building new hardware, we're improving what already exists using data science.",
+  "design": "watercolor/sunflowers",
+  "chapters": [
+    {
+      "title": "Why we're not building new hardware",
+      "text": "We're trying to flip the script on a typical diagnostics company. We're not building new hardware, we're improving hardware that already exists, using data science. Raising capital to build new hardware and sell it into hospitals is an extremely difficult path. New hardware means major capital expense and workflow disruption.",
+      "quotes": [
+        "We’re trying to flip the script on a typical diagnostics company. We’re not building new hardware—we’re improving hardware that already exists, using data science.",
+        "Raising capital to build new hardware and sell it into hospitals is an extremely difficult path. New hardware means major capital expense and workflow disruption."
+      ]
+    },
+    {
+      "title": "Real success with cold LinkedIn outreach",
+      "text": "I've had real success through cold LinkedIn outreach, and exceptional conversations that led to introductions to exactly the right people. My one piece of advice: when you're asking someone for their time, have a very specific ask. Vague outreach rarely gets a response.",
+      "quotes": [
+        "I’ve had real success through cold LinkedIn outreach and have had exceptional conversations that led to introductions to exactly the right people.",
+        "One piece of advice: when you’re asking someone for their time, have a very specific ask. Vague outreach rarely gets a response."
+      ]
+    },
+    {
+      "title": "Testing our technology on the lab next door",
+      "text": "During COVID we weren't allowed to do a lot in the labs. So we asked ourselves whether we could demonstrate our core technology on the digital PCR machine available in the lab next door.",
+      "quotes": [
+        "During COVID, we weren’t allowed to do a lot in the labs, so we asked ourselves whether we could demonstrate our core technology on the digital PCR machine available in the lab next door."
+      ]
+    }
+  ],
+  "source": {
+    "written_from": [
+      {
+        "title": "A CWRU alum is speeding up infection testing",
+        "url": "https://case.edu/news/cwru-alum-speeding-infection-testing",
+        "publication": "CWRU Newsroom",
+        "year": 2026,
+        "kind": "Q&A"
+      }
+    ],
+    "cwru_stated": "CWR '17, biomedical engineering, Case School of Engineering (stated in the article)",
+    "passages": 12
+  },
+  "ask_me_about": [
+    "Improving existing hardware with data science",
+    "Cold LinkedIn outreach with a specific ask",
+    "Preclinical data before leaving the university",
+    "Finding sector-specific mentors early"
+  ],
+  "about_line": "I co-founded Anvil Diagnostics, which identifies pathogens in hours on PCR machines that already exist.",
+  "cwru": [
+    {
+      "school": "Case School of Engineering",
+      "year": 2017
+    }
+  ],
+  "facts": {
+    "organizations": [
+      "Anvil Diagnostics"
+    ],
+    "fields": [
+      "diagnostics",
+      "medtech"
+    ]
+  },
+  "source_line": "Written from their words in CWRU Newsroom (2026)",
+  "source_url": "https://case.edu/news/cwru-alum-speeding-infection-testing"
+}

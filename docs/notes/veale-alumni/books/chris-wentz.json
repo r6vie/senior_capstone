@@ -1,0 +1,80 @@
+{
+  "key": "chris-wentz",
+  "full_name": "Chris Wentz",
+  "title": "Not all sunshine and rainbows",
+  "blurb": "I built a universal key for myself and found consumers weren't even the best market for it. We emailed the name at number 1 on our list, expecting to get to number 15 or 16 before anyone returned a call, and he replied about an hour later. Delivery ran multiple years late, and five to ten times I thought we might not be in business a month later.",
+  "design": "watercolor/autumn-hills",
+  "chapters": [
+    {
+      "title": "Consumers weren't the best market",
+      "text": "I built this for myself and for every Joe, Dick, and Harry who has passwords and wants some help managing them. Ironically, through that effort what we found was that consumers aren't even the best market for this product. Really, it's enterprises. They're the ones with entire IT departments who obsess daily over the security of the company, and they'd have some serious losses if it was hacked.",
+      "quotes": [
+        "But through that effort, ironically, kinda what we found was that consumers aren't even the best market for this product. Really, it's enterprises.",
+        "They're the ones that have entire IT departments who obsess on a daily basis over the security of the company and would, you know, have some serious losses if the company was hacked."
+      ]
+    },
+    {
+      "title": "Who am I to hold your passwords?",
+      "text": "People would say they weren't sure they could trust this random company called Everykey out of Cleveland, Ohio that they'd never heard of with all their passwords. It's a very fair objection. We thought we'd have to get to number 15 or 16 before anybody even returned any of our calls, and the name at number 1 was the one we went for first. We emailed him, and an hour later he replied: this is the coolest effing thing I've ever seen, I wanna be involved.",
+      "quotes": [
+        "we emailed John, and he replies back, like, an hour later saying, Chris, this is the coolest effing thing I've ever seen. I wanna be involved.",
+        "I'm not sure if I can trust this random company called Everykey out of Cleveland, Ohio that I've never heard of before with all my passwords."
+      ]
+    },
+    {
+      "title": "I can't code to save my life",
+      "text": "I've got a computer science degree myself, but I can't code to save my life, so I needed to hire people much smarter than me to bring the product to market. It wasn't a smooth road. It took many months, even multiple years longer than we'd anticipated to deliver, and people were very happy once the product was out, but there were some dark days. I can probably count five to ten times I felt we might not be in business a month from now.",
+      "quotes": [
+        "I've got a computer science degree myself, but I can't code to save my life.",
+        "It took us, many months, even many, you know, multiple years longer than we had originally anticipated to actually deliver, these products to people.",
+        "I I can probably count, you know, 5 to 10 times where I felt like, hey. We might not be in business a month from now."
+      ]
+    }
+  ],
+  "source": {
+    "written_from": [
+      {
+        "title": "#75: Chris Wentz (Everykey)",
+        "url": "https://www.layoftheland.fm/75-chris-wentz-everykey/",
+        "publication": "Lay of The Land podcast",
+        "year": 2022,
+        "kind": "transcript"
+      },
+      {
+        "title": "Interview with Chris Wentz, Founder and CEO of Everykey",
+        "url": "https://antrepreneur.uci.edu/2023/07/10/lg-and-us-air-force-accelerators-led-to-3-2-million-in-revenue-how-did-everykey-do-it",
+        "publication": "UCI ANTrepreneur Center",
+        "year": 2023,
+        "kind": "Q&A"
+      }
+    ],
+    "cwru_stated": "BS in computer science, Case Western Reserve University (year not stated) - stated in the Lay of The Land episode intro; started Everykey in a Case entrepreneurship class",
+    "passages": 16
+  },
+  "ask_me_about": [
+    "Why enterprises, not consumers",
+    "Trusting a company nobody has heard of",
+    "Crowdfunding that ran years late",
+    "Choosing ideas others aren't solving"
+  ],
+  "about_line": "I founded Everykey, a universal smart key that replaces passwords and keys.",
+  "cwru": [
+    {
+      "school": "CWRU",
+      "degree": "BS"
+    }
+  ],
+  "facts": {
+    "organizations": [
+      "Everykey"
+    ],
+    "fields": [
+      "cybersecurity",
+      "software"
+    ],
+    "city": "Cleveland",
+    "stage": "funded"
+  },
+  "source_line": "Written from their words in Lay of The Land podcast (2022) and UCI ANTrepreneur Center (2023)",
+  "source_url": "https://www.layoftheland.fm/75-chris-wentz-everykey/"
+}

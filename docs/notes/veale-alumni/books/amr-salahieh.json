@@ -1,0 +1,72 @@
+{
+  "key": "amr-salahieh",
+  "full_name": "Amr Salahieh",
+  "title": "Headfirst, with a garage lab",
+  "blurb": "I set up my garage as a lab and started consulting to earn money. It was lonely enough that I'd visit the dry cleaner just to have a conversation. I believe you can't be an entrepreneur part-time. The student who dreamed of becoming a doctor is still driven by the same goal; I just found a different way to get there.",
+  "design": "watercolor/flock",
+  "chapters": [
+    {
+      "title": "Setting up a lab in my garage",
+      "text": "When I first went out on my own, I set up my garage as a lab and started consulting to earn money. It was lonely. I'm a social person, and I was so desperate for someone to talk to that I'd visit the dry cleaner just to have a conversation. That consulting eventually led to a collaboration that produced an embolic protection device, a tiny filter that catches dangerous blood clots during heart procedures.",
+      "quotes": [
+        "When I first went out on my own, I set up my garage as a lab and started consulting to earn money.",
+        "It was lonely—I’m a social person, and I was so desperate for someone to talk to that I’d visit the dry cleaner just to have a conversation."
+      ]
+    },
+    {
+      "title": "An interview where I had no clue",
+      "text": "There was no internet. When people from the company came to campus, I got so excited during the interview that the HR person said, \"Are you okay? Do you want to slow down?\"",
+      "quotes": [
+        "I had no clue what a catheter was and no clue where Santa Clara was—there was no internet.",
+        "When people from ACS came to campus, I got so excited during the interview that the HR person said, “Are you okay? Do you want to slow down?”"
+      ]
+    },
+    {
+      "title": "You can't be an entrepreneur part-time",
+      "text": "My advice: when you're ready, go headfirst. You can't be an entrepreneur part-time. I also recommend people work for another company in a field they love first, ideally with investors and technology being developed. And somebody with experience who has seen what you want to execute and has done it is critical, as is someone who understands the market and investors.",
+      "quotes": [
+        "My advice: when you’re ready, go headfirst. You can’t be an entrepreneur part-time.",
+        "I recommend people work for another company in a field they love first, ideally with investors and technology being developed.",
+        "Somebody with experience who has seen what you want to execute and has done it is critical, as is someone who understands the market and investors."
+      ]
+    }
+  ],
+  "source": {
+    "written_from": [
+      {
+        "title": "From Syria to Silicon Valley, a CWRU alum built a medical device empire",
+        "url": "https://case.edu/news/syria-silicon-valley-cwru-alum-built-medical-device-empire",
+        "publication": "CWRU Newsroom",
+        "year": 2026,
+        "kind": "Q&A"
+      }
+    ],
+    "cwru_stated": "CSE '89, double major in biomedical and electrical engineering, Case School of Engineering (stated in the article)",
+    "passages": 12
+  },
+  "ask_me_about": [
+    "Working from a garage lab",
+    "Going headfirst as an entrepreneur",
+    "Working somewhere first before founding",
+    "Picking big problems to solve"
+  ],
+  "cwru": [
+    {
+      "school": "Case School of Engineering",
+      "year": 1989
+    }
+  ],
+  "facts": {
+    "organizations": [
+      "Shifamed",
+      "Advanced Cardiovascular Systems"
+    ],
+    "fields": [
+      "medtech",
+      "cardiovascular"
+    ],
+    "stage": "sold"
+  },
+  "source_line": "Written from their words in CWRU Newsroom (2026)",
+  "source_url": "https://case.edu/news/syria-silicon-valley-cwru-alum-built-medical-device-empire"
+}

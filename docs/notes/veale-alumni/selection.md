@@ -106,3 +106,40 @@ Sources: docs/notes/veale-alumni on josefbroz/veale-alumni-sources-70d444 at 44e
 | Randhir Sethi | maybe without a Veale source |
 | Sanjay Thiyagarajan | maybe without a Veale source |
 | Tumi Adeeko | maybe without a Veale source |
+
+## Results (2026-12-09)
+
+32 written, 25 refused, 1 under the floor (Will Lewis). Total $4.18. Each book is in books/, and the full report is in books/_report.md.
+
+### Refused: too little of their own words for three conversations (21)
+These are the ones to send back to research for more first-person material.
+
+- refused adam-paulisick: Not enough for a book: The answers are short general advice and slogans with no story, moment or decision of his own to build three conversations on.
+- refused alexander-chen: Not enough for a book: The answers are short, general statements with few concrete moments, decisions or judgments of their own, so there are not three conversations with enough substance to carry chapters.
+- refused ana-arruda: Not enough for a book: Most answers are one or two sentences of general statement or slogan, with too little of her own moments, decisions or judgments to carry three distinct conversations.
+- refused ann-funai: Not enough for a book: The answers are short fragments and slogans on teamwork and exploring, with no moment, decision or story detailed enough to carry three separate conversations.
+- refused ari-lewis: Not enough for a book: Every passage circles one subject, the decision to move to Cleveland, and none holds a moment, a decision process or a judgment detailed enough to carry three separate conversations.
+- refused cal-al-dhubaib: Not enough for a book: Most answers are one-line slogans or short statements without a moment, decision or story of his own, so no three conversations hold enough to build chapters on.
+- refused carmen-fontana: Not enough for a book: The material is mostly brief, general statements about her career path and company, with few concrete moments, decisions or judgments of her own to carry three distinct conversations.
+- refused chioma-onukwuire: Not enough for a book: Only two passages hold a conversation of their own, and the rest are short statements of motive, a plan or a passing mention that never say what her mother's remark was about or what she did.
+- refused halle-tecco: Not enough for a book: The answers are short, one-line statements with no story, decision or moment behind them, so there are not three conversations here with enough of her own to stand on.
+- refused john-dulin: Not enough for a book: The words hold two real conversations, selling to defense and the difference between trying and persisting, while the rest is brief background with no moment or decision of his own.
+- refused mark-armenante: Not enough for a book: The answers are mostly one-line remarks with few moments, decisions or judgments told in detail, so there aren't three conversations substantial enough to carry chapters without inventing the stories behind them.
+- refused mckelvey-packard: Not enough for a book: The answers are brief and mostly slogans, with only one real moment (the employees who quit), so there aren't three conversations with enough substance of their own to carry chapters.
+- refused michael-rosenfield: Not enough for a book: The answers are single-sentence general statements with no story, decision or moment of their own behind them, so none could carry a 30-minute conversation without adding things he never said.
+- refused nyasha-machote: Not enough for a book: The answers are short, general slogans and advice with no specific moment, decision or story of their own, so there aren't three conversations to stand on.
+- refused prince-ghosh: Not enough for a book: The answers are short, general statements with few concrete moments or decisions, and the passages that come closest (the first market, the pivot, the anxiety) are one-line reflections that read as slogans or fragments, many of which refer to context not visible here, so there aren't three conversations to stand on.
+- refused reid-tileston: Not enough for a book: The nine answers are mostly one-line statements of belief or aim, and only the grandmother's thesis and the PhD remark come close to a moment, with no decision, cost or story to carry three conversations.
+- refused satya-moolani: Not enough for a book: The answers are short advice lines and one-sentence mentions, with only a couple of moments of his own and not enough substance for three distinct conversations.
+- refused shardule-shah: Not enough for a book: The answers are short, mostly general advice and slogans, with no single moment, decision or judgment developed enough to carry three separate conversations.
+- refused siddharth-rajupet: Not enough for a book: The answers are short and general, with only one real story (the first lassis) and no specific moment, decision or judgment behind the other topics to carry three separate conversations.
+- refused vineet-erasala: Not enough for a book: The nine answers are short statements and advice with no story, decision or moment of his own behind them, so there are not three conversations to stand on.
+- refused xyla-foxlin: Not enough for a book: The material is eight one-sentence answers, and none of them holds a story, decision or detail beyond a single stated view, so three chapters would have to be stretched past what she said.
+
+### Refused after writing: chapters or title didn't hold up against their words (4)
+Each has enough material, but the draft couldn't be grounded. A second run, or a few more quotes, may get them through.
+
+- refused elizabeth-clayborne: Only 2 chapters held up against their words (a book needs 3).
+- refused franco-kraiselburd: Only 2 chapters held up against their words (a book needs 3).
+- refused john-knific: Couldn't ground the title after 2 rewrites (title: They said they realized they were saving people more time than making them money, a comparison, not a flat claim that saving time made no money.).
+- refused mark-gorski: Only 2 chapters held up against their words (a book needs 3).

@@ -1,0 +1,81 @@
+{
+  "key": "delia-mannen",
+  "full_name": "Delia Mannen",
+  "title": "Moving fast, with a human gate",
+  "blurb": "In AI circles people say human in the loop. I say human gate. When we talked to physicians about our service, they described the problem back to us better than we had pitched it. I've worked with my co-founder for close to a decade, and my skills are not hers and hers are not mine. I think you can't be surprised by the surprises, because there are always surprises.",
+  "design": "watercolor/beach",
+  "chapters": [
+    {
+      "title": "Human gate, not human in the loop",
+      "text": "In AI circles, you often hear “human in the loop.” For me, it's not just a human in the loop. It's a human gate. You have to move fast with AI, but you also have to move slowly enough to protect patients' health information and to ensure quality, accuracy and security at large.",
+      "quotes": [
+        "It’s people. In AI circles, you often hear “human in the loop.” For me, it’s not just a human in the loop. It’s a human gate.",
+        "You have to move fast with AI, but you also have to move slowly enough to ensure that you’re protecting patients’ health information and ensuring quality, accuracy, and security at large."
+      ]
+    },
+    {
+      "title": "When physicians explained our pitch back to us",
+      "text": "When we would talk to physicians about our service, they would articulate the problem back to us better than we had just pitched it to them. The shift toward becoming more of an innovator myself started when I began to have ownership of the products we were designing and delivering.",
+      "quotes": [
+        "When we would talk to physicians about our service, they would articulate the problem back to us better than we had just pitched it to them.",
+        "When I began to have ownership of the products we were designing and delivering,  that’s when the shift toward becoming more of an innovator myself started to happen."
+      ]
+    },
+    {
+      "title": "Together, we're more than two",
+      "text": "I've had the privilege of working with my co-founder for close to a decade. We know each other very well. Our level of trust is deep, and we complement each other well. My skills are not hers, and hers are not mine. Together, we're more than two.",
+      "quotes": [
+        "I’ve had the privilege of working with my co-founder for close to a decade. We know each other very well. Our level of trust is deep, and we complement each other well. My skills are not hers, and hers are not mine. Together, we’re more than two."
+      ]
+    },
+    {
+      "title": "You can't be surprised by the surprises",
+      "text": "Nimbleness. A willingness to wear many hats. Comfort with ambiguity is a tough one, and a lot of people struggle with it. You can't be surprised by the surprises, because there are always surprises.",
+      "quotes": [
+        "Nimbleness. A willingness to wear many hats. Comfort with ambiguity, that’s a tough one. A lot of people struggle with it.",
+        "You can’t be surprised by the surprises, because there are always surprises."
+      ]
+    }
+  ],
+  "source": {
+    "written_from": [
+      {
+        "title": "CWRU alumni entrepreneur targets chronic problem in healthcare",
+        "url": "https://case.edu/news/cwru-alumni-entrepreneur-targets-chronic-problem-healthcare",
+        "publication": "CWRU Newsroom",
+        "year": 2026,
+        "kind": "Q&A"
+      }
+    ],
+    "cwru_stated": "MGT '11, master's in positive organizational development, Weatherhead (stated in the article)",
+    "passages": 13
+  },
+  "ask_me_about": [
+    "Human gate versus human in the loop",
+    "Moving fast with AI, carefully",
+    "Comfort with ambiguity",
+    "Working with a co-founder, close to a decade",
+    "Physicians describing the problem back"
+  ],
+  "about_line": "I co-founded Glimmer Health, a virtual chronic pain care company, and run operations and product.",
+  "cwru": [
+    {
+      "school": "Weatherhead School of Management",
+      "degree": "Master's",
+      "year": 2011
+    }
+  ],
+  "facts": {
+    "organizations": [
+      "Glimmer Health",
+      "UPMC Enterprises",
+      "Case Alumni Association"
+    ],
+    "fields": [
+      "digital health",
+      "healthcare"
+    ]
+  },
+  "source_line": "Written from their words in CWRU Newsroom (2026)",
+  "source_url": "https://case.edu/news/cwru-alumni-entrepreneur-targets-chronic-problem-healthcare"
+}
