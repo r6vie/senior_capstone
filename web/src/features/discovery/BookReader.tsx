@@ -689,7 +689,7 @@ function SpreadReader({ bookId, card, origin, example, onDismiss, onNavigate, ch
     ask && (
       <>
         <div className="br-cta">{ask}</div>
-        {book && !book.can_check_out && book.source_note && <SourceNote parts={book.source_note} />}
+        {book && !book.can_check_out && book.source_note && <SourceNote sources={book.source_note} />}
       </>
     )
   );

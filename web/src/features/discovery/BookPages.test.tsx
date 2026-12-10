@@ -97,21 +97,20 @@ describe("ChapterText", () => {
 });
 
 describe("SourceNote", () => {
-  it("prints the parts in order and links the ones with a url", () => {
+  it("prints up to two sources on one line, linking the ones with a url", () => {
     render(
       <SourceNote
-        parts={[
-          { text: "Written from Emily’s 2024 interview with ", url: null },
-          { text: "Case Alumnus", url: "https://example.com/a" },
-          { text: ".", url: null },
+        sources={[
+          { name: "Weatherhead News", url: "https://example.com/a", year: 2019 },
+          { name: "Personal blog", url: null, year: 2020 },
         ]}
       />,
     );
-    expect(screen.getByRole("link", { name: "Case Alumnus" }).getAttribute("href")).toBe(
+    expect(screen.getByRole("link", { name: "Weatherhead News" }).getAttribute("href")).toBe(
       "https://example.com/a",
     );
-    expect(screen.getByText(/Written from Emily’s 2024 interview with/).closest("p")?.textContent).toBe(
-      "Written from Emily’s 2024 interview with Case Alumnus.",
+    expect(screen.getByText(/Sources:/).textContent).toBe(
+      "Sources: Weatherhead News, 2019 \u00b7 Personal blog, 2020",
     );
   });
 });

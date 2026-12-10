@@ -202,21 +202,29 @@ export function Scene({ src, sync }: { src: string; sync?: boolean }) {
   );
 }
 
-/** Where an unclaimed book was written from, its parts in order, each with a link where it has one. */
-export function SourceNote({ parts }: { parts: readonly { text: string; url?: string | null }[] }) {
+/** An unclaimed book's sources on one line: "Sources: Weatherhead News, 2019 · Personal blog, 2020", each name a link
+ * where it has one (Josef, 2026-12-09). */
+export function SourceNote({
+  sources,
+}: {
+  sources: readonly { name: string; url?: string | null; year?: number | null }[];
+}) {
   return (
     <p className="bp-source">
-      {parts.map((part, index) =>
-        part.url ? (
-          // biome-ignore lint/suspicious/noArrayIndexKey: the parts are fixed and in order
-          <a key={index} href={part.url} target="_blank" rel="noreferrer">
-            {part.text}
-          </a>
-        ) : (
-          // biome-ignore lint/suspicious/noArrayIndexKey: as above
-          <span key={index}>{part.text}</span>
-        ),
-      )}
+      {sources.length > 1 ? "Sources: " : "Source: "}
+      {sources.map((source, index) => (
+        <span key={`${source.name}-${source.year ?? ""}`}>
+          {index > 0 && " \u00b7 "}
+          {source.url ? (
+            <a href={source.url} target="_blank" rel="noreferrer">
+              {source.name}
+            </a>
+          ) : (
+            source.name
+          )}
+          {source.year ? `, ${source.year}` : ""}
+        </span>
+      ))}
     </p>
   );
 }
