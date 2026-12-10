@@ -49,25 +49,28 @@ class Needs:
     topics: bool
     summary: bool
     title: bool
+    # Short enough but more than three: the first three are kept, strongest first, with no AI (Josef, 2026-12-09).
+    trim: bool = False
 
     def any(self) -> bool:
-        return bool(self.lines) or self.topics or self.summary or self.title
+        return bool(self.lines) or self.topics or self.summary or self.title or self.trim
 
     def describe(self) -> str:
         parts = [f"{len(self.lines)} lines"] if self.lines else []
-        return ", ".join(parts + [name for name in ("topics", "summary", "title") if getattr(self, name)])
+        return ", ".join(
+            parts + [name for name in ("topics", "summary", "title", "trim") if getattr(self, name)]
+        )
 
 
 def needs_of(book: dict) -> Needs:
     """What `book` is missing. A member's topics are written only if they never had any: [] is their choice."""
-    ours = not can_be_checked_out(book)  # unclaimed or sample: no member's own words to keep
     topics = book.get("ask_me_about")
+    # Any book's topic over the plate's 24 characters (Josef, 2026-12-09), a member's included: refitted in their words.
+    too_long = topics is not None and any(len(topic) > MAX_TOPIC for topic in topics)
     return Needs(
         lines=[c["id"] for c in book["chapters"] if not c.get("contents_line")],
-        topics=topics is None
-        or (ours and len(topics) > MAX_TOPICS)
-        # Any book's topic over the plate's 24 characters (Josef, 2026-12-09), a member's included: refitted in their words.
-        or any(len(topic) > MAX_TOPIC for topic in topics),
+        topics=topics is None or too_long,
+        trim=topics is not None and not too_long and len(topics) > MAX_TOPICS,
         summary=len(book.get("blurb") or "") > MAX_BLURB,
         title=len(book["title"]) > MAX_BOOK_TITLE,
     )
@@ -78,6 +81,11 @@ async def backfill(database, claude, book: dict, needs: Needs) -> lines.Fit:
         claude, book, lines=needs.lines, topics=needs.topics, summary=needs.summary, title=needs.title
     )
     await lines.save_lines(database, book, found.lines)
+    if needs.trim:
+        await database.books.update_one(
+            {"_id": book["_id"], "ask_me_about": book["ask_me_about"]},
+            {"$set": {"ask_me_about": book["ask_me_about"][:MAX_TOPICS]}},
+        )
     if found.topics:
         # Only over the topics it read (none, for most): a member's own edit meanwhile stays.
         await database.books.update_one(

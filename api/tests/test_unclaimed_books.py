@@ -422,7 +422,8 @@ async def test_an_older_source_line_is_served_plainly_on_the_book_only(client, d
     stored = await database.books.find_one({"_id": BOOK_ID})
     assert (stored["source_line"], stored["source_url"]) == (SOURCE["source_line"], SOURCE["source_url"])
     opened = (await client.get(f"/books/{BOOK_ID}")).json()
-    assert opened["source_note"] == [{"text": SOURCE["source_line"], "url": None}]
+    # Only the stored plain form, which the one-line format can't show: no note.
+    assert opened["source_note"] is None
     assert "invented magazine" not in (await client.get("/books")).text
 
 
@@ -436,11 +437,8 @@ async def test_the_source_note_names_each_source_with_its_link(client, database,
         }
     ]
     await seed_people(database, tmp_path, {**copy.deepcopy(PERSON), "sources": sources})
-    first = PERSON["full_name"].split()[0]
     assert (await client.get(f"/books/{BOOK_ID}")).json()["source_note"] == [
-        {"text": f"Written from {first}\u2019s 2024 interview with ", "url": None},
-        {"text": "an invented magazine", "url": "https://example.com/interview"},
-        {"text": ".", "url": None},
+        {"name": "an invented magazine", "url": "https://example.com/interview", "year": 2024}
     ]
 
 
@@ -456,15 +454,17 @@ async def test_the_plate_shows_the_seeded_cwru_degrees_without_a_tick(client, da
     }
 
 
-def test_a_source_named_by_its_web_address_is_never_a_link():
-    person = unclaimed.SeedPerson.model_validate(
-        {
-            **copy.deepcopy(PERSON),
-            "sources": [{"name": "someone.com blog", "url": "https://someone.com", "year": 2020}],
-        }
-    )
+def test_at_most_two_sources_each_once_and_a_web_address_named_by_its_kind():
+    sources = [
+        {"name": "Weatherhead News", "url": "https://example.com/a", "year": 2019, "kind": "interview"},
+        {"name": "someone.com blog", "url": "https://someone.com/1", "year": 2020, "kind": "essay"},
+        {"name": "someone.com blog", "url": "https://someone.com/2", "year": 2021, "kind": "essay"},
+        {"name": "A third one", "url": "https://example.com/c", "kind": "podcast"},
+    ]
+    person = unclaimed.SeedPerson.model_validate({**copy.deepcopy(PERSON), "sources": sources})
     assert unclaimed.source_note(person) == [
-        {"text": f"Written from {PERSON['full_name'].split()[0]}\u2019s words in a web publication (2020)."}
+        {"name": "Weatherhead News", "url": "https://example.com/a", "year": 2019},
+        {"name": "Personal blog", "url": None, "year": 2020},
     ]
 
 

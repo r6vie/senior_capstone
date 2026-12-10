@@ -170,14 +170,17 @@ def test_what_a_book_needs():
     needs = backfill.needs_of(member_book)
     # A member's own long summary and title are shortened too (Josef, 2026-12-09: "Yes, AI shortens").
     assert (needs.lines, needs.topics, needs.summary, needs.title) == (["c1"], True, True, True)
-    unclaimed = book(unclaimed=True, blurb="b" * 301, ask_me_about=["a"] * 5)
+    unclaimed = book(unclaimed=True, blurb="b" * 301, ask_me_about=["a" * 25])
     needs = backfill.needs_of(unclaimed)
-    assert (needs.topics, needs.summary, needs.title) == (True, True, False)
+    assert (needs.topics, needs.summary, needs.title, needs.trim) == (True, True, False, False)
+    # Four short topics: the first three are kept, with no AI.
+    needs = backfill.needs_of(book(ask_me_about=["a", "b", "c", "d"], chapters=[]))
+    assert (needs.topics, needs.trim) == (False, True)
     assert not backfill.needs_of(book(ask_me_about=[], chapters=[])).any()
 
 
 async def test_the_backfill_keeps_a_members_edit_made_meanwhile(database):
-    await database.books.insert_one(book(unclaimed=True, ask_me_about=["a"] * 5))
+    await database.books.insert_one(book(unclaimed=True, ask_me_about=["a" * 25]))
     read = await database.books.find_one({"_id": "b1"})
     await database.books.update_one({"_id": "b1"}, {"$set": {"title": "Edited meanwhile"}})
     claude = FakeClaude(
