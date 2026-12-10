@@ -612,9 +612,9 @@ This is one design for every open book: a reader's book, an unclaimed book, the 
 - **Left page:** the author plate.
   - A double ink rule: 2px, then 7px of white, then 1.5px.
   - Inside, centred:
-    - The author (display caps 12).
+    - The author (display caps 12), **with a short rule on each side**: 40px, 1.5px, in the label's own `--ink-2`, 14px from the words, centred on the capitals. Desktop and phone (Josef, 2026-12-09, board `CwruMark`).
     - The name in serif italic 42. Names over 22 characters step down to 34 and wrap.
-    - The CWRU line: program · year, with the tick when verified.
+    - The CWRU line: program · year, and **nothing before it, ever**: no tick, no dot, no ornament, for every author, Veale books too (Josef, 2026-12-09, board `CwruMark`).
     - 24px of space, then the summary (serif 17.5, at most 420 wide).
     - Ask me about and up to four chips. Chips are not buttons and have no hover.
   - The plate starts level with the book title.

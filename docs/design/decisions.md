@@ -2,6 +2,11 @@
 
 Decisions Josef has made about Trove's look and feel. Newest first.
 
+## 2026-12-09: no mark on the CWRU line; short rules beside The author (canvas page "The book", board CwruMark; approved by Josef)
+
+- The tick goes and nothing replaces it: "nothing before the lower line ever, no dots". Six ornament options (hedera, asterism, diamond, §, shield, dot) were drawn and set aside.
+- "The author" gets a short rule on each side: 40px, 1.5px, its own grey, 14px from the words. Short was chosen over long.
+
 ## 2026-12-09: several people in search, not chosen; the match in bold (Josef)
 
 - **SearchMany (canvas page "Search: several books") is not chosen.** Josef: "I don't like the 'Three people, three ways in' designs, let's leave what we have today". Today's search stays. When the Librarian finds more than one person (up to three), the second and third picks also get the Librarian's explanation above their quote as you step sideways to them. The board is marked "Not chosen".
