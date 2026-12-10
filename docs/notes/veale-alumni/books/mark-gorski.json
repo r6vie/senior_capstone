@@ -1,0 +1,92 @@
+{
+  "key": "mark-gorski",
+  "full_name": "Mark Gorski",
+  "title": "Your body's data is an asset",
+  "blurb": "I started by asking why an athlete misses a shot, and what was happening in their body when they did. We collected streaming health data from athletes in live squash matches, and our prediction models came out roughly 10-15% more accurate in absolute terms than traditional statistics alone. I think the company that collects your data shouldn't be the only one who gets paid for it.",
+  "design": "watercolor/umbrellas",
+  "chapters": [
+    {
+      "title": "Why we started in squash",
+      "text": "I always believed that if we could understand what was happening with the human body in a live event, we'd understand why outcomes happened. Why did that athlete lose the game? Why did they make or miss the shot? We started in squash, because it's played in a controlled environment with limited and definable variables, a defined beginning and end, and a win or a loss for the individual.",
+      "quotes": [
+        "I always had this belief that if we could understand what was happening with the human body physiologically in any given scenario or activity such as a live sporting event, we would be able to better understand why certain outcomes occurred.",
+        "The sport itself met our criteria of being played in a controlled environment with limited and definable variables across tournaments, where the activity had a defined beginning and end, and there was a defined outcome for the individual (win or loss)."
+      ]
+    },
+    {
+      "title": "Proving live health data predicts the point",
+      "text": "No one had the data to prove or disprove that athlete data could predict outcomes in live events, so it was more theoretical. We built technology to collect continuous, streaming health data, like in-game heart rate and heart rate variability, in a setting where it had never been collected. We followed athletes over multiple seasons and made a digital map of each one's biological responses tied to winning or losing a point or a game. Our prediction models using real-time health data came out ~10-15% more accurate in absolute terms than traditional statistics alone.",
+      "quotes": [
+        "At the same time, we had a secondary goal of actually proving that athlete data had predictive value in live events, which at the time was more theoretical as no one actually had the data to prove or disprove it.",
+        "And what we found was that our in-game prediction models using real-time, continuous, streaming health data currently exhibit a ~10-15% absolute increase in prediction accuracy compared to using traditional statistics alone."
+      ]
+    },
+    {
+      "title": "Your data on an auction block",
+      "text": "The model where I buy a technology and the company uses my personal data to create products it sells back to me isn't a long-term sustainable model, in our view. It treats my data as another organization's asset. In the 23andMe model, you don't control your data and see no money for it. We're building a model where the individual shares in the revenue and decides whether to sell at all. Our view is people will look at their data like they look at their house or another investment.",
+      "quotes": [
+        "In the 23andMe model, you, as the individual, do not have control over your data and do not see any monetary compensation.",
+        "In our model, the individual shares in the revenue generated from the distribution and monetization of their data."
+      ]
+    },
+    {
+      "title": "Using a law degree without practicing",
+      "text": "I never formally practiced as a lawyer, but I use what I learned at Case Law pretty much every day, from patents to contracts to negotiations across sports, healthcare, insurance and logistics. I feel lucky to have seen contracts at IMG while I was still in law school. It helped me understand how agreements in sports are structured and what needs to go in them so they work for all parties. I also feel my law degree has helped me become a much better communicator.",
+      "quotes": [
+        "I never formally practiced as a lawyer, but I use my legal background and knowledge I learned at Case Law pretty much every day.",
+        "I feel lucky to have had the early exposure to contracts and other agreements at IMG while I was still in law school",
+        "I also feel my law degree has helped me become a much better communicator."
+      ]
+    }
+  ],
+  "source": {
+    "written_from": [
+      {
+        "title": "CWRU Entrepreneur Mark Gorski Leads the Charge in Athlete Data Innovation",
+        "url": "https://case.edu/news/cwru-entrepreneur-mark-gorski-leads-charge-athlete-data-innovation",
+        "publication": "CWRU Newsroom",
+        "year": 2025,
+        "kind": "Q&A"
+      },
+      {
+        "title": "The Digital Currency You’ll Use To Buy Your Next Car: Your Health Data",
+        "url": "https://www.forbes.com/councils/forbestechcouncil/2022/04/19/the-digital-currency-youll-use-to-buy-your-next-car-your-health-data/",
+        "publication": "Forbes",
+        "year": 2022,
+        "kind": "own essay (byline: co-founder and CEO of Sports Data Labs)"
+      }
+    ],
+    "cwru_stated": "LAW '07 (stated in the article lede); adjunct professor at CWRU School of Law",
+    "passages": 44
+  },
+  "ask_me_about": [
+    "Predicting outcomes from in-game health data",
+    "Starting a company in squash",
+    "Personal data as an asset you control",
+    "Using a law degree without practicing",
+    "Why 'anonymous' data isn't that anonymous"
+  ],
+  "about_line": "I co-founded Sports Data Labs, building tech around how athletes and individuals collect, control and monetize their personal data.",
+  "cwru": [
+    {
+      "school": "CWRU School of Law",
+      "year": 2007
+    }
+  ],
+  "facts": {
+    "organizations": [
+      "Sports Data Labs",
+      "IMG",
+      "NBA"
+    ],
+    "fields": [
+      "sports data",
+      "health data",
+      "wearables"
+    ],
+    "city": "Cleveland",
+    "stage": "funded"
+  },
+  "source_line": "Written from their words in CWRU Newsroom (2025) and Forbes (2022)",
+  "source_url": "https://case.edu/news/cwru-entrepreneur-mark-gorski-leads-charge-athlete-data-innovation"
+}

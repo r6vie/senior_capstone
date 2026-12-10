@@ -1,0 +1,110 @@
+{
+  "key": "elizabeth-clayborne",
+  "full_name": "Elizabeth Clayborne",
+  "title": "Doing it all on maternity leave",
+  "blurb": "I taped tongue depressors together in the ER because nothing on the market let people treat a nosebleed at home. I did an accelerator while breastfeeding a newborn, since maternity leave was the only time the program allowed. In 2023 I took a significant pay cut to go full time on my business, and I think it was the best decision I have ever made.",
+  "design": "watercolor/thread",
+  "chapters": [
+    {
+      "title": "An accelerator on maternity leave",
+      "text": "The accelerator program \"required\" that I was a full time CEO, so the only time I could do it was my maternity leave. I delivered a healthy baby girl on May 30, 2020, and you may think I finally took a deep breath. Nope! Because it was fully virtual due to COVID, I was able to breast feed my newborn through the program. It gave me my first funding and executive management support, all the lift I needed to raise my first $1M.",
+      "quotes": [
+        "The accelerator program “required” that I was a full time CEO so the only time I could participate was during my maternity leave.",
+        "Since the program was fully virtual due to COVID I was able to breast feed my newborn infant through the program and received my first funding and executive management support which was all the lift I needed to go on an raise my first $1M in capital and bring NasaClip to market."
+      ]
+    },
+    {
+      "title": "Being a resident, not faculty, when I started",
+      "text": "One of the first things I did was a patent search, and there was really nothing that combined medication with compression. Fortunately, because I was a resident and not a faculty member, I wasn't employed by the university, so my IP is 100% applied to my company. That was key later on.",
+      "quotes": [
+        "One of the first things I did was a patent search, right, to look to see what was available or what had been patented, and there was really nothing that did this combination of medication with compression.",
+        "Now, fortunately, because I was a resident and not a faculty member, I was not employed by the university, so my IP is 100% applied to my company, which was key when moving forward later on."
+      ]
+    },
+    {
+      "title": "Leaving the stability of being a doctor",
+      "text": "One of the most challenging decisions I had to make was to stop working full time as an Emergency Physician and start working full time on my business. I was used to the stability and respect that comes with being a doctor, and it was very hard to leave that behind for something I wasn't sure was going to make it. It became clear that if I didn't believe in myself and my technology, no one else would. So in 2023 I took the plunge and the significant pay cut.",
+      "quotes": [
+        "One of the most challenging decisions I had to make was to stop working full time as an Emergency Physician and start working full time on my business.",
+        "So in 2023 I took the plunge and the significant pay cut to put my all behind NasaClip, it was the best decision I have ever made."
+      ]
+    },
+    {
+      "title": "The question the resident didn't ask",
+      "text": "My master's in bioethics taught me to look at a patient as a whole human being, not just an object with a disease. A few months ago I was working with a resident on a young woman with a broken arm and a dislocated shoulder. The resident built a big treatment plan but didn't think to ask what caused the broken arm in the first place. She was in an abusive relationship, and the most important \"treatment\" we had to prescribe was counseling and resources so she didn't come back next week with another injury.",
+      "quotes": [
+        "My masters in bioethics taught me the importance of looking at a patient as a whole human being, not just an object with a disease.",
+        "The resident came up with a big treatment plan - what tests to conduct, what specialist to bring in, etc., but didn’t think to ask what caused the broken arm in the first place."
+      ]
+    },
+    {
+      "title": "Entrepreneurs work even more hours",
+      "text": "Everyone in medicine thinks what we do is really hard. I thought I came from a background where I already did hard things, so I was surprised that this was as challenging. My board tells me all the time that if I'm not okay, the company is not going to be okay.",
+      "quotes": [
+        "I do think it's equally as important as an entrepreneur that you have some work-life balance because as my board tells me all the time if I'm not okay, the company is not going to be okay.",
+        "I do think I was surprised that because I thought I came from a background where I already did things that were really hard, that this wouldn't be as challenging."
+      ]
+    }
+  ],
+  "source": {
+    "written_from": [
+      {
+        "title": "Solving an ER Problem at Home: How a CWRU Entrepreneur Turned a Simple Idea into a Life-Changing Startup",
+        "url": "https://case.edu/news/solving-er-problem-home-how-cwru-entrepreneur-turned-simple-idea-life-changing-startup",
+        "publication": "CWRU Newsroom",
+        "year": 2025,
+        "kind": "Q&A"
+      },
+      {
+        "title": "Meet Elizabeth Clayborne",
+        "url": "https://canvasrebel.com/meet-elizabeth-clayborne/",
+        "publication": "CanvasRebel Magazine",
+        "year": 2025,
+        "kind": "Q&A (written answers)"
+      },
+      {
+        "title": "Entrepreneur Rx, Episode 58",
+        "url": "https://www.johnshufeldtmd.com/elizabeth-clayborne/",
+        "publication": "Entrepreneur Rx podcast",
+        "year": 2022,
+        "kind": "transcript (automatic, \"may contain errors\"; her turns only)"
+      }
+    ],
+    "cwru_stated": "MED '11 (medical degree and a master's in bioethics from CWRU, stated in the article)",
+    "passages": 47
+  },
+  "ask_me_about": [
+    "Doing an accelerator on maternity leave",
+    "Patents and IP as a resident",
+    "Leaving full-time emergency medicine",
+    "Asking what caused the injury",
+    "Staying clinical while running a company"
+  ],
+  "about_line": "I'm an emergency physician and CEO of NasaClip, a hands-free nosebleed rescue device I invented while I was a resident.",
+  "cwru": [
+    {
+      "school": "CWRU",
+      "degree": "MD",
+      "year": 2011
+    },
+    {
+      "school": "CWRU",
+      "degree": "Master's in bioethics"
+    }
+  ],
+  "facts": {
+    "organizations": [
+      "NasaClip",
+      "University of Maryland School of Medicine",
+      "PG County Hospital"
+    ],
+    "fields": [
+      "medtech",
+      "healthcare",
+      "bioethics"
+    ],
+    "stage": "funded"
+  },
+  "source_line": "Written from their words in CWRU Newsroom (2025), CanvasRebel Magazine (2025) and Entrepreneur Rx podcast (2022)",
+  "source_url": "https://case.edu/news/solving-er-problem-home-how-cwru-entrepreneur-turned-simple-idea-life-changing-startup"
+}

@@ -1,0 +1,105 @@
+{
+  "key": "carmen-fontana",
+  "full_name": "Carmen Fontana",
+  "title": "You can't be what you can't see",
+  "blurb": "I floundered in my early years as an engineer because there weren't many women engineers to look up to, and I wish I had been bolder. After the pandemic I joined the great resignation and went looking for work that made a difference. Now I help build therapy that kids on cancer floors think is a game, without headsets. I still believe technology will help solve a lot of the biggest problems of our time.",
+  "design": "watercolor/lake",
+  "chapters": [
+    {
+      "title": "Why we prefer not to use headsets",
+      "text": "We plan to keep leaning into augmented reality, but we prefer not to use wearables, headsets and that sort of thing. We're in the healthcare space, and there are two challenges. One is infection control, which we know from COVID is important. The other is that we work with sensitive populations, people with autism or complex medical needs, who don't want to have something on their face or their body.",
+      "quotes": [
+        "We prefer not to use wearables, so headsets and that sort of thing, mainly because we’re in the healthcare space. And there are two challenges there. Infection Control, which we know from a COVID standpoint is important."
+      ]
+    },
+    {
+      "title": "Avatars with hair loss and walkers",
+      "text": "Our niche is serving those with complex medical needs, such as Cerebral Palsy, Down’s Syndrome, Sickle Cell Anemia, and cancer. Our users may be wheelchair-bound, missing a limb, or have a very limited range of motion, and we design complex technology to work for them. That includes designing avatars with hair loss, or that use walkers. Or adapting gameplay to accommodate kids with a low range of motion or cognitive delays.",
+      "quotes": [
+        "That includes designing avatars with hair loss, or that use walkers. Or adapting gameplay to accommodate kids with a low range of motion or cognitive delays."
+      ]
+    },
+    {
+      "title": "I kind of floundered in those early years",
+      "text": "I'm a big believer that you can't be what you can't see. Early in my career as an engineer there weren't a lot of women engineers to look up to, so I kind of floundered because I didn't know what to do or where to go, and I didn't feel included. As a woman, I sometimes didn't take opportunities because I didn't see people like myself in those roles. I wish I had been bolder.",
+      "quotes": [
+        "As a woman, I sometimes didn’t take opportunities because I didn’t see people like myself in those roles. So I wish I had been bolder.",
+        "I kind of floundered in those early years because I didn’t know what to do or where to go."
+      ]
+    },
+    {
+      "title": "What cancer treatment showed me about access",
+      "text": "When I went through cancer treatment, it helped me understand the obstacles to health care. I felt very lucky: strong insurance, a home right down the road from the Cleveland Clinic, a flexible job, English, reliable transportation. Those are a lot of hurdles that most people don't have. We saw in the pandemic a huge healthcare disparity between the haves and the have-nots.",
+      "quotes": [
+        "When I went through cancer treatment, it helped me understand the obstacles to health care. I felt like I was very lucky."
+      ]
+    },
+    {
+      "title": "From Kinect to LIDAR to fingers",
+      "text": "When we first started the company we used Microsoft Kinect devices, because that was the best out there. Then Apple came out with LIDAR, which improved our game. Now AI and visual recognition do a way better job of monitoring skeletons, and a lot of our patients need a caregiver with them. It also lets us do fingers, and people are like, fingers? But fingers are really important for occupational therapy.",
+      "quotes": [
+        "When we first started the company, we were using Microsoft Kinect devices because that was the best that was out there. Then Apple came out with the LIDAR technology, which improved our game."
+      ]
+    }
+  ],
+  "source": {
+    "written_from": [
+      {
+        "title": "Technology for humanity (her own essay)",
+        "url": "https://casealumnus.org/essays/technology-for-humanity/",
+        "publication": "Case Alumnus",
+        "year": 2023,
+        "kind": "transcript"
+      },
+      {
+        "title": "Case's All-Star Team (Fontana section)",
+        "url": "https://casealumnus.org/features/cases-all-star-team/",
+        "publication": "Case Alumnus",
+        "year": 2022,
+        "kind": "quoted article"
+      },
+      {
+        "title": "Marketer of the Month Podcast with Carmen Fontana (Episode 143)",
+        "url": "https://outgrow.co/blog/podcast-carmen-fontana",
+        "publication": "Outgrow",
+        "year": 2023,
+        "kind": "transcript (host Saksham Sharda; her turns only)"
+      }
+    ],
+    "cwru_stated": "BS systems and control engineering '00, MEM '05 (Case Alumnus; one byline says MS '05)",
+    "passages": 33
+  },
+  "ask_me_about": [
+    "Why we avoid headsets in healthcare",
+    "Designing avatars for kids with complex medical needs",
+    "Being bolder as a woman engineer",
+    "Cancer treatment and obstacles to health care",
+    "Big companies versus startups"
+  ],
+  "about_line": "I work at Augment Therapy, gamifying physical therapy with augmented reality, often for children.",
+  "cwru": [
+    {
+      "school": "CWRU",
+      "degree": "BS",
+      "year": 2000
+    },
+    {
+      "school": "CWRU",
+      "degree": "MEM",
+      "year": 2005
+    }
+  ],
+  "facts": {
+    "organizations": [
+      "Augment Therapy",
+      "Centric Consulting"
+    ],
+    "fields": [
+      "digital health",
+      "augmented reality",
+      "software"
+    ]
+  },
+  "source_line": "Written from their words in Case Alumnus (2022, 2023) and Outgrow (2023)",
+  "source_url": "https://casealumnus.org/essays/technology-for-humanity/"
+}

@@ -1,0 +1,104 @@
+{
+  "key": "shardule-shah",
+  "full_name": "Shardule Shah",
+  "title": "Zoom dating my co-founder",
+  "blurb": "I met my co-founder at a virtual networking event and spent hours on Zoom getting to know him as a person before we shared a room. Then I invited him to stay with my family instead of booking a hotel, and that sealed the deal. I also believe the bar is not high for a VC to be thought of well by founders: just be human and be kind, and don't ghost.",
+  "design": "watercolor/autumn",
+  "chapters": [
+    {
+      "title": "Zoom dating my way to a co-founder",
+      "text": "I didn't have a defined idea for my own company, and I hadn't patented anything out of my PhD. I knew I was good at building teams and getting ideas moving. After hearing from a lot of people that I needed to talk to Prakrit, I emailed him. We spent hours and hours on Zoom, a very 'Zoom dating' process. What sealed the deal was inviting him to stay with my family instead of putting him up in a hotel. He fit right in.",
+      "quotes": [
+        "What “sealed the deal” was when Prakrit came to meet me in May of 2021. I invited him to stay with me and my family – not put him up in a nearby hotel. He fit right in and it was like having another family member come stay with us.",
+        "I knew that I was good at building teams, motivating people, and getting ideas moving, but I was not necessarily the one to develop the initial idea."
+      ]
+    },
+    {
+      "title": "Platform or asset? We could do both",
+      "text": "The paradigm many biotech companies go through is the 'platform versus asset' internal debate. At the whiteboard it became relatively clear that we could do both. Bob Langer was recommending we take these measurements and do some drug discovery on our own. For me that was the 'go' moment: a great technology, and the ability to be both a platform and an asset company.",
+      "quotes": [
+        "When we were whiteboarding it became relatively clear that we can do both. To me that was really one of the points where I thought: “there are multiple avenues for success scientifically and commercially.”",
+        "So for me the “go” moment was the realization that this was not only a great technology, but we had the ability to be both a platform and asset company."
+      ]
+    },
+    {
+      "title": "Don't ghost founders, and a good no",
+      "text": "Everyone hears no from investors, and that's part of the game. What isn't acceptable is ghosting: we told you our story, and it has happened to us. A no means a lot more when the investor reaches back out and says they thought of another group. I don't care if it's actually a fit. It makes me more likely to recommend that VC to other companies, even though they passed on us.",
+      "quotes": [
+        "What is not acceptable in my eyes, and we have had this happen to us, is the concept of “ghosting.” We value VC time, I hope that they value our time.",
+        "It actually makes it more likely for me as a founder to recommend that VC to other companies, even though they passed on us."
+      ]
+    },
+    {
+      "title": "If your cash hits zero, you're worth zero",
+      "text": "At the risk of overgeneralization: take the cash to keep your company going. There can be a lot of overemphasis on dilution at a particular round, or on setting the correct cap on a convertible note. But if your cash runs out to zero, then your company is worth zero. Be scrappy and look to angel networks, strategic partners, non-dilutive funding.",
+      "quotes": [
+        "But at the end of the day, if your cash runs out to zero, then your company is worth zero.",
+        "Be scrappy, look to angel networks, strategic partners, non-dilutive funding"
+      ]
+    }
+  ],
+  "source": {
+    "written_from": [
+      {
+        "title": "CWRU Entrepreneur Shardule Shah’s Mission to Revolutionize Disease Treatment Through Lipid Science",
+        "url": "https://case.edu/news/cwru-entrepreneur-shardule-shahs-mission-revolutionize-disease-treatment-through-lipid-science",
+        "publication": "CWRU Newsroom",
+        "year": 2025,
+        "kind": "Q&A"
+      },
+      {
+        "title": "CWRU's Alumni Venture Fund brings together medical student and life sciences startup",
+        "url": "https://case.edu/entrepreneurship/about/cwru-entrepreneurs/cwrus-alumni-venture-fund-brings-together-medical-student-and-life-sciences-startup",
+        "publication": "Veale Institute site",
+        "year": 2023,
+        "kind": "quoted article"
+      },
+      {
+        "title": "Lime Tx: Shardule Shah (CEO) and Prakrit Jena (CTO)",
+        "url": "https://biomarker.substack.com/p/lime-therapeutics-shardule-shah-ceo",
+        "publication": "Biomarker",
+        "year": 2023,
+        "kind": "Q&A"
+      },
+      {
+        "title": "Leading with Purpose: Shardule Shah's Mission to Transform Cancer Treatment at Lime Therapeutics",
+        "url": "https://theunicornsblog.substack.com/p/leading-with-purpose-shardule-shahs",
+        "publication": "The Unicorns Blog",
+        "year": 2024,
+        "kind": "quoted article (long direct quotes)"
+      }
+    ],
+    "cwru_stated": "CWRU bachelor's degree (biochemistry; Interfraternity Congress, Case Western Orchestra), stated by him in the interview; CWR '07 per the AVF portfolio page (https://case.edu/entrepreneurship/alumni-venture-fund/our-portfolio)",
+    "passages": 75
+  },
+  "ask_me_about": [
+    "Finding a co-founder over Zoom",
+    "Platform versus asset company",
+    "Investors who ghost founders",
+    "Taking the cash to keep going",
+    "Hiring for a startup mindset"
+  ],
+  "about_line": "I co-founded Lime Therapeutics, which is developing drugs for dysfunctional lipid metabolism.",
+  "cwru": [
+    {
+      "school": "CWRU",
+      "degree": "Bachelor's",
+      "year": 2007
+    }
+  ],
+  "facts": {
+    "organizations": [
+      "Lime Therapeutics",
+      "Lucira Health",
+      "Roche"
+    ],
+    "fields": [
+      "biotech",
+      "drug discovery"
+    ],
+    "stage": "funded"
+  },
+  "source_line": "Written from their words in CWRU Newsroom (2025), Veale Institute site (2023), Biomarker (2023) and The Unicorns Blog (2024)",
+  "source_url": "https://case.edu/news/cwru-entrepreneur-shardule-shahs-mission-revolutionize-disease-treatment-through-lipid-science"
+}
