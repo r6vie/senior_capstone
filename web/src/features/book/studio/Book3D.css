@@ -132,14 +132,21 @@
   z-index: 1;
   display: grid;
 }
-.b3-titles > .book-title {
+/* A title and its name, one layer: a changed title crossfades with its name. */
+.b3-lettering {
   grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
 }
-/* Only a changed title fades in; the first is simply there, like the name. */
-.b3-titles > .book-title:not(:only-child):not([data-out]) {
+.b3-lettering > .book-title {
+  align-self: stretch;
+}
+/* Only a changed title fades in; the first is simply there. */
+.b3-titles > .b3-lettering:not(:only-child):not([data-out]) {
   animation: b3-fade-in 400ms ease both;
 }
-.b3-titles > .book-title[data-out] {
+.b3-titles > .b3-lettering[data-out] {
   animation: b3-fade-out 400ms ease both;
 }
 @keyframes b3-fade-in {
@@ -221,8 +228,8 @@
   .b3[data-arrive] .b3-book {
     animation: none;
   }
-  .b3-titles > .book-title,
-  .b3-titles > .book-title[data-out] {
+  .b3-titles > .b3-lettering,
+  .b3-titles > .b3-lettering[data-out] {
     animation-duration: 150ms;
   }
 }

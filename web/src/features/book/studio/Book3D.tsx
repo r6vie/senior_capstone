@@ -31,7 +31,8 @@ const CLIP_WAIT_MS = 1500;
 const MOVE_MS = 600;
 /** Easing the float and the turn to rest before the opening. */
 const SETTLE_MS = 450;
-/** A changed title crossfades on the same cover. */
+/** A changed title crossfades on the same cover, its name with it: they are one layer, so the name takes the new
+ *  title's place in the same frame (Josef, 2026-12-10: the name snapped into place late). */
 const TITLE_SWAP_MS = 400;
 
 type Phase = "still" | "paper" | "paint";
@@ -343,14 +344,16 @@ export const Book3D = forwardRef<
                     )}
                     <span className="b3-titles">
                       {titles.map((item, index) => (
-                        <CoverTitle
+                        <span
                           key={item.key}
-                          title={item.text}
+                          className="b3-lettering"
                           data-out={index < titles.length - 1 || undefined}
-                        />
+                        >
+                          <CoverTitle title={item.text} />
+                          <span className="book-author">{author}</span>
+                        </span>
                       ))}
                     </span>
-                    <span className="book-author">{author}</span>
                   </span>
                 </span>
               </div>
