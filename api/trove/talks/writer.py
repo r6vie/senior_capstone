@@ -132,10 +132,12 @@ async def write_book(claude: Claude, material: Material) -> Written:
 
 def facts_text(material: Material) -> str:
     """What the facts are read from: the source's own lines about them (CWRU tie, what they do) and their words.
-    Search facts may come from the source as a whole; the book may not."""
+    Search facts may come from the source as a whole, narration included, since they're never shown; the book may
+    not."""
     lines = [f"Name: {material.full_name}"]
     lines += [f"CWRU tie: {material.cwru_stated}"] if material.cwru_stated else []
     lines += [f"What they do: {material.what_they_do}"] if material.what_they_do else []
+    lines += [f"The source says: {line}" for line in material.facts_stated]
     words = "\n".join(f"- {passage.words}" for passage in material.passages)
     return "\n".join(lines) + f"\n\nTheir words:\n{words}"
 
@@ -206,7 +208,7 @@ async def _problems(claude: Claude, material: Material, draft: TalkDraft, spend:
             {"chapter": n, "title": c.title, "text": c.text} for n, c in enumerate(draft.chapters, 1)
         ],
     }
-    content = f"{_words(material)}\n\n<draft>\n{json.dumps(shown, indent=1, ensure_ascii=False)}\n</draft>"
+    content = f"{_words(material)}{_about_them(material)}\n\n<draft>\n{json.dumps(shown, indent=1, ensure_ascii=False)}\n</draft>"
     audit = await ask(
         claude, "talks/audit", content, Audit, model=AUDIT_MODEL, effort=AUDIT_EFFORT, spend=spend
     )
@@ -324,7 +326,16 @@ def _grounded(material: Material, quotes: list[str]) -> list[str]:
 
 
 def _person(material: Material) -> str:
-    return f"<person>\nName: {material.full_name}\n</person>"
+    return f"<person>\nName: {material.full_name}\n</person>{_about_them(material)}"
+
+
+def _about_them(material: Material) -> str:
+    """What the source says about them, for the about line alone (Josef, 2026-12-09: it may name their company)."""
+    said = ([material.what_they_do] if material.what_they_do else []) + material.facts_stated
+    if not said:
+        return ""
+    listed = "\n".join(f"- {line}" for line in said)
+    return f"\n\n<what_the_source_says>\n{listed}\n</what_the_source_says>"
 
 
 def _words(material: Material) -> str:

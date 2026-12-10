@@ -1,6 +1,8 @@
 """Draft seed files from research notes:
 
-    uv run python -m trove.talks NOTES.md [NOTES.md ...] --out FOLDER
+    uv run python -m trove.talks NOTES.md [NOTES.md ...] --out FOLDER [--since YEAR]
+
+--since leaves out sources older than YEAR (undated ones stay).
 
 Each book is written, checked and either saved as FOLDER/<key>.json or refused with its reason. Costs money.
 """
@@ -10,44 +12,76 @@ import json
 import sys
 from pathlib import Path
 
+import anthropic
+
 from trove.ai.client import get_claude
 from trove.talks.seed import seed_file
-from trove.talks.sources import Material, parse_notes
+from trove.talks.sources import Material, parse_notes, since
 from trove.talks.writer import Written, write_book
 
+AT_ONCE = 5
 
-async def write_all(materials: list[Material]) -> list[Written]:
+
+async def write_all(materials: list[Material]) -> list[Written | Exception]:
+    """A few books at a time: they share the organization's limit on concurrent requests."""
     claude = get_claude()
-    return [await write_book(claude, material) for material in materials]
+    gate = asyncio.Semaphore(AT_ONCE)
+
+    async def one(material: Material) -> Written | Exception:
+        async with gate:
+            for attempt in range(4):
+                try:
+                    return await write_book(claude, material)
+                except anthropic.RateLimitError:
+                    await asyncio.sleep(10 * 2**attempt)
+                except Exception as error:  # one person failing shouldn't lose the others
+                    return error
+            return RuntimeError("rate limited four times")
+
+    return await asyncio.gather(*(one(material) for material in materials))
 
 
-def main(paths: list[Path], out: Path) -> int:
+def main(paths: list[Path], out: Path, since_year: int | None = None) -> int:
     out.mkdir(parents=True, exist_ok=True)
     materials = [parse_notes(path) for path in paths]
-    total = 0.0
+    if since_year:
+        materials = [since(material, since_year) for material in materials]
+    total, report = 0.0, []
     for material, written in zip(materials, asyncio.run(write_all(materials)), strict=True):
+        if isinstance(written, Exception):
+            report.append(f"- failed {material.key}: {type(written).__name__}: {written}")
+            continue
         total += written.spend.dollars
         cost = f"${written.spend.dollars:.3f}, {written.spend.calls} calls"
         if written.book is None:
-            print(f"refused {material.key} ({cost}): {written.refused}")
+            report.append(f"- refused {material.key} ({cost}): {written.refused}")
             continue
         (out / f"{material.key}.json").write_text(
             json.dumps(seed_file(material, written.book), indent=2, ensure_ascii=False) + "\n",
             encoding="utf-8",
         )
-        dropped = f", dropped {len(written.dropped)}" if written.dropped else ""
-        dropped += f", cut {len(written.cut)} sentences" if written.cut else ""
-        dropped += f", left off {' and '.join(written.left_off)}" if written.left_off else ""
-        print(f"wrote   {material.key} ({cost}{dropped}): {written.book.title}")
-    print(f"Total ${total:.2f}")
+        notes = [f"dropped {', '.join(written.dropped)}"] if written.dropped else []
+        notes += [f"cut: {' | '.join(written.cut)}"] if written.cut else []
+        notes += [f"left off {' and '.join(written.left_off)}"] if written.left_off else []
+        report.append(
+            f"- wrote {material.key} ({cost}): {written.book.title}" + "".join(f"; {n}" for n in notes)
+        )
+    report.append(f"\nTotal ${total:.2f}")
+    print("\n".join(report))
+    (out / "_report.md").write_text("\n".join(report) + "\n", encoding="utf-8")
     return 0
 
 
 if __name__ == "__main__":
     args = sys.argv[1:]
+    year = None
+    if "--since" in args:
+        at = args.index("--since")
+        year = int(args[at + 1])
+        args = args[:at] + args[at + 2 :]
     if "--out" not in args or args.index("--out") == len(args) - 1:
         print(__doc__, file=sys.stderr)
         raise SystemExit(2)
     at = args.index("--out")
     folder = Path(args[at + 1])
-    raise SystemExit(main([Path(a) for a in args[:at] + args[at + 2 :]], folder))
+    raise SystemExit(main([Path(a) for a in args[:at] + args[at + 2 :]], folder, year))

@@ -1,0 +1,74 @@
+{
+  "key": "brandon-mark",
+  "full_name": "Brandon Mark",
+  "title": "Building dental clinics from scratch",
+  "blurb": "We build each dental clinic from scratch rather than acquiring existing practices, because practices should stay clinician-led, with patient care at the center. I studied how one chain scaled past 1,000 clinics, then decided the best way to learn was to work there directly. Looking back at my flagship in a heritage building, I'd start earlier and spend less energy on it.",
+  "design": "watercolor/umbrellas",
+  "chapters": [
+    {
+      "title": "What I'd change about the heritage flagship",
+      "text": "Heritage retrofits are far trickier than new builds. It was frustrating at times, but I learned a ton. With my flagship in downtown Toronto, a designated heritage building, I'd do it differently now. I'd start earlier and spend less energy on that one location, given the complexities of working with a building like that.",
+      "quotes": [
+        "I’d start earlier and spend less energy on the flagship location in downtown Toronto—especially given the complexities of working with a designated heritage building.",
+        "Heritage retrofits are far trickier than new builds. It was frustrating at times, but I learned a ton."
+      ]
+    },
+    {
+      "title": "Why we build every clinic from scratch",
+      "text": "Practices should stay clinician-led, with patient care at the center. That's why we build each clinic from scratch rather than acquiring existing practices. A lot of people still find dentistry intimidating. We focus on creating clinics that feel warm and nonjudgmental. When it's easy and feels good, people actually come in.",
+      "quotes": [
+        "Practices should stay clinician-led, with patient care at the center. That’s why we build each clinic from scratch rather than acquiring existing practices.",
+        "A lot of people still find dentistry intimidating. We focus on creating clinics that feel warm and nonjudgmental."
+      ]
+    },
+    {
+      "title": "Learning to scale by working inside",
+      "text": "I spent time studying how Aspen Dental scaled to over 1,000 clinics. At some point it became clear the best way to learn was to work there directly, so I did.",
+      "quotes": [
+        "I also spent time studying how Aspen Dental scaled to over 1,000 clinics. At some point, it became clear the best way to learn was to work there directly—so I did."
+      ]
+    }
+  ],
+  "source": {
+    "written_from": [
+      {
+        "title": "How a CWRU dentist is expanding dental care across Canada",
+        "url": "https://case.edu/news/how-cwru-dentist-expanding-dental-care-across-canada",
+        "publication": "CWRU Newsroom",
+        "year": 2026,
+        "kind": "Q&A"
+      }
+    ],
+    "cwru_stated": "DEN '21, DMD, CWRU School of Dental Medicine (stated in the article)",
+    "passages": 11
+  },
+  "ask_me_about": [
+    "Heritage building retrofits",
+    "Building clinics from scratch, not buying",
+    "Learning to scale by working at Aspen Dental",
+    "Making dentistry feel less intimidating",
+    "Hyperfocus and ADHD"
+  ],
+  "about_line": "I founded mh2 Dental, where we build dental clinics from scratch in Canada.",
+  "cwru": [
+    {
+      "school": "CWRU School of Dental Medicine",
+      "degree": "DMD",
+      "year": 2021
+    }
+  ],
+  "facts": {
+    "organizations": [
+      "mh2 Dental",
+      "Hygiene Dr.",
+      "Aspen Dental"
+    ],
+    "fields": [
+      "dental",
+      "healthcare"
+    ],
+    "stage": "funded"
+  },
+  "source_line": "Written from their words in CWRU Newsroom (2026)",
+  "source_url": "https://case.edu/news/how-cwru-dentist-expanding-dental-care-across-canada"
+}

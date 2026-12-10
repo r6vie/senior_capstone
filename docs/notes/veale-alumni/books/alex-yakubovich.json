@@ -1,0 +1,85 @@
+{
+  "key": "alex-yakubovich",
+  "full_name": "Alex Yakubovich",
+  "title": "New eyes in an industry",
+  "blurb": "We talked to hundreds of customers, and it took us almost a year, in an industry we didn't really know. Coming in as new folks with new eyes was a real advantage. When a prospect said they couldn't use what we'd built, we came back in a day or a week and asked again. We were pretty much stressed out at every stage.",
+  "design": "watercolor/sprouts",
+  "chapters": [
+    {
+      "title": "Starting from scratch every time",
+      "text": "Every time we started a new project, we had to learn a new industry, a new environment, a new client base, and kinda start from scratch. Then our first restaurant client had a pretty rudimentary online ordering system and wanted to redo it. We loved ordering online from Papa John's, which had really invested in theirs. We thought every restaurant chain was going to want people to just order online.",
+      "quotes": [
+        "every time we'd start a new project, we would have to learn a new industry, a new environment, a new client base, and kinda like start from scratch.",
+        "in the future, every restaurant chain is gonna want people to just order online."
+      ]
+    },
+    {
+      "title": "How about now?",
+      "text": "We built the first thing, then went to a prospect or a customer and asked, well, how is this? In a day, in a week, we'd come back and ask, okay, how about now? And they'd say, oh, yeah. Now we can use it.",
+      "quotes": [
+        "And then in a, you know, in a day, in a week, we'd come back and we'd say, okay, how about how about now?"
+      ]
+    },
+    {
+      "title": "Happy before, stressed throughout",
+      "text": "Of course, we were happy about the financial outcome. But we were really happy before. We were pretty much stressed out at every stage, including this one.",
+      "quotes": [
+        "pretty much stressed out at every stage, including this one",
+        "but we were really happy before."
+      ]
+    }
+  ],
+  "source": {
+    "written_from": [
+      {
+        "title": "#47: Stan Garber & Alex Yakubovich (Scout RFP)",
+        "url": "https://www.layoftheland.fm/47-stan-garber-alex-yakubovich-scout-rfp/",
+        "publication": "Lay of The Land podcast",
+        "year": null,
+        "kind": "transcript"
+      },
+      {
+        "title": "",
+        "url": null,
+        "publication": "",
+        "year": null,
+        "kind": ""
+      },
+      {
+        "title": "From Basement Dreams to a $540 Million Deal",
+        "url": "https://case.edu/think/fall2020/basement-dreams.html",
+        "publication": "Think magazine",
+        "year": 2020,
+        "kind": "quoted article"
+      }
+    ],
+    "cwru_stated": "Attended Case Western Reserve University (episode notes: \"Both Alex and Stan are graduates of Case Western Reserve University\"); degree and year not stated",
+    "passages": 14
+  },
+  "ask_me_about": [
+    "Talking to hundreds of customers",
+    "Coming into procurement with new eyes",
+    "Starting from scratch with each new industry",
+    "Returning to prospects within a week"
+  ],
+  "about_line": "I co-founded Scout RFP, procurement software that we sold to Workday.",
+  "cwru": [
+    {
+      "school": "CWRU"
+    }
+  ],
+  "facts": {
+    "organizations": [
+      "Onosys",
+      "Scout RFP"
+    ],
+    "fields": [
+      "software",
+      "procurement",
+      "food"
+    ],
+    "stage": "sold"
+  },
+  "source_line": "Written from their words in Lay of The Land podcast and Think magazine (2020)",
+  "source_url": "https://www.layoftheland.fm/47-stan-garber-alex-yakubovich-scout-rfp/"
+}

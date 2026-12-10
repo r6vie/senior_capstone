@@ -1,0 +1,78 @@
+{
+  "key": "peter-tippett",
+  "full_name": "Peter Tippett",
+  "title": "Where a market will be",
+  "blurb": "I theorized how a computer virus had to work, and the math of a bacterium on a petri dish was intuitively obvious to me. I didn't start out thinking I was good at starting companies. I didn't think keeping all the medical records in one place was the right way to go. I still have that desire to actually fix things.",
+  "design": "watercolor/lakefront",
+  "chapters": [
+    {
+      "title": "The math of how viruses replicate",
+      "text": "Computer viruses got me intrigued, and I found that there had been another virus, and I theorized how that had to work. The math of replication was intuitively obvious to me. One bacterium on a petri dish becomes two, then four, then eight. Whether any given virus becomes a real problem, who knows, but to the extent they grow exponentially by their nature, it's guaranteed everybody's going to need some protection.",
+      "quotes": [
+        "How the math of replication works was intuitively obvious to me. If you put a single bacterium on a petri dish, it turns into two bacteria. Those two each have another one and it becomes four, and then each other divides and it becomes eight."
+      ]
+    },
+    {
+      "title": "Getting something about a market early",
+      "text": "I didn't start out thinking I was good at starting companies. I've come to realize that I seem to get something about what's going to be true about a market in two or three or four years. I still have that desire to actually fix things.",
+      "quotes": [
+        "I didn’t start out thinking I was good at starting companies, but I’ve come to realize that I seem to get something about what’s going to be true about a market in two or three or four years",
+        "I still have that desire to actually fix things"
+      ]
+    },
+    {
+      "title": "Not keeping all records in one place",
+      "text": "You'd think in 15 years of trying to put medical record products in every hospital that we'd have solved this problem. I didn't think keeping all the medical records in one place and having people go get them was the right way to go. All I'm doing is making it easier for you or your doctor to have your complete record, usable by machines and people, so we can get the benefit of digitization on a personal level.",
+      "quotes": [
+        "I didn’t think keeping all the medical records in one place and having people go get them was the right way to go",
+        "All I’m doing is making it easier for you or your doctor to have your complete record in a way that’s usable by machines and people so we can get the benefit of digitization on a personal level"
+      ]
+    }
+  ],
+  "source": {
+    "written_from": [
+      {
+        "title": "Serial Entrepreneur",
+        "url": "https://case.edu/think/spring2017/entrepreneur.html",
+        "publication": "Think magazine",
+        "year": 2017,
+        "kind": "quoted article"
+      }
+    ],
+    "cwru_stated": "PhD (GRS '81, biochemistry) and MD (MED '83) — stated in the article",
+    "passages": 10
+  },
+  "ask_me_about": [
+    "The math of how viruses replicate",
+    "Where a market will be in a few years",
+    "Keeping medical records in one place",
+    "Medical records usable by machines and people"
+  ],
+  "about_line": "I'm making it easier for you or your doctor to have your complete medical record, usable by machines and people.",
+  "cwru": [
+    {
+      "school": "CWRU",
+      "degree": "PhD",
+      "year": 1981
+    },
+    {
+      "school": "School of Medicine",
+      "degree": "MD",
+      "year": 1983
+    }
+  ],
+  "facts": {
+    "organizations": [
+      "Cybertrust",
+      "HealthCelerate"
+    ],
+    "fields": [
+      "cybersecurity",
+      "healthtech",
+      "software"
+    ],
+    "stage": "sold"
+  },
+  "source_line": "Written from their words in Think magazine (2017)",
+  "source_url": "https://case.edu/think/spring2017/entrepreneur.html"
+}

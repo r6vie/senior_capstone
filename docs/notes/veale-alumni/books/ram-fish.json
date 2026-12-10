@@ -1,0 +1,84 @@
+{
+  "key": "ram-fish",
+  "full_name": "Ram Fish",
+  "title": "What's today's bad news?",
+  "blurb": "I often start a meeting with “What’s today’s bad news?” to make people feel comfortable sharing concerns. I have often found myself saying things in a completely different way when I'm talking face-to-face. Even with smart colleagues who all believe in the mission, people tend to have different facts in mind.",
+  "design": "watercolor/bloom",
+  "chapters": [
+    {
+      "title": "Starting meetings with “What’s today’s bad news?”",
+      "text": "You have to create an environment where criticisms are welcome. I often start a meeting with “What’s today’s bad news?” to make people feel comfortable sharing concerns. When brainstorming, new concepts and out-of-the-box ideas shouldn't be killed on the spot but taken into consideration. If you're the decision-maker, try to explain why one option is chosen over the others, or why you aren't taking the out-of-the-box ideas. Your team will feel appreciated and learn for the future.",
+      "quotes": [
+        "You also have to create an environment where criticisms are welcome. I often start a meeting with “What’s today’s bad news?” to make people feel comfortable sharing concerns.",
+        "When brainstorming, create an environment where new concepts or out-of-the-box ideas are not killed on the spot but are taken into consideration."
+      ]
+    },
+    {
+      "title": "Call the person when it's emotionally charged",
+      "text": "Many people default to text, WhatsApp or email when communicating. But if a conversation is emotionally charged, call the person. I have often found myself saying things in a completely different way when talking face-to-face.",
+      "quotes": [
+        "Many people default to text, WhatsApp or email when communicating. But if a conversation is emotionally charged, call the person. I have often found myself saying things in a completely different way when talking to face-to-face."
+      ]
+    },
+    {
+      "title": "Why smart colleagues still disagree",
+      "text": "If you work with smart colleagues and everyone believes in the company's mission, why would there be disagreements? First, people tend to have different facts in mind. Getting both sides to work on the same set of facts is the first step toward effective communication. But that's not enough. Often the goal is perceived differently, the willingness to take risks is different, and egos can play a role.",
+      "quotes": [
+        "First, people tend to have different facts in mind. Getting both sides to work on the same set of facts is the first step toward effective communication."
+      ]
+    },
+    {
+      "title": "Listening with the phone out of sight",
+      "text": "Communication is a two-way street. You have smart people working in the organization; listen and learn from them. Put your phone away, out of sight, and listen to the tone of voice and observe body language. Try to absorb and understand how a person feels, not just what they say.",
+      "quotes": [
+        "Put your phone away — out of sight — listen to the tone of voice and observe body language. Try to absorb and understand how a person feels, not just what they say."
+      ]
+    }
+  ],
+  "source": {
+    "written_from": [
+      {
+        "title": "Best business advice I ever got (his own essay)",
+        "url": "https://casealumnus.org/essays/best-business-advice-i-ever-got/",
+        "publication": "Case Alumnus",
+        "year": 2022,
+        "kind": "transcript"
+      }
+    ],
+    "cwru_stated": "'95, MS '95 (casealumni.org CLEANR article); two computer engineering degrees at Case (Shaping tech leaders)",
+    "passages": 7
+  },
+  "ask_me_about": [
+    "Starting meetings with bad news",
+    "Calling instead of texting",
+    "Why smart colleagues disagree",
+    "Listening with your phone away",
+    "Explaining why an idea wasn't chosen"
+  ],
+  "about_line": "I'm the founder and CEO of 19Labs, and I was an innovation leader at Apple, Samsung and Nokia.",
+  "cwru": [
+    {
+      "school": "CWRU",
+      "year": 1995
+    },
+    {
+      "school": "CWRU",
+      "degree": "MS",
+      "year": 1995
+    }
+  ],
+  "facts": {
+    "organizations": [
+      "19Labs",
+      "Apple",
+      "Samsung",
+      "Nokia"
+    ],
+    "fields": [
+      "technology management",
+      "innovation"
+    ]
+  },
+  "source_line": "Written from their words in Case Alumnus (2022)",
+  "source_url": "https://casealumnus.org/essays/best-business-advice-i-ever-got/"
+}

@@ -1,0 +1,81 @@
+{
+  "key": "artur-grabowski",
+  "full_name": "Artur Grabowski",
+  "title": "Mostly noise, then instantly clear",
+  "blurb": "We iterated a lot, and for a while it felt very binary: this isn't it, until it was. Some early revenue looked like a sign and was just noise. Then we met 20 or 30 hosting companies and every one said they needed it now, though saying you want something is different from paying for it. I was never on a path to start something just to say I started it.",
+  "design": "watercolor/fold",
+  "chapters": [
+    {
+      "title": "It felt very binary",
+      "text": "We iterated a lot, and it felt very binary: for a while, it was like, this isn't it. Sometimes we'd get a little revenue and think maybe this was it, but looking back, that was just noise. Then we shifted from trying to serve the end user to serving the web hosting market as a B2B business. It was instantly clear this was the right path, though it took a while to get there.",
+      "quotes": [
+        "For us, it was when we shifted from trying to serve the end user to serving the web hosting market as a B2B business. It was instantly clear this was the right path.",
+        "Sometimes we’d get a little revenue and think, “Maybe this is it,” but looking back, that was just noise."
+      ]
+    },
+    {
+      "title": "Every single one said yes",
+      "text": "We met with 20 or 30 hosting companies and told them what we were thinking about building for them, based on what we already had. Every single one said they needed that now. Of course, it's easy to say you want something; it's different to actually pay for it.",
+      "quotes": [
+        "There, we met with 20 or 30 hosting companies and told them what we were thinking about building for them, based on what we already had. Every single one said, “Yes, we need that now.” Of course, it’s easy to say you want something; it’s different to actually pay for it."
+      ]
+    },
+    {
+      "title": "I wasn't starting something to say I had",
+      "text": "The opportunity I identified with Extendify, I wouldn't even have known existed if I hadn't worked at Automattic and other companies first. I was not on a path to just start something so that I could say I started something. If you have an amazing idea and the resources to execute, go for it. But even if you want to be an entrepreneur, you're more likely to succeed when you're a bit older and have more industry insight.",
+      "quotes": [
+        "The opportunity I identified with Extendify, for example, I wouldn’t have even known existed if I hadn’t worked at Automattic and other companies first.",
+        "I was not on a path to be in to just start something so that I could say I started something.",
+        "So, if you have an amazing idea and the resources to execute, go for it. But even if you want to be an entrepreneur, you’re more likely to succeed when you’re a bit older and have more industry insight and knowledge of how things work."
+      ]
+    }
+  ],
+  "source": {
+    "written_from": [
+      {
+        "title": "CWRU Entrepreneur Artur Grabowski on Building, Pivoting, and Finding Product-Market Fit",
+        "url": "https://case.edu/news/cwru-entrepreneur-artur-grabowski-building-pivoting-and-finding-product-market-fit",
+        "publication": "CWRU Newsroom",
+        "year": 2025,
+        "kind": "Q&A"
+      },
+      {
+        "title": "#105: Artur Grabowski (Extendify)",
+        "url": "https://www.layoftheland.fm/105-artur-grabowski-extendify/",
+        "publication": "Lay of The Land podcast",
+        "year": null,
+        "kind": "transcript"
+      }
+    ],
+    "cwru_stated": "CWR '07 — stated in the article lede",
+    "passages": 20
+  },
+  "ask_me_about": [
+    "Finding product-market fit after many iterations",
+    "Selling WordPress tools to web hosts",
+    "Random conferences and luck in founding",
+    "When to start a company versus work for someone",
+    "Why early startups build skateboards"
+  ],
+  "about_line": "I founded Extendify, a WordPress site-building company that sells to web hosts.",
+  "cwru": [
+    {
+      "school": "CWRU",
+      "year": 2007
+    }
+  ],
+  "facts": {
+    "organizations": [
+      "Extendify",
+      "Adobe",
+      "Automattic"
+    ],
+    "fields": [
+      "software",
+      "web"
+    ],
+    "stage": "funded"
+  },
+  "source_line": "Written from their words in CWRU Newsroom (2025) and Lay of The Land podcast",
+  "source_url": "https://case.edu/news/cwru-entrepreneur-artur-grabowski-building-pivoting-and-finding-product-market-fit"
+}

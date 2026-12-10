@@ -1,0 +1,81 @@
+{
+  "key": "craig-newmark",
+  "full_name": "Craig Newmark",
+  "title": "Knowing when enough is enough",
+  "blurb": "I started a simple mailing list, and by accident it turned into something I had no clue about. My Sunday school teachers told me I should know when enough was enough, so I monetized minimally.",
+  "design": "watercolor/blossom",
+  "chapters": [
+    {
+      "title": "Why I monetized minimally",
+      "text": "The bankers and venture capitalists were telling me I should monetize everything as much as I could, the usual Silicon Valley way. I remembered my teachers in Sunday school, Mr. and Mrs. Levin, telling me that I should know when enough was enough. So I monetized minimally.",
+      "quotes": [
+        "I remembered my teachers In Sunday school, Mr. And Mrs. Levin, telling me, you know, that I should know when enough was enough. So I monetized minimally.",
+        "the bankers and venture capitalists were telling me I should monetize everything as much as I could, the usual Silicon Valley way."
+      ]
+    },
+    {
+      "title": "I'm not an entrepreneur",
+      "text": "Towards the end of 99, I realized I'm not an entrepreneur. I'm really bad at tough decisions like hiring and firing. While I kind of suck as a manager, I'm a great customer service rep.",
+      "quotes": [
+        "towards the end of 99, I realize I'm not an entrepreneur. I'm really bad at tough decisions like hiring and firing.",
+        "while I kind of suck as a manager, I'm a great customer service rep."
+      ]
+    },
+    {
+      "title": "Learning technology, missing people skills",
+      "text": "As a nerd, I was oblivious to social skills. As a result I would occasionally be a jerk, and I was pretty bad in some respects. I was acquiring a lot of technical skills, but I was really remiss in terms of learning how to work with people.",
+      "quotes": [
+        "as a nerd, I was oblivious to social skills. And as a result I would occasionally be a jerk, by which I mean an asshole. And I was pretty bad in some respects.",
+        "I was learning a lot of technology, I was acquiring a lot of technical skills, but I was really remiss in terms of learning how to work with people."
+      ]
+    },
+    {
+      "title": "Turning college into vocational training",
+      "text": "I basically turned my time at CASE into vocational training, the vocational matter being software engineering, in its infancy, and I learned a lot about it. Unfortunately I didn't get a well rounded education. I took very little liberal arts, which I regret.",
+      "quotes": [
+        "I basically turned my time at CASE into a vocational training, the vocational matter being software engineering, even though that was the infancy of software engineering and I learned a lot about it.",
+        "Unfortunately I didn't get a well rounded education. I took very little liberal arts, which I regret."
+      ]
+    }
+  ],
+  "source": {
+    "written_from": [
+      {
+        "title": "Craig Newmark, founder of Craigslist",
+        "url": "https://www.layoftheland.fm/craig-newmark-founder-of-craigslist-internet-pioneer/",
+        "publication": "Lay of The Land podcast",
+        "year": 2026,
+        "kind": "transcript"
+      }
+    ],
+    "cwru_stated": "Studied computer science at Case Western Reserve University (episode notes and the host's question); he speaks of his first year at \"Case Tech\". Degrees and years not stated on this page",
+    "passages": 9
+  },
+  "ask_me_about": [
+    "Monetizing minimally",
+    "Knowing when enough is enough",
+    "Being bad at hiring and firing",
+    "Starting a mailing list by accident",
+    "Regretting little liberal arts"
+  ],
+  "about_line": "I founded Craigslist, and now I'm a full-time philanthropist.",
+  "cwru": [
+    {
+      "school": "CWRU"
+    }
+  ],
+  "facts": {
+    "organizations": [
+      "IBM",
+      "Charles Schwab",
+      "Craigslist"
+    ],
+    "fields": [
+      "software",
+      "philanthropy"
+    ],
+    "stage": "funded"
+  },
+  "source_line": "Written from their words in Lay of The Land podcast (2026)",
+  "source_url": "https://www.layoftheland.fm/craig-newmark-founder-of-craigslist-internet-pioneer/"
+}

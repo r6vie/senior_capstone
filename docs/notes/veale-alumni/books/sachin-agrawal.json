@@ -1,0 +1,73 @@
+{
+  "key": "sachin-agrawal",
+  "full_name": "Sachin Agrawal",
+  "title": "Far from the smartest person",
+  "blurb": "I'm far from the smartest person at my company, and I'm proud of it. For a couple of years it really was do or die, and I kept coming back to my why. I never want to be the smartest person in the room.",
+  "design": "watercolor/mountain-lake",
+  "chapters": [
+    {
+      "title": "A couple of years of do or die",
+      "text": "For a couple of years, it really was do or die. I kept coming back to one question: What's my why? I believed in what we were doing and that we could get through it. I didn't get everything right, but I hope people know I was fighting for the company and trying to do right by our people.",
+      "quotes": [
+        "For a couple of years, it really was do or die. I kept coming back to: What’s my why? I believed in what we were doing and that we could get through it.",
+        "I didn’t get everything right, but I hope they know I was fighting for the company and trying to do right by our people"
+      ]
+    },
+    {
+      "title": "Planning ahead for growth that hadn't transpired",
+      "text": "One of the hardest things was realizing we had planned ahead for growth that hadn't transpired. We needed to make cuts in a difficult job market.",
+      "quotes": [
+        "One of the hardest was realizing we had planned ahead for growth that hadn’t transpiredand needed to make cuts in a difficult job market."
+      ]
+    },
+    {
+      "title": "Never the smartest person in the room",
+      "text": "I am very proud to say I am far from the smartest person at my company. My job is to assemble people who are more intelligent and experienced in specific domains than I am, and then put together an operating system that lets them thrive. I never want to be the smartest person in the room, because then there's nothing to learn. I've also tried to shape my role around my strengths while building a team that balances my weaknesses.",
+      "quotes": [
+        "I am very proud to say I am far from the smartest person at my company. My job is to assemble people who are more intelligent and experienced in specific domains than I am, and then put together an operating system that lets them thrive.",
+        "I never want to be the smartest person in the room, because then there’s nothing to learn.",
+        "I’ve also tried to shape my role around my strengths while building a team that balances my weaknesses."
+      ]
+    }
+  ],
+  "source": {
+    "written_from": [
+      {
+        "title": "A different route to healthcare entrepreneurship",
+        "url": "https://case.edu/news/different-route-healthcare-entrepreneurship",
+        "publication": "CWRU Newsroom",
+        "year": 2026,
+        "kind": "Q&A"
+      }
+    ],
+    "cwru_stated": "CWR '05, bachelor's in nutrition (stated in the article)",
+    "passages": 11
+  },
+  "ask_me_about": [
+    "Succeeding a founder",
+    "Making cuts in a difficult job market",
+    "Building a team smarter than me",
+    "Feeling average at CWRU",
+    "Asking what my why is"
+  ],
+  "about_line": "I'm CEO of eVisit, and I love working with companies already a couple of chapters away from the beginning.",
+  "cwru": [
+    {
+      "school": "CWRU",
+      "degree": "Bachelor's in nutrition",
+      "year": 2005
+    }
+  ],
+  "facts": {
+    "organizations": [
+      "eVisit",
+      "RLDatix"
+    ],
+    "fields": [
+      "healthtech",
+      "software"
+    ]
+  },
+  "source_line": "Written from their words in CWRU Newsroom (2026)",
+  "source_url": "https://case.edu/news/different-route-healthcare-entrepreneurship"
+}

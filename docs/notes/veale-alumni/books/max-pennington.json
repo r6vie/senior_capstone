@@ -1,0 +1,95 @@
+{
+  "key": "max-pennington",
+  "full_name": "Max Pennington",
+  "title": "A cup, a mesh, a laundry load",
+  "blurb": "My co-founders and I put a mesh on a cup, ran a load of laundry, and were shocked at what came out. Three years and a lot of prototype iterations later we have a filter that does the job, and it was a lot harder than we thought. Early filters flooded my apartment, and we ended up learning from how fish filter. I think getting this to scale will fall on legislators.",
+  "design": "watercolor/fold",
+  "chapters": [
+    {
+      "title": "A cup, a mesh and a laundry load",
+      "text": "I was doing life cycle assessments at an internship, looking at paper versus plastic packaging and what was really better for the environment. Part of that was asking what happens if it gets out into the world, and I started thinking, well, how else is plastic getting out there other than littering? Later my co-founders and I took a cup, cut the end off, put a filter mesh on it and ran a load of laundry. We were shocked at just what came out.",
+      "quotes": [
+        "I was in an internship at Procter and Gamble and I was doing life cycle assessments. So trying to look at paper versus plastic packaging and figure out really what was better for the environment.",
+        "And we basically just took a cup, cut the end of it off, put, like a filter mesh on it, and ran a load of laundry. And we were shocked at just what came out."
+      ]
+    },
+    {
+      "title": "The filter that flooded my apartment",
+      "text": "We put some early iterations of filters that already exist on my washing machine in my apartment, and it actually flooded my apartment. We learned pretty quickly that the existing technology wasn't going to cut it for filtering down to 50 micron from the washing machine. That's when we turned to nature and learned from how fish filter. I think it was more just that we were so stuck it seemed like the only place to turn.",
+      "quotes": [
+        "So I remember we put on some early iterations of filters that already exist today on my washing machine in my apartment and it actually flooded my apartment.",
+        "I think it was more just we were so stuck that it seemed like the only place to turn"
+      ]
+    },
+    {
+      "title": "Light a couple of feet away",
+      "text": "We figured we could just go 3D print filters, get them onto washing machines and get rid of the number one source of microplastics. Three years and a lot of prototype iterations later, we have a filter that's able to do it, so it was a lot harder than we thought. I actually liked the naive perspective that it was going to be easy and the light was just a couple of feet away. It gave you something to keep going.",
+      "quotes": [
+        "And three years later, and a lot of development and prototype iterations later, we have a filter that's able to do it. So it was a lot harder than we thought it was going to be",
+        "I actually liked the naive perspective that we had that it was going to be easy and that light was just a couple of feet away because it just gave you something to just keep going."
+      ]
+    },
+    {
+      "title": "Testifying that the technology exists",
+      "text": "We've gone to testify, and the main pushback is that the technology doesn't exist yet. Our response is that we're launching our filter, and it does all of the things they say it doesn't. To get it at scale, where everybody has an integrated microplastic system, it's really going to fall on the legislators to demand that.",
+      "quotes": [
+        "we've actually gone to testify and the main pushback is really, hey, the technology doesn't exist yet. Which our response is obviously, hey, we're launching our filter and it does do all of the things that you say it doesn't do.",
+        "to get it at scale where everybody has an integrated microplastic system, it's really going to fall on the legislators to demand that"
+      ]
+    }
+  ],
+  "source": {
+    "written_from": [
+      {
+        "title": "ECO SPEAKS CLE: A CLEANR Way to Wash with Max Pennington",
+        "url": "https://www.buzzsprout.com/1862346/episodes/17554552",
+        "publication": "ECO SPEAKS CLE podcast",
+        "year": 2025,
+        "kind": "transcript (machine-made)"
+      },
+      {
+        "title": "#211: Max Pennington (CLEANR)",
+        "url": "https://www.layoftheland.fm/211-max-pennington-cleanr-microplastics-macro-solutions/",
+        "publication": "Lay of The Land podcast",
+        "year": 2025,
+        "kind": "transcript"
+      },
+      {
+        "title": "A CLEANR wash",
+        "url": "https://casealumni.org/stories/startups/a-cleanr-wash/",
+        "publication": "Case Alumni Association",
+        "year": 2022,
+        "kind": "quoted article"
+      }
+    ],
+    "cwru_stated": "Case Western Reserve engineering student turned alumnus (host calls him a \"Young Case alumnus\"; Observer, March 2022, calls him a fourth-year in chemical engineering)",
+    "passages": 24
+  },
+  "ask_me_about": [
+    "Filtering microplastics at the washing machine",
+    "Learning from how fish filter",
+    "Testifying in front of legislators",
+    "Taking the bet on Case over a full ride"
+  ],
+  "about_line": "I co-founded CLEANR, building a filter that catches microplastics coming out of the washing machine.",
+  "cwru": [
+    {
+      "school": "CWRU",
+      "degree": "chemical engineering",
+      "year": 2022
+    }
+  ],
+  "facts": {
+    "organizations": [
+      "CLEANR",
+      "Procter and Gamble"
+    ],
+    "fields": [
+      "cleantech",
+      "water filtration"
+    ],
+    "stage": "funded"
+  },
+  "source_line": "Written from their words in ECO SPEAKS CLE podcast (2025), Lay of The Land podcast (2025) and Case Alumni Association (2022)",
+  "source_url": "https://www.buzzsprout.com/1862346/episodes/17554552"
+}

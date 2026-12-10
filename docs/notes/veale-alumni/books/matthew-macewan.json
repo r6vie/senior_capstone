@@ -1,0 +1,82 @@
+{
+  "key": "matthew-macewan",
+  "full_name": "Matthew MacEwan",
+  "title": "I never had entrepreneurship in my plan",
+  "blurb": "I never had entrepreneurship in my master plan; I thought I would be more of a medical practitioner. But this technology commanded my attention, and I felt it needed to get out to patients, even if that meant helping just one. I found a business mentor first, then people skilled in operations. You cannot completely go it alone.",
+  "design": "watercolor/cappadocia",
+  "chapters": [
+    {
+      "title": "Not having entrepreneurship in my master plan",
+      "text": "I never had entrepreneurship in my master plan. I thought I would be more of a medical practitioner. But this technology commanded my attention, and I felt it needed to get out to patients. From day one, the goal was to get it to patients who needed it, even if that meant helping just one patient.",
+      "quotes": [
+        "I never had entrepreneurship in my master plan. I thought I would be more of a medical practitioner.",
+        "But this technology commanded my attention. I felt it needed to get out to patients."
+      ]
+    },
+    {
+      "title": "You cannot completely go it alone",
+      "text": "I realized early on that I had scientific and clinical knowledge, but I did not have an extensive track record of creating companies. I needed people with complementary skill sets. I found a business mentor first, then people who were skilled in operations. You cannot completely go it alone.",
+      "quotes": [
+        "I realized early on that I had scientific and clinical knowledge, but I did not have an extensive track record of creating companies.",
+        "I needed people with complementary skill sets. I found a business mentor first, then people who were skilled in operations. You cannot completely go it alone."
+      ]
+    },
+    {
+      "title": "Taking the leap of faith",
+      "text": "In a student setting, you cannot always dedicate yourself fully to a business. But eventually, you have to take a leap of faith if you want the company to grow faster. You have to commit to these projects and see them through.",
+      "quotes": [
+        "In a student setting, you cannot always dedicate yourself fully to a business. But eventually, you have to take a leap of faith if you want the company to grow faster."
+      ]
+    },
+    {
+      "title": "Getting close to the work as a student",
+      "text": "If you're interested in scientific entrepreneurship, take every opportunity to be hands-on in the lab. At the same time, seek out campus startups. Volunteer. Help other students. Get close to the work. Some parts of the journey can be taught in a classroom, but a lot of it comes from being around people who are trying to build something.",
+      "quotes": [
+        "If you’re interested in scientific entrepreneurship, take every opportunity to be hands-on in the lab. At the same time, seek out campus startups.",
+        "Some parts of the journey can be taught in a classroom, but a lot of it comes from being around people who are trying to build something."
+      ]
+    }
+  ],
+  "source": {
+    "written_from": [
+      {
+        "title": "The CWRU roots of a $725 million wound-care company",
+        "url": "https://case.edu/news/cwru-roots-725-million-wound-care-company",
+        "publication": "CWRU Newsroom",
+        "year": 2026,
+        "kind": "Q&A"
+      }
+    ],
+    "cwru_stated": "PhD (CWR ’04), undergraduate at Case Western Reserve (biomedical engineering lab of James Anderson) — stated in the article",
+    "passages": 13
+  },
+  "ask_me_about": [
+    "Realizing what I lacked as a founder",
+    "Finding a business mentor first",
+    "Taking the leap from student to company",
+    "Getting hands-on in the lab and campus startups",
+    "Synthetic options in wound care"
+  ],
+  "about_line": "I founded Acera Surgical, which makes synthetic materials for wound care, and it was acquired by Solventum.",
+  "cwru": [
+    {
+      "school": "CWRU",
+      "degree": "PhD",
+      "year": 2004
+    }
+  ],
+  "facts": {
+    "organizations": [
+      "Acera Surgical",
+      "Solventum"
+    ],
+    "fields": [
+      "medtech",
+      "wound care",
+      "biomaterials"
+    ],
+    "stage": "sold"
+  },
+  "source_line": "Written from their words in CWRU Newsroom (2026)",
+  "source_url": "https://case.edu/news/cwru-roots-725-million-wound-care-company"
+}

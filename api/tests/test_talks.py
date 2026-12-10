@@ -139,7 +139,11 @@ def test_notes_give_only_the_quotes_as_their_words(tmp_path):
     ]
     assert [p.context for p in found.passages] == ["the first batch", "why it failed", "saying no"]
     assert found.passages[1].words.startswith("We lost three") and found.passages[2].source == 1
-    assert "four million" not in found.model_dump_json() and "Humidity" not in found.model_dump_json()
+    words = " ".join(p.words for p in found.passages)
+    assert "four million" not in words and "Humidity" not in found.model_dump_json()
+    # What the source says about them is kept apart: for the about line and hidden search facts only.
+    assert found.facts_stated == ["Raised four million dollars."]
+    assert found.what_they_do == "Founder of an invented company"
 
 
 def test_a_quote_must_be_their_words_word_for_word_and_cross_no_cut():
@@ -178,6 +182,9 @@ async def test_a_clean_draft_becomes_a_seed_file_with_the_author_page():
     assert [r["model"] for r in claude.requests] == [writer.WRITE_MODEL, writer.AUDIT_MODEL]
     assert [r["model"] for r in claude.fact_requests] == [FACTS_MODEL]
     assert "note 0" in sent(claude, 0) and "chemistry" not in sent(claude, 0)
+    # The about line may name the company the source says they built; the audit knows it's for that line only.
+    assert "<what_the_source_says>\n- Founder of an invented packaging company" in sent(claude, 0)
+    assert "<what_the_source_says>" in sent(claude, 1)
     assert "CWRU tie: CWR '15, chemistry" in fact_sent(claude) and "What they do: Founder" in fact_sent(
         claude
     )
@@ -359,3 +366,16 @@ async def test_reading_facts_from_nothing_costs_nothing():
     claude = FakeClaude([])
     assert await read_facts(claude, "  ", kind="a résumé") == (Facts(), 0.0)
     assert claude.fact_requests == []
+
+
+def test_since_keeps_recent_and_undated_sources_and_their_words():
+    found = material()
+    found.sources = [
+        SourceInfo(publication="Old", year=2014),
+        SourceInfo(publication="New", year=2019),
+        SourceInfo(),
+    ]
+    found.passages[0].source, found.passages[1].source, found.passages[2].source = 0, 1, 2
+    recent = sources.since(found, 2017)
+    assert [s.publication for s in recent.sources] == ["New", ""]
+    assert PASSAGES[0] not in [p.words for p in recent.passages] and recent.passages[0].source == 0

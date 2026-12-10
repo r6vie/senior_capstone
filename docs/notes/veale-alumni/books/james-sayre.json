@@ -1,0 +1,77 @@
+{
+  "key": "james-sayre",
+  "full_name": "James Sayre",
+  "title": "Turning screws at minus 50",
+  "blurb": "At the South Pole, even basic physical tasks could become difficult, and the work took patience, precision and a willingness to keep troubleshooting. I left academia, a hard path in a small field, for a world of interesting problems and a better chance at the life I wanted for my family. I think the goal is not simply to produce more data.",
+  "design": "watercolor/ink",
+  "chapters": [
+    {
+      "title": "Turning screws at minus 50",
+      "text": "At the South Pole, even basic physical tasks could become difficult. You might be outside drilling holes and turning screws when it was minus 50 degrees. The work required patience, precision and a willingness to keep troubleshooting when the answer was not obvious. There was a great deal of satisfaction in solving difficult problems as part of a team working at the edge of science and technology.",
+      "quotes": [
+        "At the South Pole, even basic physical tasks could become difficult. You might be outside drilling holes and turning screws when it was minus 50 degrees.",
+        "The work required patience, precision and a willingness to keep troubleshooting when the answer was not obvious."
+      ]
+    },
+    {
+      "title": "The gap between data and a decision",
+      "text": "There's a gap between having enormous amounts of data and being able to use that data to make a clear decision. A telecommunications company may have detailed information about its network, but the difficult part is turning it into an answer: where additional capacity will be needed, what happens if we make a particular change, which projects come first. The goal is not simply to produce more data. It's something clients can act on before a network problem emerges or money is committed to an upgrade.",
+      "quotes": [
+        "It showed me the gap between having enormous amounts of data and being able to use that data to make a clear decision.",
+        "The goal is not simply to produce more data. It is to give clients something they can act on before a network problem emerges or money is committed to an upgrade."
+      ]
+    },
+    {
+      "title": "Why I left academia",
+      "text": "Academia is a difficult career path, particularly in a small field. The competition for a limited number of positions is intense, and the road to a stable, comfortable career can be daunting. At the same time, there was an entire world outside academia filled with interesting problems to solve. It was also a better opportunity to create the kind of life I wanted for my family.",
+      "quotes": [
+        "But academia is a difficult career path, particularly in a small field. The competition for a limited number of positions is intense, and the road to a stable, comfortable career can be daunting.",
+        "At the same time, there was an entire world outside academia filled with interesting problems to solve and a better opportunity to create the kind of life I wanted for my family."
+      ]
+    }
+  ],
+  "source": {
+    "written_from": [
+      {
+        "title": "From the South Pole to startup life: How a CWRU alum is using AI to improve wireless networks",
+        "url": "https://case.edu/news/south-pole-startup-life-how-cwru-alum-using-ai-improve-wireless-networks",
+        "publication": "CWRU Newsroom",
+        "year": 2026,
+        "kind": "Q&A"
+      }
+    ],
+    "cwru_stated": "CWR '03; GRS '14, PhD physics (stated in the article)",
+    "passages": 10
+  },
+  "ask_me_about": [
+    "Working outside at minus 50 degrees",
+    "Turning network data into decisions",
+    "Leaving academia for the world outside",
+    "Studying difficult subjects"
+  ],
+  "about_line": "I co-founded eino, building AI planning for wireless networks.",
+  "cwru": [
+    {
+      "school": "CWRU",
+      "year": 2003
+    },
+    {
+      "school": "CWRU",
+      "degree": "PhD",
+      "year": 2014
+    }
+  ],
+  "facts": {
+    "organizations": [
+      "eino",
+      "South Pole Telescope"
+    ],
+    "fields": [
+      "ai",
+      "wireless",
+      "telecommunications"
+    ]
+  },
+  "source_line": "Written from their words in CWRU Newsroom (2026)",
+  "source_url": "https://case.edu/news/south-pole-startup-life-how-cwru-alum-using-ai-improve-wireless-networks"
+}

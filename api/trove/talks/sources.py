@@ -81,6 +81,9 @@ class Material(BaseModel):
     cwru_stated: str | None = None
     # What the source says they do, in its words. Read for hidden search facts only, never for the book.
     what_they_do: str | None = None
+    # What the source says about them in its own voice ("Acera grew to 150+ employees"). Never the book's: only
+    # the about line may name what they built from it, and hidden search facts may read it (Josef, 2026-12-09).
+    facts_stated: list[str] = Field(default_factory=list)
     sources: list[SourceInfo] = Field(default_factory=list)
     passages: list[Passage] = Field(default_factory=list)
 
@@ -124,18 +127,21 @@ def parse_notes(path: Path) -> Material:
     """Read one person's research notes (docs/notes/veale-alumni/sources/<key>.md on the sources branch). Only the
     numbered quotes under "### Quotes" are their words; "Facts stated about them" and the chapter ideas are ours."""
     material = Material(key=path.stem, full_name="")
-    in_quotes = False
+    in_quotes = in_facts = False
     for line in path.read_text(encoding="utf-8").splitlines():
         line = line.rstrip()
         if line.startswith("# ") and not material.full_name:
             material.full_name = line[2:].strip()
         elif line.startswith("## "):
-            in_quotes = False
+            in_quotes = in_facts = False
             if re.match(r"## (source|additional source)", line.casefold()):
                 title = line.split(":", 1)[1].strip() if ":" in line else ""
                 material.sources.append(SourceInfo(title=title))
         elif line.startswith("### "):
             in_quotes = "quotes" in line.casefold() and bool(material.sources)
+            in_facts = "facts stated" in line.casefold()
+        elif in_facts and line.startswith("- ") and line[2:].strip():
+            material.facts_stated.append(line[2:].strip())
         elif in_quotes and (match := _QUOTE_LINE.match(line)):
             words = _unquote(match.group("words"))
             if words:
@@ -159,6 +165,22 @@ def parse_notes(path: Path) -> Material:
             elif material.sources and name == "type":
                 material.sources[-1].kind = value
     return material
+
+
+def since(material: Material, year: int) -> Material:
+    """Only the sources from `year` on, and their words. An undated source counts as recent (Josef, 2026-12-09)."""
+    kept = [n for n, source in enumerate(material.sources) if source.year is None or source.year >= year]
+    renumber = {old: new for new, old in enumerate(kept)}
+    return material.model_copy(
+        update={
+            "sources": [material.sources[n] for n in kept],
+            "passages": [
+                p.model_copy(update={"source": renumber[p.source]})
+                for p in material.passages
+                if p.source in renumber
+            ],
+        }
+    )
 
 
 class _Extracted(BaseModel):
