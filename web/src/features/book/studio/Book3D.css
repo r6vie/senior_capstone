@@ -62,7 +62,7 @@
   transform: translateZ(calc(var(--b3-seam) / 2)) rotateY(-90deg);
   border: var(--line) solid var(--ink);
   border-right-width: calc(var(--line) + var(--b3-seam));
-  background: var(--white);
+  background: var(--paper);
 }
 /* The art wraps round the spine (Josef, for now): the cover painting scaled up evenly across spine and front, the
    extra cut equally top and bottom. 384 x 560 at --k is the painting's own shape. */
@@ -108,6 +108,11 @@
 }
 .b3 .b3-front .book::before {
   display: none;
+}
+/* Behind the painting, the paper the paint-in clips start on, flat to the left edge: the lettered book's grey shade at
+   the hinge showed as a dark strip between one design going and the next one's clip starting (Josef, 2026-12-10). */
+.b3 .b3-front .book-cover {
+  background: var(--paper);
 }
 @media (hover: hover) {
   .b3-front .book:hover {
