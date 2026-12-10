@@ -622,7 +622,7 @@ export function PhoneReader({ bookId, card, origin, onDismiss: dismiss, onNaviga
             </h2>
             <Contents chapters={chapters} onOpen={(chapter) => turnTo(chapter + 1)} />
           </div>
-          <Scene src={art.page} />
+          <Scene src={art.page} whole />
         </>
       );
     const chapter = chapters[page.number - 1];

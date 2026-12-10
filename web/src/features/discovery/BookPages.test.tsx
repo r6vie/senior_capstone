@@ -5,7 +5,6 @@ import { AuthorPlate, ChapterText, Contents, SourceNote } from "./BookPages";
 const chapters = [1, 2, 3].map((n) => ({
   id: `c${n}`,
   title: `Chapter title ${n}`,
-  contents_line: `Line ${n}`,
 }));
 
 describe("AuthorPlate", () => {
@@ -56,32 +55,19 @@ describe("AuthorPlate", () => {
 });
 
 describe("Contents", () => {
-  it("is one button per chapter, title to number, with its summary line", () => {
+  it("is one button per chapter, title to number, with no summary line", () => {
     const opened: number[] = [];
     render(<Contents chapters={chapters} onOpen={(n) => opened.push(n)} />);
     fireEvent.click(screen.getByRole("button", { name: "Chapter title 2" }));
     expect(opened).toEqual([2]);
-    expect(screen.getAllByText(/^Line \d$/)).toHaveLength(3);
-  });
-
-  it("drops the summaries past five chapters, and leaves out a missing one", () => {
-    const six = Array.from({ length: 6 }, (_, i) => ({
-      id: `s${i}`,
-      title: `T${i}`,
-      contents_line: `L${i}`,
-    }));
-    const { unmount } = render(<Contents chapters={six} onOpen={() => {}} />);
-    expect(screen.queryByText(/^L\d$/)).toBeNull();
-    unmount();
-    render(<Contents chapters={[{ id: "a", title: "A", contents_line: null }]} onOpen={() => {}} />);
+    // No summaries under the titles (Josef, 2026-12-10).
     expect(document.querySelector(".bp-line")).toBeNull();
   });
 
-  it("beside a chapter, marks the current one and gives only it a summary", () => {
+  it("beside a chapter, marks the current one", () => {
     render(<Contents chapters={chapters} current={2} onOpen={() => {}} />);
     const current = screen.getByRole("button", { name: "Chapter title 2" }).closest("li");
     expect(current?.getAttribute("aria-current")).toBe("page");
-    expect(screen.getAllByText(/^Line \d$/).map((line) => line.textContent)).toEqual(["Line 2"]);
   });
 });
 
