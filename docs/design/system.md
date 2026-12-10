@@ -615,10 +615,11 @@ This is one design for every open book: a reader's book, an unclaimed book, the 
     - The author (display caps 12), **with a short rule on each side**: 40px, 1.5px, in the label's own `--ink-2`, 14px from the words, centred on the capitals. Desktop and phone (Josef, 2026-12-09, board `CwruMark`).
     - The name in serif italic 42. Names over 22 characters step down to 34 and wrap.
     - The CWRU line: program · year, and **nothing before it, ever**: no tick, no dot, no ornament, for every author, Veale books too (Josef, 2026-12-09, board `CwruMark`).
-    - 24px of space, then the summary (serif 17.5, at most 420 wide).
-    - Ask me about and up to four chips. Chips are not buttons and have no hover.
+    - 18px of space, then the summary (serif 17.5, at most 440 wide).
+    - 20px of space, then Ask me about (its label 10px) and up to three chips. Chips are not buttons and have no hover.
+  - **Spacing (Josef's touch-ups, 2026-12-10, `josef/ui-fixes` c6f11ba7, 9c13499a):** the left page has 40px side padding, 90 at the top (level with the title) and 28 at the foot; the same in My book. Plate padding 30 top, 28 sides, 26 bottom. The CWRU line sits 10px under the name.
   - The plate starts level with the book title.
-- **Under the plate:** Ask to check out (red), with the square Wishlist button (50px, the ribbon) beside it. The pair sits 30px under the plate, centred together.
+- **Under the plate:** Ask to check out (red), with the square Wishlist button (50px, the ribbon) beside it. The pair sits 24px under the plate, centred together.
 - **The sun, changed at approval:** a halftone disc about 700px across, its centre 170px below the plate, so only a low, wide arc shows.
   - Dots sit on a 7px grid and grow from nothing to 2.1px toward the heart.
   - **One colour: the book's colour (the warm accent taken from its art).** There is no blend to the page ink as on the boards.
@@ -649,7 +650,7 @@ This is one design for every open book: a reader's book, an unclaimed book, the 
 - Keyboard focus is always the system ring: 3px ink.
 - Ask keeps the app's red hover and press.
 - The square and the Wishlist button warm to `--paper-sunk` on hover. A tip (ink, white display caps) names them on hover and focus: "Wishlist" or "On your wishlist".
-- **Unclaimed book:** no red button. The white Wishlist button sits centred instead, with "Written from X's 2024 interview with the Veale Institute." under it. The partner's name is a link.
+- **Unclaimed book:** no red button. The white Wishlist button sits centred instead, with one line of sources under it: "Source(s): Name, year · Name, year", ellipsised at the line's end (UI Fixes, 2026-12-10). The partners' names are links.
 - **Your own book seen in the reader:** "My book" (secondary) instead of the buttons.
 - **The example book:** no buttons, and "Example book" under the plate.
 - **Loading, error, missing:** shown inside the plate, using the app's words: "Opening the book…", "Couldn’t open this book." with Try again, and "This book isn’t on the shelf anymore."
@@ -663,7 +664,7 @@ This is one design for every open book: a reader's book, an unclaimed book, the 
   - author summary 300 characters (today `MAX_BLURB` 600);
   - book title 60 (today `MAX_BOOK_TITLE` 80);
   - chapter titles 60 (today `MAX_CHAPTER_TITLE` 100).
-- **Ask me about topics are new data:** up to four per author, **24 characters each at most**, so two chips always share a row and four topics take at most two rows. Don't shrink chips or gaps to make a longer topic fit. They need an API field. Plan it with the orchestrator and the API seat.
+- **Ask me about topics are new data:** up to three per author, **24 characters each at most**, so two chips always share a row and three topics sit two and one. Don't shrink chips or gaps to make a longer topic fit. They need an API field. Plan it with the orchestrator and the API seat.
 - No topics: the Ask me about label is left out and the plate closes up.
 
 **Phone.** One page at a time: the author, the contents, a chapter.
@@ -678,7 +679,7 @@ This is one design for every open book: a reader's book, an unclaimed book, the 
   - Off, the book reads exactly as readers see it, without Close the book or the buttons.
 - **Editing puts a field on everything editable, in place:**
   - the summary;
-  - the topics (a × inside each chip; a dashed "+ Add a topic" chip while there are fewer than four, which becomes the input when pressed; Enter adds the topic, Escape or an empty chip drops it);
+  - the topics (a × inside each chip; a dashed "+ Add a topic" chip while there are fewer than three, which becomes the input when pressed; Enter adds the topic, Escape or an empty chip drops it);
   - the book title;
   - each chapter's title and text;
   - the design (a 44px brush button in the scene's lower-right corner, with the tip "Change the design", which opens the DesignPicker).
