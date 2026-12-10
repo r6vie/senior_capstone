@@ -541,11 +541,17 @@ searches that found nothing.
   80 characters and both fit, at most 220 characters (`QUOTE_MAX`, the same as the weekly pick's). A longer sentence
   is cut at a word, after a comma or a dash when one is near, and marked "…"; when the match is late in it, the quote
   opens on "…" so the match is in view. A pick's sentence is cut the same way.
-- **The searched words, marked.** `GET /discovery/words` returns `quotes`, one per book in the hand: the sentence
-  holding most of what was searched, with `marks`, [start, end) offsets of the matched words (their synonyms, word
-  forms, typo matches, and a two-word phrase searched as one, "medical device"). A book found only by what isn't in its
-  text (search concepts, facts, tags), by its author's name or with nothing typed gets a good sentence of its own and
-  no marks. The UI waits for its design.
+- **How a keyword result explains itself** (Josef, 2026-12-09; no AI, so it stays instant and free).
+  `GET /discovery/words` returns `quotes`, one per book in the hand: `{kind, quote, chapter_id, chapter_title,
+  matches}`, where `matches` are [start, end) offsets in `quote` of at most two matched whole words, set in bold
+  (system.md, "the match in bold").
+  - `text`: the words are in the book (any chapter). The sentence holding most of them, word for word.
+  - `fact`: found only by a search fact. The fact's short phrase ("CWRU class of 2015, BS", "Acera Surgical",
+    "Sold their venture"), shown without quotation marks since it isn't the author's words; no chapter.
+  - `concept`: found only through a related idea (a search concept, else a tag). The sentence the concept came
+    from, with its chapter; no matches.
+  - The hand is ordered text, then fact, then concept, the word match's order within each. A hand dealt with
+    nothing typed or by a name gets a good sentence of each book as `text` with no matches.
 - **Questions asked more often.** The prompt told the Librarian to ask about a feeling with no situation behind it,
   then three times to answer instead; on 8 vague needs on the seeded shelf it asked 2 times. It now says, in
   character, that a good reference librarian asks the one question rather than guess: it then asked 5 times in 8, and 4 of the questions held. A choice's

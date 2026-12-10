@@ -3276,17 +3276,22 @@ export interface components {
         };
         /**
          * WordsQuote
-         * @description A short quote from a book in the hand, word for word from one of its chapters (quotes.py).
+         * @description How a book in the hand came up (quotes.py), shown beside it.
          */
         WordsQuote: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "text" | "fact" | "concept";
+            /** Quote */
+            quote: string;
             /** Chapter Id */
-            chapter_id: string;
+            chapter_id: string | null;
             /** Chapter Title */
-            chapter_title: string;
-            /** Text */
-            text: string;
-            /** Marks */
-            marks: number[][];
+            chapter_title: string | null;
+            /** Matches */
+            matches: number[][];
         };
         /**
          * WordsResponse

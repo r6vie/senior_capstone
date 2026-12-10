@@ -5,9 +5,13 @@ A quote is one sentence of the chapter, word for word, or two when the first is 
 `QUOTE_MAX` characters: a longer sentence is cut at a word, after a comma or other pause when one is near, and the
 cut is marked with "…". Nothing is ever reworded.
 
-For a word-match result the quote is the sentence holding the most of what was searched, with `marks`, the
-[start, end) character offsets of the matched words in the quote, so the page can mark them. A book found only by
-what isn't in its text (search concepts, search facts, tags) gets a good sentence of its own and no marks.
+A word-match result explains itself one of three ways (Josef, 2026-12-09), with no AI, so search stays instant:
+- `text`: the words are in the book. The sentence holding the most of them, with `matches`, the [start, end)
+  character offsets of the first two matched words, so the page sets them in bold.
+- `fact`: found only by what its author told the library (facts.py). The fact's own short phrase, with matches; the
+  page shows it in the quote's place without quotation marks, since they aren't the author's words.
+- `concept`: found only through a related idea (concepts.py, or a catalogue tag). The sentence the best matching
+  concept came from, in its chapter, with no matches.
 """
 
 import re
@@ -24,6 +28,8 @@ SHORT_SENTENCE = 80
 # A cut prefers a pause (a comma, a semicolon, a dash) no more than this far before the plain word cut.
 PAUSE_REACH = 60
 ELLIPSIS = "…"
+# The page sets at most this many matches in bold.
+MAX_MATCHES = 2
 
 # A word as written, keeping its hyphens and apostrophes so its offsets are the text's own.
 _TOKEN = re.compile(r"[^\W_]+(?:['\u2019-][^\W_]+)*")
@@ -46,7 +52,8 @@ def marks_in(text: str, matched: set[str]) -> list[list[int]]:
                 i += 2
                 continue
         parts = instant.words(tokens[i].group())
-        if ({instant.stem(p) for p in parts} | {instant.stem("".join(parts))}) & matched:
+        # A hyphenated word matches whole or by every part: "pre-fill" isn't "pre-med" for sharing "pre".
+        if instant.stem("".join(parts)) in matched or all(instant.stem(p) in matched for p in parts):
             found.append([tokens[i].start(), tokens[i].end()])
         i += 1
     return found
@@ -104,17 +111,67 @@ def good_sentence(text: str) -> str:
     return (fits or [s for s in found if stands_alone(s)] or found or [""])[0]
 
 
-def quote(chapter: dict, matched: set[str]) -> dict:
-    """The quote for a search result from `chapter`: `{"chapter_id", "chapter_title", "text", "marks"}`."""
+def _text(chapter: dict, matched: set[str]) -> dict | None:
     text = chapter_text(chapter)
     found = sentences(text)
-    scored = [(len({tuple(m) for m in marks_in(s, matched)}), i) for i, s in enumerate(found)]
-    best = max(scored, key=lambda item: (item[0], -item[1]), default=(0, 0))
-    if best[0]:
-        passage = _with_next(found, best[1])
-    else:
-        passage = good_sentence(text)
-        if passage in found and len(passage) < SHORT_SENTENCE:
-            passage = _with_next(found, found.index(passage))
-    shown, marks = clip(passage, marks_in(passage, matched) if best[0] else [])
-    return {"chapter_id": chapter["id"], "chapter_title": chapter["title"], "text": shown, "marks": marks}
+    scored = [(len(marks_in(s, matched)), -i, i) for i, s in enumerate(found)]
+    best = max(scored, default=(0, 0, 0))
+    if not best[0]:
+        return None
+    passage = _with_next(found, best[2])
+    shown, marks = clip(passage, marks_in(passage, matched))
+    return _found("text", shown, chapter, marks)
+
+
+def _found(kind: str, shown: str, chapter: dict | None, matches: list[list[int]]) -> dict:
+    return {
+        "kind": kind,
+        "quote": shown,
+        "chapter_id": chapter["id"] if chapter else None,
+        "chapter_title": chapter["title"] if chapter else None,
+        "matches": matches[:MAX_MATCHES],
+    }
+
+
+def explain(
+    book: dict,
+    chapter: dict,
+    matched: set[str],
+    *,
+    fact_phrases: list[tuple[str, str]] = (),
+    concepts: dict[str, list[tuple[str, int]]] | None = None,
+) -> dict:
+    """How a word-match result came up, as the page shows it: `{"kind", "quote", "chapter_id", "chapter_title",
+    "matches"}`. `chapter` is the one that scored best; `fact_phrases` the book's facts (facts.phrases) and `concepts`
+    the shelf's search concepts by chapter id."""
+    # The words may be in another chapter than the one that scored best through a concept: the text still wins.
+    chapters = [chapter] + [c for c in book.get("chapters", []) if c["id"] != chapter["id"]]
+    for each in chapters:
+        if found := _text(each, matched):
+            return found
+    best_fact = max(
+        ((len(set(instant.terms(said)) & matched), phrase) for phrase, said in fact_phrases),
+        default=(0, ""),
+        key=lambda item: item[0],
+    )
+    if best_fact[0]:
+        phrase = best_fact[1]
+        return _found("fact", phrase, None, marks_in(phrase, matched))
+    for each in chapters:
+        for concept, number in (concepts or {}).get(each["id"], []):
+            numbered = sentences(chapter_text(each))
+            if set(instant.terms(concept)) & matched and 1 <= number <= len(numbered):
+                return _found("concept", clip(numbered[number - 1])[0], each, [])
+    return _found("concept", clip(good_sentence(chapter_text(chapter)))[0], chapter, [])
+
+
+def unmatched(book: dict) -> dict | None:
+    """A good sentence of the book's first chapter with text, for a hand dealt with nothing typed or by a name."""
+    chapter = next((c for c in book.get("chapters", []) if chapter_text(c).strip()), None)
+    if chapter is None:
+        return None
+    passage = good_sentence(chapter_text(chapter))
+    found = sentences(chapter_text(chapter))
+    if passage in found and len(passage) < SHORT_SENTENCE:
+        passage = _with_next(found, found.index(passage))
+    return _found("text", clip(passage)[0], chapter, [])
