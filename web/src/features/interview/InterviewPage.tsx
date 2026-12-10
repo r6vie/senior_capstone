@@ -326,10 +326,14 @@ export function InterviewPage({
       } catch {
         // Without storage the waiting book shows the lead title after a refresh.
       }
-      void run("The Librarian is writing your book…", () =>
-        own
-          ? client.chooseTitle(interviewId, titleId, design, own)
-          : client.chooseTitle(interviewId, titleId, design),
+      void run(
+        "The Librarian is writing your book…",
+        () =>
+          own
+            ? client.chooseTitle(interviewId, titleId, design, own)
+            : client.chooseTitle(interviewId, titleId, design),
+        // The reveal shows its own wait, so the book opens as soon as it can.
+        { noHold: true },
       );
     };
   const [leftAsIs, setLeftAsIs] = useState(false);
@@ -1146,6 +1150,7 @@ export function InterviewPage({
           <BookReveal
             key={state.id}
             interviewId={state.id}
+            member={user?.id}
             stage="choosing"
             titles={state.titles}
             insideReady={state.insideReady}
@@ -1163,6 +1168,7 @@ export function InterviewPage({
             <BookReveal
               key={state.id}
               interviewId={state.id}
+              member={user?.id}
               stage="review"
               titles={revealTitles}
               author={authorName}
@@ -1254,6 +1260,7 @@ export function InterviewPage({
             <BookReveal
               key={state.id}
               interviewId={state.id}
+              member={user?.id}
               stage="waiting"
               titles={revealOpened ? revealTitles : (state.titles ?? [])}
               author={authorName}

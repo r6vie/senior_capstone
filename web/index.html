@@ -21,7 +21,7 @@
         if (shelf) {
           get("/api/books?limit=20");
           get("/api/discovery/pick");
-          if (shelf[1]) get("/api/books/" + shelf[1]);
+          if (shelf[1]) get(`/api/books/${shelf[1]}`);
         }
       })();
     </script>

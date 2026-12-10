@@ -236,6 +236,11 @@
   transition: width 300ms ease-out;
 }
 
+/* The book rises from below the screen: nothing to scroll to meanwhile (Safari flashed a scrollbar; QC 2026-12-10). */
+html:has(.br1[data-rising]) {
+  overflow: hidden;
+}
+
 /* ---------- A phone: the book on its halo at the top, then the page of options across the screen ---------- */
 @media (max-width: 1099px) {
   .br1,
@@ -255,6 +260,10 @@
     max-width: 560px;
     justify-self: center;
     width: 100%;
+  }
+  /* Stacked, the book moves up through the page's place: the page waits until it has passed (QC 2026-12-10). */
+  .br1[data-arrive] > .br1-side {
+    animation-delay: 700ms;
   }
   .br1-studio {
     max-width: 720px;
@@ -383,6 +392,7 @@
    the review fades in rather than opening from the book, the book fades with them. */
 .br1[data-leaving] .br1-side {
   animation: br1-out 300ms ease both;
+  pointer-events: none;
 }
 @keyframes br1-out {
   to {
@@ -390,7 +400,7 @@
   }
 }
 @media (max-width: 1099px) {
-  .br1[data-leaving] .br1-stage {
+  .br1[data-handover][data-leaving] .br1-stage {
     animation: br1-out 300ms ease both;
   }
 }

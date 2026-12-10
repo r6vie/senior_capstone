@@ -25,8 +25,9 @@ const SHELF_BOOK = { width: 176, height: 257 };
  *  close's own curve and length, BookReader.css). */
 const STACK_SCALE = 0.5;
 const FALL_SCALE = 0.85;
-const AWAY_MS = 950;
-const AWAY_EASE = "cubic-bezier(0.45, 0, 0.85, 0.6)";
+const AWAY_MS = 1000;
+const BACK_EASE = "cubic-bezier(0.4, 0, 0.25, 1)";
+const THROW_EASE = "cubic-bezier(0.3, 0, 0.6, 0.5)";
 /** Reduced motion: the page simply fades to the library. */
 const FADE_MS = 220;
 /** Longest the book's contents and pictures may take before the close goes on without them. */
@@ -94,10 +95,22 @@ function copyOfPage(root: HTMLElement, layer: HTMLElement): HTMLElement {
     width: `${root.getBoundingClientRect().width}px`,
     minHeight: `${window.innerHeight + window.scrollY}px`,
     margin: "0",
-    background:
-      paper === "rgba(0, 0, 0, 0)" ? getComputedStyle(document.documentElement).backgroundColor : paper,
   });
+  // See-through for its first frames, while the page itself is still under it: a copied element's first frame can
+  // miss what it draws (the painting, the spine's tabs: one white frame in Josef's video, 2026-12-10), and the page
+  // shows through instead. Its paper goes on before the library replaces the page (shelveAway).
+  copy.dataset.paper =
+    paper === "rgba(0, 0, 0, 0)" ? getComputedStyle(document.documentElement).backgroundColor : paper;
   layer.append(copy);
+  // A copied element starts its CSS animations over (the painting's and the spine's arrival), so the copy's first frame
+  // showed the page without them (Josef's video, 2026-12-10): each is put at its end, as the page is now.
+  for (const motion of copy.getAnimations?.({ subtree: true }) ?? []) {
+    try {
+      motion.finish();
+    } catch {
+      // An endless one can't finish; it goes on as it was.
+    }
+  }
   return copy;
 }
 
@@ -168,12 +181,16 @@ export async function shelveAway(book: ShelvedBook, go: (shelving: Shelving | nu
   const page = root && layer ? copyOfPage(root, layer) : null;
   // Reduced motion, or no open book: the page simply fades to the library, rather than cutting.
   if (!root || !layer || !page || !open || reducedMotion() || typeof page.animate !== "function") {
+    if (page) page.style.background = page.dataset.paper ?? "";
     go(null);
     if (page && typeof page.animate === "function")
       await page.animate([{ opacity: 1 }, { opacity: 0 }], { duration: FADE_MS, fill: "forwards" }).finished;
     layer?.remove();
     return;
   }
+  await frame();
+  await frame();
+  page.style.background = page.dataset.paper ?? "";
   const box = open.getBoundingClientRect();
   // The review opens the book as a spread from this width (RevealParts.css); below it the pages are stacked.
   const spread = window.matchMedia("(min-width: 1100px)").matches;
@@ -204,7 +221,16 @@ export async function shelveAway(book: ShelvedBook, go: (shelving: Shelving | nu
       () => document.querySelector<HTMLElement>(".book-reader[data-shelving-ready]"),
       CLOSE_START_MAX_MS,
     );
-    await frame();
+    // Its pictures decoded and painted first: hidden on the frame the reader mounted, the copy uncovered a page
+    // whose painting wasn't drawn yet, a white flash (Josef's video, 2026-12-10).
+    const pictures = [...(reader?.querySelectorAll("img") ?? [])].map((picture) =>
+      picture.decode().catch(() => {}),
+    );
+    await Promise.race([Promise.all(pictures), new Promise((done) => setTimeout(done, SETTLE_MAX_MS))]);
+    // Decoded isn't yet painted: the book's 3D layers take a few frames more, and shown at once its painting and the
+    // spine's tabs were missing for one (BookReader.css, data-shelving-shown). Then it shows as the copy goes.
+    for (let count = 0; count < 3; count++) await frame();
+    if (reader) reader.dataset.shelvingShown = "true";
     copied?.style.setProperty("visibility", "hidden");
     await drawn(root, SETTLE_MAX_MS);
     reader?.dispatchEvent(new Event("shelve"));
@@ -231,22 +257,32 @@ export async function shelveAway(book: ShelvedBook, go: (shelving: Shelving | nu
   // then all at once (Josef's videos, 2026-12-10).
   await drawn(root, SETTLE_MAX_MS);
   const dissolve = page.animate([{ opacity: 1 }, { opacity: 0 }], {
-    duration: AWAY_MS,
+    duration: DISSOLVE_MS,
     easing: "ease",
     fill: "forwards",
   }).finished;
   if (falling) {
-    // Back (smaller) and down off the screen in one motion, gathering speed all the way.
+    // Back (smaller) first, starting slowly, as if zoomed out, then thrown down off the screen, gathering speed: scale
+    // and drop on their own curves, so one runs round into the other (as the spread's close, BookReader.css).
     const centre = { x: box.left + box.width / 2, y: box.top + box.height / 2 };
     const scale = STACK_SCALE * FALL_SCALE;
     const drop = window.innerHeight + 24 + (box.height * scale) / 2 - centre.y;
-    await falling.animate(
+    const back = falling.animate(
+      [{ scale: "1", easing: BACK_EASE }, { scale: String(scale), offset: 0.55 }, { scale: String(scale) }],
+      {
+        duration: AWAY_MS,
+        fill: "forwards",
+      },
+    );
+    const thrown = falling.animate(
       [
-        { transform: "none" },
-        { transform: `translate(${window.innerWidth / 2 - centre.x}px, ${drop}px) scale(${scale})` },
+        { translate: "0 0" },
+        { translate: "0 0", offset: 0.1, easing: THROW_EASE },
+        { translate: `${window.innerWidth / 2 - centre.x}px ${drop}px` },
       ],
-      { duration: AWAY_MS, easing: AWAY_EASE, fill: "forwards" },
-    ).finished;
+      { duration: AWAY_MS, fill: "forwards" },
+    );
+    await Promise.all([back.finished, thrown.finished]);
   }
   await dissolve;
   layer.remove();

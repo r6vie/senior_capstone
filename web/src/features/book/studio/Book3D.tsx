@@ -12,7 +12,7 @@ import { type BookArt, coverInk } from "../../../ui/art/bookArt";
 import { reducedMotion } from "../../interview/librarian/pen";
 import "./Book3D.css";
 import { CoverTitle } from "../../../ui/CoverTitle";
-import { drawSpineFrame } from "./spineFrame";
+import { drawCoverFrame, drawSpineFrame } from "./spineFrame";
 
 // The one book of the reveal and the Design studio (StartRevealOne and StartStudio, approved by Josef 2026-12-07): a
 // watercolour book in 3D, standing on the page's floor of dots (ui/Floor.tsx). It is one element the whole way: it arrives, floats,
@@ -43,8 +43,11 @@ const TITLE_SWAP_MS = 400;
 type Phase = "still" | "paper" | "paint";
 
 export interface Book3DHandle {
-  /** Eases the float and the three-quarter turn to rest, facing front, and gives the front cover's box. */
+  /** Eases the float and the three-quarter turn to rest, facing front, and gives the front cover's box. Asked again
+   *  once at rest, it answers at once. */
   settle(): Promise<DOMRect | null>;
+  /** Back to floating and turned, if the opening it came to rest for isn't happening after all. */
+  release(): void;
 }
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -191,10 +194,11 @@ export const Book3D = forwardRef<
     };
   }, [lingering, phase]);
 
-  // ---------- The spine paints with the cover ----------
-  // The art wraps round the spine, so while the clip paints the front, its frames are drawn onto the spine too: the
-  // spine fills in with the cover instead of staying white and turning at the end. The canvas stays (on its last
-  // frame, which is the still) until the book goes back to paper for another design.
+  // ---------- The cover and the spine paint from the same frames ----------
+  // The clip's frames are drawn onto the front and, as the art wraps round, onto the spine, in one loop so the two
+  // never part. The front's canvas lies over the playing video (drawCoverFrame says why). The spine's stays on its
+  // last frame, which is the still, until the book goes back to paper for another design.
+  const coverClip = useRef<HTMLCanvasElement>(null);
   const spineClip = useRef<HTMLCanvasElement>(null);
   const [spinePainting, setSpinePainting] = useState(false);
   useEffect(() => {
@@ -207,9 +211,9 @@ export const Book3D = forwardRef<
     let frame = 0;
     const draw = () => {
       const clip = video.current;
-      const canvas = spineClip.current;
-      if (!clip || !canvas || clip.readyState < 2) return;
-      drawSpineFrame(clip, canvas);
+      if (!clip || clip.readyState < 2) return;
+      if (coverClip.current) drawCoverFrame(clip, coverClip.current);
+      if (spineClip.current) drawSpineFrame(clip, spineClip.current);
     };
     const loop = () => {
       draw();
@@ -218,7 +222,7 @@ export const Book3D = forwardRef<
     frame = requestAnimationFrame(loop);
     return () => {
       cancelAnimationFrame(frame);
-      // The clip has ended (or given way): its last frame, so the spine ends where the cover does.
+      // The clip has ended (or given way): its last frame, so both end where the still takes over.
       draw();
     };
   }, [phase, shown]);
@@ -272,28 +276,45 @@ export const Book3D = forwardRef<
   }, []);
 
   // ---------- Coming to rest, facing front, for the opening to take over ----------
+  const resting = useRef<Promise<unknown> | null>(null);
   useImperativeHandle(ref, () => ({
     async settle() {
       const bob = float.current;
       const turn = book.current;
       if (!bob || !turn || !slot.current) return null;
-      if (!reducedMotion()) {
-        // From wherever the float and turn are now, never from a jump to their start.
-        const bobNow = getComputedStyle(bob).transform;
-        const turnNow = getComputedStyle(turn).transform;
-        slot.current.dataset.settle = "true";
-        bob.style.transform = bobNow === "none" ? "" : bobNow;
-        turn.style.transform = turnNow === "none" ? "" : turnNow;
-        bob.getBoundingClientRect();
-        bob.style.transition = `transform ${SETTLE_MS}ms ease-out`;
-        turn.style.transition = `transform ${SETTLE_MS}ms ease-out`;
-        bob.style.transform = "none";
-        turn.style.transform = "none";
-        await wait(SETTLE_MS);
-      } else {
-        slot.current.dataset.settle = "true";
+      if (!resting.current) {
+        if (!reducedMotion()) {
+          // From wherever the float and turn are now, never from a jump to their start.
+          const bobNow = getComputedStyle(bob).transform;
+          const turnNow = getComputedStyle(turn).transform;
+          slot.current.dataset.settle = "true";
+          bob.style.transform = bobNow === "none" ? "" : bobNow;
+          turn.style.transform = turnNow === "none" ? "" : turnNow;
+          bob.getBoundingClientRect();
+          bob.style.transition = `transform ${SETTLE_MS}ms ease-out`;
+          turn.style.transition = `transform ${SETTLE_MS}ms ease-out`;
+          bob.style.transform = "none";
+          turn.style.transform = "none";
+          resting.current = wait(SETTLE_MS);
+        } else {
+          slot.current.dataset.settle = "true";
+          resting.current = Promise.resolve();
+        }
       }
+      await resting.current;
       return front.current?.getBoundingClientRect() ?? null;
+    },
+    release() {
+      const bob = float.current;
+      const turn = book.current;
+      if (!resting.current || !bob || !turn || !slot.current) return;
+      resting.current = null;
+      // The arrival's rise must not play again once the settling's hold on it goes.
+      turn.style.animation = "none";
+      delete slot.current.dataset.settle;
+      bob.style.transform = "";
+      bob.style.transition = "";
+      turn.style.transform = "";
     },
   }));
 
@@ -346,6 +367,9 @@ export const Book3D = forwardRef<
                         <source src={shown.anim.mp4} type="video/mp4" />
                         <source src={shown.anim.webm} type="video/webm" />
                       </video>
+                    )}
+                    {(phase === "paint" || lingering) && shown.anim && (
+                      <canvas key={`frames-${shown.id}`} ref={coverClip} className="book-art b3-clip" />
                     )}
                     <span className="b3-titles">
                       {titles.map((item, index) => (

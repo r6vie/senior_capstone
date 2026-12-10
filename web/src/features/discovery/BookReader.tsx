@@ -87,7 +87,7 @@ function turnStops(from: number, to: number): number[] {
 }
 /** Closing's length (BookReader.css, "Closing"), and putting a book on the shelf's, which closes it as it falls away. */
 const CLOSE_MS = 560;
-const SHELVE_MS = 950;
+const SHELVE_MS = 1000;
 /** The longest a book waits in its shelf place for its contents before it opens anyway. */
 const HOLD_MS = 600;
 const PAGE_W = 570;
@@ -456,6 +456,18 @@ function SpreadReader({ bookId, card, origin, onDismiss, onNavigate, chapter, sh
         frame = requestAnimationFrame(() => closeBook());
       });
     };
+    // Laid over the review's book again, now its pages are in: placed as the dialog opened, it came out 5px high once
+    // they had laid out, and the takeover jumped by that (Josef's video, 2026-12-10).
+    const element = object.current;
+    if (element && fit.current) {
+      const box = element.getBoundingClientRect();
+      const [x = 0, y = 0] = fit.current.style.translate
+        .split(" ")
+        .map((part) => Number.parseFloat(part) || 0);
+      fit.current.style.translate = `${x + shelving.over.x + shelving.over.width / 2 - (box.left + box.width / 2)}px ${
+        y + shelving.over.y + shelving.over.height / 2 - (box.top + box.height / 2)
+      }px`;
+    }
     modal.dataset.shelvingReady = "true";
     modal.addEventListener("shelve", shelve, { once: true });
     return () => {

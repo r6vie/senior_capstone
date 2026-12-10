@@ -66,16 +66,47 @@
 .book-reader[data-shelving] :is(.br-close, .br-cta) {
   visibility: hidden;
 }
-/* And the close, the shelf's own, goes on past the screen's foot: longer, and its move gathers speed the whole way
-   instead of slowing onto a shelf (Josef, 2026-12-10: "back and down one smooth motion, speeding up"). Given mirrored,
-   as it runs backwards (see Closing). */
+/* Over the review's book, all but unseen until its layers are painted (interview/shelveAway.ts shows it): the review's
+   copy, the same frame, shows through meanwhile. */
+.book-reader[data-shelving]:not([data-shelving-shown]) {
+  opacity: 0.01;
+}
+/* The cover, laid out and hidden while the book waits to close, so it's drawn from the close's first frame: shown
+   from display: none just then, it missed that frame, and the left page lost its board for it. */
+.book-reader[data-shelving]:not([data-leave]) .br-book .br-cover {
+  display: block;
+  visibility: hidden;
+}
+/* And the close, the shelf's own, goes on past the screen's foot, in two motions that run into each other (Josef,
+   2026-12-10): the book closes as it draws back, smaller, starting slowly, as if zoomed out; then it's thrown down,
+   gathering speed as it falls off the screen. Scale and drop are separate animations on their own curves, so the
+   turn from one into the other is round, not a corner. Played forwards from the open book to the one below the
+   screen (--reader-*, BookReader.tsx), so the curves read as written. */
 .book-reader[data-shelving][data-leave] {
-  --open-time: 950ms;
+  --open-time: 750ms;
+  --shelve-time: 1000ms;
 }
 .book-reader[data-shelving][data-leave] .br-book {
   animation:
-    br-move-plain var(--open-time) cubic-bezier(0.15, 0.4, 0.55, 1) reverse both,
+    br-shelve-back var(--shelve-time) cubic-bezier(0.4, 0, 0.25, 1) both,
+    br-shelve-throw var(--shelve-time) cubic-bezier(0.3, 0, 0.6, 0.5) both,
     br-swivel-close var(--open-time) ease-in-out reverse both;
+}
+/* Drawn back over the first 55%; thrown from 10%, so the two overlap and the turn is round. */
+@keyframes br-shelve-back {
+  55%,
+  to {
+    scale: var(--reader-scale-x) var(--reader-scale-y);
+  }
+}
+@keyframes br-shelve-throw {
+  from,
+  10% {
+    translate: 0 0;
+  }
+  to {
+    translate: var(--reader-x) var(--reader-y);
+  }
 }
 .book-reader[data-leave] .br-dots {
   animation: br-dots-out var(--open-time) var(--open-ease) both;

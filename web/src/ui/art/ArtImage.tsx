@@ -5,11 +5,17 @@ import { labelName } from "./nameLabel";
 // <img> may not say `complete` until it has decoded them again; one already seen is shown from its first frame
 // rather than hidden for one.
 const arrivedOnce = new Set<string>();
+// Pictures decoded ahead and held (bookArt's loadArt): a new <img> of one draws it on its first frame, decoded on
+// the spot from what's held; left to decode as it pleases, it painted blank for that frame (the book screen taking
+// over from the review, Josef 2026-12-10).
+const decodedAhead = new Set<string>();
 
 /** A picture already fetched and decoded (bookArt's loadArt): shown from its first frame wherever it next appears,
  *  rather than hidden for the frame its new <img> takes to say `complete` (that frame showed white). */
 export function markArrived(src: string): void {
-  if (src) arrivedOnce.add(src);
+  if (!src) return;
+  arrivedOnce.add(src);
+  decodedAhead.add(src);
 }
 
 /** A book's picture, kept hidden until it has fully arrived: on a slow connection it then appears whole instead
@@ -64,7 +70,7 @@ export function ArtImage({
       srcSet={srcSet}
       sizes={sizes}
       fetchPriority={fetchPriority}
-      decoding={sync ? "sync" : undefined}
+      decoding={sync || decodedAhead.has(src) ? "sync" : undefined}
       alt=""
       draggable={false}
       data-pending={arrived === src || arrivedOnce.has(src) ? undefined : "true"}

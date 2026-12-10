@@ -3,23 +3,30 @@ import { useEffect, useState } from "react";
 // The label under a cover's author name (CoverNames, "The label, hugging the name"; approved by Josef 2026-12-10).
 // On a few watercolours the name lands on busy paint and blends in; there, and only there, it sits on a flat label in
 // the art's own ground (`--art-ground`, the manifest's nameGround). Josef: "make sure we implement good logic on when
-// to show it and when not, so it doesn't appear unnecessarily." So a label is earned by measuring, never by a list:
-// under the name's text, in the art itself, more than 2% of the pixels below 3:1 against the cover's ink.
+// to show it and when not, so it doesn't appear unnecessarily", and then a general rule rather than one per cover. So
+// a label is earned by measuring, never by a list, and only the paint the letters touch counts (each glyph and 1.5px
+// around it): the name gets a label when that paint blends into the ink (more than 2% of it under 2.5:1) or is busy
+// (its lightness, CIE L*, spread with a standard deviation over 12). Design calibrated both on 400 covers judged by eye
+// (docs/design/shelf/handoff-cover-names/, CoverNamesRule, 2026-12-10).
 //
 // A book is measured once, in the 176 x 257 shelf book (type and art scale together by --bs), and that answer is
 // used at every size, so a name never gains a label in one place and loses it in another. ArtImage decides before it
 // shows the cover, so the label never arrives after the art. Anything that fails to measure gets no label.
 
-/** A name's answer: whether it has a label, and the label's width in the shelf book's pixels (its widest line). */
-type Answer = { on: boolean; width: number };
+/** A name's answer: whether it has a label, the label's width in the shelf book's pixels (its widest line), and what
+ *  was measured (the share of paint under 2.5:1 and the L* spread), kept for checking the rule. */
+type Answer = { on: boolean; width: number; share?: number; spread?: number };
 
 const answers = new Map<string, Answer>();
 const OFF: Answer = { on: false, width: 0 };
 
-// The book's own share of pixels under 3:1 before the name earns a label (on the 12-cover test the three blended
-// names measured well over it and the next highest 0.4%).
+// Blends: more than this share of the paint the letters touch under BLEND_CONTRAST with the ink.
 const BLENDED_SHARE = 0.02;
-const LOW_CONTRAST = 3;
+const BLEND_CONTRAST = 2.5;
+// Busy: the paint's lightness (CIE L*, 0 to 100) spread wider than this standard deviation.
+const BUSY_SPREAD = 12;
+// Around each glyph, the paint counted with it: 3 device pixels at 2x, 1.5px in the shelf book.
+const HALO = 3;
 // The name's padding across, each side, in the shelf book (ui/styles.css, .book-author).
 const PAD_X = 3;
 // Pixels measured per shelf-book pixel: the art is sampled at 2x, as a shelf cover is drawn on most screens.
@@ -42,17 +49,56 @@ function hexLuminance(hex: string): number | null {
   );
 }
 
-/** The share of pixels in the image data below 3:1 against a colour of the given luminance. */
-export function blendedShare(pixels: Uint8ClampedArray, inkLuminance: number): number {
+/** CIE L* (0 to 100) from relative luminance. */
+function lightness(y: number): number {
+  return y > 216 / 24389 ? 116 * Math.cbrt(y) - 16 : (y * 24389) / 27;
+}
+
+/** Over the pixels the mask marks: the share under BLEND_CONTRAST with the ink, and the standard deviation of L*. */
+export function paintFeatures(
+  pixels: Uint8ClampedArray,
+  mask: Uint8Array,
+  inkLuminance: number,
+): { share: number; spread: number } {
   let low = 0;
   let count = 0;
-  for (let index = 0; index < pixels.length; index += 4) {
+  let sum = 0;
+  let squares = 0;
+  for (let at = 0; at < mask.length; at++) {
+    if (!mask[at]) continue;
+    const index = at * 4;
     const own = luminance(pixels[index] ?? 0, pixels[index + 1] ?? 0, pixels[index + 2] ?? 0);
     const ratio = (Math.max(own, inkLuminance) + 0.05) / (Math.min(own, inkLuminance) + 0.05);
-    if (ratio < LOW_CONTRAST) low++;
+    if (ratio < BLEND_CONTRAST) low++;
+    const value = lightness(own);
+    sum += value;
+    squares += value * value;
     count++;
   }
-  return count ? low / count : 0;
+  if (!count) return { share: 0, spread: 0 };
+  const mean = sum / count;
+  return { share: low / count, spread: Math.sqrt(Math.max(0, squares / count - mean * mean)) };
+}
+
+/** The mask grown by `radius` pixels each way (a square, as a max filter of 2r+1). */
+function dilate(mask: Uint8Array, width: number, height: number, radius: number): Uint8Array {
+  const across = new Uint8Array(mask.length);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      if (!mask[y * width + x]) continue;
+      for (let dx = Math.max(0, x - radius); dx <= Math.min(width - 1, x + radius); dx++)
+        across[y * width + dx] = 1;
+    }
+  }
+  const out = new Uint8Array(mask.length);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      if (!across[y * width + x]) continue;
+      for (let dy = Math.max(0, y - radius); dy <= Math.min(height - 1, y + radius); dy++)
+        out[dy * width + x] = 1;
+    }
+  }
+  return out;
 }
 
 // The shelf book everything is measured in: off screen, unseen, the plain 176 x 257 book whatever size the cover is.
@@ -67,8 +113,11 @@ function shelfFrame(): HTMLElement {
   return frame;
 }
 
-/** Measures one book: its cover's words laid out in the shelf book, the art under the name's lines. */
-function measure(cover: HTMLElement, image: HTMLImageElement, ink: number): Answer {
+/** Measures one book: its cover's words laid out in the shelf book, the art under the name's letters. The art is its
+ *  decoded bitmap: an <img> with a srcset reports a natural size corrected for its density (198 x 288 for a 472 x 688
+ *  cover), while drawImage crops in the bitmap's own pixels, so mapping by the <img> sampled the wrong patch (Design,
+ *  2026-12-10: Elizabeth Clayborne's name on thread). */
+function measure(cover: HTMLElement, image: ImageBitmap, ink: number): Answer {
   const host = shelfFrame();
   const copy = cover.cloneNode(true) as HTMLElement;
   for (const art of copy.querySelectorAll(".book-art")) art.remove();
@@ -82,17 +131,18 @@ function measure(cover: HTMLElement, image: HTMLImageElement, ink: number): Answ
     const range = document.createRange();
     range.selectNodeContents(name);
     const lines = [...range.getClientRects()].filter((line) => line.width > 0 && line.height > 0);
-    if (!lines.length || !box.width || !image.naturalWidth) return OFF;
-    const left = Math.min(...lines.map((line) => line.left)) - box.left;
-    const top = Math.min(...lines.map((line) => line.top)) - box.top;
-    const right = Math.max(...lines.map((line) => line.right)) - box.left;
-    const bottom = Math.max(...lines.map((line) => line.bottom)) - box.top;
+    if (!lines.length || !box.width || !image.width) return OFF;
+    const margin = HALO / DENSITY;
+    const left = Math.min(...lines.map((line) => line.left)) - box.left - margin;
+    const top = Math.min(...lines.map((line) => line.top)) - box.top - margin;
+    const right = Math.max(...lines.map((line) => line.right)) - box.left + margin;
+    const bottom = Math.max(...lines.map((line) => line.bottom)) - box.top + margin;
     const widest = Math.max(...lines.map((line) => line.width));
 
     // The art fills the cover's outer box, cropped as `object-fit: cover` crops it.
-    const fill = Math.max(box.width / image.naturalWidth, box.height / image.naturalHeight);
-    const offsetX = (box.width - image.naturalWidth * fill) / 2;
-    const offsetY = (box.height - image.naturalHeight * fill) / 2;
+    const fill = Math.max(box.width / image.width, box.height / image.height);
+    const offsetX = (box.width - image.width * fill) / 2;
+    const offsetY = (box.height - image.height * fill) / 2;
     const width = Math.max(1, Math.round((right - left) * DENSITY));
     const height = Math.max(1, Math.round((bottom - top) * DENSITY));
     const canvas = document.createElement("canvas");
@@ -111,11 +161,59 @@ function measure(cover: HTMLElement, image: HTMLImageElement, ink: number): Answ
       width,
       height,
     );
-    const share = blendedShare(context.getImageData(0, 0, width, height).data, ink);
-    return { on: share > BLENDED_SHARE, width: Math.ceil(widest + 2 * PAD_X) };
+    const paint = context.getImageData(0, 0, width, height).data;
+
+    // The letters themselves: each character drawn where the name's layout put it (a range over that one character,
+    // so letter spacing and line breaks are the page's own), in the name's font, then grown by the halo.
+    context.clearRect(0, 0, width, height);
+    const style = getComputedStyle(name);
+    context.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+    context.fillStyle = "#000";
+    context.textBaseline = "alphabetic";
+    const upper = style.textTransform === "uppercase";
+    const text = name.firstChild;
+    if (!text || text.nodeType !== Node.TEXT_NODE) return OFF;
+    const characters = text.textContent ?? "";
+    const one = document.createRange();
+    for (let at = 0; at < characters.length; at++) {
+      const character = characters[at] ?? "";
+      if (!character.trim()) continue;
+      one.setStart(text, at);
+      one.setEnd(text, at + 1);
+      const rect = one.getBoundingClientRect();
+      if (!rect.width) continue;
+      const shown = upper ? character.toUpperCase() : character;
+      const metrics = context.measureText(shown);
+      const x = (rect.left - box.left - left) * DENSITY;
+      const baseline = (rect.top - box.top - top) * DENSITY + metrics.fontBoundingBoxAscent;
+      context.save();
+      context.scale(DENSITY, DENSITY);
+      context.fillText(shown, x / DENSITY, baseline / DENSITY);
+      context.restore();
+    }
+    const drawn = context.getImageData(0, 0, width, height).data;
+    const glyphs = new Uint8Array(width * height);
+    // A pixel at least a quarter covered counts as letter.
+    for (let at = 0; at < glyphs.length; at++) glyphs[at] = (drawn[at * 4 + 3] ?? 0) > 64 ? 1 : 0;
+    const { share, spread } = paintFeatures(paint, dilate(glyphs, width, height, HALO), ink);
+    return {
+      on: share > BLENDED_SHARE || spread > BUSY_SPREAD,
+      width: Math.ceil(widest + 2 * PAD_X),
+      share,
+      spread,
+    };
   } finally {
     host.replaceChildren();
   }
+}
+
+/** What was measured for this cover's name, if it has been (for checking the rule against Design's calibration). */
+export function measuredName(cover: HTMLElement): Answer | undefined {
+  const name = cover.querySelector(":scope > .book-author")?.textContent ?? "";
+  const title = cover.querySelector(".book-title")?.textContent ?? "";
+  const ground = cover.style.getPropertyValue("--art-ground").trim();
+  const ink = cover.style.getPropertyValue("--art-ink").trim();
+  return answers.get(`${ground}|${ink}|${title}|${name}`);
 }
 
 function show(cover: HTMLElement, name: HTMLElement, answer: Answer) {
@@ -129,8 +227,26 @@ function show(cover: HTMLElement, name: HTMLElement, answer: Answer) {
   }
 }
 
-/** Puts the label on the cover this art belongs to, or takes it off. Returns a promise when the answer waits for the
- *  cover's fonts, so the art can be shown with it; otherwise it has already been applied. */
+/** The answer for one cover's words over a picture, measured on the picture's own bitmap; no label if anything fails. */
+function measured(cover: HTMLElement, image: HTMLImageElement, inkColour: string): Promise<Answer> {
+  const ink = hexLuminance(inkColour);
+  if (ink === null || typeof createImageBitmap === "undefined") return Promise.resolve(OFF);
+  return createImageBitmap(image).then(
+    (bitmap) => {
+      try {
+        return measure(cover, bitmap, ink);
+      } catch {
+        return OFF;
+      } finally {
+        bitmap.close();
+      }
+    },
+    () => OFF,
+  );
+}
+
+/** Puts the label on the cover this art belongs to, or takes it off. Returns a promise when the answer is still being
+ *  measured, so the art can be shown with it; otherwise it has already been applied. */
 export function labelName(image: HTMLImageElement): Promise<void> | undefined {
   const cover = image.parentElement;
   if (!cover?.classList.contains("book-cover")) return;
@@ -149,28 +265,19 @@ export function labelName(image: HTMLImageElement): Promise<void> | undefined {
     show(cover, name, known);
     return;
   }
-  const decide = () => {
-    let answer = OFF;
-    try {
-      const ink = hexLuminance(inkColour);
-      if (ink !== null && image.complete && image.naturalWidth) answer = measure(cover, image, ink);
-    } catch {
-      answer = OFF;
-    }
-    answers.set(key, answer);
-    if (cover.isConnected) show(cover, name, answer);
-  };
   // Without fonts (or a browser that can't say) there is nothing to lay the name out in: no label.
   const fonts = typeof document === "undefined" ? undefined : document.fonts;
-  if (!fonts) {
+  if (!fonts || !image.complete || !image.naturalWidth) {
     show(cover, name, OFF);
     return;
   }
-  if (fonts.status === "loaded") {
-    decide();
-    return;
-  }
-  return fonts.ready.then(decide, () => show(cover, name, OFF));
+  return fonts.ready
+    .then(() => answers.get(key) ?? measured(cover, image, inkColour))
+    .catch(() => OFF)
+    .then((answer) => {
+      answers.set(key, answer);
+      if (cover.isConnected) show(cover, name, answer);
+    });
 }
 
 /** The answer for a book, measured afresh when no cover of it has been drawn yet (a reader opened from a link): the
@@ -198,10 +305,10 @@ function answerFor(ground: string, ink: string, cover: string, title: string, na
       author.className = "book-author";
       author.textContent = name;
       book.append(words, author);
-      const inkLevel = hexLuminance(ink);
-      const answer = inkLevel === null ? OFF : measure(book, image, inkLevel);
-      answers.set(key, answer);
-      return answer;
+      return measured(book, image, ink).then((answer) => {
+        answers.set(key, answer);
+        return answer;
+      });
     })
     .catch(() => OFF);
 }
