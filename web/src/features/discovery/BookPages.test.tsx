@@ -9,7 +9,7 @@ const chapters = [1, 2, 3].map((n) => ({
 }));
 
 describe("AuthorPlate", () => {
-  it("shows the author, the CWRU line with its tick, the summary and the topics", () => {
+  it("shows the author, the CWRU line with no mark, the summary and the topics", () => {
     const { container } = render(
       <AuthorPlate
         author="Ada Lovelace"
@@ -20,7 +20,8 @@ describe("AuthorPlate", () => {
     );
     expect(screen.getByRole("heading", { level: 2, name: "Ada Lovelace" })).toBeTruthy();
     expect(screen.getByText("Mathematics · 1835")).toBeTruthy();
-    expect(container.querySelector(".bp-tick")).toBeTruthy();
+    // Nothing before it, verified or not.
+    expect(container.querySelector(".bp-cwru")?.childElementCount).toBe(0);
     expect(screen.getByText("Notes on the engine.")).toBeTruthy();
     expect(screen.getByRole("heading", { level: 3, name: "Ask me about" })).toBeTruthy();
     // Chips are words, not buttons.
@@ -33,12 +34,11 @@ describe("AuthorPlate", () => {
     expect(container.querySelector(".bp-sun path")?.getAttribute("d")?.length).toBeGreaterThan(100);
   });
 
-  it("closes up without topics, a CWRU line or a tick", () => {
+  it("closes up without topics or a CWRU line", () => {
     const { container } = render(
       <AuthorPlate author="Ada Lovelace" cwru={{ line: "Mathematics", verified: false }} />,
     );
     expect(screen.queryByText("Ask me about")).toBeNull();
-    expect(container.querySelector(".bp-tick")).toBeNull();
     render(<AuthorPlate author="Grace Hopper" cwru={null} topics={[]} />);
     expect(container.parentElement?.querySelectorAll(".bp-cwru")).toHaveLength(1);
   });

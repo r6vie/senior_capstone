@@ -32,12 +32,32 @@
   opacity: 0.55;
   pointer-events: none;
 }
+/* A short rule on each side, 14px from the words (board CwruMark). */
 .bp-of {
+  display: flex;
+  justify-content: center;
+  align-items: center;
   margin: 0 0 10px;
   color: var(--ink-2);
   font: 600 12px / 1 var(--font-display);
   letter-spacing: 0.18em;
   text-transform: uppercase;
+}
+.bp-of::before,
+.bp-of::after {
+  content: "";
+  width: 40px;
+  height: 1.5px;
+  background: currentColor;
+  /* The face's capitals sit a little below the middle of their line. */
+  translate: 0 0.06em;
+}
+.bp-of::before {
+  margin-right: 14px;
+}
+/* The last letter carries its tracking after it, which counts toward the 14px. */
+.bp-of::after {
+  margin-left: calc(14px - 0.18em);
 }
 .bp-name {
   margin: 0;
@@ -50,28 +70,11 @@
   text-wrap: balance;
 }
 .bp-cwru {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 7px;
   margin: 10px 0 0;
   color: var(--ink-2);
   font: 600 12.5px / 1.2 var(--font-display);
   letter-spacing: 0.14em;
   text-transform: uppercase;
-}
-.bp-tick {
-  flex: none;
-  width: 13px;
-  height: 13px;
-}
-.bp-tick circle {
-  fill: var(--ink);
-}
-.bp-tick path {
-  fill: none;
-  stroke: var(--white);
-  stroke-width: 1.7;
 }
 .bp-summary {
   max-width: 440px;

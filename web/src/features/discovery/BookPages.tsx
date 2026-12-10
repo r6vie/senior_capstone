@@ -6,7 +6,8 @@ import "./BookPages.css";
 // Josef 2026-12-09; docs/design/system.md, "Build handoff: the book, reading and editing"). The desktop reader, the
 // phone reader and My book all set their pages from these, so a reader's book and your own read the same.
 
-/** The author's CWRU line, printed as it comes ("Computer Science · 2027"), with a tick when verified. */
+/** The author's CWRU line, printed as it comes ("Computer Science · 2027"), with nothing before it for anyone (Josef,
+ *  2026-12-09, board CwruMark), so `verified` goes unread. */
 export interface CwruLine {
   line: string;
   verified: boolean;
@@ -61,15 +62,6 @@ export function Sun() {
   );
 }
 
-function Tick() {
-  return (
-    <svg className="bp-tick" viewBox="0 0 13 13" aria-hidden="true" focusable="false">
-      <circle cx="6.5" cy="6.5" r="6.5" />
-      <path d="M3.6 6.7 5.7 8.7 9.5 4.5" />
-    </svg>
-  );
-}
-
 /** The author's bookplate: The author, the name, the CWRU line, the summary and what to ask them about. What's missing
  *  is left out and the plate closes up. `children` replaces the words (the summary and topics), for My book's fields.
  *  `state` (opening, failed, gone) is said in the plate in place of the author. */
@@ -96,12 +88,7 @@ export function AuthorPlate({
       {withSun && <Sun />}
       <p className="bp-of">The author</p>
       <h2 className={author.length > LONG_NAME ? "bp-name bp-name-long" : "bp-name"}>{author}</h2>
-      {cwru?.line && (
-        <p className="bp-cwru">
-          {cwru.verified && <Tick />}
-          <span>{cwru.line}</span>
-        </p>
-      )}
+      {cwru?.line && <p className="bp-cwru">{cwru.line}</p>}
       {children ?? (
         <>
           {summary && <p className="bp-summary">{summary}</p>}
