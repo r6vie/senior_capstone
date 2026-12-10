@@ -35,6 +35,7 @@ function interview(overrides: Partial<InterviewResponse>): InterviewResponse {
     dropped_words: null,
     question_number: null,
     is_last: false,
+    next_ready: false,
     ...overrides,
   };
 }

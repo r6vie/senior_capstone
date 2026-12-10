@@ -5294,6 +5294,11 @@
             "title": "Is Last",
             "default": false
           },
+          "next_ready": {
+            "type": "boolean",
+            "title": "Next Ready",
+            "default": false
+          },
           "book_id": {
             "anyOf": [
               {

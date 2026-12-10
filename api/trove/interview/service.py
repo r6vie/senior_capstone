@@ -226,6 +226,10 @@ def interview_view(interview: dict, book: dict | None = None) -> InterviewRespon
         dropped_words=interview.get("dropped_words", []) if dropped else None,
         librarian=librarian_view(interview) if stage in ASKING_STAGES else None,
         **question_count(interview),
+        next_ready=stage == "done"
+        and book is not None
+        and book["status"] in books.PUBLISHED
+        and _drawn_question(interview, book) is not None,
         book_id=book["_id"] if book else None,
         design=book.get("design")
         if book

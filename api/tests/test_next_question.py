@@ -182,3 +182,22 @@ async def test_a_seeded_book_with_no_interview_gets_a_question(client, database,
     await database.interviews.delete_one({"user_id": seeded["id"]})
     fake_claude.responses.append(next_question("Seeded?"))
     assert (await get_next(client, seeded))["question"] == "Seeded?"
+
+
+async def test_the_interview_says_when_a_drawn_question_is_waiting_without_drawing_one(
+    client, database, author, fake_claude
+):
+    async def next_ready() -> bool:
+        response = await client.get("/interview", headers=author["headers"])
+        assert response.status_code == 200, response.text
+        return bool(response.json() and response.json()["next_ready"])
+
+    assert await next_ready() is False
+    assert fake_claude.requests == []
+    fake_claude.responses.append(next_question("First?"))
+    await get_next(client, author)
+    assert await next_ready() is True
+    # A changed book's question is stale until it's drawn again.
+    await books.edit_book(database, author["id"], title="A New Title")
+    assert await next_ready() is False
+    assert len(fake_claude.requests) == 1
