@@ -117,9 +117,31 @@ async def shelf(database: AsyncDatabase) -> Shelf:
 
 
 def forget_shelf() -> None:
-    """For tests: the next search reads the shelf again."""
+    """The next search, or theme shelf, reads the shelf again: after a book is shelved, edited or tagged, and in
+    tests."""
     global _shelf
     _shelf = None
+
+
+# Theme shelves (taxonomy.yaml): the library page's rows between Recently added and the partner shelves.
+
+
+def theme_shelves(snapshot: Shelf) -> list[dict]:
+    """Each theme shelf holding at least `min_books` books, in the taxonomy's order, with its books in shelf order
+    (newest first): `{"key", "title", "books"}`."""
+    by_id = {b["_id"]: b for b in snapshot.books}
+    found = []
+    for shelf_found in tagging.shelves({i: snapshot.tags[i] for i in by_id if i in snapshot.tags}):
+        if shelf_found["shown"]:
+            on = set(shelf_found["book_ids"])
+            found.append(
+                {
+                    "key": "-".join(instant.words(shelf_found["name"])),
+                    "title": shelf_found["name"],
+                    "books": [b for b in snapshot.books if b["_id"] in on],
+                }
+            )
+    return found
 
 
 # Threads.

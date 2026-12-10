@@ -3440,6 +3440,33 @@
         }
       }
     },
+    "/discovery/shelves": {
+      "get": {
+        "tags": [
+          "Discovery"
+        ],
+        "summary": "Theme Shelves",
+        "description": "The library's theme shelves (taxonomy.yaml), each with its books as shelf cards, newest first. Only the ones\nholding at least `min_books` books. Open to visitors, like the shelf.",
+        "operationId": "theme_shelves_discovery_shelves_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ThemeShelves"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/discovery/search": {
       "get": {
         "tags": [
@@ -7953,6 +7980,50 @@
         ],
         "title": "StretchIn",
         "description": "A stretch of free time, on the hour or the half hour at both ends."
+      },
+      "ThemeShelf": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "books": {
+            "items": {
+              "$ref": "#/components/schemas/BookCard"
+            },
+            "type": "array",
+            "title": "Books"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "title",
+          "books"
+        ],
+        "title": "ThemeShelf",
+        "description": "A theme shelf on the library page (taxonomy.yaml `shelves`): its name and the books on it, newest first."
+      },
+      "ThemeShelves": {
+        "properties": {
+          "shelves": {
+            "items": {
+              "$ref": "#/components/schemas/ThemeShelf"
+            },
+            "type": "array",
+            "title": "Shelves"
+          }
+        },
+        "type": "object",
+        "required": [
+          "shelves"
+        ],
+        "title": "ThemeShelves",
+        "description": "The theme shelves holding at least `min_books` books, in the taxonomy's order."
       },
       "Thread": {
         "properties": {
