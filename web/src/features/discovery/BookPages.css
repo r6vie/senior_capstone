@@ -267,8 +267,13 @@
 }
 
 /* ---------- An unclaimed book's source ---------- */
+/* One line, whatever the names' length (Josef, 2026-12-09), with room inside for a link's focus ring. */
 .bp-source {
-  margin: 14px 0 0;
+  margin: 10px -4px 0;
+  padding: 4px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   color: var(--ink-2);
   text-align: center;
   font: 400 14px / 1.4 var(--font-sans);

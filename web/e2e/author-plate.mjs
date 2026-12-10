@@ -1,7 +1,8 @@
 // The author's plate holds its longest words without pushing anything off the page (Josef, 2026-12-10: more room for
 // the text, less height). On a production build, in Chrome and WebKit at 1440 and 1280x720, a book is opened with the
 // book's answer from the API swapped for the long case: a 300-character summary, three 24-character topics and, on an
-// unclaimed book, two long sources. The left page must not scroll, so what is under the plate stays on screen.
+// unclaimed book, two long sources. The left page must not scroll, so what is under the plate stays on screen, and the
+// sources must be one line.
 //
 //   TROVE_API_PORT=8000 npm --prefix web run test:author-plate
 //
@@ -90,6 +91,7 @@ for (const engine of engines) {
       check(seen.summary === SUMMARY.length, `${at}: the long case is on the page`);
       check(seen.measure >= 400, `${at}: the summary has room (${seen.measure}px)`);
       check(seen.scrolls <= 0, `${at}: nothing runs off the page (${seen.scrolls}px over)`);
+      if (unclaimed) check(seen.lines === 1, `${at}: the sources are one line (${seen.lines})`);
       await context.close();
     }
   }
