@@ -11,6 +11,11 @@ Decisions Josef has made about Trove's look and feel. Newest first.
 - The review after the reveal is StartRevealOne frame 5, "The book opens": no Librarian line above the book (Josef had
   "Here is your book. Edit or remove anything that doesn't sound like you." taken off the frame), the open book, and
   red "Put it on the shelf" under it on the left with no shadow. It replaces StartReveal frame 6 (2026-11-24).
+## 2026-12-10: the contents page shows the whole scene under a dot screen, and summaries are gone (canvas page "The book", board ContentsScene, "B without summaries"; approved by Josef)
+
+- The whole painting sits behind the contents page; the words sit on a paper dot screen, with no paper boxes behind titles or numbers. The long soft fade (A) and the narrower contents (C) were set aside, as were the denser screen (B1) and the lighter art (B2).
+- Chapter summaries are dropped completely: from the contents page, from the contents beside a chapter, from My book, and the AI stops writing them. Rows are 9px above and 10px below each title.
+
 ## 2026-12-10: a hugging label under a blended author's name, only where measured (canvas page "The book", board CoverNames; approved by Josef)
 
 - Where the name lands on busy paint, it sits on a flat label in the cover's ground colour, as wide as its widest line. Everywhere else, no label.
