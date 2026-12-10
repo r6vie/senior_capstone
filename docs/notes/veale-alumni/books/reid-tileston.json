@@ -1,0 +1,140 @@
+{
+  "key": "reid-tileston",
+  "full_name": "Reid Tileston",
+  "title": "Learning to own a business",
+  "blurb": "I want to be the world's best teacher of entrepreneurship through acquisition. I bought a business when I didn't know what mechanically inclined meant, and sold it for cash after deciding the ESOP was partly for me.",
+  "design": "watercolor/lake",
+  "chapters": [
+    {
+      "title": "Choosing a cash sale over an ESOP",
+      "text": "I knew what I could get from an ESOP, and I wrestled with whether it was the right business for employee ownership. Size wasn't what blocked it. I couldn't get comfortable that a three-person board would have the agility to go to the high-margin work if a recession hit. Then I realized I was doing it because I thought it was cool. It was probably the best thing for me, intrinsically, but it may not have been the best thing for the company. So I asked a strategic buyer for an all-cash price and paid the team in cash today.",
+      "quotes": [
+        "And then what I really realized about it, which is the key to having peer groups, is that I was doing the ESOP because I thought it was cool to do an ESOP for like employee ownership",
+        "And I'm like, I'm going to pay all the team members this amount of money in cash today as opposed to doing the esop."
+      ]
+    },
+    {
+      "title": "Diligencing the trucks before buying",
+      "text": "The capex scared me, on the grease trap side and the vector side. I'm not a handy person, and I didn't know what mechanically inclined meant. So I called the people who sell pumper trucks and the ones who maintain them, in that market and others. Then I hired an outsourced mechanic to inspect every vehicle on a Sunday, after carefully checking he knew his stuff.",
+      "quotes": [
+        "So I just simply called the people that sell pumper trucks and back to trucks, and I called the people that maintain them both in that market and other markets.",
+        "So that kind of diligence will is how you're able to control for something like capex."
+      ]
+    },
+    {
+      "title": "Hiring slowly in a hard-to-hire business",
+      "text": "The biggest challenge of the business is hiring people and keeping them, yet everyone had to start as a temp, and it took about a year to earn full-time benefits. That slow onboarding attracted me. I kept the bar. One office manager came down with a laminated resume, showed up 15 minutes early every single day, and chose to go up on a roof to help clean a fan. The term grit it done came from a team member, not the business I bought.",
+      "quotes": [
+        "I didn't relax the hiring standards, I didn't lower the hiring standards. I kept to it. I chose to maintain the culture of the business and grit it done.",
+        "But she physically chose to go up there on the roof and help the technician clean grease off of a fan."
+      ]
+    },
+    {
+      "title": "Going from equity employee to business owner",
+      "text": "I quit my finance job in San Francisco and we were going to open dozens of clubs, make our millions and dance off into the sunset. Then the recession hit in December 2007. I had no idea how to run a business, and we didn't listen to the franchisor: we went to a bigger, more competitive market when a fringe market with no competition was better. By three clubs, it ran itself.",
+      "quotes": [
+        "I had no idea how to run a business, so I had to learn that. But the biggest thing is we didn't listen to the franchisor.",
+        "Later, when I scaled it up to three, that's when I became an entrepreneurial business owner, where that miniature fitness empire, we'll call it, completely ran itself and I was free to go off and do whatever else I wanted, right."
+      ]
+    }
+  ],
+  "source": {
+    "written_from": [
+      {
+        "title": "Reaching the summit: Becoming the nation’s first PhD graduate in Entrepreneurship Through Acquisition",
+        "url": "https://case.edu/news/reaching-summit-becoming-nations-first-phd-graduate-entrepreneurship-through-acquisition",
+        "publication": "CWRU Newsroom",
+        "year": 2026,
+        "kind": "quoted article"
+      },
+      {
+        "title": "The Gritty, High-Capex Road to Millions (Acquiring Minds, host Will Smith)",
+        "url": "https://acquiringminds.co/articles/reid-tileston-giddings-hawkins",
+        "publication": "Acquiring Minds",
+        "year": 2024,
+        "kind": "transcript (automatic; mishearings such as \"factor\"/\"vactor\" are left as published; only the guest's turns). Same person: former Anytime Fitness owner, Chicago Booth ETA program, author of Grit It Done"
+      }
+    ],
+    "cwru_stated": "PhD, Weatherhead School of Management, finishing 2026 (first PhD in Entrepreneurship Through Acquisition), stated in the article",
+    "passages": 52
+  },
+  "ask_me_about": [
+    "Diligencing a fleet",
+    "ESOP or cash sale",
+    "Hiring slowly"
+  ],
+  "about_line": "I want to be the world's best teacher of Entrepreneurship Through Acquisition. I owned and sold an industrial services company.",
+  "cwru": [
+    {
+      "program": "PhD Entrepreneurship Through Acquisition",
+      "school": "Weatherhead School of Management",
+      "degree": "PhD",
+      "year": 2026
+    }
+  ],
+  "facts": {
+    "phrases": [
+      {
+        "kind": "milestone",
+        "text": "Bought, grew and sold Giddings Hawkins"
+      },
+      {
+        "kind": "milestone",
+        "text": "Author of Grit It Done"
+      },
+      {
+        "kind": "milestone",
+        "text": "First PhD in Entrepreneurship Through Acquisition"
+      },
+      {
+        "kind": "activity",
+        "text": "Summited Mount Everest"
+      },
+      {
+        "kind": "organization",
+        "text": "Giddings Hawkins"
+      },
+      {
+        "kind": "organization",
+        "text": "Anytime Fitness franchisee"
+      },
+      {
+        "kind": "school",
+        "text": "Helped launch Booth's ETA program"
+      },
+      {
+        "kind": "field",
+        "text": "Entrepreneurship Through Acquisition teacher"
+      },
+      {
+        "kind": "field",
+        "text": "Entrepreneurship Through Acquisition investor"
+      },
+      {
+        "kind": "place",
+        "text": "Worked in finance in San Francisco"
+      },
+      {
+        "kind": "place",
+        "text": "Ran fitness clubs around Sacramento"
+      }
+    ]
+  },
+  "sources": [
+    {
+      "name": "Acquiring Minds",
+      "url": "https://acquiringminds.co/articles/reid-tileston-giddings-hawkins",
+      "year": 2024,
+      "kind": "interview"
+    },
+    {
+      "name": "CWRU Newsroom",
+      "url": "https://case.edu/news/reaching-summit-becoming-nations-first-phd-graduate-entrepreneurship-through-acquisition",
+      "year": 2026,
+      "kind": "article"
+    }
+  ],
+  "source_line": "Written from their words in CWRU Newsroom (2026) and Acquiring Minds (2024)",
+  "source_url": "https://case.edu/news/reaching-summit-becoming-nations-first-phd-graduate-entrepreneurship-through-acquisition",
+  "shelf": "veale"
+}

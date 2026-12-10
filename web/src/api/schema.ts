@@ -15,8 +15,8 @@ export interface paths {
         put?: never;
         /**
          * Signup
-         * @description Create an account. Students use their case.edu email and get a code to enter at POST /auth/verify;
-         *     alumni sign up with an invite from a member. Then sign in with POST /auth/login.
+         * @description Create an account with any email address. A 6-digit code goes to that address, to enter at
+         *     POST /auth/verify. Then sign in with POST /auth/login.
          */
         post: operations["signup_auth_signup_post"];
         delete?: never;
@@ -34,7 +34,11 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Login */
+        /**
+         * Login
+         * @description Sign in. The web app's session is the HttpOnly cookie this sets, good for 30 days. The token in the
+         *     body is for the API docs and scripts, sent as `Authorization: Bearer`.
+         */
         post: operations["login_auth_login_post"];
         delete?: never;
         options?: never;
@@ -74,7 +78,8 @@ export interface paths {
         put?: never;
         /**
          * Reset Password
-         * @description Set a new password with the emailed code, and sign out everywhere. Then sign in with POST /auth/login.
+         * @description Set a new password with the emailed code, and sign out everywhere. The code also confirms the email, so an
+         *     account still waiting for its sign-up code needs no other. Then sign in with POST /auth/login.
          */
         post: operations["reset_password_auth_password_reset_post"];
         delete?: never;
@@ -152,6 +157,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/me/time-zone": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Update My Time Zone
+         * @description The browser's time zone (an IANA name such as America/New_York). The web sends it on load when it has
+         *     changed; emails show meeting times in it. Times are always stored and served in UTC.
+         */
+        put: operations["update_my_time_zone_auth_me_time_zone_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/me/context": {
         parameters: {
             query?: never;
@@ -162,9 +188,30 @@ export interface paths {
         get?: never;
         /**
          * Update My Context
-         * @description Record student, alumni and founder context. It never restricts who the member can meet.
+         * @description Record student, alumni or not-part-of-CWRU, and founder context. It never restricts who the member can meet.
          */
         put: operations["update_my_context_auth_me_context_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/me/cwru": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Update My Cwru Details
+         * @description City, program and class year, each optional (an empty one clears it). Search finds the member's book by them;
+         *     no reader sees them.
+         */
+        put: operations["update_my_cwru_details_auth_me_cwru_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -183,7 +230,8 @@ export interface paths {
         put?: never;
         /**
          * Logout
-         * @description Revoke this session. Other signed-in sessions stay active.
+         * @description Sign out: revoke this session and clear the cookie. Other signed-in sessions stay active. Answers 204
+         *     even if the session had already ended, so signing out always works.
          */
         post: operations["logout_auth_logout_post"];
         delete?: never;
@@ -203,7 +251,7 @@ export interface paths {
         put?: never;
         /**
          * Verify
-         * @description Confirm a case.edu email with the 6-digit code we sent. Signs the member in.
+         * @description Confirm an email address with the 6-digit code we sent. Signs the member in, as POST /auth/login does.
          */
         post: operations["verify_auth_verify_post"];
         delete?: never;
@@ -226,67 +274,6 @@ export interface paths {
          * @description Send a new code. Answers the same whether or not the email has an account, and at most one a minute.
          */
         post: operations["resend_auth_verify_resend_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/auth/invites": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * My Invites
-         * @description Your open invites. The link itself is only shown when you make it.
-         */
-        get: operations["my_invites_auth_invites_get"];
-        put?: never;
-        /**
-         * Create Invite
-         * @description Make a single-use link for an alum. It lasts 14 days; you can have 5 open at a time.
-         */
-        post: operations["create_invite_auth_invites_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/auth/invites/{invite_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Cancel Invite */
-        delete: operations["cancel_invite_auth_invites__invite_id__delete"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/auth/invites/check": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Check Invite
-         * @description For the sign-up page: who invited you, if the link still works. Doesn't use it up.
-         */
-        post: operations["check_invite_auth_invites_check_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -320,9 +307,32 @@ export interface paths {
         };
         /**
          * Shelf
-         * @description Books on the shelf, newest first.
+         * @description Books on the shelf, newest first: the library's Recently added. A partner's books stand on their partner
+         *     shelf instead (/books/partner-shelves), so the two rows never open alike. Open to visitors without an account
+         *     (rate-limited by address).
          */
         get: operations["shelf_books_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/books/partner-shelves": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Partner Shelves
+         * @description The partner shelves that have books (partners.py), each with its title and books, newest first. Open to
+         *     visitors, like the shelf.
+         */
+        get: operations["partner_shelves_books_partner_shelves_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -351,11 +361,32 @@ export interface paths {
         head?: never;
         /**
          * Edit My Book
-         * @description Change the book's title or back cover, in the member's own words, or its cover design. On a
-         *     published book it's live at once, and POST /interview/book/undo takes back words. 409 while proposed
-         *     changes wait, except for the design, which no proposal touches.
+         * @description Change the book's title, summary (`blurb`) or Ask me about topics, in the member's own words, or its cover
+         *     design. On a published book it's live at once, and POST /interview/book/undo takes back the title and summary.
+         *     409 while proposed changes wait, except for the design and topics, which no proposal touches.
          */
         patch: operations["edit_my_book_books_me_patch"];
+        trace?: never;
+    };
+    "/books/me/state": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Book State
+         * @description Where the member is with their own book, for the shelf's block: none, in_progress, drafted, shelved
+         *     or taken_down.
+         */
+        get: operations["my_book_state_books_me_state_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/books/me/chapters/{chapter_id}": {
@@ -373,8 +404,8 @@ export interface paths {
         head?: never;
         /**
          * Edit My Chapter
-         * @description Change a chapter's title, summary or text. Its quotes stay. Text the member saves is theirs: the
-         *     Librarian never writes over it.
+         * @description Change a chapter's title or text. Its quotes stay. Text the member saves is theirs: a change of
+         *     title never writes over it.
          */
         patch: operations["edit_my_chapter_books_me_chapters__chapter_id__patch"];
         trace?: never;
@@ -419,6 +450,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/books/bookmarks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Bookmarks
+         * @description The member's bookmarked books that are on the shelf, newest bookmark first. Private to them.
+         */
+        get: operations["my_bookmarks_books_bookmarks_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/books/{book_id}/bookmark": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Bookmark Book
+         * @description Bookmark a book on the shelf (unclaimed and sample books too). Not one's own book. Safe to repeat.
+         */
+        put: operations["bookmark_book_books__book_id__bookmark_put"];
+        post?: never;
+        /**
+         * Unbookmark Book
+         * @description Remove a bookmark, whether or not the book is still on the shelf. Safe to repeat.
+         */
+        delete: operations["unbookmark_book_books__book_id__bookmark_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/books/{book_id}": {
         parameters: {
             query?: never;
@@ -426,7 +501,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Open Book */
+        /**
+         * Open Book
+         * @description A book on the shelf: the author's full name, the back cover and the chapters. Open to visitors.
+         */
         get: operations["open_book_books__book_id__get"];
         put?: never;
         post?: never;
@@ -452,7 +530,8 @@ export interface paths {
         put?: never;
         /**
          * Start
-         * @description Start the interview and get the first question. A member with a book can't start again (409).
+         * @description Start the interview and get the first question, at once: it is one of a few fixed ones. The second is
+         *     written while the member answers it. A member with a book can't start again (409).
          */
         post: operations["start_interview_post"];
         delete?: never;
@@ -492,7 +571,11 @@ export interface paths {
         put?: never;
         /**
          * Answer
-         * @description Answer the waiting question. The answer is saved first, then the next question is written.
+         * @description Answer the waiting question. The answer is saved first, then the next question is written. The
+         *     question My book drew for the next round (GET /interview/next-question) counts as waiting: answering it
+         *     opens the round with that answer saved, and the Librarian's following question comes back. In the Sweep that
+         *     question was written while the member answered, so it comes back at once. The Librarian's last look at the
+         *     answer isn't waited for: GET /interview/notes/final has it.
          */
         post: operations["answer_interview_answers_post"];
         delete?: never;
@@ -512,7 +595,8 @@ export interface paths {
         put?: never;
         /**
          * Skip
-         * @description Skip the waiting question and get the next one. Not on the Shape step (409).
+         * @description Skip the waiting question and get the next one. Not on the Shape step (409). A skip on one of the fixed
+         *     first questions asks another fixed one at once.
          */
         post: operations["skip_interview_skip_post"];
         delete?: never;
@@ -532,10 +616,10 @@ export interface paths {
         put?: never;
         /**
          * Notes
-         * @description The Librarian reads the answer as it's typed: marks to keep and add, and notebook entries to
-         *     keep, add, revise and erase. Call on a pause, a finished sentence or about 7 new words, never per
-         *     keystroke, and drop a reply once the member has moved to another question. It never fails for
-         *     want of AI: it just adds nothing. 409 if `question_id` isn't the question waiting.
+         * @description The Librarian reads the answer as it's typed: red-pencil marks to keep, add and erase.
+         *     Call on a pause, a finished sentence or about 7 new words, never per keystroke, and drop a reply
+         *     once the member has moved to another question. It never fails for want of AI: it just adds nothing.
+         *     409 if `question_id` isn't the question waiting.
          */
         post: operations["notes_interview_notes_post"];
         delete?: never;
@@ -577,11 +661,11 @@ export interface paths {
         put?: never;
         /**
          * Finish
-         * @description End the interview: stage goes to `drafting`, and the three titles are written in the background
-         *     (`step_status`). With too little material it says `needs_more` instead. In a round of adding, end
-         *     the round: the proposed changes are written in the background (`revision_status`). After a
-         *     failed write, try again.
-         *     `answer` is saved first as the answer to the waiting question, with no question after it.
+         * @description Once the Librarian is done (`ready_for_reveal`), start the book: stage goes to `drafting`, and the three
+         *     titles are written in the background (`step_status`). The first interview can't be ended before that (409).
+         *     With too little material it says `needs_more` instead. In a round of adding, end the round: the proposed
+         *     changes are written in the background (`revision_status`); `answer` is saved first as the answer to the
+         *     waiting question, with no question after it. After a failed write, try again.
          */
         post: operations["finish_interview_finish_post"];
         delete?: never;
@@ -601,9 +685,11 @@ export interface paths {
         put?: never;
         /**
          * Choose Title
-         * @description Choose one of the three titles. When its book was already prepared while the titles were shown,
-         *     the stage goes straight to `reviewing`. Otherwise it goes to `finishing`, and the book is written to
-         *     match in the background (`step_status`). After a failure, send this again.
+         * @description Choose one of the three titles (`titles[0]` is the Librarian's lead), and the cover design shown with it.
+         *     There is one inside of the book, written while the titles are shown (`inside_ready`). When it's ready,
+         *     the stage goes straight to `reviewing`. Otherwise it goes to `finishing` until it is (`step_status`); the
+         *     title never changes what's inside. `custom_title`, the member's own, is used in place of `title` when sent.
+         *     After a failure, send this again.
          */
         post: operations["choose_title_interview_title_post"];
         delete?: never;
@@ -643,7 +729,7 @@ export interface paths {
         put?: never;
         /**
          * Change Title
-         * @description Change to another of the three titles (`titles`), finishing the book again to match.
+         * @description Change to another of the three titles (`titles`). Only the title changes; nothing is rewritten.
          */
         post: operations["change_title_interview_book_title_post"];
         delete?: never;
@@ -666,6 +752,29 @@ export interface paths {
          * @description Put the finished book on the shelf. The interview is then done.
          */
         post: operations["put_on_shelf_interview_book_shelve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/interview/next-question": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Next Question
+         * @description The Librarian's next question for My book: the one waiting in an open round, or the first of the
+         *     next round, drawn once ahead of time and kept until it's answered or the book changes. Null when there's
+         *     none to show: no book on the shelf, a draft, changes being written or waiting, or no question could be
+         *     written just now (no error: the block falls back to its line).
+         */
+        get: operations["next_question_interview_next_question_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -925,15 +1034,62 @@ export interface paths {
         };
         /**
          * My Checkouts
-         * @description Books you've checked out, and open checkouts of your book.
+         * @description Books you've checked out, and checkouts of your book, each with whose turn it is; your private turn
+         *     figures; and checkouts closed because the other person left Trove (until dismissed, 14 days at most).
          */
         get: operations["my_checkouts_checkouts_get"];
         put?: never;
         /**
          * Check Out
-         * @description Check out a book with a short message to its author.
+         * @description Check out a book with a reader card: who you are and what you're trying to figure out. Your own book
+         *     must be finished first (on the shelf, or taken down since): without it, 409 with `code` "needs_own_book". You can have 3 open checkouts at
+         *     a time.
          */
         post: operations["check_out_checkouts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/checkouts/start-note": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Note
+         * @description The Librarian's start for your checkout note, written only from your own book and the author's chapters, and on Check out again from what the two of you said last time. Nothing is
+         *     saved or sent. When the reader asks for a start again ("Ask the Librarian for a start"), pass the starts
+         *     already offered in `avoid` to get a different one. 502 when the Librarian couldn't write one just now.
+         */
+        post: operations["start_note_checkouts_start_note_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/checkouts/for-book/{book_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * For Book
+         * @description What Check out on this book opens: your latest checkout of it (the new one continues its page and
+         *     conversation), and whether a new one can start now (no finished book of your own, S5 three open, S6 not
+         *     available). Nothing is saved.
+         */
+        get: operations["for_book_checkouts_for_book__book_id__get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -951,9 +1107,74 @@ export interface paths {
         put?: never;
         /**
          * Cancel
-         * @description Withdraw a checkout the author hasn't answered yet.
+         * @description Cancel a checkout. Before the yes, the reader withdraws it, and the conversation closes. After the yes,
+         *     either of you can: it ends, the copy returns, the conversation gets a line saying so and your optional
+         *     note, and stays open 7 days, then reads only.
          */
         post: operations["cancel_checkouts__checkout_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/checkouts/{checkout_id}/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Report
+         * @description Report a problem to the Trove team. Only the team sees it. With `cancel`, or an author's `block`, the
+         *     checkout closes for both at once and the copy returns; only you get a line saying so. After any report,
+         *     neither of you can check out the other's book again.
+         */
+        post: operations["report_checkouts__checkout_id__report_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/checkouts/{checkout_id}/unblock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Unblock
+         * @description Undo your block on this checkout's reader. The usual rules apply again: they can check out your book 30
+         *     days after this checkout closed. The conversation stays closed. 409 if they aren't blocked.
+         */
+        post: operations["unblock_checkouts__checkout_id__unblock_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/checkouts/{checkout_id}/hide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Hide
+         * @description Remove a closed checkout or a Past meet from your own index. The other person keeps theirs.
+         */
+        post: operations["hide_checkouts__checkout_id__hide_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -971,7 +1192,9 @@ export interface paths {
         put?: never;
         /**
          * Accept
-         * @description Say yes to a checkout of your book. Both of you now see each other's contact details.
+         * @description Say yes to a checkout of your book, with the free time you painted ("Say yes and send these"). Your free
+         *     time is yours, so it's the same in all your checkouts. Both of you now see each other's contact details,
+         *     and the conversation says you said yes.
          */
         post: operations["accept_checkouts__checkout_id__accept_post"];
         delete?: never;
@@ -1040,6 +1263,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/checkouts/{checkout_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Checkout Page
+         * @description One checkout's page, from either side. Any checkout of a conversation opens its newest (Check out again);
+         *     a closed one or a Past meet opens read-only. 404 if it isn't yours or is gone.
+         */
+        get: operations["checkout_page_checkouts__checkout_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/meetings/free-time": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Free Time
+         * @description Your own free time as an author, the same in all your checkouts, so a yes starts from it rather than
+         *     from an empty week. Stretches already over are left out.
+         */
+        get: operations["my_free_time_meetings_free_time_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/meetings/{checkout_id}": {
         parameters: {
             query?: never;
@@ -1060,6 +1325,52 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/meetings/{checkout_id}/free-time": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Share Free Time
+         * @description Share when you're free, as stretches of time; it replaces what you shared before. The other person
+         *     picks a half-hour inside it. An author's free time is hers, so it's the same in all her checkouts.
+         *
+         *     If you leave out a half-hour already picked from your free time, it's off, and they pick again. This
+         *     conversation gets a line, and so does any other whose time this put off.
+         */
+        put: operations["share_free_time_meetings__checkout_id__free_time_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/meetings/{checkout_id}/pick": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Pick
+         * @description Confirm a half-hour inside the other person's free time, from 2 hours ahead to 3 weeks out, or move the
+         *     confirmed one: no second yes. 409 "That time was just taken." when it was confirmed in another checkout of
+         *     either of you a moment ago. The conversation gets a note.
+         */
+        put: operations["pick_meetings__checkout_id__pick_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/meetings/{checkout_id}/times": {
         parameters: {
             query?: never;
@@ -1070,7 +1381,8 @@ export interface paths {
         get?: never;
         /**
          * Offer Times
-         * @description Replace the times you offer (up to five, 30 minutes each). Send none to take them back.
+         * @deprecated
+         * @description Deprecated: use PUT /free-time. Replace the times you offer (up to five, 30 minutes each).
          */
         put: operations["offer_times_meetings__checkout_id__times_put"];
         post?: never;
@@ -1090,7 +1402,8 @@ export interface paths {
         get?: never;
         /**
          * Confirm
-         * @description Settle on one of the offered times. Either of you can.
+         * @deprecated
+         * @description Deprecated: use PUT /pick. Settle on one of the offered times. Either of you can.
          */
         put: operations["confirm_meetings__checkout_id__confirm_put"];
         post?: never;
@@ -1129,7 +1442,7 @@ export interface paths {
         };
         /**
          * Invite
-         * @description A calendar file for the confirmed meeting.
+         * @description A calendar file for the confirmed meeting. Downloading it turns Update my calendar back into Add.
          */
         get: operations["invite_meetings__checkout_id__invite_ics_get"];
         put?: never;
@@ -1149,7 +1462,8 @@ export interface paths {
         };
         /**
          * Thread
-         * @description The conversation on an accepted checkout, oldest first, starting with the reader's checkout note.
+         * @description The whole conversation of a checkout, oldest first: every checkout of the same book between the two
+         *     (Check out again continues it), each starting with its note. `checkout_id` comes back as the newest.
          */
         get: operations["thread_messages__checkout_id__get"];
         put?: never;
@@ -1178,6 +1492,27 @@ export interface paths {
          * @description You've seen this conversation up to `seen_up_to`. Only you ever know this.
          */
         post: operations["mark_read_messages__checkout_id__read_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/discovery/shelves": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Theme Shelves
+         * @description The library's theme shelves (taxonomy.yaml), each with its books as shelf cards, newest first. Only the ones
+         *     holding at least `min_books` books. Open to visitors, like the shelf.
+         */
+        get: operations["theme_shelves_discovery_shelves_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1224,6 +1559,95 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/discovery/pick": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Pick
+         * @description The library's general pick: one book from the shelf for everyone without a book on it (visitors too), the
+         *     same all week, with a quote from its own chapters. Never the signed-in reader's own book: its author gets the
+         *     week's runner-up. Chosen without AI. Open to visitors (rate-limited by address).
+         */
+        get: operations["pick_discovery_pick_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/discovery/examples": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search Examples
+         * @description The search prompt's examples, in order: each at most 24 characters and finding a book this member can
+         *     open. One shows every 5 seconds.
+         */
+        get: operations["search_examples_discovery_examples_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/discovery/words": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Words
+         * @description The hand as the member types: the instant word match over every book's chapters (no AI), at most nine
+         *     books, best first, and up to four threads from the catalogue to narrow it. Each chosen `thread` filters
+         *     the books. Nothing typed and no thread deals the library's first books.
+         */
+        get: operations["words_discovery_words_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/discovery/librarian": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Librarian
+         * @description Ask the Librarian, streamed as server-sent events: words at once, then decision, then a question or
+         *     the pick (verified as it arrives), a heading, nearby searches when nothing fits, and done. A failure (the
+         *     Librarian away, a broken or slow call) ends in done "nothing" with `failed`, never an error: the words event's
+         *     books are then the results. 429 before the stream past the hour's fresh calls; a cached
+         *     answer doesn't count. Cancel the request when the member types again.
+         */
+        post: operations["librarian_discovery_librarian_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -1244,10 +1668,37 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Status
+         * @description Public. Whether the Librarian (the AI) can answer: "away" while AI calls are held back after a
+         *     failure (credit, key, budget or an outage), or when no AI is set up. Cached for 5 seconds; never calls
+         *     the AI itself, so the first real call after a hold ends finds out whether it's back.
+         */
+        get: operations["status_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AcceptRequest */
+        AcceptRequest: {
+            /** Stretches */
+            stretches?: components["schemas"]["StretchIn"][];
+        };
         /** AnswerRequest */
         AnswerRequest: {
             /** Answer */
@@ -1278,12 +1729,17 @@ export interface components {
             id: string;
             /** Title */
             title: string;
-            /** Summary */
-            summary: string;
-            /** Body */
-            body?: string | null;
+            /** Text */
+            text: string;
             /** Quotes */
             quotes: string[];
+        };
+        /** AuthorCwru */
+        AuthorCwru: {
+            /** Line */
+            line: string;
+            /** Verified */
+            verified: boolean;
         };
         /**
          * BookCard
@@ -1302,21 +1758,47 @@ export interface components {
              */
             cover_style: "cover-1" | "cover-2" | "cover-3" | "cover-4" | "cover-5" | "cover-6" | "cover-7" | "cover-8";
             /** Design */
-            design?: ("strata/lake" | "strata/desert" | "strata/coast" | "strata/valley" | "strata/karst" | "strata/winter" | "strata/fields" | "strata/lagoon" | "strata/city" | "strata/forest" | "watercolor/mesa" | "watercolor/hills" | "watercolor/lake" | "watercolor/winter" | "watercolor/city" | "watercolor/blossom" | "watercolor/autumn" | "watercolor/beach" | "watercolor/lighthouse-day" | "watercolor/lighthouse-dusk") | null;
+            design?: ("watercolor/mesa" | "watercolor/hills" | "watercolor/lake" | "watercolor/winter" | "watercolor/city" | "watercolor/blossom" | "watercolor/autumn" | "watercolor/beach" | "watercolor/lighthouse-day" | "watercolor/prairie" | "watercolor/lighthouse-dusk" | "watercolor/umbrellas" | "watercolor/cranes" | "watercolor/bloom" | "watercolor/tulip" | "watercolor/rain" | "watercolor/flock" | "watercolor/thread" | "watercolor/fold" | "watercolor/ripple" | "watercolor/boat" | "watercolor/ink" | "watercolor/stars" | "watercolor/sprouts" | "watercolor/contour" | "watercolor/mountain-lake" | "watercolor/desert-arch" | "watercolor/sea-cliffs" | "watercolor/autumn-hills" | "watercolor/karst" | "watercolor/aurora" | "watercolor/long-fields" | "watercolor/lagoon" | "watercolor/lakefront" | "watercolor/forest" | "watercolor/cappadocia" | "watercolor/drift" | "watercolor/beneath" | "watercolor/sunflowers" | "watercolor/koi") | null;
             /** Blurb */
             blurb: string | null;
+            /**
+             * Unclaimed
+             * @default false
+             */
+            unclaimed: boolean;
+            /**
+             * Can Check Out
+             * @default true
+             */
+            can_check_out: boolean;
         };
         /**
          * BookEdit
-         * @description The member's own words for their book's title or back cover (plain text), or its cover design.
+         * @description The member's own words for their book's title, summary (`blurb`) or Ask me about topics (plain text), or its
+         *     cover design. Topics are the whole list as it should be: [] clears them.
          */
         BookEdit: {
             /** Title */
             title?: string | null;
             /** Blurb */
             blurb?: string | null;
+            /** Ask Me About */
+            ask_me_about?: string[] | null;
             /** Design */
-            design?: ("strata/lake" | "strata/desert" | "strata/coast" | "strata/valley" | "strata/karst" | "strata/winter" | "strata/fields" | "strata/lagoon" | "strata/city" | "strata/forest" | "watercolor/mesa" | "watercolor/hills" | "watercolor/lake" | "watercolor/winter" | "watercolor/city" | "watercolor/blossom" | "watercolor/autumn" | "watercolor/beach" | "watercolor/lighthouse-day" | "watercolor/lighthouse-dusk") | null;
+            design?: ("watercolor/mesa" | "watercolor/hills" | "watercolor/lake" | "watercolor/winter" | "watercolor/city" | "watercolor/blossom" | "watercolor/autumn" | "watercolor/beach" | "watercolor/lighthouse-day" | "watercolor/prairie" | "watercolor/lighthouse-dusk" | "watercolor/umbrellas" | "watercolor/cranes" | "watercolor/bloom" | "watercolor/tulip" | "watercolor/rain" | "watercolor/flock" | "watercolor/thread" | "watercolor/fold" | "watercolor/ripple" | "watercolor/boat" | "watercolor/ink" | "watercolor/stars" | "watercolor/sprouts" | "watercolor/contour" | "watercolor/mountain-lake" | "watercolor/desert-arch" | "watercolor/sea-cliffs" | "watercolor/autumn-hills" | "watercolor/karst" | "watercolor/aurora" | "watercolor/long-fields" | "watercolor/lagoon" | "watercolor/lakefront" | "watercolor/forest" | "watercolor/cappadocia" | "watercolor/drift" | "watercolor/beneath" | "watercolor/sunflowers" | "watercolor/koi") | null;
+        };
+        /**
+         * BookmarksResponse
+         * @description The signed-in member's bookmarked books on the shelf, newest bookmark first.
+         */
+        BookmarksResponse: {
+            /** Books */
+            books: components["schemas"]["BookCard"][];
+        };
+        /** CancelRequest */
+        CancelRequest: {
+            /** Note */
+            note?: string | null;
         };
         /**
          * Change
@@ -1334,8 +1816,8 @@ export interface components {
             chapter_id: string | null;
             /** Title */
             title: string;
-            /** Summary */
-            summary: string;
+            /** Text */
+            text: string;
             /** Quotes */
             quotes: string[];
             /** Note */
@@ -1350,29 +1832,98 @@ export interface components {
             id: string;
             /** Title */
             title: string;
-            /** Summary */
-            summary: string;
-            /** Body */
-            body?: string | null;
+            /** Text */
+            text: string;
         };
         /**
          * ChapterEdit
-         * @description The member's own words for a chapter's title, summary or text. Its quotes stay as they are.
+         * @description The member's own words for a chapter's title or text. Its quotes stay as they are.
          */
         ChapterEdit: {
             /** Title */
             title?: string | null;
-            /** Summary */
-            summary?: string | null;
-            /** Body */
-            body?: string | null;
+            /** Text */
+            text?: string | null;
+        };
+        /**
+         * CheckoutOpening
+         * @description What pressing Check out on a book opens (board S).
+         */
+        CheckoutOpening: {
+            /** Checkout Id */
+            checkout_id: string | null;
+            /**
+             * Open
+             * @default false
+             */
+            open: boolean;
+            /** Refused */
+            refused?: ("needs_own_book" | "too_many" | "unavailable") | null;
+        };
+        /**
+         * CheckoutPage
+         * @description One checkout's page (/checkouts/:id), for either side. After Check out again it's the newest checkout
+         *     of the conversation, whichever of its ids was asked for.
+         */
+        CheckoutPage: {
+            /**
+             * You Are
+             * @enum {string}
+             */
+            you_are: "reader" | "author";
+            reading?: components["schemas"]["ReadingCheckout"] | null;
+            lending?: components["schemas"]["LendingCheckout"] | null;
         };
         /** CheckoutRequest */
         CheckoutRequest: {
             /** Book Id */
             book_id: string;
-            /** Message */
-            message: string;
+            /** Card */
+            card: string;
+        };
+        /** ChooseTitleRequest */
+        ChooseTitleRequest: {
+            /**
+             * Title
+             * @description Which of the three titles, by position.
+             */
+            title: number;
+            /**
+             * Design
+             * @description The cover design chosen at the reveal, set on the new book as it is saved. Omitted, the book's art comes from its id.
+             */
+            design?: ("watercolor/mesa" | "watercolor/hills" | "watercolor/lake" | "watercolor/winter" | "watercolor/city" | "watercolor/blossom" | "watercolor/autumn" | "watercolor/beach" | "watercolor/lighthouse-day" | "watercolor/prairie" | "watercolor/lighthouse-dusk" | "watercolor/umbrellas" | "watercolor/cranes" | "watercolor/bloom" | "watercolor/tulip" | "watercolor/rain" | "watercolor/flock" | "watercolor/thread" | "watercolor/fold" | "watercolor/ripple" | "watercolor/boat" | "watercolor/ink" | "watercolor/stars" | "watercolor/sprouts" | "watercolor/contour" | "watercolor/mountain-lake" | "watercolor/desert-arch" | "watercolor/sea-cliffs" | "watercolor/autumn-hills" | "watercolor/karst" | "watercolor/aurora" | "watercolor/long-fields" | "watercolor/lagoon" | "watercolor/lakefront" | "watercolor/forest" | "watercolor/cappadocia" | "watercolor/drift" | "watercolor/beneath" | "watercolor/sunflowers" | "watercolor/koi") | null;
+            /**
+             * Custom Title
+             * @description The member's own title, written at the reveal. Used in place of `title` when sent; checked like a title edit on the book.
+             */
+            custom_title?: string | null;
+        };
+        /**
+         * ClosedNotice
+         * @description A checkout that closed because the other person deleted their account. The index shows one line for
+         *     each: "A checkout with <other_name> was closed."
+         */
+        ClosedNotice: {
+            /** Id */
+            id: string;
+            /** Book Title */
+            book_title: string;
+            /**
+             * Other Name
+             * @default
+             */
+            other_name: string;
+            /**
+             * You Were
+             * @enum {string}
+             */
+            you_were: "reader" | "author";
+            /**
+             * Closed At
+             * Format: date-time
+             */
+            closed_at: string;
         };
         /** ConfirmRequest */
         ConfirmRequest: {
@@ -1423,8 +1974,35 @@ export interface components {
         CurrentChapter: {
             /** Title */
             title: string;
-            /** Summary */
-            summary: string;
+            /** Text */
+            text: string;
+        };
+        /**
+         * CwruDetailsUpdate
+         * @description Where the member lives now, and what and when they studied at CWRU, in their own words: each optional, and an
+         *     empty one clears it (board CwruFields, Josef 2026-12-09). Only search uses them for now; the author page will
+         *     show program and class year once its design is approved.
+         */
+        CwruDetailsUpdate: {
+            /** City */
+            city?: string | null;
+            /** Program */
+            program?: string | null;
+            /** Class Year */
+            class_year?: number | null;
+        };
+        /** DecisionEvent */
+        DecisionEvent: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "decision";
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "answer" | "ask" | "nothing";
         };
         /**
          * DeleteAccountRequest
@@ -1455,37 +2033,30 @@ export interface components {
             my_answer: ("met" | "not_yet" | "no") | null;
         };
         /**
-         * Entry
-         * @description One line in the notebook. `anchors` are the member's words it was built on; when those words
-         *     leave the answer, the entry is rubbed out. `source_turns` are interview turn numbers, 1 first.
+         * DoneEvent
+         * @description The last event: the decision as it turned out. Settle on this, not on `decision`.
          */
-        Entry: {
-            /** Id */
-            id: string;
+        DoneEvent: {
             /**
-             * Kind
+             * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */
-            kind: "chapter" | "connection" | "saving" | "clip" | "note" | "bet";
-            /** Text */
-            text: string;
-            /** Anchors */
-            anchors: string[];
-            /** Source Turns */
-            source_turns: number[];
+            type: "done";
             /**
-             * Status
-             * @default open
+             * Decision
              * @enum {string}
              */
-            status: "open" | "circled" | "ticked" | "called" | "lost";
-            /**
-             * Struck
-             * @default []
-             */
-            struck: string[];
-            /** Outcome Note */
-            outcome_note?: string | null;
+            decision: "answer" | "ask" | "nothing";
+            /** Failed */
+            failed?: boolean;
+        };
+        /**
+         * ExamplesResponse
+         * @description The search prompt's examples, in order, each one that finds a book.
+         */
+        ExamplesResponse: {
+            /** Examples */
+            examples: string[];
         };
         /**
          * FinalNotesResponse
@@ -1497,7 +2068,6 @@ export interface components {
             /** Silent */
             silent: boolean;
             marks: components["schemas"]["MarksDelta"];
-            notebook: components["schemas"]["NotebookDelta"];
             /**
              * Status
              * @enum {string}
@@ -1517,10 +2087,25 @@ export interface components {
              */
             question_id?: string | null;
         };
+        /** FreeTimeUpdate */
+        FreeTimeUpdate: {
+            /** Stretches */
+            stretches: components["schemas"]["StretchIn"][];
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** HeadingEvent */
+        HeadingEvent: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "heading";
+            /** Heading */
+            heading: string;
         };
         /** InterviewResponse */
         InterviewResponse: {
@@ -1542,6 +2127,11 @@ export interface components {
             needs_more: boolean;
             /** At Limit */
             at_limit: boolean;
+            /**
+             * Past Limit
+             * @default false
+             */
+            past_limit: boolean;
             /** Nearly Done */
             nearly_done: boolean;
             /** Closing Line */
@@ -1551,11 +2141,13 @@ export interface components {
             /** Blurb */
             blurb: string | null;
             /** Step Status */
-            step_status: ("writing" | "failed") | null;
+            step_status: ("writing" | "failed" | "away") | null;
             /** Chosen Title */
             chosen_title: string | null;
+            /** Inside Ready */
+            inside_ready?: boolean | null;
             /** Revision Status */
-            revision_status: ("writing" | "ready" | "failed") | null;
+            revision_status: ("writing" | "ready" | "failed" | "away") | null;
             /** Changes */
             changes: components["schemas"]["Change"][] | null;
             /** Proposed Blurb */
@@ -1577,50 +2169,22 @@ export interface components {
             /** Dropped Words */
             dropped_words: string[] | null;
             librarian?: components["schemas"]["LibrarianState"] | null;
-            /** Sign Off */
-            sign_off?: string | null;
-        };
-        /** InviteCheckRequest */
-        InviteCheckRequest: {
-            /** Invite */
-            invite: string;
-        };
-        /** InviteCheckResponse */
-        InviteCheckResponse: {
-            /** Inviter Name */
-            inviter_name: string;
-        };
-        /** InviteCreated */
-        InviteCreated: {
-            /** Id */
-            id: string;
+            /** Question Number */
+            question_number?: number | null;
             /**
-             * Created At
-             * Format: date-time
+             * Is Last
+             * @default false
              */
-            created_at: string;
+            is_last: boolean;
             /**
-             * Expires At
-             * Format: date-time
+             * Next Ready
+             * @default false
              */
-            expires_at: string;
-            /** Link */
-            link: string;
-        };
-        /** InviteView */
-        InviteView: {
-            /** Id */
-            id: string;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /**
-             * Expires At
-             * Format: date-time
-             */
-            expires_at: string;
+            next_ready: boolean;
+            /** Book Id */
+            book_id?: string | null;
+            /** Design */
+            design?: ("watercolor/mesa" | "watercolor/hills" | "watercolor/lake" | "watercolor/winter" | "watercolor/city" | "watercolor/blossom" | "watercolor/autumn" | "watercolor/beach" | "watercolor/lighthouse-day" | "watercolor/prairie" | "watercolor/lighthouse-dusk" | "watercolor/umbrellas" | "watercolor/cranes" | "watercolor/bloom" | "watercolor/tulip" | "watercolor/rain" | "watercolor/flock" | "watercolor/thread" | "watercolor/fold" | "watercolor/ripple" | "watercolor/boat" | "watercolor/ink" | "watercolor/stars" | "watercolor/sprouts" | "watercolor/contour" | "watercolor/mountain-lake" | "watercolor/desert-arch" | "watercolor/sea-cliffs" | "watercolor/autumn-hills" | "watercolor/karst" | "watercolor/aurora" | "watercolor/long-fields" | "watercolor/lagoon" | "watercolor/lakefront" | "watercolor/forest" | "watercolor/cappadocia" | "watercolor/drift" | "watercolor/beneath" | "watercolor/sunflowers" | "watercolor/koi") | null;
         };
         /**
          * LendingCheckout
@@ -1633,16 +2197,18 @@ export interface components {
             book_id: string;
             /** Book Title */
             book_title: string;
+            /** Book Design */
+            book_design?: string | null;
             /** Reader Name */
             reader_name: string;
             reader_book: components["schemas"]["ReaderBook"] | null;
-            /** Message */
-            message: string;
+            /** Card */
+            card: string;
             /**
              * Status
              * @enum {string}
              */
-            status: "waiting" | "accepted";
+            status: "waiting" | "accepted" | "closed";
             /**
              * Created At
              * Format: date-time
@@ -1659,6 +2225,45 @@ export interface components {
             /** Meeting Start */
             meeting_start?: string | null;
             did_you_meet?: components["schemas"]["DidYouMeet"] | null;
+            /** Turn */
+            turn?: ("yours" | "theirs") | null;
+            /**
+             * Step
+             * @default closed
+             * @enum {string}
+             */
+            step: "answer" | "asked" | "share_times" | "waiting_for_times" | "pick_time" | "shared_times" | "scheduled" | "did_you_meet" | "past_meet" | "closed";
+            /** Step At */
+            step_at?: string | null;
+            /** Cancelled By */
+            cancelled_by?: ("you" | "them") | null;
+            /**
+             * Can Unblock
+             * @default false
+             */
+            can_unblock: boolean;
+            /** Ended */
+            ended?: ("checkout_cancelled" | "unavailable" | "meeting_cancelled" | "didnt_meet" | "unanswered" | "met" | "closed" | "account_deleted") | null;
+            /** Ended At */
+            ended_at?: string | null;
+            /** Unavailable Because */
+            unavailable_because?: ("declined" | "expired") | null;
+            /**
+             * You Reported
+             * @default false
+             */
+            you_reported: boolean;
+            /** Meeting Link */
+            meeting_link?: string | null;
+            /** Meeting Place */
+            meeting_place?: string | null;
+            /**
+             * Calendar Stale
+             * @default false
+             */
+            calendar_stale: boolean;
+            /** Meeting Was */
+            meeting_was?: string | null;
         };
         /**
          * LibrarianRecommendation
@@ -1674,6 +2279,20 @@ export interface components {
             /** Reason */
             reason?: string | null;
         };
+        /** LibrarianRequest */
+        LibrarianRequest: {
+            /** Need */
+            need: string;
+            /**
+             * Threads
+             * @default []
+             */
+            threads: string[];
+            /** Question */
+            question?: string | null;
+            /** Reply */
+            reply?: string | string[] | null;
+        };
         /**
          * LibrarianState
          * @description Everything the Librarian left so far, so going back and resuming show exactly what was there.
@@ -1686,8 +2305,18 @@ export interface components {
             current_marks: components["schemas"]["Mark"][];
             /** Current Silent */
             current_silent: boolean;
-            /** Notebook */
-            notebook: components["schemas"]["Entry"][];
+        };
+        /**
+         * LibrariansPick
+         * @description The library's general pick for everyone without a book on the shelf: one book for the ISO week, with a
+         *     quote from its own chapter text, fixed for the week. All null when the shelf is empty.
+         */
+        LibrariansPick: {
+            book?: components["schemas"]["BookCard"] | null;
+            /** Quote */
+            quote?: string | null;
+            /** Chapter Title */
+            chapter_title?: string | null;
         };
         /** LoginRequest */
         LoginRequest: {
@@ -1727,17 +2356,18 @@ export interface components {
              * Move
              * @enum {string}
              */
-            move: "underline" | "strike" | "circle" | "note" | "back_cover";
+            move: "strike" | "circle" | "underline" | "highlight" | "question" | "note";
             /** Anchor */
             anchor: string;
             /** Occurrence */
             occurrence: number;
             /** Note */
             note: string | null;
-            /** Count */
-            count?: number | null;
-            /** Struck Note */
-            struck_note?: string | null;
+            /**
+             * Callback
+             * @default false
+             */
+            callback: boolean;
         };
         /** MarksDelta */
         MarksDelta: {
@@ -1745,8 +2375,6 @@ export interface components {
             keep: string[];
             /** Add */
             add: components["schemas"]["Mark"][];
-            /** Revise */
-            revise: components["schemas"]["Mark"][];
             /** Erase */
             erase: string[];
         };
@@ -1783,14 +2411,41 @@ export interface components {
             video_link: string | null;
             /** Place Note */
             place_note: string | null;
+            /**
+             * My Free Time
+             * @default []
+             */
+            my_free_time: components["schemas"]["Stretch"][];
+            /**
+             * Their Free Time
+             * @default []
+             */
+            their_free_time: components["schemas"]["Stretch"][];
+            /**
+             * Their Free Time Passed
+             * @default false
+             */
+            their_free_time_passed: boolean;
+            /** Picks From */
+            picks_from?: string | null;
+            /** Picks Until */
+            picks_until?: string | null;
+            /** Picked By */
+            picked_by?: ("you" | "them") | null;
+            /**
+             * Calendar Stale
+             * @default false
+             */
+            calendar_stale: boolean;
         };
         /**
          * MemberContextUpdate
-         * @description How the member relates to CWRU, plus founder status. Neither limits who they can meet.
+         * @description How the member relates to CWRU (student, alumni, both, or not part of CWRU), plus founder status.
+         *     Neither limits who they can meet.
          */
         MemberContextUpdate: {
             /** Affiliations */
-            affiliations: ("current_student" | "alumni")[];
+            affiliations: ("current_student" | "alumni" | "not_cwru")[];
             /** Founder */
             founder: boolean;
         };
@@ -1802,7 +2457,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "checkout_note" | "message" | "note";
+            kind: "checkout_note" | "new_checkout" | "message" | "note";
             /** From Me */
             from_me: boolean;
             /** Sender Name */
@@ -1814,6 +2469,7 @@ export interface components {
              * Format: date-time
              */
             sent_at: string;
+            event?: components["schemas"]["NoteEvent"] | null;
         };
         /** MessageRequest */
         MessageRequest: {
@@ -1837,11 +2493,17 @@ export interface components {
              */
             cover_style: "cover-1" | "cover-2" | "cover-3" | "cover-4" | "cover-5" | "cover-6" | "cover-7" | "cover-8";
             /** Design */
-            design?: ("strata/lake" | "strata/desert" | "strata/coast" | "strata/valley" | "strata/karst" | "strata/winter" | "strata/fields" | "strata/lagoon" | "strata/city" | "strata/forest" | "watercolor/mesa" | "watercolor/hills" | "watercolor/lake" | "watercolor/winter" | "watercolor/city" | "watercolor/blossom" | "watercolor/autumn" | "watercolor/beach" | "watercolor/lighthouse-day" | "watercolor/lighthouse-dusk") | null;
+            design?: ("watercolor/mesa" | "watercolor/hills" | "watercolor/lake" | "watercolor/winter" | "watercolor/city" | "watercolor/blossom" | "watercolor/autumn" | "watercolor/beach" | "watercolor/lighthouse-day" | "watercolor/prairie" | "watercolor/lighthouse-dusk" | "watercolor/umbrellas" | "watercolor/cranes" | "watercolor/bloom" | "watercolor/tulip" | "watercolor/rain" | "watercolor/flock" | "watercolor/thread" | "watercolor/fold" | "watercolor/ripple" | "watercolor/boat" | "watercolor/ink" | "watercolor/stars" | "watercolor/sprouts" | "watercolor/contour" | "watercolor/mountain-lake" | "watercolor/desert-arch" | "watercolor/sea-cliffs" | "watercolor/autumn-hills" | "watercolor/karst" | "watercolor/aurora" | "watercolor/long-fields" | "watercolor/lagoon" | "watercolor/lakefront" | "watercolor/forest" | "watercolor/cappadocia" | "watercolor/drift" | "watercolor/beneath" | "watercolor/sunflowers" | "watercolor/koi") | null;
             /** Blurb */
             blurb: string | null;
             /** Chapters */
             chapters: components["schemas"]["AuthorChapter"][];
+            /**
+             * Ask Me About
+             * @default []
+             */
+            ask_me_about: string[];
+            author_cwru?: components["schemas"]["AuthorCwru"] | null;
             /** Copies */
             copies: number;
             /**
@@ -1869,12 +2531,37 @@ export interface components {
             /** Revised At */
             revised_at?: string | null;
         };
+        /** MyBookState */
+        MyBookState: {
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "none" | "in_progress" | "at_reveal" | "drafted" | "shelved" | "taken_down";
+        };
         /** MyCheckouts */
         MyCheckouts: {
             /** Reading */
             reading: components["schemas"]["ReadingCheckout"][];
             /** Lending */
             lending: components["schemas"]["LendingCheckout"][];
+            /**
+             * Your Turn
+             * @default 0
+             */
+            your_turn: number;
+            /**
+             * Their Turn
+             * @default 0
+             */
+            their_turn: number;
+            /**
+             * Closed
+             * @default []
+             */
+            closed: components["schemas"]["ClosedNotice"][];
+            /** Next Reading */
+            next_reading?: string | null;
         };
         /**
          * NameUpdate
@@ -1886,16 +2573,33 @@ export interface components {
             /** Last Name */
             last_name?: string | null;
         };
-        /** NotebookDelta */
-        NotebookDelta: {
-            /** Keep */
-            keep: string[];
-            /** Add */
-            add: components["schemas"]["Entry"][];
-            /** Revise */
-            revise: components["schemas"]["Entry"][];
-            /** Erase */
-            erase: string[];
+        /**
+         * NextQuestionResponse
+         * @description The question My book shows with a page to answer it on. Answer it with POST /interview/answers and
+         *     this `question_id`: that opens the round when it isn't open yet.
+         */
+        NextQuestionResponse: {
+            /** Question Id */
+            question_id: string;
+            /** Question */
+            question: string;
+            /**
+             * Round Open
+             * @description True when a round is already open and this is its waiting question; false when it was drawn ahead for the next round, which opens when it's answered.
+             */
+            round_open: boolean;
+        };
+        /** NoteEvent */
+        NoteEvent: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "said_yes" | "checkout_cancelled" | "meeting_cancelled" | "free_time_shared" | "free_time_changed" | "time_confirmed" | "time_moved" | "said_not_yet" | "said_didnt_meet" | "said_met" | "both_met" | "reported";
+            /** By Me */
+            by_me: boolean;
+            /** At */
+            at?: string | null;
         };
         /**
          * NotesRequest
@@ -1925,8 +2629,20 @@ export interface components {
              */
             pasted: boolean;
             /**
+             * Paused
+             * @description The member stopped typing (or speaking) for a while: a look without a finished sentence.
+             * @default false
+             */
+            paused: boolean;
+            /**
+             * Dictated
+             * @description The answer is being dictated: transcription slips are read past, never marked.
+             * @default false
+             */
+            dictated: boolean;
+            /**
              * Shown
-             * @description Ids of the marks and entries on screen now.
+             * @description Ids of the marks on screen now.
              */
             shown?: string[];
         };
@@ -1940,7 +2656,6 @@ export interface components {
             /** Silent */
             silent: boolean;
             marks: components["schemas"]["MarksDelta"];
-            notebook: components["schemas"]["NotebookDelta"];
         };
         /**
          * NotificationSettingsUpdate
@@ -1949,6 +2664,23 @@ export interface components {
         NotificationSettingsUpdate: {
             /** Email Notifications */
             email_notifications: boolean;
+        };
+        /**
+         * PartnerShelf
+         * @description A partner's shelf in the library (partners.py): its title and books, and nothing else about the partner.
+         */
+        PartnerShelf: {
+            /** Key */
+            key: string;
+            /** Title */
+            title: string;
+            /** Books */
+            books: components["schemas"]["BookCard"][];
+        };
+        /** PartnerShelves */
+        PartnerShelves: {
+            /** Shelves */
+            shelves: components["schemas"]["PartnerShelf"][];
         };
         /** PasswordForgotRequest */
         PasswordForgotRequest: {
@@ -1998,6 +2730,38 @@ export interface components {
             met_on: string;
             did_you_meet: components["schemas"]["DidYouMeet"];
         };
+        /** PickEvent */
+        PickEvent: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "pick";
+            /**
+             * Match
+             * @default exact
+             * @enum {string}
+             */
+            match: "exact" | "near";
+            /** Book Id */
+            book_id: string;
+            /** Chapter Id */
+            chapter_id: string;
+            /** Chapter Title */
+            chapter_title: string;
+            /** Sentence */
+            sentence: string;
+            /** Why */
+            why: string;
+        };
+        /** PickRequest */
+        PickRequest: {
+            /**
+             * Start
+             * Format: date-time
+             */
+            start: string;
+        };
         /**
          * PublicBookResponse
          * @description A book as readers see it: the author's full name, but no contacts, copy counts or grounding quotes.
@@ -2015,11 +2779,34 @@ export interface components {
              */
             cover_style: "cover-1" | "cover-2" | "cover-3" | "cover-4" | "cover-5" | "cover-6" | "cover-7" | "cover-8";
             /** Design */
-            design?: ("strata/lake" | "strata/desert" | "strata/coast" | "strata/valley" | "strata/karst" | "strata/winter" | "strata/fields" | "strata/lagoon" | "strata/city" | "strata/forest" | "watercolor/mesa" | "watercolor/hills" | "watercolor/lake" | "watercolor/winter" | "watercolor/city" | "watercolor/blossom" | "watercolor/autumn" | "watercolor/beach" | "watercolor/lighthouse-day" | "watercolor/lighthouse-dusk") | null;
+            design?: ("watercolor/mesa" | "watercolor/hills" | "watercolor/lake" | "watercolor/winter" | "watercolor/city" | "watercolor/blossom" | "watercolor/autumn" | "watercolor/beach" | "watercolor/lighthouse-day" | "watercolor/prairie" | "watercolor/lighthouse-dusk" | "watercolor/umbrellas" | "watercolor/cranes" | "watercolor/bloom" | "watercolor/tulip" | "watercolor/rain" | "watercolor/flock" | "watercolor/thread" | "watercolor/fold" | "watercolor/ripple" | "watercolor/boat" | "watercolor/ink" | "watercolor/stars" | "watercolor/sprouts" | "watercolor/contour" | "watercolor/mountain-lake" | "watercolor/desert-arch" | "watercolor/sea-cliffs" | "watercolor/autumn-hills" | "watercolor/karst" | "watercolor/aurora" | "watercolor/long-fields" | "watercolor/lagoon" | "watercolor/lakefront" | "watercolor/forest" | "watercolor/cappadocia" | "watercolor/drift" | "watercolor/beneath" | "watercolor/sunflowers" | "watercolor/koi") | null;
             /** Blurb */
             blurb: string | null;
+            /**
+             * Unclaimed
+             * @default false
+             */
+            unclaimed: boolean;
+            /**
+             * Can Check Out
+             * @default true
+             */
+            can_check_out: boolean;
             /** Chapters */
             chapters: components["schemas"]["Chapter"][];
+            /**
+             * Ask Me About
+             * @default []
+             */
+            ask_me_about: string[];
+            author_cwru?: components["schemas"]["AuthorCwru"] | null;
+            /** Source Note */
+            source_note?: components["schemas"]["SourcePart"][] | null;
+            /**
+             * Bookmarked
+             * @default false
+             */
+            bookmarked: boolean;
         };
         /** Question */
         Question: {
@@ -2032,8 +2819,34 @@ export interface components {
              * @enum {string}
              */
             phase: "sweep" | "dig" | "shape" | "adding" | "reading";
-            /** Builds On */
-            builds_on?: string | null;
+        };
+        /** QuestionEvent */
+        QuestionEvent: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "question";
+            /** Question */
+            question: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "choose" | "scale" | "any";
+            /** Need Token */
+            need_token: string;
+            /** Options */
+            options: components["schemas"]["QuestionOption"][];
+        };
+        /** QuestionOption */
+        QuestionOption: {
+            /** Label */
+            label: string;
+            /** Token */
+            token: string;
+            /** Book Ids */
+            book_ids: string[];
         };
         /** ReadRequest */
         ReadRequest: {
@@ -2049,6 +2862,8 @@ export interface components {
             id: string;
             /** Title */
             title: string;
+            /** Design */
+            design?: ("watercolor/mesa" | "watercolor/hills" | "watercolor/lake" | "watercolor/winter" | "watercolor/city" | "watercolor/blossom" | "watercolor/autumn" | "watercolor/beach" | "watercolor/lighthouse-day" | "watercolor/prairie" | "watercolor/lighthouse-dusk" | "watercolor/umbrellas" | "watercolor/cranes" | "watercolor/bloom" | "watercolor/tulip" | "watercolor/rain" | "watercolor/flock" | "watercolor/thread" | "watercolor/fold" | "watercolor/ripple" | "watercolor/boat" | "watercolor/ink" | "watercolor/stars" | "watercolor/sprouts" | "watercolor/contour" | "watercolor/mountain-lake" | "watercolor/desert-arch" | "watercolor/sea-cliffs" | "watercolor/autumn-hills" | "watercolor/karst" | "watercolor/aurora" | "watercolor/long-fields" | "watercolor/lagoon" | "watercolor/lakefront" | "watercolor/forest" | "watercolor/cappadocia" | "watercolor/drift" | "watercolor/beneath" | "watercolor/sunflowers" | "watercolor/koi") | null;
         };
         /** ReadingAnswerRequest */
         ReadingAnswerRequest: {
@@ -2066,10 +2881,12 @@ export interface components {
             book_id: string;
             /** Book Title */
             book_title: string;
+            /** Book Design */
+            book_design?: string | null;
             /** Author Name */
             author_name: string;
-            /** Message */
-            message: string;
+            /** Card */
+            card: string;
             /**
              * Status
              * @enum {string}
@@ -2091,6 +2908,43 @@ export interface components {
             /** Meeting Start */
             meeting_start?: string | null;
             did_you_meet?: components["schemas"]["DidYouMeet"] | null;
+            /** Turn */
+            turn?: ("yours" | "theirs") | null;
+            /**
+             * Step
+             * @default closed
+             * @enum {string}
+             */
+            step: "answer" | "asked" | "share_times" | "waiting_for_times" | "pick_time" | "shared_times" | "scheduled" | "did_you_meet" | "past_meet" | "closed";
+            /** Step At */
+            step_at?: string | null;
+            /** Cancelled By */
+            cancelled_by?: ("you" | "them") | null;
+            /** Ended */
+            ended?: ("checkout_cancelled" | "unavailable" | "meeting_cancelled" | "didnt_meet" | "unanswered" | "met" | "closed" | "account_deleted") | null;
+            /** Ended At */
+            ended_at?: string | null;
+            /**
+             * You Reported
+             * @default false
+             */
+            you_reported: boolean;
+            /** Meeting Link */
+            meeting_link?: string | null;
+            /** Meeting Place */
+            meeting_place?: string | null;
+            /**
+             * Calendar Stale
+             * @default false
+             */
+            calendar_stale: boolean;
+            /** Meeting Was */
+            meeting_was?: string | null;
+            /**
+             * Can Check Out Again
+             * @default false
+             */
+            can_check_out_again: boolean;
         };
         /**
          * ReadingQuestionResponse
@@ -2113,6 +2967,29 @@ export interface components {
         RemovalRequest: {
             /** Chapter Id */
             chapter_id: string;
+        };
+        /**
+         * ReportRequest
+         * @description Report a problem to the Trove team. Nobody else ever sees it, the other person included.
+         */
+        ReportRequest: {
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "didnt_come" | "uncomfortable" | "selling" | "other";
+            /** Details */
+            details?: string | null;
+            /**
+             * Cancel
+             * @default false
+             */
+            cancel: boolean;
+            /**
+             * Block
+             * @default false
+             */
+            block: boolean;
         };
         /** ResendRequest */
         ResendRequest: {
@@ -2156,6 +3033,17 @@ export interface components {
             /** Excerpt */
             excerpt: string;
         };
+        /**
+         * SearchThread
+         * @description A shelf, moment or world from the catalogue, found in the books in the hand. Chosen, it joins the field
+         *     as a token and narrows the hand. `id` looks like "moment:leaving-a-path".
+         */
+        SearchThread: {
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+        };
         /** ShelfPage */
         ShelfPage: {
             /** Books */
@@ -2179,8 +3067,6 @@ export interface components {
             first_name: string;
             /** Last Name */
             last_name: string;
-            /** Invite */
-            invite?: string | null;
         };
         /** SkipRequest */
         SkipRequest: {
@@ -2189,6 +3075,19 @@ export interface components {
              * @description The `question_id` of the question being skipped.
              */
             question_id: string;
+        };
+        /**
+         * SourcePart
+         * @description One source of an unclaimed book, for the one line under its plate: "Sources: [Weatherhead News](url), 2019 ·
+         *     [Personal blog](url), 2020" (Josef, 2026-12-09). The page joins them; the name links to the url when there is one.
+         */
+        SourcePart: {
+            /** Name */
+            name: string;
+            /** Url */
+            url?: string | null;
+            /** Year */
+            year?: number | null;
         };
         /** SparkRequest */
         SparkRequest: {
@@ -2227,6 +3126,30 @@ export interface components {
             /** Already Saved */
             already_saved: boolean;
         };
+        /**
+         * StartNote
+         * @description The Librarian's start for the checkout note, for the reader to edit. Nothing is saved.
+         */
+        StartNote: {
+            /** Note */
+            note: string;
+            /** Chapter Title */
+            chapter_title: string | null;
+            /** From Your Book */
+            from_your_book: boolean;
+            /**
+             * From Last Time
+             * @default false
+             */
+            from_last_time: boolean;
+        };
+        /** StartNoteRequest */
+        StartNoteRequest: {
+            /** Book Id */
+            book_id: string;
+            /** Avoid */
+            avoid?: string[];
+        };
         /** StartRequest */
         StartRequest: {
             /**
@@ -2234,6 +3157,63 @@ export interface components {
              * @description An optional résumé PDF, base64-encoded. The file isn't kept. Its text is deleted when the interview ends, or 30 days after the last activity, and nothing from it goes into the book.
              */
             resume_pdf?: string | null;
+        };
+        /** StatusResponse */
+        StatusResponse: {
+            /**
+             * Librarian
+             * @enum {string}
+             */
+            librarian: "ok" | "away";
+        };
+        /** Stretch */
+        Stretch: {
+            /**
+             * Start
+             * Format: date-time
+             */
+            start: string;
+            /**
+             * End
+             * Format: date-time
+             */
+            end: string;
+        };
+        /**
+         * StretchIn
+         * @description A stretch of free time, on the hour or the half hour at both ends.
+         */
+        StretchIn: {
+            /**
+             * Start
+             * Format: date-time
+             */
+            start: string;
+            /**
+             * End
+             * Format: date-time
+             */
+            end: string;
+        };
+        /**
+         * ThemeShelf
+         * @description A theme shelf on the library page (taxonomy.yaml `shelves`): its name and the books on it, newest first.
+         */
+        ThemeShelf: {
+            /** Key */
+            key: string;
+            /** Title */
+            title: string;
+            /** Books */
+            books: components["schemas"]["BookCard"][];
+        };
+        /**
+         * ThemeShelves
+         * @description The theme shelves holding at least `min_books` books, in the taxonomy's order.
+         */
+        ThemeShelves: {
+            /** Shelves */
+            shelves: components["schemas"]["ThemeShelf"][];
         };
         /** Thread */
         Thread: {
@@ -2245,8 +3225,18 @@ export interface components {
             other_name: string;
             /** Can Write */
             can_write: boolean;
+            /** Open Until */
+            open_until?: string | null;
             /** Messages */
             messages: components["schemas"]["Message"][];
+        };
+        /**
+         * TimeZoneUpdate
+         * @description The browser's IANA time zone, sent by the web when it changes. Not a visible setting (Josef, 2026-12-07).
+         */
+        TimeZoneUpdate: {
+            /** Time Zone */
+            time_zone: string;
         };
         /** TimesUpdate */
         TimesUpdate: {
@@ -2268,6 +3258,19 @@ export interface components {
              */
             title: number;
         };
+        /**
+         * TryEvent
+         * @description When nothing fits: nearby searches, each of which finds a book.
+         */
+        TryEvent: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "try";
+            /** Words */
+            words: string[];
+        };
         /** UserResponse */
         UserResponse: {
             /** Id */
@@ -2286,11 +3289,19 @@ export interface components {
             /** Email Notifications */
             email_notifications: boolean;
             /** Affiliations */
-            affiliations: ("current_student" | "alumni")[] | null;
+            affiliations: ("current_student" | "alumni" | "not_cwru")[] | null;
             /** Founder */
             founder: boolean | null;
+            /** City */
+            city?: string | null;
+            /** Program */
+            program?: string | null;
+            /** Class Year */
+            class_year?: number | null;
             /** Verified */
             verified: boolean;
+            /** Time Zone */
+            time_zone?: string | null;
             /**
              * Created At
              * Format: date-time
@@ -2319,6 +3330,53 @@ export interface components {
             email: string;
             /** Code */
             code: string;
+        };
+        /** WordsEvent */
+        WordsEvent: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "words";
+            /** Book Ids */
+            book_ids: string[];
+        };
+        /**
+         * WordsQuote
+         * @description How a book in the hand came up (quotes.py), shown beside it.
+         */
+        WordsQuote: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "text" | "fact" | "concept";
+            /** Quote */
+            quote: string;
+            /** Chapter Id */
+            chapter_id: string | null;
+            /** Chapter Title */
+            chapter_title: string | null;
+            /** Matches */
+            matches: number[][];
+        };
+        /**
+         * WordsResponse
+         * @description The hand for what's typed so far: at most nine books, best first, and at most four threads.
+         */
+        WordsResponse: {
+            /** Book Ids */
+            book_ids: string[];
+            /** Threads */
+            threads: components["schemas"]["SearchThread"][];
+            /** Near */
+            near?: string[];
+            /** Quotes */
+            quotes?: {
+                [key: string]: components["schemas"]["WordsQuote"];
+            };
+            /** Open */
+            open?: boolean;
         };
     };
     responses: never;
@@ -2627,6 +3685,39 @@ export interface operations {
             };
         };
     };
+    update_my_time_zone_auth_me_time_zone_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TimeZoneUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     update_my_context_auth_me_context_put: {
         parameters: {
             query?: never;
@@ -2637,6 +3728,39 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["MemberContextUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_my_cwru_details_auth_me_cwru_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CwruDetailsUpdate"];
             };
         };
         responses: {
@@ -2730,108 +3854,6 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    my_invites_auth_invites_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["InviteView"][];
-                };
-            };
-        };
-    };
-    create_invite_auth_invites_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["InviteCreated"];
-                };
-            };
-        };
-    };
-    cancel_invite_auth_invites__invite_id__delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                invite_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    check_invite_auth_invites_check_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["InviteCheckRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["InviteCheckResponse"];
-                };
             };
             /** @description Validation Error */
             422: {
@@ -2939,6 +3961,26 @@ export interface operations {
             };
         };
     };
+    partner_shelves_books_partner_shelves_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartnerShelves"];
+                };
+            };
+        };
+    };
     my_book_books_me_get: {
         parameters: {
             query?: never;
@@ -2988,6 +4030,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_book_state_books_me_state_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyBookState"];
                 };
             };
         };
@@ -3063,6 +4125,84 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MyBookResponse"];
+                };
+            };
+        };
+    };
+    my_bookmarks_books_bookmarks_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookmarksResponse"];
+                };
+            };
+        };
+    };
+    bookmark_book_books__book_id__bookmark_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                book_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unbookmark_book_books__book_id__bookmark_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                book_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -3370,7 +4510,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["TitleRequest"];
+                "application/json": components["schemas"]["ChooseTitleRequest"];
             };
         };
         responses: {
@@ -3474,6 +4614,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MyBookResponse"];
+                };
+            };
+        };
+    };
+    next_question_interview_next_question_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NextQuestionResponse"] | null;
                 };
             };
         };
@@ -3885,12 +5045,45 @@ export interface operations {
             };
         };
     };
-    cancel_checkouts__checkout_id__cancel_post: {
+    start_note_checkouts_start_note_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartNoteRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StartNote"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    for_book_checkouts_for_book__book_id__get: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                checkout_id: string;
+                book_id: string;
             };
             cookie?: never;
         };
@@ -3902,8 +5095,132 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ReadingCheckout"];
+                    "application/json": components["schemas"]["CheckoutOpening"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_checkouts__checkout_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                checkout_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["CancelRequest"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    report_checkouts__checkout_id__report_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                checkout_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unblock_checkouts__checkout_id__unblock_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                checkout_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hide_checkouts__checkout_id__hide_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                checkout_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -3925,7 +5242,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["AcceptRequest"] | null;
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -4031,6 +5352,57 @@ export interface operations {
             };
         };
     };
+    checkout_page_checkouts__checkout_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                checkout_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CheckoutPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_free_time_meetings_free_time_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Stretch"][];
+                };
+            };
+        };
+    };
     get_meeting_meetings__checkout_id__get: {
         parameters: {
             query?: never;
@@ -4041,6 +5413,76 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeetingView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    share_free_time_meetings__checkout_id__free_time_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                checkout_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FreeTimeUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeetingView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pick_meetings__checkout_id__pick_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                checkout_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PickRequest"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -4295,6 +5737,26 @@ export interface operations {
             };
         };
     };
+    theme_shelves_discovery_shelves_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThemeShelves"];
+                };
+            };
+        };
+    };
     search_discovery_search_get: {
         parameters: {
             query?: {
@@ -4346,6 +5808,112 @@ export interface operations {
             };
         };
     };
+    pick_discovery_pick_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibrariansPick"];
+                };
+            };
+        };
+    };
+    search_examples_discovery_examples_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExamplesResponse"];
+                };
+            };
+        };
+    };
+    words_discovery_words_get: {
+        parameters: {
+            query?: {
+                q?: string;
+                thread?: string[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WordsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    librarian_discovery_librarian_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LibrarianRequest"];
+            };
+        };
+        responses: {
+            /** @description Server-sent events, in order. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WordsEvent"] | components["schemas"]["DecisionEvent"] | components["schemas"]["QuestionEvent"] | components["schemas"]["PickEvent"] | components["schemas"]["HeadingEvent"] | components["schemas"]["TryEvent"] | components["schemas"]["DoneEvent"];
+                    "text/event-stream": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     health_health_get: {
         parameters: {
             query?: never;
@@ -4364,6 +5932,26 @@ export interface operations {
                     "application/json": {
                         [key: string]: boolean;
                     };
+                };
+            };
+        };
+    };
+    status_status_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatusResponse"];
                 };
             };
         };

@@ -1,0 +1,135 @@
+{
+  "key": "satya-moolani",
+  "full_name": "Satya Moolani",
+  "title": "Make fast and sell faster",
+  "blurb": "I co-founded a handheld flashcard remote with my brother, and I built it for myself first while studying for the MCAT. I also work on pairing students with older adults in assisted living. I love the MedEd and education technology space.",
+  "design": "watercolor/lake",
+  "chapters": [
+    {
+      "title": "Building hardware instead of software",
+      "text": "A lot of people make software because it's super easy now. I would think of ways hardware can help other students. I built the remote for myself first and used it studying for the MCAT, which is how I knew it worked. Every day I got all the orders and dropped them off at each post office. I was involved in every step of the process. It takes more research and development, but it's gratifying on a different level.",
+      "quotes": [
+        "I built it for myself first. I used StudyRemote while studying for the MCAT, which is how I knew it worked.",
+        "You’re building something physical that changes behavior. Every day I would get all the orders and drop them off at each post office—I was involved in every step of the process."
+      ]
+    },
+    {
+      "title": "Getting a first product to market",
+      "text": "Our mindset was make fast and sell faster. We asked how much money we had to invest to see if the idea worked. There were no branded remotes that worked directly with Anki on the market. We started cold-emailing medical schools and almost every university to get group orders. We teamed up with a manufacturer in China and had to get really good at communication, even with a language barrier. We've been building trust with them for three years.",
+      "quotes": [
+        "We started cold-emailing medical schools and almost every university to get group orders.",
+        "We teamed up with a manufacturer in China and had to get really good at communication, even with a language barrier."
+      ]
+    },
+    {
+      "title": "Starting a company with my brother",
+      "text": "I've always had my brother as a collaborator. We had different perspectives, and we weren't necessarily solving a problem but making an existing solution more convenient. I focus more on the operational and marketing side, and he's numbers-oriented. Three people or fewer is a good number. If one person is busy, they can fall back on the other to manage the company. If you're missing a skill set, you find people who can help.",
+      "quotes": [
+        "My brother and I had different perspectives, and we were not necessarily solving a problem but rather making an existing solution more convenient.",
+        "Three people or fewer is a good number. If one person is busy, they can fall back on the other to manage the company"
+      ]
+    }
+  ],
+  "source": {
+    "written_from": [
+      {
+        "title": "Studying, upgraded: CWRU alum Satya Moolani builds a better way to power through flashcards",
+        "url": "https://case.edu/news/studying-upgraded-cwru-alum-satya-moolani-builds-better-way-power-through-flashcards",
+        "publication": "CWRU Newsroom",
+        "year": 2026,
+        "kind": "Q&A"
+      },
+      {
+        "title": "Weatherhead student, Satya Moolani, receives $495K grant to create a sense of purpose for older adults",
+        "url": "https://case.edu/news/weatherhead-student-satya-moolani-receives-495k-grant-create-sense-purpose-older-adults",
+        "publication": "CWRU Newsroom",
+        "year": 2022,
+        "kind": "quoted article"
+      },
+      {
+        "title": "Nonprofit using technology to keep seniors engaged during COVID-19",
+        "url": "https://www.owensborotimes.com/news/2020/04/nonprofit-using-technology-to-keep-seniors-engaged-during-covid-19/",
+        "publication": "The Owensboro Times",
+        "year": 2020,
+        "kind": "quoted article"
+      }
+    ],
+    "cwru_stated": "CWR '22 (cognitive science), MGT '22 (healthcare management), stated in the article",
+    "passages": 26
+  },
+  "ask_me_about": [
+    "Hardware over software",
+    "Founding with my brother",
+    "Intergenerational care"
+  ],
+  "about_line": "I co-founded StudyRemote, a handheld flashcard remote that lets students study without a phone or laptop in hand.",
+  "cwru": [
+    {
+      "school": "CWRU",
+      "year": 2022
+    },
+    {
+      "school": "Weatherhead School of Management",
+      "year": 2022
+    }
+  ],
+  "facts": {
+    "phrases": [
+      {
+        "kind": "organization",
+        "text": "Co-founder of StudyRemote"
+      },
+      {
+        "kind": "milestone",
+        "text": "Sold 25,000+ StudyRemote units"
+      },
+      {
+        "kind": "organization",
+        "text": "Directed Cleveland chapter of Create Circles"
+      },
+      {
+        "kind": "place",
+        "text": "Cleveland"
+      },
+      {
+        "kind": "field",
+        "text": "MedEd and education technology"
+      },
+      {
+        "kind": "field",
+        "text": "Healthcare administration"
+      },
+      {
+        "kind": "field",
+        "text": "Hardware product development"
+      },
+      {
+        "kind": "field",
+        "text": "Operations and marketing"
+      }
+    ]
+  },
+  "sources": [
+    {
+      "name": "CWRU Newsroom",
+      "url": "https://case.edu/news/studying-upgraded-cwru-alum-satya-moolani-builds-better-way-power-through-flashcards",
+      "year": 2026,
+      "kind": "interview"
+    },
+    {
+      "name": "CWRU Newsroom",
+      "url": "https://case.edu/news/weatherhead-student-satya-moolani-receives-495k-grant-create-sense-purpose-older-adults",
+      "year": 2022,
+      "kind": "article"
+    },
+    {
+      "name": "The Owensboro Times",
+      "url": "https://www.owensborotimes.com/news/2020/04/nonprofit-using-technology-to-keep-seniors-engaged-during-covid-19/",
+      "year": 2020,
+      "kind": "article"
+    }
+  ],
+  "source_line": "Written from their words in CWRU Newsroom (2022, 2026) and The Owensboro Times (2020)",
+  "source_url": "https://case.edu/news/studying-upgraded-cwru-alum-satya-moolani-builds-better-way-power-through-flashcards",
+  "shelf": "veale"
+}

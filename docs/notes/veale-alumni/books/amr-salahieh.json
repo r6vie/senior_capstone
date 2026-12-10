@@ -1,0 +1,110 @@
+{
+  "key": "amr-salahieh",
+  "full_name": "Amr Salahieh",
+  "title": "Headfirst, from a garage lab",
+  "blurb": "I started on my own with a garage set up as a lab and consulting to pay the bills. I still measure success by products being used in patients.",
+  "design": "watercolor/flock",
+  "chapters": [
+    {
+      "title": "Going out on my own from a garage",
+      "text": "When I first went out on my own, I set up my garage as a lab and started consulting to earn money. It was lonely. I'm a social person, and I was so desperate for someone to talk to that I'd visit the dry cleaner just to have a conversation. That consulting eventually led to a collaboration that produced an embolic protection device, a tiny filter that catches dangerous blood clots during heart procedures. It sold to Boston Scientific.",
+      "quotes": [
+        "When I first went out on my own, I set up my garage as a lab and started consulting to earn money.",
+        "It was lonely—I’m a social person, and I was so desperate for someone to talk to that I’d visit the dry cleaner just to have a conversation.",
+        "That consulting eventually led to a collaboration that produced an embolic protection device—a tiny filter that catches dangerous blood clots during heart procedures. It sold to Boston Scientific."
+      ]
+    },
+    {
+      "title": "Going from student to medical devices",
+      "text": "I had no clue what a catheter was and no clue where Santa Clara was, and there was no internet. The co-op was with a company then owned by Eli Lilly. When their people came to campus, I got so excited during the interview that the HR person said, \"Are you okay? Do you want to slow down?\"",
+      "quotes": [
+        "I had no clue what a catheter was and no clue where Santa Clara was—there was no internet.",
+        "When people from ACS came to campus, I got so excited during the interview that the HR person said, “Are you okay? Do you want to slow down?”"
+      ]
+    },
+    {
+      "title": "Dreaming of medicine, finding another way",
+      "text": "The student who dreamed of becoming a doctor is still driven by the same goal. I just found a different way to get there. For me, the most important measure of success is still products being used in patients.",
+      "quotes": [
+        "The student who dreamed of becoming a doctor is still driven by the same goal. I just found a different way to get there.",
+        "But the most important measure of success, for me, is still products being used in patients."
+      ]
+    }
+  ],
+  "source": {
+    "written_from": [
+      {
+        "title": "From Syria to Silicon Valley, a CWRU alum built a medical device empire",
+        "url": "https://case.edu/news/syria-silicon-valley-cwru-alum-built-medical-device-empire",
+        "publication": "CWRU Newsroom",
+        "year": 2026,
+        "kind": "Q&A"
+      }
+    ],
+    "cwru_stated": "CSE '89, double major in biomedical and electrical engineering, Case School of Engineering (stated in the article)",
+    "passages": 12
+  },
+  "ask_me_about": [
+    "Going out on my own"
+  ],
+  "about_line": "I founded Shifamed, a medtech company in Silicon Valley, and six of its companies have been acquired.",
+  "cwru": [
+    {
+      "school": "Case School of Engineering",
+      "degree": "BS",
+      "year": 1989
+    },
+    {
+      "school": "Case School of Engineering",
+      "degree": "BS",
+      "year": 1989
+    }
+  ],
+  "facts": {
+    "phrases": [
+      {
+        "kind": "place",
+        "text": "Grew up in Syria and Lebanon"
+      },
+      {
+        "kind": "school",
+        "text": "Finished high school in France"
+      },
+      {
+        "kind": "organization",
+        "text": "Founder and CEO of Shifamed"
+      },
+      {
+        "kind": "milestone",
+        "text": "Inventor on 400+ patent applications"
+      },
+      {
+        "kind": "milestone",
+        "text": "Embolic protection device sold to Boston Scientific"
+      },
+      {
+        "kind": "milestone",
+        "text": "Six Shifamed companies acquired"
+      },
+      {
+        "kind": "field",
+        "text": "Medtech"
+      },
+      {
+        "kind": "place",
+        "text": "Silicon Valley"
+      }
+    ]
+  },
+  "sources": [
+    {
+      "name": "CWRU Newsroom",
+      "url": "https://case.edu/news/syria-silicon-valley-cwru-alum-built-medical-device-empire",
+      "year": 2026,
+      "kind": "interview"
+    }
+  ],
+  "source_line": "Written from their words in CWRU Newsroom (2026)",
+  "source_url": "https://case.edu/news/syria-silicon-valley-cwru-alum-built-medical-device-empire",
+  "shelf": "veale"
+}

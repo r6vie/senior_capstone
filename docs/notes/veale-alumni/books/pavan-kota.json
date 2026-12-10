@@ -1,0 +1,110 @@
+{
+  "key": "pavan-kota",
+  "full_name": "Pavan Kota",
+  "title": "Improving hardware that already exists",
+  "blurb": "I'm working on improving existing diagnostic hardware with data science instead of building new machines. I left premed for engineering, then did a PhD to become a technical founder. I'd have collected more preclinical data earlier.",
+  "design": "watercolor/sunflowers",
+  "chapters": [
+    {
+      "title": "Choosing data science over new hardware",
+      "text": "We're trying to flip the script on a typical diagnostics company. We're not building new hardware. We're improving hardware that already exists, using data science. Raising capital to build new hardware and sell it into hospitals is an extremely difficult path. New hardware means major capital expense and workflow disruption.",
+      "quotes": [
+        "We’re trying to flip the script on a typical diagnostics company. We’re not building new hardware—we’re improving hardware that already exists, using data science.",
+        "Raising capital to build new hardware and sell it into hospitals is an extremely difficult path. New hardware means major capital expense and workflow disruption."
+      ]
+    },
+    {
+      "title": "What I'd do differently as a founder",
+      "text": "I would have pushed harder to collect more preclinical data while the company was still under the university ecosystem. Early potential investors asked questions I didn't have data to answer, and collecting it wouldn't have been a major lift while I still had access to Rice's resources. I would also have developed sector-specific mentors earlier. That could have helped me better define the milestones that attract successive rounds of funding.",
+      "quotes": [
+        "Early potential investors asked questions I didn’t have data to answer—and collecting it wouldn’t have been a major lift while I still had access to Rice’s resources.",
+        "I would also have developed sector-specific mentors earlier. That could have helped me better define the milestones that attract successive rounds of funding."
+      ]
+    },
+    {
+      "title": "Cold LinkedIn outreach and specific asks",
+      "text": "I've had real success through cold LinkedIn outreach, and some exceptional conversations that led to introductions to exactly the right people. My one piece of advice is that when you're asking someone for their time, you need a very specific ask. Vague outreach rarely gets a response.",
+      "quotes": [
+        "I’ve had real success through cold LinkedIn outreach and have had exceptional conversations that led to introductions to exactly the right people.",
+        "One piece of advice: when you’re asking someone for their time, have a very specific ask. Vague outreach rarely gets a response."
+      ]
+    },
+    {
+      "title": "From premed to technical founder",
+      "text": "When I started at CWRU I was majoring in biomedical engineering on the premed track. I quickly dropped the premed piece when I realized I connected more with the engineering side. I went to grad school at Rice to develop deep technical skills to become a technical founder, and I wanted to bring my lab work as close as possible to clinical translation.",
+      "quotes": [
+        "When I started at CWRU, I was majoring in biomedical engineering on the premed track. I quickly dropped the premed piece when I realized I connected more with the engineering side.",
+        "I went to grad school at Rice University to develop deep technical skills to become a technical founder."
+      ]
+    }
+  ],
+  "source": {
+    "written_from": [
+      {
+        "title": "A CWRU alum is speeding up infection testing",
+        "url": "https://case.edu/news/cwru-alum-speeding-infection-testing",
+        "publication": "CWRU Newsroom",
+        "year": 2026,
+        "kind": "Q&A"
+      }
+    ],
+    "cwru_stated": "CWR '17, biomedical engineering, Case School of Engineering (stated in the article)",
+    "passages": 12
+  },
+  "ask_me_about": [
+    "Software over hardware",
+    "Cold LinkedIn outreach",
+    "Early preclinical data"
+  ],
+  "about_line": "I co-founded Anvil Diagnostics, improving existing hardware with data science instead of building new hardware.",
+  "cwru": [
+    {
+      "program": "Biomedical engineering",
+      "school": "Case School of Engineering",
+      "year": 2017
+    }
+  ],
+  "facts": {
+    "phrases": [
+      {
+        "kind": "organization",
+        "text": "Co-founder, Anvil Diagnostics"
+      },
+      {
+        "kind": "place",
+        "text": "Cambridge, MA"
+      },
+      {
+        "kind": "school",
+        "text": "PhD bioengineering, Rice University"
+      },
+      {
+        "kind": "organization",
+        "text": "Activate Fellow"
+      },
+      {
+        "kind": "field",
+        "text": "Pathogen diagnostics"
+      },
+      {
+        "kind": "field",
+        "text": "Digital PCR"
+      },
+      {
+        "kind": "field",
+        "text": "Data science"
+      }
+    ]
+  },
+  "sources": [
+    {
+      "name": "CWRU Newsroom",
+      "url": "https://case.edu/news/cwru-alum-speeding-infection-testing",
+      "year": 2026,
+      "kind": "interview"
+    }
+  ],
+  "source_line": "Written from their words in CWRU Newsroom (2026)",
+  "source_url": "https://case.edu/news/cwru-alum-speeding-infection-testing",
+  "shelf": "veale"
+}

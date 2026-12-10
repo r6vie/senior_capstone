@@ -124,7 +124,7 @@ async def test_a_reading_answer_that_needs_ai_says_so_and_saves_nothing(client, 
 
 async def test_cancelling_a_removal_needs_no_ai(client, database, fake_claude):
     person = await member(client, "cancel-noai@case.edu")
-    many = [{"id": f"c{n}", "title": f"T{n}", "summary": "S.", "quotes": ["q"]} for n in range(4)]
+    many = [{"id": f"c{n}", "title": f"T{n}", "text": "S.", "quotes": ["q"]} for n in range(4)]
     await shelve_book(database, person["id"], many)
     await client.post("/interview/removal", json={"chapter_id": "c1"}, headers=person["headers"])
     app.dependency_overrides[get_claude] = no_ai

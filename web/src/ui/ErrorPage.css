@@ -1,0 +1,256 @@
+/* When something goes wrong (ui/ErrorPage.tsx; docs/design/system.md, Additions, board ErrorPages). Positions are the
+   board's, on its 1440 × 900 page with the 80px header: the words at left 120, top 150; the Librarian centred at
+   x 1000, y 500 (70 and 420 into the page's body). */
+
+.err {
+  /* The floor and its shadow, per kind. */
+  --err-floor: #779cc3;
+  --err-shade: #4f739b;
+  --err-grid: 9px;
+  /* The spectacles: width, centre, and where their shadow starts below the centre (a share of the width). */
+  --err-w: min(600px, 42vw);
+  --err-x: 69.44%;
+  --err-y: 420px;
+  --err-drop: 0.31;
+  --err-tilt: 0deg;
+  position: relative;
+  /* The board's 820px body at least, so the dots never rise behind the words (UI Design review 12-08); a short
+     window scales the spectacles to fit instead (below, "A short window"). */
+  min-height: max(820px, calc(100dvh - 80px));
+  overflow: hidden;
+}
+.err[data-kind="broke"] {
+  --err-floor: #cf9466;
+  --err-shade: #a4673c;
+  --err-x: 70.14%;
+  --err-y: 450px;
+  --err-tilt: -14deg;
+}
+.err[data-kind="offline"] {
+  --err-floor: #bdbdb6;
+  --err-shade: #9a9a93;
+  --err-w: min(560px, 39vw);
+}
+.err[data-kind="away"] {
+  --err-floor: var(--dusk);
+  --err-shade: var(--dusk-shadow);
+  --err-w: min(620px, 43vw);
+  --err-y: 390px;
+  /* Rest is slimmer, so its shadow sits closer. */
+  --err-drop: 0.27;
+}
+
+/* ---------- The floor and the Librarian's shadow ---------- */
+.err-floor {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transition: opacity 300ms ease;
+}
+.err-floor > span {
+  position: absolute;
+  inset: 0;
+}
+.err-dots {
+  background:
+    radial-gradient(
+      circle,
+      var(--err-floor) calc(var(--err-grid) * 0.26),
+      transparent calc(var(--err-grid) * 0.26 + 0.5px)
+    )
+    0 0 / var(--err-grid) var(--err-grid);
+  -webkit-mask-image: linear-gradient(0deg, #000 0, #000 22%, transparent 62%);
+  mask-image: linear-gradient(0deg, #000 0, #000 22%, transparent 62%);
+}
+/* The shadow is the floor's own grid in the darker colour, its dots larger, cut to an ellipse 1.05 × the spectacles'
+   width and 0.2 × tall under them. Drawn over the whole floor and masked, so its dots sit on the floor's. */
+.err-shadow {
+  background:
+    radial-gradient(
+      circle,
+      var(--err-shade) calc(var(--err-grid) * 0.36),
+      transparent calc(var(--err-grid) * 0.36 + 0.5px)
+    )
+    0 0 / var(--err-grid) var(--err-grid);
+  --err-shadow-mask: radial-gradient(
+    calc(var(--err-w) * 0.525) calc(var(--err-w) * 0.1) at var(--err-x)
+      calc(var(--err-y) + var(--err-w) * (var(--err-drop) + 0.1)),
+    #000 55%,
+    transparent
+  );
+  -webkit-mask-image: var(--err-shadow-mask);
+  mask-image: var(--err-shadow-mask);
+}
+
+.err-lib {
+  position: absolute;
+  left: var(--err-x);
+  top: var(--err-y);
+  width: var(--err-w);
+  height: auto;
+  aspect-ratio: 136 / 68;
+  color: var(--ink);
+  transform: translate(-50%, -50%) rotate(var(--err-tilt));
+  pointer-events: none;
+  transition: color 300ms ease;
+}
+
+/* Offline: the floor at 55%, the spectacles in --ink-3; back online, both return to full ink. */
+.err[data-kind="offline"] .err-floor {
+  opacity: 0.55;
+}
+.err[data-kind="offline"] .err-lib {
+  color: var(--ink-3);
+}
+.err[data-kind="offline"][data-back] .err-floor {
+  opacity: 1;
+}
+.err[data-kind="offline"][data-back] .err-lib {
+  color: var(--ink);
+}
+
+/* Away, the Librarian back and woken: the words go (200ms), then the spectacles and the floor (300ms), and the page
+   carries on. */
+.err-words {
+  transition: opacity 200ms ease;
+}
+.err[data-leaving] .err-words {
+  opacity: 0;
+}
+.err[data-leaving] :is(.err-floor, .err-lib) {
+  opacity: 0;
+  transition: opacity 300ms ease;
+}
+
+/* ---------- The words ---------- */
+.err-words {
+  position: relative;
+  z-index: 1;
+  max-width: calc(640px + min(120px, 8.34vw));
+  /* The board's top 150 counts the 80px header. */
+  padding: 70px 0 var(--s-8) min(120px, 8.34vw);
+}
+.err-label {
+  margin: 0 0 18px;
+  font: 700 13px / 1.2 var(--font-display);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+.err-ref {
+  color: var(--ink-3);
+}
+.err-line {
+  margin: 0;
+  max-width: 640px;
+  font: 600 56px / 1.08 var(--font-serif);
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+.err-ways {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-4);
+  margin-top: 40px;
+  opacity: 0;
+  transform: translateY(6px);
+  transition:
+    opacity 200ms ease,
+    transform 200ms ease;
+}
+.err-ways[data-shown] {
+  opacity: 1;
+  transform: none;
+}
+
+/* ---------- A phone: the Librarian above in a band of floor, the words below ---------- */
+@media (max-width: 719px) {
+  .err {
+    --err-grid: 7px;
+    --err-w: 270px;
+    --err-x: 50%;
+    --err-y: 144px;
+    min-height: calc(100dvh - 56px);
+  }
+  .err[data-kind="broke"] {
+    --err-x: 50%;
+    --err-y: 144px;
+  }
+  .err[data-kind="offline"] {
+    --err-w: 250px;
+  }
+  .err[data-kind="away"] {
+    --err-w: 280px;
+    --err-y: 144px;
+  }
+  .err-floor {
+    bottom: auto;
+    height: 350px;
+  }
+  .err-dots {
+    -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 42%, #000 72%, transparent 100%);
+    mask-image: linear-gradient(180deg, transparent 0, #000 42%, #000 72%, transparent 100%);
+  }
+  .err-words {
+    max-width: none;
+    padding: 364px var(--s-4) var(--s-6);
+  }
+  .err-label {
+    font-size: 11px;
+  }
+  .err-line {
+    font-size: 36px;
+    line-height: 1.1;
+  }
+  .err-ways {
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 26px;
+  }
+  .err-ways .button {
+    width: 100%;
+    min-height: var(--control);
+    font-size: 13px;
+  }
+}
+
+/* ---------- A short window (docs/design/system.md, "Short windows") ----------
+   The board's 820px body doesn't fit: the spectacles get smaller with the height and stand under the words (whose
+   buttons end about 300px into the body, and the drawing's box has room above the frames), their shadow near the
+   foot of the screen. The body grows past the screen
+   only when even the smallest pair (160) wouldn't fit under the words, and then the page scrolls. */
+@media (min-width: 720px) and (max-height: 860px) {
+  .err[data-kind] {
+    --err-w: clamp(160px, calc(100dvh - 345px), min(600px, 42vw));
+    --err-body: max(calc(320px + var(--err-w) * 0.85), calc(100dvh - 80px));
+    --err-y: calc(var(--err-body) - var(--err-w) * 0.6);
+    min-height: var(--err-body);
+  }
+}
+/* A phone on its side: the words start higher, so the buttons are on the first screen. */
+@media (min-width: 720px) and (max-height: 480px) {
+  .err-words {
+    padding-top: 36px;
+  }
+}
+/* A short phone: the band of floor and its spectacles smaller, so the buttons are on the first screen. */
+@media (max-width: 719px) and (max-height: 620px) {
+  .err[data-kind] {
+    --err-w: 200px;
+    --err-y: 112px;
+  }
+  .err-floor {
+    height: 262px;
+  }
+  .err-words {
+    padding-top: 272px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .err-floor,
+  .err-lib,
+  .err-ways {
+    transition: none;
+  }
+}

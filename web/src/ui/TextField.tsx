@@ -8,9 +8,22 @@ interface Props {
   hint?: string;
   autoComplete?: string;
   inputMode?: "numeric";
+  /** Off for names: a phone otherwise "corrects" one it doesn't know into a word. */
+  autoCorrect?: "off";
+  spellCheck?: boolean;
 }
 
-export function TextField({ label, value, onChange, type = "text", hint, autoComplete, inputMode }: Props) {
+export function TextField({
+  label,
+  value,
+  onChange,
+  type = "text",
+  hint,
+  autoComplete,
+  inputMode,
+  autoCorrect,
+  spellCheck,
+}: Props) {
   const id = useId();
   return (
     <label htmlFor={id} className="field">
@@ -21,6 +34,8 @@ export function TextField({ label, value, onChange, type = "text", hint, autoCom
         value={value}
         autoComplete={autoComplete}
         inputMode={inputMode}
+        autoCorrect={autoCorrect}
+        spellCheck={spellCheck}
         onChange={(event) => onChange(event.target.value)}
       />
       {hint && <small className="muted">{hint}</small>}

@@ -1,0 +1,123 @@
+{
+  "key": "alex-yakubovich",
+  "full_name": "Alex Yakubovich",
+  "title": "Learning an industry from scratch",
+  "blurb": "I co-founded a restaurant ordering company and later a procurement software company. We came in as new folks with new eyes, and I think that was a real advantage.",
+  "design": "watercolor/sprouts",
+  "chapters": [
+    {
+      "title": "Starting a business while still in college",
+      "text": "By the time we entered college we were doing a nice six figure business in website design and software design, as young college students. Every time we started a new project, we had to learn a new industry, a new environment, a new client base, and kinda start from scratch. Then a client wanted to redo a rudimentary online ordering system.",
+      "quotes": [
+        "by the time we, we entered college and, you know, our freshman senior year, we were doing, like, you know, a nice 6 figure business as, these, you know, young college students in in just website design and software design.",
+        "every time we'd start a new project, we would have to learn a new industry, a new environment, a new client base, and kinda like start from scratch.",
+        "They had a pretty rudimentary online ordering system and they wanted to redo it."
+      ]
+    },
+    {
+      "title": "Talking to hundreds of customers first",
+      "text": "Talking to hundreds of customers sounds daunting, and it took us months, almost a year, actually. We didn't really know procurement and came into the industry as new folks with new eyes, which was a real advantage. What we kept hearing was about the software that already existed, and there's a lot of it from the big names.",
+      "quotes": [
+        "Talking to hundreds of customers is it sounds daunting, and and it took us months months to do it almost a year, actually.",
+        "The thing that we kept hearing from these interviews was that the software that existed, and there's a lot of software from SAP oracle IBM"
+      ]
+    },
+    {
+      "title": "Building the product with prospects",
+      "text": "The first thing we built, we took into a prospect or a customer and asked, how is this? They'd say they couldn't use it because it didn't have something. In a day, in a week, we'd come back and ask, how about now? And they'd say, oh, yeah. Now we can use it.",
+      "quotes": [
+        "And then in a, you know, in a day, in a week, we'd come back and we'd say, okay, how about how about now? And they would be like, oh, yeah. Now we can use it."
+      ]
+    }
+  ],
+  "source": {
+    "written_from": [
+      {
+        "title": "#47: Stan Garber & Alex Yakubovich (Scout RFP)",
+        "url": "https://www.layoftheland.fm/47-stan-garber-alex-yakubovich-scout-rfp/",
+        "publication": "Lay of The Land podcast",
+        "year": null,
+        "kind": "transcript"
+      },
+      {
+        "title": "",
+        "url": null,
+        "publication": "",
+        "year": null,
+        "kind": ""
+      },
+      {
+        "title": "From Basement Dreams to a $540 Million Deal",
+        "url": "https://case.edu/think/fall2020/basement-dreams.html",
+        "publication": "Think magazine",
+        "year": 2020,
+        "kind": "quoted article"
+      }
+    ],
+    "cwru_stated": "Attended Case Western Reserve University (episode notes: \"Both Alex and Stan are graduates of Case Western Reserve University\"); degree and year not stated",
+    "passages": 14
+  },
+  "ask_me_about": [
+    "Customer interviews",
+    "Co-founder roles",
+    "Online ordering"
+  ],
+  "about_line": "I co-founded Onosys, online ordering for restaurant chains, which we sold to LivingSocial, and Scout RFP, which we sold to Workday.",
+  "cwru": [
+    {
+      "school": "CWRU"
+    }
+  ],
+  "facts": {
+    "phrases": [
+      {
+        "kind": "place",
+        "text": "Born in Moscow"
+      },
+      {
+        "kind": "place",
+        "text": "Family moved from Moscow to Cleveland in early 1990s"
+      },
+      {
+        "kind": "organization",
+        "text": "Co-founded ONOSYS"
+      },
+      {
+        "kind": "organization",
+        "text": "Co-founded Scout RFP"
+      },
+      {
+        "kind": "milestone",
+        "text": "Sold ONOSYS to LivingSocial in 2012"
+      },
+      {
+        "kind": "milestone",
+        "text": "Sold Scout RFP to Workday for $540M in 2019"
+      },
+      {
+        "kind": "field",
+        "text": "Procurement software"
+      },
+      {
+        "kind": "field",
+        "text": "Online ordering software for restaurant chains"
+      }
+    ]
+  },
+  "sources": [
+    {
+      "name": "Lay of The Land podcast",
+      "url": "https://www.layoftheland.fm/47-stan-garber-alex-yakubovich-scout-rfp/",
+      "kind": "podcast"
+    },
+    {
+      "name": "Think magazine",
+      "url": "https://case.edu/think/fall2020/basement-dreams.html",
+      "year": 2020,
+      "kind": "article"
+    }
+  ],
+  "source_line": "Written from their words in Lay of The Land podcast and Think magazine (2020)",
+  "source_url": "https://www.layoftheland.fm/47-stan-garber-alex-yakubovich-scout-rfp/",
+  "shelf": "veale"
+}

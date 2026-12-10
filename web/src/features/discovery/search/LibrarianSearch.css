@@ -1,0 +1,674 @@
+/* Search with the Librarian (docs/design/system.md, "Build handoff: Librarian search"). The header's field is the
+   search bar (AppShell.css has its open place); everything else sits in the layer under the header. Only tokens. */
+
+@property --tone {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+/* ---------- The field ---------- */
+.search .search-line {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--s-2);
+  min-width: 0;
+  height: 100%;
+}
+.search .search-input {
+  flex: 1;
+  min-width: 2ch;
+}
+/* With a token, the text keeps to its own length so the token sits right after it. */
+.search .search-line:has(.sh-token) .search-input {
+  flex: 0 1 auto;
+  field-sizing: content;
+}
+/* The example sits over the empty input. Italic glyphs reach past their advance (the A's foot to the left, a closing
+   quote or f to the right, g and p below), so every box that could clip it keeps room inside it (Josef 2026-12-08:
+   "the g is clipped but sometimes the end quote"): the prompt starts --prompt-in after the caret, so the caret never
+   touches the A, and keeps --prompt-room inside its right edge, which Prompt.tsx counts when it picks the examples
+   that fit. Optically centred: lowered so the capitals and the x-height sit evenly about the bar's middle. */
+.sh-prompt {
+  /* The input's own 2px inside its edge (AppShell.css), where the caret stands, and 4px clear of it. */
+  --prompt-in: 6px;
+  --prompt-room: 4px;
+  position: absolute;
+  inset: 0 auto 0 0;
+  display: flex;
+  align-items: center;
+  padding: 0 var(--prompt-room) 0 var(--prompt-in);
+  white-space: nowrap;
+  color: var(--ink-3);
+  font: italic 400 17px / 1.4 var(--font-serif);
+  pointer-events: none;
+  translate: 0 0.08em;
+}
+.sh-prompt-swap {
+  position: relative;
+  display: inline-grid;
+}
+.sh-prompt-example {
+  grid-area: 1 / 1;
+}
+/* Out of the flow, so the closing quote hugs the example coming in. */
+.sh-prompt-example[data-leaving] {
+  position: absolute;
+  left: 0;
+}
+.sh-prompt-example[data-new] {
+  animation: sh-prompt-in 240ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.sh-prompt-example[data-leaving] {
+  animation: sh-prompt-out 200ms ease both;
+}
+@keyframes sh-prompt-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@keyframes sh-prompt-out {
+  to {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+.sh-token {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--s-1);
+  max-width: 60%;
+  padding: 2px 2px 2px var(--s-2);
+  border: 1px solid var(--ink);
+  border-radius: 3px;
+  background: var(--paper-sunk);
+  color: var(--ink);
+  font: italic 400 15px / 1.2 var(--font-serif);
+  white-space: nowrap;
+  animation: sh-fold 280ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+/* Room inside the clip for the italic's last glyph and its descenders. */
+.sh-token > span {
+  overflow: hidden;
+  padding: 0.1em 0.15em 0.15em 0;
+  text-overflow: ellipsis;
+}
+.sh-token button {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: 400 16px / 1 var(--font-sans);
+  cursor: pointer;
+}
+/* Typed words clipped from the start, on a phone with a token: the field never wraps. */
+.sh-clip {
+  flex: none;
+  margin-right: calc(-1 * var(--s-2));
+  color: var(--ink-2);
+}
+@keyframes sh-fold {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.96);
+  }
+}
+@keyframes sh-breathe {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+.search .search-key.search-key-esc {
+  width: auto;
+  padding: 0 6px;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+}
+.search-close-x {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
+}
+.search-close-x svg {
+  stroke: currentColor;
+  stroke-width: 2.4;
+}
+.search-close-x:focus-visible {
+  outline: var(--line) solid var(--ink);
+}
+
+/* ---------- The mark ---------- */
+.spectacles {
+  flex: none;
+  width: auto;
+  height: 0.62em;
+  overflow: visible;
+}
+/* Search and the page dissolve into each other (Josef 2026-12-08): search's layer fades in over the page, which
+   steps out of sight once it is covered (AppShell.css); leaving, the page is back at once under the layer, and
+   everything search drew fades off it. DISSOLVE_MS in LibrarianSearch.tsx is the same 220ms. */
+@keyframes sh-layer-in {
+  from {
+    opacity: 0;
+  }
+}
+body[data-search-leaving] :is(.sw-layer, .sw-under-field, .sw-question, .sh-specs) {
+  animation: sw-out 220ms ease forwards;
+  pointer-events: none;
+}
+/* Books stand with their bottom centre at the stage's bottom centre; each place moves them from there. */
+.sh-stage {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 0;
+  height: 100%;
+  transform: perspective(2400px) rotateX(4deg);
+  transform-origin: 50% 100%;
+}
+.sh-book {
+  position: absolute;
+  bottom: 0;
+  left: calc(-88px * var(--sh-bs));
+  transform-origin: 50% 100%;
+  will-change: transform;
+}
+.sh-book .book.book {
+  --bs: var(--sh-bs);
+}
+.sh-book-open {
+  position: relative;
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.sh-book-open:focus-visible {
+  outline: var(--line-heavy) solid var(--ink);
+  outline-offset: 4px;
+}
+/* Shade is dot tone, never blur: each step out from the middle, and a hand waiting behind a question or a pick. */
+.sh-tone {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  border-radius: var(--r-book);
+  background: var(--paper);
+  background-image: radial-gradient(circle, var(--ink) 1.1px, transparent 1.5px);
+  background-size: 5px 5px;
+  opacity: calc(var(--tone) * 2.2);
+  pointer-events: none;
+  /* It rises with its book (BookHover, row C; ui/styles.css, .book-rise). */
+  translate: 0 calc(-6 * var(--sh-bs) * 1.17333px * var(--risen, 0));
+  transition: translate 210ms cubic-bezier(0.45, 0, 0.55, 1);
+}
+@media (hover: hover) {
+  .sh-book-open:hover > .sh-tone {
+    --risen: 1;
+    transition: translate 280ms cubic-bezier(0.45, 0.05, 0.25, 1) 60ms;
+  }
+}
+.sh-book-open:focus-visible > .sh-tone {
+  --risen: 1;
+  transition: translate 280ms cubic-bezier(0.45, 0.05, 0.25, 1) 60ms;
+}
+@keyframes sh-page-fade {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes sh-page-out {
+  from {
+    clip-path: inset(0 100% 0 0);
+    transform: translateX(-48px);
+  }
+  to {
+    clip-path: inset(0 -20px -20px 0);
+  }
+}
+.sh-question-line {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4em;
+  font: italic 400 26px / 1.25 var(--font-serif);
+}
+.sh-question-line .spectacles {
+  margin-top: calc((1lh - 0.62em) / 2);
+}
+@keyframes sh-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ---------- The question ---------- */
+.sh-question-place {
+  position: fixed;
+  z-index: 95;
+  top: 62px;
+  left: 50%;
+  width: var(--search-open-width);
+  transform: translateX(-50%);
+}
+.sh-question {
+  display: grid;
+  gap: var(--s-4);
+  padding: var(--s-5);
+  border: var(--line) solid var(--ink);
+  border-radius: 0 0 var(--r) var(--r);
+  background: var(--white);
+  outline: 0;
+  animation: sh-unfold 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes sh-unfold {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+.sh-question-line {
+  margin: 0;
+  font-size: 22px;
+}
+/* A short window: the question closes up to a phone's sizes, so the wheel under it keeps its books as large as it
+   can (fit.ts, WheelSearch's QUESTION_GAP). */
+@media (max-height: 759px) and (min-width: 720px) {
+  .sh-question {
+    gap: var(--s-3);
+    padding: var(--s-4);
+  }
+  .sh-question-line {
+    font-size: 19px;
+  }
+}
+.sh-choices {
+  display: grid;
+  gap: var(--s-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sh-choices > li {
+  animation: sh-choice-in 240ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(120ms + var(--at) * 40ms);
+}
+@keyframes sh-choice-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+.sh-choice {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  width: 100%;
+  min-height: 52px;
+  margin: 0;
+  padding: 0 var(--s-4);
+  border: var(--line) solid var(--ink);
+  border-radius: var(--r);
+  background: var(--white);
+  color: var(--ink);
+  font: 500 16px / 1.3 var(--font-sans);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+.sh-choice[aria-pressed="true"] {
+  background: var(--paper-sunk);
+}
+.sh-choice:focus-visible {
+  outline: var(--line-heavy) solid var(--ink);
+  outline-offset: 2px;
+}
+.sh-choice-key {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: var(--line) solid var(--ink);
+  border-radius: 3px;
+  font: 700 13px / 1 var(--font-display);
+  transition:
+    background-color 120ms ease,
+    color 120ms ease;
+}
+.sh-choice[aria-pressed="true"] .sh-choice-key {
+  background: var(--ink);
+  color: var(--white);
+}
+.sh-choice-else > span:last-child {
+  color: var(--ink-2);
+  font: italic 400 17px / 1.3 var(--font-serif);
+}
+.sh-choice-own {
+  cursor: text;
+}
+.sh-choice-own input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+}
+.sh-any {
+  display: grid;
+  gap: var(--s-4);
+}
+.sh-any-done {
+  justify-self: end;
+}
+
+/* The scale: a 14px channel edge to edge, a notch per answer, a thumb that snaps on a light spring. */
+.sh-scale {
+  display: grid;
+  gap: var(--s-3);
+  padding: var(--s-3) 0 0;
+}
+.sh-scale-track {
+  position: relative;
+  height: 14px;
+  border: var(--line) solid var(--ink);
+  border-radius: 2px;
+  background: var(--white);
+  cursor: pointer;
+  touch-action: none;
+}
+.sh-scale-track:focus-visible {
+  outline: var(--line-heavy) solid var(--ink);
+  outline-offset: 4px;
+}
+.sh-scale-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(var(--at) * 100%);
+  background: var(--ink);
+  transition: width 180ms cubic-bezier(0.34, 1.3, 0.64, 1);
+}
+.sh-scale-notch {
+  position: absolute;
+  top: -6px;
+  left: calc(var(--n) * 100%);
+  width: 2px;
+  height: 22px;
+  margin-left: -1px;
+  background: var(--ink);
+}
+.sh-scale-thumb {
+  position: absolute;
+  top: 50%;
+  left: calc(var(--at) * 100%);
+  width: 45px;
+  height: 35px;
+  border: var(--line-heavy) solid var(--ink);
+  border-radius: 3px;
+  background:
+    linear-gradient(var(--ink), var(--ink)) 40% 50% / 2px 14px no-repeat,
+    linear-gradient(var(--ink), var(--ink)) 60% 50% / 2px 14px no-repeat,
+    var(--white);
+  box-shadow: 5px 5px 0 -1px var(--paper);
+  transform: translate(-50%, -50%);
+  transition: left 180ms cubic-bezier(0.34, 1.3, 0.64, 1);
+}
+/* Nothing chosen yet: the thumb waits faint in the middle, so the scale doesn't read as answered. */
+.sh-scale[data-untouched] .sh-scale-thumb {
+  opacity: 0.4;
+}
+.sh-scale[data-untouched] .sh-scale-fill {
+  opacity: 0;
+}
+.sh-scale-thumb::after {
+  position: absolute;
+  z-index: -1;
+  inset: 5px -8px -8px 5px;
+  background: var(--dots);
+  content: "";
+}
+.sh-scale-labels {
+  position: relative;
+  height: 2.6em;
+  margin-top: var(--s-3);
+}
+.sh-scale-labels button {
+  position: absolute;
+  left: calc(var(--n) * 100%);
+  max-width: 30%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: 500 14px / 1.3 var(--font-sans);
+  text-align: center;
+  transform: translateX(-50%);
+  cursor: pointer;
+}
+.sh-scale-labels button[data-end="start"] {
+  text-align: left;
+  transform: none;
+}
+.sh-scale-labels button[data-end="end"] {
+  left: auto;
+  right: 0;
+  text-align: right;
+  transform: none;
+}
+
+/* ---------- Threads, and nearby words when nothing fits ---------- */
+.sh-threads {
+  position: absolute;
+  z-index: 55;
+  top: var(--s-4);
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  animation: sh-fade 150ms ease both;
+  transition: opacity 150ms ease;
+}
+.sh-threads[data-hidden] {
+  opacity: 0;
+  pointer-events: none;
+}
+/* Past the hour's Librarian calls: the spectacles and one quiet line where the threads sit; never red, no count. */
+.sh-resting {
+  position: absolute;
+  z-index: 55;
+  top: var(--s-4);
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 0.4em;
+  margin: 0;
+  padding: 0 var(--s-5);
+  color: var(--ink-2);
+  font: italic 400 26px / 1.25 var(--font-serif);
+  animation: sh-fade 200ms ease both;
+}
+.sh-resting .spectacles {
+  flex: none;
+  margin-top: calc((1lh - 0.62em) / 2);
+}
+.sh-resting ~ .sh-threads {
+  top: calc(var(--s-4) + 52px);
+}
+.sh-threads-label {
+  margin-right: 6px;
+  color: var(--ink-2);
+  font: 700 13px / 1 var(--font-display);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+.sh-thread {
+  min-height: 36px;
+  padding: 0 14px;
+  border: var(--line) solid var(--rule);
+  border-radius: var(--r);
+  background: var(--paper);
+  color: var(--ink-2);
+  font: 400 16px / 1 var(--font-sans);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.sh-thread:hover {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
+/* ---------- A phone ---------- */
+@media (max-width: 719px) {
+  /* An overlay, not the input, so iOS's 16px rule doesn't bind it: at 13px a whole example fits, and the prompt
+     only rotates the ones that do (Prompt.tsx), so it is never cut off (UI Design 2026-12-08, drift 6). */
+  .sh-prompt {
+    right: 0;
+    overflow: hidden;
+    font-size: 13px;
+  }
+  /* Empty, the spectacles' place in the field takes no room from the prompt. */
+  .search:has(.sh-prompt) .sh-field-mark:not([data-dozing]) {
+    width: 0;
+  }
+  /* Closed, the field is the header's 44px search button: what was typed and answered waits out of sight. */
+  .search:not([data-open]) .sh-token,
+  .search:not([data-open]) .sh-clip {
+    display: none;
+  }
+  /* The line lies over the whole button, out of the row, so the magnifier sits in the middle (QC nit). */
+  .search:not([data-open]) .search-line {
+    position: absolute;
+    inset: 0;
+  }
+  /* Never under 16px on a phone: iOS Safari zooms the whole page on focusing a smaller field, and the closed
+     line lies over the button, so the first tap focuses this input. */
+  .search .search-input {
+    font-size: 16px;
+  }
+  /* With a token the field stays one line: the typed words take what's left and clip from the start. */
+  .search .search-line[data-one-line] {
+    overflow: hidden;
+  }
+  .search .search-line[data-one-line] .search-input {
+    flex: 1 1 0;
+    min-width: 4ch;
+    field-sizing: fixed;
+  }
+  .search .search-line[data-one-line] .sh-token {
+    max-width: none;
+  }
+  .sh-resting {
+    top: 0;
+    justify-content: flex-start;
+    padding: var(--s-3) 14px;
+    font-size: 19px;
+  }
+  .sh-question-place {
+    top: 56px;
+    left: 0;
+    right: 0;
+    width: auto;
+    transform: none;
+  }
+  .sh-question {
+    border-width: 0 0 var(--line);
+    border-radius: 0;
+    padding: var(--s-4);
+  }
+  .sh-question-line {
+    font-size: 19px;
+  }
+  /* One row from the left edge, fading out at the right; it scrolls sideways. */
+  .sh-threads {
+    top: 0;
+    justify-content: flex-start;
+    gap: var(--s-2);
+    padding: 6px 14px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    background: var(--paper);
+    mask: linear-gradient(90deg, var(--ink) 78%, transparent);
+  }
+  .sh-threads-label {
+    flex: none;
+    margin-right: 2px;
+    font-size: 10px;
+  }
+  .sh-thread {
+    flex: none;
+    padding: 0 11px;
+    font-size: 14px;
+  }
+  .sh-resting ~ .sh-threads {
+    top: calc(var(--s-3) * 2 + 48px);
+  }
+  .sh-scale-thumb {
+    width: 40px;
+    height: 30px;
+  }
+  @keyframes sh-page-up {
+    from {
+      opacity: 0;
+      transform: translateY(24px);
+    }
+  }
+}
+
+/* Reduced motion: fades only. The app turns every transition off then (styles.css); a book still fades. */
+@media (prefers-reduced-motion: reduce) {
+  .sh-book {
+    transition: opacity 150ms ease !important;
+  }
+  .sh-prompt-example[data-new],
+  .sh-prompt-example[data-leaving],
+  .sh-token,
+  .sh-resting,
+  .sh-question,
+  .sh-choices > li {
+    animation-name: sh-fade;
+    animation-duration: 150ms;
+    animation-delay: 0ms;
+  }
+  .sh-prompt-example[data-leaving] {
+    animation-name: sh-fade-out;
+  }
+  @keyframes sh-fade-out {
+    to {
+      opacity: 0;
+    }
+  }
+  .sh-scale-fill,
+  .sh-scale-thumb {
+    transition: none;
+  }
+}

@@ -18,6 +18,12 @@
   --red-press: #9e1c1a;
   /* The Librarian's ink: the system red, as thin line-work and handwriting only. */
   --lib: var(--red);
+  /* The legal pages' bands of dots (LegalPage, 2026-12-08): lake for the Terms, green for Privacy. Dots only. */
+  --legal-terms: #779cc3;
+  --legal-privacy: #94a05a;
+  /* The Librarian away: a dusk-blue floor, and its shadow (ErrorPages, 2026-12-07). Floors only, never text. */
+  --dusk: #6f7fb3;
+  --dusk-shadow: #46548a;
 
   /* Context. Inside .dark these swap, and every component follows. */
   --fg: var(--ink);
@@ -51,6 +57,10 @@
   --radius-pill: 999px; /* no longer used by the search field or avatar, which are square (Folio) */
   --radius-bubble: 26px; /* speech bubbles only */
   --tap: 44px;
+  /* The wordmark's place: every bar that carries it (the app's, the interview's, the phone menu's) is this tall
+     with this side gutter, and centres it, so moving between pages never moves it (Josef, 2026-12-08). */
+  --bar-height: 80px;
+  --bar-inline: 36px;
   --control: 48px;
   --ease: 120ms ease;
   /* Shade. Dots are for cast shadows; diagonal cross-hatching is for shade on spines and under ledges. */
@@ -92,6 +102,12 @@
   box-sizing: border-box;
 }
 
+/* No double-tap zoom: Safari otherwise holds a tap to see whether a second follows, and two quick taps (closing a
+   book, then opening the next) are swallowed as one zoom gesture. Pinch zoom stays. */
+html {
+  touch-action: manipulation;
+}
+
 body {
   margin: 0;
 }
@@ -99,6 +115,17 @@ body {
 :focus-visible {
   outline: var(--line-heavy) solid var(--fg);
   outline-offset: 3px;
+}
+/* On a touch screen, until a key moves focus, nothing draws a focus ring: the caret and the keyboard show where
+   typing goes, and a tap needs no ring (ui/focusRings.ts; audit m5). */
+html[data-touch] :is(:focus, :focus-visible, :focus-within) {
+  /* biome-ignore lint/complexity/noImportantStyles: it must win over every component's own focus ring */
+  outline: none !important;
+}
+/* A heading the page moves focus to (tabindex -1) is a reading place for a screen reader, not a control, so it never
+   draws a ring: Safari draws one after a tap, as if it were typed to (audit m5). */
+[tabindex="-1"]:focus-visible {
+  outline: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -123,6 +150,42 @@ body {
 .error {
   color: var(--ink);
   font-weight: 600;
+}
+
+/* ---------- Objects, not text ---------- */
+/* Pictures, the 3D books and covers, the dot tones, the rays, the wordmark and the spectacles, and every button, tab
+   and nav: things to look at or press, so a drag or a long press never selects, drags or saves them. Words people
+   read or copy (chapters, the interview, messages, the legal text, forms, contact details, error codes) keep the
+   default. A long press on a link inside running text still offers to open or copy it. */
+img,
+video,
+canvas,
+svg,
+button,
+nav,
+[role="tab"],
+[role="tablist"],
+.button,
+.book,
+.b3,
+.br-cover,
+.feature-rays,
+.tone-group,
+.floor,
+.wordmark,
+.spectacles {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+img,
+video,
+svg,
+nav a,
+a.button,
+a.wordmark,
+a:has(> .book) {
+  -webkit-user-drag: none;
 }
 
 /* ---------- Tone: screentone dots. Grounds and shadows, never behind running text. ---------- */
@@ -189,55 +252,14 @@ body {
     color var(--ease),
     border-color var(--ease);
 }
-/* Folio: a button sits over a dot shadow, lifts off it on hover and presses into it. The shadow is
-   behind the button (z-index -1, so it stays under the face) and moves the other way, so it stays put.
-   It moves by offset, not transform: a transform would lift the shadow above the face. */
-.button-primary,
-.button-secondary {
-  position: relative;
-  top: 0;
-  left: 0;
-  transition:
-    background var(--ease),
-    color var(--ease),
-    border-color var(--ease),
-    top var(--ease),
-    left var(--ease);
-}
-.button-primary::before,
-.button-secondary::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: 5px -7px -7px 5px;
-  border-radius: var(--r);
-  background: var(--dots);
-  pointer-events: none;
-  transition: inset var(--ease);
-}
-.dark :is(.button-primary, .button-secondary)::before {
-  background: radial-gradient(circle, var(--white) 1.3px, transparent 1.7px) 0 0 / 5px 5px;
-}
-:is(.button-primary, .button-secondary):is(:hover, .is-hover) {
-  top: -2px;
-  left: -2px;
-}
-:is(.button-primary, .button-secondary):is(:hover, .is-hover)::before {
-  inset: 7px -9px -9px 7px;
-}
-:is(.button-primary, .button-secondary):is(:active, .is-press) {
-  top: 5px;
-  left: 5px;
-}
-:is(.button-primary, .button-secondary):is(:active, .is-press)::before {
-  inset: -2px;
-}
 .button-primary {
   background: var(--red);
   color: var(--white);
 }
-.button-primary:is(:hover, .is-hover) {
-  background: var(--red-hover);
+@media (hover: hover) {
+  .button-primary:is(:hover, .is-hover) {
+    background: var(--red-hover);
+  }
 }
 .button-primary:is(:active, .is-press) {
   background: var(--red-press);
@@ -251,9 +273,15 @@ body {
   background: transparent;
   color: var(--fg);
 }
-.button-secondary:is(:hover, .is-hover, :active, .is-press) {
+.button-secondary:is(.is-hover, :active, .is-press) {
   background: var(--fg);
   color: var(--bg);
+}
+@media (hover: hover) {
+  .button-secondary:hover {
+    background: var(--fg);
+    color: var(--bg);
+  }
 }
 .button-quiet {
   min-height: var(--tap);
@@ -265,24 +293,33 @@ body {
   text-decoration-thickness: 2px;
   text-underline-offset: 5px;
 }
-.button-quiet:is(:hover, .is-hover) {
-  background: color-mix(in srgb, var(--fg) 10%, transparent);
+@media (hover: hover) {
+  .button-quiet:is(:hover, .is-hover) {
+    background: color-mix(in srgb, var(--fg) 10%, transparent);
+  }
 }
 .button:is(:disabled, [aria-disabled="true"]) {
-  top: 0;
-  left: 0;
   background: var(--rule);
   border-color: var(--ink-3);
   color: var(--ink-2);
   cursor: not-allowed;
   transform: none;
 }
-.button:is(:disabled, [aria-disabled="true"])::before {
-  display: none;
-}
 .button[aria-busy="true"] {
   cursor: progress;
   pointer-events: none;
+}
+/* A shorter label on a phone, where the full one would crowd its row. The control's aria-label keeps the full words. */
+.label-phone {
+  display: none;
+}
+@media (max-width: 719px) {
+  .label-wide {
+    display: none;
+  }
+  .label-phone {
+    display: inline;
+  }
 }
 
 /* ---------- Fields ---------- */
@@ -382,53 +419,68 @@ body {
 }
 
 /* ---------- Navigation ---------- */
+/* The top bar's tabs (NavTabs, approved by Josef 2026-12-10): a 40px box on the wordmark's line, tinted with ink when
+   hovered or pressed; the current tab carries a short rounded bar inside its box, not an underline at the bar's foot. */
 .nav {
   display: flex;
-  gap: 6px;
-  font: 600 17px / 1 var(--font-display);
-  letter-spacing: 0.1em;
+  align-items: center;
+  gap: 4px;
+  font: 700 16px / 1 var(--font-display);
+  letter-spacing: 0.14em;
   text-transform: uppercase;
 }
 .nav a {
+  position: relative;
   display: inline-flex;
   align-items: center;
-  min-height: var(--tap);
-  padding: 0 12px;
-  border-bottom: var(--line-heavy) solid transparent;
+  height: 40px;
+  padding: 0 14px;
+  border-radius: var(--r);
   color: var(--fg);
   text-decoration: none;
 }
-.nav a:hover {
-  background: color-mix(in srgb, var(--fg) 10%, transparent);
+/* The box is 40px, the wordmark's height; the press still lands anywhere in a 44px target. */
+.nav a::before {
+  content: "";
+  position: absolute;
+  inset: calc((40px - var(--tap)) / 2) 0;
 }
-.nav a[aria-current="page"] {
-  border-bottom-color: var(--fg);
+@media (hover: hover) {
+  .nav a:not([aria-current="page"]):hover {
+    background: color-mix(in srgb, var(--fg) 8%, transparent);
+  }
 }
+.nav a:not([aria-current="page"]):active {
+  background: color-mix(in srgb, var(--fg) 14%, transparent);
+}
+.nav a:focus-visible {
+  outline: 3px solid var(--fg);
+  outline-offset: 2px;
+}
+.nav a[aria-current="page"]::after {
+  content: "";
+  position: absolute;
+  right: 14px;
+  bottom: 5px;
+  left: 14px;
+  height: 3px;
+  border-radius: 3px;
+  background: var(--fg);
+}
+/* The lettered wordmark (ui/Wordmark.tsx): drawn, never typed, so it carries no text styles and no hover underline. */
 .wordmark {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
   min-height: var(--tap);
-  color: inherit;
-  font: 800 28px / 1 var(--font-display);
-  letter-spacing: 0.14em;
-  text-decoration: none;
-  text-transform: uppercase;
+  flex: none;
 }
-.wordmark:hover {
-  text-decoration: underline;
-  text-decoration-thickness: var(--line);
-  text-underline-offset: var(--s-1);
+.wordmark img {
+  display: block;
+  width: auto;
+  height: var(--tap);
 }
-.wordmark:active {
-  color: var(--ink-2);
-}
-.wordmark::before {
-  content: "";
-  width: 16px;
-  height: 16px;
-  background: var(--ink);
-  transform: rotate(-6deg);
+.wordmark:active img {
+  opacity: 0.7;
 }
 /* Folio: the search field and avatar are square, on the same 2px line and 44px height as the buttons. */
 .search {
@@ -468,14 +520,6 @@ body {
   color: var(--white);
   font: 700 16px / 1 var(--font-display);
   letter-spacing: 0.08em;
-}
-.avatar::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: 4px -4px -4px 4px;
-  border-radius: var(--r);
-  background: radial-gradient(circle, var(--ink) 1.2px, transparent 1.6px) 0 0 / 5px 5px;
 }
 
 /* ---------- Labels, voice, lists ---------- */
@@ -646,10 +690,24 @@ body {
   border-radius: var(--r);
   background: var(--dots);
 }
+/* Read by screen readers, not drawn. Shared, so a page opened straight from a link never waits on another
+   feature's stylesheet for it. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+/* The scrim behind anything that opens over a page (the reader, a sheet, the menu, a dialog) lightens what is under
+   it, like the shelf fading to paper as a book opens: a paper wash with soft ink dots over it. Never darker, never
+   a blur (fixed tier; Josef, 2026-12-05). */
 .scrim {
   background:
-    radial-gradient(circle, var(--ink) 1.3px, transparent 1.7px) 0 0 / 6px 6px,
-    var(--paper);
+    radial-gradient(circle, color-mix(in srgb, var(--ink) 34%, transparent) 1.1px, transparent 1.5px) 0 0 /
+    5px 5px,
+    color-mix(in srgb, var(--paper) 76%, transparent);
 }
 .skeleton {
   background:
@@ -677,9 +735,9 @@ body {
   right: -8px;
   bottom: -8px;
   border-radius: var(--r-book);
-  background: radial-gradient(circle, var(--fg) 1.3px, transparent 1.7px) 0 0 / 5px 5px;
-  /* Dissolves out and back as the book leaves its shelf and returns (ShelfPage.css, data-out). */
-  transition: opacity 320ms ease-out;
+  background:
+    radial-gradient(circle, var(--fg) var(--book-dot), transparent calc(var(--book-dot) + 0.4px)) 0 0 / 5px
+    5px;
 }
 .book-cover {
   position: relative;
@@ -691,6 +749,9 @@ body {
   padding: 16px 10px 10px 21px;
   border: var(--line) solid var(--ink);
   border-radius: var(--r-book);
+  /* A cover's words are set left wherever it sits: inside a button (the shelf's recommended book) it would otherwise
+     take the button's centring. */
+  text-align: left;
   /* --crease is where the paper folds at the hinge, so the shade around the hinge line follows it. */
   background: linear-gradient(
     90deg,
@@ -714,12 +775,20 @@ body {
 .book-title {
   font: 600 13.5px / 1.18 var(--font-serif);
 }
+/* A title whose longest word is wider than the cover's measure is set just small enough for it (CoverTitle.tsx), in its
+   own block so its lines are spaced at its own size. */
+.book-title-fit {
+  display: block;
+  font-size: calc(var(--title-fit) * 1em);
+}
 .book-author {
   margin-top: auto;
-  /* Full names wrap (at the hyphen too) and stop at 4 lines; the aria-label carries the whole name. */
+  /* Full names wrap (at the hyphen too) and stop at 4 lines; the aria-label carries the whole name. Room above the
+     first line for an accent over a capital (the name sits on the cover's foot, so it grows up into it). */
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 4;
+  padding-top: 0.25em;
   overflow: hidden;
   overflow-wrap: anywhere;
   font: 600 9.5px / 1.3 var(--font-sans);
@@ -727,8 +796,105 @@ body {
   text-transform: uppercase;
   color: var(--ink-2);
 }
-.book:is(:hover, .is-hover) {
-  transform: translateY(-4px);
+/* A book rises and opens on hover (BookHover, row C; Josef 2026-12-08). The whole book lifts 6px (spine, back cover and
+   cover on one timing, by the translate property) while the board in front of the hinge swings 27deg (its own
+   transform, so the two never share a transition). Its dot shadow stays on the grid: the dots shrink in place while
+   the shadow widens. Lengths are the 150px board book's, in --u. Keys show the same, plus the focus ring; a press
+   closing book lands flat, and rises from there like any hover. */
+@property --book-dot {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 1.3px;
+}
+.book-rise {
+  --u: calc(var(--bs, 0.8523) * 1.17333px);
+  --hinge: calc(var(--line) + 8.75px * var(--bs, 0.8523));
+  /* At rest; risen below. The timings are the state's being entered: out on rest's, in on risen's. */
+  --risen: 0;
+  --rise-time: 210ms;
+  --rise-ease: cubic-bezier(0.45, 0, 0.55, 1);
+  --swing-time: 250ms;
+  --swing-ease: cubic-bezier(0.45, 0, 0.55, 1);
+  --rise-wait: 0ms;
+  perspective: 1400px;
+  perspective-origin: var(--hinge) 50%;
+}
+/* Risen: focused by keys, or (with a pointer that hovers) pointed at. A book that is out stays risen until the
+   reader's book is drawn over it (data-under). */
+.book-rise:not([data-out]:not([data-under])):focus-visible,
+:is(a, button):focus-visible > .book-rise:not([data-out]:not([data-under])) {
+  --risen: 1;
+  --rise-time: 280ms;
+  --rise-ease: cubic-bezier(0.45, 0.05, 0.25, 1);
+  --swing-time: 380ms;
+  --swing-ease: cubic-bezier(0.45, 0.05, 0.3, 1.06);
+  --rise-wait: 60ms;
+}
+@media (hover: hover) {
+  .book-rise:not([data-out]:not([data-under])):hover,
+  :is(a, button):hover > .book-rise:not([data-out]:not([data-under])) {
+    --risen: 1;
+    --rise-time: 280ms;
+    --rise-ease: cubic-bezier(0.45, 0.05, 0.25, 1);
+    --swing-time: 380ms;
+    --swing-ease: cubic-bezier(0.45, 0.05, 0.3, 1.06);
+    --rise-wait: 60ms;
+  }
+}
+.book-rise::before {
+  --book-dot: calc(1.3px - 0.35px * var(--risen));
+  right: calc(-8px - 3 * var(--u) * var(--risen));
+  transition:
+    --book-dot var(--rise-time) var(--rise-ease) var(--rise-wait),
+    right var(--rise-time) var(--rise-ease) var(--rise-wait);
+}
+.book-rise > :is(.book-pages, .book-lift, .book-spine) {
+  position: absolute;
+  inset: 0;
+  display: block;
+  translate: 0 calc(-6 * var(--u) * var(--risen));
+  transition:
+    translate var(--rise-time) var(--rise-ease) var(--rise-wait),
+    transform var(--swing-time) var(--swing-ease) var(--rise-wait);
+}
+.book-rise > .book-lift {
+  z-index: 1;
+  transform: rotateY(calc(-27deg * var(--risen)));
+  transform-origin: var(--hinge) 50%;
+  /* Room above for a bookmarked cover's ribbon (Bookmarks.css), which stands up to 6% of its height out of it. */
+  clip-path: inset(-10% -20px -20px var(--hinge));
+}
+.book-rise > .book-spine {
+  z-index: 2;
+  clip-path: inset(0 calc(100% - var(--hinge) - 1.5 * var(--u)) 0 0);
+}
+.book-spine > .book-cover {
+  position: absolute;
+  inset: 0;
+}
+/* The back cover behind the swinging board: its inside plain white, the front cover's outline and corners (Josef,
+   2026-12-08: "white, no pretend pages"). Always there under the cover, so the book screen's opening, whose closed
+   book shows its back board from the first frame, takes over without anything appearing. */
+.book-rise > .book-pages {
+  z-index: 0;
+  border: var(--line) solid var(--ink);
+  border-radius: var(--r-book);
+  background: var(--white);
+}
+.book[data-out]:not([data-under]) .book-pages {
+  visibility: hidden;
+}
+/* Reduced motion: no rise, no swing; only the shadow's dots change, over 150ms. */
+@media (prefers-reduced-motion: reduce) {
+  .book-rise > :is(.book-pages, .book-lift, .book-spine) {
+    translate: none;
+    transform: none;
+  }
+  .book-rise::before {
+    transition:
+      --book-dot 150ms ease,
+      right 150ms ease;
+  }
 }
 .book-lg {
   width: 236px;
@@ -774,11 +940,11 @@ body {
   font-size: 8.5px;
 }
 
-/* The desktop books (Josef, 2026-11-21; docs/design/art/strata/set-1/README.md): the shelf book larger, so the cover
-   and its type read better, with a narrow hinge and strata cover type, the name right under the title; the large
-   book the same scaled by 1.34. A cover with art (.book-art, from ui/art/bookArt.ts) shows it full-bleed under the
-   outline, its type in the art's ink (--art-ink) and, on a strata cover, the name on a white knockout (--art-knockout). The phone and the other sizes keep
-   the book above, with its art. */
+/* The desktop books (Josef, 2026-11-21): the shelf book larger, so the cover and its type read better, with a narrow
+   hinge, the name right under the title; the large book the same scaled by 1.34. A cover with art (.book-art, from
+   ui/art/bookArt.ts) shows it full-bleed under the outline, its type in the art's ink (--art-ink) and the name on the
+   paint (--art-knockout is transparent for watercolours). The phone and the other sizes keep the book above, with its
+   art. */
 /* Art at every size and width (2026-11-24, applying Josef's approved covers everywhere, so no book of yours is
    ever white): the same picture cropped to fill the cover, its type in the art's ink and the name right under the
    title, in the space each art leaves for the type at the top left. The desktop rules below refine it. */
@@ -790,6 +956,12 @@ body {
   height: calc(100% + 2 * var(--line));
   object-fit: cover;
 }
+/* Safari on iPhone draws a video whose height is a percentage short of its box, leaving paper at the foot; a height
+   from the clip's own shape, held to at least the box, fills it everywhere. */
+video.book-art {
+  height: auto;
+  min-height: calc(100% + 2 * var(--line));
+}
 .book-cover:has(> .book-art)::before {
   z-index: 1;
 }
@@ -800,76 +972,82 @@ body {
 }
 .book-cover:has(> .book-art) .book-author {
   align-self: flex-start;
-  margin: 0.7em 0 0 -0.3em;
-  padding: 0 0.3em 0.05em;
+  /* The room above for an accent (see .book-author) comes out of the margin, so the name doesn't move. */
+  margin: 0.45em 0 0 -0.3em;
+  padding: 0.25em 0.3em 0.05em;
   background: var(--art-knockout, var(--white));
 }
 /* A book's picture still arriving (ui/art/ArtImage.tsx): hidden, so it appears whole rather than drawn in strips. */
 img[data-pending] {
   visibility: hidden;
 }
-@media (min-width: 720px) {
+/* The lettered book at every width (Josef, 2026-12-05: "Covers are lettered in their art's coverInk everywhere"):
+   one drawing, scaled by --bs from the 176 x 257 shelf book, so a cover reads the same in the hero, on a phone shelf
+   and in the reader's flight. The large book is the same book at 1.34. Small and tiny books keep the plain cover. */
+.book:not(.book-sm, .book-xs) {
+  --bs: 1;
+  width: calc(176px * var(--bs));
+  height: calc(257px * var(--bs));
+}
+.book.book-lg {
+  --bs: 1.341;
+}
+.book:not(.book-sm, .book-xs) .book-cover {
+  --crease: calc(8px * var(--bs));
+  padding: calc(20px * var(--bs)) calc(13px * var(--bs)) calc(14px * var(--bs)) calc(18px * var(--bs));
+}
+.book:not(.book-sm, .book-xs) .book-cover::before {
+  z-index: 1;
+  left: calc(8px * var(--bs));
+}
+.book:not(.book-sm, .book-xs) .book-title {
+  position: relative;
+  z-index: 1;
+  font: 800 calc(29px * var(--bs)) / 0.92 var(--font-display);
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  text-wrap: balance;
+  color: var(--art-ink, var(--ink));
+}
+.book:not(.book-sm, .book-xs) .book-author {
+  position: relative;
+  z-index: 1;
+  align-self: flex-start;
+  /* Room above the name for an accent over a capital, out of the margin so the name doesn't move. */
+  margin: calc(8px * var(--bs)) 0 0 calc(-3px * var(--bs));
+  padding: calc(2px * var(--bs)) calc(3px * var(--bs)) calc(1px * var(--bs));
+  background: var(--art-knockout, var(--white));
+  font: 700 calc(13px * var(--bs)) / 1.15 var(--font-display);
+  letter-spacing: 0.16em;
+  /* A name breaks between words, and only inside a word too long for the line (audit m8). */
+  overflow-wrap: break-word;
+  color: var(--art-ink, var(--ink));
+}
+/* Where the name blends into the paint, a flat label in the art's own ground, hugging the name (CoverNames, approved
+   by Josef 2026-12-10). Decided by measuring, before the art is shown: ui/art/nameLabel.ts. After the rule above, to
+   take its place. */
+.book-cover[data-name-label] > .book-author {
+  box-sizing: border-box;
+  background: var(--art-ground);
+}
+.book-lg:not(.book-sm, .book-xs) .book-cover {
+  padding: 27px 17px 19px 24px;
+  border-width: var(--line-heavy);
+}
+.book-lg:not(.book-sm, .book-xs) .book-cover::before {
+  left: 11px;
+  width: 2px;
+}
+.book-lg:not(.book-sm, .book-xs) .book-art {
+  left: calc(-1 * var(--line-heavy));
+  top: calc(-1 * var(--line-heavy));
+  width: calc(100% + 2 * var(--line-heavy));
+  height: calc(100% + 2 * var(--line-heavy));
+}
+/* On a phone a plain book is the old 122px book's width. */
+@media (max-width: 719px) {
   .book:not(.book-lg, .book-sm, .book-xs) {
-    width: 176px;
-    height: 257px;
-  }
-  .book:not(.book-sm, .book-xs) .book-cover {
-    --crease: 8px;
-    padding: 20px 13px 14px 18px;
-  }
-  .book:not(.book-sm, .book-xs) .book-cover::before {
-    z-index: 1;
-    left: 8px;
-  }
-  .book:not(.book-sm, .book-xs) .book-art {
-    display: block;
-    position: absolute;
-    left: calc(-1 * var(--line));
-    top: calc(-1 * var(--line));
-    width: calc(100% + 2 * var(--line));
-    height: calc(100% + 2 * var(--line));
-    object-fit: cover;
-  }
-  .book:not(.book-sm, .book-xs) .book-title {
-    position: relative;
-    z-index: 1;
-    font: 800 29px / 0.92 var(--font-display);
-    letter-spacing: 0.01em;
-    text-transform: uppercase;
-    text-wrap: balance;
-    color: var(--art-ink, var(--ink));
-  }
-  .book:not(.book-sm, .book-xs) .book-author {
-    position: relative;
-    z-index: 1;
-    align-self: flex-start;
-    margin: 10px 0 0 -3px;
-    padding: 0 3px 1px;
-    background: var(--art-knockout, var(--white));
-    font: 700 13px / 1.15 var(--font-display);
-    letter-spacing: 0.16em;
-    color: var(--art-ink, var(--ink));
-  }
-  .book-lg:not(.book-sm, .book-xs) .book-cover {
-    --crease: 11px;
-    padding: 27px 17px 19px 24px;
-  }
-  .book-lg:not(.book-sm, .book-xs) .book-cover::before {
-    left: 11px;
-    width: 2px;
-  }
-  .book-lg:not(.book-sm, .book-xs) .book-art {
-    left: calc(-1 * var(--line-heavy));
-    top: calc(-1 * var(--line-heavy));
-    width: calc(100% + 2 * var(--line-heavy));
-    height: calc(100% + 2 * var(--line-heavy));
-  }
-  .book-lg:not(.book-sm, .book-xs) .book-title {
-    font-size: 39px;
-  }
-  .book-lg:not(.book-sm, .book-xs) .book-author {
-    margin-top: 13px;
-    font-size: 17px;
+    --bs: 0.693;
   }
 }
 
@@ -917,8 +1095,89 @@ img[data-pending] {
   -webkit-mask-image: linear-gradient(#000, transparent);
   mask-image: linear-gradient(#000, transparent);
 }
+/* The bay's ledge (ShelfShadow, Josef 2026-12-07): 16px of ink, square, with 30px of dot shade under it in place of
+   the hatch. */
+.ledge.ledge-bay {
+  height: 16px;
+  border-radius: 0;
+}
+.ledge.ledge-bay::after {
+  top: 16px;
+  height: 30px;
+  background: radial-gradient(circle, var(--ink) 1.1px, transparent 1.5px) 0 0 / 5px 5px;
+  opacity: 0.5;
+}
+/* Shadow 3 (ui/Tone.tsx): the backdrop's own dots, darker, in whole cells. */
+.tone {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+.tone-group {
+  transition: opacity 120ms ease;
+}
+.tone-group[data-hidden] {
+  opacity: 0;
+  transition-duration: 0ms;
+}
+/* A shade under a book that rises (BookHover, row C): each dot eases between its resting and risen size and colour,
+   in place, on the rise's timings. */
+@property --rise {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+.tone [data-rising] {
+  --rise: 0;
+  transition: --rise 210ms cubic-bezier(0.45, 0, 0.55, 1);
+}
+.tone [data-rising][data-risen] {
+  --rise: 1;
+  transition: --rise 280ms cubic-bezier(0.45, 0.05, 0.25, 1) 60ms;
+}
+.tone [data-hidden] [data-rising] {
+  transition-duration: 0ms;
+  transition-delay: 0ms;
+}
+.tone [data-rising] > circle {
+  r: calc(var(--r0) + (var(--r1) - var(--r0)) * var(--rise));
+  fill: color-mix(in srgb, var(--f1) calc(var(--rise) * 100%), var(--f0));
+}
+@media (prefers-reduced-motion: reduce) {
+  .tone [data-rising],
+  .tone [data-rising][data-risen] {
+    transition: --rise 150ms ease;
+  }
+}
 .band {
   position: relative;
   overflow: hidden;
   clip-path: polygon(0 0, 100% 0, 100% calc(100% - 28px), 0 100%);
+}
+
+/* The wordmark's place on smaller screens (see --bar-height). */
+@media (max-width: 1099px) {
+  :root {
+    --bar-inline: var(--s-5);
+  }
+}
+@media (max-width: 719px) {
+  :root {
+    --bar-height: 56px;
+    --bar-inline: var(--s-4);
+  }
+}
+
+/* The letters of a line not yet typed (ui/TypedInk.tsx, the interview's question): painted out, never taken out of the
+   line, so every word is laid out where it ends from the first letter. Where the system sets the colours, the line is
+   simply whole. */
+::highlight(typing-rest) {
+  color: transparent;
+}
+@media (forced-colors: active) {
+  ::highlight(typing-rest) {
+    color: CanvasText;
+  }
 }

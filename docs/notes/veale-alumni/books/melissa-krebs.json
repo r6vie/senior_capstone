@@ -1,0 +1,110 @@
+{
+  "key": "melissa-krebs",
+  "full_name": "Melissa Krebs",
+  "title": "Careers aren't linear",
+  "blurb": "Moving from a purely scientific mindset meant understanding how to navigate FDA regulations and attract investors. We stayed disciplined about getting our first product to market, even when other areas looked exciting. Careers aren't linear.",
+  "design": "watercolor/lighthouse-day",
+  "chapters": [
+    {
+      "title": "What I underestimated about manufacturing",
+      "text": "I wouldn't change anything major, but I underestimated the complexity of scaling manufacturing. If I could do it again, I'd focus more on understanding production challenges early on. Shifting from a purely scientific mindset to a business perspective meant understanding how to scale manufacturing, navigate FDA regulations, and attract investors.",
+      "quotes": [
+        "While I wouldn’t change anything major, I underestimated the complexity of scaling manufacturing. If I could do it again, I’d focus more on understanding production challenges early on.",
+        "Shifting from a purely scientific mindset to a business perspective required understanding how to scale manufacturing, navigate FDA regulations, and attract investors."
+      ]
+    },
+    {
+      "title": "Staying disciplined on the first product",
+      "text": "It's exciting to see potential in other areas, but we've had to stay disciplined and prioritize getting our first product to market. Running a lean startup means wearing many hats, which can be exhausting. The biggest challenge is keeping the long-term vision in mind while navigating daily hurdles. Remembering why we started, which is to solve a critical healthcare problem, keeps us going.",
+      "quotes": [
+        "While it’s exciting to see potential in other areas, we’ve had to stay disciplined and prioritize getting our first product to market.",
+        "The biggest challenge is keeping the long-term vision in mind while navigating daily hurdles."
+      ]
+    },
+    {
+      "title": "Filling the gaps I couldn't cover alone",
+      "text": "My Ph.D. work laid the foundation for everything I've done since. It gave me the technical knowledge and the spark to pursue translational research. Accelerator programs were instrumental in teaching me what early-stage companies need to succeed, and how to build a team to fill in the gaps I couldn't cover alone.",
+      "quotes": [
+        "Accelerator programs were instrumental in teaching me what early-stage companies need to succeed and how to build a team to fill in the gaps I couldn’t cover alone.",
+        "My Ph.D. work there laid the foundation for everything I’ve done since."
+      ]
+    }
+  ],
+  "source": {
+    "written_from": [
+      {
+        "title": "Revolutionizing Wound Care: How a CWRU Alumna is Bridging Science and Healing through GelSana Therapeutics",
+        "url": "https://case.edu/news/revolutionizing-wound-care-how-cwru-alumna-bridging-science-and-healing-through-gelsana-therapeutics",
+        "publication": "CWRU Newsroom",
+        "year": 2025,
+        "kind": "Q&A"
+      }
+    ],
+    "cwru_stated": "GRS '10, PhD in biomedical engineering (stated in the article)",
+    "passages": 9
+  },
+  "ask_me_about": [
+    "Science to business",
+    "Accelerators and team"
+  ],
+  "about_line": "I founded GelSana Therapeutics, which makes hydrogel wound-care materials.",
+  "cwru": [
+    {
+      "program": "PhD in biomedical engineering",
+      "school": "GRS",
+      "degree": "PhD",
+      "year": 2010
+    }
+  ],
+  "facts": {
+    "phrases": [
+      {
+        "kind": "organization",
+        "text": "GelSana Therapeutics"
+      },
+      {
+        "kind": "place",
+        "text": "Aurora, Colorado"
+      },
+      {
+        "kind": "field",
+        "text": "Hydrogel wound-care materials"
+      },
+      {
+        "kind": "milestone",
+        "text": "Founded GelSana Therapeutics"
+      },
+      {
+        "kind": "milestone",
+        "text": "Raised $5.5 million in funding"
+      },
+      {
+        "kind": "milestone",
+        "text": "Won NIH, State of Colorado and AFWERX grants"
+      },
+      {
+        "kind": "field",
+        "text": "Translational research"
+      },
+      {
+        "kind": "field",
+        "text": "Scaling manufacturing"
+      },
+      {
+        "kind": "field",
+        "text": "FDA regulatory navigation"
+      }
+    ]
+  },
+  "sources": [
+    {
+      "name": "CWRU Newsroom",
+      "url": "https://case.edu/news/revolutionizing-wound-care-how-cwru-alumna-bridging-science-and-healing-through-gelsana-therapeutics",
+      "year": 2025,
+      "kind": "interview"
+    }
+  ],
+  "source_line": "Written from their words in CWRU Newsroom (2025)",
+  "source_url": "https://case.edu/news/revolutionizing-wound-care-how-cwru-alumna-bridging-science-and-healing-through-gelsana-therapeutics",
+  "shelf": "veale"
+}

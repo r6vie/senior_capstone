@@ -61,37 +61,44 @@ function DrawnLetter({ char, glyphs, id }: { char: string; glyphs: Glyphs; id: s
   const { unitsPerEm: em, ascender: top, descender: bottom } = glyphs;
   const height = top - bottom;
   return (
-    <svg
-      className="lib-drawn"
-      viewBox={`0 ${-top} ${advance} ${height}`}
-      style={{
-        width: `${advance / em}em`,
-        height: `${height / em}em`,
-        verticalAlign: `${bottom / em}em`,
-      }}
-      aria-hidden="true"
-    >
-      <mask
-        id={id}
-        maskUnits="userSpaceOnUse"
-        x={-ROOM}
-        y={-top - ROOM}
-        width={advance + 2 * ROOM}
-        height={height + 2 * ROOM}
+    <>
+      <svg
+        className="lib-drawn"
+        viewBox={`0 ${-top} ${advance} ${height}`}
+        style={{
+          width: `${advance / em}em`,
+          height: `${height / em}em`,
+          // Its box shrinks to a point on its own baseline, at the pen's start: it stands on the text's baseline
+          // where the letter's own glyph would, and takes no room in the line.
+          margin: `${-top / em}em ${-advance / em}em ${bottom / em}em 0`,
+        }}
+        aria-hidden="true"
       >
-        <path
-          className="lib-pen-path"
-          d={d}
-          pathLength={1}
-          fill="none"
-          stroke="#fff"
-          strokeWidth={PEN_WIDTH}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </mask>
-      <path d={d} fill="currentColor" mask={`url(#${id})`} />
-    </svg>
+        <mask
+          id={id}
+          maskUnits="userSpaceOnUse"
+          x={-ROOM}
+          y={-top - ROOM}
+          width={advance + 2 * ROOM}
+          height={height + 2 * ROOM}
+        >
+          <path
+            className="lib-pen-path"
+            d={d}
+            pathLength={1}
+            fill="none"
+            stroke="#fff"
+            strokeWidth={PEN_WIDTH}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </mask>
+        <path d={d} fill="currentColor" mask={`url(#${id})`} />
+      </svg>
+      {/* The letter itself, unseen, holds its place: the line is laid out exactly as the resting text is, so nothing
+          moves when the pen lifts and the drawn letters give way to it. */}
+      <span className="lib-held">{char}</span>
+    </>
   );
 }
 
@@ -101,7 +108,6 @@ export function Hand({
   delay = 0,
   pace = 1,
   className,
-  underline,
 }: {
   text: string;
   life: Life;
@@ -110,8 +116,6 @@ export function Hand({
   /** Times the usual pen speed's durations: under 1 writes faster, as the opening's welcome does. */
   pace?: number;
   className?: string;
-  /** One word underlined by hand, as the notebook does with the word an entry hangs on. */
-  underline?: { word: number; double: boolean; shape?: string };
 }) {
   const writing = life === "writing" && !reducedMotion();
   const glyphs = useGlyphs(writing);
@@ -138,14 +142,7 @@ export function Hand({
         // biome-ignore lint/suspicious/noArrayIndexKey: words of one fixed line, in order
         <span key={index}>
           {index > 0 && " "}
-          <span
-            className={`lib-word${underline?.word === index ? (underline.double ? " lib-u2" : " lib-u") : ""}`}
-            style={
-              underline?.word === index && underline.shape
-                ? ({ "--shape": underline.shape } as CSSProperties)
-                : undefined
-            }
-          >
+          <span className="lib-word">
             {word.map((letter, at) => {
               count += 1;
               return (

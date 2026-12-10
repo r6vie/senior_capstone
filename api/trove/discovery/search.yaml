@@ -1,0 +1,22 @@
+# Librarian search settings (docs/design/system.md, "Build handoff: Librarian search").
+#
+# The empty search field's grey prompt: Ask anything, like "…". One example every 5 seconds, in this order, the
+# founders first, then a question, a plain keyword, a kind of alum to meet, a place and a worry. Each is at most
+# 24 characters so it fits a phone. The server drops any example that finds no book on the shelf, so the
+# prompt never suggests a search with nothing behind it.
+examples:
+  - starting a nonprofit
+  - I hate pitching
+  - how do I leave pre-med?
+  - alumni in law
+  - grant writing
+  - taking a year off
+  - first in my family
+  - robotics in Cleveland
+
+# Librarian calls a member may make in an hour. A cached answer doesn't count.
+librarian_calls_per_hour: 30
+
+# How many books the Librarian reads in full for one search: the word match's best, over each chapter's text, its
+# search concepts and its tags (ask.py, stage one). The cost of a search grows with this, never with the shelf.
+librarian_reads: 12

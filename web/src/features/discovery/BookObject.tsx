@@ -1,5 +1,8 @@
 import { ArtImage } from "../../ui/art/ArtImage";
 import { artFor, coverInk } from "../../ui/art/bookArt";
+import { CoverTitle } from "../../ui/CoverTitle";
+import { BookRibbon } from "./BookmarkButton";
+import { useBookmarked } from "./bookmarks";
 
 export function BookObject({
   id,
@@ -9,6 +12,9 @@ export function BookObject({
   out,
   onOpen,
   onInterest,
+  shelf,
+  featured,
+  rise = Boolean(onOpen),
 }: {
   /** Chooses the book's art (ui/art/bookArt.ts). */
   id: string;
@@ -21,33 +27,81 @@ export function BookObject({
   onOpen?: (element: HTMLButtonElement) => void;
   /** Pointed at or focused: likely to be opened, so its contents can be fetched ahead. */
   onInterest?: () => void;
+  /** A book in a shelf's row, never drawn larger than the shelf book (198 px, 139 px on a phone): its cover may come
+   *  from the shelf-size copy. Elsewhere a book can be scaled up, so it keeps the full cover. */
+  shelf?: boolean;
+  /** The book a screen is built around (the shelf's recommended book): its cover is fetched first. */
+  featured?: boolean;
+  /** Pointed at or focused, it rises and its cover opens a little (docs/design/system.md, "a book rises and opens on
+   *  hover"): every book that opens the book screen. Choices that aren't books (the studio, the reveal) keep theirs. */
+  rise?: boolean;
 }) {
   const art = artFor(id, design);
+  const bookmarked = useBookmarked(id);
+  const small = shelf && size !== "lg" && art.shelfCover !== art.cover;
   const cover = (
     <span className="book-cover" style={coverInk(art)}>
-      <ArtImage className="book-art" src={art.cover} />
-      <span className="book-title">{book.title}</span>
+      <ArtImage
+        className="book-art"
+        src={art.cover}
+        srcSet={small ? `${art.shelfCover} 352w, ${art.cover} 472w` : undefined}
+        sizes={small ? "(max-width: 719px) 139px, 198px" : undefined}
+        fetchPriority={featured ? "high" : undefined}
+      />
+      <CoverTitle title={book.title} />
       <span className="book-author">{book.authorName}</span>
     </span>
   );
+  // The spine's copy: the cover's first 12.5px show, where no type reaches, so it carries the art alone.
+  const spine = (
+    <span className="book-cover" style={coverInk(art)}>
+      <ArtImage
+        className="book-art"
+        src={art.cover}
+        srcSet={small ? `${art.shelfCover} 352w, ${art.cover} 472w` : undefined}
+        sizes={small ? "(max-width: 719px) 139px, 198px" : undefined}
+      />
+    </span>
+  );
+  const className = ["book", size === "lg" && "book-lg", rise && "book-rise"].filter(Boolean).join(" ");
+  // A rising book is three layers on one lift: the back cover behind (white inside), the cover (it swings on its hinge) and a still
+  // copy of the cover's first 12.5px, the spine, which stays square to the shelf. The real cover comes first, so
+  // whatever measures a book's cover finds it.
+  const body = rise ? (
+    <>
+      <span className="book-lift">
+        {cover}
+        {bookmarked && <BookRibbon />}
+      </span>
+      <span className="book-pages" aria-hidden="true" />
+      <span className="book-spine" aria-hidden="true">
+        {spine}
+      </span>
+    </>
+  ) : (
+    <>
+      {cover}
+      {bookmarked && <BookRibbon />}
+    </>
+  );
   if (!onOpen) {
     return (
-      <div className={size === "lg" ? "book book-lg" : "book"} aria-hidden="true">
-        {cover}
+      <div className={className} aria-hidden="true">
+        {body}
       </div>
     );
   }
   return (
     <button
       type="button"
-      className={size === "lg" ? "book book-lg" : "book"}
+      className={className}
       data-out={out || undefined}
-      aria-label={`${book.title}, by ${book.authorName}`}
+      aria-label={`${book.title}, by ${book.authorName}${bookmarked ? ", on your wishlist" : ""}`}
       onClick={(event) => onOpen(event.currentTarget)}
       onPointerEnter={onInterest}
       onFocus={onInterest}
     >
-      {cover}
+      {body}
     </button>
   );
 }

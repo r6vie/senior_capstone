@@ -3,9 +3,10 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from trove.core.models import NonEmptyText, RequestBody
+from trove.books.models import MAX_BOOK_TITLE, Design, StoredDesign
+from trove.core.models import NonEmptyText, RequestBody, SingleLineText
 from trove.interview.engine import Change, TitleOption, TurnPhase
-from trove.interview.librarian import Entry, Mark
+from trove.interview.librarian import Mark
 
 # interviewing → choosing (three titles shown) → reviewing (draft book) → done (on the shelf).
 # Later, done → adding (a short new round) → revising (proposed changes to approve) → done.
@@ -32,6 +33,18 @@ class AnswerRequest(RequestBody):
     question_id: str = Field(description="The `question_id` of the question this answers.")
 
 
+class NextQuestionResponse(BaseModel):
+    """The question My book shows with a page to answer it on. Answer it with POST /interview/answers and
+    this `question_id`: that opens the round when it isn't open yet."""
+
+    question_id: str
+    question: str
+    round_open: bool = Field(
+        description="True when a round is already open and this is its waiting question; false when it was "
+        "drawn ahead for the next round, which opens when it's answered."
+    )
+
+
 class SkipRequest(RequestBody):
     question_id: str = Field(description="The `question_id` of the question being skipped.")
 
@@ -43,8 +56,15 @@ class NotesRequest(RequestBody):
     text: str = Field(max_length=5000, description="The answer as it stands.")
     previous_text: str = Field("", max_length=5000, description="The answer at the last call.")
     pasted: bool = Field(False, description="Whether some of the text was pasted.")
+    paused: bool = Field(
+        False,
+        description="The member stopped typing (or speaking) for a while: a look without a finished sentence.",
+    )
+    dictated: bool = Field(
+        False, description="The answer is being dictated: transcription slips are read past, never marked."
+    )
     shown: list[str] = Field(
-        default_factory=list, max_length=200, description="Ids of the marks and entries on screen now."
+        default_factory=list, max_length=200, description="Ids of the marks on screen now."
     )
 
 
@@ -52,17 +72,6 @@ class MarksDelta(BaseModel):
     # Marks to leave in place. Anything on screen in none of these lists is rubbed out.
     keep: list[str]
     add: list[Mark]
-    # Same id, changed: an edit credited ("better."), with the old note in `struck_note`.
-    revise: list[Mark]
-    erase: list[str]
-
-
-class NotebookDelta(BaseModel):
-    keep: list[str]
-    add: list[Entry]
-    # Same id, new wording: strike the old text and write the new.
-    revise: list[Entry]
-    # Rub these out.
     erase: list[str]
 
 
@@ -73,7 +82,6 @@ class NotesResponse(BaseModel):
 
     silent: bool
     marks: MarksDelta
-    notebook: NotebookDelta
 
 
 class FinalNotesResponse(NotesResponse):
@@ -101,7 +109,6 @@ class LibrarianState(BaseModel):
     # The marks on the answer being written, and whether it has gone quiet.
     current_marks: list[Mark]
     current_silent: bool
-    notebook: list[Entry]
 
 
 class FinishRequest(RequestBody):
@@ -115,6 +122,20 @@ class FinishRequest(RequestBody):
 
 class TitleRequest(RequestBody):
     title: int = Field(ge=0, le=2, description="Which of the three titles, by position.")
+
+
+class ChooseTitleRequest(TitleRequest):
+    design: Design | None = Field(
+        default=None,
+        description="The cover design chosen at the reveal, set on the new book as it is saved. "
+        "Omitted, the book's art comes from its id.",
+    )
+    custom_title: SingleLineText | None = Field(
+        default=None,
+        max_length=MAX_BOOK_TITLE,
+        description="The member's own title, written at the reveal. Used in place of `title` when sent; "
+        "checked like a title edit on the book.",
+    )
 
 
 class RevisionChoicesRequest(RequestBody):
@@ -169,8 +190,6 @@ class Question(BaseModel):
     question_id: str
     text: str
     phase: TurnPhase
-    # The Librarian's notebook entry this question was built on: circled, or ticked if a `saving` one.
-    builds_on: str | None = None
 
 
 class InterviewResponse(BaseModel):
@@ -178,21 +197,28 @@ class InterviewResponse(BaseModel):
     # The question waiting for an answer. Null while interviewing means it couldn't be written:
     # POST /interview/question tries again.
     question: Question | None
-    # What the member was last talking about, for "Last time you were telling me about…".
+    # The topic of the last question the member answered (never the open one), for "Last time you were
+    # telling me about…". None before any answer.
     topic: str | None
     # Whether any answer is saved yet: "Welcome back" instead of the start screen. Never a count.
     has_answers: bool
-    # "I've said enough. Show me my book" may be offered: POST /interview/finish. Also true while
-    # revising if writing the changes failed. No count is ever shown.
+    # In a round of adding, "That's enough. Write the changes" may be offered: POST /interview/finish. Also true
+    # while revising or drafting if the writing failed. Always false in the first interview, which has no early
+    # finish (Josef, 2026-12-07). No count is ever shown.
     can_finish: bool
-    # The Librarian has enough; the client can go straight to POST /interview/finish.
+    # The Librarian has enough; the client goes straight to POST /interview/finish. The only way the first
+    # interview ends.
     ready_for_reveal: bool
-    # A draft found too little for three chapters. Show "I need a little more before I can write your
-    # book." `can_finish` stays false until enough more is answered, so there's no retry that can't work.
+    # Too few answers for any book were found at the finish (only from an older saved state). Show "I need a
+    # little more before I can write your book."
     needs_more: bool
-    # Still too little at the turn limit, with no question waiting. Everything is saved. "Keep answering"
-    # is POST /interview/question; the member can also leave.
+    # Paused at the turn limit (engine.MAX_TURNS) with fewer than engine.MIN_ANSWERS, no question waiting. Once
+    # per interview; everything is saved. "Keep answering" is POST /interview/question, which asks on until
+    # MIN_ANSWERS; the member can also leave and come back to this.
     at_limit: bool
+    # Past that pause, asking on to MIN_ANSWERS: the screen shows no question count (the count stops). Saved,
+    # so a reload shows the same.
+    past_limit: bool = False
     # True from a little before Shape until Shape: "Most of the way there." The client never counts.
     nearly_done: bool
     # What the Librarian said on ending the interview, to hold on screen during the title wait.
@@ -202,13 +228,19 @@ class InterviewResponse(BaseModel):
     # The back-cover blurb, first person, 2-4 sentences: the draft's while choosing, then the book's.
     blurb: str | None
     # While drafting or finishing: the writing is going on, or failed. Poll GET /interview. A failure
-    # is retried once when the member comes back; after that the same POST tries again.
-    step_status: Literal["writing", "failed"] | None
+    # is retried once when the member comes back; after that the same POST tries again. `away`: it stopped
+    # because the Librarian is away (GET /status). It carries on when the member comes back and the AI is
+    # back, and the same POST tries again.
+    step_status: Literal["writing", "failed", "away"] | None
     # While finishing: the title being written.
     chosen_title: str | None
+    # While choosing and finishing: whether the one inside of the book is written. Open my book waits only
+    # while it isn't; a title or a cover can be chosen meanwhile. Null otherwise.
+    inside_ready: bool | None = None
     # While revising: the changes are being written, are ready, or failed. A failure is retried
     # once on its own when the member comes back; after that POST /interview/finish tries again.
-    revision_status: Literal["writing", "ready", "failed"] | None
+    # `away` as for step_status.
+    revision_status: Literal["writing", "ready", "failed", "away"] | None
     # The proposed changes once ready. Nothing changes on the shelf until POST /interview/revision.
     changes: list[Change] | None
     # The proposed back cover, if every change is approved.
@@ -229,10 +261,20 @@ class InterviewResponse(BaseModel):
     # words that counted as names, in the order they said them. Null otherwise.
     reading_answer: str | None
     dropped_words: list[str] | None
-    # The Librarian's marks and notebook while interviewing or adding (L1). Null otherwise.
+    # The Librarian's marks while interviewing or adding (L1). Null otherwise.
     librarian: LibrarianState | None = None
-    # The Librarian's handwritten line under the title, at the reveal of the finished book.
-    sign_off: str | None = None
+    # The first interview's "Question N", counted as the hard stop counts (answers, never skips), so it can't run
+    # ahead of it. MAX_QUESTIONS (12) only on the last question: answering it ends the interview. Null otherwise.
+    question_number: int | None = None
+    # Whether answering the waiting question ends the first interview at its hard stop.
+    is_last: bool = False
+    # A shelved book's next question is already drawn and waiting (GET /interview/next-question shows it without
+    # asking the Librarian). Read-only: nothing is drawn to answer it. Set on GET /interview.
+    next_ready: bool = False
+    # The cover: the book's id and design once the interview has made it, and while finishing the design chosen at
+    # the reveal, so the book screens keep the same art through a refresh. Null design: the art comes from the id.
+    book_id: str | None = None
+    design: StoredDesign = None
 
 
 class StaleQuestionResponse(BaseModel):

@@ -1,0 +1,162 @@
+{
+  "key": "halle-tecco",
+  "full_name": "Halle Tecco",
+  "title": "Deciding not to invest at all",
+  "blurb": "I host a podcast, write a newsletter and teach at Columbia Business School. In 2024 I paused angel investing after backing 54 companies. I've made more money building companies than investing in them, though some of that is luck.",
+  "design": "watercolor/sea-cliffs",
+  "chapters": [
+    {
+      "title": "Pausing angel investing after 15 years",
+      "text": "A few years ago people were trying to convince me to raise a fund. I thought seriously about it, talked to potential partners and colleagues, and did the math on what size fund we'd need. Then I decided running a VC fund was not how I wanted to spend my time, and I didn't even want to keep angel investing. What started as a few hours a month had become a full-time, unpaid job, and my portfolio was too broad to meaningfully support.",
+      "quotes": [
+        "Ultimately, I decided running a VC fund was not how I wanted to spend my time.",
+        "My portfolio became too broad to meaningfully support. I couldn't provide the kind of value that initially drew me to angel investing: working closely with founders to help them succeed.",
+        "What started as a few hours a month quickly grew into a full-time (unpaid) job."
+      ]
+    },
+    {
+      "title": "When startups I backed returned nothing",
+      "text": "Since 2023, one company that raised over $100M, with my shares at one point valued at over $1M on paper, was acquired in a fire sale that returned zero to early investors. Two others were \"acquired\" with some fanfare and returned nothing. Four shut down, and four more raised money through painful recapitalizations. That last group was the nail in the coffin for me. New investors came in and wiped out early ones just because the market was in their favor.",
+      "quotes": [
+        "One company that raised over $100M, with my shares at one point valued at over $1M on paper, acquired in a fire sale that returned zero to early investors",
+        "That last bullet was the nail in the coffin for me. For new investors to come in and wipe out early investors just because the market was in their favor was painful."
+      ]
+    },
+    {
+      "title": "Co-founding Cofertility from a regret",
+      "text": "One of my biggest regrets is not freezing my eggs in my 20s. It felt unimportant at the time, and financially out of reach, even as a working professional. My co-founders were also executive women, and they had struggled with infertility and felt the same way. Cofertility grew out of that shared realization and a desire to build a model that makes egg freezing more accessible.",
+      "quotes": [
+        "One of my biggest regrets is not freezing my eggs in my 20s. It felt unimportant at the time—and financially out of reach—even as a working professional.",
+        "Cofertility grew out of that shared realization and a desire to build a model that makes egg freezing more accessible."
+      ]
+    },
+    {
+      "title": "Working seven days a week at Rock Health",
+      "text": "I was working way too much: seven days a week, not working out, not prioritizing relationships or family. It was a clearly missed opportunity, and I needed to have my career not be my life. I could never have had a child if I'd worked that way. I'm still super productive, but I'm grounded. I want to set an example for my colleagues and make a family-friendly place, and I'm proud to say I'm not a workaholic.",
+      "quotes": [
+        "It was seven days a week and I wasn’t working out, prioritizing relationships or family.",
+        "I could not be the leader I am today and I realize that I could never have had a child if I worked the way I did at Rock Health."
+      ]
+    }
+  ],
+  "source": {
+    "written_from": [
+      {
+        "title": "How CWRU alum Halle Tecco is building new models for women’s health",
+        "url": "https://case.edu/news/how-cwru-alum-halle-tecco-building-new-models-womens-health",
+        "publication": "CWRU Newsroom",
+        "year": 2026,
+        "kind": "Q&A"
+      },
+      {
+        "title": "Why I stopped angel investing after 15 years (and what I'm doing instead)",
+        "url": "https://halletecco.substack.com/p/why-i-stopped-angel-investing-after",
+        "publication": "Halle Tecco's newsletter Massively Better Healthcare",
+        "year": 2025,
+        "kind": "her own essay"
+      },
+      {
+        "title": "Fertility Help, Better Balance: Natalist Founder Sets Goals",
+        "url": "https://community.thriveglobal.com/fertility-help-better-balance-natalist-founder-sets-goals/",
+        "publication": "Thrive Global",
+        "year": 2019,
+        "kind": "quoted article"
+      }
+    ],
+    "cwru_stated": "CWR '06, bachelor's in finance, Weatherhead (stated in the article)",
+    "passages": 53
+  },
+  "ask_me_about": [
+    "Angel investing",
+    "Egg freezing access",
+    "Working too much"
+  ],
+  "about_line": "I helped start Cofertility, where I serve as Board Chair, and I teach at Columbia Business School and Harvard Medical School.",
+  "cwru": [
+    {
+      "program": "Finance",
+      "school": "Weatherhead School of Management",
+      "degree": "Bachelor's",
+      "year": 2006
+    }
+  ],
+  "facts": {
+    "phrases": [
+      {
+        "kind": "organization",
+        "text": "Co-founder and Board Chair of Cofertility"
+      },
+      {
+        "kind": "organization",
+        "text": "Founded Rock Health"
+      },
+      {
+        "kind": "organization",
+        "text": "Founded Natalist"
+      },
+      {
+        "kind": "organization",
+        "text": "Board member at Collective Health"
+      },
+      {
+        "kind": "milestone",
+        "text": "Sold Natalist (acquired 2021)"
+      },
+      {
+        "kind": "milestone",
+        "text": "Author of Massively Better Healthcare"
+      },
+      {
+        "kind": "milestone",
+        "text": "Angel invested in 54 companies over 15 years"
+      },
+      {
+        "kind": "milestone",
+        "text": "Second place nationally in business case competition at UT Austin"
+      },
+      {
+        "kind": "school",
+        "text": "Teaches at Columbia Business School"
+      },
+      {
+        "kind": "school",
+        "text": "Teaches a course at Harvard Medical School"
+      },
+      {
+        "kind": "field",
+        "text": "Digital health and healthcare startups"
+      },
+      {
+        "kind": "field",
+        "text": "Fertility and egg freezing"
+      },
+      {
+        "kind": "field",
+        "text": "Venture capital and angel investing"
+      }
+    ]
+  },
+  "sources": [
+    {
+      "name": "Halle Tecco's newsletter Massively Better Healthcare",
+      "url": "https://halletecco.substack.com/p/why-i-stopped-angel-investing-after",
+      "year": 2025,
+      "kind": "essay"
+    },
+    {
+      "name": "CWRU Newsroom",
+      "url": "https://case.edu/news/how-cwru-alum-halle-tecco-building-new-models-womens-health",
+      "year": 2026,
+      "kind": "interview"
+    },
+    {
+      "name": "Thrive Global",
+      "url": "https://community.thriveglobal.com/fertility-help-better-balance-natalist-founder-sets-goals/",
+      "year": 2019,
+      "kind": "article"
+    }
+  ],
+  "source_line": "Written from their words in CWRU Newsroom (2026), Halle Tecco's newsletter Massively Better Healthcare (2025) and Thrive Global (2019)",
+  "source_url": "https://case.edu/news/how-cwru-alum-halle-tecco-building-new-models-womens-health",
+  "shelf": "veale"
+}

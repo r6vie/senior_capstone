@@ -4,19 +4,36 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Trove</title>
+    <!-- The first screen's reads, started now rather than once the app's code has downloaded and run (seconds on a
+         slow phone); the app takes each answer from here for its first identical call (src/api/client.ts). Before
+         the stylesheets, which would hold this script until they arrive. -->
+    <script>
+      (() => {
+        var early = {};
+        window.__troveEarly = early;
+        function get(path) {
+          var response = fetch(path, { credentials: "same-origin", headers: { "X-Trove-CSRF": "1" } });
+          response.catch(() => {});
+          early[path] = { at: performance.now(), response: response };
+        }
+        get("/api/auth/me");
+        var shelf = location.pathname.match(/^\/(?:books\/([^/]+)\/?)?$/);
+        if (shelf) {
+          get("/api/books?limit=20");
+          get("/api/discovery/pick");
+          if (shelf[1]) get(`/api/books/${shelf[1]}`);
+        }
+      })();
+    </script>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400..500&family=IBM+Plex+Sans:wght@400;500;600&family=Caveat:wght@600&display=swap"
-    />
+    <!-- The home-screen icon: the lettered T on a paper tile (docs/design/system.md, the brand). -->
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   </head>
   <body>
-    <!-- Shown from the first paint (the stylesheet above blocks it until styled) until the app's script has
-         loaded and replaces it: on a slow connection that script takes seconds, and the page would be blank.
-         The same still placeholder as ui/Loading.tsx. -->
-    <div id="root"><div class="loading-screen"><p role="status" class="loading-say">Loading</p></div></div>
+    <!-- Held from the first paint until the app's script has loaded and replaces it. The word is for screen
+         readers only: styled inline, since in development no stylesheet exists yet and a bare "Loading" would
+         sit in the corner (Josef, 2026-12-10). The screen stays plain paper until the app paints whole. -->
+    <div id="root"><div class="loading-screen"><p role="status" class="loading-say" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap">Loading</p></div></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

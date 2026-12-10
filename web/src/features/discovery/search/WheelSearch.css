@@ -1,0 +1,586 @@
+/* Search, round 2, on a wide screen (system.md, "Build handoff: Librarian search, round 2"; boards SearchAI and
+   ShelfShadow, approved by Josef 2026-12-07). Everything under the header: the floor, the wheel or the row on the
+   bay's ledge, the book up top with its words, and the chevrons. The one pair of spectacles (.sh-specs) flies over
+   all of it. */
+
+/* The floor's colour eases to a new cover's, so it is a typed property. */
+@property --halo {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #8a8a8a;
+}
+
+.sw-layer {
+  position: fixed;
+  z-index: 80;
+  inset: 80px 0 0;
+  overflow: hidden;
+  background: var(--paper);
+  animation: sh-layer-in 220ms ease both;
+  transition: --halo var(--floor-ms, 600ms) ease;
+}
+
+/* ---------- The floor (round 2, 2) ---------- */
+/* While typing: ink dots 1.1/1.5px on 6px over the bottom 48%. With a book up: dots in its cover's colour, 1.7/2.1px
+   on 7px, over the bottom 62%, fading up the screen. One gives way to the other over 600ms. */
+.sw-floor {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 600ms ease;
+  -webkit-mask-image: linear-gradient(to top, #000 14%, transparent);
+  mask-image: linear-gradient(to top, #000 14%, transparent);
+}
+.sw-floor[data-on] {
+  opacity: 1;
+}
+.sw-floor-ink {
+  /* The bottom 48% of the window (a phone's 40%), from under the header: its top is set inline. */
+  background: radial-gradient(circle, var(--ink) 1.1px, transparent 1.5px) 0 0 / 6px 6px;
+}
+.sw-floor-colour {
+  background: radial-gradient(circle, var(--halo) 1.7px, transparent 2.1px) 0 0 / 7px 7px;
+}
+/* Shadow 3 on the floor: the floor's own dots, darker, beside each row book and in the empty place. */
+/* The row's shade fades in over the books' last settling (WheelSearch, SHADE_IN_MS); hidden, it goes at once. */
+.sw-tone .tone-group:not([data-hidden]) {
+  transition-duration: 360ms;
+}
+.sw-tone.tone {
+  z-index: 1;
+  /* While the row scrolls, the shade drawn where it last rested goes with it in whole dots (the floor's 7px), so its
+     dots stay on the floor's; it is drawn afresh where the row comes to rest (WheelSearch, SHIFT_REST_MS). */
+  translate: round(nearest, calc(var(--row-shift, 0px) - var(--drawn-shift, 0px)), 7px) 0;
+}
+/* The bay's ledge, alone: in search the floor is already the shade. */
+.sw-ledge {
+  position: absolute;
+  z-index: 3;
+  left: 0;
+  right: 0;
+  height: 16px;
+  background: var(--ink);
+  /* It comes as the books start along it (WheelSearch, ROW_AFTER), not before them (Josef 2026-12-09). */
+  animation: sw-fade 480ms ease-out 200ms both;
+}
+
+/* ---------- The books ---------- */
+.sw-books {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  /* A sideways swipe here is the row's, never the browser's back and forward. */
+  overscroll-behavior-x: contain;
+}
+.sw-books .sh-stage {
+  transform: none;
+}
+/* No book has a shadow of its own here (shadow 3). */
+.sw-books .book::before {
+  display: none;
+}
+
+/* ---------- The book up top (round 2, 2) ---------- */
+.sh-hero-book.b3 {
+  position: absolute;
+  z-index: 4;
+}
+
+/* The words: centred on the book's height, which is centred on the group. */
+.sw-words {
+  position: absolute;
+  z-index: 4;
+  display: grid;
+  gap: 0;
+  justify-items: start;
+  transform: translateY(-50%);
+}
+.sw-label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 14px;
+  font: 700 13px / 1 var(--font-display);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+/* The mark the spectacles fly into; it draws nothing itself. */
+.sw-mark,
+.sh-mark {
+  display: inline-block;
+  flex: none;
+  width: 30px;
+  height: 12px;
+}
+.sh-question-line .sh-mark {
+  width: 40px;
+  height: 16px;
+  margin-top: calc((1lh - 16px) / 2);
+}
+.sw-note {
+  margin: 0;
+  font: italic 400 32px / 1.22 var(--font-serif);
+  text-wrap: balance;
+}
+.sw-rule {
+  width: 100%;
+  margin: 22px 0;
+  border: 0;
+  border-top: var(--line) solid var(--rule);
+}
+.sw-sentence {
+  margin: 0;
+  font: 400 22px / 1.45 var(--font-serif);
+}
+/* The typed words in a words search's quote (board MatchMark, option C): the quote's own serif, bold, nothing else. */
+.sw-sentence strong {
+  font-weight: 700;
+}
+/* Over a related idea's sentence: the chapter it came from, set as the author line under it. */
+.sw-chapter {
+  margin: 0 0 10px;
+  font: 700 11.5px / 1.2 var(--font-display);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+.sw-from {
+  margin: 14px 0 0;
+  font: 700 11.5px / 1.2 var(--font-display);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+.sw-open {
+  margin: 22px 0 0;
+}
+
+/* A short screen (UI Design, 2026-12-08): the words take compact sizes so the column (about 275px at most) fits the
+   band between the header and the row; the mark row, the byline and Open keep theirs. */
+@media (max-height: 759px) and (min-width: 720px) {
+  .sw-label {
+    margin-bottom: 10px;
+  }
+  .sw-note {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    font-size: 26px;
+    line-height: 1.2;
+  }
+  .sw-rule {
+    margin: 12px 0;
+  }
+  .sw-sentence {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    font-size: 18px;
+    line-height: 1.4;
+  }
+  .sw-from {
+    margin-top: 8px;
+  }
+  .sw-open {
+    margin-top: 16px;
+  }
+}
+/* Under 620px even the compact column doesn't fit the band: the page grows and the layer scrolls. */
+.sw-layer[data-scroll] {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* The reveal (round 2, 4, "Parking in the hero"): once the spectacles land in the mark, the label and the note come
+   out left to right from behind them (260ms); then the sentence, the chapter line and Open fade up, 60ms apart. */
+.sw-words .sw-reveal {
+  clip-path: inset(0 100% 0 0);
+}
+.sw-words .sw-fade {
+  opacity: 0;
+  transform: translateY(6px);
+}
+.sw-words[data-shown="mark"] .sw-reveal,
+.sw-words[data-shown="all"] .sw-reveal {
+  clip-path: inset(0 0 0 0);
+  transition: clip-path 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.sw-words[data-shown="all"] .sw-fade {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 200ms ease calc(var(--at) * 60ms),
+    transform 200ms ease calc(var(--at) * 60ms);
+}
+/* Stepping sideways: the words simply cross-fade (160ms): the old ones fade out under the new ones fading in. Each part
+   fades on its own, so the Librarian's line can cross-fade at 120ms, or hold still when both books share it. */
+.sw-words[data-stepped] > * {
+  animation: sw-fade 160ms ease both;
+}
+.sw-words[data-leaving] {
+  z-index: 3;
+  pointer-events: none;
+}
+.sw-words[data-leaving] > * {
+  animation: sw-out 160ms ease both;
+}
+.sw-words[data-stepped] > :is(.sw-label, .sw-note, .sw-rule) {
+  animation-duration: 120ms;
+}
+.sw-words[data-stepped] > [data-hold] {
+  animation: none;
+}
+.sw-words[data-leaving] > [data-hold] {
+  visibility: hidden;
+}
+.sw-words[data-stepped] .sw-reveal,
+.sw-words[data-stepped] .sw-fade {
+  clip-path: none;
+  opacity: 1;
+  transform: none;
+  transition: none;
+}
+
+/* ---------- The chevrons: 56px squares, 64px outside the group; they come last ---------- */
+.sw-chevrons {
+  position: absolute;
+  z-index: 5;
+  left: 0;
+  right: 0;
+  height: 56px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 200ms ease;
+}
+/* Only the squares take the pointer: the band runs the page's width across the book's middle, and over the book it
+   kept the hover from ever reaching it (Josef 2026-12-09). */
+.sw-chevrons[data-shown] {
+  opacity: 1;
+}
+.sw-chevron {
+  position: absolute;
+  top: 0;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  border: var(--line) solid var(--ink);
+  border-radius: var(--r);
+  background: var(--white);
+  color: var(--ink);
+  cursor: pointer;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition:
+    background var(--ease),
+    color var(--ease);
+}
+.sw-chevrons[data-shown] .sw-chevron {
+  pointer-events: auto;
+}
+.sw-chevron:disabled {
+  border-color: var(--ink-3);
+  color: var(--ink-3);
+  cursor: default;
+}
+@media (hover: hover) {
+  .sw-chevron:hover:not(:disabled) {
+    background: var(--ink);
+    color: var(--white);
+  }
+}
+
+/* ---------- The hello, and nothing found (round 2, 1.2 and 6) ---------- */
+.sw-say {
+  position: absolute;
+  z-index: 3;
+  left: 0;
+  right: 0;
+  top: var(--say-top, calc(366px - 80px));
+  margin: 0;
+  text-align: center;
+  font: italic 400 var(--say-size, 44px) / 1.2 var(--font-serif);
+  animation: sw-up 240ms ease both;
+}
+.sw-say[data-out] {
+  animation: sw-out 160ms ease both;
+}
+.sw-nothing .sw-say {
+  position: static;
+}
+.sw-nothing {
+  position: absolute;
+  z-index: 3;
+  left: 0;
+  right: 0;
+  top: var(--say-top, calc(366px - 80px));
+  display: grid;
+  justify-items: center;
+  gap: 26px;
+}
+.sw-try {
+  display: flex;
+  gap: 12px;
+  margin: 0;
+}
+.sw-chip {
+  padding: 10px 18px;
+  border: var(--line) solid var(--ink);
+  border-radius: var(--r);
+  background: var(--white);
+  color: var(--ink);
+  font: 700 15px / 1 var(--font-display);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+  animation: sw-up 200ms ease both;
+  animation-delay: calc(240ms + var(--at) * 40ms);
+}
+@media (hover: hover) {
+  .sw-chip:hover {
+    background: var(--ink);
+    color: var(--white);
+  }
+}
+
+/* ---------- The question: the spectacles fly into its mark; its words come out from behind them ---------- */
+.sw-question .sh-question-words {
+  clip-path: inset(0 100% 0 0);
+}
+.sw-question[data-words] .sh-question-words {
+  clip-path: inset(0 0 0 0);
+  transition: clip-path 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.sw-question .sh-choices > li {
+  animation: sw-up 200ms ease both;
+  animation-delay: calc(var(--at) * 40ms);
+}
+/* Answered: the panel closes (240ms). */
+.sw-question[data-closing] .sh-question {
+  animation: sw-fold 240ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+/* Both ends are insets: from the panel's own clip-path, none, the browser can't blend and cuts halfway (QC 2026-12-07). */
+@keyframes sw-fold {
+  from {
+    clip-path: inset(0 0 0 0);
+  }
+  to {
+    clip-path: inset(0 0 100% 0);
+  }
+}
+
+/* ---------- The one Librarian ---------- */
+.sh-specs {
+  position: fixed;
+  z-index: 97;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+  color: var(--ink);
+  pointer-events: none;
+  will-change: transform;
+}
+.sh-specs svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  /* A visitor's Librarian leans toward the book it glides to (SearchVisitorA). */
+  rotate: var(--specs-tilt, 0deg);
+  transition: rotate 900ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+/* The end of the search field: where the spectacles wait while a book without the Librarian's note is up. */
+.sh-field-mark {
+  display: inline-block;
+  flex: none;
+  width: 34px;
+  height: 14px;
+}
+/* The Librarian away: the same spectacles doze here at Rest's 40px (ErrorPages, Josef 2026-12-07). */
+.sh-field-mark[data-dozing] {
+  width: 40px;
+  height: 15px;
+}
+
+/* Under the field: past the hour's Librarian calls, the resting line; and the threads that narrow the books. */
+.sw-under-field {
+  position: fixed;
+  z-index: 90;
+  top: 92px;
+  left: 50%;
+  display: grid;
+  gap: var(--s-3);
+  width: var(--search-open-width);
+  transform: translateX(-50%);
+}
+.sw-under-field .sh-resting,
+.sw-under-field .sh-threads {
+  position: static;
+  margin: 0;
+}
+/* Their slot (UI Design 2026-12-09, A): one line; chips that don't fit drop whole onto a hidden second line. */
+@media (min-width: 720px) {
+  .sw-under-field .sh-threads {
+    flex-wrap: wrap;
+    align-content: flex-start;
+    height: 36px;
+    overflow: hidden;
+  }
+}
+
+/* ---------- A phone (round 2, "Phone"; UI Design 2026-12-07) ---------- */
+/* Everything stands on one page: the window, or taller when the book up top has long words, and then it scrolls. */
+.sw-page {
+  position: relative;
+}
+.sw-layer[data-phone] .sw-books {
+  transition: transform 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.sw-layer[data-phone][data-mode="up"] {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+/* Sideways is the row's and the swipe's; up and down scrolls the page. */
+.sw-layer[data-phone][data-mode="up"] .sw-books,
+.sw-layer[data-phone] .sh-hero-book,
+.sw-layer[data-phone] .sw-words {
+  touch-action: pan-y;
+}
+@media (max-width: 719px) {
+  /* The threads' slot, right under the header, 16px in from each side (UI Design 2026-12-09, A). */
+  .sw-under-field {
+    top: 56px;
+    left: var(--s-4);
+    right: var(--s-4);
+    width: auto;
+    transform: none;
+  }
+  .sw-under-field .sh-threads {
+    padding-inline: 0;
+  }
+  /* The visible screen, not the window: on iOS Safari the window runs on under the toolbar (QC 2026-12-07). */
+  .sw-layer {
+    inset: 56px 0 auto;
+    height: calc(100svh - 56px);
+  }
+  .sw-say {
+    top: var(--say-top, calc(268px - 56px));
+    max-width: 340px;
+    margin: 0 auto;
+    padding: 0 var(--s-4);
+    font-size: var(--say-size, 28px);
+    line-height: 1.2;
+  }
+  .sw-nothing {
+    top: var(--say-top, calc(268px - 56px));
+    gap: 20px;
+    padding: 0 var(--s-4);
+  }
+  .sw-nothing .sw-say {
+    max-width: 320px;
+    padding: 0;
+    font-size: 26px;
+  }
+  /* The keyboard is still up: the group keeps its place, over the light part of the floor, and lifts only as far
+     as keeping its chips 16px above the keyboard needs. */
+  .sw-nothing[data-keyboard] {
+    top: min(calc(268px - 56px), calc(100% - var(--kb) - 16px - var(--nothing-h, 0px)));
+  }
+  .sw-try {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+  }
+  .sw-chip {
+    height: 40px;
+    padding: 0 14px;
+    font-size: 13px;
+  }
+  /* The words stack under the book, left-aligned. */
+  .sw-words {
+    transform: none;
+  }
+  .sw-label {
+    gap: 8px;
+    margin-bottom: 10px;
+    font-size: 12px;
+  }
+  .sw-mark,
+  .sh-field-mark {
+    width: 18px;
+    height: 7px;
+  }
+  .sh-question-line .sh-mark {
+    width: 22px;
+    height: 8px;
+    margin-top: calc((1lh - 8px) / 2);
+  }
+  .sw-note {
+    font-size: 22px;
+    line-height: 1.25;
+  }
+  .sw-rule {
+    margin: 16px 0;
+  }
+  .sw-sentence {
+    font-size: 17px;
+    line-height: 1.5;
+  }
+  .sw-from {
+    margin-top: 12px;
+    font-size: 11px;
+  }
+  .sw-open {
+    width: 100%;
+    margin-top: 20px;
+  }
+  .sw-open .button {
+    width: 100%;
+    height: 48px;
+  }
+}
+
+@keyframes sw-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes sw-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes sw-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* A step changes the words at once. */
+  .sw-words[data-stepped] > * {
+    animation: none;
+  }
+  .sw-words[data-leaving] {
+    display: none;
+  }
+  .sw-words .sw-reveal,
+  .sw-words .sw-fade {
+    clip-path: none;
+    transform: none;
+  }
+  .sw-say,
+  .sw-chip,
+  .sw-question .sh-choices > li {
+    animation-duration: 150ms;
+  }
+}

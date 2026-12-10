@@ -1,0 +1,129 @@
+{
+  "key": "maria-bennett",
+  "full_name": "Maria Bennett",
+  "title": "Build the company to compete",
+  "blurb": "I ran a medical device company through an acquisition. We turned down term sheets, and I remember thinking, “Gosh, shouldn’t we take this?” We never put a “for sale” sign in the yard.",
+  "design": "watercolor/drift",
+  "chapters": [
+    {
+      "title": "Being asked to run the company",
+      "text": "I was asked to run the company and given the weekend to think about it. I had two boys, ages 2 and 4, so I asked, “What happens if this doesn’t work?” I couldn't do anything about my age or my gender, but I could build a company that would attract passionate people. Some investors wanted a CEO with a track record, someone who maybe looked more like them.",
+      "quotes": [
+        "He asked me to run the company and gave me the weekend to think about it. I had two boys, ages 2 and 4, so I asked him, “What happens if this doesn’t work?”",
+        "I told him I couldn’t do anything about my age or my gender. But I could build a company that would attract passionate people to advance this technology and improve patients’ lives.",
+        "Some investors wanted a CEO with a track record—someone who maybe looked more like them. If they didn’t want to invest, that was their loss. And now it really is, because we just had an acquisition."
+      ]
+    },
+    {
+      "title": "Building a company to compete, not to sell",
+      "text": "We never put a “for sale” sign in the yard. A board member told us early on to build the company to compete, and if we built the right value drivers, we'd be ready for whatever came next. Our color is green, and most medical device companies are blue. Over time, we became the green in the middle of a sea of blue, and physicians came up saying, “I’ve seen the data. Where’s my rep?” Acquirers were in the same hall, watching.",
+      "quotes": [
+        "We never put a “for sale” sign in the yard. A board member told us early on to build the company to compete. If we built the right value drivers, we’d be ready for whatever came next.",
+        "Our color is green, and most medical device companies are blue. Over time, we became the green in the middle of a sea of blue, and physicians came up saying, “I’ve seen the data. Where’s my rep?” Acquirers were in the same hall, watching."
+      ]
+    },
+    {
+      "title": "Turning down term sheets, funding with grants",
+      "text": "We turned down term sheets that would have diluted our earlier investors or changed our governance. I remember thinking, “Gosh, shouldn't we take this?” But it would have changed who we were, and we were growing because of who we were. We also had more than $40 million in grants and contracts over our history. That was non-dilutive funding in a very challenging environment.",
+      "quotes": [
+        "We turned down term sheets that would have diluted our earlier investors or changed our governance. I remember thinking, “Gosh, shouldn’t we take this?” But it would have changed who we were, and we were growing because of who we were.",
+        "We also had more than $40 million in NIH and Department of Defense grants and contracts over our history. That was non-dilutive funding in a very challenging environment, and it validated the science, the team and the need."
+      ]
+    },
+    {
+      "title": "Choosing who to be acquired by",
+      "text": "With Medtronic, we asked whether it could reach more patients, but also whether the cultures fit. Earl Bakken founded Medtronic with patients at the center, just as we did. And our team members would join Medtronic, too. We weren't just selling a technology.",
+      "quotes": [
+        "With Medtronic, we asked whether it could reach more patients, but also whether the cultures fit. Earl Bakken founded Medtronic with patients at the center, just as we did. And our team members would join Medtronic, too—we weren’t just selling a technology."
+      ]
+    }
+  ],
+  "source": {
+    "written_from": [
+      {
+        "title": "CWRU alumna Maria Bennett built a pain treatment company that sold for $650 million",
+        "url": "https://case.edu/news/cwru-alumna-maria-bennett-built-pain-treatment-company-sold-650-million",
+        "publication": "CWRU Newsroom",
+        "year": 2026,
+        "kind": "Q&A"
+      }
+    ],
+    "cwru_stated": "GRS ’98, biomedical engineering (stated in the article's subhead and body)",
+    "passages": 14
+  },
+  "ask_me_about": [
+    "Building to compete",
+    "Turning down term sheets",
+    "Choosing an acquirer"
+  ],
+  "about_line": "I founded SPR Therapeutics, which was acquired by Medtronic.",
+  "cwru": [
+    {
+      "school": "GRS",
+      "year": 1998
+    },
+    {
+      "program": "Engineering management",
+      "school": "Miami University"
+    }
+  ],
+  "facts": {
+    "phrases": [
+      {
+        "kind": "organization",
+        "text": "Founded SPR Therapeutics"
+      },
+      {
+        "kind": "milestone",
+        "text": "Sold SPR Therapeutics to Medtronic for $650M"
+      },
+      {
+        "kind": "milestone",
+        "text": "Led SPRINT to FDA clearance in 2016"
+      },
+      {
+        "kind": "milestone",
+        "text": "Grew SPR Therapeutics to 300+ employees"
+      },
+      {
+        "kind": "milestone",
+        "text": "Raised $40M+ in NIH and DoD grants and contracts"
+      },
+      {
+        "kind": "organization",
+        "text": "Worked at Boston Scientific"
+      },
+      {
+        "kind": "place",
+        "text": "Worked in Cleveland"
+      },
+      {
+        "kind": "place",
+        "text": "Worked in Boston"
+      },
+      {
+        "kind": "field",
+        "text": "Peripheral nerve stimulation for pain"
+      },
+      {
+        "kind": "field",
+        "text": "Medical device startups"
+      },
+      {
+        "kind": "field",
+        "text": "Electrical stimulation for stroke rehabilitation"
+      }
+    ]
+  },
+  "sources": [
+    {
+      "name": "CWRU Newsroom",
+      "url": "https://case.edu/news/cwru-alumna-maria-bennett-built-pain-treatment-company-sold-650-million",
+      "year": 2026,
+      "kind": "interview"
+    }
+  ],
+  "source_line": "Written from their words in CWRU Newsroom (2026)",
+  "source_url": "https://case.edu/news/cwru-alumna-maria-bennett-built-pain-treatment-company-sold-650-million",
+  "shelf": "veale"
+}

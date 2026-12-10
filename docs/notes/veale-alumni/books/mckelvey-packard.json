@@ -1,0 +1,109 @@
+{
+  "key": "mckelvey-packard",
+  "full_name": "McKelvey Packard",
+  "title": "Bluetooth wasn't supposed to do that",
+  "blurb": "I work on patented proximity-based authentication, so you log in just by being nearby. It took a couple of years to build, and employees who said it was impossible quit. I think security should be so easy it's second nature.",
+  "design": "watercolor/beneath",
+  "chapters": [
+    {
+      "title": "Building technology people said was impossible",
+      "text": "The first few years we were just working on the tech and trying to figure it out. A typical Bluetooth headset has to disconnect from your phone before it connects to your computer, but we wanted to communicate with both at the same time. Multiple employees told us it wasn't possible, and they ended up quitting. It made us work really hard to figure out how to make it work, and thankfully now we have a patent on it.",
+      "quotes": [
+        "But we'd actually be able to communicate with both of them at the same time.",
+        "And so they actually ended up quitting, but it made us work really hard to figure out the technology and figure out how we could make this work."
+      ]
+    },
+    {
+      "title": "Designing an affordable electric car in high school",
+      "text": "In 2010, for a senior project, I decided to create an electric car that was more affordable and more efficient. I grew up middle class, and the Tesla was an awesome car, but I don't think a normal person could afford it. My idea was to reduce the batteries, since that cuts weight and cost, and you can remove other materials too. I emailed Elon Musk the concept, and to this day I'm convinced it was the inspiration for the Model 3.",
+      "quotes": [
+        "I decided to create an electric car that was more affordable and more efficient.",
+        "I actually ended up emailing Elon Musk the concept for the car."
+      ]
+    },
+    {
+      "title": "Why basic security keeps failing",
+      "text": "The Ticketmaster breach came down to two basics: hackers got credentials from the dark web, and the account had no 2FA to stop them. Only 34% of people use a password manager, only 45% use 2FA, and only a third of organizations require it. The current solutions aren't user-friendly, and organizations opt for what's most convenient, so they won't put those protections in place. People think security has to be more complicated, and we're flipping that on its head.",
+      "quotes": [
+        "Only 34% of people use a password manager. Only 45% of people use 2FA, and only a third of organizations require that people use 2FA.",
+        "We want to make security so easy and convenient that it's second nature."
+      ]
+    },
+    {
+      "title": "Building a startup in the Midwest",
+      "text": "We were founded out of Case Western in Cleveland, and we didn't immediately move to the Bay Area to build the company as quickly as possible. The patent journey was relatively long, a couple of years, so we took the low burn journey of a Midwest company. Now we've built traction, and we have companies and an Air Force contract, so we can really grow and expand. Early on we met some exceptional investors and advisors, and we're bringing in more.",
+      "quotes": [
+        "So we didn't immediately move to the Bay Area or anything to try to build the company as quickly as possible.",
+        "Now we're getting to the point that we've built traction and have these companies and the Air Force contract that we can really grow and expand now."
+      ]
+    }
+  ],
+  "source": {
+    "written_from": [
+      {
+        "title": "TechTalk: Startup's Approach to Password Management & Security",
+        "url": "https://www.eisneramper.com/insights/technology/startup-redefining-password-management-and-security-podcast-0824/",
+        "publication": "EisnerAmper TechTalk podcast",
+        "year": 2024,
+        "kind": "transcript"
+      }
+    ],
+    "cwru_stated": "Says in the transcript he went to Case Western Reserve University for aerospace and mechanical engineering (degree year not stated)",
+    "passages": 23
+  },
+  "ask_me_about": [
+    "Proximity authentication",
+    "Building in the Midwest",
+    "Phishing resistance"
+  ],
+  "about_line": "I co-founded Everykey, a proximity-based authentication company that was founded out of Case Western.",
+  "cwru": [
+    {
+      "program": "Aerospace and Mechanical Engineering",
+      "school": "CWRU"
+    }
+  ],
+  "facts": {
+    "phrases": [
+      {
+        "kind": "organization",
+        "text": "Everykey"
+      },
+      {
+        "kind": "milestone",
+        "text": "Co-founded Everykey"
+      },
+      {
+        "kind": "milestone",
+        "text": "Everykey has an Air Force contract"
+      },
+      {
+        "kind": "milestone",
+        "text": "Patented proximity-based authentication"
+      },
+      {
+        "kind": "milestone",
+        "text": "Started a renewable energy company in college"
+      },
+      {
+        "kind": "field",
+        "text": "Cybersecurity"
+      },
+      {
+        "kind": "field",
+        "text": "Wireless authentication technology"
+      }
+    ]
+  },
+  "sources": [
+    {
+      "name": "EisnerAmper TechTalk podcast",
+      "url": "https://www.eisneramper.com/insights/technology/startup-redefining-password-management-and-security-podcast-0824/",
+      "year": 2024,
+      "kind": "talk"
+    }
+  ],
+  "source_line": "Written from their words in EisnerAmper TechTalk podcast (2024)",
+  "source_url": "https://www.eisneramper.com/insights/technology/startup-redefining-password-management-and-security-podcast-0824/",
+  "shelf": "veale"
+}

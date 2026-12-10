@@ -24,7 +24,12 @@ NEW_ANSWER = "Last spring I ran the whole lab inventory by hand for six weeks st
 PART_ONE = "Last spring I ran the whole lab"
 PART_TWO = "inventory by hand for six weeks straight"
 CHAPTERS = [
-    {"id": f"c{n}", "title": f"Chapter {n}", "summary": f"Summary {n}.", "quotes": [OLD_ANSWER]}
+    {
+        "id": f"c{n}",
+        "title": f"Chapter {n}",
+        "text": f"Summary {('zero', 'one', 'two')[n]}.",
+        "quotes": [OLD_ANSWER],
+    }
     for n in range(3)
 ]
 
@@ -80,7 +85,7 @@ def change(kind="new", chapter_id=None, quotes=(NEW_ANSWER,), title="New title")
         "kind": kind,
         "chapter_id": chapter_id,
         "title": title,
-        "summary": "A new summary.",
+        "text": "A new summary.",
         "quotes": list(quotes),
         "note": "Adds the inventory.",
     }
@@ -129,7 +134,6 @@ async def test_a_round_keeps_the_old_turns_and_marks_where_it_starts(client, dat
         "question_id": state["question"]["question_id"],
         "text": "What did you do next?",
         "phase": "adding",
-        "builds_on": None,
     }
     assert state["can_finish"] is False
 
@@ -141,6 +145,21 @@ async def test_a_round_keeps_the_old_turns_and_marks_where_it_starts(client, dat
     assert prompt["system"] == load_prompt("interview/adding")
     assert OLD_ANSWER in member_data(prompt)
     assert "Chapter 0" in member_data(prompt)
+
+
+async def test_a_round_starts_from_the_doors_the_first_interview_left_open(
+    client, database, author, fake_claude
+):
+    # Calling the book loses nothing (Josef, 2026-12-09): what the map kept for next time seeds the next round.
+    breadth = [
+        {"name": "the night shift", "kind": "area", "note": "Named once, never asked.", "next_time": True},
+        {"name": "the schedule", "kind": "area", "note": "Done: a chapter.", "next_time": False},
+    ]
+    await database.interviews.update_one({"user_id": author["id"]}, {"$set": {"breadth": breadth}})
+    await start_round(client, author, fake_claude)
+    sent = "".join(block["text"] for block in fake_claude.requests[-1]["messages"][0]["content"])
+    assert "<left_for_next_time>\n- the night shift: Named once, never asked.\n</left_for_next_time>" in sent
+    assert "the schedule" not in sent.split("<left_for_next_time>")[1]
 
 
 async def test_finishing_needs_one_real_answer(client, author, fake_claude):
@@ -173,7 +192,37 @@ async def test_finishing_a_round_keeps_what_is_in_the_field(client, database, au
         "question": state["question"]["text"],
         "answer": NEW_ANSWER,
         "phase": "adding",
+        "topic": "what's next",
     }
+
+
+async def test_finishing_a_round_with_words_from_a_stale_screen_saves_nothing(
+    client, database, author, fake_claude
+):
+    state = await start_round(client, author, fake_claude)
+    old = state["question"]["question_id"]
+    fake_claude.responses.append(next_question("And then?"))
+    await send_answer(client, author["headers"], NEW_ANSWER)
+    late = await client.post(
+        "/interview/finish",
+        json={"answer": "From the laptop.", "question_id": old},
+        headers=author["headers"],
+    )
+    assert late.status_code == 409
+    assert late.json()["already_saved"] is False
+    assert late.json()["interview"]["stage"] == "adding"
+    saved = await database.interviews.find_one({"user_id": author["id"]})
+    assert "From the laptop." not in [turn["answer"] for turn in saved["turns"]]
+
+
+async def test_finishing_a_round_resent_after_a_lost_reply_is_already_saved(client, author, fake_claude):
+    state = await start_round(client, author, fake_claude)
+    body = {"answer": NEW_ANSWER, "question_id": state["question"]["question_id"]}
+    fake_claude.responses.append(revision(change()))
+    assert (await client.post("/interview/finish", json=body, headers=author["headers"])).status_code == 200
+    again = await client.post("/interview/finish", json=body, headers=author["headers"])
+    assert again.status_code == 409
+    assert again.json()["already_saved"] is True
 
 
 async def test_the_librarian_can_end_the_round(client, author, fake_claude):
@@ -220,7 +269,7 @@ async def test_a_change_shows_what_is_there_now(client, author, fake_claude):
     assert new["current"] is None
     assert new["note"] == "Adds the inventory."
     assert improved["chapter_id"] == "c1"
-    assert improved["current"] == {"title": "Chapter 1", "summary": "Summary 1."}
+    assert improved["current"] == {"title": "Chapter 1", "text": "Summary one."}
     assert state["proposed_blurb"] == "The proposed blurb."
 
 
@@ -238,7 +287,7 @@ async def test_a_bad_chapter_id_or_a_second_improve_is_dropped(client, author, f
 
 async def test_a_book_at_eight_chapters_can_only_improve(client, database, fake_claude):
     person = await member(client, "full@case.edu")
-    full = [{"id": f"c{n}", "title": f"T{n}", "summary": "S.", "quotes": [OLD_ANSWER]} for n in range(8)]
+    full = [{"id": f"c{n}", "title": f"T{n}", "text": "S.", "quotes": [OLD_ANSWER]} for n in range(8)]
     await shelve_book(database, person["id"], full)
     state = await propose(
         client,
@@ -253,7 +302,7 @@ async def test_a_book_at_eight_chapters_can_only_improve(client, database, fake_
 
 async def test_new_chapters_stop_at_eight(client, database, fake_claude):
     person = await member(client, "seven@case.edu")
-    seven = [{"id": f"c{n}", "title": f"T{n}", "summary": "S.", "quotes": [OLD_ANSWER]} for n in range(7)]
+    seven = [{"id": f"c{n}", "title": f"T{n}", "text": "S.", "quotes": [OLD_ANSWER]} for n in range(7)]
     await shelve_book(database, person["id"], seven)
     state = await propose(
         client,
@@ -346,7 +395,9 @@ async def test_the_resume_never_comes_back(client, scripted_ai):
     await send_answer(client, person["headers"], NEW_ANSWER)
     await client.post("/interview/finish", headers=person["headers"])
     later = scripted_ai.requests[first_after:]
-    assert [r["system"] for r in later[-1:]] == [load_prompt("interview/revise")]
+    # The answers' search facts are read after the revision; the résumé is in neither.
+    book_steps = [r for r in later if r["system"] != load_prompt("interview/facts")]
+    assert [r["system"] for r in book_steps[-1:]] == [load_prompt("interview/revise")]
     assert not any("RESUMEMARKER" in member_data(request) for request in later)
 
 
@@ -520,7 +571,7 @@ async def test_a_new_chapter_goes_where_it_says(client, author, fake_claude):
 
 async def test_at_the_cap_the_librarian_is_told_to_only_improve(client, database, fake_claude):
     person = await member(client, "cap@case.edu")
-    full = [{"id": f"c{n}", "title": f"T{n}", "summary": "S.", "quotes": [OLD_ANSWER]} for n in range(8)]
+    full = [{"id": f"c{n}", "title": f"T{n}", "text": "S.", "quotes": [OLD_ANSWER]} for n in range(8)]
     await shelve_book(database, person["id"], full)
     await start_round(client, person, fake_claude)
     assert "Only improve" in member_data(fake_claude.requests[-1])
@@ -692,7 +743,7 @@ async def test_a_revision_says_when_it_was_applied(client, database, author, fak
 
 
 async def test_an_improve_that_changes_nothing_is_dropped(client, author, fake_claude):
-    same = {**change("improve", "c1", title="Chapter 1"), "summary": "Summary 1."}
+    same = {**change("improve", "c1", title="Chapter 1"), "text": "Summary one."}
     state = await propose(client, author, fake_claude, same)
     assert state["stage"] == "done"
     assert state["nothing_new"] is True
@@ -749,7 +800,7 @@ async def test_removed_and_declined_chapters_are_off_limits(client, database, au
         {"user_id": author["id"]},
         {
             "$push": {
-                "removed_chapters": {"id": "gone", "title": "Removed one", "summary": "Left that job badly."}
+                "removed_chapters": {"id": "gone", "title": "Removed one", "text": "Left that job badly."}
             }
         },
     )
@@ -765,7 +816,7 @@ async def test_removed_and_declined_chapters_are_off_limits(client, database, au
 
 async def test_removing_a_draft_chapter_is_remembered(client, database, fake_claude, monkeypatch):
     person = await member(client, "draft@case.edu")
-    many = [{"id": f"c{n}", "title": f"T{n}", "summary": "S.", "quotes": [OLD_ANSWER]} for n in range(4)]
+    many = [{"id": f"c{n}", "title": f"T{n}", "text": "S.", "quotes": [OLD_ANSWER]} for n in range(4)]
     await books.create_draft_book(database, author_id=person["id"], title="Draft", chapters=many, blurb="B.")
     await database.interviews.insert_one(
         {
@@ -785,7 +836,7 @@ async def test_removing_a_draft_chapter_is_remembered(client, database, fake_cla
 
 async def test_removing_from_a_shelved_book_goes_through_the_confirm_step(client, database, fake_claude):
     person = await member(client, "remove@case.edu")
-    many = [{"id": f"c{n}", "title": f"T{n}", "summary": "S.", "quotes": [OLD_ANSWER]} for n in range(4)]
+    many = [{"id": f"c{n}", "title": f"T{n}", "text": "S.", "quotes": [OLD_ANSWER]} for n in range(4)]
     await shelve_book(database, person["id"], many)
     before = await database.books.find_one({"author_id": person["id"]})
 
@@ -818,7 +869,7 @@ async def test_removing_from_a_shelved_book_goes_through_the_confirm_step(client
 
 async def test_a_removal_can_be_cancelled_with_nothing_recorded(client, database, fake_claude):
     person = await member(client, "cancel@case.edu")
-    many = [{"id": f"c{n}", "title": f"T{n}", "summary": "S.", "quotes": [OLD_ANSWER]} for n in range(4)]
+    many = [{"id": f"c{n}", "title": f"T{n}", "text": "S.", "quotes": [OLD_ANSWER]} for n in range(4)]
     await shelve_book(database, person["id"], many)
     before = await database.books.find_one({"author_id": person["id"]})
     await client.post("/interview/removal", json={"chapter_id": "c1"}, headers=person["headers"])
@@ -847,7 +898,7 @@ async def test_no_removal_at_three_chapters_or_during_a_round(client, author, fa
 
 async def test_declining_a_removal_changes_nothing(client, database, fake_claude):
     person = await member(client, "keep@case.edu")
-    many = [{"id": f"c{n}", "title": f"T{n}", "summary": "S.", "quotes": [OLD_ANSWER]} for n in range(4)]
+    many = [{"id": f"c{n}", "title": f"T{n}", "text": "S.", "quotes": [OLD_ANSWER]} for n in range(4)]
     await shelve_book(database, person["id"], many)
     before = await database.books.find_one({"author_id": person["id"]})
     await client.post("/interview/removal", json={"chapter_id": "c1"}, headers=person["headers"])
@@ -926,7 +977,7 @@ async def test_undo_is_only_from_done(client, author, fake_claude):
 
 async def test_undo_lets_a_removed_chapter_come_back_for_good(client, database, fake_claude):
     person = await member(client, "undo@case.edu")
-    many = [{"id": f"c{n}", "title": f"T{n}", "summary": "S.", "quotes": [OLD_ANSWER]} for n in range(4)]
+    many = [{"id": f"c{n}", "title": f"T{n}", "text": "S.", "quotes": [OLD_ANSWER]} for n in range(4)]
     await shelve_book(database, person["id"], many)
     state = (
         await client.post("/interview/removal", json={"chapter_id": "c1"}, headers=person["headers"])
@@ -1056,7 +1107,7 @@ async def test_no_spark_on_your_own_book_or_a_missing_chapter(client, author, re
 async def test_at_most_twelve_unused_sparks(client, database, reader):
     other = await member(client, "big@case.edu", "Big", "Book")
     many = [
-        {"id": f"m{n}", "title": f"T{n}", "summary": "S.", "quotes": [OLD_ANSWER]}
+        {"id": f"m{n}", "title": f"T{n}", "text": "S.", "quotes": [OLD_ANSWER]}
         for n in range(service.MAX_UNUSED_SPARKS + 1)
     ]
     other["book"] = await shelve_book(database, other["id"], many)
@@ -1069,9 +1120,7 @@ async def test_at_most_twelve_unused_sparks(client, database, reader):
 
 async def test_only_the_title_reaches_the_interviewer(client, database, author, reader, fake_claude):
     saved = await spark(client, reader, author)
-    own = [
-        {"id": f"r{n}", "title": f"Mine {n}", "summary": "Mine.", "quotes": [OLD_ANSWER]} for n in range(3)
-    ]
+    own = [{"id": f"r{n}", "title": f"Mine {n}", "text": "Mine.", "quotes": [OLD_ANSWER]} for n in range(3)]
     await shelve_book(database, reader["id"], own)
     await start_round(client, reader, fake_claude)
 
@@ -1121,6 +1170,8 @@ async def test_a_spark_title_stays_out_of_a_first_book(client, database, author,
             json.dumps(
                 {
                     "threads": [],
+                    "breadth": [],
+                    "area": "t",
                     "phase": "sweep",
                     "question": "You saved Chapter 0. Yours?",
                     "topic": "t",
@@ -1130,7 +1181,27 @@ async def test_a_spark_title_stays_out_of_a_first_book(client, database, author,
             )
         )
     )
+    # The spark's question is the second, written while the first is answered; it still fits that answer, and
+    # the third is written ahead behind it.
     await client.post("/interview", json={}, headers=reader["headers"])
+    fake_claude.responses.append(text_message(json.dumps({"fits": True, "reason": "A full answer."})))
+    fake_claude.responses.append(
+        text_message(
+            json.dumps(
+                {
+                    "threads": [],
+                    "breadth": [],
+                    "area": "t",
+                    "phase": "sweep",
+                    "question": "Q3?",
+                    "topic": "t",
+                    "ready_for_reveal": False,
+                }
+            )
+        )
+    )
+    asked = await send_answer(client, reader["headers"], OLD_ANSWER)
+    assert asked.json()["question"]["text"] == "You saved Chapter 0. Yours?"
     await database.interviews.update_one(
         {"user_id": reader["id"]},
         {
@@ -1140,17 +1211,32 @@ async def test_a_spark_title_stays_out_of_a_first_book(client, database, author,
                         {"question": "Q?", "answer": f"{OLD_ANSWER} {n}", "phase": "dig"} for n in range(10)
                     ]
                 }
-            }
+            },
+            # The Librarian has closed.
+            "$set": {"current": None, "ready_for_reveal": True},
         },
+    )
+    # The titles' call goes first, then the pool beside it.
+    fake_claude.responses.append(
+        text_message(
+            json.dumps(
+                {
+                    "material": [
+                        {"conversation": f"Own {n}", "quote": f"{OLD_ANSWER} {n}"} for n in range(3)
+                    ],
+                    "titles": [{"title": f"T{n}", "why": "W."} for n in range(3)],
+                }
+            )
+        )
     )
     fake_claude.responses.append(
         text_message(
             json.dumps(
                 {
                     "pool": [
-                        {"title": "Chapter 0", "summary": "S.", "quotes": [f"{OLD_ANSWER} 9"]},
+                        {"title": "Chapter 0", "text": "S.", "quotes": [f"{OLD_ANSWER} 9"]},
                         *(
-                            {"title": f"Own {n}", "summary": "S.", "quotes": [f"{OLD_ANSWER} {n}"]}
+                            {"title": f"Own {n}", "text": "S.", "quotes": [f"{OLD_ANSWER} {n}"]}
                             for n in range(3)
                         ),
                     ],
@@ -1177,7 +1263,7 @@ async def test_a_used_spark_can_be_saved_again(client, database, author, reader)
 
 async def test_at_most_three_sparks_a_round_newest_first(client, database, reader, fake_claude):
     other = await member(client, "big@case.edu", "Big", "Book")
-    many = [{"id": f"m{n}", "title": f"Title {n}", "summary": "S.", "quotes": [OLD_ANSWER]} for n in range(5)]
+    many = [{"id": f"m{n}", "title": f"Title {n}", "text": "S.", "quotes": [OLD_ANSWER]} for n in range(5)]
     other["book"] = await shelve_book(database, other["id"], many)
     await shelve_book(database, reader["id"])
     ids = {}
@@ -1429,7 +1515,7 @@ async def test_a_name_from_a_reading_answer_cant_reach_public_text(client, datab
     text = f"{NAMED} {PLAIN}"
     named_summary = {
         **change(quotes=[PLAIN], title="About leaving"),
-        "summary": "What Sam asked me about leaving.",
+        "text": "What Sam asked me about leaving.",
     }
     plain = change(quotes=[PLAIN], title="Leaving before the next thing")
     state = await answer_reading(client, database, author, fake_claude, text, named_summary, plain)

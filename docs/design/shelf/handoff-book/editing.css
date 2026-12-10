@@ -1,0 +1,51 @@
+/* My book, editing: one Edit in the page header turns every editable piece into a field; saves as you type */
+.au-field,.bk-tfield{position:relative;box-sizing:border-box;width:100%;padding:8px 12px;border:2px solid var(--ink);border-radius:var(--r);background:var(--white)}
+.au-field{margin-top:-6px}
+.au-field .au-bio,.bk-tfield .bk-title{margin:0}
+.bk-tfield{margin:-10px 0 0 -14px;width:calc(100% + 14px);padding:6px 12px 8px}
+.au-field.is-focus,.bk-tfield.is-focus{outline:3px solid var(--ink);outline-offset:2px}
+.au-caret{display:inline-block;width:2px;height:1.05em;margin-left:1px;vertical-align:-.12em;background:var(--ink)}
+.au-count{position:absolute;right:10px;bottom:6px;font:600 11px/1 var(--font-display);letter-spacing:.12em;color:var(--ink-2)}
+.au-field:has(.au-count){padding-bottom:22px}
+.au-chips-ed li{display:inline-flex;align-items:center;gap:8px;padding-right:6px!important}
+.au-chips-ed li button{display:grid;place-items:center;width:22px;height:22px;padding:0;border:0;border-radius:50%;background:none;color:var(--ink);cursor:pointer}
+.au-chips-ed li.au-add{padding:0!important;border:0!important;background:none!important}
+.au-chips-ed li.au-add button{width:auto;height:auto;min-height:inherit;padding:4px 12px;border:2px dashed var(--ink);border-radius:999px;font:inherit;background:var(--white)}
+.au-chips-ed li.au-adding{outline:3px solid var(--ink);outline-offset:2px;gap:0;padding-right:12px!important}
+.bk-design{position:absolute;z-index:4;right:22px;bottom:22px;display:grid;place-items:center;width:44px;height:44px;padding:0;border:2px solid var(--ink);border-radius:var(--r);background:var(--white);color:var(--ink);cursor:pointer}
+.bk-design.is-hover{background:var(--paper-sunk)}
+.br-right .br-curl{display:none}
+.bk-design .tipx{left:auto;right:-2px;transform:none}
+/* a chapter, editing: its title and text become fields where they are */
+.ch-tfield{margin:6px 0 0 -14px;width:calc(100% + 14px)}
+.ch-tfield .ch-title{margin:0}
+.ch-field{position:relative;box-sizing:border-box;margin:16px 0 0 -14px;width:calc(100% + 14px);max-width:none;padding:10px 12px 12px 14px;border:2px solid var(--ink);border-radius:var(--r);background:var(--white);max-height:330px;overflow:hidden}
+.ch-field.is-focus{outline:3px solid var(--ink);outline-offset:2px}
+.ch-field .ch-p{max-width:none}
+.ch-rm{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;margin:14px 0 0 -14px}
+.ch-rm b{font:600 16px/1.3 var(--font-sans);padding-left:14px}
+.ch-lost{margin:12px 0 0 -14px}
+.br-left .br-head{display:none}
+/* fields: the same visible gap on every side (padding less the half-leading above and below), and pulled out by
+   padding + border so the words stay exactly where they were when Edit is pressed; only the box appears */
+.au-field{padding:10px 16px 11px!important;margin:-12px -18px -13px!important;width:calc(100% + 36px)!important}
+.au-field + .au-ask{margin-top:24px}
+.bk-tfield{padding:6px 14px 9px!important;margin:-8px -16px -11px!important;width:calc(100% + 32px)!important}
+.ch-tfield{margin:2px -16px -11px!important;width:calc(100% + 32px)!important}
+.ch-field{font-size:19px;padding:10px 16px 12px!important;margin:24px -18px 0!important;width:calc(100% + 36px)!important;max-height:calc(29.45px * 10 + 24px);overflow:hidden}
+.ch-field .ch-p{line-height:1.55!important}
+.ch-rm{margin:18px 0 0 -12px!important}
+.ch-lost{margin:18px 0 0 -18px!important}
+/* topics: the cross sits in the chip's own padding */
+.au-chips-ed li{gap:6px!important;padding-right:8px!important}
+.au-chips-ed li button{width:20px!important;height:20px!important}
+.au-field{margin-top:-4px!important}
+.au-chips-ed li.au-add button{width:auto!important;height:auto!important;white-space:nowrap;padding:4px 14px!important}
+/* round 2: the same ink gap above the letters as below them, and room under the Chapter line */
+.bk-tfield{padding:13px 14px 11px!important;margin:-15px -16px -13px!important}
+.ch-tfield{margin:14px -16px 0!important}
+.ch-field{padding:8px 16px 10px!important;margin-top:22px!important;max-height:calc(29.45px * 10 + 22px)!important}
+.au-field{padding-bottom:8px!important}
+.au-field:has(.au-count){padding-bottom:28px!important}
+.bk-tfield:not(.ch-tfield){padding:14px 14px 10px!important}
+.au-field{margin-top:6px!important}

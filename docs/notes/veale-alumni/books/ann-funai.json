@@ -1,0 +1,124 @@
+{
+  "key": "ann-funai",
+  "full_name": "Ann Funai",
+  "title": "Cynical optimist about AI agents",
+  "blurb": "I work on bringing AI agents into how a business runs, and my team would call me a cynical optimist about it. I've seen what happens when agents go in before the platform is ready. I believe AI should augment humans, not replace them.",
+  "design": "watercolor/mesa",
+  "chapters": [
+    {
+      "title": "Getting legacy systems ready for AI agents",
+      "text": "We've seen firsthand what it looks like to try using AI agents before addressing critical platform integrations and data format inconsistencies. In a rush to use the shiny new toy, many CIOs and tech leaders just add chatbots or copilots on top of existing software, without a clear strategy and ability to integrate AI at a deeper platform level. I think of legacy systems as a vintage race car: the potential is there, and you need some select modernizations. For my team, that included optimizing infrastructure and application environments and redesigning our end-to-end business processes, among other things.",
+      "quotes": [
+        "We’ve seen firsthand what it looks like to try using AI agents before addressing critical platform integrations and data format inconsistencies.",
+        "Think about your legacy systems as a vintage race car.",
+        "For my team, we included optimizing infrastructure and application environments, as well as redesigning our end-to-end business processes."
+      ]
+    },
+    {
+      "title": "Changing a company's culture to adopt AI",
+      "text": "Peter Drucker said \"Culture eats strategy for breakfast,\" and I agree with him. Putting AI agents into our business practices was a prime lesson in how powerful culture can be, for better or worse. Humans often resist change because they think it will bring a negative impact, and resistance to AI is no different. Maybe you start small and get some wins. When my team implemented AI-driven automation and reduced manual tasks, the cost savings and efficiency gains helped earn buy-in.",
+      "quotes": [
+        "Humans often resist change because they think it will bring a negative impact. Resistance to AI is no different, and it can hinder adoption and value realization.",
+        "So maybe you start small and get some wins. When my team implemented AI-driven automation and reduced manual tasks, it resulted in cost savings and efficiency gains that helped earn organizational buy-in."
+      ]
+    },
+    {
+      "title": "Not following the Wall Street path",
+      "text": "They all wanted to go to Wall Street, and that was not what I wanted to do with my degree. That wasn't where my heart was. I was interested in different uses of the technology. I'm glad I had that stretch, because it forced me to explore and to ask myself the hard questions. It's okay, instead of saying 'I must be this at all times', to pull off the blinders and see what happens for a semester.",
+      "quotes": [
+        "They all wanted to go to Wall Street—and that was not what I wanted to do with my degree",
+        "That wasn't where my heart was. I was interested in different uses of the technology.",
+        "I’m glad I had that, because it forced me to explore"
+      ]
+    }
+  ],
+  "source": {
+    "written_from": [
+      {
+        "title": "How a CWRU computer science grad landed in venture capital",
+        "url": "https://case.edu/news/how-cwru-computer-science-grad-landed-venture-capital",
+        "publication": "CWRU Newsroom",
+        "year": 2026,
+        "kind": "quoted article"
+      },
+      {
+        "title": "What CIOs need to know about using AI agents for business transformation",
+        "url": "https://www.ibm.com/think/insights/cios-ai-agents-business-transformation",
+        "publication": "IBM Think",
+        "year": 2025,
+        "kind": "her own essay"
+      }
+    ],
+    "cwru_stated": "CWR '97, computer science; played women's soccer (stated in the article)",
+    "passages": 26
+  },
+  "ask_me_about": [
+    "Legacy systems and AI",
+    "AI-first culture",
+    "Exploring your major"
+  ],
+  "cwru": [
+    {
+      "program": "Computer science",
+      "school": "CWRU",
+      "year": 1997
+    }
+  ],
+  "facts": {
+    "phrases": [
+      {
+        "kind": "activity",
+        "text": "Women's soccer"
+      },
+      {
+        "kind": "organization",
+        "text": "IBM"
+      },
+      {
+        "kind": "organization",
+        "text": "Under Armour"
+      },
+      {
+        "kind": "organization",
+        "text": "PeopleAdmin"
+      },
+      {
+        "kind": "organization",
+        "text": "Operator Collective"
+      },
+      {
+        "kind": "field",
+        "text": "Venture capital limited partner"
+      },
+      {
+        "kind": "field",
+        "text": "Enterprise AI and business transformation"
+      },
+      {
+        "kind": "field",
+        "text": "Chief information officer"
+      },
+      {
+        "kind": "activity",
+        "text": "Hosts a podcast on humans and AI at work"
+      }
+    ]
+  },
+  "sources": [
+    {
+      "name": "IBM Think",
+      "url": "https://www.ibm.com/think/insights/cios-ai-agents-business-transformation",
+      "year": 2025,
+      "kind": "essay"
+    },
+    {
+      "name": "CWRU Newsroom",
+      "url": "https://case.edu/news/how-cwru-computer-science-grad-landed-venture-capital",
+      "year": 2026,
+      "kind": "article"
+    }
+  ],
+  "source_line": "Written from their words in CWRU Newsroom (2026) and IBM Think (2025)",
+  "source_url": "https://case.edu/news/how-cwru-computer-science-grad-landed-venture-capital",
+  "shelf": "veale"
+}

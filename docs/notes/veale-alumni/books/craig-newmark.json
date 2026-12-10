@@ -1,0 +1,105 @@
+{
+  "key": "craig-newmark",
+  "full_name": "Craig Newmark",
+  "title": "Knowing when enough was enough",
+  "blurb": "I started a mailing list that spread by word of mouth and, by accident, turned into Craigslist. I monetized minimally while bankers and venture capitalists told me to monetize everything. I also found out I'm not an entrepreneur.",
+  "design": "watercolor/blossom",
+  "chapters": [
+    {
+      "title": "Starting Craigslist by accident",
+      "text": "I started a simple mailing list and it spread word of mouth. By accident I started something which turned into Craigslist, but I had no clue to that effect. People around me told me they already called it Craigslist, and one of them said that's what people called it and that I had inadvertently created a brand.",
+      "quotes": [
+        "I started a simple mailing list and it spread word of mouth. And so by accident I started something which turned into Craigslist, but I had no clue to that effect.",
+        "there was a guy named Anthony Batt who told me that's what people called it and that I had inadvertently created a brand."
+      ]
+    },
+    {
+      "title": "Monetizing minimally against investor advice",
+      "text": "The bankers and venture capitalists were telling me I should monetize everything as much as I could, the usual Silicon Valley way. But I remembered my teachers in Sunday school telling me that I should know when enough was enough. So I monetized minimally.",
+      "quotes": [
+        "I remembered my teachers In Sunday school, Mr. And Mrs. Levin, telling me, you know, that I should know when enough was enough. So I monetized minimally.",
+        "the bankers and venture capitalists were telling me I should monetize everything as much as I could, the usual Silicon Valley way."
+      ]
+    },
+    {
+      "title": "Realizing I'm not an entrepreneur",
+      "text": "Towards the end of 99, I realized I'm not an entrepreneur. I'm really bad at tough decisions like hiring and firing. While I kind of suck as a manager, I'm a great customer service rep.",
+      "quotes": [
+        "towards the end of 99, I realize I'm not an entrepreneur. I'm really bad at tough decisions like hiring and firing.",
+        "while I kind of suck as a manager, I'm a great customer service rep."
+      ]
+    },
+    {
+      "title": "Turning college into vocational training",
+      "text": "In my first year at Case Tech I realized that jobs in that kind of physics were really scarce. I basically turned my time there into vocational training, the vocational matter being software engineering, at its infancy, and I learned a lot about it. I took very little liberal arts, which I regret. As a nerd I was oblivious to social skills, and I'd occasionally be a jerk.",
+      "quotes": [
+        "I basically turned my time at CASE into a vocational training, the vocational matter being software engineering, even though that was the infancy of software engineering and I learned a lot about it.",
+        "as a nerd, I was oblivious to social skills. And as a result I would occasionally be a jerk, by which I mean an asshole."
+      ]
+    }
+  ],
+  "source": {
+    "written_from": [
+      {
+        "title": "Craig Newmark, founder of Craigslist",
+        "url": "https://www.layoftheland.fm/craig-newmark-founder-of-craigslist-internet-pioneer/",
+        "publication": "Lay of The Land podcast",
+        "year": 2026,
+        "kind": "transcript"
+      }
+    ],
+    "cwru_stated": "Studied computer science at Case Western Reserve University (episode notes and the host's question); he speaks of his first year at \"Case Tech\". Degrees and years not stated on this page",
+    "passages": 9
+  },
+  "ask_me_about": [
+    "Monetizing minimally",
+    "Starting by accident",
+    "Hiring and firing"
+  ],
+  "about_line": "I founded Craigslist, and I'm now a full-time philanthropist.",
+  "cwru": [
+    {
+      "program": "Computer science",
+      "school": "CWRU"
+    }
+  ],
+  "facts": {
+    "phrases": [
+      {
+        "kind": "organization",
+        "text": "IBM"
+      },
+      {
+        "kind": "organization",
+        "text": "Charles Schwab"
+      },
+      {
+        "kind": "organization",
+        "text": "Craigslist"
+      },
+      {
+        "kind": "milestone",
+        "text": "Founded Craigslist"
+      },
+      {
+        "kind": "field",
+        "text": "Software engineering"
+      },
+      {
+        "kind": "field",
+        "text": "Philanthropy"
+      }
+    ]
+  },
+  "sources": [
+    {
+      "name": "Lay of The Land podcast",
+      "url": "https://www.layoftheland.fm/craig-newmark-founder-of-craigslist-internet-pioneer/",
+      "year": 2026,
+      "kind": "podcast"
+    }
+  ],
+  "source_line": "Written from their words in Lay of The Land podcast (2026)",
+  "source_url": "https://www.layoftheland.fm/craig-newmark-founder-of-craigslist-internet-pioneer/",
+  "shelf": "veale"
+}

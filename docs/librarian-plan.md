@@ -93,7 +93,7 @@ back**. These are approved:
 - Usually 1–2 marks and 1–2 notebook entries per answer, and only after a sentence ends.
 - A rare generic line is acceptable, so nothing blocks generic lines in code.
 
-**Not chosen:** the sign-off stays a plain dry line, with no callback to the interview.
+**Not chosen:** the sign-off stays a plain dry line, with no callback to the interview. (The sign-off itself was removed by Josef, 2026-12-07.)
 
 **Tuning:** the "would you screenshot this?" bar is applied during testing, never at runtime, because the app
 runs only Haiku. An Opus judge scores the eval cases, and a session revises the Librarian prompt until it
@@ -137,7 +137,7 @@ still be worth a screenshot.
   - written in the professional voice
   - never on the first question or a silent answer
   - no doodles
-- the handwritten **sign-off** under the title at the reveal
+- ~~the handwritten **sign-off** under the title at the reveal~~ (removed by Josef, 2026-12-07: no red ink on the book)
 
 **Out:**
 
@@ -191,11 +191,11 @@ collection.
 - That entry is ticked or circled when the question is asked.
 - The `book_turns` and draft prompts get `clip` entries as preferred quotes.
 
-**The sign-off:** one line, written with the finished book, at most 24 characters, checked like a note.
+~~**The sign-off:** one line, written with the finished book, at most 24 characters, checked like a note.~~ (Removed by Josef, 2026-12-07: no red ink on the book.)
 
 **Models:**
 
-- **The Librarian runs on Claude Haiku 5.5** (Josef, 2026-11-19): notes and the sign-off, with thinking on,
+- **The Librarian runs on Claude Haiku 5.5** (Josef, 2026-11-19): notes (and, until 2026-12-07, the sign-off), with thinking on,
   structured output and low effort.
 - Opus as now for the questions and the book (`docs/trove.md` §4). `builds_on` rides on the question call.
 

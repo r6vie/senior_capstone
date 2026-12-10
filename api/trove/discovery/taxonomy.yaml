@@ -1,0 +1,362 @@
+# The Librarian's catalogue: the fixed vocabulary every chapter is tagged with, and the theme shelves built
+# from it. Design: docs/design/tagging.md. Josef approves every tag and shelf here; the Librarian proposes
+# new ones (as `other`) and never adds them itself.
+#
+# Each tag has:
+#   id          stable, never shown to readers (shelf names and the Librarian's "why" are what they see)
+#   label       how it reads to an author reviewing their own tags
+#   definition  one line: what a chapter must be about to earn it
+#   aliases     words a member might type for it; they also feed the instant word match
+#   examples    one or two chapters that earn it, so the model and a human tag the same way
+#
+# Changing an id, or what a definition covers, means a new `version` and a retag of every book.
+
+version: 1
+
+# How many tags of each facet one chapter gets. Needs and specifics are the author's own words, not tags.
+caps:
+  moment: [1, 3]
+  world: [1, 2]
+  takeaway: [1, 2]
+  stage: [0, 1]
+  needs: [2, 4]
+  specifics: [0, 5]
+
+facets:
+  # The situation or turning point the chapter is about: what a member in need is living through.
+  moment:
+    # Changing direction
+    - id: choosing-a-major
+      label: Choosing a major
+      definition: Deciding what to study, or whether a major is the right one, before committing.
+      aliases: [major, undeclared, what to study, which major, minor, double major]
+      examples:
+        - "A first-year torn between engineering and music who spent a semester sitting in on both."
+    - id: changing-majors
+      label: Changing majors
+      definition: Switching from one major or degree program to another, and what it cost and gave.
+      aliases: [switch majors, change major, transfer programs, wrong major]
+      examples:
+        - "Leaving mechanical engineering for economics in junior year and making up the requirements."
+    - id: leaving-a-path
+      label: Leaving a path
+      definition: Stepping off a track the author was expected or had planned to follow, such as pre-med, a PhD, a sport or a family plan.
+      aliases: [premed, pre-med, pre med, MCAT, med school, medical school, dropping out, quitting, leaving the PhD, not becoming a doctor]
+      examples:
+        - "Turning down a funded PhD spot after two years of planning for it."
+        - "Quitting varsity swimming senior year to have time for a lab."
+    - id: switching-fields
+      label: Switching fields
+      definition: Moving into a different field or kind of work, especially without the usual degree or background for it.
+      aliases: [career change, changing careers, pivot, without a CS degree, breaking into, getting into a new field]
+      examples:
+        - "A history major who taught herself enough statistics to get hired as an analyst."
+        - "A chemical engineer who moved into patent law."
+    - id: coming-back
+      label: Coming back
+      definition: Returning to work, school or a calling after leaving it or after a gap.
+      aliases: [returning, going back, gap year, re-entry, came back, taking time off]
+      examples:
+        - "Returning to finish a degree at twenty-eight after five years of work."
+
+    # Getting started
+    - id: first-job-search
+      label: Looking for a first job or internship
+      definition: Finding a first job, internship or co-op, including applications, career fairs and the cold outreach that lands one.
+      aliases: [internship, co-op, coop, job search, career fair, recruiting, applications, resume, offer, getting hired]
+      examples:
+        - "Forty co-op applications, two interviews, and what changed between them."
+    - id: first-job
+      label: The first job
+      definition: The first months of a first real job or project, when how work actually happens differs from school.
+      aliases: [new grad, first year on the job, entry level, onboarding, new job, out of school]
+      examples:
+        - "A new analyst whose first report was rewritten by a manager line by line."
+        - "The first month as a junior designer, learning that nobody reads the spec."
+    - id: learning-the-unwritten-rules
+      label: Learning the unwritten rules
+      definition: Figuring out how a place really works, such as who decides, who to ask and what the official version leaves out.
+      aliases: [unwritten rules, hidden curriculum, office politics, who to ask, how things really work, culture]
+      examples:
+        - "Finding out that the department's real approvals happen at the Thursday lunch, not in the form."
+    - id: getting-into-research
+      label: Getting into research
+      definition: Finding a lab, an advisor or a first research project, and the early months of doing research.
+      aliases: [research, undergrad research, SOURCE, lab position, cold email a professor, research assistant, RA]
+      examples:
+        - "A sophomore who asked a professor a question after class and was in the lab a month later."
+    - id: applying-to-grad-school
+      label: Applying to grad school
+      definition: Deciding on, applying to or getting into a master's, PhD, law, medical or other graduate program.
+      aliases: [grad school, graduate school, PhD applications, masters, law school, LSAT, GRE, med school applications]
+      examples:
+        - "Applying to eight PhD programs and choosing the one with the advisor, not the name."
+    - id: starting-something
+      label: Starting something
+      definition: Starting a company, nonprofit, program, farm or project from nothing, including starting again after one failed.
+      aliases: [startup, start-up, start a company, founder, entrepreneur, founding, launch, side project, new venture]
+      examples:
+        - "Starting a tutoring program from one table in a library."
+        - "Launching a food truck with a cousin after both lost their jobs."
+
+    # Setbacks
+    - id: rejection
+      label: Rejection
+      definition: Being told no, such as not admitted, not hired, a grant turned down or a bid lost, and what the author did next.
+      aliases: [rejected, turned down, didn't get in, not selected, lost the bid, no offer]
+      examples:
+        - "Not getting into the program twice, and getting in the third year with a different essay."
+    - id: failure-and-recovery
+      label: Failure and recovery
+      definition: Something the author led or cared about failed, and how they got through it and what came after.
+      aliases: [failed, failure, setback, mistake, lost, shut down, bounce back, recover]
+      examples:
+        - "A product launch that flopped, and the honest post-mortem that came after."
+        - "Failing organic chemistry and retaking it the next summer."
+    - id: burnout
+      label: Burnout
+      definition: Exhaustion from hours, nights, on-call or a pace that can't last, and how the author made it sustainable or left.
+      aliases: [burned out, burnt out, exhausted, tired, overworked, can't sleep, night shift, on call, stress]
+      examples:
+        - "Ninety-hour weeks in a first banking year until a doctor's visit changed the schedule."
+    - id: being-behind
+      label: Being behind
+      definition: Falling behind a schedule, a plan or peers, and catching up or replanning.
+      aliases: [behind, falling behind, deadline, behind schedule, catching up, late, overwhelmed]
+      examples:
+        - "A thesis six months late, and the plan that finally got it finished."
+    - id: imposter-feelings
+      label: Feeling out of place
+      definition: Feeling less smart, prepared or entitled to be there than everyone else, and what changed that.
+      aliases: [imposter syndrome, impostor, not good enough, don't belong, everyone is smarter, out of my depth]
+      examples:
+        - "The only first-gen student in a seminar who assumed everyone else had read the book twice."
+    - id: nerves-and-pressure
+      label: Nerves and pressure
+      definition: Performing, presenting, pitching or deciding while nervous or under pressure.
+      aliases: [nervous, anxiety, stage fright, presenting, public speaking, pitch, performance anxiety, pressure]
+      examples:
+        - "Shaking through a first conference talk, and the routine built after it."
+    - id: handling-a-crisis
+      label: Handling a crisis
+      definition: Being in charge, or in the middle of it, when something went badly wrong in real time, such as an outage, an evacuation or a failed delivery.
+      aliases: [emergency, crisis, outage, incident, evacuation, disaster, firefighting]
+      examples:
+        - "Running a store the night the power went out during the holiday rush."
+        - "A server room flood during finals week."
+
+    # People
+    - id: telling-family
+      label: Telling family
+      definition: Telling parents or family about a decision they may not like, and how it went.
+      aliases: [telling my parents, parents, family expectations, disappointing parents, family pressure]
+      examples:
+        - "Telling parents about leaving engineering for art school."
+    - id: first-in-family
+      label: First in the family
+      definition: Being the first in the family to go to college or enter a field, or navigating it without family who know how.
+      aliases: [first-gen, first gen, first generation, first in my family, immigrant parents]
+      examples:
+        - "Filling out financial aid forms alone because no one at home had seen one."
+    - id: family-responsibilities
+      label: Family responsibilities
+      definition: Caring for, translating for, supporting or working alongside family while building one's own path.
+      aliases: [caregiving, caring for a parent, translating for parents, family business, working for my dad, siblings]
+      examples:
+        - "Driving home every weekend to help run a parent's restaurant."
+        - "Caring for a younger brother through the author's own senior year."
+    - id: finding-a-mentor
+      label: Learning from someone further along
+      definition: Finding a mentor, advisor or senior colleague, or learning a lasting lesson from one.
+      aliases: [mentor, mentorship, advisor, adviser, senior colleague, role model, coach, someone ahead of me]
+      examples:
+        - "A senior engineer who said to stop asking permission and start asking for forgiveness."
+    - id: conflict-at-work
+      label: Conflict at work
+      definition: A clash with a boss, colleague, parent at work or team, and how it was settled.
+      aliases: [hard boss, difficult coworker, conflict, disagreement, argument, tension]
+      examples:
+        - "A manager who took credit for a project, and the conversation that settled it."
+    - id: earning-trust
+      label: Earning trust
+      definition: Winning the trust of people who had reason to doubt the author, such as clients, neighbors, students, recruits or partners.
+      aliases: [trust, credibility, relationships, rapport, honesty, keeping promises]
+      examples:
+        - "A new social worker whose families stopped answering until the author started showing up on time every time."
+    - id: getting-buy-in
+      label: Getting buy-in
+      definition: Persuading people who must say yes, such as investors, engineers, a developer, donors or a board, and what finally worked.
+      aliases: [persuade, persuasion, convince, pitch, selling an idea, stakeholders, influence, getting a yes]
+      examples:
+        - "Convincing a skeptical city council to try a pilot program."
+        - "Getting a senior surgeon to adopt a new checklist."
+    - id: leading-a-team
+      label: Leading a team
+      definition: Managing, hiring, developing or coaching people, especially for the first time.
+      aliases: [management, managing people, hiring, first hires, team lead, coaching, delegating, leadership]
+      examples:
+        - "Becoming the manager of former peers in one week."
+
+    # Decisions
+    - id: negotiating
+      label: Negotiating
+      definition: Negotiating pay, terms, a compromise or a deal between people who want different things.
+      aliases: [negotiation, salary, compromise, terms, deal, counteroffer]
+      examples:
+        - "Asking for more on a first offer, and the script that worked."
+    - id: money-decisions
+      label: Money decisions
+      definition: Decisions about earning, pricing, budgets, runway or making a living from the work.
+      aliases: [money, making a living, pay rent, budget, pricing, revenue, salary, runway, finances, afford]
+      examples:
+        - "Pricing freelance design work for the first time."
+        - "Taking a lower-paying job to stay near family."
+    - id: choosing-between-offers
+      label: Choosing between options
+      definition: Weighing two or more real options, such as offers, programs, cities or paths, and how the author chose.
+      aliases: [two offers, which offer, choosing a school, decide between, options, tradeoff]
+      examples:
+        - "Choosing between a consulting offer and a startup that paid half."
+    - id: saying-no
+      label: Saying no
+      definition: Turning down money, work, a popular plan or a promise, and living with it.
+      aliases: [say no, turning down, decline, boundaries, pushing back]
+      examples:
+        - "Turning down a promotion that meant moving away from the work the author loved."
+
+    # Moves and identity
+    - id: moving-countries
+      label: Moving countries
+      definition: Arriving in a new country, or starting over in one with a career or education behind you.
+      aliases: [immigrant, immigration, international student, visa, moving abroad, new country, refugee]
+      examples:
+        - "Arriving for graduate school with two suitcases and no winter coat."
+    - id: language-and-belonging
+      label: Language and belonging
+      definition: Living between languages or cultures, or working out where you belong.
+      aliases: [bilingual, translating, language barrier, ESL, English learner, culture, belonging, accent]
+      examples:
+        - "Answering in English at school and in Korean at home, and fitting in neither place."
+    - id: building-community
+      label: Building community
+      definition: Bringing people together around a place, cause or program, so it belongs to more than the author.
+      aliases: [community, neighbors, volunteers, organizing, neighborhood, outreach]
+      examples:
+        - "Turning a dorm floor's group chat into a weekly dinner that outlived graduation."
+
+    # Craft and skills
+    - id: learning-a-skill
+      label: Learning a skill
+      definition: Learning a new skill or tool, or getting better at one, often on one's own and just enough to do the job.
+      aliases: [learn to code, SQL, Python, self-taught, tutorial, bootcamp, upskilling, practice, practicing, getting better]
+      examples:
+        - "Teaching oneself welding from videos in a garage."
+        - "Practicing a language twenty minutes a day on the bus."
+    - id: teaching-and-explaining
+      label: Teaching and explaining
+      definition: Teaching, tutoring or explaining something hard so people understand and act on it.
+      aliases: [teaching, tutoring, explaining, communicating, students, lesson plan, classroom]
+      examples:
+        - "Explaining a loan's interest to a family who had been told it was free."
+        - "A TA who stopped lecturing and started asking students to explain to each other."
+    - id: fixing-a-broken-system
+      label: Fixing a broken process
+      definition: Seeing how a process, form, plan or tool fails people in practice and changing how it works.
+      aliases: [process, systems, workflow, operations, handoff, documentation, redesign, policy]
+      examples:
+        - "Redesigning a clinic's intake form after watching people fill it out wrong."
+        - "Replacing a club's lost-every-year treasurer spreadsheet with a simple shared ledger."
+    - id: learning-what-people-need
+      label: Learning what people need
+      definition: Watching or asking the people who use something until the real need shows, such as customers, users, students or clients.
+      aliases: [user research, customers, customer discovery, users, listening, observing, product, market]
+      examples:
+        - "Watching shoppers in a store for a week before designing an app for them."
+
+    - id: other
+      label: Something else
+      definition: None of the above fits. Propose a new tag with its evidence; Josef decides whether it joins the list.
+      aliases: []
+      examples: []
+
+  # The field or setting it happened in.
+  world:
+    - {id: medicine, label: Medicine, definition: "Physicians, medical school and the pre-med path.", aliases: [doctor, physician, premed, pre-med, MCAT, med school, residency, surgeon], examples: ["A third-year medical student on a surgery rotation."]}
+    - {id: healthcare, label: Healthcare, definition: "Hospitals, nursing, clinics, public health and health technology.", aliases: [hospital, nurse, nursing, clinic, public health, health tech, patients], examples: ["A hospital pharmacy's night shift.", "A public health department's vaccine clinic."]}
+    - {id: research-lab, label: Research labs, definition: "Academic or industry research: labs, experiments, papers and posters.", aliases: [lab, research, experiment, PI, poster, paper, SOURCE], examples: ["A biology lab's first-year PhD student."]}
+    - {id: science, label: Science, definition: "Scientific fields practiced outside a lab, such as physics, atmospheric science or chemistry at work.", aliases: [physics, chemistry, biology, meteorology, atmospheric science, scientist], examples: ["A geologist working for a mining company."]}
+    - {id: engineering, label: Engineering, definition: "Engineering design and practice outside software: mechanical, civil, electrical and more.", aliases: [engineer, mechanical, civil, electrical, biomedical engineering, CAD, drawings], examples: ["A civil engineer on a bridge inspection crew."]}
+    - {id: software, label: Software, definition: "Building and running software: code, infrastructure and engineering teams.", aliases: [programming, coding, developer, software engineer, infrastructure, tech], examples: ["A team that runs a payments app."]}
+    - {id: data, label: Data, definition: "Data analysis, data science, models and the pipelines that feed them.", aliases: [data science, analytics, SQL, machine learning, models, statistics, dashboards], examples: ["An analyst building sales forecasts."]}
+    - {id: design, label: Design, definition: "UX, product, graphic and service design.", aliases: [UX, UI, product design, user experience, designer], examples: ["Designing the screens of a banking app."]}
+    - {id: startups, label: Startups, definition: "Founding and working in young companies.", aliases: [startup, founder, venture, VC, investors, early-stage], examples: ["The first employee at a ten-person company."]}
+    - {id: business, label: Business, definition: "Established businesses: operations, sales, small and family businesses.", aliases: [company, corporate, operations, sales, small business, family business, management], examples: ["Running a family hardware store."]}
+    - {id: finance, label: Finance, definition: "Banking, investing, accounting and corporate finance.", aliases: [banking, investment, accounting, financial, trading, CPA], examples: ["An analyst at an investment bank."]}
+    - {id: consulting, label: Consulting, definition: "Advising other organizations as a consultant.", aliases: [consultant, strategy, advisory], examples: ["A first consulting project at a hospital system."]}
+    - {id: manufacturing-and-supply-chain, label: Manufacturing and supply chains, definition: "Factories, logistics, suppliers and planning what gets made.", aliases: [supply chain, logistics, manufacturing, factory, suppliers, procurement, operations], examples: ["Planning production at a car parts plant."]}
+    - {id: law, label: Law, definition: "Law school, courts, legal practice and public defense.", aliases: [lawyer, attorney, law school, court, legal, public defender, moot court], examples: ["A public defender's first year."]}
+    - {id: policy-and-government, label: Policy and government, definition: "Public policy, government agencies and public services.", aliases: [policy, government, public sector, benefits, city, agency], examples: ["A city housing office."]}
+    - {id: nonprofit, label: Nonprofits, definition: "Nonprofits, foundations, grants and fundraising.", aliases: [nonprofit, non-profit, NGO, grant, grants, fundraising, donors, foundation], examples: ["Fundraising for a food bank."]}
+    - {id: education, label: Education, definition: "Teaching and schools at any level, from middle school to adult education.", aliases: [teaching, teacher, school, classroom, students, tutoring, ESL], examples: ["Teaching high school chemistry.", "Tutoring adults for a GED."]}
+    - {id: arts-and-music, label: Arts and music, definition: "Performing and making art, music, theater and dance.", aliases: [music, musician, performance, art, artist, theater, gigs], examples: ["A theater company's stage manager."]}
+    - {id: writing-and-media, label: Writing and media, definition: "Journalism, publishing, writing and media.", aliases: [writing, journalism, media, publishing, editor], examples: ["A local newspaper's city desk."]}
+    - {id: construction-and-buildings, label: Construction and buildings, definition: "Construction, trades, architecture and historic preservation.", aliases: [construction, contractor, trades, architecture, preservation, building codes, crew], examples: ["A carpenter's apprenticeship."]}
+    - {id: food-and-farming, label: Food and farming, definition: "Farms, food production, restaurants and food systems.", aliases: [farm, farming, urban farming, food, agriculture, restaurant, garden], examples: ["Running a restaurant kitchen."]}
+    - {id: sports, label: Sports, definition: "Playing, coaching and working in athletics.", aliases: [athletics, coach, coaching, team, varsity, recruiting, NCAA], examples: ["A college basketball team's athletic trainer."]}
+    - {id: military, label: Military, definition: "Military service and veterans' transitions.", aliases: [army, navy, air force, marines, veteran, ROTC], examples: ["An Army officer moving into civilian work."]}
+    - {id: public-safety, label: Public safety and emergencies, definition: "Emergency management, fire, EMS and campus safety.", aliases: [emergency management, fire, EMS, evacuation, safety, drills], examples: ["Training as an EMT."]}
+    - {id: environment, label: Environment, definition: "Climate, sustainability, energy and conservation.", aliases: [climate, sustainability, energy, conservation, environmental], examples: ["Measuring river pollution for a watershed group."]}
+    - {id: campus-life, label: Campus life, definition: "Student life itself: clubs, housing, classes and student jobs, when the campus is the setting.", aliases: [college, campus, dorm, student, CWRU, Case, club, residence hall], examples: ["Running a student club's budget."]}
+    - {id: other, label: Something else, definition: "None of the above fits. Propose a new world with its evidence.", aliases: [], examples: []}
+
+  # What a reader would get from a call with this author about this chapter.
+  takeaway:
+    - {id: how-to, label: A method to copy, definition: "A concrete way of doing something the reader could use tomorrow.", aliases: [how to, method, steps, tips, playbook, advice], examples: ["Draft the email you dread first thing in the morning.", "Ask the person who will use the form to fill it out in front of you."]}
+    - {id: decision-story, label: How a decision was made, definition: "How the author weighed a hard choice and what they chose.", aliases: [decision, deciding, choice, should I], examples: ["Weighing a safe offer against a risky one, and why the author took the risk."]}
+    - {id: insider-view, label: How it really works, definition: "How a world works from the inside, beyond what the official version says.", aliases: [inside, behind the scenes, what it's really like, day in the life], examples: ["What a hospital's billing office really does with an appeal letter."]}
+    - {id: recovery, label: Getting through it, definition: "How the author got through a setback, loss or hard stretch.", aliases: [recover, cope, getting through, resilience, bounce back], examples: ["How the author got back to running after a long injury."]}
+    - {id: a-skill, label: A skill to learn, definition: "A specific skill or craft the author could teach, such as SQL, a design tool or a trade.", aliases: [skill, craft, technical, learn], examples: ["Reading a balance sheet.", "Sketching a user flow on paper."]}
+    - {id: perspective, label: A different way to see it, definition: "A changed way of seeing a problem that makes it smaller or clearer.", aliases: [perspective, mindset, reframe, lesson], examples: ["Seeing a rejection letter as information instead of a verdict."]}
+
+  # When in a life or career it happened. Used to match people a step or two ahead; never displayed.
+  # Tag a stage only when the chapter says when it happened (a year in school, a first job, years in a role).
+  stage:
+    - {id: before-college, label: Before college, definition: "High school or younger.", aliases: [high school, kid, teenager, childhood], examples: ["A part-time job at sixteen."]}
+    - {id: early-college, label: Early college, definition: "First and second year of college.", aliases: [freshman, first-year, sophomore], examples: ["A first-year's first lab job."]}
+    - {id: late-college, label: Late college, definition: "Third and fourth year of college, or finishing a degree.", aliases: [junior, senior, graduating, capstone], examples: ["A senior's capstone project."]}
+    - {id: grad-school, label: Graduate school, definition: "A master's, PhD, law or medical program.", aliases: [grad student, PhD student, law student, med student, master's], examples: ["The second year of a PhD."]}
+    - {id: first-years-working, label: First years working, definition: "The first few years after school.", aliases: [new grad, early career, first job, entry level], examples: ["The first two years at a first job."]}
+    - {id: mid-career-and-later, label: Mid-career and later, definition: "Several years into a career or more.", aliases: [mid-career, senior, experienced, years in], examples: ["Ten years as a nurse before moving into management."]}
+
+# Theme shelves are rules over chapter tags. A book stands on a shelf when any one of its chapters matches
+# any one clause; within a clause every facet listed must match that same chapter. A shelf shows only when
+# it holds at least `min_books` books. Names are editorial and stable; the tags can grow underneath them.
+min_books: 4
+shelves:
+  # Only these six, in this order, on the library page between Recently added and the partner shelves (Josef,
+  # 2026-12-09: "let's go with the new shelves and remove the old shelves"). Each held 9 to 17 of the 53 Veale books.
+  # The old shelves' tags stay in the vocabulary: search and threads still use them.
+  - name: Changing course
+    about: Leaving a track, switching fields or majors, and finding the next one.
+    rule:
+      - {moment: [leaving-a-path, switching-fields, changing-majors, choosing-a-major]}
+  - name: Health and medicine
+    about: Hospitals, clinics, medical devices and health tech.
+    rule:
+      - {world: [medicine, healthcare]}
+  - name: Making physical things
+    about: Hardware, engineering and factories, from the first prototype to the production line.
+    rule:
+      - {world: [engineering, manufacturing-and-supply-chain]}
+  - name: Leading a team
+    about: Earning trust, leading a team and building a community.
+    rule:
+      - {moment: [earning-trust, leading-a-team, building-community]}
+  - name: When it goes wrong
+    about: Crises, failures and losses, and what came after.
+    rule:
+      - {moment: [handling-a-crisis, failure-and-recovery, rejection]}
+  - name: Getting a yes
+    about: Persuading investors, engineers, donors, developers and boards.
+    rule:
+      - {moment: [getting-buy-in, negotiating]}

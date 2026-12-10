@@ -1,0 +1,162 @@
+{
+  "key": "carmen-fontana",
+  "full_name": "Carmen Fontana",
+  "title": "Doing good through technology",
+  "blurb": "I work in operations at a startup that turns physical therapy into augmented reality games, often for children. I left my career in the pandemic to do work that made a difference. Looking back, I wish I had been bolder earlier.",
+  "design": "watercolor/lake",
+  "chapters": [
+    {
+      "title": "Designing therapy tech for complex medical needs",
+      "text": "Our niche is serving those with complex medical needs, such as Cerebral Palsy, Down’s Syndrome, Sickle Cell Anemia, and cancer. Our users may be wheelchair-bound, missing a limb, or have a very limited range of motion, and we design complex technology to work for them. That includes designing avatars with hair loss, or that use walkers. We also adapt gameplay for kids with a low range of motion or cognitive delays.",
+      "quotes": [
+        "Our niche is serving those with complex medical needs, such as Cerebral Palsy, Down’s Syndrome, Sickle Cell Anemia, and cancer.",
+        "That includes designing avatars with hair loss, or that use walkers. Or adapting gameplay to accommodate kids with a low range of motion or cognitive delays."
+      ]
+    },
+    {
+      "title": "Being a woman engineer without role models",
+      "text": "I'm a big believer that you can’t be what you can’t see. Early in my career as an engineer there weren’t a lot of women engineers to look up to, and I kind of floundered in those early years. I didn’t know what to do or where to go, and I didn’t feel included. Sometimes I didn't take opportunities because I didn't see people like myself in those roles. I wish I had been bolder.",
+      "quotes": [
+        "I’m a big believer in that you can’t be what you can’t see.",
+        "As a woman, I sometimes didn’t take opportunities because I didn’t see people like myself in those roles. So I wish I had been bolder."
+      ]
+    },
+    {
+      "title": "What cancer taught me about health care access",
+      "text": "When I went through cancer treatment, it helped me understand the obstacles to health care. I felt very lucky: strong insurance, a home right down the road from the Cleveland Clinic, a flexible job. I spoke English and had reliable transportation. Those are a lot of hurdles most people don't clear. In the pandemic we saw a huge healthcare disparity between the haves and the have-nots.",
+      "quotes": [
+        "When I went through cancer treatment, it helped me understand the obstacles to health care.",
+        "I spoke English and reliable transportation, those are a lot of hurdles that most people don’t have."
+      ]
+    },
+    {
+      "title": "Leaving a career in the great resignation",
+      "text": "For two decades after graduation I tinkered in a variety of industries and roles. Some were tech, some not. Some were inherently satisfying, some not. Then came the pandemic, and I had lots of existential moments about where I wanted to go with my career and what my purpose was. I became another member of the great resignation. It was time to rediscover the joy of the latest tech and do something that made a difference.",
+      "quotes": [
+        "Post graduation, and for the next two decades, I tinkered in a variety of industries and roles.",
+        "Thus, I became another member of the “great resignation.”"
+      ]
+    }
+  ],
+  "source": {
+    "written_from": [
+      {
+        "title": "Technology for humanity (her own essay)",
+        "url": "https://casealumnus.org/essays/technology-for-humanity/",
+        "publication": "Case Alumnus",
+        "year": 2023,
+        "kind": "transcript"
+      },
+      {
+        "title": "Case's All-Star Team (Fontana section)",
+        "url": "https://casealumnus.org/features/cases-all-star-team/",
+        "publication": "Case Alumnus",
+        "year": 2022,
+        "kind": "quoted article"
+      },
+      {
+        "title": "Marketer of the Month Podcast with Carmen Fontana (Episode 143)",
+        "url": "https://outgrow.co/blog/podcast-carmen-fontana",
+        "publication": "Outgrow",
+        "year": 2023,
+        "kind": "transcript (host Saksham Sharda; her turns only)"
+      }
+    ],
+    "cwru_stated": "BS systems and control engineering '00, MEM '05 (Case Alumnus; one byline says MS '05)",
+    "passages": 33
+  },
+  "ask_me_about": [
+    "Healthcare startups",
+    "Women in engineering",
+    "Digital health access"
+  ],
+  "about_line": "I work in operations at Augment Therapy, which gamifies physical therapy through augmented reality.",
+  "cwru": [
+    {
+      "program": "BS Systems and Control Engineering",
+      "school": "CWRU",
+      "degree": "BS",
+      "year": 2000
+    },
+    {
+      "school": "CWRU",
+      "degree": "MEM",
+      "year": 2005
+    }
+  ],
+  "facts": {
+    "phrases": [
+      {
+        "kind": "organization",
+        "text": "Augment Therapy"
+      },
+      {
+        "kind": "field",
+        "text": "Augmented reality physical therapy"
+      },
+      {
+        "kind": "field",
+        "text": "Operations leadership at startups"
+      },
+      {
+        "kind": "organization",
+        "text": "Centric Consulting"
+      },
+      {
+        "kind": "field",
+        "text": "Software delivery practice lead"
+      },
+      {
+        "kind": "organization",
+        "text": "IEEE"
+      },
+      {
+        "kind": "activity",
+        "text": "Long-distance running"
+      },
+      {
+        "kind": "activity",
+        "text": "Cross country captain at Case"
+      },
+      {
+        "kind": "milestone",
+        "text": "CAA Meritorious Service Award 2022"
+      },
+      {
+        "kind": "milestone",
+        "text": "Cancer survivor"
+      },
+      {
+        "kind": "field",
+        "text": "Digital health"
+      },
+      {
+        "kind": "field",
+        "text": "Visual AI and computer vision"
+      }
+    ]
+  },
+  "sources": [
+    {
+      "name": "Case Alumnus",
+      "url": "https://casealumnus.org/essays/technology-for-humanity/",
+      "year": 2023,
+      "kind": "interview"
+    },
+    {
+      "name": "Outgrow",
+      "url": "https://outgrow.co/blog/podcast-carmen-fontana",
+      "year": 2023,
+      "kind": "interview"
+    },
+    {
+      "name": "Case Alumnus",
+      "url": "https://casealumnus.org/features/cases-all-star-team/",
+      "year": 2022,
+      "kind": "article"
+    }
+  ],
+  "source_line": "Written from their words in Case Alumnus (2022, 2023) and Outgrow (2023)",
+  "source_url": "https://casealumnus.org/essays/technology-for-humanity/",
+  "shelf": "veale"
+}

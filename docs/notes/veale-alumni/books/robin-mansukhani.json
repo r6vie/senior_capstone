@@ -1,0 +1,112 @@
+{
+  "key": "robin-mansukhani",
+  "full_name": "Robin Mansukhani",
+  "title": "How well we live",
+  "blurb": "I work on restoring the immune system's ability to do what it was intended to do. I started out wanting to work on Alzheimer's after watching my grandmother suffer, then widened to health span.",
+  "design": "watercolor/rain",
+  "chapters": [
+    {
+      "title": "Why I moved from Alzheimer's to health span",
+      "text": "I saw my grandmother suffer through heart disease and then dementia in her final years. That was the largest push toward working on Alzheimer's first. Then I thought more about it and realized it wasn't just dementia I wanted to work on. I wanted to work on ways to promote systemic improvements in health span. Good health is not how long we live but how well we live.",
+      "quotes": [
+        "I saw my grandmother suffer through heart disease and then dementia in her final years.",
+        "I wanted to work on ways to promote systemic improvements in health span."
+      ]
+    },
+    {
+      "title": "Running toward the less secure path",
+      "text": "If you can run away from security and run into things that are more challenging and more entrepreneurial, it won't be crowded. I can promise you that. For anyone with the itch to be an entrepreneur, it's going to be lonely, but once you get into it, you may never want to go back. Most people will say it won't work because they can't fathom doing it themselves, but you have to know differently.",
+      "quotes": [
+        "If you're a person that can run away from security and run into things that are more challenging and more entrepreneurial, it won't be crowded.",
+        "Most people are going to say it won’t work because they can't fathom doing it themselves, but you have to know differently."
+      ]
+    },
+    {
+      "title": "Why CWRU drives you harder",
+      "text": "The work ethic is what CWRU gave me. Case Western Reserve University is tough. There's a lot of work and there were no excuses made when work didn't get done. That kind of hardens you and it teaches you how to rise up to what's needed to succeed. CWRU drives you harder than an Ivy League school, which is better for you in the long run.",
+      "quotes": [
+        "There's a lot of work and there were no excuses made when work didn't get done.",
+        "That kind of hardens you and it teaches you how to rise up to what's needed to succeed."
+      ]
+    }
+  ],
+  "source": {
+    "written_from": [
+      {
+        "title": "CWRU Entrepreneur Robin Mansukhani is Harnessing the Immune System to Combat Aging and Disease",
+        "url": "https://case.edu/news/cwru-entrepreneur-robin-mansukhani-harnessing-immune-system-combat-aging-and-disease",
+        "publication": "CWRU Newsroom",
+        "year": 2025,
+        "kind": "Q&A"
+      },
+      {
+        "title": "Article Date",
+        "url": "https://case.edu/entrepreneurship/about/cwru-entrepreneurs/shared-passion-healthy-longevity-inspired-alumni-venture-fund-investment",
+        "publication": "Veale Institute site",
+        "year": 2023,
+        "kind": "quoted article"
+      }
+    ],
+    "cwru_stated": "CWR '05 — AVF portfolio page (https://case.edu/entrepreneurship/alumni-venture-fund/our-portfolio); he also discusses his time at CWRU in the interview",
+    "passages": 15
+  },
+  "ask_me_about": [
+    "Health span",
+    "Going entrepreneurial",
+    "Founder loneliness"
+  ],
+  "about_line": "I founded Deciduous Therapeutics, where we work on restoring the immune system's ability to do what it was intended to do.",
+  "cwru": [
+    {
+      "program": "Biochemistry",
+      "school": "CWRU",
+      "degree": "BS",
+      "year": 2005
+    }
+  ],
+  "facts": {
+    "phrases": [
+      {
+        "kind": "organization",
+        "text": "Founder and CEO of Deciduous Therapeutics"
+      },
+      {
+        "kind": "milestone",
+        "text": "Founded or co-founded five companies"
+      },
+      {
+        "kind": "milestone",
+        "text": "Raised $17M seed round"
+      },
+      {
+        "kind": "field",
+        "text": "Aging and healthspan therapeutics"
+      },
+      {
+        "kind": "field",
+        "text": "Senescent cell immune therapy"
+      },
+      {
+        "kind": "place",
+        "text": "San Francisco"
+      }
+    ]
+  },
+  "sources": [
+    {
+      "name": "CWRU Newsroom",
+      "url": "https://case.edu/news/cwru-entrepreneur-robin-mansukhani-harnessing-immune-system-combat-aging-and-disease",
+      "year": 2025,
+      "kind": "interview"
+    },
+    {
+      "name": "Veale Institute site",
+      "url": "https://case.edu/entrepreneurship/about/cwru-entrepreneurs/shared-passion-healthy-longevity-inspired-alumni-venture-fund-investment",
+      "year": 2023,
+      "kind": "article"
+    }
+  ],
+  "source_line": "Written from their words in CWRU Newsroom (2025) and Veale Institute site (2023)",
+  "source_url": "https://case.edu/news/cwru-entrepreneur-robin-mansukhani-harnessing-immune-system-combat-aging-and-disease",
+  "shelf": "veale"
+}

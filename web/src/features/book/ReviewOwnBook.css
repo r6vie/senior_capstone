@@ -1,0 +1,69 @@
+/* The book before it goes on the shelf (ReviewOwnBook.tsx): My book's book and Edit, with the way on under it. */
+.rev-own {
+  position: relative;
+}
+.rev-head {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: var(--s-3);
+}
+.rev-own > .message,
+.rev-own > .iv-note,
+.rev-own > .iv-others {
+  margin: var(--s-4) 6px 0;
+}
+@media (min-width: 1100px) {
+  /* The spread is the book screen's own (BookReader.css): drawn at 1180 x 724 and scaled as one object, so when that
+     screen takes over for Put it on the shelf nothing moves or reflows. The scale (--rev-k) also keeps the button
+     under the book in the first view. */
+  .rev-own .mb-own {
+    width: 1180px;
+    margin: 0 0 calc((var(--rev-k, 1) - 1) * 724px) calc((100% - 1180px * var(--rev-k, 1)) / 2);
+    transform: scale(var(--rev-k, 1));
+    transform-origin: 0 0;
+  }
+  /* In the empty end of the top line, over the book's right edge: it takes no height from the book. */
+  .rev-head {
+    position: absolute;
+    right: calc((100% - 1180px * var(--rev-k, 1)) / 2 + 6px * var(--rev-k, 1));
+    bottom: calc(100% + var(--s-2));
+    margin: 0;
+  }
+  .rev-own .mb-own .ib-page {
+    height: 684px;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+/* A phone has pages under tabs, with no cover to swing: the book fades in. */
+@media (max-width: 719px) {
+  .rev-own[data-opening] .mb-own {
+    animation: rev-in 300ms ease both;
+  }
+}
+/* The phone's pages carry their own paper: on the way to the shelf a copy of them travels over the library. */
+.rev-book.rv-open {
+  background: var(--paper);
+}
+@media (max-width: 719px) {
+  .rev-own > .rv-under {
+    margin-top: var(--s-3);
+  }
+  .rev-own > .rv-under > .button:first-child {
+    width: 100%;
+  }
+}
+/* The way on waits for the book to be open. */
+.rev-own[data-opening] > :is(.rev-head, .rv-under) {
+  animation: rev-in 300ms ease 600ms both;
+}
+@keyframes rev-in {
+  from {
+    opacity: 0;
+  }
+}
+/* The designs take My book's width, not the interview's narrow column: there the covers piled on each other. */
+.iv-act:has(.rev-own .ds-studio) {
+  --act-width: 1180px;
+}

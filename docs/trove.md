@@ -50,7 +50,7 @@ The concept comes from Overdue, where every person *is* a book about themselves.
   - Alumni: "I'll get flooded", "what's in it for me", "another profile to maintain", "anonymous requests feel sketchy", "students will no-show", "my employer could see this".
   - Students: "I have nothing interesting to say", "I already have LinkedIn/Handshake", "video calls with strangers are awkward", "networking is fake".
   - Everyone: "it'll be empty", "AI wrote it, so it's fake", "where does my data go".
-- **How we verify that someone is part of CWRU.** For students, a case.edu email. Alumni have no clean check yet (see §9.2).
+- **How we verify that someone is part of CWRU.** We don't, for now (Josef, 2026-12-05): anyone can sign up with any email, and members say themselves whether they are a student or alum (see §9.2).
 - **How members sign in.** The rebuild starts with the email and password sign-in carried over from FoundersCircle. Whether to switch to one-time email codes (as in Overdue) or add LinkedIn is still open.
 
 ## 3. The book
@@ -67,13 +67,13 @@ The concept comes from Overdue, where every person *is* a book about themselves.
 - **Adding to the book:** the author can reopen the interview from their book at any time to add detail or chapters (as in Overdue's author interview).
 - **What a book holds** (B1):
   - A title, the author's full name, a cover style, an optional blurb, and the chapters in reading order.
-  - Each chapter has a title, a short summary and the quotes from the interview it's grounded in. Readers see the title and summary; only the author sees the quotes.
-  - **Chapter text** (Josef, 2026-11-24): each chapter also has a medium-length text written by the AI, 150–250 words in 2–3 short paragraphs, in the member's first person and built from their own sentences near-verbatim. It tells the story and holds back the full how-to, which is what the call is for. It's grounded like everything else in the book, and the member can edit it; once they do, the AI never writes over it. A chapter without text shows its summary.
+  - Each chapter has a title, one text and the quotes from the interview it's grounded in. Readers and the author see the title and text; only the author sees the quotes.
+  - **A chapter is one text** (Josef, 2026-12-05, replacing the summary and the separate chapter text of 2026-11-24: "There should be only one."): 3–5 sentences in one paragraph, in the member's first person and built from their own sentences near-verbatim. It's a short preview of that conversation: specific enough to believe, open enough that someone wants to ask. It tells the story and holds back the full how-to, which is what the call is for. It's grounded like everything else in the book, and the member can edit it; a change of title keeps the member's own text, and an improvement they approve replaces it.
   - Copies default to 3 (1–10). Readers never see the number.
   - A book is a draft or on the shelf. Only books on the shelf are visible to readers, newest first.
   - Covers are plain white for now. Each book stores a cover style so covers can differ later.
   - Every book page and the shelf need sign-in.
-- **Sample books** (B1): about 20 invented books, seeded only into a developer's own database. They're marked as samples in the database so the seed can remove them, but readers don't see a "sample" label for now.
+- **Sample books** (B1): about 20 invented books, seeded only into a developer's own database. They're marked as samples in the database so the seed can remove them, but readers don't see a "sample" label for now. Like a book whose author hasn't joined, a sample stays on the shelf and in search but can't be checked out, and is never the weekly pick or a recommendation (decided 2026-12-07).
 
 ### Open
 
@@ -94,6 +94,7 @@ The concept comes from Overdue, where every person *is* a book about themselves.
 - **Résumé and file upload** (§9.3):
   - Uploading is optional.
   - The résumé tells the AI where to dig, never what to say. It is used only to personalize the interview, never as book content.
+  - Its facts may feed hidden search (Josef, 2026-12-09): companies, school, field and city extracted from it are kept as the book's search facts: they find the author and the Librarian may say them, but they aren't printed on the book (docs/design/smart-search.md, "Search facts"). The résumé text itself is still deleted.
   - The raw file is not stored once the interview questions have been drawn from it.
 - **The reveal shows three books you could write.** It shows only their titles and covers, so nobody has to compare three long tables of contents. The author picks one.
 - **How the inside is generated** (§9.4):
@@ -105,18 +106,27 @@ The concept comes from Overdue, where every person *is* a book about themselves.
   - **Format:** a conversation, one question at a time. The member types or speaks each answer. The Librarian speaks only through its questions: calm, curious and plain.
   - **Asks for moments, not summaries.** Questions ask for a specific time or scene, then climb from what happened, to what you decided, to what you know now, to what you'd tell someone facing it. There are no "tell me about yourself", "what is the importance of", "how do you balance", yes/no or leading questions.
   - **Contrast questions** surface knowledge people take for granted: what people get wrong, what you learned the hard way, what people come to you for.
-  - **Three phases:** Sweep (wide and light across school, work, turning points, side pursuits), Dig (the 2–3 strongest threads, in depth), Shape (the last 1–2 questions: when two threads from different parts of their life look like the same move, the Librarian asks the member about the link, then closes). Shape never plays back what the member said and never asks them to confirm it ("Is this you?"). Josef removed that step on 2026-11-23: the member knows what they told the Librarian, so asking them to confirm it adds nothing. Hedges, refusals and credit given to others anywhere in the interview still bind the book. Internally the interviewer keeps a light ranking of threads to decide where to dig. It is not shown.
+  - **A professional, not a rulebook** (Josef, 2026-12-09; it was three forced phases, Sweep, Dig and Shape): the interviewer is told its purpose and given a toolbox, and it decides when to widen and when to go deep. The purpose: 3–5 distinct conversations in about 8–12 questions, so it maps the person first (the parts of their life, the qualities that keep showing up) and goes deep only where a chapter will come from. Two or three questions on one thread is the guidance, with no hard cap. Widening bridges from what the member has said ("I see you build things, but what else do you enjoy?"), drawing new ground from their answers first, then the résumé, then the angles of the fixed first questions. The tools: widen, ask for a moment, follow the door, climb to know-how, stay in the room after an unplanned admission, walk me through it, contrast, test the claim, how exactly, reframe a thin answer, and shape (only on a link the member drew). Internally it keeps a ranking of threads and a map of the member; each turn the map comes back with how many questions each entry has had, counted in code, so it can see when it has stayed too long. Neither is shown. A question is still labelled sweep, dig or shape, but nothing forces a phase. Shape never plays back what the member said and never asks them to confirm it ("Is this you?"): the member knows what they told the Librarian (Josef, 2026-11-23). Hedges, refusals and credit given to others anywhere in the interview still bind the book.
   - **Reader lens, built into the question generator:** every next question is chosen with "what would a CWRU reader give 30 minutes for?" in mind. There is no separate critic pass.
-  - **Length:** about 8 questions (Josef, 2026-11-23; it was 15–25): Sweep 2–3, Dig 4–5, Shape 0–1. A quiet member gets a few more, never past 11. The Librarian decides when it has enough. After 6 answers, the member may also say "I've said enough. Show me my book." The time to quote on screen is waiting on Josef's confirmation.
+  - **Length:** about 8 questions (Josef, 2026-11-23; it was 15–25), up to 12. A quiet member gets a few more. The Librarian alone decides when it has enough, and only once its threads hold a book: at least three with a specific moment, each on the member's own words. There is no finishing early and no progress line (Josef, 2026-12-07): leaving and coming back is always open and the site works without a book, so the interview waits for answers good enough for a good book. The time to quote on screen is waiting on Josef's confirmation.
+  - **Limits** (Josef, 2026-12-07, a hard stop): no book before 4 answers (Josef, 2026-12-09; it was 6). The Librarian calls the book as soon as it holds one, on its own judgment (Josef, 2026-12-09, superseding 12-08's "only when no big thread is left"): three solid conversations, each with a moment and know-how in the member's words, and a fourth candidate in their words, so the writer can choose and drop the weakest (Josef, 2026-12-09; checked in code), weighed against what every further question costs the member. The member can always add more later, and threads it leaves are kept for next time, so nothing pushes it to run long or to stop short, and it is never told the floor, the ceiling or a target; of the ceiling it hears only, on the last question, that it is the last. At 12 answered questions, or 16 questions in all counting skips, the interview always ends, with no "Keep answering" and no questions past it. With 4 or more answers the book is then written from what's there: a normal book if the threads hold three grounded chapters, otherwise a shorter book of 1–2 grounded chapters, which rounds of adding grow later. A shorter book has no label or note on screen; it simply has fewer chapters. If writing finds too little, it is tried once more, then the shorter book is written; the member never hits a dead end. If not even one chapter can stand on the member's own words (nothing they said is long enough to quote), there's no book yet ("Come back and add", Josef, 2026-12-07): the member gets the come-back-later screen with everything saved, and Keep answering asks on until something can be quoted, then the book is written. There's no Try again that would fail the same way. At 16 questions with fewer than 4 answers, the interview pauses once with everything saved ("come back later"); from there the member keeps answering until 4, and far past the limit a question can only be answered, not skipped. The question count on screen stops at 12. Rounds of adding keep their own limits (5 answers, 9 questions).
+  - **No wait to start, and short waits after** (Josef, 2026-12-08): the first question is one of three fixed ones, picked at random and asked at once, with or without a résumé:
+    - "What's something you got good at that nobody formally taught you? Tell me about the first time it really mattered."
+    - "Tell me about a decision you made that the people around you didn't expect. Take me back to when you made it."
+    - "What's something you do differently from most people around you, at school, at work, or anywhere? Tell me about the last time it made a difference."
+
+    The interviewer is told which area the first question opened, so the second opens another. The second question (the résumé's personal one, when there is a résumé) is written while the member answers the first, and the third while they answer the second: in the Sweep the next question doesn't need the last answer. A question written ahead is asked only if it still fits the answer: it is thrown away and a fresh one written when the answer stops at the peak of a scene, says "nothing like that", or already told what it asks. From the fourth question on, each is written after its answer, as before.
+
+    Skips on the fixed questions cost no wait either: a skip on the first asks another of the three, then the third, then a simpler fallback, "What's something you spent a lot of your time on this past year, at school, at work, or on your own?", all with no AI call. A skip on the fallback asks the question written ahead since the start. An answer to any of them leaves the bank for the usual flow. The skips count toward the limits like any skip, and the interviewer is told which fixed questions were skipped, so it doesn't ask them again in the same words.
   - **Saved after every answer, silently.** The member can leave and resume at any time ("Last time you were telling me about…").
   - **Voice:** the browser's built-in speech recognition (no new service). An editable transcript before sending. Where it isn't supported, the member types.
-  - **Résumé:** optional PDF at the start. Its text is extracted, used only to shape questions, and deleted when the interview ends. The file is never stored.
+  - **Résumé:** optional PDF at the start. Its text is extracted, used only to shape questions, and deleted when the interview ends. The file is never stored. Only the facts drawn from it for hidden search (companies, school, field, city) are kept (Josef, 2026-12-09).
   - **Grounding, kept light:** each chapter keeps the quotes it came from (B1). Nothing more elaborate for now.
-  - **Chapters:** 3–5 per book.
+  - **Chapters:** 3–5 per book; a first book thin at the hard stop has 1–2 (see Limits).
   - **The reveal:** three titles appear one at a time, each with one line on why it's you. Covers stay white until a cover direction is chosen. The member picks one, and the book is finished to match.
   - **Blurb:** 2–4 sentences, first person, written with the draft, shown in review and on the book. Grounded like the chapters: only the member's own answers, never the résumé. Rewritten when a chapter is removed.
   - **Review before the shelf:** the member edits the title, the chapters and the back cover in their own words, can remove a chapter, then "Put it on the shelf". Josef, 2026-11-23: no "Rewrite chapter" or "Rewrite back cover"; the Librarian doesn't rewrite on request, the member edits.
-  - **Model:** Opus 5.5 for questions and book writing.
+  - **Model:** Sonnet 5.5 at most for questions and book writing; Haiku for small steps (Josef, 2026-12-09: nothing in the app on Opus).
   - **Limits** (T7): one interview per member; a member who already has a book can't start another (adding to your book is I3). A book keeps at least 3 chapters, so removing stops there. A résumé must be a readable PDF up to 5 MB; only the first 20 pages are read. If it can't be read, the member starts without it.
 - **The interview adapts when answers run thin** (decided 2026-11-07, revised the same day; I4; §9.9):
   - **One pipeline, no fork.** Nobody is asked "do you already have a story?". When answers are short, vague or have no concrete moments, the interviewer asks better questions, not easier ones.
@@ -156,14 +166,16 @@ The concept comes from Overdue, where every person *is* a book about themselves.
   it from its shelf position, enlarging it while the front cover opens to the left. Everything
   behind it, including navigation, is very dim. The settled spread has the title and full author
   name on the left and the table of contents on the right. Contents continue onto another page
-  when they do not fit; selecting a chapter turns to its summary, with Back to contents available.
+  when they do not fit; selecting a chapter turns to its text, with Back to contents available.
   Close or Escape returns to the shelf. The existing checkout form is reached from the reader.
   Reduced-motion users get the same reader without the movement.
 
 - **Shelves will be grouped by categories.** The categories are still to be defined, and they will not be genres.
 - **D2 smart search (Alvisa, 2026-11-22):** search the public text already in each available book:
-  title, author's full name, blurb, chapter titles and chapter summaries. Do not make another
+  title, author's full name, blurb, chapter titles and chapter text. Do not make another
   Claude call, and never search grounding quotes, interview answers, contacts or checkout data.
+  One exception (Josef, 2026-12-09): each book's search facts, the author's own companies, field, CWRU school and
+  class year, city and venture stage, are searched, and the Librarian may say them as why a book fits; they aren't printed on the book (docs/design/smart-search.md, "Search facts").
   The existing top-bar field stays visible; focusing it opens a paper-colored translucent layer
   over the current page. After two characters, results update 200 ms after typing and show the
   book cover plus one matching public excerpt. Search and Enter run immediately. The underlying
@@ -184,8 +196,8 @@ The concept comes from Overdue, where every person *is* a book about themselves.
   book leaves the shelf. A member's off-shelf book may privately shape their own recommendation, but
   an off-shelf book is never recommended to somebody else.
 - **Member context for matching (Alvisa, 2026-11-23):** before the first book interview, a member
-  records whether they are a current student, alumni, or both, and separately whether they are a
-  founder. Existing members answer once, and the values can be changed later. They are ordinary
+  records whether they are a current student, alumni, both, or not part of CWRU (§9.2), and
+  separately whether they are a founder. Existing members answer once, and the values can be changed later. They are ordinary
   member metadata but are not shown prominently or required on the book. They provide context for
   future matching work; the D3 scorer does not prefer or exclude a pairing because of them.
 - **Recommend a book:** you can recommend a book in the app to anyone you've met (your Past meets), or to anyone else by sharing a link (§9.5).
@@ -199,8 +211,9 @@ The concept comes from Overdue, where every person *is* a book about themselves.
 
 ### Decided
 
-- **You need a book of your own to check one out.**
-- **Checking out is one step** (§9.6): the reader presses "Check out" and writes a short message. The author accepts or declines. On accept, contact details are revealed and the two arrange the reading.
+- **Checking out needs a book of your own** (Josef, 2026-12-08, reversing 2026-12-06): a reader must have finished their own book before they check one out: put on the shelf, even if taken down since. A draft doesn't count, nor a deleted book. Browsing, reading and search need no book. There is no reader card and no "Help me write it"; the note on a checkout stays. Checkouts made before a reader's book is deleted stay as they are; only new ones are refused.
+- **Checking out is one step** (§9.6): the reader presses "Check out" and writes a short note. The author accepts or declines. On accept, contact details are revealed and the two arrange the reading.
+  - Pressing Check out opens the checkout's own page, `/checkouts/<id>`, which holds its whole life: the note, the answer, the time, the conversation and how it ended (decided 2026-12-07). There the Librarian offers a start for the note, drawn only from the author's chapters and the reader's own book. The reader edits it or writes their own. On Check out again, the start may also draw on what the two wrote last time. A book whose author hasn't joined yet can't be checked out, so it gets no start either.
 - **A checkout is for the whole book.** It isn't tied to a chapter, because a reader may be interested in several.
 - **A checkout ends.** It is one reading; afterwards the book is returned. Nothing stays behind as a permanent connection, only a Past meet.
 - **No rule or check blocks asking for a job or a referral.** It isn't the ideal use of Trove, but we won't police it.
@@ -211,37 +224,62 @@ The concept comes from Overdue, where every person *is* a book about themselves.
 - **Checkout limits** (decided 2026-11-07, C1):
   - A reader can have at most **3 open checkouts** at once. Open means waiting for an answer or accepted, and not yet returned.
   - Both kinds of open checkout use one of the author's copies. A copy is taken the moment someone checks the book out, so an author never has more open checkouts than copies.
-  - After a checkout is declined or expires, the same reader can check out that book again after **30 days**. Declines and expiries are treated the same, so the reader can't tell which it was.
   - A reader can **cancel** a checkout the author hasn't answered yet, which frees the copy and the reader's slot right away.
-  - The checkout message is required, up to 1,000 characters.
-  - The author gets an email for each new checkout (unless they turned email off), with the reader's full name and message.
-  - The reader's own book must be **on the shelf**; a draft doesn't count.
-  - The author sees the reader's full name, their message and their book, to decide.
+- **How a checkout ends** (decided 2026-12-07, the ends table on the CheckoutsReview board). Each end leaves at most one line in the conversation and sets how long it stays open and when the reader can check the book out again:
+
+  | How it ended | Line in the conversation | Messages | Check out again (reader) |
+  |---|---|---|---|
+  | The reader cancels before the yes | "You cancelled the checkout." | close at once | at once |
+  | Declined, or no answer in 7 days | none | close at once | after 30 days |
+  | Either person cancels the meeting | "[Name] cancelled the meeting." | open 7 days, then read only | at once |
+  | Did you meet? No | "You said you didn't meet." (private) | open 7 days, then read only | at once |
+  | Both met | "You both said you met." | open 7 days, then read only | after 30 days |
+  | Reported and cancelled, or blocked | only the reporter's own line | close at once, for both | never |
+  | An account is deleted | the checkout is gone | gone | never |
+
+  - A declined and a lapsed checkout read the same to the reader: "this book isn't available right now". The reader can't tell which it was.
+  - Nobody answering "Did you meet?" is treated like No: open 7 days, and Check out again at once. It isn't a Past meet.
+  - **Check out again** continues the same page and conversation under a "New checkout" rule, with the same guards as any checkout.
+- **Either person can cancel after the yes** (decided 2026-12-07). It ends the checkout and returns the copy. The canceller can add a note, which follows the line in the conversation, and the other person gets an email.
+- **Report a problem** (decided 2026-12-07). Either person can report a checkout to the Trove team, at any stage, with one reason ("didn't come to the meeting", "made me uncomfortable", "is selling something", "something else") and what happened. Only the team sees it: the other person is never told why, and the conversation never shows it.
+  - **Also cancel the meeting** closes the checkout for both at once and returns the copy. Only the reporter gets a line ("You reported a problem. The conversation is closed."); the other person sees the conversation closed and gets an email saying so, never why.
+  - An author can also **block** the reader from checking out her book again, which closes the checkout the same way. The blocked reader sees "this book isn't available right now", as for any refusal, and gets no email.
+  - After any report, even one that cancelled nothing, neither person can check out the other's book again.
+  - What the team does with a report isn't designed yet; reports are stored for now.
+- **When the other person deletes their account** (decided 2026-12-07), an open checkout closes and its copy returns. One plain line on the Checkouts page says "A checkout with <name> was closed.", until the member dismisses it or for 14 days at most. Only the book title, the remaining member and the departed member's full name stay on it. Their closed checkouts, reports and blocks go too.
+- **Removing from your own index** (decided 2026-12-07). A closed checkout or a Past meet can be removed from your own Checkouts page. The other person keeps theirs, and a removed Past meet still counts as one for the 30-day rule.
+  - The checkout note is required, up to 1,000 characters.
+  - The author gets an email for each new checkout (unless they turned email off), with the reader's full name and note. A reader who checks the same book out again within a day (after cancelling, say) doesn't send a second one: the new checkout waits on her Checkouts page.
+  - The author sees the reader's full name, their note and, if they have one on the shelf, their book, to decide.
 - **Messaging lives in the app.** The thread is where you check out a book, coordinate the meeting and share the video link. A member can choose to get communications by email instead.
 - **"Did you meet?" matters:** answering it returns the copy, which frees it for the next reader.
 - **Messaging is a small thread inside each checkout** (§9.8). Messages exist only inside a checkout, so there are no cold DMs.
 - **How messages work** (decided 2026-11-18, C3):
-  - The thread opens when the author accepts. While a checkout waits, the reader's note is the whole ask, so nobody can nudge an author who hasn't decided. The note is the thread's first message.
-  - After the reading ("Did you meet?", C4), the thread stays in Past meets as read-only history.
-  - A message is up to 2,000 characters. Each person can send at most 30 messages an hour in a thread.
+  - The thread starts with the checkout: the reader's note is its first message (decided 2026-12-07, replacing "opens when the author accepts"). While it waits, the reader can keep writing and the author reads it all with the request, but she can't write until she says yes. No new-message emails go to her before her answer, since the new-checkout email already told her.
+  - After any end that follows a yes (a cancelled meeting, No, no answer, a Past meet), the two can still write for **7 days**, and then it reads only (decided 2026-12-07). The box says until when ("Write to Ingrid until December 17"), with no countdown. A cancel before the yes, a decline or a lapse closes it at once, and so does a report that cancelled or a block, for both. The thread stays as history either way.
+  - **Lines record actions only** (decided 2026-12-07): said yes and shared free time, confirmed or moved a time, changed free time, cancelled, and the answers to "Did you meet?" (the answerer's own are private). Reminders, links, places and reports never get a line; reminders are email only.
+  - **Your turn / Their turn** (confirmed 2026-12-07). Each checkout on your Checkouts page says whose move it is, and the heading shows your own counts of each. These figures are private and only ever count your own checkouts. They're the one allowed exception to "no counts".
+  - A message is up to 1,000 characters; the box shows a count from 900. Each person can send at most 30 messages an hour in a thread.
   - The new-message email says who wrote and links to the thread; no message text is copied into it. At most one every 10 minutes per thread, for each person, and it respects the email switch.
-  - The thread has its own page, `/checkouts/<id>/messages`, linked from each accepted checkout.
+  - The thread lives on the checkout's own page, `/checkouts/<id>`. Every email about a checkout links there.
   - The app can post short notes into a thread (for example a confirmed meeting time) through the messaging feature. Notes look different from people's messages. Each feature decides whether to post them.
   - A private "New message" marker on your Checkouts page shows a thread you haven't read since the last message. The other person never learns whether you've read anything, and it is a label, never a count.
 
 ### Open
 
-- _None for now._ (How soon a copy returns if nobody answers "Did you meet?" was decided in C4, §8.)
+- _None for now._ (How soon a copy returns if nobody answers "Did you meet?" was decided on 2026-12-07, §8.)
 
 ## 7. The reading
 
 ### Decided
 
 - **A video call by default, or in person when both people are nearby.**
-- **Contact details are revealed when the author accepts.** Both people see each other's on the Checkouts page, and both get an email that only links to Trove: contact details are never copied into emails (C2).
+- **Contact details are revealed when the author accepts.** Both people see each other's on the Checkouts page, and both get an email that only links to Trove: contact details are never copied into emails (C2). They stay after either person cancels the meeting, so the two can find another time, but a report or block that closes the checkout hides them for both (decided 2026-12-07, E3/E4).
 - **The meeting is arranged in the app, and kept light** (§9.7):
-  - Each side shares a few times that work, and the app suggests overlaps.
-  - A calendar invite with one click, a field for the video link, a reminder on the day, and "Did you meet?" afterwards.
+  - **Free time** (decided 2026-12-07, replacing "each side shares up to five times and the app suggests overlaps"). The author paints her free time on a week as she says yes. It's hers, not one checkout's: the same free time shows in all her checkouts. The reader picks any half-hour inside it, from 2 hours ahead up to 3 weeks out; you confirm the other person's time, never your own. If none work, the reader paints their own free time and it's the author's turn. Either person can move the meeting to another half-hour inside the other's free time with no second yes. If the author changes her free time so it no longer holds the confirmed half-hour, that time is off and the reader picks again. Every step is a line in the conversation. Each person sees times in their own time zone, never the other person's.
+  - **Time zones.** The web stores the browser's time zone on the member's profile automatically, with no visible setting. Emails with meeting times use it, or Cleveland time (America/New_York) until it's known (decided 2026-12-07). Times are stored in UTC.
+  - A calendar invite with one click (Add to my calendar becomes Update my calendar after a change, until the new invite is downloaded), a video link or In person with a place, Join the call from 10 minutes before, a reminder email on the day, and "Did you meet?" afterwards.
+  - **A confirmed half-hour is taken** (decided 2026-12-07). It leaves the author's free time in her other checkouts, and it can't be confirmed in another of her checkouts ("That time was just taken"). The reader's confirmed half-hours are treated the same way. It's free again if that checkout is cancelled.
   - No video built into Trove. People can move to their own channels whenever they want.
 - **Both people get some preparation** (a short brief). It must be fully thought through, not a tacked-on AI feature. Details to be decided.
 
@@ -253,15 +291,17 @@ The concept comes from Overdue, where every person *is* a book about themselves.
 
 ### Decided
 
-- **Past meets:** a section listing the books whose authors you've met, with a bookmark on each.
-- **Contact details stay available after a meeting**, so people can keep talking through their usual channels.
+- **Past meets:** the last section of the Checkouts page, not a page or a nav item, covering both sides: the authors whose books you checked out and met, and the readers who checked out your book and met you (2026-12-07). Each shows the other person's book. There's no count. Show all opens a page with one shelf per month. A Past meet opens the checkout's own page, read only, and the contact details stay unless either person reported the other. Remove from Past meets hides one from your own list only.
+- **Contact details stay available after a meeting**, so people can keep talking through their usual channels. A report or block by either person hides them for both, on the Past meet too (decided 2026-12-07).
 - **A private "Did you meet?" check** returns the copy. It is also a quiet signal for spotting no-shows.
 - **How "Did you meet?" works** (decided 2026-11-18, C4):
   - It's asked once the confirmed meeting time has passed. If no time was confirmed, it's asked 14 days after the author said yes. It shows in the app (on the Checkouts page, and on Past meets for the person who hasn't answered yet); there is no email for now.
-  - Each person answers "Yes, we met", "Not yet" or "No". "Not yet" keeps the checkout open to reschedule. The first Yes or No from either person returns the copy, and the book comes back on the shelf if it was fully lent. The other person can still answer afterwards.
+  - Each person answers "Yes, we met", "Not yet" or "No". "Not yet" keeps the checkout open: the reader picks a new half-hour. The first Yes or No from either person returns the copy, and the book comes back on the shelf if it was fully lent. The other person can still answer afterwards.
   - It's a Past meet when someone said Yes and nobody said No. If the answers disagree, it isn't one. Answers are kept privately as a possible no-show signal; nobody is ever shown them.
-  - If nobody answers, the copy returns 14 days after the question is asked, and it isn't a Past meet.
-  - Both people get the Past meet: each sees the other's full name and book, their contact details, and a link to the conversation, which is now read-only history.
+  - If nobody answers, the copy returns **7 days after the meeting** (decided 2026-12-07; before, 14 days after the question). Without a confirmed time, the question comes 14 days after the yes, so the copy returns 21 days after the yes. It isn't a Past meet.
+  - "Not yet" reopens the time: a new half-hour is picked, and the question comes again after it.
+  - Both people get the Past meet: each sees the other's full name and book, their contact details, and a link to the conversation. It stays open 7 days for thanks, then reads only (§6).
+  - The same author's book can be checked out again 30 days after a Past meet, and at once after a No (§6).
 
 ## 9. Reasoning behind decisions
 
@@ -275,25 +315,31 @@ The concept comes from Overdue, where every person *is* a book about themselves.
 ### 9.2 Membership and affiliation (revised 2026-11-23)
 
 There are no public affiliation badges. Before a member begins their first book interview, they
-record whether they are a current student, alumni, or both, and independently whether they are a
-founder. Existing members can supply or change the same context in Settings. It is not shown on the
+record whether they are a current student, alumni, or both, or not part of CWRU, and independently
+whether they are a founder. "Not part of CWRU" (Josef, 2026-12-05) is for people with no CWRU tie,
+now that anyone can sign up; it can't be combined with student or alumni. Existing members can supply or change the same context in Settings. It is not shown on the
 book and does not restrict or prioritize who may match with whom. The values are member-supplied;
-email and invite history never infer them.
+the email address never infers them.
 
-Membership verification (decided 2026-11-16, A2, Daniel):
+Joining (Josef, 2026-12-05, replacing the case.edu rule of 2026-11-16, A2, Daniel):
 
-- **Students:** a code sent to their case.edu email. The address must end in exactly `@case.edu`.
-- **Alumni:** an invite link from a verified member. Alumni are reached through members we already have, so no outside check is needed for now.
-  - Each link works once and expires after 14 days; a member can have 5 open at a time; we record who invited whom.
-  - Still open for later: graduation-year review, an alumni-office partnership, and LinkedIn education data (needs partner access we don't have).
+- **Anyone can sign up with any email address.** No case.edu address and no invite is needed.
+- **Every sign-up confirms its email** with a 6-digit code sent to it, whatever the domain. Nothing about the member is inferred from the address.
+- **Student, alum or not part of CWRU is self-declared** in "Your place in the CWRU community", as above.
+- **An invite is just the sign-up link** (Josef, 2026-12-07: "not tagged to the user, just literally a link to the
+  site"). "Copy an invite link" in Settings copies the site's sign-up address: nothing is made, counted or expires,
+  it skips no step, and we don't record who invited whom. This replaces the single-use member links of 2026-12-05.
+- Still open for later: graduation-year review, an alumni-office partnership, and LinkedIn education data (needs partner access we don't have).
 - **Sign-in stays email and password.** The emailed code only proves the address belongs to the person.
 - Accounts that exist before this ships count as verified. Accounts that aren't verified can't sign in.
 
 ### 9.3 Résumé upload (decided)
 
 - **A résumé is the most performative document a person owns.** If its lines end up in the book, the book becomes a résumé.
-- **The AI reads it for patterns** (a sudden change of field, a gap, an odd side project) and turns them into specific opening questions. The very first question feels personal, and that is the hook.
+- **The AI reads it for patterns** (a sudden change of field, a gap, an odd side project) and turns one into a specific, personal question. Since 2026-12-08 (Josef) that is the second question, not the first: the interview opens at once on one of three fixed questions, and the personal, pattern-based question is written while the member answers it. The second question is the hook.
 - **Book content still comes only from interview answers**, and stays grounded in quotes from them.
+- **Its facts may feed hidden search, never the book** (Josef, 2026-12-09). Companies, school, field and city are extracted and kept as the book's search facts, so readers can find the author by them. They aren't printed on the book; the Librarian may say one as why a book fits (Josef, 2026-12-09: "we shouldnt censor, just show the hidden reason, that's part of the magic"). The résumé text is still deleted when the interview ends.
+- **Hidden search facts are hidden from their author too, for now** (Josef, 2026-12-09: "there will be many, it will be a mess"). An author can't see or edit them, and there is no "How people can find you" view. An author sees and edits only their one line and their "Ask me about" topics. Members may give a school or program, class year and city in the step before the interview (editable in Settings, owned by auth); those feed the facts too. Their own interview answers feed them as well (companies, field, venture stage), read again after each round of adding; what a member said outranks their résumé.
 - **Uploading is always optional.** Many students have thin résumés, and some people won't want to share one.
 
 ### 9.4 Three titles from one pool of chapters (decided)
@@ -337,7 +383,7 @@ Membership verification (decided 2026-11-16, A2, Daniel):
 - No group chats, attachments, read receipts, typing indicators or real-time sockets. Checking for new messages periodically is enough.
 - No reply-by-email for now. Email notifications link back to the thread.
 
-**After the meeting:** the thread stays in Past meets as history. Contact details are revealed by then, so people naturally move to their own channels.
+**After the meeting:** the thread stays open 7 days, then as read-only history on the checkout's page. Contact details are revealed by then, so people naturally move to their own channels.
 
 ### 9.9 Helping members who don't know their story (decided 2026-11-07)
 
@@ -420,7 +466,7 @@ Membership verification (decided 2026-11-16, A2, Daniel):
 - **2026-11-16, arranging the meeting (M1, Daniel):**
   - A meeting belongs to one accepted checkout, and only the two people on it can see it. Before the author says yes there is nothing to arrange.
   - Each person offers up to 5 start times, each 30 minutes. The app shows which ones both offered; either person can confirm any offered time that is still ahead, and can change it later.
-  - Times are shown in each person's own time zone. The reminder email shows UTC until we decide how to know a member's zone.
+  - Times are shown in each person's own time zone. Emails use the zone the browser reports, or Cleveland time until it has.
   - The video link must start with `https://`. A place to meet is an optional short note for people who are both nearby.
   - The calendar invite (.ics) is a download for each person. Nobody is emailed when a time is confirmed; that waits on messages (C3).
   - Deleting an account removes the member's meetings, for both people, through `auth.on_account_deleted`.
@@ -435,3 +481,16 @@ Membership verification (decided 2026-11-16, A2, Daniel):
 - **2026-11-18, "Did you meet?" and Past meets (C4, Ellie):**
   - Asked after the confirmed meeting time (or 14 days after the yes); Yes / Not yet / No; the first Yes or No returns the copy; unanswered copies return after 14 days (closing that open question in §6).
   - A Past meet needs a Yes and no No, and both people get it, with name, book, contacts and the read-only conversation. In the app only for now (§8).
+- **2026-12-07, checkouts v2 (Josef, from the checkout edge-case boards):**
+  - Free time replaces offered slots; the reader picks a half-hour inside the author's stretches (§7).
+  - Check out opens the checkout's page with the Librarian's start; the reader can write before the yes (§6).
+  - Either person can cancel after the yes; Report a problem goes to the Trove team only, and authors can block a reader from their book (§6).
+  - A confirmed half-hour is taken in the author's other checkouts (§7).
+  - An unanswered "Did you meet?" returns the copy 7 days after the meeting. After a Past meet, the conversation stays open 7 days, then reads only. The same author can be checked out again after a reading, under the 30-day rule (§6, §8).
+  - When the other person deletes their account, the checkout closes with one line on the index. Past meets covers both sides. Your turn / Their turn stay as private figures (§6, §8).
+- **2026-12-07, every checkout board approved for build (Josef):**
+  - The ends table: what each end leaves in the conversation, how long it stays open, and when the reader can check out again. The conversation stays open 7 days after any end that follows the yes (§6).
+  - A report with cancel, or a block, closes the conversation at once for both; after any report neither person can check out the other's book (§6).
+  - Check out again continues the same page and conversation under a New checkout rule (§6).
+  - Lines record actions only; reminders are email only. Messages are up to 1,000 characters (§6).
+  - The author's free time is hers across her checkouts, painted as she says yes (§7). Past meets is a section with Show all, not a page (§8).

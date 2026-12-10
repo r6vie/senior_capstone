@@ -1,0 +1,403 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { api } from "../../../api/client";
+import { useWhenBack } from "../../../api/status";
+import { postEvents, StreamError } from "../../../api/stream";
+import type {
+  LibrarianEvent,
+  LibrarianRequest,
+  Pick,
+  Question,
+  Thread,
+  WordsQuote,
+  WordsResponse,
+} from "./contract";
+
+// The search's state (docs/design/system.md, "Build handoff: Librarian search"; timings from smart-search.md, "The
+// API"): every key re-deals the hand from the instant word match, with threads to narrow it; a pause in typing asks
+// the Librarian, who picks books, asks one question, or says plainly that nothing fits. Typing again stops it.
+// An answer to the question, or a chosen thread, becomes a token in the field.
+
+/** How long typing must pause before the Librarian is asked. */
+export const ASK_AFTER_MS = 300;
+/** How long after asking the field shows the Librarian looking, if nothing has come: 1.2s after the last key. */
+export const LOOKING_AFTER_MS = 900;
+/** The word match runs on every key, but waits this long so a burst of keys sends one request. */
+const WORDS_AFTER_MS = 40;
+/** The Librarian is asked only about a need at least this long. */
+const MIN_NEED = 3;
+/** The longest need the API takes (`LibrarianRequest.need`, and `/discovery/words`'s `q`): the field stops there, and
+ * a longer one pasted in is cut to it rather than refused. */
+export const MAX_NEED = 300;
+/** Past the hour's Librarian calls with no Retry-After: rest this long before asking again. */
+const REST_MS = 60_000;
+
+export type Phase =
+  /** Nothing typed, or the member is typing: the hand follows the word match. */
+  | "typing"
+  /** The Librarian has been asked; `looking` turns on the spectacles and dots if it takes a while. */
+  | "reading"
+  | "question"
+  | "answer"
+  | "nothing"
+  /** The Librarian couldn't be asked (away, or the call broke or ran out of time): the word match stands as the
+   * results, never "nothing fits". It asks again once /status says the Librarian is back, or on the next query. */
+  | "away";
+
+/** An answer as the question panel gives it: what is sent, how it reads in the field, and the books it favours. */
+export type Answer = {
+  reply: string | string[];
+  /** The answer in full, for the field on a wide screen. */
+  label: string;
+  /** Its words up to the first comma, for the field on a phone. */
+  short: string;
+  bookIds: string[];
+};
+
+/** Kept in the field: an answer to the question, or a thread the member chose. */
+export type Token =
+  | ({ kind: "answer"; question: string; needShort: string } & Answer)
+  | { kind: "thread"; id: string; label: string };
+
+export type SearchState = {
+  phase: Phase;
+  looking: boolean;
+  /** Book ids from the word match, best first. */
+  matched: string[];
+  /** Threads that would narrow the books on screen. */
+  threads: Thread[];
+  /** How each matched book came up: its words, a hidden fact, or a related idea (`WordsQuote`). */
+  quotes: Record<string, WordsQuote>;
+  /** What's typed may still be on its way to asking something (its last word unfinished, or a common word like
+   * "to"), so a match of nothing is no answer yet: the wheel keeps its books (QC 2026-12-07). */
+  open: boolean;
+  /** A word match for what's typed now is on its way: until it lands the wheel keeps the books it has, so Enter
+   * never opens the question over an empty wheel (UI Design 2026-12-08, drift 4). */
+  pending: boolean;
+  /** Books a chosen answer brings forward first. */
+  favoured: string[];
+  question: Question | null;
+  picks: Pick[];
+  heading: string;
+  /** When nothing fits: nearby searches, each of which finds a book. */
+  tries: string[];
+  /** Past the hour's Librarian calls: the Librarian rests until it clears, and the hand still follows the words. */
+  resting: boolean;
+};
+
+const START: SearchState = {
+  phase: "typing",
+  looking: false,
+  matched: [],
+  threads: [],
+  quotes: {},
+  open: false,
+  pending: false,
+  favoured: [],
+  question: null,
+  picks: [],
+  heading: "",
+  tries: [],
+  resting: false,
+};
+
+/** A fresh ask: the Librarian's last answer goes. */
+const CLEARED: Partial<SearchState> = {
+  question: null,
+  picks: [],
+  heading: "",
+  tries: [],
+  looking: false,
+};
+
+export async function fetchWords(
+  need: string,
+  threads: string[],
+  signal?: AbortSignal,
+): Promise<WordsResponse> {
+  const { data } = await api.GET("/discovery/words", {
+    params: { query: { q: need.slice(0, MAX_NEED), thread: threads } },
+    signal,
+  });
+  return data ?? { book_ids: [], threads: [] };
+}
+
+/** The word match's cache key: what's typed, folded, and the chosen threads. */
+const wordsKey = (need: string, kept: Token[]) =>
+  `${need.trimStart().replace(/\s+/g, " ").toLowerCase()}|${threadIds(kept).join(",")}`;
+const threadIds = (tokens: Token[]) => tokens.flatMap((token) => (token.kind === "thread" ? [token.id] : []));
+const lastAnswer = (tokens: Token[]) =>
+  tokens.filter((token): token is Extract<Token, { kind: "answer" }> => token.kind === "answer").at(-1);
+
+export function useLibrarianSearch({
+  ask = postEvents,
+  words = fetchWords,
+  askAfter = ASK_AFTER_MS,
+}: {
+  ask?: typeof postEvents;
+  words?: typeof fetchWords;
+  /** How long typing must pause before the Librarian is asked (round 2 on a wide screen: 1s). */
+  askAfter?: number;
+} = {}) {
+  const [text, setTextState] = useState("");
+  const [tokens, setTokens] = useState<Token[]>([]);
+  const [state, setState] = useState<SearchState>(START);
+  const asking = useRef<AbortController | null>(null);
+  const matching = useRef<AbortController | null>(null);
+  const askTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const lookTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const wordsTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const restTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  /** When the Librarian may be asked again, after a 429. */
+  const restUntil = useRef(0);
+  /** The word match for words already typed, so a delete turns the wheel back at once (round 2, 3). */
+  const cache = useRef(new Map<string, WordsResponse>());
+  /** Whether the latest word match said the query is still open, for the query it answered. */
+  const openFor = useRef({ key: "", open: false });
+
+  const stop = useCallback(() => {
+    clearTimeout(askTimer.current);
+    clearTimeout(lookTimer.current);
+    asking.current?.abort();
+    asking.current = null;
+  }, []);
+
+  useEffect(
+    () => () => {
+      stop();
+      clearTimeout(wordsTimer.current);
+      clearTimeout(restTimer.current);
+      matching.current?.abort();
+    },
+    [stop],
+  );
+
+  const runAsk = useCallback(
+    (need: string, kept: Token[]) => {
+      stop();
+      // A pause after a finished common word ("learning ", "how do I ") is the member mid-phrase: the wheel keeps
+      // its books and the Librarian isn't asked about nothing (QC 2026-12-07).
+      const midPhrase =
+        /\s$/.test(need) && openFor.current.open && openFor.current.key === wordsKey(need, kept);
+      if (need.trim().length < MIN_NEED || Date.now() < restUntil.current || midPhrase) {
+        setState((now) => ({ ...now, ...CLEARED, phase: "typing" }));
+        return;
+      }
+      const controller = new AbortController();
+      asking.current = controller;
+      const answered = lastAnswer(kept);
+      const body: LibrarianRequest = { need: need.trim().slice(0, MAX_NEED), threads: threadIds(kept) };
+      if (answered) Object.assign(body, { question: answered.question, reply: answered.reply });
+      setState((now) => ({ ...now, ...CLEARED, phase: "reading" }));
+      lookTimer.current = setTimeout(() => setState((now) => ({ ...now, looking: true })), LOOKING_AFTER_MS);
+      const onEvent = (raw: { event: string; data: unknown }) => {
+        if (controller.signal.aborted) return;
+        const message = raw as LibrarianEvent;
+        switch (message.event) {
+          case "words":
+            setState((now) => ({ ...now, matched: message.data.book_ids, pending: false }));
+            break;
+          case "question":
+            clearTimeout(lookTimer.current);
+            setState((now) => ({ ...now, phase: "question", looking: false, question: message.data }));
+            break;
+          case "pick":
+            clearTimeout(lookTimer.current);
+            // Each pick arrives already checked, so it leans out at once; later ones join it.
+            setState((now) =>
+              now.picks.some((pick) => pick.book_id === message.data.book_id) || now.picks.length >= 3
+                ? now
+                : { ...now, phase: "answer", looking: false, picks: [...now.picks, message.data] },
+            );
+            break;
+          case "heading":
+            setState((now) => ({ ...now, heading: message.data.heading }));
+            break;
+          case "try":
+            setState((now) => ({ ...now, tries: message.data.words }));
+            break;
+          case "done":
+            clearTimeout(lookTimer.current);
+            // The decision as it turned out. Picks already shown stay, since each was checked on arrival.
+            setState((now) => {
+              const settled = { ...now, looking: false };
+              if (message.data.decision === "ask" && now.question) return settled;
+              if (now.picks.length) return { ...settled, phase: "answer" };
+              return { ...settled, phase: message.data.failed ? "away" : "nothing" };
+            });
+            break;
+        }
+      };
+      ask("/discovery/librarian", body, onEvent, controller.signal)
+        .catch((failure: unknown) => {
+          if (controller.signal.aborted) return;
+          clearTimeout(lookTimer.current);
+          // Past the hour's Librarian calls the hand still follows the words, and the field says the Librarian is
+          // resting until the limit clears. Anything else (a 503, a dropped connection) is the Librarian away: the
+          // word match stands, never "nothing fits".
+          if (failure instanceof StreamError && failure.status === 429) {
+            const wait = failure.retryAfter ? failure.retryAfter * 1000 : REST_MS;
+            restUntil.current = Date.now() + wait;
+            clearTimeout(restTimer.current);
+            restTimer.current = setTimeout(() => {
+              restUntil.current = 0;
+              setState((now) => ({ ...now, resting: false }));
+            }, wait);
+            setState((now) => ({ ...now, looking: false, phase: "typing", resting: true }));
+          } else setState((now) => ({ ...now, looking: false, phase: "away" }));
+        })
+        .finally(() => {
+          if (asking.current === controller) asking.current = null;
+          // A stream that ended without `done` broke on the way: the Librarian is away, not saying nothing fits.
+          if (!controller.signal.aborted)
+            setState((now) => (now.phase === "reading" ? { ...now, looking: false, phase: "away" } : now));
+        });
+    },
+    [ask, stop],
+  );
+
+  const match = useCallback(
+    (need: string, kept: Token[]) => {
+      clearTimeout(wordsTimer.current);
+      matching.current?.abort();
+      const threads = threadIds(kept);
+      if (!need.trim() && !threads.length) {
+        setState((now) => ({ ...now, matched: [], threads: [], quotes: {}, open: false, pending: false }));
+        return;
+      }
+      // A last word with no space after it is still being typed, and the API matches it as the start of a word; a
+      // last word too common to search on ("learning ", "how to ") asks for nothing yet. Either way the API says the
+      // query is open, and if it finds nothing the wheel keeps the last books it had rather than emptying at a key.
+      // Only a finished query that matches nothing empties it (QC 2026-12-07).
+      const show = (found: WordsResponse) =>
+        setState((now) => {
+          const open = found.open ?? !/\s$/.test(need);
+          return open && !found.book_ids.length && now.matched.length
+            ? { ...now, open, pending: false }
+            : {
+                ...now,
+                matched: found.book_ids,
+                threads: found.threads,
+                quotes: found.quotes ?? {},
+                open,
+                pending: false,
+              };
+        });
+      const key = wordsKey(need, kept);
+      const remember = (found: WordsResponse) => {
+        openFor.current = { key, open: found.open ?? !/\s$/.test(need) };
+        show(found);
+      };
+      const known = cache.current.get(key);
+      if (known) {
+        remember(known);
+        return;
+      }
+      setState((now) => (now.pending ? now : { ...now, pending: true }));
+      wordsTimer.current = setTimeout(() => {
+        const controller = new AbortController();
+        matching.current = controller;
+        words(need, threads, controller.signal)
+          .then((found) => {
+            cache.current.set(key, found);
+            if (!controller.signal.aborted) remember(found);
+          })
+          // A failed match holds nothing up: the wheel keeps what it has.
+          .catch(() => {
+            if (!controller.signal.aborted) setState((now) => ({ ...now, pending: false }));
+          });
+      }, WORDS_AFTER_MS);
+    },
+    [words],
+  );
+
+  /** Re-deal at once, and ask the Librarian once typing pauses. */
+  const changed = useCallback(
+    (value: string, kept: Token[]) => {
+      stop();
+      setState((now) => ({ ...now, ...CLEARED, phase: "typing" }));
+      match(value, kept);
+      if (value.trim().length >= MIN_NEED) askTimer.current = setTimeout(() => runAsk(value, kept), askAfter);
+    },
+    [match, runAsk, stop, askAfter],
+  );
+
+  /** A key. */
+  const setText = useCallback(
+    (value: string) => {
+      setTextState(value);
+      changed(value, tokens);
+    },
+    [changed, tokens],
+  );
+
+  /** Enter: ask now rather than waiting for the pause. */
+  const submit = useCallback(() => runAsk(text, tokens), [runAsk, text, tokens]);
+
+  /** A thread under the field: it joins the field as a token and narrows the books. */
+  const addThread = useCallback(
+    (thread: Thread) => {
+      if (tokens.some((token) => token.kind === "thread" && token.id === thread.id)) return;
+      const next: Token[] = [...tokens, { kind: "thread", id: thread.id, label: thread.label }];
+      setTokens(next);
+      changed(text, next);
+    },
+    [changed, text, tokens],
+  );
+
+  /** The member's answer to the question: it folds into a token, and the Librarian answers with it. */
+  const answer = useCallback(
+    (given: Answer) => {
+      const question = state.question;
+      const next: Token[] = [
+        ...tokens,
+        {
+          kind: "answer",
+          question: question?.question ?? "",
+          needShort: question?.need_token ?? "",
+          ...given,
+        },
+      ];
+      setTokens(next);
+      setState((now) => ({ ...now, question: null, favoured: given.bookIds }));
+      match(text, next);
+      runAsk(text, next);
+    },
+    [match, runAsk, state.question, text, tokens],
+  );
+
+  /** Esc on the question: the panel closes and the text stays. */
+  const dismissQuestion = useCallback(() => {
+    stop();
+    setState((now) => ({ ...now, phase: "typing", question: null }));
+  }, [stop]);
+
+  /** A token's ×: it comes out again, and the Librarian looks again without it. */
+  const removeToken = useCallback(
+    (index: number) => {
+      const next = tokens.filter((_, at) => at !== index);
+      setTokens(next);
+      setState((now) => ({ ...now, favoured: lastAnswer(next)?.bookIds ?? [] }));
+      match(text, next);
+      runAsk(text, next);
+    },
+    [match, runAsk, text, tokens],
+  );
+
+  // The Librarian away: ask again, once, as soon as /status says they're back. A new key asks anyway.
+  const latest = useRef({ text, tokens });
+  latest.current = { text, tokens };
+  useWhenBack(state.phase === "away", () => runAsk(latest.current.text, latest.current.tokens));
+
+  /** Start again from an empty field. */
+  const reset = useCallback(() => {
+    stop();
+    clearTimeout(wordsTimer.current);
+    matching.current?.abort();
+    setTextState("");
+    setTokens([]);
+    // The limit outlasts a fresh start.
+    setState({ ...START, resting: Date.now() < restUntil.current });
+  }, [stop]);
+
+  return { text, setText, submit, tokens, addThread, answer, dismissQuestion, removeToken, reset, ...state };
+}

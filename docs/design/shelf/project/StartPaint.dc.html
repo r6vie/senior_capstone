@@ -1771,6 +1771,9 @@ body{background:#dcdcd6}
 .kitwrap .nowg figcaption{font:400 15px/1.45 var(--font-sans);color:var(--ink-2)}
 .kitwrap .nowg figcaption b{display:block;font:700 14px/1.2 var(--font-display);letter-spacing:.14em;text-transform:uppercase;color:var(--ink);margin-bottom:4px}
 
+
+/* buttons have no dot shadow (Josef, 2026-12-07) */
+.pbw::before{content:none!important}
 </style>
 
 <style>
@@ -1785,7 +1788,7 @@ body{background:#dcdcd6}
 .kitwrap .cyc li{display:grid;grid-template-columns:92px minmax(0,1fr);gap:12px;font:400 15px/1.5 var(--font-sans);color:var(--ink-2)}
 .kitwrap .cyc b{font:700 14px/1.5 var(--font-display);letter-spacing:.14em;text-transform:uppercase;color:var(--ink)}
 </style>
-</helmet>
+<style>.K3 .av::before{content:none!important}</style></helmet>
 
 <div class="kitwrap"><header><span class="caption">Getting started · the blank book, moving</span>
 <h1>The unwritten book paints itself</h1>

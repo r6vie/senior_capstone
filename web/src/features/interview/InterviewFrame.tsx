@@ -1,11 +1,27 @@
-import { createContext, type ReactNode, useContext, useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import {
+  type CSSProperties,
+  createContext,
+  type ReactNode,
+  type RefObject,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
+import { Link, NavLink } from "react-router-dom";
 import { Button } from "../../ui/Button";
 import { useAuth } from "../auth/AuthProvider";
+import { finishingLater, markFinishLater } from "../auth/joinReturn";
 import type { Phase } from "./interviewClient";
 import { LeftoverWords } from "./LeftoverWords";
 import { reducedMotion } from "./librarian/pen";
 import "./InterviewPage.css";
+import "../../ui/AppShell.css";
+import { CoverTitle } from "../../ui/CoverTitle";
+import { Floor } from "../../ui/Floor";
+import { untyped } from "../../ui/TypedInk";
+import { Wordmark } from "../../ui/Wordmark";
 
 // The Librarian's line and its top bar, shared by every interview screen: the first interview, adding to
 // a book, proposed changes and the reading question.
@@ -41,8 +57,18 @@ export function Frame({
   eyebrow,
   slowAfter = SLOW_AFTER_MS,
   stillLine = "Still working. Your answers are saved.",
+  line = true,
+  plainTop = false,
+  appTop = false,
   children,
 }: {
+  /** The app's own top bar, the wordmark and the avatar and nothing else: the review, the way out before shelving. */
+  appTop?: boolean;
+  /** The question screens' top bar (IvTop) in place of this one, for a wait that ends on a question, so the bar
+   *  doesn't change when the question lands. */
+  plainTop?: boolean;
+  /** False where the page carries the Librarian's line itself (the book reveal), so the top has only the bar. */
+  line?: boolean;
   /** How long a wait runs before it says it's still working. */
   slowAfter?: number;
   /** What it says then; shorter where the page already says the answers are saved. */
@@ -76,47 +102,53 @@ export function Frame({
 
   return (
     <div className="interview">
-      <header className="iv-top">
-        <Link className="wordmark" to="/" aria-label="Trove home">
-          Trove
-        </Link>
-        {phase && (
-          <ol className="iv-phases" aria-label="Where we are">
-            {PHASES.map((item) => (
-              <li key={item.id} aria-current={item.id === phase ? "step" : undefined}>
-                {item.label}
-              </li>
-            ))}
-          </ol>
-        )}
-        {canLeave && (
-          <Link to="/my-book" className="button button-quiet">
-            Leave for now
-          </Link>
-        )}
-      </header>
+      {appTop ? (
+        <AppTop />
+      ) : plainTop ? (
+        <IvTop links={canLeave ? "shown" : "off"} />
+      ) : (
+        <header className="iv-top">
+          <Wordmark />
+          {phase && (
+            <ol className="iv-phases" aria-label="Where we are">
+              {PHASES.map((item) => (
+                <li key={item.id} aria-current={item.id === phase ? "step" : undefined}>
+                  {item.label}
+                </li>
+              ))}
+            </ol>
+          )}
+          {canLeave && (
+            <Link to="/my-book" className="button button-quiet">
+              Leave for now
+            </Link>
+          )}
+        </header>
+      )}
       {/* No band (StartReveal): the Librarian's line runs across the top of the page, under a small label
           unless the line already names it. On a wait the label is hidden but keeps its place, so the line
           doesn't move when the wait starts or ends. */}
-      <section className="iv-line">
-        {(eyebrow || !namesLibrarian(say)) && (
-          <span
-            className="iv-eyebrow"
-            data-hidden={waitShows || undefined}
-            aria-hidden={waitShows || undefined}
-          >
-            {eyebrow ?? "The Librarian"}
-          </span>
-        )}
-        <h1 className="iv-say" data-quiet={quiet || undefined} tabIndex={-1} aria-live="polite">
-          {say}
-        </h1>
-        {slow && (
-          <p className="iv-still" role="status">
-            {stillLine}
-          </p>
-        )}
-      </section>
+      {line && (
+        <section className="iv-line">
+          {(eyebrow || !namesLibrarian(say)) && (
+            <span
+              className="iv-eyebrow"
+              data-hidden={waitShows || undefined}
+              aria-hidden={waitShows || undefined}
+            >
+              {eyebrow ?? "The Librarian"}
+            </span>
+          )}
+          <h1 className="iv-say" data-quiet={quiet || undefined} tabIndex={-1} aria-live="polite">
+            {say}
+          </h1>
+          {slow && (
+            <p className="iv-still" role="status">
+              {stillLine}
+            </p>
+          )}
+        </section>
+      )}
       {/* Outside the part that goes inert during a wait: these words have to stay selectable. */}
       <LeftoverWords />
       <main className="iv-act" tabIndex={-1} inert={busy} aria-busy={busy}>
@@ -127,46 +159,90 @@ export function Frame({
 }
 
 /** The plain top bar of the question screens and the intro book: the wordmark, Leave for now, the avatar. */
-export function IvTop() {
+/** The links' state: shown; fading with the question as the interview ends (400ms); or off, through the end and the
+ *  reveal (UI Design, 2026-12-08). Faded or off, they keep their place, so the wordmark never moves. */
+type TopLinks = "shown" | "fading" | "off";
+
+export function IvTop({ links = "shown" }: { links?: TopLinks }) {
   const { user } = useAuth();
+  // Someone who came from Join can finish later, back on the shelf (open browsing, Josef 2026-12-06).
+  const later = finishingLater();
+  const gone = links !== "shown";
   return (
     <header className="iv-top iv-top-plain">
-      <Link className="wordmark" to="/" aria-label="Trove home">
-        Trove
-      </Link>
+      <Wordmark />
       <span className="iv-grow" />
-      <Link to="/my-book" className="button button-quiet">
-        {/* Whole words in each, so the button's underline runs unbroken. */}
-        <span className="iv-wide-only">Leave for now</span>
-        <span className="iv-narrow-only">Leave</span>
-      </Link>
+      <span className="iv-top-links" data-links={links} inert={gone} aria-hidden={gone || undefined}>
+        {later ? (
+          <Link to="/" className="button button-quiet" onClick={() => markFinishLater(false)}>
+            Finish later
+          </Link>
+        ) : (
+          <Link to="/my-book" className="button button-quiet">
+            {/* Whole words in each, so the button's underline runs unbroken. */}
+            <span className="iv-wide-only">Leave for now</span>
+            <span className="iv-narrow-only">Leave</span>
+          </Link>
+        )}
+        {user && (
+          <Link to="/my-book" className="avatar" aria-label="My book">
+            {user.first_name.charAt(0)}
+          </Link>
+        )}
+      </span>
+    </header>
+  );
+}
+
+/** The app's top bar as every other page has it (AppShell), with only the wordmark and the avatar. */
+function AppTop() {
+  const { user } = useAuth();
+  return (
+    <header className="top-bar">
+      <Wordmark />
       {user && (
-        <Link to="/settings" className="avatar" aria-label="Settings">
-          {user.first_name.charAt(0)}
-          {user.last_name?.charAt(0)}
-        </Link>
+        <div className="top-bar-end">
+          <NavLink to="/my-book" className="avatar" aria-label="My book">
+            {user.first_name.charAt(0)}
+          </NavLink>
+        </div>
       )}
     </header>
   );
 }
 
-/** The question screen with the Librarian (LibDesktop, LibPhone): a plain header, the question as words
- * on the page, the answer card under it, and the Librarian's notebook beside them. */
+/** The question screen (InterviewA): a plain header, the spectacles and the question number, the question as
+ * words on the page, and the answer card under it. */
 export function AskFrame({
   eyebrow,
   question,
   typing = false,
   busy,
+  mark,
+  sent = false,
+  finishing = false,
+  leaving = false,
+  floor,
   aside,
   children,
 }: {
-  /** "Question", or "Adding to your book" in a round on a shelved book. */
+  /** "Question 3", or "Adding to your book" in a round on a shelved book. */
   eyebrow: string;
   question: ReactNode;
-  /** The question is typing in (StartOpen): its place keeps two lines, so the cards under it hold still. */
+  /** The question is typing in: its place keeps its final size, and the box waits empty until it's whole. */
   typing?: boolean;
   busy?: boolean;
-  /** The notebook. */
+  /** The Librarian's spectacles, at the head of the question. */
+  mark?: ReactNode;
+  /** An answer was sent: the words go a shade lighter while the Librarian reads them. */
+  sent?: boolean;
+  /** Ending an adding round: Send goes quiet and Speak and Skip step away, in place of the foot's dots. */
+  finishing?: boolean;
+  /** The interview is ending: the question and the box sink and fade, and the floor stays. */
+  leaving?: boolean;
+  /** The floor's colour, where it isn't ink (the Librarian away: dusk blue). */
+  floor?: string;
+  /** What stands on the floor in the answer's place (the dozing Librarian), outside the question's column. */
   aside?: ReactNode;
   children?: ReactNode;
 }) {
@@ -177,16 +253,32 @@ export function AskFrame({
     const timer = setTimeout(() => setSlow(true), SLOW_AFTER_MS);
     return () => clearTimeout(timer);
   }, [busy]);
+  const keys = useKeyboardUp();
+  const frame = useRef<HTMLDivElement>(null);
+  useAnswerRoom(frame);
 
   return (
-    <div className="interview iv-ask">
-      <IvTop />
+    <div ref={frame} className="interview iv-ask" data-keys={keys || undefined}>
+      <IvTop links={leaving ? "fading" : "shown"} />
+      <Floor halo={floor} />
+      {aside}
       {/* Outside the part that goes inert during a wait: these words have to stay selectable. */}
       <LeftoverWords />
-      <main className="iv-act" tabIndex={-1} inert={busy} aria-busy={busy}>
-        {/* The question runs the full width; the answer and the notebook start level under it (StartOpen). */}
+      <main
+        className="iv-act"
+        tabIndex={-1}
+        inert={busy}
+        aria-busy={busy}
+        data-typing={typing || undefined}
+        data-sent={sent || undefined}
+        data-finishing={finishing || undefined}
+        data-leaving={leaving || undefined}
+      >
         <div className="iv-question">
-          <p className="iv-qeye">{eyebrow}</p>
+          <div className="iv-qhead">
+            {mark && <span className="iv-qmark">{mark}</span>}
+            <p className="iv-qeye">{eyebrow}</p>
+          </div>
           <h1 className="iv-say iv-q" data-typing={typing || undefined} tabIndex={-1} aria-live="polite">
             {question}
           </h1>
@@ -196,17 +288,74 @@ export function AskFrame({
             </p>
           )}
         </div>
-        <div className="lib-cols">
-          <div className="lib-main">{children}</div>
-          {aside}
-        </div>
+        <div className="lib-main">{children}</div>
       </main>
     </div>
   );
 }
 
-// One letter of the first question every this many milliseconds: quick, but readable as typing.
-const TYPE_MS = 28;
+/** On a window, the answer box is its full 300px where the screen has room and gives way (to 140) where it hasn't, so
+ * the foot with Send stays on the first screen of a short window: the room left under the question, measured again
+ * whenever the window or anything above the box changes size. (A phone packs the screen in CSS: Librarian.css.) */
+function useAnswerRoom(frame: RefObject<HTMLDivElement | null>) {
+  useLayoutEffect(() => {
+    const element = frame.current;
+    if (!element) return;
+    const look = () => {
+      const field = element.querySelector<HTMLElement>(".lib-field");
+      if (!field) return;
+      // Layout offsets, not the drawn box: the arrival moves the card with a transform that mustn't be counted.
+      let top = 0;
+      for (let at: HTMLElement | null = field; at; at = at.offsetParent as HTMLElement | null)
+        top += at.offsetTop;
+      const foot = element.querySelector<HTMLElement>(".lib-afoot")?.offsetHeight ?? 0;
+      // The visual viewport: on a phone with the keyboard up, the room is what the keys leave.
+      const high = window.visualViewport?.height ?? window.innerHeight;
+      const room = Math.floor(high - top - foot - 24);
+      if (element.style.getPropertyValue("--iv-room") === `${room}px`) return;
+      element.style.setProperty("--iv-room", `${room}px`);
+      // The answer box caps its height at this room (useCappedBox).
+      window.dispatchEvent(new Event("iv-room"));
+    };
+    look();
+    window.addEventListener("resize", look);
+    window.visualViewport?.addEventListener("resize", look);
+    // The question changing length, the box arriving after the typing, a message over the foot.
+    const watch = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(look);
+    const act = element.querySelector(".iv-act");
+    if (act) watch?.observe(act);
+    return () => {
+      window.removeEventListener("resize", look);
+      window.visualViewport?.removeEventListener("resize", look);
+      watch?.disconnect();
+    };
+  }, [frame]);
+}
+
+/** On a phone with the keyboard up, the screen packs above the keys (InterviewA): the visual viewport is what's left. */
+function useKeyboardUp(): boolean {
+  const [up, setUp] = useState(false);
+  useEffect(() => {
+    const view = window.visualViewport;
+    if (!view) return;
+    const look = () => {
+      const narrow = window.matchMedia?.("(max-width: 719px)").matches;
+      const shut = window.innerHeight - view.height;
+      setUp(Boolean(narrow) && shut > 150);
+      document.documentElement.style.setProperty("--iv-view-h", `${view.height}px`);
+    };
+    look();
+    view.addEventListener("resize", look);
+    return () => {
+      view.removeEventListener("resize", look);
+      document.documentElement.style.removeProperty("--iv-view-h");
+    };
+  }, []);
+  return up;
+}
+
+// One letter every this many milliseconds: about 40 characters a second, readable as typing (InterviewA).
+const TYPE_MS = 25;
 
 /** The first question typing in at the top (StartOpen), letter by letter, once `after` milliseconds
  * have passed. */
@@ -229,15 +378,51 @@ export function TypedQuestion({ text, after, onDone }: { text: string; after: nu
     timer = setTimeout(tick, after);
     return () => clearTimeout(timer);
   }, [text, after, still]);
-  // The whole question sits invisibly under the typed letters, so its place is its final size from the
-  // first letter and nothing under it moves as it wraps. Screen readers read that whole question, once.
+  const box = useRef<HTMLSpanElement>(null);
+  const now = useRef<HTMLSpanElement>(null);
+  const [caret, setCaret] = useState<CSSProperties | null>(null);
+  // The typed layer is the whole question, one run of text laid out exactly as it ends; the letters not yet typed are
+  // only painted out. Splitting it (typed letters, a caret in the line, the rest) let a line break at the caret and
+  // wrap the paragraph differently: a half-typed word waited at a line's end and then dropped (Josef, 2026-12-10).
+  useLayoutEffect(() => {
+    const words = now.current?.firstChild;
+    const unseen = untyped();
+    if (!words || !unseen || count >= text.length) {
+      setCaret(null);
+      return;
+    }
+    const rest = document.createRange();
+    rest.setStart(words, count);
+    rest.setEnd(words, text.length);
+    unseen.add(rest);
+    // The caret stands after the last typed letter, drawn over the words, never among them.
+    const letter = document.createRange();
+    letter.setStart(words, Math.max(0, count - 1));
+    letter.setEnd(words, Math.max(1, count));
+    const lines = letter.getClientRects?.();
+    const at = lines?.[lines.length - 1];
+    const origin = box.current?.getBoundingClientRect();
+    setCaret(
+      at && origin
+        ? ({
+            left: (count ? at.right : at.left) - origin.left,
+            "--line-top": `${at.top - origin.top}px`,
+            "--line-height": `${at.height}px`,
+          } as CSSProperties)
+        : null,
+    );
+    return () => {
+      unseen.delete(rest);
+    };
+  }, [count, text]);
+  // The whole question is there from the first letter, so its place is its final size and nothing under it moves as it
+  // wraps. Screen readers read that whole question, once.
   return (
-    <span className="iv-typed">
-      <span className="iv-typed-full">{text}</span>
-      <span className="iv-typed-now" aria-hidden="true">
-        {text.slice(0, count)}
-        {count < text.length && <span className="iv-caret" />}
+    <span className="iv-typed" ref={box}>
+      <span className="iv-typed-now" ref={now}>
+        {text}
       </span>
+      {caret && <span className="iv-caret" aria-hidden="true" style={caret} />}
     </span>
   );
 }
@@ -296,7 +481,7 @@ export function SmallBook({ title, author }: { title: string; author: string }) 
     // The title and name are printed beside it, so a screen reader shouldn't hear them twice.
     <span className="book book-sm" aria-hidden="true">
       <span className="book-cover">
-        <span className="book-title">{title}</span>
+        <CoverTitle title={title} />
         <span className="book-author">{author}</span>
       </span>
     </span>

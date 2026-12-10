@@ -1,0 +1,62 @@
+/* The floor (ui/Floor.tsx). Fixed to the window, behind everything on the page. */
+
+/* The cover's colour eases to a new design's, so it is a typed property. */
+@property --halo {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #8a8a8a;
+}
+
+.floor {
+  --floor-height: 62%;
+  --floor-ease: 1200ms;
+  position: fixed;
+  z-index: -1;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--floor-height);
+  pointer-events: none;
+  transition:
+    --halo 1200ms ease,
+    height 600ms ease;
+}
+.floor > span {
+  position: absolute;
+  inset: 0;
+  -webkit-mask-image: linear-gradient(0deg, #000 0, #000 18%, transparent 100%);
+  mask-image: linear-gradient(0deg, #000 0, #000 18%, transparent 100%);
+  transition: opacity var(--floor-ease) ease;
+}
+.floor-ink {
+  background: radial-gradient(circle, var(--ink) 1.1px, transparent 1.5px) 0 0 / 5px 5px;
+}
+/* The reveal's floor: the cover's colour, the dots a little larger. */
+.floor-halo {
+  opacity: 0;
+  background: radial-gradient(circle, var(--halo) 1.7px, transparent 2.2px) 0 0 / 9px 9px;
+}
+.floor[data-halo] .floor-ink {
+  opacity: 0;
+}
+.floor[data-halo] .floor-halo {
+  opacity: 1;
+}
+
+/* A phone stacks the page over the floor, so a floor that rises as far as on a wide screen sits behind words and
+   options: it stays lower, and the cover's colour a little lighter (Josef, 2026-12-07). */
+@media (max-width: 719px) {
+  .floor {
+    --floor-height: 40%;
+  }
+  .floor[data-halo] .floor-halo {
+    opacity: 0.7;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .floor,
+  .floor > span {
+    transition: none;
+  }
+}

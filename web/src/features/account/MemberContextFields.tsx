@@ -1,36 +1,54 @@
+import { useId } from "react";
 import type { components } from "../../api/schema";
 import "./MemberContextFields.css";
+import "./CwruDetailsFields.css";
 
 export type MemberContext = components["schemas"]["MemberContextUpdate"];
+type CwruDetailsUpdate = components["schemas"]["CwruDetailsUpdate"];
+type Member = components["schemas"]["UserResponse"];
 export type Affiliation = MemberContext["affiliations"][number];
 
 const AFFILIATIONS: { value: Affiliation; label: string }[] = [
   { value: "current_student", label: "Current student" },
   { value: "alumni", label: "Alumni" },
+  { value: "not_cwru", label: "Not part of CWRU" },
 ];
+// Someone with no CWRU tie can't also be a student or alum, so choosing either side clears the other.
+const NOT_CWRU: Affiliation = "not_cwru";
 
 export function MemberContextFields({
   affiliations,
   founder,
   onAffiliationsChange,
   onFounderChange,
+  founderNeedsPlace = false,
+  error,
 }: {
   affiliations: Affiliation[];
   founder: boolean;
   onAffiliationsChange: (affiliations: Affiliation[]) => void;
   onFounderChange: (founder: boolean) => void;
+  /** Settings saves founder with a place, so with none ticked it rests, dimmed (UI Design, 2026-12-07). */
+  founderNeedsPlace?: boolean;
+  /** What a place still needing to be chosen says, under the chips. */
+  error?: string | null;
 }) {
+  const founderOff = founderNeedsPlace && affiliations.length === 0;
+  const whyOff = useId();
+  const errorId = useId();
   function change(value: Affiliation, checked: boolean) {
     onAffiliationsChange(
-      AFFILIATIONS.map((option) => option.value).filter((option) =>
-        option === value ? checked : affiliations.includes(option),
-      ),
+      AFFILIATIONS.map((option) => option.value).filter((option) => {
+        if (option === value) return checked;
+        if (checked && (option === NOT_CWRU || value === NOT_CWRU)) return false;
+        return affiliations.includes(option);
+      }),
     );
   }
 
   return (
-    <fieldset className="member-context">
-      <legend>Your place in the CWRU community</legend>
+    <fieldset className="member-context" aria-describedby={error ? errorId : undefined}>
+      <legend>Your place at CWRU</legend>
       <div className="member-context-choices">
         {AFFILIATIONS.map(({ value, label }) => (
           <label className="choice" key={value}>
@@ -42,15 +60,91 @@ export function MemberContextFields({
             <span>{label}</span>
           </label>
         ))}
-        <label className="choice">
+        {/* Resting stays focusable, so a screen reader can hear why; only the words it reads are added. */}
+        <label className="choice" data-off={founderOff || undefined}>
           <input
             type="checkbox"
             checked={founder}
-            onChange={(event) => onFounderChange(event.target.checked)}
+            aria-disabled={founderOff || undefined}
+            aria-describedby={founderOff ? whyOff : undefined}
+            // Controlled: ignoring the change while resting is enough to keep the box as it was.
+            onChange={(event) => {
+              if (!founderOff) onFounderChange(event.target.checked);
+            }}
           />
           <span>I am a founder</span>
         </label>
+        {founderOff && (
+          <span id={whyOff} className="visually-hidden">
+            Choose your place at CWRU first
+          </span>
+        )}
       </div>
+      {error && (
+        <p id={errorId} className="message member-context-error" role="alert">
+          {error}
+        </p>
+      )}
     </fieldset>
+  );
+}
+
+/** City, program and class year as typed (board CwruFields, Josef 2026-12-09). */
+export type CwruDetails = { city: string; program: string; classYear: string };
+
+export function cwruDetailsOf(user: Member | null | undefined): CwruDetails {
+  return {
+    city: user?.city ?? "",
+    program: user?.program ?? "",
+    classYear: user?.class_year ? String(user.class_year) : "",
+  };
+}
+
+/** What the API is sent: an empty field clears it. A class year that isn't four digits yet is null: `yearUnfinished`
+ *  says so, for Settings to wait for the rest of it. */
+export function cwruBody(details: CwruDetails): CwruDetailsUpdate {
+  const year = details.classYear.trim();
+  return {
+    city: details.city.trim() || null,
+    program: details.program.trim() || null,
+    class_year: /^\d{4}$/.test(year) ? Number(year) : null,
+  };
+}
+export const yearUnfinished = (details: CwruDetails) => /^\d{1,3}$/.test(details.classYear.trim());
+
+/** The three optional fields under Your place at CWRU: City (where they live now, so it leads), then Program (degree
+ *  and field as people say it: "MBA", "BS Biomedical Engineering") and Class year. Plain text, no hints, no
+ *  suggestions; they never come and go with the chips. Labels take their setting's own style (the welcome card's small
+ *  caps, Settings' field labels). */
+export function CwruDetailsFields({
+  value,
+  onChange,
+  onBlur,
+}: {
+  value: CwruDetails;
+  onChange: (next: CwruDetails) => void;
+  onBlur?: () => void;
+}) {
+  const field = (key: keyof CwruDetails, label: string, extra: Record<string, string | number>) => (
+    <label className={`field cwru-field cwru-${key}`}>
+      <span>{label}</span>
+      <input
+        value={value[key]}
+        onChange={(event) => {
+          const typed =
+            key === "classYear" ? event.target.value.replace(/\D/g, "").slice(0, 4) : event.target.value;
+          onChange({ ...value, [key]: typed });
+        }}
+        onBlur={onBlur}
+        {...extra}
+      />
+    </label>
+  );
+  return (
+    <div className="cwru-fields">
+      {field("city", "City", { autoComplete: "address-level2", maxLength: 120 })}
+      {field("program", "Program", { autoComplete: "off", maxLength: 120 })}
+      {field("classYear", "Class year", { inputMode: "numeric", autoComplete: "off", maxLength: 4 })}
+    </div>
   );
 }

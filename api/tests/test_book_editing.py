@@ -67,50 +67,69 @@ async def test_an_edit_on_the_shelf_is_live_at_once_and_undo_takes_it_back(clien
 
 
 async def test_a_chapter_edit_keeps_its_quotes_and_can_be_undone(client, database, author):
-    response = await edit_chapter(client, author, "c1", summary="I ran the schedule nobody else would touch.")
+    response = await edit_chapter(client, author, "c1", text="I ran the schedule nobody else would touch.")
     assert response.status_code == 200, response.text
     chapter = response.json()["chapters"][1]
-    assert chapter["summary"] == "I ran the schedule nobody else would touch."
+    assert chapter["text"] == "I ran the schedule nobody else would touch."
     assert chapter["title"] == "Chapter 1"
     assert chapter["quotes"] == [OLD_ANSWER]
 
     undone = (await client.post("/interview/book/undo", headers=author["headers"])).json()
-    assert undone["chapters"][1]["summary"] == "Summary 1."
+    assert undone["chapters"][1]["text"] == "Summary one."
 
 
 async def test_a_chapters_text_is_the_members_once_they_edit_it(client, database, author):
     reader = await member(client, "reader@case.edu", "Rae", "Jones")
-    assert (await my_book(client, author))["chapters"][0]["body"] is None
-    await books.set_chapter_bodies(database, author["id"], {"c0": "The Librarian's text.", "nope": "Lost."})
-    book = await my_book(client, author)
-    assert [c["body"] for c in book["chapters"]] == ["The Librarian's text.", None, None]
-    # Readers see it too.
-    seen = (await client.get(f"/books/{book['id']}", headers=reader["headers"])).json()
-    assert seen["chapters"][0]["body"] == "The Librarian's text."
-
-    text = "I ran the schedule.\n\nNobody else would touch it."
-    response = await edit_chapter(client, author, "c0", body=f"  {text}  ")
+    text = "I ran the schedule. Nobody else would touch it."
+    response = await edit_chapter(client, author, "c0", text=f"  {text}  ")
     assert response.status_code == 200, response.text
-    assert response.json()["chapters"][0]["body"] == text
-    assert response.json()["chapters"][0]["summary"] == "Summary 0."
-    # The Librarian's text never goes over the member's, nor over text that's already there.
-    await books.set_chapter_bodies(database, author["id"], {"c0": "Rewritten.", "c1": "New text."})
-    assert [c["body"] for c in (await my_book(client, author))["chapters"]][:2] == [text, "New text."]
+    assert response.json()["chapters"][0]["text"] == text
+    # Readers see the same words.
+    book = await my_book(client, author)
+    seen = (await client.get(f"/books/{book['id']}", headers=reader["headers"])).json()
+    assert seen["chapters"][0]["text"] == text
+    assert "body" not in seen["chapters"][0] and "summary" not in seen["chapters"][0]
     undone = (await client.post("/interview/book/undo", headers=author["headers"])).json()
-    assert undone["chapters"][0]["body"] == "The Librarian's text."
+    assert undone["chapters"][0]["text"] == "Summary zero."
 
 
-def test_a_revision_keeps_the_text_a_member_wrote():
+def test_an_approved_improvement_replaces_the_text():
     old = [
-        {"id": "c0", "title": "T", "summary": "S.", "body": "Mine.", "body_edited": True},
-        {"id": "c1", "body": "B."},
+        {"id": "c0", "title": "T", "text": "Mine.", "text_edited": True},
+        {"id": "c1", "title": "U", "text": "B."},
     ]
-    improved = [
-        {"id": "c0", "title": "Better", "summary": "S."},
-        {"id": "c1", "title": "Also", "summary": "S."},
-    ]
+    improved = [{"id": "c0", "title": "Better", "text": "Mine, and what I just added.", "quotes": []}]
     chapters = books.revised_chapters(old, improved=improved, added=[], removed=[])
-    assert [(c["title"], c.get("body")) for c in chapters] == [("Better", "Mine."), ("Also", None)]
+    assert [(c["title"], c["text"]) for c in chapters] == [
+        ("Better", "Mine, and what I just added."),
+        ("U", "B."),
+    ]
+
+
+async def test_a_book_saved_before_one_text_reads_its_body_or_summary(client, database, author):
+    await database.books.update_one(
+        {"author_id": author["id"]},
+        {
+            "$set": {
+                "chapters.0": {
+                    "id": "c0",
+                    "title": "A",
+                    "summary": "Short.",
+                    "body": "Long.",
+                    "quotes": ["q"],
+                },
+                "chapters.1": {
+                    "id": "c1",
+                    "title": "B",
+                    "summary": "Only a summary.",
+                    "body": None,
+                    "quotes": ["q"],
+                },
+            }
+        },
+    )
+    chapters = (await my_book(client, author))["chapters"]
+    assert [c["text"] for c in chapters[:2]] == ["Long.", "Only a summary."]
 
 
 async def test_undoing_an_edit_doesnt_put_the_members_words_off_limits(client, database, author):
@@ -135,6 +154,8 @@ async def test_undo_takes_back_only_the_last_change(client, author):
         {"title": ""},
         {"title": "   "},
         {"title": "x" * 81},
+        {"title": "Two\nlines"},
+        {"title": "\u202eBackwards"},
         {"blurb": "x" * 601},
         {"title": 3},
         {"title": "A title", "copies": 10},
@@ -147,7 +168,16 @@ async def test_bad_book_edits_are_refused(client, author, body):
 
 @pytest.mark.parametrize(
     "body",
-    [{}, {"summary": ""}, {"summary": "x" * 301}, {"title": "x" * 101}, {"body": " "}, {"body": "x" * 4001}],
+    [
+        {},
+        {"text": ""},
+        {"text": " "},
+        {"text": "x" * 1201},
+        {"title": "x" * 101},
+        {"title": "Tab\there"},
+        {"summary": "Gone."},
+        {"body": "Gone."},
+    ],
 )
 async def test_bad_chapter_edits_are_refused(client, author, body):
     assert (await edit_chapter(client, author, "c0", **body)).status_code == 422
@@ -172,7 +202,7 @@ async def test_an_unknown_chapter_is_404(client, author):
 async def test_contact_details_cant_go_on_a_book(client, author, text):
     for response in (
         await edit(client, author, blurb=text),
-        await edit_chapter(client, author, "c0", summary=text),
+        await edit_chapter(client, author, "c0", text=text),
     ):
         assert response.status_code == 422
         assert response.json()["detail"] == books.CONTACT_REFUSED
@@ -268,9 +298,9 @@ async def test_no_new_checkouts_of_a_book_off_the_shelf(client, database, author
     await client.post("/books/me/take-down", headers=author["headers"])
     with pytest.raises(checkouts.CheckoutRefused) as refused:
         await checkouts.check_out(
-            database, reader_id=reader["id"], book_id=author["book"]["_id"], message="Can we talk?"
+            database, reader_id=reader["id"], book_id=author["book"]["_id"], card="Can we talk?"
         )
-    assert refused.value.detail == "This book isn't available right now."
+    assert refused.value.detail == "This book isn\u2019t available right now."
 
 
 @pytest.mark.parametrize("answer", ["accept", "decline"])
@@ -278,7 +308,7 @@ async def test_what_was_already_arranged_still_goes_ahead(client, database, auth
     reader = await member(client, "reader@case.edu", "Rae", "Jones")
     await shelve_book(database, reader["id"])
     checkout = await checkouts.check_out(
-        database, reader_id=reader["id"], book_id=author["book"]["_id"], message="Can we talk?"
+        database, reader_id=reader["id"], book_id=author["book"]["_id"], card="Can we talk?"
     )
     await client.post("/books/me/take-down", headers=author["headers"])
     answered = await getattr(checkouts, answer)(database, checkout["_id"], author["id"])
@@ -409,7 +439,7 @@ async def test_a_chosen_design_is_kept_shown_to_readers_and_left_alone_by_undo(c
     assert undone["design"] == "watercolor/lake"
 
 
-@pytest.mark.parametrize("design", ["watercolor/nowhere", "mosaic/lake", "", "strata"])
+@pytest.mark.parametrize("design", ["watercolor/nowhere", "mosaic/lake", "", "strata", "strata/lake"])
 async def test_an_unknown_design_is_refused(client, author, design):
     response = await edit(client, author, design=design)
     assert response.status_code == 422
@@ -419,21 +449,31 @@ async def test_an_unknown_design_is_refused(client, author, design):
 async def test_a_design_can_change_while_proposed_changes_wait(client, author, fake_claude):
     await propose(client, author, fake_claude, change())
     assert (await edit(client, author, title="Not now")).status_code == 409
-    response = await edit(client, author, design="strata/forest")
+    response = await edit(client, author, design="watercolor/forest")
     assert response.status_code == 200, response.text
-    assert response.json()["design"] == "strata/forest"
+    assert response.json()["design"] == "watercolor/forest"
 
 
 def test_the_designs_are_the_web_apps_arts():
     from pathlib import Path
     from typing import get_args
 
-    from trove.books.models import Design
+    from trove.books.models import STRATA_TO_WATERCOLOR, Design
 
     art = Path(__file__).resolve().parents[2] / "web" / "src" / "ui" / "art"
-    web = [
-        f"{kind}/{entry['key']}"
-        for kind in ("strata", "watercolor")
-        for entry in json.loads((art / kind / "manifest.json").read_text())["arts"]
-    ]
-    assert sorted(get_args(Design)) == sorted(web)
+    manifest = json.loads((art / "watercolor" / "manifest.json").read_text())
+    # In the manifest's order, which samples follow.
+    assert list(get_args(Design)) == [f"watercolor/{entry['key']}" for entry in manifest["arts"]]
+    assert manifest["strataToWatercolor"] == STRATA_TO_WATERCOLOR
+    assert not (art / "strata").exists()
+
+
+async def test_a_strata_design_stored_before_the_migration_reads_as_its_repainting(client, database, author):
+    book = await my_book(client, author)
+    await database.books.update_one({"_id": book["id"]}, {"$set": {"design": "strata/city"}})
+    assert (await my_book(client, author))["design"] == "watercolor/lakefront"
+    shelf = (await client.get("/books", headers=author["headers"])).json()["books"]
+    assert next(card for card in shelf if card["id"] == book["id"])["design"] == "watercolor/lakefront"
+    # One that no longer exists at all reads as none, so the book takes its art from its id.
+    await database.books.update_one({"_id": book["id"]}, {"$set": {"design": "mosaic/gone"}})
+    assert (await my_book(client, author))["design"] is None

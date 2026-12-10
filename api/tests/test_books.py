@@ -29,7 +29,7 @@ def book(number: int, **fields) -> dict:
         "title": f"Book {number}",
         "cover_style": "cover-1",
         "blurb": None,
-        "chapters": [{"id": "c1", "title": "One thing", "summary": "About it.", "quotes": ["My own words."]}],
+        "chapters": [{"id": "c1", "title": "One thing", "text": "About it.", "quotes": ["My own words."]}],
         "copies": 3,
         "status": "on_shelf",
         "published_at": NOW - timedelta(hours=number),
@@ -39,10 +39,10 @@ def book(number: int, **fields) -> dict:
     }
 
 
-async def test_books_require_sign_in(client):
-    assert (await client.get("/books")).status_code == 401
+async def test_your_own_book_requires_sign_in(client):
     assert (await client.get("/books/me")).status_code == 401
-    assert (await client.get("/books/book-1")).status_code == 401
+    assert (await client.get("/books/me/state")).status_code == 401
+    assert (await client.patch("/books/me", json={"title": "New"})).status_code == 401
 
 
 async def test_open_a_book(client, database):
@@ -58,7 +58,13 @@ async def test_open_a_book(client, database):
         "cover_style": "cover-1",
         "design": None,
         "blurb": "A blurb.",
-        "chapters": [{"id": "c1", "title": "One thing", "summary": "About it.", "body": None}],
+        "unclaimed": False,
+        "can_check_out": True,
+        "chapters": [{"id": "c1", "title": "One thing", "text": "About it."}],
+        "ask_me_about": [],
+        "author_cwru": None,
+        "source_note": None,
+        "bookmarked": False,
     }
 
 
@@ -148,11 +154,21 @@ async def test_contract_functions(database):
     assert [b["_id"] for b in await list_shelf(database, limit=10)] == ["book-1"]
 
 
-def test_every_sample_has_its_own_cover_watercolours_first():
+async def test_the_shelf_reads_cards_without_chapter_text(database):
+    # A shelf card never shows chapters, so the shelf route doesn't read them; search still reads the whole book.
+    await database.books.insert_one(book(1))
+    [card] = await list_shelf(database, limit=10, cards_only=True)
+    assert "chapters" not in card
+    assert card["title"] and card["author_id"] == "author-1" and card["copies"] == 3
+    [whole] = await list_shelf(database, limit=10)
+    assert whole["chapters"][0]["text"]
+
+
+def test_every_sample_has_its_own_watercolour_cover():
     designs = [document["design"] for document in sample_documents(datetime.now(UTC))]
     assert len(set(designs)) == len(SAMPLES)
     assert set(designs) <= set(get_args(Design))
-    assert all(design.startswith("watercolor/") for design in designs[:10])
+    assert all(design.startswith("watercolor/") for design in designs)
 
 
 async def test_seed_is_repeatable_and_removes_only_samples(client, database):

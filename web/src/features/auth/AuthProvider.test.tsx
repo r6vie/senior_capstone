@@ -2,8 +2,8 @@ import { act, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AuthProvider, useAuth } from "./AuthProvider";
 
-const api = vi.hoisted(() => ({ GET: vi.fn(), POST: vi.fn() }));
-const session = vi.hoisted(() => ({ get: vi.fn(() => null), set: vi.fn(), clear: vi.fn() }));
+const api = vi.hoisted(() => ({ GET: vi.fn(), POST: vi.fn(), PUT: vi.fn() }));
+const session = vi.hoisted(() => ({ get: vi.fn(() => false), set: vi.fn(), clear: vi.fn() }));
 
 vi.mock("../../api/client", () => ({ api, session, SESSION_ENDED: "trove:session-ended" }));
 
@@ -25,6 +25,47 @@ describe("AuthProvider", () => {
   beforeEach(() => {
     localStorage.clear();
     api.POST.mockResolvedValue({ data: {}, response: { status: 204 } });
+    api.PUT.mockReset();
+    api.PUT.mockResolvedValue({ data: {}, response: { status: 200 } });
+    api.GET.mockResolvedValue({ data: undefined, response: { status: 401 } });
+  });
+
+  it("asks the server who is signed in, since the session cookie can't be read", async () => {
+    api.GET.mockResolvedValue({ data: { id: "u1" }, response: { status: 200 } });
+    render(
+      <AuthProvider>
+        <Who />
+      </AuthProvider>,
+    );
+    expect(await screen.findByText("signed in")).toBeTruthy();
+    expect(api.GET).toHaveBeenCalledWith("/auth/me");
+    expect(session.set).toHaveBeenCalled();
+  });
+
+  it("sends the browser's time zone when the account holds another, and only then", async () => {
+    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    api.GET.mockResolvedValue({
+      data: { id: "u-zone", time_zone: "Pacific/Chatham" },
+      response: { status: 200 },
+    });
+    const { unmount } = render(
+      <AuthProvider>
+        <Who />
+      </AuthProvider>,
+    );
+    await screen.findByText("signed in");
+    expect(api.PUT).toHaveBeenCalledWith("/auth/me/time-zone", { body: { time_zone: zone } });
+    unmount();
+
+    api.PUT.mockClear();
+    api.GET.mockResolvedValue({ data: { id: "u-same", time_zone: zone }, response: { status: 200 } });
+    render(
+      <AuthProvider>
+        <Who />
+      </AuthProvider>,
+    );
+    await screen.findByText("signed in");
+    expect(api.PUT).not.toHaveBeenCalled();
   });
 
   it("clears interview drafts on sign-out, so the next person on this computer can't read them", async () => {
@@ -44,7 +85,6 @@ describe("AuthProvider", () => {
   });
 
   it("signs out where the member is when the session ends, keeping their unsent drafts", async () => {
-    session.get.mockReturnValue("token" as never);
     api.GET.mockResolvedValue({ data: { id: "u1" }, response: { status: 200 } });
     localStorage.setItem("trove_interview_draft:u1:What do you know?", "half an answer");
     render(
@@ -58,6 +98,21 @@ describe("AuthProvider", () => {
 
     expect(screen.getByText("session ended")).toBeTruthy();
     expect(localStorage.getItem("trove_interview_draft:u1:What do you know?")).toBe("half an answer");
-    session.get.mockReturnValue(null);
+  });
+
+  it("a sign-out in another tab since is no ended session", async () => {
+    api.GET.mockResolvedValue({ data: { id: "u1" }, response: { status: 200 } });
+    render(
+      <AuthProvider>
+        <Who />
+      </AuthProvider>,
+    );
+    expect(await screen.findByText("signed in")).toBeTruthy();
+    // The other tab signed out a moment later, writing to the storage both tabs share.
+    localStorage.setItem("trove_signed_out_at", String(Date.now() + 1000));
+
+    await act(async () => window.dispatchEvent(new Event("trove:session-ended")));
+
+    expect(screen.getByText("signed out")).toBeTruthy();
   });
 });

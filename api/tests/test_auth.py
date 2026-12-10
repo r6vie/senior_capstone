@@ -1,5 +1,3 @@
-import pytest
-
 SIGNUP = {
     "first_name": "Maya",
     "last_name": "Okafor",
@@ -89,7 +87,24 @@ async def test_name_changes_are_validated(client):
     assert (
         await client.patch("/auth/me", json={"email": "new@example.com"}, headers=headers)
     ).status_code == 422
+    client.cookies.clear()  # signing in left a session cookie behind
     assert (await client.patch("/auth/me", json={"last_name": "Okafor"})).status_code == 401
+
+
+async def test_names_are_one_line_of_plain_text(client):
+    headers = {"Authorization": f"Bearer {await sign_in(client)}"}
+    # A right-to-left override would flip how the name reads on the shelf and in emails; a NUL or a line break
+    # has no place in a name.
+    for bad in ("\u202eevil", "Maya\u0000", "Maya\nOkafor", "Maya\u2028Okafor", "\u2066Maya"):
+        response = await client.patch("/auth/me", json={"first_name": bad}, headers=headers)
+        assert response.status_code == 422, repr(bad)
+        signup = await client.post(
+            "/auth/signup", json={**SIGNUP, "email": "new@example.com", "last_name": bad}
+        )
+        assert signup.status_code == 422, repr(bad)
+    for good in ("José", "Zoë", "O'Brien-Smith", "李", "عائشة"):
+        response = await client.patch("/auth/me", json={"first_name": good}, headers=headers)
+        assert response.status_code == 200, repr(good)
 
 
 # ---- Account basics (plan item A1) ----
@@ -128,10 +143,17 @@ async def test_members_choose_and_clear_their_contact_details(client):
     assert response.json() == {"email": "maya@example.com", "linkedin_url": None, "phone": None}
 
 
+async def test_a_linkedin_address_is_taken_as_people_write_it_and_stored_in_one_form(client):
+    headers = auth(await sign_in(client))
+    for written in ("linkedin.com/in/maya", "www.linkedin.com/in/maya", "http://linkedin.com/in/maya"):
+        response = await client.put("/auth/me/contact", json={"linkedin_url": written}, headers=headers)
+        assert response.json()["linkedin_url"] == "https://www.linkedin.com/in/maya", written
+
+
 async def test_contact_details_are_checked(client):
     headers = auth(await sign_in(client))
     for bad in (
-        {"linkedin_url": "http://www.linkedin.com/in/maya"},
+        {"linkedin_url": "linkedin.com/maya"},
         {"linkedin_url": "https://evil.example/in/maya"},
         {"linkedin_url": "https://www.linkedin.com.evil.example/in/maya"},
         {"linkedin_url": "https://www.linkedin.com/in/maya/../admin"},
@@ -164,7 +186,7 @@ async def test_contact_details_stay_off_the_account_response(client):
     headers = auth(await sign_in(client))
     await client.put("/auth/me/contact", json={"phone": "216-555-0142"}, headers=headers)
     me = await client.get("/auth/me", headers=headers)
-    assert "216" not in me.text
+    assert "555-0142" not in me.text
     assert "phone" not in me.json()
 
 
@@ -235,6 +257,20 @@ async def test_members_record_and_change_their_community_context(client):
     assert changed.json()["founder"] is False
 
 
+async def test_members_with_no_cwru_tie_say_so(client):
+    headers = auth(await sign_in(client))
+    response = await client.put(
+        "/auth/me/context", json={"affiliations": ["not_cwru"], "founder": True}, headers=headers
+    )
+    assert response.status_code == 200
+    assert (await client.get("/auth/me", headers=headers)).json()["affiliations"] == ["not_cwru"]
+    # And they can change it later, like anyone.
+    changed = await client.put(
+        "/auth/me/context", json={"affiliations": ["alumni"], "founder": True}, headers=headers
+    )
+    assert changed.json()["affiliations"] == ["alumni"]
+
+
 async def test_member_context_needs_an_affiliation_and_explicit_founder_status(client):
     headers = auth(await sign_in(client))
     for body in (
@@ -242,6 +278,8 @@ async def test_member_context_needs_an_affiliation_and_explicit_founder_status(c
         {"affiliations": ["student"], "founder": False},
         {"affiliations": ["alumni", "alumni"], "founder": False},
         {"affiliations": ["alumni"]},
+        {"affiliations": ["not_cwru", "alumni"], "founder": False},
+        {"affiliations": ["current_student", "not_cwru"], "founder": False},
     ):
         assert (await client.put("/auth/me/context", json=body, headers=headers)).status_code == 422
 
@@ -290,7 +328,8 @@ async def test_a_failing_cleanup_keeps_the_account(client, monkeypatch):
 
     monkeypatch.setattr(service, "deletion_hooks", [fails])
     headers = auth(await sign_in(client))
-    with pytest.raises(RuntimeError):
-        await client.request("DELETE", "/auth/me", json={"email": SIGNUP["email"]}, headers=headers)
+    # An unhandled error is a 500 with a request id now, not a crash of the test client.
+    failed = await client.request("DELETE", "/auth/me", json={"email": SIGNUP["email"]}, headers=headers)
+    assert failed.status_code == 500 and failed.headers["X-Request-Id"]
     monkeypatch.setattr(service, "deletion_hooks", [])
     assert (await client.get("/auth/me", headers=headers)).status_code == 200

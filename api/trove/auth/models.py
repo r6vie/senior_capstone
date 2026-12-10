@@ -2,9 +2,15 @@ import re
 from datetime import datetime
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, EmailStr, Field, SecretStr, field_validator, model_validator
+from pydantic import AfterValidator, BaseModel, EmailStr, Field, SecretStr, field_validator, model_validator
 
-from trove.core.models import NonEmptyText, RequestBody
+from trove.core.models import RequestBody, SingleLineText
+
+
+def email_key(value: str) -> str:
+    """An address as accounts are keyed: lowercased, as claims and lookups do. Not casefolded, which turns "ß"
+    into "ss" and so names another mailbox."""
+    return value.strip().lower()
 
 
 class LoginRequest(RequestBody):
@@ -15,7 +21,7 @@ class LoginRequest(RequestBody):
     @classmethod
     def normalize_email(cls, value: str) -> str:
         # Email addresses are case-insensitive account names.
-        return value.casefold()
+        return email_key(value)
 
 
 def not_blank(password: SecretStr) -> SecretStr:
@@ -24,15 +30,15 @@ def not_blank(password: SecretStr) -> SecretStr:
     return password
 
 
-Name = Annotated[NonEmptyText, Field(max_length=60)]
-Affiliation = Literal["current_student", "alumni"]
+Name = Annotated[SingleLineText, Field(max_length=60)]
+Affiliation = Literal["current_student", "alumni", "not_cwru"]
+# For members with no CWRU tie (Josef, 2026-12-05), so it can't be combined with the other two.
+NOT_CWRU = "not_cwru"
 
 
 class SignupRequest(LoginRequest):
     first_name: Name
     last_name: Name
-    # The token from an invite link. Alumni sign up with one instead of a case.edu email.
-    invite: Annotated[str, Field(min_length=1, max_length=100)] | None = None
     password: SecretStr = Field(min_length=12, max_length=128)
 
     @field_validator("password")
@@ -54,7 +60,8 @@ class NameUpdate(RequestBody):
         return self
 
 
-LINKEDIN_PROFILE = re.compile(r"^https://(?:www\.)?linkedin\.com/in/[A-Za-z0-9%_\-]{2,100}/?$")
+# A profile address as people write it: with or without https:// and www. Stored in one form.
+LINKEDIN_PROFILE = re.compile(r"^(?:https?://)?(?:www\.)?linkedin\.com/in/([A-Za-z0-9%_\-]{2,100}/?)$")
 PHONE_CHARACTERS = re.compile(r"^\+?[0-9 ()\-.]+$")
 
 
@@ -79,11 +86,12 @@ class ContactDetailsUpdate(RequestBody):
     @field_validator("linkedin_url")
     @classmethod
     def check_linkedin(cls, value: str | None) -> str | None:
-        if value is not None and not LINKEDIN_PROFILE.match(value):
-            raise ValueError(
-                "Use the link to your LinkedIn profile, like https://www.linkedin.com/in/your-name."
-            )
-        return value
+        if value is None:
+            return None
+        profile = LINKEDIN_PROFILE.match(value)
+        if not profile:
+            raise ValueError("Use the link to your LinkedIn profile, like linkedin.com/in/your-name.")
+        return f"https://www.linkedin.com/in/{profile.group(1)}"
 
     @field_validator("phone")
     @classmethod
@@ -108,8 +116,25 @@ class NotificationSettingsUpdate(RequestBody):
     email_notifications: bool
 
 
+def _known_zone(value: str) -> str:
+    from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+    try:
+        ZoneInfo(value)
+    except (ZoneInfoNotFoundError, ValueError):
+        raise ValueError("Unknown time zone.") from None
+    return value
+
+
+class TimeZoneUpdate(RequestBody):
+    """The browser's IANA time zone, sent by the web when it changes. Not a visible setting (Josef, 2026-12-07)."""
+
+    time_zone: Annotated[str, Field(min_length=1, max_length=64), AfterValidator(_known_zone)]
+
+
 class MemberContextUpdate(RequestBody):
-    """How the member relates to CWRU, plus founder status. Neither limits who they can meet."""
+    """How the member relates to CWRU (student, alumni, both, or not part of CWRU), plus founder status.
+    Neither limits who they can meet."""
 
     affiliations: list[Affiliation] = Field(min_length=1, max_length=2)
     founder: bool
@@ -119,7 +144,27 @@ class MemberContextUpdate(RequestBody):
     def affiliations_are_unique(cls, value: list[Affiliation]) -> list[Affiliation]:
         if len(value) != len(set(value)):
             raise ValueError("Choose each affiliation only once.")
+        if NOT_CWRU in value and len(value) > 1:
+            raise ValueError("Not part of CWRU can\u2019t be combined with student or alumni.")
         return value
+
+
+def _blank_is_none(value: str | None) -> str | None:
+    """One line of text, or None for an empty field (clearing it)."""
+    value = value.strip() if value is not None else None
+    if value and any(mark in value for mark in "\r\n"):
+        raise ValueError("Keep this to one line.")
+    return value or None
+
+
+class CwruDetailsUpdate(RequestBody):
+    """Where the member lives now, and what and when they studied at CWRU, in their own words: each optional, and an
+    empty one clears it (board CwruFields, Josef 2026-12-09). Only search uses them for now; the author page will
+    show program and class year once its design is approved."""
+
+    city: Annotated[str | None, Field(max_length=120), AfterValidator(_blank_is_none)] = None
+    program: Annotated[str | None, Field(max_length=120), AfterValidator(_blank_is_none)] = None
+    class_year: Annotated[int | None, Field(ge=1900, le=2100)] = None
 
 
 class DeleteAccountRequest(RequestBody):
@@ -130,7 +175,7 @@ class DeleteAccountRequest(RequestBody):
     @field_validator("email")
     @classmethod
     def normalize_email(cls, value: str) -> str:
-        return value.casefold()
+        return email_key(value)
 
 
 class UserResponse(BaseModel):
@@ -145,8 +190,14 @@ class UserResponse(BaseModel):
     # Null until an existing member supplies the one-time context. A member can be both.
     affiliations: list[Affiliation] | None
     founder: bool | None
-    # False until a student enters the code sent to their case.edu email.
+    # Optional details a member gives (CwruDetailsUpdate); null until they do.
+    city: str | None = None
+    program: str | None = None
+    class_year: int | None = None
+    # False until the member enters the code sent to their email.
     verified: bool
+    # The browser's IANA zone, last sent by the web; null until then (emails then use UTC).
+    time_zone: str | None = None
     created_at: datetime
 
 
@@ -163,7 +214,7 @@ class VerifyRequest(RequestBody):
     @field_validator("email")
     @classmethod
     def normalize_email(cls, value: str) -> str:
-        return value.casefold()
+        return email_key(value)
 
 
 class ResendRequest(RequestBody):
@@ -172,26 +223,7 @@ class ResendRequest(RequestBody):
     @field_validator("email")
     @classmethod
     def normalize_email(cls, value: str) -> str:
-        return value.casefold()
-
-
-class InviteView(BaseModel):
-    id: str
-    created_at: datetime
-    expires_at: datetime
-
-
-class InviteCreated(InviteView):
-    # Shown once: only a hash of the token is stored.
-    link: str
-
-
-class InviteCheckRequest(RequestBody):
-    invite: Annotated[str, Field(min_length=1, max_length=100)]
-
-
-class InviteCheckResponse(BaseModel):
-    inviter_name: str
+        return email_key(value)
 
 
 class PasswordForgotRequest(ResendRequest):

@@ -1,0 +1,236 @@
+/* The reveal's and the Design studio's book (StartRevealOne, StartStudio; approved by Josef 2026-12-07). A 340 x 496
+   cover, 44 deep, drawn at --k (the place sets it: smaller on a phone). The cover is the app's lettered book at that
+   size; the faces around it are the board's back, the page block and the spine. */
+
+.b3 {
+  --k: 1;
+  --b3-w: calc(340px * var(--k));
+  --b3-h: calc(496px * var(--k));
+  --b3-d: calc(44px * var(--k));
+  position: relative;
+  flex: none;
+  width: var(--b3-w);
+  height: var(--b3-h);
+}
+.b3-move {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 50%;
+}
+
+/* The ground is the page's floor (ui/Floor.tsx), in the cover's colour: no halo here, and no drop shadow. */
+
+/* ---------- The book in 3D, turned to three-quarters ---------- */
+.b3-float,
+.b3-scene {
+  position: absolute;
+  inset: 0;
+}
+.b3-scene {
+  perspective: 1700px;
+}
+.b3-book {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transform: rotateY(26deg) rotateX(3deg);
+}
+.b3-face {
+  position: absolute;
+  box-sizing: border-box;
+}
+.b3-front {
+  inset: 0;
+  transform: translateZ(calc(var(--b3-d) / 2));
+}
+.b3-back {
+  inset: 0;
+  transform: translateZ(calc(var(--b3-d) / -2));
+  background: var(--ink);
+  border-radius: var(--r-book);
+}
+/* The spine runs a little past the fold, in front of the cover's edge, in ink (a wider border on that side; its art
+   still ends where it did): two faces that only touched let the paper behind show through their anti-aliased edges
+   as a white hairline down the corner. 4px of depth overlaps the cover's outline by 1.2 to 1.8px at these turns. */
+.b3-spine {
+  --b3-seam: 4px;
+  left: calc((var(--b3-d) + var(--b3-seam)) / -2);
+  top: 0;
+  width: calc(var(--b3-d) + var(--b3-seam));
+  height: var(--b3-h);
+  overflow: hidden;
+  transform: translateZ(calc(var(--b3-seam) / 2)) rotateY(-90deg);
+  border: var(--line) solid var(--ink);
+  border-right-width: calc(var(--line) + var(--b3-seam));
+  background: var(--paper);
+}
+/* The art wraps round the spine (Josef, for now): the cover painting scaled up evenly across spine and front, the
+   extra cut equally top and bottom. 384 x 560 at --k is the painting's own shape. */
+.b3-spine-art {
+  position: absolute;
+  inset: calc(-1 * var(--line));
+  background-repeat: no-repeat;
+  background-size: calc(384px * var(--k)) calc(560px * var(--k));
+  background-position: 0 calc(-32px * var(--k));
+  transition: opacity 400ms ease;
+}
+/* While the clip paints the front, the spine paints from the same frames (Book3D.tsx), over the still's place. */
+.b3-spine-clip {
+  position: absolute;
+  top: calc(-1 * var(--line));
+  left: calc(-1 * var(--line));
+  width: calc(100% + 2 * var(--line));
+  height: calc(100% + 2 * var(--line));
+}
+/* The page block's edges, in the paper's ruled tone. */
+.b3-edge {
+  left: calc(var(--b3-w) - var(--b3-d) / 2);
+  top: calc(5px * var(--k));
+  width: var(--b3-d);
+  height: calc(var(--b3-h) - 10px * var(--k));
+  transform: rotateY(90deg);
+  background: repeating-linear-gradient(90deg, var(--white) 0 2px, var(--rule) 2px 3px);
+  border: var(--line) solid var(--ink);
+}
+.b3-top {
+  left: calc(2px * var(--k));
+  top: calc(var(--b3-d) / -2);
+  width: calc(var(--b3-w) - 6px * var(--k));
+  height: var(--b3-d);
+  transform: rotateX(90deg);
+  background: repeating-linear-gradient(0deg, var(--white) 0 2px, var(--rule) 2px 3px);
+  border: var(--line) solid var(--ink);
+}
+
+/* The front is the app's lettered book (styles.css, "The lettered book at every width") at 340 x 496. */
+.b3 .b3-front .book {
+  --bs: calc(1.9318 * var(--k));
+}
+.b3 .b3-front .book::before {
+  display: none;
+}
+/* Behind the painting, the paper the paint-in clips start on, flat to the left edge: the lettered book's grey shade at
+   the hinge showed as a dark strip between one design going and the next one's clip starting (Josef, 2026-12-10). */
+.b3 .b3-front .book-cover {
+  background: var(--paper);
+}
+@media (hover: hover) {
+  .b3-front .book:hover {
+    transform: none;
+  }
+}
+.b3 .b3-front .book-art {
+  left: calc(-1 * (var(--b3-d) + var(--line-heavy)));
+  top: calc(-32px * var(--k) - var(--line-heavy));
+  width: calc(384px * var(--k));
+  height: calc(560px * var(--k));
+  min-height: 0;
+  max-width: none;
+}
+.b3-titles {
+  position: relative;
+  z-index: 1;
+  display: grid;
+}
+/* A title and its name, one layer: a changed title crossfades with its name. */
+.b3-lettering {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.b3-lettering > .book-title {
+  align-self: stretch;
+}
+/* Only a changed title fades in; the first is simply there. */
+.b3-titles > .b3-lettering:not(:only-child):not([data-out]) {
+  animation: b3-fade-in 400ms ease both;
+}
+.b3-titles > .b3-lettering[data-out] {
+  animation: b3-fade-out 400ms ease both;
+}
+@keyframes b3-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes b3-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+/* ---------- The cover: back to paper, then its clip paints it in from the white cover ---------- */
+.b3 img.book-art {
+  transition: opacity 400ms ease;
+}
+.b3[data-phase="paper"] :is(img.book-art, .b3-spine-art) {
+  opacity: 0;
+}
+.b3[data-phase="paint"] img.book-art {
+  visibility: hidden;
+}
+.b3[data-phase="paint"] .b3-spine-art {
+  opacity: 0;
+}
+.b3[data-cut][data-phase="paper"] img.book-art {
+  transition: none;
+}
+.b3-clip {
+  z-index: 0;
+  pointer-events: none;
+}
+.b3 .book-cover :is(.book-title, .book-author) {
+  transition:
+    color 600ms ease,
+    opacity 600ms ease;
+}
+/* On the white of paper the lettering is ink; as the clip paints, it eases to the design's own ink, so a dark cover
+   never carries black lettering. */
+.b3[data-phase="paper"] .book-cover :is(.book-title, .book-author) {
+  color: var(--ink);
+}
+/* The arrival: nothing is lettered until the cover has painted in. */
+.b3[data-type="hidden"] .book-cover :is(.book-title, .book-author) {
+  opacity: 0;
+}
+
+/* ---------- Motion ---------- */
+/* Then it floats: a slow bob, about 10px over 3.6 s, for as long as the screen is open. */
+.b3-float {
+  animation: b3-bob 3.6s ease-in-out infinite alternate;
+}
+.b3[data-arrive] .b3-float {
+  animation-delay: calc(2.2s + var(--arrive-after, 0ms));
+}
+@keyframes b3-bob {
+  to {
+    transform: translateY(-10px);
+  }
+}
+/* The arrival (InterviewEnd): it rises from below the screen, turning to three-quarters as it comes; one long ease-out
+   that settles slowly into place, no bounce (Book3D.tsx, FLY_MS). Fully opaque the whole way, so it passes in front of
+   the Librarian's spectacles and covers them. */
+.b3[data-arrive] .b3-book {
+  animation: b3-rise 2200ms cubic-bezier(0.22, 0.6, 0.1, 1) var(--arrive-after, 0ms) both;
+}
+@keyframes b3-rise {
+  from {
+    transform: translateY(100vh) rotateY(0deg);
+  }
+}
+/* Coming to rest before the opening: the inline transition (Book3D.tsx, settle) eases from where it was. */
+.b3[data-settle] :is(.b3-float, .b3-book) {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .b3-float,
+  .b3[data-arrive] .b3-book {
+    animation: none;
+  }
+  .b3-titles > .b3-lettering,
+  .b3-titles > .b3-lettering[data-out] {
+    animation-duration: 150ms;
+  }
+}

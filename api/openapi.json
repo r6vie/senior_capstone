@@ -11,7 +11,7 @@
           "Accounts"
         ],
         "summary": "Signup",
-        "description": "Create an account. Students use their case.edu email and get a code to enter at POST /auth/verify;\nalumni sign up with an invite from a member. Then sign in with POST /auth/login.",
+        "description": "Create an account with any email address. A 6-digit code goes to that address, to enter at\nPOST /auth/verify. Then sign in with POST /auth/login.",
         "operationId": "signup_auth_signup_post",
         "requestBody": {
           "content": {
@@ -53,6 +53,7 @@
           "Accounts"
         ],
         "summary": "Login",
+        "description": "Sign in. The web app's session is the HttpOnly cookie this sets, good for 30 days. The token in the\nbody is for the API docs and scripts, sent as `Authorization: Bearer`.",
         "operationId": "login_auth_login_post",
         "requestBody": {
           "content": {
@@ -129,7 +130,7 @@
           "Accounts"
         ],
         "summary": "Reset Password",
-        "description": "Set a new password with the emailed code, and sign out everywhere. Then sign in with POST /auth/login.",
+        "description": "Set a new password with the emailed code, and sign out everywhere. The code also confirms the email, so an\naccount still waiting for its sign-up code needs no other. Then sign in with POST /auth/login.",
         "operationId": "reset_password_auth_password_reset_post",
         "requestBody": {
           "content": {
@@ -386,13 +387,60 @@
         ]
       }
     },
+    "/auth/me/time-zone": {
+      "put": {
+        "tags": [
+          "Accounts"
+        ],
+        "summary": "Update My Time Zone",
+        "description": "The browser's time zone (an IANA name such as America/New_York). The web sends it on load when it has\nchanged; emails show meeting times in it. Times are always stored and served in UTC.",
+        "operationId": "update_my_time_zone_auth_me_time_zone_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TimeZoneUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/auth/me/context": {
       "put": {
         "tags": [
           "Accounts"
         ],
         "summary": "Update My Context",
-        "description": "Record student, alumni and founder context. It never restricts who the member can meet.",
+        "description": "Record student, alumni or not-part-of-CWRU, and founder context. It never restricts who the member can meet.",
         "operationId": "update_my_context_auth_me_context_put",
         "requestBody": {
           "content": {
@@ -433,13 +481,60 @@
         ]
       }
     },
+    "/auth/me/cwru": {
+      "put": {
+        "tags": [
+          "Accounts"
+        ],
+        "summary": "Update My Cwru Details",
+        "description": "City, program and class year, each optional (an empty one clears it). Search finds the member's book by them;\nno reader sees them.",
+        "operationId": "update_my_cwru_details_auth_me_cwru_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CwruDetailsUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/auth/logout": {
       "post": {
         "tags": [
           "Accounts"
         ],
         "summary": "Logout",
-        "description": "Revoke this session. Other signed-in sessions stay active.",
+        "description": "Sign out: revoke this session and clear the cookie. Other signed-in sessions stay active. Answers 204\neven if the session had already ended, so signing out always works.",
         "operationId": "logout_auth_logout_post",
         "responses": {
           "204": {
@@ -456,10 +551,10 @@
     "/auth/verify": {
       "post": {
         "tags": [
-          "Verification and invites"
+          "Verification"
         ],
         "summary": "Verify",
-        "description": "Confirm a case.edu email with the 6-digit code we sent. Signs the member in.",
+        "description": "Confirm an email address with the 6-digit code we sent. Signs the member in, as POST /auth/login does.",
         "operationId": "verify_auth_verify_post",
         "requestBody": {
           "content": {
@@ -498,7 +593,7 @@
     "/auth/verify/resend": {
       "post": {
         "tags": [
-          "Verification and invites"
+          "Verification"
         ],
         "summary": "Resend",
         "description": "Send a new code. Answers the same whether or not the email has an account, and at most one a minute.",
@@ -516,144 +611,6 @@
         "responses": {
           "204": {
             "description": "Successful Response"
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/auth/invites": {
-      "get": {
-        "tags": [
-          "Verification and invites"
-        ],
-        "summary": "My Invites",
-        "description": "Your open invites. The link itself is only shown when you make it.",
-        "operationId": "my_invites_auth_invites_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/InviteView"
-                  },
-                  "type": "array",
-                  "title": "Response My Invites Auth Invites Get"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
-      },
-      "post": {
-        "tags": [
-          "Verification and invites"
-        ],
-        "summary": "Create Invite",
-        "description": "Make a single-use link for an alum. It lasts 14 days; you can have 5 open at a time.",
-        "operationId": "create_invite_auth_invites_post",
-        "responses": {
-          "201": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InviteCreated"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
-      }
-    },
-    "/auth/invites/{invite_id}": {
-      "delete": {
-        "tags": [
-          "Verification and invites"
-        ],
-        "summary": "Cancel Invite",
-        "operationId": "cancel_invite_auth_invites__invite_id__delete",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "invite_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Invite Id"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "Successful Response"
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/auth/invites/check": {
-      "post": {
-        "tags": [
-          "Verification and invites"
-        ],
-        "summary": "Check Invite",
-        "description": "For the sign-up page: who invited you, if the link still works. Doesn't use it up.",
-        "operationId": "check_invite_auth_invites_check_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/InviteCheckRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InviteCheckResponse"
-                }
-              }
-            }
           },
           "422": {
             "description": "Validation Error",
@@ -758,7 +715,7 @@
           "Books"
         ],
         "summary": "Shelf",
-        "description": "Books on the shelf, newest first.",
+        "description": "Books on the shelf, newest first: the library's Recently added. A partner's books stand on their partner\nshelf instead (/books/partner-shelves), so the two rows never open alike. Open to visitors without an account\n(rate-limited by address).",
         "operationId": "shelf_books_get",
         "security": [
           {
@@ -822,6 +779,33 @@
         }
       }
     },
+    "/books/partner-shelves": {
+      "get": {
+        "tags": [
+          "Books"
+        ],
+        "summary": "Partner Shelves",
+        "description": "The partner shelves that have books (partners.py), each with its title and books, newest first. Open to\nvisitors, like the shelf.",
+        "operationId": "partner_shelves_books_partner_shelves_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerShelves"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/books/me": {
       "get": {
         "tags": [
@@ -861,7 +845,7 @@
           "Books"
         ],
         "summary": "Edit My Book",
-        "description": "Change the book's title or back cover, in the member's own words, or its cover design. On a\npublished book it's live at once, and POST /interview/book/undo takes back words. 409 while proposed\nchanges wait, except for the design, which no proposal touches.",
+        "description": "Change the book's title, summary (`blurb`) or Ask me about topics, in the member's own words, or its cover\ndesign. On a published book it's live at once, and POST /interview/book/undo takes back the title and summary.\n409 while proposed changes wait, except for the design and topics, which no proposal touches.",
         "operationId": "edit_my_book_books_me_patch",
         "requestBody": {
           "content": {
@@ -902,13 +886,40 @@
         ]
       }
     },
+    "/books/me/state": {
+      "get": {
+        "tags": [
+          "Books"
+        ],
+        "summary": "My Book State",
+        "description": "Where the member is with their own book, for the shelf's block: none, in_progress, drafted, shelved\nor taken_down.",
+        "operationId": "my_book_state_books_me_state_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyBookState"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/books/me/chapters/{chapter_id}": {
       "patch": {
         "tags": [
           "Books"
         ],
         "summary": "Edit My Chapter",
-        "description": "Change a chapter's title, summary or text. Its quotes stay. Text the member saves is theirs: the\nLibrarian never writes over it.",
+        "description": "Change a chapter's title or text. Its quotes stay. Text the member saves is theirs: a change of\ntitle never writes over it.",
         "operationId": "edit_my_chapter_books_me_chapters__chapter_id__patch",
         "security": [
           {
@@ -1014,12 +1025,120 @@
         ]
       }
     },
+    "/books/bookmarks": {
+      "get": {
+        "tags": [
+          "Books"
+        ],
+        "summary": "My Bookmarks",
+        "description": "The member's bookmarked books that are on the shelf, newest bookmark first. Private to them.",
+        "operationId": "my_bookmarks_books_bookmarks_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookmarksResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/books/{book_id}/bookmark": {
+      "put": {
+        "tags": [
+          "Books"
+        ],
+        "summary": "Bookmark Book",
+        "description": "Bookmark a book on the shelf (unclaimed and sample books too). Not one's own book. Safe to repeat.",
+        "operationId": "bookmark_book_books__book_id__bookmark_put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "book_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Book Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Books"
+        ],
+        "summary": "Unbookmark Book",
+        "description": "Remove a bookmark, whether or not the book is still on the shelf. Safe to repeat.",
+        "operationId": "unbookmark_book_books__book_id__bookmark_delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "book_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Book Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/books/{book_id}": {
       "get": {
         "tags": [
           "Books"
         ],
         "summary": "Open Book",
+        "description": "A book on the shelf: the author's full name, the back cover and the chapters. Open to visitors.",
         "operationId": "open_book_books__book_id__get",
         "security": [
           {
@@ -1100,7 +1219,7 @@
           "Interview"
         ],
         "summary": "Start",
-        "description": "Start the interview and get the first question. A member with a book can't start again (409).",
+        "description": "Start the interview and get the first question, at once: it is one of a few fixed ones. The second is\nwritten while the member answers it. A member with a book can't start again (409).",
         "operationId": "start_interview_post",
         "requestBody": {
           "content": {
@@ -1174,7 +1293,7 @@
           "Interview"
         ],
         "summary": "Answer",
-        "description": "Answer the waiting question. The answer is saved first, then the next question is written.",
+        "description": "Answer the waiting question. The answer is saved first, then the next question is written. The\nquestion My book drew for the next round (GET /interview/next-question) counts as waiting: answering it\nopens the round with that answer saved, and the Librarian's following question comes back. In the Sweep that\nquestion was written while the member answered, so it comes back at once. The Librarian's last look at the\nanswer isn't waited for: GET /interview/notes/final has it.",
         "operationId": "answer_interview_answers_post",
         "requestBody": {
           "content": {
@@ -1231,7 +1350,7 @@
           "Interview"
         ],
         "summary": "Skip",
-        "description": "Skip the waiting question and get the next one. Not on the Shape step (409).",
+        "description": "Skip the waiting question and get the next one. Not on the Shape step (409). A skip on one of the fixed\nfirst questions asks another fixed one at once.",
         "operationId": "skip_interview_skip_post",
         "requestBody": {
           "content": {
@@ -1288,7 +1407,7 @@
           "Interview"
         ],
         "summary": "Notes",
-        "description": "The Librarian reads the answer as it's typed: marks to keep and add, and notebook entries to\nkeep, add, revise and erase. Call on a pause, a finished sentence or about 7 new words, never per\nkeystroke, and drop a reply once the member has moved to another question. It never fails for\nwant of AI: it just adds nothing. 409 if `question_id` isn't the question waiting.",
+        "description": "The Librarian reads the answer as it's typed: red-pencil marks to keep, add and erase.\nCall on a pause, a finished sentence or about 7 new words, never per keystroke, and drop a reply\nonce the member has moved to another question. It never fails for want of AI: it just adds nothing.\n409 if `question_id` isn't the question waiting.",
         "operationId": "notes_interview_notes_post",
         "requestBody": {
           "content": {
@@ -1383,7 +1502,7 @@
           "Interview"
         ],
         "summary": "Finish",
-        "description": "End the interview: stage goes to `drafting`, and the three titles are written in the background\n(`step_status`). With too little material it says `needs_more` instead. In a round of adding, end\nthe round: the proposed changes are written in the background (`revision_status`). After a\nfailed write, try again.\n`answer` is saved first as the answer to the waiting question, with no question after it.",
+        "description": "Once the Librarian is done (`ready_for_reveal`), start the book: stage goes to `drafting`, and the three\ntitles are written in the background (`step_status`). The first interview can't be ended before that (409).\nWith too little material it says `needs_more` instead. In a round of adding, end the round: the proposed\nchanges are written in the background (`revision_status`); `answer` is saved first as the answer to the\nwaiting question, with no question after it. After a failed write, try again.",
         "operationId": "finish_interview_finish_post",
         "requestBody": {
           "content": {
@@ -1447,13 +1566,13 @@
           "Interview"
         ],
         "summary": "Choose Title",
-        "description": "Choose one of the three titles. When its book was already prepared while the titles were shown,\nthe stage goes straight to `reviewing`. Otherwise it goes to `finishing`, and the book is written to\nmatch in the background (`step_status`). After a failure, send this again.",
+        "description": "Choose one of the three titles (`titles[0]` is the Librarian's lead), and the cover design shown with it.\nThere is one inside of the book, written while the titles are shown (`inside_ready`). When it's ready,\nthe stage goes straight to `reviewing`. Otherwise it goes to `finishing` until it is (`step_status`); the\ntitle never changes what's inside. `custom_title`, the member's own, is used in place of `title` when sent.\nAfter a failure, send this again.",
         "operationId": "choose_title_interview_title_post",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/TitleRequest"
+                "$ref": "#/components/schemas/ChooseTitleRequest"
               }
             }
           },
@@ -1542,7 +1661,7 @@
           "Interview"
         ],
         "summary": "Change Title",
-        "description": "Change to another of the three titles (`titles`), finishing the book again to match.",
+        "description": "Change to another of the three titles (`titles`). Only the title changes; nothing is rewritten.",
         "operationId": "change_title_interview_book_title_post",
         "requestBody": {
           "content": {
@@ -1598,6 +1717,41 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/MyBookResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/interview/next-question": {
+      "get": {
+        "tags": [
+          "Interview"
+        ],
+        "summary": "Next Question",
+        "description": "The Librarian's next question for My book: the one waiting in an open round, or the first of the\nnext round, drawn once ahead of time and kept until it's answered or the book changes. Null when there's\nnone to show: no book on the shelf, a draft, changes being written or waiting, or no question could be\nwritten just now (no error: the block falls back to its line).",
+        "operationId": "next_question_interview_next_question_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/NextQuestionResponse"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Next Question Interview Next Question Get"
                 }
               }
             }
@@ -2121,7 +2275,7 @@
           "Checkouts"
         ],
         "summary": "My Checkouts",
-        "description": "Books you've checked out, and open checkouts of your book.",
+        "description": "Books you've checked out, and checkouts of your book, each with whose turn it is; your private turn\nfigures; and checkouts closed because the other person left Trove (until dismissed, 14 days at most).",
         "operationId": "my_checkouts_checkouts_get",
         "responses": {
           "200": {
@@ -2146,7 +2300,7 @@
           "Checkouts"
         ],
         "summary": "Check Out",
-        "description": "Check out a book with a short message to its author.",
+        "description": "Check out a book with a reader card: who you are and what you're trying to figure out. Your own book\nmust be finished first (on the shelf, or taken down since): without it, 409 with `code` \"needs_own_book\". You can have 3 open checkouts at\na time.",
         "operationId": "check_out_checkouts_post",
         "requestBody": {
           "content": {
@@ -2187,13 +2341,108 @@
         ]
       }
     },
+    "/checkouts/start-note": {
+      "post": {
+        "tags": [
+          "Checkouts"
+        ],
+        "summary": "Start Note",
+        "description": "The Librarian's start for your checkout note, written only from your own book and the author's chapters, and on Check out again from what the two of you said last time. Nothing is\nsaved or sent. When the reader asks for a start again (\"Ask the Librarian for a start\"), pass the starts\nalready offered in `avoid` to get a different one. 502 when the Librarian couldn't write one just now.",
+        "operationId": "start_note_checkouts_start_note_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartNoteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StartNote"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/checkouts/for-book/{book_id}": {
+      "get": {
+        "tags": [
+          "Checkouts"
+        ],
+        "summary": "For Book",
+        "description": "What Check out on this book opens: your latest checkout of it (the new one continues its page and\nconversation), and whether a new one can start now (no finished book of your own, S5 three open, S6 not\navailable). Nothing is saved.",
+        "operationId": "for_book_checkouts_for_book__book_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "book_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Book Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutOpening"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/checkouts/{checkout_id}/cancel": {
       "post": {
         "tags": [
           "Checkouts"
         ],
         "summary": "Cancel",
-        "description": "Withdraw a checkout the author hasn't answered yet.",
+        "description": "Cancel a checkout. Before the yes, the reader withdraws it, and the conversation closes. After the yes,\neither of you can: it ends, the copy returns, the conversation gets a line saying so and your optional\nnote, and stays open 7 days, then reads only.",
         "operationId": "cancel_checkouts__checkout_id__cancel_post",
         "security": [
           {
@@ -2211,16 +2460,159 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/CancelRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Data"
+              }
+            }
+          }
+        },
         "responses": {
-          "200": {
-            "description": "Successful Response",
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ReadingCheckout"
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/checkouts/{checkout_id}/report": {
+      "post": {
+        "tags": [
+          "Checkouts"
+        ],
+        "summary": "Report",
+        "description": "Report a problem to the Trove team. Only the team sees it. With `cancel`, or an author's `block`, the\ncheckout closes for both at once and the copy returns; only you get a line saying so. After any report,\nneither of you can check out the other's book again.",
+        "operationId": "report_checkouts__checkout_id__report_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "checkout_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Checkout Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/checkouts/{checkout_id}/unblock": {
+      "post": {
+        "tags": [
+          "Checkouts"
+        ],
+        "summary": "Unblock",
+        "description": "Undo your block on this checkout's reader. The usual rules apply again: they can check out your book 30\ndays after this checkout closed. The conversation stays closed. 409 if they aren't blocked.",
+        "operationId": "unblock_checkouts__checkout_id__unblock_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "checkout_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Checkout Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/checkouts/{checkout_id}/hide": {
+      "post": {
+        "tags": [
+          "Checkouts"
+        ],
+        "summary": "Hide",
+        "description": "Remove a closed checkout or a Past meet from your own index. The other person keeps theirs.",
+        "operationId": "hide_checkouts__checkout_id__hide_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "checkout_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Checkout Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
           },
           "422": {
             "description": "Validation Error",
@@ -2241,7 +2633,7 @@
           "Checkouts"
         ],
         "summary": "Accept",
-        "description": "Say yes to a checkout of your book. Both of you now see each other's contact details.",
+        "description": "Say yes to a checkout of your book, with the free time you painted (\"Say yes and send these\"). Your free\ntime is yours, so it's the same in all your checkouts. Both of you now see each other's contact details,\nand the conversation says you said yes.",
         "operationId": "accept_checkouts__checkout_id__accept_post",
         "security": [
           {
@@ -2259,6 +2651,23 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/AcceptRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Data"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -2413,6 +2822,85 @@
         ]
       }
     },
+    "/checkouts/{checkout_id}": {
+      "get": {
+        "tags": [
+          "Checkouts"
+        ],
+        "summary": "Checkout Page",
+        "description": "One checkout's page, from either side. Any checkout of a conversation opens its newest (Check out again);\na closed one or a Past meet opens read-only. 404 if it isn't yours or is gone.",
+        "operationId": "checkout_page_checkouts__checkout_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "checkout_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Checkout Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/meetings/free-time": {
+      "get": {
+        "tags": [
+          "Meetings"
+        ],
+        "summary": "My Free Time",
+        "description": "Your own free time as an author, the same in all your checkouts, so a yes starts from it rather than\nfrom an empty week. Stretches already over are left out.",
+        "operationId": "my_free_time_meetings_free_time_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Stretch"
+                  },
+                  "type": "array",
+                  "title": "Response My Free Time Meetings Free Time Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/meetings/{checkout_id}": {
       "get": {
         "tags": [
@@ -2461,14 +2949,131 @@
         }
       }
     },
+    "/meetings/{checkout_id}/free-time": {
+      "put": {
+        "tags": [
+          "Meetings"
+        ],
+        "summary": "Share Free Time",
+        "description": "Share when you're free, as stretches of time; it replaces what you shared before. The other person\npicks a half-hour inside it. An author's free time is hers, so it's the same in all her checkouts.\n\nIf you leave out a half-hour already picked from your free time, it's off, and they pick again. This\nconversation gets a line, and so does any other whose time this put off.",
+        "operationId": "share_free_time_meetings__checkout_id__free_time_put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "checkout_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Checkout Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FreeTimeUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeetingView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/meetings/{checkout_id}/pick": {
+      "put": {
+        "tags": [
+          "Meetings"
+        ],
+        "summary": "Pick",
+        "description": "Confirm a half-hour inside the other person's free time, from 2 hours ahead to 3 weeks out, or move the\nconfirmed one: no second yes. 409 \"That time was just taken.\" when it was confirmed in another checkout of\neither of you a moment ago. The conversation gets a note.",
+        "operationId": "pick_meetings__checkout_id__pick_put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "checkout_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Checkout Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PickRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeetingView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/meetings/{checkout_id}/times": {
       "put": {
         "tags": [
           "Meetings"
         ],
         "summary": "Offer Times",
-        "description": "Replace the times you offer (up to five, 30 minutes each). Send none to take them back.",
+        "description": "Deprecated: use PUT /free-time. Replace the times you offer (up to five, 30 minutes each).",
         "operationId": "offer_times_meetings__checkout_id__times_put",
+        "deprecated": true,
         "security": [
           {
             "HTTPBearer": []
@@ -2525,8 +3130,9 @@
           "Meetings"
         ],
         "summary": "Confirm",
-        "description": "Settle on one of the offered times. Either of you can.",
+        "description": "Deprecated: use PUT /pick. Settle on one of the offered times. Either of you can.",
         "operationId": "confirm_meetings__checkout_id__confirm_put",
+        "deprecated": true,
         "security": [
           {
             "HTTPBearer": []
@@ -2641,7 +3247,7 @@
           "Meetings"
         ],
         "summary": "Invite",
-        "description": "A calendar file for the confirmed meeting.",
+        "description": "A calendar file for the confirmed meeting. Downloading it turns Update my calendar back into Add.",
         "operationId": "invite_meetings__checkout_id__invite_ics_get",
         "security": [
           {
@@ -2682,7 +3288,7 @@
           "Messages"
         ],
         "summary": "Thread",
-        "description": "The conversation on an accepted checkout, oldest first, starting with the reader's checkout note.",
+        "description": "The whole conversation of a checkout, oldest first: every checkout of the same book between the two\n(Check out again continues it), each starting with its note. `checkout_id` comes back as the newest.",
         "operationId": "thread_messages__checkout_id__get",
         "security": [
           {
@@ -2834,6 +3440,33 @@
         }
       }
     },
+    "/discovery/shelves": {
+      "get": {
+        "tags": [
+          "Discovery"
+        ],
+        "summary": "Theme Shelves",
+        "description": "The library's theme shelves (taxonomy.yaml), each with its books as shelf cards, newest first. Only the ones\nholding at least `min_books` books. Open to visitors, like the shelf.",
+        "operationId": "theme_shelves_discovery_shelves_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ThemeShelves"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/discovery/search": {
       "get": {
         "tags": [
@@ -2911,6 +3544,207 @@
         ]
       }
     },
+    "/discovery/pick": {
+      "get": {
+        "tags": [
+          "Discovery"
+        ],
+        "summary": "Pick",
+        "description": "The library's general pick: one book from the shelf for everyone without a book on it (visitors too), the\nsame all week, with a quote from its own chapters. Never the signed-in reader's own book: its author gets the\nweek's runner-up. Chosen without AI. Open to visitors (rate-limited by address).",
+        "operationId": "pick_discovery_pick_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibrariansPick"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/discovery/examples": {
+      "get": {
+        "tags": [
+          "Discovery"
+        ],
+        "summary": "Search Examples",
+        "description": "The search prompt's examples, in order: each at most 24 characters and finding a book this member can\nopen. One shows every 5 seconds.",
+        "operationId": "search_examples_discovery_examples_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExamplesResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/discovery/words": {
+      "get": {
+        "tags": [
+          "Discovery"
+        ],
+        "summary": "Words",
+        "description": "The hand as the member types: the instant word match over every book's chapters (no AI), at most nine\nbooks, best first, and up to four threads from the catalogue to narrow it. Each chosen `thread` filters\nthe books. Nothing typed and no thread deals the library's first books.",
+        "operationId": "words_discovery_words_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 300,
+              "default": "",
+              "title": "Q"
+            }
+          },
+          {
+            "name": "thread",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 4,
+              "default": [],
+              "title": "Thread"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WordsResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/discovery/librarian": {
+      "post": {
+        "tags": [
+          "Discovery"
+        ],
+        "summary": "Librarian",
+        "description": "Ask the Librarian, streamed as server-sent events: words at once, then decision, then a question or\nthe pick (verified as it arrives), a heading, nearby searches when nothing fits, and done. A failure (the\nLibrarian away, a broken or slow call) ends in done \"nothing\" with `failed`, never an error: the words event's\nbooks are then the results. 429 before the stream past the hour's fresh calls; a cached\nanswer doesn't count. Cancel the request when the member types again.",
+        "operationId": "librarian_discovery_librarian_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LibrarianRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Server-sent events, in order.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/WordsEvent"
+                    },
+                    {
+                      "$ref": "#/components/schemas/DecisionEvent"
+                    },
+                    {
+                      "$ref": "#/components/schemas/QuestionEvent"
+                    },
+                    {
+                      "$ref": "#/components/schemas/PickEvent"
+                    },
+                    {
+                      "$ref": "#/components/schemas/HeadingEvent"
+                    },
+                    {
+                      "$ref": "#/components/schemas/TryEvent"
+                    },
+                    {
+                      "$ref": "#/components/schemas/DoneEvent"
+                    }
+                  ],
+                  "title": "Response Librarian Discovery Librarian Post",
+                  "discriminator": {
+                    "propertyName": "type",
+                    "mapping": {
+                      "words": "#/components/schemas/WordsEvent",
+                      "decision": "#/components/schemas/DecisionEvent",
+                      "question": "#/components/schemas/QuestionEvent",
+                      "pick": "#/components/schemas/PickEvent",
+                      "heading": "#/components/schemas/HeadingEvent",
+                      "try": "#/components/schemas/TryEvent",
+                      "done": "#/components/schemas/DoneEvent"
+                    }
+                  }
+                }
+              },
+              "text/event-stream": {}
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/health": {
       "get": {
         "tags": [
@@ -2936,10 +3770,47 @@
           }
         }
       }
+    },
+    "/status": {
+      "get": {
+        "tags": [
+          "Health"
+        ],
+        "summary": "Status",
+        "description": "Public. Whether the Librarian (the AI) can answer: \"away\" while AI calls are held back after a\nfailure (credit, key, budget or an outage), or when no AI is set up. Cached for 5 seconds; never calls\nthe AI itself, so the first real call after a hold ends finds out whether it's back.",
+        "operationId": "status_status_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "AcceptRequest": {
+        "properties": {
+          "stretches": {
+            "items": {
+              "$ref": "#/components/schemas/StretchIn"
+            },
+            "type": "array",
+            "maxItems": 40,
+            "title": "Stretches"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "AcceptRequest"
+      },
       "AnswerRequest": {
         "properties": {
           "answer": {
@@ -3004,20 +3875,9 @@
             "type": "string",
             "title": "Title"
           },
-          "summary": {
+          "text": {
             "type": "string",
-            "title": "Summary"
-          },
-          "body": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Body"
+            "title": "Text"
           },
           "quotes": {
             "items": {
@@ -3031,10 +3891,28 @@
         "required": [
           "id",
           "title",
-          "summary",
+          "text",
           "quotes"
         ],
         "title": "AuthorChapter"
+      },
+      "AuthorCwru": {
+        "properties": {
+          "line": {
+            "type": "string",
+            "title": "Line"
+          },
+          "verified": {
+            "type": "boolean",
+            "title": "Verified"
+          }
+        },
+        "type": "object",
+        "required": [
+          "line",
+          "verified"
+        ],
+        "title": "AuthorCwru"
       },
       "BookCard": {
         "properties": {
@@ -3069,16 +3947,6 @@
               {
                 "type": "string",
                 "enum": [
-                  "strata/lake",
-                  "strata/desert",
-                  "strata/coast",
-                  "strata/valley",
-                  "strata/karst",
-                  "strata/winter",
-                  "strata/fields",
-                  "strata/lagoon",
-                  "strata/city",
-                  "strata/forest",
                   "watercolor/mesa",
                   "watercolor/hills",
                   "watercolor/lake",
@@ -3088,7 +3956,37 @@
                   "watercolor/autumn",
                   "watercolor/beach",
                   "watercolor/lighthouse-day",
-                  "watercolor/lighthouse-dusk"
+                  "watercolor/prairie",
+                  "watercolor/lighthouse-dusk",
+                  "watercolor/umbrellas",
+                  "watercolor/cranes",
+                  "watercolor/bloom",
+                  "watercolor/tulip",
+                  "watercolor/rain",
+                  "watercolor/flock",
+                  "watercolor/thread",
+                  "watercolor/fold",
+                  "watercolor/ripple",
+                  "watercolor/boat",
+                  "watercolor/ink",
+                  "watercolor/stars",
+                  "watercolor/sprouts",
+                  "watercolor/contour",
+                  "watercolor/mountain-lake",
+                  "watercolor/desert-arch",
+                  "watercolor/sea-cliffs",
+                  "watercolor/autumn-hills",
+                  "watercolor/karst",
+                  "watercolor/aurora",
+                  "watercolor/long-fields",
+                  "watercolor/lagoon",
+                  "watercolor/lakefront",
+                  "watercolor/forest",
+                  "watercolor/cappadocia",
+                  "watercolor/drift",
+                  "watercolor/beneath",
+                  "watercolor/sunflowers",
+                  "watercolor/koi"
                 ]
               },
               {
@@ -3107,6 +4005,16 @@
               }
             ],
             "title": "Blurb"
+          },
+          "unclaimed": {
+            "type": "boolean",
+            "title": "Unclaimed",
+            "default": false
+          },
+          "can_check_out": {
+            "type": "boolean",
+            "title": "Can Check Out",
+            "default": true
           }
         },
         "type": "object",
@@ -3126,7 +4034,7 @@
             "anyOf": [
               {
                 "type": "string",
-                "maxLength": 80,
+                "maxLength": 60,
                 "minLength": 1
               },
               {
@@ -3139,7 +4047,7 @@
             "anyOf": [
               {
                 "type": "string",
-                "maxLength": 600,
+                "maxLength": 300,
                 "minLength": 1
               },
               {
@@ -3148,21 +4056,28 @@
             ],
             "title": "Blurb"
           },
+          "ask_me_about": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "maxLength": 24,
+                  "minLength": 1
+                },
+                "type": "array",
+                "maxItems": 3
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ask Me About"
+          },
           "design": {
             "anyOf": [
               {
                 "type": "string",
                 "enum": [
-                  "strata/lake",
-                  "strata/desert",
-                  "strata/coast",
-                  "strata/valley",
-                  "strata/karst",
-                  "strata/winter",
-                  "strata/fields",
-                  "strata/lagoon",
-                  "strata/city",
-                  "strata/forest",
                   "watercolor/mesa",
                   "watercolor/hills",
                   "watercolor/lake",
@@ -3172,7 +4087,37 @@
                   "watercolor/autumn",
                   "watercolor/beach",
                   "watercolor/lighthouse-day",
-                  "watercolor/lighthouse-dusk"
+                  "watercolor/prairie",
+                  "watercolor/lighthouse-dusk",
+                  "watercolor/umbrellas",
+                  "watercolor/cranes",
+                  "watercolor/bloom",
+                  "watercolor/tulip",
+                  "watercolor/rain",
+                  "watercolor/flock",
+                  "watercolor/thread",
+                  "watercolor/fold",
+                  "watercolor/ripple",
+                  "watercolor/boat",
+                  "watercolor/ink",
+                  "watercolor/stars",
+                  "watercolor/sprouts",
+                  "watercolor/contour",
+                  "watercolor/mountain-lake",
+                  "watercolor/desert-arch",
+                  "watercolor/sea-cliffs",
+                  "watercolor/autumn-hills",
+                  "watercolor/karst",
+                  "watercolor/aurora",
+                  "watercolor/long-fields",
+                  "watercolor/lagoon",
+                  "watercolor/lakefront",
+                  "watercolor/forest",
+                  "watercolor/cappadocia",
+                  "watercolor/drift",
+                  "watercolor/beneath",
+                  "watercolor/sunflowers",
+                  "watercolor/koi"
                 ]
               },
               {
@@ -3185,7 +4130,43 @@
         "additionalProperties": false,
         "type": "object",
         "title": "BookEdit",
-        "description": "The member's own words for their book's title or back cover (plain text), or its cover design."
+        "description": "The member's own words for their book's title, summary (`blurb`) or Ask me about topics (plain text), or its\ncover design. Topics are the whole list as it should be: [] clears them."
+      },
+      "BookmarksResponse": {
+        "properties": {
+          "books": {
+            "items": {
+              "$ref": "#/components/schemas/BookCard"
+            },
+            "type": "array",
+            "title": "Books"
+          }
+        },
+        "type": "object",
+        "required": [
+          "books"
+        ],
+        "title": "BookmarksResponse",
+        "description": "The signed-in member's bookmarked books on the shelf, newest bookmark first."
+      },
+      "CancelRequest": {
+        "properties": {
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "CancelRequest"
       },
       "Change": {
         "properties": {
@@ -3217,9 +4198,9 @@
             "type": "string",
             "title": "Title"
           },
-          "summary": {
+          "text": {
             "type": "string",
-            "title": "Summary"
+            "title": "Text"
           },
           "quotes": {
             "items": {
@@ -3260,7 +4241,7 @@
           "kind",
           "chapter_id",
           "title",
-          "summary",
+          "text",
           "quotes",
           "note",
           "current"
@@ -3278,27 +4259,16 @@
             "type": "string",
             "title": "Title"
           },
-          "summary": {
+          "text": {
             "type": "string",
-            "title": "Summary"
-          },
-          "body": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Body"
+            "title": "Text"
           }
         },
         "type": "object",
         "required": [
           "id",
           "title",
-          "summary"
+          "text"
         ],
         "title": "Chapter"
       },
@@ -3308,7 +4278,7 @@
             "anyOf": [
               {
                 "type": "string",
-                "maxLength": 100,
+                "maxLength": 60,
                 "minLength": 1
               },
               {
@@ -3317,37 +4287,104 @@
             ],
             "title": "Title"
           },
-          "summary": {
+          "text": {
             "anyOf": [
               {
                 "type": "string",
-                "maxLength": 300,
+                "maxLength": 1200,
                 "minLength": 1
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Summary"
-          },
-          "body": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 4000,
-                "minLength": 1
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Body"
+            "title": "Text"
           }
         },
         "additionalProperties": false,
         "type": "object",
         "title": "ChapterEdit",
-        "description": "The member's own words for a chapter's title, summary or text. Its quotes stay as they are."
+        "description": "The member's own words for a chapter's title or text. Its quotes stay as they are."
+      },
+      "CheckoutOpening": {
+        "properties": {
+          "checkout_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checkout Id"
+          },
+          "open": {
+            "type": "boolean",
+            "title": "Open",
+            "default": false
+          },
+          "refused": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "needs_own_book",
+                  "too_many",
+                  "unavailable"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refused"
+          }
+        },
+        "type": "object",
+        "required": [
+          "checkout_id"
+        ],
+        "title": "CheckoutOpening",
+        "description": "What pressing Check out on a book opens (board S)."
+      },
+      "CheckoutPage": {
+        "properties": {
+          "you_are": {
+            "type": "string",
+            "enum": [
+              "reader",
+              "author"
+            ],
+            "title": "You Are"
+          },
+          "reading": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReadingCheckout"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lending": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LendingCheckout"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "you_are"
+        ],
+        "title": "CheckoutPage",
+        "description": "One checkout's page (/checkouts/:id), for either side. After Check out again it's the newest checkout\nof the conversation, whichever of its ids was asked for."
       },
       "CheckoutRequest": {
         "properties": {
@@ -3357,20 +4394,144 @@
             "minLength": 1,
             "title": "Book Id"
           },
-          "message": {
+          "card": {
             "type": "string",
             "maxLength": 1000,
             "minLength": 1,
-            "title": "Message"
+            "title": "Card"
           }
         },
         "additionalProperties": false,
         "type": "object",
         "required": [
           "book_id",
-          "message"
+          "card"
         ],
         "title": "CheckoutRequest"
+      },
+      "ChooseTitleRequest": {
+        "properties": {
+          "title": {
+            "type": "integer",
+            "maximum": 2.0,
+            "minimum": 0.0,
+            "title": "Title",
+            "description": "Which of the three titles, by position."
+          },
+          "design": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "watercolor/mesa",
+                  "watercolor/hills",
+                  "watercolor/lake",
+                  "watercolor/winter",
+                  "watercolor/city",
+                  "watercolor/blossom",
+                  "watercolor/autumn",
+                  "watercolor/beach",
+                  "watercolor/lighthouse-day",
+                  "watercolor/prairie",
+                  "watercolor/lighthouse-dusk",
+                  "watercolor/umbrellas",
+                  "watercolor/cranes",
+                  "watercolor/bloom",
+                  "watercolor/tulip",
+                  "watercolor/rain",
+                  "watercolor/flock",
+                  "watercolor/thread",
+                  "watercolor/fold",
+                  "watercolor/ripple",
+                  "watercolor/boat",
+                  "watercolor/ink",
+                  "watercolor/stars",
+                  "watercolor/sprouts",
+                  "watercolor/contour",
+                  "watercolor/mountain-lake",
+                  "watercolor/desert-arch",
+                  "watercolor/sea-cliffs",
+                  "watercolor/autumn-hills",
+                  "watercolor/karst",
+                  "watercolor/aurora",
+                  "watercolor/long-fields",
+                  "watercolor/lagoon",
+                  "watercolor/lakefront",
+                  "watercolor/forest",
+                  "watercolor/cappadocia",
+                  "watercolor/drift",
+                  "watercolor/beneath",
+                  "watercolor/sunflowers",
+                  "watercolor/koi"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Design",
+            "description": "The cover design chosen at the reveal, set on the new book as it is saved. Omitted, the book's art comes from its id."
+          },
+          "custom_title": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 60,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Custom Title",
+            "description": "The member's own title, written at the reveal. Used in place of `title` when sent; checked like a title edit on the book."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "title"
+        ],
+        "title": "ChooseTitleRequest"
+      },
+      "ClosedNotice": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "book_title": {
+            "type": "string",
+            "title": "Book Title"
+          },
+          "other_name": {
+            "type": "string",
+            "title": "Other Name",
+            "default": ""
+          },
+          "you_were": {
+            "type": "string",
+            "enum": [
+              "reader",
+              "author"
+            ],
+            "title": "You Were"
+          },
+          "closed_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Closed At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "book_title",
+          "you_were",
+          "closed_at"
+        ],
+        "title": "ClosedNotice",
+        "description": "A checkout that closed because the other person deleted their account. The index shows one line for\neach: \"A checkout with <other_name> was closed.\" "
       },
       "ConfirmRequest": {
         "properties": {
@@ -3501,17 +4662,86 @@
             "type": "string",
             "title": "Title"
           },
-          "summary": {
+          "text": {
             "type": "string",
-            "title": "Summary"
+            "title": "Text"
           }
         },
         "type": "object",
         "required": [
           "title",
-          "summary"
+          "text"
         ],
         "title": "CurrentChapter"
+      },
+      "CwruDetailsUpdate": {
+        "properties": {
+          "city": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "City"
+          },
+          "program": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Program"
+          },
+          "class_year": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 2100.0,
+                "minimum": 1900.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Class Year"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "CwruDetailsUpdate",
+        "description": "Where the member lives now, and what and when they studied at CWRU, in their own words: each optional, and an\nempty one clears it (board CwruFields, Josef 2026-12-09). Only search uses them for now; the author page will\nshow program and class year once its design is approved."
+      },
+      "DecisionEvent": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "decision",
+            "title": "Type",
+            "default": "decision"
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "answer",
+              "ask",
+              "nothing"
+            ],
+            "title": "Decision"
+          }
+        },
+        "type": "object",
+        "required": [
+          "decision"
+        ],
+        "title": "DecisionEvent"
       },
       "DeleteAccountRequest": {
         "properties": {
@@ -3591,84 +4821,51 @@
         "title": "DidYouMeet",
         "description": "This member's own side of \"Did you meet?\". Never includes the other person's answer."
       },
-      "Entry": {
+      "DoneEvent": {
         "properties": {
-          "id": {
+          "type": {
             "type": "string",
-            "title": "Id"
+            "const": "done",
+            "title": "Type",
+            "default": "done"
           },
-          "kind": {
-            "type": "string",
-            "enum": [
-              "chapter",
-              "connection",
-              "saving",
-              "clip",
-              "note",
-              "bet"
-            ],
-            "title": "Kind"
-          },
-          "text": {
-            "type": "string",
-            "title": "Text"
-          },
-          "anchors": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Anchors"
-          },
-          "source_turns": {
-            "items": {
-              "type": "integer"
-            },
-            "type": "array",
-            "title": "Source Turns"
-          },
-          "status": {
+          "decision": {
             "type": "string",
             "enum": [
-              "open",
-              "circled",
-              "ticked",
-              "called",
-              "lost"
+              "answer",
+              "ask",
+              "nothing"
             ],
-            "title": "Status",
-            "default": "open"
+            "title": "Decision"
           },
-          "struck": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Struck",
-            "default": []
-          },
-          "outcome_note": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Outcome Note"
+          "failed": {
+            "type": "boolean",
+            "title": "Failed"
           }
         },
         "type": "object",
         "required": [
-          "id",
-          "kind",
-          "text",
-          "anchors",
-          "source_turns"
+          "decision"
         ],
-        "title": "Entry",
-        "description": "One line in the notebook. `anchors` are the member's words it was built on; when those words\nleave the answer, the entry is rubbed out. `source_turns` are interview turn numbers, 1 first."
+        "title": "DoneEvent",
+        "description": "The last event: the decision as it turned out. Settle on this, not on `decision`."
+      },
+      "ExamplesResponse": {
+        "properties": {
+          "examples": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Examples"
+          }
+        },
+        "type": "object",
+        "required": [
+          "examples"
+        ],
+        "title": "ExamplesResponse",
+        "description": "The search prompt's examples, in order, each one that finds a book."
       },
       "FinalNotesResponse": {
         "properties": {
@@ -3678,9 +4875,6 @@
           },
           "marks": {
             "$ref": "#/components/schemas/MarksDelta"
-          },
-          "notebook": {
-            "$ref": "#/components/schemas/NotebookDelta"
           },
           "status": {
             "type": "string",
@@ -3696,7 +4890,6 @@
         "required": [
           "silent",
           "marks",
-          "notebook",
           "status"
         ],
         "title": "FinalNotesResponse",
@@ -3735,6 +4928,24 @@
         "type": "object",
         "title": "FinishRequest"
       },
+      "FreeTimeUpdate": {
+        "properties": {
+          "stretches": {
+            "items": {
+              "$ref": "#/components/schemas/StretchIn"
+            },
+            "type": "array",
+            "maxItems": 40,
+            "title": "Stretches"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "stretches"
+        ],
+        "title": "FreeTimeUpdate"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -3747,6 +4958,25 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "HeadingEvent": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "heading",
+            "title": "Type",
+            "default": "heading"
+          },
+          "heading": {
+            "type": "string",
+            "title": "Heading"
+          }
+        },
+        "type": "object",
+        "required": [
+          "heading"
+        ],
+        "title": "HeadingEvent"
       },
       "InterviewResponse": {
         "properties": {
@@ -3805,6 +5035,11 @@
             "type": "boolean",
             "title": "At Limit"
           },
+          "past_limit": {
+            "type": "boolean",
+            "title": "Past Limit",
+            "default": false
+          },
           "nearly_done": {
             "type": "boolean",
             "title": "Nearly Done"
@@ -3851,7 +5086,8 @@
                 "type": "string",
                 "enum": [
                   "writing",
-                  "failed"
+                  "failed",
+                  "away"
                 ]
               },
               {
@@ -3871,6 +5107,17 @@
             ],
             "title": "Chosen Title"
           },
+          "inside_ready": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inside Ready"
+          },
           "revision_status": {
             "anyOf": [
               {
@@ -3878,7 +5125,8 @@
                 "enum": [
                   "writing",
                   "ready",
-                  "failed"
+                  "failed",
+                  "away"
                 ]
               },
               {
@@ -4008,7 +5256,28 @@
               }
             ]
           },
-          "sign_off": {
+          "question_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Question Number"
+          },
+          "is_last": {
+            "type": "boolean",
+            "title": "Is Last",
+            "default": false
+          },
+          "next_ready": {
+            "type": "boolean",
+            "title": "Next Ready",
+            "default": false
+          },
+          "book_id": {
             "anyOf": [
               {
                 "type": "string"
@@ -4017,7 +5286,60 @@
                 "type": "null"
               }
             ],
-            "title": "Sign Off"
+            "title": "Book Id"
+          },
+          "design": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "watercolor/mesa",
+                  "watercolor/hills",
+                  "watercolor/lake",
+                  "watercolor/winter",
+                  "watercolor/city",
+                  "watercolor/blossom",
+                  "watercolor/autumn",
+                  "watercolor/beach",
+                  "watercolor/lighthouse-day",
+                  "watercolor/prairie",
+                  "watercolor/lighthouse-dusk",
+                  "watercolor/umbrellas",
+                  "watercolor/cranes",
+                  "watercolor/bloom",
+                  "watercolor/tulip",
+                  "watercolor/rain",
+                  "watercolor/flock",
+                  "watercolor/thread",
+                  "watercolor/fold",
+                  "watercolor/ripple",
+                  "watercolor/boat",
+                  "watercolor/ink",
+                  "watercolor/stars",
+                  "watercolor/sprouts",
+                  "watercolor/contour",
+                  "watercolor/mountain-lake",
+                  "watercolor/desert-arch",
+                  "watercolor/sea-cliffs",
+                  "watercolor/autumn-hills",
+                  "watercolor/karst",
+                  "watercolor/aurora",
+                  "watercolor/long-fields",
+                  "watercolor/lagoon",
+                  "watercolor/lakefront",
+                  "watercolor/forest",
+                  "watercolor/cappadocia",
+                  "watercolor/drift",
+                  "watercolor/beneath",
+                  "watercolor/sunflowers",
+                  "watercolor/koi"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Design"
           }
         },
         "type": "object",
@@ -4050,90 +5372,6 @@
         ],
         "title": "InterviewResponse"
       },
-      "InviteCheckRequest": {
-        "properties": {
-          "invite": {
-            "type": "string",
-            "maxLength": 100,
-            "minLength": 1,
-            "title": "Invite"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "invite"
-        ],
-        "title": "InviteCheckRequest"
-      },
-      "InviteCheckResponse": {
-        "properties": {
-          "inviter_name": {
-            "type": "string",
-            "title": "Inviter Name"
-          }
-        },
-        "type": "object",
-        "required": [
-          "inviter_name"
-        ],
-        "title": "InviteCheckResponse"
-      },
-      "InviteCreated": {
-        "properties": {
-          "id": {
-            "type": "string",
-            "title": "Id"
-          },
-          "created_at": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Created At"
-          },
-          "expires_at": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Expires At"
-          },
-          "link": {
-            "type": "string",
-            "title": "Link"
-          }
-        },
-        "type": "object",
-        "required": [
-          "id",
-          "created_at",
-          "expires_at",
-          "link"
-        ],
-        "title": "InviteCreated"
-      },
-      "InviteView": {
-        "properties": {
-          "id": {
-            "type": "string",
-            "title": "Id"
-          },
-          "created_at": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Created At"
-          },
-          "expires_at": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Expires At"
-          }
-        },
-        "type": "object",
-        "required": [
-          "id",
-          "created_at",
-          "expires_at"
-        ],
-        "title": "InviteView"
-      },
       "LendingCheckout": {
         "properties": {
           "id": {
@@ -4147,6 +5385,17 @@
           "book_title": {
             "type": "string",
             "title": "Book Title"
+          },
+          "book_design": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Book Design"
           },
           "reader_name": {
             "type": "string",
@@ -4162,15 +5411,16 @@
               }
             ]
           },
-          "message": {
+          "card": {
             "type": "string",
-            "title": "Message"
+            "title": "Card"
           },
           "status": {
             "type": "string",
             "enum": [
               "waiting",
-              "accepted"
+              "accepted",
+              "closed"
             ],
             "title": "Status"
           },
@@ -4227,6 +5477,162 @@
                 "type": "null"
               }
             ]
+          },
+          "turn": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "yours",
+                  "theirs"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Turn"
+          },
+          "step": {
+            "type": "string",
+            "enum": [
+              "answer",
+              "asked",
+              "share_times",
+              "waiting_for_times",
+              "pick_time",
+              "shared_times",
+              "scheduled",
+              "did_you_meet",
+              "past_meet",
+              "closed"
+            ],
+            "title": "Step",
+            "default": "closed"
+          },
+          "step_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Step At"
+          },
+          "cancelled_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "you",
+                  "them"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancelled By"
+          },
+          "can_unblock": {
+            "type": "boolean",
+            "title": "Can Unblock",
+            "default": false
+          },
+          "ended": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "checkout_cancelled",
+                  "unavailable",
+                  "meeting_cancelled",
+                  "didnt_meet",
+                  "unanswered",
+                  "met",
+                  "closed",
+                  "account_deleted"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ended"
+          },
+          "ended_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ended At"
+          },
+          "unavailable_because": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "declined",
+                  "expired"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unavailable Because"
+          },
+          "you_reported": {
+            "type": "boolean",
+            "title": "You Reported",
+            "default": false
+          },
+          "meeting_link": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meeting Link"
+          },
+          "meeting_place": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meeting Place"
+          },
+          "calendar_stale": {
+            "type": "boolean",
+            "title": "Calendar Stale",
+            "default": false
+          },
+          "meeting_was": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meeting Was"
           }
         },
         "type": "object",
@@ -4236,7 +5642,7 @@
           "book_title",
           "reader_name",
           "reader_book",
-          "message",
+          "card",
           "status",
           "created_at",
           "expires_at"
@@ -4287,6 +5693,60 @@
         "title": "LibrarianRecommendation",
         "description": "What the shelf's Librarian cover shows for this signed-in member."
       },
+      "LibrarianRequest": {
+        "properties": {
+          "need": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Need"
+          },
+          "threads": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 4,
+            "title": "Threads",
+            "default": []
+          },
+          "question": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Question"
+          },
+          "reply": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reply"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "need"
+        ],
+        "title": "LibrarianRequest"
+      },
       "LibrarianState": {
         "properties": {
           "turns": {
@@ -4306,24 +5766,55 @@
           "current_silent": {
             "type": "boolean",
             "title": "Current Silent"
-          },
-          "notebook": {
-            "items": {
-              "$ref": "#/components/schemas/Entry"
-            },
-            "type": "array",
-            "title": "Notebook"
           }
         },
         "type": "object",
         "required": [
           "turns",
           "current_marks",
-          "current_silent",
-          "notebook"
+          "current_silent"
         ],
         "title": "LibrarianState",
         "description": "Everything the Librarian left so far, so going back and resuming show exactly what was there.\nOnly while interviewing or adding: it's hidden after the reveal, never deleted."
+      },
+      "LibrariansPick": {
+        "properties": {
+          "book": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BookCard"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "quote": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quote"
+          },
+          "chapter_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chapter Title"
+          }
+        },
+        "type": "object",
+        "title": "LibrariansPick",
+        "description": "The library's general pick for everyone without a book on the shelf: one book for the ISO week, with a\nquote from its own chapter text, fixed for the week. All null when the shelf is empty."
       },
       "LoginRequest": {
         "properties": {
@@ -4382,11 +5873,12 @@
           "move": {
             "type": "string",
             "enum": [
-              "underline",
               "strike",
               "circle",
-              "note",
-              "back_cover"
+              "underline",
+              "highlight",
+              "question",
+              "note"
             ],
             "title": "Move"
           },
@@ -4409,27 +5901,10 @@
             ],
             "title": "Note"
           },
-          "count": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Count"
-          },
-          "struck_note": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Struck Note"
+          "callback": {
+            "type": "boolean",
+            "title": "Callback",
+            "default": false
           }
         },
         "type": "object",
@@ -4459,13 +5934,6 @@
             "type": "array",
             "title": "Add"
           },
-          "revise": {
-            "items": {
-              "$ref": "#/components/schemas/Mark"
-            },
-            "type": "array",
-            "title": "Revise"
-          },
           "erase": {
             "items": {
               "type": "string"
@@ -4478,7 +5946,6 @@
         "required": [
           "keep",
           "add",
-          "revise",
           "erase"
         ],
         "title": "MarksDelta"
@@ -4578,6 +6045,71 @@
               }
             ],
             "title": "Place Note"
+          },
+          "my_free_time": {
+            "items": {
+              "$ref": "#/components/schemas/Stretch"
+            },
+            "type": "array",
+            "title": "My Free Time",
+            "default": []
+          },
+          "their_free_time": {
+            "items": {
+              "$ref": "#/components/schemas/Stretch"
+            },
+            "type": "array",
+            "title": "Their Free Time",
+            "default": []
+          },
+          "their_free_time_passed": {
+            "type": "boolean",
+            "title": "Their Free Time Passed",
+            "default": false
+          },
+          "picks_from": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Picks From"
+          },
+          "picks_until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Picks Until"
+          },
+          "picked_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "you",
+                  "them"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Picked By"
+          },
+          "calendar_stale": {
+            "type": "boolean",
+            "title": "Calendar Stale",
+            "default": false
           }
         },
         "type": "object",
@@ -4601,7 +6133,8 @@
               "type": "string",
               "enum": [
                 "current_student",
-                "alumni"
+                "alumni",
+                "not_cwru"
               ]
             },
             "type": "array",
@@ -4621,7 +6154,7 @@
           "founder"
         ],
         "title": "MemberContextUpdate",
-        "description": "How the member relates to CWRU, plus founder status. Neither limits who they can meet."
+        "description": "How the member relates to CWRU (student, alumni, both, or not part of CWRU), plus founder status.\nNeither limits who they can meet."
       },
       "Message": {
         "properties": {
@@ -4633,6 +6166,7 @@
             "type": "string",
             "enum": [
               "checkout_note",
+              "new_checkout",
               "message",
               "note"
             ],
@@ -4654,6 +6188,16 @@
             "type": "string",
             "format": "date-time",
             "title": "Sent At"
+          },
+          "event": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NoteEvent"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -4671,7 +6215,7 @@
         "properties": {
           "text": {
             "type": "string",
-            "maxLength": 2000,
+            "maxLength": 1000,
             "minLength": 1,
             "title": "Text"
           }
@@ -4716,16 +6260,6 @@
               {
                 "type": "string",
                 "enum": [
-                  "strata/lake",
-                  "strata/desert",
-                  "strata/coast",
-                  "strata/valley",
-                  "strata/karst",
-                  "strata/winter",
-                  "strata/fields",
-                  "strata/lagoon",
-                  "strata/city",
-                  "strata/forest",
                   "watercolor/mesa",
                   "watercolor/hills",
                   "watercolor/lake",
@@ -4735,7 +6269,37 @@
                   "watercolor/autumn",
                   "watercolor/beach",
                   "watercolor/lighthouse-day",
-                  "watercolor/lighthouse-dusk"
+                  "watercolor/prairie",
+                  "watercolor/lighthouse-dusk",
+                  "watercolor/umbrellas",
+                  "watercolor/cranes",
+                  "watercolor/bloom",
+                  "watercolor/tulip",
+                  "watercolor/rain",
+                  "watercolor/flock",
+                  "watercolor/thread",
+                  "watercolor/fold",
+                  "watercolor/ripple",
+                  "watercolor/boat",
+                  "watercolor/ink",
+                  "watercolor/stars",
+                  "watercolor/sprouts",
+                  "watercolor/contour",
+                  "watercolor/mountain-lake",
+                  "watercolor/desert-arch",
+                  "watercolor/sea-cliffs",
+                  "watercolor/autumn-hills",
+                  "watercolor/karst",
+                  "watercolor/aurora",
+                  "watercolor/long-fields",
+                  "watercolor/lagoon",
+                  "watercolor/lakefront",
+                  "watercolor/forest",
+                  "watercolor/cappadocia",
+                  "watercolor/drift",
+                  "watercolor/beneath",
+                  "watercolor/sunflowers",
+                  "watercolor/koi"
                 ]
               },
               {
@@ -4761,6 +6325,24 @@
             },
             "type": "array",
             "title": "Chapters"
+          },
+          "ask_me_about": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Ask Me About",
+            "default": []
+          },
+          "author_cwru": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AuthorCwru"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "copies": {
             "type": "integer",
@@ -4832,6 +6414,27 @@
         "title": "MyBookResponse",
         "description": "The signed-in member's own book, as its author sees it."
       },
+      "MyBookState": {
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "none",
+              "in_progress",
+              "at_reveal",
+              "drafted",
+              "shelved",
+              "taken_down"
+            ],
+            "title": "State"
+          }
+        },
+        "type": "object",
+        "required": [
+          "state"
+        ],
+        "title": "MyBookState"
+      },
       "MyCheckouts": {
         "properties": {
           "reading": {
@@ -4847,6 +6450,35 @@
             },
             "type": "array",
             "title": "Lending"
+          },
+          "your_turn": {
+            "type": "integer",
+            "title": "Your Turn",
+            "default": 0
+          },
+          "their_turn": {
+            "type": "integer",
+            "title": "Their Turn",
+            "default": 0
+          },
+          "closed": {
+            "items": {
+              "$ref": "#/components/schemas/ClosedNotice"
+            },
+            "type": "array",
+            "title": "Closed",
+            "default": []
+          },
+          "next_reading": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Reading"
           }
         },
         "type": "object",
@@ -4890,45 +6522,74 @@
         "title": "NameUpdate",
         "description": "Change the name on the account. Leave out a field to keep it."
       },
-      "NotebookDelta": {
+      "NextQuestionResponse": {
         "properties": {
-          "keep": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Keep"
+          "question_id": {
+            "type": "string",
+            "title": "Question Id"
           },
-          "add": {
-            "items": {
-              "$ref": "#/components/schemas/Entry"
-            },
-            "type": "array",
-            "title": "Add"
+          "question": {
+            "type": "string",
+            "title": "Question"
           },
-          "revise": {
-            "items": {
-              "$ref": "#/components/schemas/Entry"
-            },
-            "type": "array",
-            "title": "Revise"
-          },
-          "erase": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Erase"
+          "round_open": {
+            "type": "boolean",
+            "title": "Round Open",
+            "description": "True when a round is already open and this is its waiting question; false when it was drawn ahead for the next round, which opens when it's answered."
           }
         },
         "type": "object",
         "required": [
-          "keep",
-          "add",
-          "revise",
-          "erase"
+          "question_id",
+          "question",
+          "round_open"
         ],
-        "title": "NotebookDelta"
+        "title": "NextQuestionResponse",
+        "description": "The question My book shows with a page to answer it on. Answer it with POST /interview/answers and\nthis `question_id`: that opens the round when it isn't open yet."
+      },
+      "NoteEvent": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "said_yes",
+              "checkout_cancelled",
+              "meeting_cancelled",
+              "free_time_shared",
+              "free_time_changed",
+              "time_confirmed",
+              "time_moved",
+              "said_not_yet",
+              "said_didnt_meet",
+              "said_met",
+              "both_met",
+              "reported"
+            ],
+            "title": "Kind"
+          },
+          "by_me": {
+            "type": "boolean",
+            "title": "By Me"
+          },
+          "at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "by_me"
+        ],
+        "title": "NoteEvent"
       },
       "NotesRequest": {
         "properties": {
@@ -4956,6 +6617,18 @@
             "description": "Whether some of the text was pasted.",
             "default": false
           },
+          "paused": {
+            "type": "boolean",
+            "title": "Paused",
+            "description": "The member stopped typing (or speaking) for a while: a look without a finished sentence.",
+            "default": false
+          },
+          "dictated": {
+            "type": "boolean",
+            "title": "Dictated",
+            "description": "The answer is being dictated: transcription slips are read past, never marked.",
+            "default": false
+          },
           "shown": {
             "items": {
               "type": "string"
@@ -4963,7 +6636,7 @@
             "type": "array",
             "maxItems": 200,
             "title": "Shown",
-            "description": "Ids of the marks and entries on screen now."
+            "description": "Ids of the marks on screen now."
           }
         },
         "additionalProperties": false,
@@ -4983,16 +6656,12 @@
           },
           "marks": {
             "$ref": "#/components/schemas/MarksDelta"
-          },
-          "notebook": {
-            "$ref": "#/components/schemas/NotebookDelta"
           }
         },
         "type": "object",
         "required": [
           "silent",
-          "marks",
-          "notebook"
+          "marks"
         ],
         "title": "NotesResponse",
         "description": "What the Librarian does now. Place a mark only while its anchor and occurrence still match the\ntext: a late reply is then harmless. On `silent`, rub everything from this answer out and write\nnothing more on it."
@@ -5011,6 +6680,49 @@
         ],
         "title": "NotificationSettingsUpdate",
         "description": "The one email switch. Account emails, like the welcome message, are sent either way."
+      },
+      "PartnerShelf": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "books": {
+            "items": {
+              "$ref": "#/components/schemas/BookCard"
+            },
+            "type": "array",
+            "title": "Books"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "title",
+          "books"
+        ],
+        "title": "PartnerShelf",
+        "description": "A partner's shelf in the library (partners.py): its title and books, and nothing else about the partner."
+      },
+      "PartnerShelves": {
+        "properties": {
+          "shelves": {
+            "items": {
+              "$ref": "#/components/schemas/PartnerShelf"
+            },
+            "type": "array",
+            "title": "Shelves"
+          }
+        },
+        "type": "object",
+        "required": [
+          "shelves"
+        ],
+        "title": "PartnerShelves"
       },
       "PasswordForgotRequest": {
         "properties": {
@@ -5122,6 +6834,69 @@
         "title": "PastMeet",
         "description": "Someone you met through a checkout (docs/trove.md \u00a78). Both people get one."
       },
+      "PickEvent": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "pick",
+            "title": "Type",
+            "default": "pick"
+          },
+          "match": {
+            "type": "string",
+            "enum": [
+              "exact",
+              "near"
+            ],
+            "title": "Match",
+            "default": "exact"
+          },
+          "book_id": {
+            "type": "string",
+            "title": "Book Id"
+          },
+          "chapter_id": {
+            "type": "string",
+            "title": "Chapter Id"
+          },
+          "chapter_title": {
+            "type": "string",
+            "title": "Chapter Title"
+          },
+          "sentence": {
+            "type": "string",
+            "title": "Sentence"
+          },
+          "why": {
+            "type": "string",
+            "title": "Why"
+          }
+        },
+        "type": "object",
+        "required": [
+          "book_id",
+          "chapter_id",
+          "chapter_title",
+          "sentence",
+          "why"
+        ],
+        "title": "PickEvent"
+      },
+      "PickRequest": {
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Start"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "start"
+        ],
+        "title": "PickRequest"
+      },
       "PublicBookResponse": {
         "properties": {
           "id": {
@@ -5155,16 +6930,6 @@
               {
                 "type": "string",
                 "enum": [
-                  "strata/lake",
-                  "strata/desert",
-                  "strata/coast",
-                  "strata/valley",
-                  "strata/karst",
-                  "strata/winter",
-                  "strata/fields",
-                  "strata/lagoon",
-                  "strata/city",
-                  "strata/forest",
                   "watercolor/mesa",
                   "watercolor/hills",
                   "watercolor/lake",
@@ -5174,7 +6939,37 @@
                   "watercolor/autumn",
                   "watercolor/beach",
                   "watercolor/lighthouse-day",
-                  "watercolor/lighthouse-dusk"
+                  "watercolor/prairie",
+                  "watercolor/lighthouse-dusk",
+                  "watercolor/umbrellas",
+                  "watercolor/cranes",
+                  "watercolor/bloom",
+                  "watercolor/tulip",
+                  "watercolor/rain",
+                  "watercolor/flock",
+                  "watercolor/thread",
+                  "watercolor/fold",
+                  "watercolor/ripple",
+                  "watercolor/boat",
+                  "watercolor/ink",
+                  "watercolor/stars",
+                  "watercolor/sprouts",
+                  "watercolor/contour",
+                  "watercolor/mountain-lake",
+                  "watercolor/desert-arch",
+                  "watercolor/sea-cliffs",
+                  "watercolor/autumn-hills",
+                  "watercolor/karst",
+                  "watercolor/aurora",
+                  "watercolor/long-fields",
+                  "watercolor/lagoon",
+                  "watercolor/lakefront",
+                  "watercolor/forest",
+                  "watercolor/cappadocia",
+                  "watercolor/drift",
+                  "watercolor/beneath",
+                  "watercolor/sunflowers",
+                  "watercolor/koi"
                 ]
               },
               {
@@ -5194,12 +6989,59 @@
             ],
             "title": "Blurb"
           },
+          "unclaimed": {
+            "type": "boolean",
+            "title": "Unclaimed",
+            "default": false
+          },
+          "can_check_out": {
+            "type": "boolean",
+            "title": "Can Check Out",
+            "default": true
+          },
           "chapters": {
             "items": {
               "$ref": "#/components/schemas/Chapter"
             },
             "type": "array",
             "title": "Chapters"
+          },
+          "ask_me_about": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Ask Me About",
+            "default": []
+          },
+          "author_cwru": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AuthorCwru"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source_note": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/SourcePart"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Note"
+          },
+          "bookmarked": {
+            "type": "boolean",
+            "title": "Bookmarked",
+            "default": false
           }
         },
         "type": "object",
@@ -5234,17 +7076,6 @@
               "reading"
             ],
             "title": "Phase"
-          },
-          "builds_on": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Builds On"
           }
         },
         "type": "object",
@@ -5254,6 +7085,74 @@
           "phase"
         ],
         "title": "Question"
+      },
+      "QuestionEvent": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "question",
+            "title": "Type",
+            "default": "question"
+          },
+          "question": {
+            "type": "string",
+            "title": "Question"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "choose",
+              "scale",
+              "any"
+            ],
+            "title": "Kind"
+          },
+          "need_token": {
+            "type": "string",
+            "title": "Need Token"
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/QuestionOption"
+            },
+            "type": "array",
+            "title": "Options"
+          }
+        },
+        "type": "object",
+        "required": [
+          "question",
+          "kind",
+          "need_token",
+          "options"
+        ],
+        "title": "QuestionEvent"
+      },
+      "QuestionOption": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "token": {
+            "type": "string",
+            "title": "Token"
+          },
+          "book_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Book Ids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "token",
+          "book_ids"
+        ],
+        "title": "QuestionOption"
       },
       "ReadRequest": {
         "properties": {
@@ -5279,6 +7178,59 @@
           "title": {
             "type": "string",
             "title": "Title"
+          },
+          "design": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "watercolor/mesa",
+                  "watercolor/hills",
+                  "watercolor/lake",
+                  "watercolor/winter",
+                  "watercolor/city",
+                  "watercolor/blossom",
+                  "watercolor/autumn",
+                  "watercolor/beach",
+                  "watercolor/lighthouse-day",
+                  "watercolor/prairie",
+                  "watercolor/lighthouse-dusk",
+                  "watercolor/umbrellas",
+                  "watercolor/cranes",
+                  "watercolor/bloom",
+                  "watercolor/tulip",
+                  "watercolor/rain",
+                  "watercolor/flock",
+                  "watercolor/thread",
+                  "watercolor/fold",
+                  "watercolor/ripple",
+                  "watercolor/boat",
+                  "watercolor/ink",
+                  "watercolor/stars",
+                  "watercolor/sprouts",
+                  "watercolor/contour",
+                  "watercolor/mountain-lake",
+                  "watercolor/desert-arch",
+                  "watercolor/sea-cliffs",
+                  "watercolor/autumn-hills",
+                  "watercolor/karst",
+                  "watercolor/aurora",
+                  "watercolor/long-fields",
+                  "watercolor/lagoon",
+                  "watercolor/lakefront",
+                  "watercolor/forest",
+                  "watercolor/cappadocia",
+                  "watercolor/drift",
+                  "watercolor/beneath",
+                  "watercolor/sunflowers",
+                  "watercolor/koi"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Design"
           }
         },
         "type": "object",
@@ -5318,13 +7270,24 @@
             "type": "string",
             "title": "Book Title"
           },
+          "book_design": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Book Design"
+          },
           "author_name": {
             "type": "string",
             "title": "Author Name"
           },
-          "message": {
+          "card": {
             "type": "string",
-            "title": "Message"
+            "title": "Card"
           },
           "status": {
             "type": "string",
@@ -5390,6 +7353,147 @@
                 "type": "null"
               }
             ]
+          },
+          "turn": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "yours",
+                  "theirs"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Turn"
+          },
+          "step": {
+            "type": "string",
+            "enum": [
+              "answer",
+              "asked",
+              "share_times",
+              "waiting_for_times",
+              "pick_time",
+              "shared_times",
+              "scheduled",
+              "did_you_meet",
+              "past_meet",
+              "closed"
+            ],
+            "title": "Step",
+            "default": "closed"
+          },
+          "step_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Step At"
+          },
+          "cancelled_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "you",
+                  "them"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancelled By"
+          },
+          "ended": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "checkout_cancelled",
+                  "unavailable",
+                  "meeting_cancelled",
+                  "didnt_meet",
+                  "unanswered",
+                  "met",
+                  "closed",
+                  "account_deleted"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ended"
+          },
+          "ended_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ended At"
+          },
+          "you_reported": {
+            "type": "boolean",
+            "title": "You Reported",
+            "default": false
+          },
+          "meeting_link": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meeting Link"
+          },
+          "meeting_place": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meeting Place"
+          },
+          "calendar_stale": {
+            "type": "boolean",
+            "title": "Calendar Stale",
+            "default": false
+          },
+          "meeting_was": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meeting Was"
+          },
+          "can_check_out_again": {
+            "type": "boolean",
+            "title": "Can Check Out Again",
+            "default": false
           }
         },
         "type": "object",
@@ -5398,7 +7502,7 @@
           "book_id",
           "book_title",
           "author_name",
-          "message",
+          "card",
           "status",
           "created_at",
           "expires_at"
@@ -5456,6 +7560,49 @@
           "chapter_id"
         ],
         "title": "RemovalRequest"
+      },
+      "ReportRequest": {
+        "properties": {
+          "reason": {
+            "type": "string",
+            "enum": [
+              "didnt_come",
+              "uncomfortable",
+              "selling",
+              "other"
+            ],
+            "title": "Reason"
+          },
+          "details": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Details"
+          },
+          "cancel": {
+            "type": "boolean",
+            "title": "Cancel",
+            "default": false
+          },
+          "block": {
+            "type": "boolean",
+            "title": "Block",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "title": "ReportRequest",
+        "description": "Report a problem to the Trove team. Nobody else ever sees it, the other person included."
       },
       "ResendRequest": {
         "properties": {
@@ -5551,6 +7698,25 @@
         ],
         "title": "SearchResult"
       },
+      "SearchThread": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "label"
+        ],
+        "title": "SearchThread",
+        "description": "A shelf, moment or world from the catalogue, found in the books in the hand. Chosen, it joins the field\nas a token and narrows the hand. `id` looks like \"moment:leaving-a-path\"."
+      },
       "ShelfPage": {
         "properties": {
           "books": {
@@ -5605,19 +7771,6 @@
             "maxLength": 60,
             "minLength": 1,
             "title": "Last Name"
-          },
-          "invite": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 100,
-                "minLength": 1
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Invite"
           }
         },
         "additionalProperties": false,
@@ -5644,6 +7797,42 @@
           "question_id"
         ],
         "title": "SkipRequest"
+      },
+      "SourcePart": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          },
+          "year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Year"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "SourcePart",
+        "description": "One source of an unclaimed book, for the one line under its plate: \"Sources: [Weatherhead News](url), 2019 \u00b7\n[Personal blog](url), 2020\" (Josef, 2026-12-09). The page joins them; the name links to the url when there is one."
       },
       "SparkRequest": {
         "properties": {
@@ -5722,6 +7911,67 @@
         "title": "StaleQuestionResponse",
         "description": "The 409 when an answer or skip names a question that isn't the one waiting. Nothing was saved."
       },
+      "StartNote": {
+        "properties": {
+          "note": {
+            "type": "string",
+            "title": "Note"
+          },
+          "chapter_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chapter Title"
+          },
+          "from_your_book": {
+            "type": "boolean",
+            "title": "From Your Book"
+          },
+          "from_last_time": {
+            "type": "boolean",
+            "title": "From Last Time",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "note",
+          "chapter_title",
+          "from_your_book"
+        ],
+        "title": "StartNote",
+        "description": "The Librarian's start for the checkout note, for the reader to edit. Nothing is saved."
+      },
+      "StartNoteRequest": {
+        "properties": {
+          "book_id": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Book Id"
+          },
+          "avoid": {
+            "items": {
+              "type": "string",
+              "maxLength": 1000
+            },
+            "type": "array",
+            "maxItems": 3,
+            "title": "Avoid"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "book_id"
+        ],
+        "title": "StartNoteRequest"
+      },
       "StartRequest": {
         "properties": {
           "resume_pdf": {
@@ -5742,6 +7992,109 @@
         "type": "object",
         "title": "StartRequest"
       },
+      "StatusResponse": {
+        "properties": {
+          "librarian": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "away"
+            ],
+            "title": "Librarian"
+          }
+        },
+        "type": "object",
+        "required": [
+          "librarian"
+        ],
+        "title": "StatusResponse"
+      },
+      "Stretch": {
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Start"
+          },
+          "end": {
+            "type": "string",
+            "format": "date-time",
+            "title": "End"
+          }
+        },
+        "type": "object",
+        "required": [
+          "start",
+          "end"
+        ],
+        "title": "Stretch"
+      },
+      "StretchIn": {
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Start"
+          },
+          "end": {
+            "type": "string",
+            "format": "date-time",
+            "title": "End"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "start",
+          "end"
+        ],
+        "title": "StretchIn",
+        "description": "A stretch of free time, on the hour or the half hour at both ends."
+      },
+      "ThemeShelf": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "books": {
+            "items": {
+              "$ref": "#/components/schemas/BookCard"
+            },
+            "type": "array",
+            "title": "Books"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "title",
+          "books"
+        ],
+        "title": "ThemeShelf",
+        "description": "A theme shelf on the library page (taxonomy.yaml `shelves`): its name and the books on it, newest first."
+      },
+      "ThemeShelves": {
+        "properties": {
+          "shelves": {
+            "items": {
+              "$ref": "#/components/schemas/ThemeShelf"
+            },
+            "type": "array",
+            "title": "Shelves"
+          }
+        },
+        "type": "object",
+        "required": [
+          "shelves"
+        ],
+        "title": "ThemeShelves",
+        "description": "The theme shelves holding at least `min_books` books, in the taxonomy's order."
+      },
       "Thread": {
         "properties": {
           "checkout_id": {
@@ -5760,6 +8113,18 @@
             "type": "boolean",
             "title": "Can Write"
           },
+          "open_until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Open Until"
+          },
           "messages": {
             "items": {
               "$ref": "#/components/schemas/Message"
@@ -5777,6 +8142,23 @@
           "messages"
         ],
         "title": "Thread"
+      },
+      "TimeZoneUpdate": {
+        "properties": {
+          "time_zone": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Time Zone"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "time_zone"
+        ],
+        "title": "TimeZoneUpdate",
+        "description": "The browser's IANA time zone, sent by the web when it changes. Not a visible setting (Josef, 2026-12-07)."
       },
       "TimesUpdate": {
         "properties": {
@@ -5832,6 +8214,29 @@
         ],
         "title": "TitleRequest"
       },
+      "TryEvent": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "try",
+            "title": "Type",
+            "default": "try"
+          },
+          "words": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Words"
+          }
+        },
+        "type": "object",
+        "required": [
+          "words"
+        ],
+        "title": "TryEvent",
+        "description": "When nothing fits: nearby searches, each of which finds a book."
+      },
       "UserResponse": {
         "properties": {
           "id": {
@@ -5873,7 +8278,8 @@
                   "type": "string",
                   "enum": [
                     "current_student",
-                    "alumni"
+                    "alumni",
+                    "not_cwru"
                   ]
                 },
                 "type": "array"
@@ -5895,9 +8301,53 @@
             ],
             "title": "Founder"
           },
+          "city": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "City"
+          },
+          "program": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Program"
+          },
+          "class_year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Class Year"
+          },
           "verified": {
             "type": "boolean",
             "title": "Verified"
+          },
+          "time_zone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time Zone"
           },
           "created_at": {
             "type": "string",
@@ -5980,6 +8430,130 @@
           "code"
         ],
         "title": "VerifyRequest"
+      },
+      "WordsEvent": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "words",
+            "title": "Type",
+            "default": "words"
+          },
+          "book_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Book Ids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "book_ids"
+        ],
+        "title": "WordsEvent"
+      },
+      "WordsQuote": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "text",
+              "fact",
+              "concept"
+            ],
+            "title": "Kind"
+          },
+          "quote": {
+            "type": "string",
+            "title": "Quote"
+          },
+          "chapter_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chapter Id"
+          },
+          "chapter_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chapter Title"
+          },
+          "matches": {
+            "items": {
+              "items": {
+                "type": "integer"
+              },
+              "type": "array"
+            },
+            "type": "array",
+            "title": "Matches"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "quote",
+          "chapter_id",
+          "chapter_title",
+          "matches"
+        ],
+        "title": "WordsQuote",
+        "description": "How a book in the hand came up (quotes.py), shown beside it."
+      },
+      "WordsResponse": {
+        "properties": {
+          "book_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Book Ids"
+          },
+          "threads": {
+            "items": {
+              "$ref": "#/components/schemas/SearchThread"
+            },
+            "type": "array",
+            "title": "Threads"
+          },
+          "near": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Near"
+          },
+          "quotes": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/WordsQuote"
+            },
+            "type": "object",
+            "title": "Quotes"
+          },
+          "open": {
+            "type": "boolean",
+            "title": "Open"
+          }
+        },
+        "type": "object",
+        "required": [
+          "book_ids",
+          "threads"
+        ],
+        "title": "WordsResponse",
+        "description": "The hand for what's typed so far: at most nine books, best first, and at most four threads."
       }
     },
     "securitySchemes": {

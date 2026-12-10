@@ -4,7 +4,9 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
+from trove.auth import service as auth_service
 from trove.auth import verification
+from trove.core.config import get_settings
 
 MEMBER = {
     "first_name": "Rui",
@@ -78,7 +80,7 @@ async def test_a_wrong_code_changes_nothing(client, member, sent_codes):
     [(_, code)] = sent_codes
     response = await reset(client, wrong(code))
     assert response.status_code == 400
-    assert "new one" in response.json()["detail"]
+    assert response.json()["detail"] == "That code isn\u2019t right, or it has expired."
     assert (await login(client, MEMBER["password"])).status_code == 200
     # The right code still works after one miss.
     assert (await reset(client, code)).status_code == 204
@@ -134,6 +136,23 @@ async def test_a_reset_leaves_a_pending_sign_up_code_alone(client, database, mem
     assert (await database.users.find_one({"email": MEMBER["email"]}))["verification"]["code_hash"] == "x"
 
 
+async def test_a_reset_confirms_an_email_still_waiting_for_its_code(client, database, member, sent_codes):
+    # Signed up but never entered the sign-up code, and someone else's sign-up had contested the address.
+    record = {"code_hash": "x", "expires_at": datetime.now(UTC), "sent_at": datetime.now(UTC), "attempts": 0}
+    await database.users.update_one(
+        {"email": MEMBER["email"]}, {"$set": {"verified": False, "verification": record, "contested": True}}
+    )
+    assert (await login(client, MEMBER["password"])).status_code == 403
+    await forgot(client)
+    [(_, code)] = sent_codes
+    assert (await reset(client, code)).status_code == 204
+    # The reset code proved the address: signing in works at once, with no second code to wait for.
+    assert (await login(client, NEW_PASSWORD)).status_code == 200
+    user = await database.users.find_one({"email": MEMBER["email"]})
+    assert user["verified"] is True
+    assert "verification" not in user and "contested" not in user
+
+
 async def test_forgot_is_rate_limited(client, sent_codes):
     for _ in range(5):
         assert (await forgot(client, "nobody@example.com")).status_code == 204
@@ -147,4 +166,37 @@ async def test_the_email_goes_out_even_with_notifications_off(client, database, 
     user = await database.users.find_one({"email": MEMBER["email"]})
     assert await notify_password_reset_code(database, user["_id"], "654321", MEMBER["email"]) == "logged"
     printed = capsys.readouterr().out
-    assert "654321" in printed and "/reset-password?email=rui%40example.com" in printed
+    # The code rides after the # so the page fills its boxes, and never reaches a server's logs.
+    assert "/reset-password?email=rui%40example.com#code=654321" in printed
+
+
+async def test_many_addresses_guessing_at_one_account_are_paused_until_a_reset(
+    client, member, sent_codes, monkeypatch
+):
+    # Behind one trusted proxy, each guess comes from a different address, so the per-address limit never meets it.
+    monkeypatch.setattr(get_settings(), "trusted_proxy_hops", 1)
+    for n in range(auth_service.LOGIN_FAILURES_PER_ACCOUNT):
+        response = await client.post(
+            "/auth/login",
+            json={"email": MEMBER["email"], "password": f"guess number {n}"},
+            headers={"X-Forwarded-For": f"10.0.{n // 250}.{n % 250}"},
+        )
+        assert response.status_code == 401
+    paused = await client.post(
+        "/auth/login",
+        json={"email": MEMBER["email"], "password": MEMBER["password"]},
+        headers={"X-Forwarded-For": "10.9.9.9"},
+    )
+    assert paused.status_code == 429
+    assert int(paused.headers["Retry-After"]) > 0
+    # Another account is not held up.
+    await client.post("/auth/signup", json={**MEMBER, "email": "ada@example.com"})
+    other = await client.post(
+        "/auth/login", json={"email": "ada@example.com", "password": MEMBER["password"]}
+    )
+    assert other.status_code == 200
+    # The owner proves the address with a reset, and signs in straight away.
+    await forgot(client)
+    [(_, code)] = sent_codes
+    assert (await reset(client, code)).status_code == 204
+    assert (await login(client, NEW_PASSWORD)).status_code == 200

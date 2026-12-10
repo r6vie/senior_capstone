@@ -1,0 +1,152 @@
+{
+  "key": "michael-rosenfield",
+  "full_name": "Michael Rosenfield",
+  "title": "Quitting Google to build something",
+  "blurb": "My co-founder and I quit our full-time jobs to work on problems we saw at Google, and came out of Y Combinator with a seed round. We started with an AI coding assistant and changed direction. I think entering industry first sets you up well.",
+  "design": "watercolor/sprouts",
+  "chapters": [
+    {
+      "title": "Quitting Google to do Y Combinator",
+      "text": "We effectively quit our full-time jobs to explore solutions to the problems we saw while working at Google, especially the ones resonating with folks in the real world. Every week at Y Combinator there were great visitors at every stage you could think of, from the Airbnb founder to a robotics company founder, who asked good questions to expose what newcomers must understand. In a room with hundreds of companies you can see what factors contribute to a big sale, and it sinks in that you can achieve it too. By the end of our time there, we had raised a seed round.",
+      "quotes": [
+        "We effectively quit our full time jobs to explore solutions to the problems we saw while working at Google—especially challenges that are resonating with folks in the real world.",
+        "You can sort of see what factors contribute to making a big sale when you’re in a room with hundreds of companies—and it sinks in that you can achieve it too.",
+        "By the end of our time at Y Combinator, we successfully fundraised a seed round"
+      ]
+    },
+    {
+      "title": "Finding customers who feel the pain",
+      "text": "The biggest challenge is finding customers: somebody who feels the pain of a problem largely enough that they'll use your product, and then striking a balance between that and proceeding in the right direction. Say you tell a CWRU student you've got a really good queen mattress cover, and they don't have queen mattresses. So you switch to twin covers, but they cost a thousand dollars, and students don't have that money to spend. You always have to solve a problem in the right way for the right person.",
+      "quotes": [
+        "The biggest one is finding customers. You need to find somebody who feels the pain of a problem largely enough that they will use your product, then strike a balance between that and proceeding in the right direction.",
+        "You always have to solve a problem in the right way for the right person."
+      ]
+    },
+    {
+      "title": "Pivoting from a coding assistant to bug monitoring",
+      "text": "We were initially building an AI coding assistant that traced code execution to teach it how a specific codebase behaves. In doing so, we realized that if you capture the right code-level runtime data, like local variables, request and arguments, LLMs become quite effective at figuring out the impact of errors and debugging them. From that insight, we began working on Decipher, which monitors for errors and collects all the relevant context in one place. We'd also noticed that the overhead of working out which errors matter is so high that people, including us, sometimes only pay attention to bugs that come from a user complaint.",
+      "quotes": [
+        "We were initially building an AI coding assistant that traced code execution to teach it how a specific codebase behaves",
+        "In doing so, we realized that if you capture the right code-level runtime data (local variables, request, arguments, etc.) LLMs become quite effective at figuring out the impact of errors and debugging them."
+      ]
+    },
+    {
+      "title": "Starting in industry before a startup",
+      "text": "I joined a full-time job with an onboarding program for two years that teaches the fundamentals. What I picked up there was mostly things you can only learn through practice, like how to do a sales call and build product intuition. Employees who are recent graduates tend to be put in a prime position to learn. Entering industry sets you up for success, and you can always choose to jump ship later to start your own independent business.",
+      "quotes": [
+        "Mostly things you can only learn through practice, like how to do a sales call and build product intuition. I joined a full-time job with an onboarding program for 2 years which teaches the fundamentals.",
+        "Entering industry sets you up for success and you can always choose to jump ship later to start your own independent business."
+      ]
+    },
+    {
+      "title": "Getting into an accelerator",
+      "text": "Start applying to a bunch, but the honest question is whether you'll be in a good position to do well once you're there. Much of the application boils down to demonstrating skills accelerators look for, and it goes beyond education: it's about being able to build something from start to finish. There has never been an easier time to code, but can you do it in a way that solves someone's problem? Prove to accelerators that you can build in tandem with the customers' wants, whether that's with a family friend, other students, or in your parents' industry.",
+      "quotes": [
+        "Much of the application process boils down to demonstrating skills that accelerators are looking for. It goes beyond education—it’s about being able to build something from start to finish.",
+        "Prove to accelerators that you can build in tandem with the customers’ wants, whether that’s with a family friend, other students, or in your parents’ industry."
+      ]
+    }
+  ],
+  "source": {
+    "written_from": [
+      {
+        "title": "The bug stops here: how a CWRU alum left Google to build an AI startup",
+        "url": "https://case.edu/news/bug-stops-here-how-cwru-alum-left-google-build-ai-startup",
+        "publication": "CWRU Newsroom",
+        "year": 2026,
+        "kind": "Q&A"
+      },
+      {
+        "title": "Show HN: Decipher – An AI powered error monitoring tool",
+        "url": "https://news.ycombinator.com/item?id=39739297",
+        "publication": "Hacker News",
+        "year": 2024,
+        "kind": "his own post"
+      },
+      {
+        "title": "Show HN: Decipher x Claude Code – Infra to auto-generate and maintain E2E tests",
+        "url": "https://news.ycombinator.com/item?id=47249977",
+        "publication": "Hacker News",
+        "year": 2026,
+        "kind": "his own post and reply"
+      }
+    ],
+    "cwru_stated": "CWR '17, computer science (cognitive science minor), stated in the article",
+    "passages": 35
+  },
+  "ask_me_about": [
+    "Y Combinator",
+    "Finding customers",
+    "Pivoting a product"
+  ],
+  "about_line": "I co-founded Decipher, where we built infrastructure for autonomously generating and maintaining end-to-end tests.",
+  "cwru": [
+    {
+      "school": "CWRU",
+      "year": 2017
+    }
+  ],
+  "facts": {
+    "phrases": [
+      {
+        "kind": "school",
+        "text": "Cognitive science minor"
+      },
+      {
+        "kind": "organization",
+        "text": "Senior product manager at Google"
+      },
+      {
+        "kind": "milestone",
+        "text": "Shipped native ads on Google Maps"
+      },
+      {
+        "kind": "organization",
+        "text": "Y Combinator W24"
+      },
+      {
+        "kind": "organization",
+        "text": "Co-founded Decipher (AI error monitoring)"
+      },
+      {
+        "kind": "milestone",
+        "text": "Raised a seed round"
+      },
+      {
+        "kind": "field",
+        "text": "Product management"
+      },
+      {
+        "kind": "field",
+        "text": "AI developer tools"
+      },
+      {
+        "kind": "field",
+        "text": "Automated end-to-end software testing"
+      }
+    ]
+  },
+  "sources": [
+    {
+      "name": "CWRU Newsroom",
+      "url": "https://case.edu/news/bug-stops-here-how-cwru-alum-left-google-build-ai-startup",
+      "year": 2026,
+      "kind": "interview"
+    },
+    {
+      "name": "Hacker News",
+      "url": "https://news.ycombinator.com/item?id=39739297",
+      "year": 2024,
+      "kind": "article"
+    },
+    {
+      "name": "Hacker News",
+      "url": "https://news.ycombinator.com/item?id=47249977",
+      "year": 2026,
+      "kind": "article"
+    }
+  ],
+  "source_line": "Written from their words in CWRU Newsroom (2026) and Hacker News (2024, 2026)",
+  "source_url": "https://case.edu/news/bug-stops-here-how-cwru-alum-left-google-build-ai-startup",
+  "shelf": "veale"
+}

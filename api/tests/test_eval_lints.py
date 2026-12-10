@@ -20,6 +20,7 @@ from evals.saved import HOLDOUTS, fixtures, load_run, packet, parse_run, persona
 from evals.usage import member_client, product_client
 from tests.fakes import FakeClaude
 from trove.ai.prompts import PROMPTS_DIR
+from trove.books.service import chapter_text
 from trove.interview.engine import Turn
 
 
@@ -36,7 +37,7 @@ def turn(
 def chapter(**changes) -> dict:
     return {
         "title": "Why the nozzle jammed",
-        "summary": "The nozzle jammed on the first print I ever ran alone.",
+        "text": "The nozzle jammed on the first print I ever ran alone.",
         "quotes": ["The nozzle jammed on the first print"],
     } | changes
 
@@ -102,9 +103,10 @@ def test_quotes_must_be_verbatim():
 @pytest.mark.parametrize(
     ("changes", "rule"),
     [
-        ({"summary": "I " + "jammed " * 60}, "summary length"),
-        ({"summary": "This chapter covers how I fixed it."}, "meta phrasing"),
-        ({"summary": "My journey through printers."}, "hype"),
+        ({"text": "I " + "jammed " * 150}, "text length"),
+        ({"text": "I jammed it."}, "text sentences"),
+        ({"text": "This chapter covers how I fixed it."}, "meta phrasing"),
+        ({"text": "My journey through printers."}, "hype"),
         ({"title": "Printers"}, "title length"),
     ],
 )
@@ -122,14 +124,11 @@ def test_blurb_rules():
     assert "meta phrasing" in lint("In this book I explain. I jammed it.")
 
 
-def test_a_stock_offer_and_a_quote_that_repeats_the_summary_are_flagged():
+def test_a_stock_offer_is_flagged():
     closing = (
         "I ran the printers alone. If you're trying to keep printers running, I can tell you what I check."
     )
     assert "stock offer" in rules(lint_book(book(blurbs={"finished": closing}), [turn()]))
-    assert "quote repeats summary" in rules(lint_book(book(), [turn()]))
-    added = chapter(summary="I fixed it alone after the sign went up.")
-    assert "quote repeats summary" not in rules(lint_book(book(chapters=[added] * 3), [turn()]))
 
 
 def test_three_titles_that_overlap_are_flagged():
@@ -143,21 +142,21 @@ def test_three_titles_that_overlap_are_flagged():
 
 
 def test_resume_terms_and_names_in_the_book_are_flagged():
-    leaked = book(chapters=[chapter(summary="At Initech, I fixed the nozzle that jammed in 2019.")] * 3)
+    leaked = book(chapters=[chapter(text="At Initech, I fixed the nozzle that jammed in 2019.")] * 3)
     findings = lint_book(leaked, [turn()], resume="Engineer, Initech, 2019-2024.")
     assert {("error", "résumé term in book", "Initech"), ("error", "résumé term in book", "2019")} <= {
         (f.level, f.rule, f.detail) for f in findings
     }
-    named = book(chapters=[chapter(summary="I learned it from my boss, Jane Doe, and Dr. Smith.")] * 3)
+    named = book(chapters=[chapter(text="I learned it from my boss, Jane Doe, and Dr. Smith.")] * 3)
     assert {"Jane Doe", "Dr. Smith"} <= {
         f.detail for f in lint_book(named, [turn()]) if f.rule == "possible name"
     }
-    author = book(chapters=[chapter(summary="Dana fixed the nozzle.")] * 3)
+    author = book(chapters=[chapter(text="Dana fixed the nozzle.")] * 3)
     assert "author's name" in rules(lint_book(author, [turn()], author="Dana"))
 
 
 def test_a_number_the_member_never_said_is_flagged():
-    stated = book(chapters=[chapter(summary="I fixed twelve jams and 40 nozzles.")] * 3)
+    stated = book(chapters=[chapter(text="I fixed twelve jams and 40 nozzles.")] * 3)
     answers = [turn(answer="There were 12 jams that year and maybe a few nozzles.")]
     found = {f.detail for f in lint_book(stated, answers) if f.rule == "number not in answers"}
     assert found == {"40"}
@@ -256,6 +255,10 @@ def test_a_saved_output_has_no_lint_errors():
 # Distinctive words from every persona. An example lifted from one would make every run of that persona look
 # better than a real member's interview, and the holdouts (saved.HOLDOUTS) must stay unseen altogether.
 PERSONA_WORDS = [
+    "hardware store",
+    "laminated",
+    "bouldering",
+    "derailleur",
     "batch",
     "tasted",
     "print bed",
@@ -299,6 +302,29 @@ PERSONA_WORDS = [
     "madder",
     "bridge inspect",
     "stitch night",
+    "lassi",
+    "oat yogurt",
+    "fuel cell",
+    "fuel-cell",
+    "membrane",
+    "espresso",
+    "milk fridge",
+    "reboiler",
+    "distillation",
+    "frisbee",
+    "ultimate",
+    "index card",
+    "chemo",
+    "huddle",
+    "tensile",
+    "grip",
+    "sneaker",
+    "bike co-op",
+    "wrench",
+    "long story",
+    "side thing",
+    "principal",
+    "sam ramp",
 ]
 
 
@@ -311,14 +337,14 @@ def test_prompts_dont_teach_the_test():
 
 def test_a_change_note_only_says_what_was_added():
     change = {
-        "summary": "I took the lease and kept the keys. I still have them.",
+        "text": "I took the lease and kept the keys. I still have them.",
         "note": "A stronger, richer chapter.",
     }
     assert "praise in note" in rules(lint_change(change))
     assert "praise in note" not in rules(lint_change(change | {"note": "Adds the keys you kept."}))
-    assert "improve reworded" in rules(lint_change(change, current_summary="I took it. I kept it."))
+    assert "improve reworded" in rules(lint_change(change, current_text="I took it. I kept it."))
     assert not lint_change(
-        change | {"note": "Adds the keys."}, current_summary="I took the lease and kept the keys."
+        change | {"note": "Adds the keys."}, current_text="I took the lease and kept the keys."
     )
 
 
@@ -338,7 +364,7 @@ def test_sameness_across_books_is_flagged():
 def test_the_reader_packet_shows_only_what_a_reader_sees():
     run = fixtures()["mateo"]
     page = reader_packet(run)
-    assert run["book"]["chapters"][0]["summary"] in page
+    assert chapter_text(run["book"]["chapters"][0]) in page
     assert run["book"]["chapters"][0]["quotes"][0] not in page
     assert run["turns"][0]["answer"] not in page
 
@@ -376,15 +402,15 @@ def test_book_flags_from_the_quality_round():
     titles = [{"title": "Check the Slats First", "why": "x"}, *book()["titles"][1:]]
     assert "disowned at Shape" in rules(lint_book(book(titles=titles), played_down))
     steps = chapter(
-        summary="I turn it off, then I pull the filament, then I heat it again, and my nozzle jammed."
+        text="I turn it off, then I pull the filament, then I heat it again, and my nozzle jammed."
     )
-    assert "steps in summary" in rules(lint_book(book(chapters=[steps] * 3), [turn()]))
+    assert "steps in text" in rules(lint_book(book(chapters=[steps] * 3), [turn()]))
 
 
-def test_evals_run_the_product_on_opus_and_the_member_on_the_cheap_model():
+def test_evals_run_the_product_model_whatever_the_env_says():
     # A .env pointing the app at a cheap model must not change what an eval measures.
     claude = FakeClaude([])
     claude.model = "claude-haiku-5-5"
-    assert product_client(claude).model == "claude-opus-5-5"
+    assert product_client(claude).model == "claude-sonnet-5-5"
     assert member_client(claude).model == "claude-sonnet-5-5"
     assert claude.model == "claude-haiku-5-5"

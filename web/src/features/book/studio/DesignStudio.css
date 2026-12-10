@@ -1,0 +1,206 @@
+/* The Design studio (StartStudio, approved by Josef 2026-12-07): the book large on the floor of dots in its cover's colour (ui/Floor.tsx), the designs beside it in
+   a grid that scrolls inside its panel (three rows in view, the next fading at the foot); on a phone, one row that
+   scrolls sideways. */
+
+.ds-studio {
+  display: grid;
+  grid-template-columns: 560px minmax(0, 1fr);
+  gap: var(--s-8);
+  align-items: center;
+}
+.ds-stage {
+  display: grid;
+  place-items: center;
+  min-height: 600px;
+}
+.ds-stage .b3 {
+  --k: 1.06;
+}
+/* From My book's pen: the studio arrives where the book was. */
+.ds-own {
+  margin-top: var(--s-2);
+  animation: ds-arrive 240ms ease-out both;
+}
+@keyframes ds-arrive {
+  from {
+    opacity: 0;
+  }
+}
+
+.ds-panel {
+  min-width: 0;
+}
+.ds-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-4);
+}
+.ds-head h2 {
+  margin: 0;
+  font: 600 40px / 1.05 var(--font-serif);
+  letter-spacing: -0.015em;
+}
+.ds-head h2:focus {
+  outline: none;
+}
+.ds-shuffle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-height: var(--tap);
+  padding: 0 var(--s-1);
+  border: 0;
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
+  font: 700 15px / 1 var(--font-display);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 5px;
+}
+.ds-shuffle:focus-visible {
+  outline: var(--line-heavy) solid var(--ink);
+  outline-offset: 2px;
+}
+
+.ds-scroll {
+  position: relative;
+  max-height: 470px;
+  margin-top: 18px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* The rows fade at the foot and the head, so it is plain there is more either way. */
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 24px, #000 calc(100% - 56px), transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 24px, #000 calc(100% - 56px), transparent);
+  scrollbar-width: thin;
+}
+.ds-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--s-2) 10px;
+  margin: 0;
+  padding: var(--s-6) var(--s-1) 48px;
+  list-style: none;
+}
+.ds-grid li {
+  display: grid;
+  justify-items: center;
+}
+/* The designs not tried sit back: smaller, fainter and less saturated. The one the book wears steps forward. */
+.ds-opt {
+  display: block;
+  padding: var(--s-1);
+  border: 0;
+  background: none;
+  cursor: pointer;
+  opacity: 0.5;
+  filter: saturate(0.45);
+  transform: scale(0.92);
+  transition:
+    opacity 200ms ease,
+    filter 200ms ease,
+    transform 200ms ease;
+}
+@media (hover: hover) {
+  .ds-opt:hover {
+    opacity: 0.8;
+  }
+  .ds-opt .book:hover {
+    transform: none;
+  }
+}
+.ds-opt[aria-pressed="true"] {
+  opacity: 1;
+  filter: none;
+  transform: scale(1.06);
+}
+.ds-opt:focus-visible {
+  outline: var(--line-heavy) solid var(--ink);
+  outline-offset: 2px;
+}
+.ds-opt .book {
+  zoom: 0.5;
+}
+.ds-opt .book::before {
+  display: none;
+}
+.ds-panel .message {
+  margin-top: var(--s-4);
+}
+.ds-go {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2) 18px;
+  margin-top: 30px;
+}
+
+@media (max-width: 1099px) {
+  .ds-studio {
+    grid-template-columns: 420px minmax(0, 1fr);
+    gap: var(--s-6);
+  }
+  .ds-stage .b3 {
+    --k: 0.82;
+  }
+  .ds-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* A phone: the book on the floor at the top, then the designs in one row you scroll sideways, and the buttons across
+   the page. */
+@media (max-width: 719px) {
+  .ds-studio {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s-5);
+  }
+  /* Clipped, so the page never pans sideways. */
+  .ds-studio {
+    overflow-x: clip;
+  }
+  .ds-stage {
+    min-height: 360px;
+  }
+  .ds-stage .b3 {
+    --k: 0.62;
+  }
+  .ds-head h2 {
+    font-size: 30px;
+  }
+  .ds-scroll {
+    max-height: none;
+    margin: var(--s-3) calc(-1 * var(--s-4)) 0;
+    overflow: auto hidden;
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent);
+  }
+  .ds-grid {
+    display: flex;
+    gap: 6px;
+    width: max-content;
+    padding: var(--s-2) var(--s-6) var(--s-2) var(--s-4);
+  }
+  .ds-opt .book {
+    zoom: 0.42;
+  }
+  .ds-go {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .ds-go .button {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ds-own {
+    animation-duration: 150ms;
+  }
+  .ds-opt {
+    transition: none;
+  }
+}

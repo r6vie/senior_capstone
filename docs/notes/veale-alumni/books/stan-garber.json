@@ -1,0 +1,114 @@
+{
+  "key": "stan-garber",
+  "full_name": "Stan Garber",
+  "title": "Go build something",
+  "blurb": "It took us five years of our adult life to land one big national chain as a customer, and in that time they had four different project managers. In my first 20, 30, 40 conversations I was mostly just trying to follow the terminology.",
+  "design": "watercolor/lakefront",
+  "chapters": [
+    {
+      "title": "Five years to land one customer",
+      "text": "One big national chain took us five years of our adult life to get as a customer. In those five years they had four different project managers. Twice, they emailed us: hey, did you have a copy of the bid you submitted last year?",
+      "quotes": [
+        "one big national chain took us 5 years our adult life to get this to get them as a customer. And in those 5 years, 4 different R piece of 4 different project managers."
+      ]
+    },
+    {
+      "title": "Go be successful, go build something",
+      "text": "They bring you to America and they're like, you need an education, graduate college. If you don't, I'll kill you. But outside of that, go be successful. Go try something. Go build something. It's cheesy, I know, but that's the enterprise of it.",
+      "quotes": [
+        "they bring you to America. They're like, you need an education, graduate college, If you don't, I'll kill you. But outside of that, like, go be successful."
+      ]
+    },
+    {
+      "title": "Nobody cares how complicated a pizza is",
+      "text": "When we did the online ordering, we understood how easy it had to be for the end consumer. You don't care about all the complications of creating a pizza: the toppings, half versus a third of the pizza. It doesn't matter, but it has to be seamless and easy, or you're just gonna drop that order and go somewhere else.",
+      "quotes": [
+        "it has to be seamless and easy, or you're just gonna drop that order and go somewhere else."
+      ]
+    }
+  ],
+  "source": {
+    "written_from": [
+      {
+        "title": "From Basement Dreams to a $540 Million Deal",
+        "url": "https://case.edu/think/fall2020/basement-dreams.html",
+        "publication": "Think magazine",
+        "year": 2020,
+        "kind": "quoted article"
+      },
+      {
+        "title": "#47: Stan Garber & Alex Yakubovich (Scout RFP)",
+        "url": "https://www.layoftheland.fm/47-stan-garber-alex-yakubovich-scout-rfp/",
+        "publication": "Lay of The Land podcast",
+        "year": null,
+        "kind": "transcript"
+      }
+    ],
+    "cwru_stated": "CWR '07 (finance, Weatherhead) — stated in the article",
+    "passages": 11
+  },
+  "ask_me_about": [
+    "Winning a national chain",
+    "Making ordering seamless",
+    "Starting something new"
+  ],
+  "about_line": "I co-founded Scout RFP, procurement software we sold to Workday.",
+  "cwru": [
+    {
+      "school": "Weatherhead School of Management",
+      "year": 2007
+    }
+  ],
+  "facts": {
+    "phrases": [
+      {
+        "kind": "place",
+        "text": "Immigrated from Moldova"
+      },
+      {
+        "kind": "milestone",
+        "text": "Launched a web design firm in high school"
+      },
+      {
+        "kind": "organization",
+        "text": "Co-founder of ONOSYS"
+      },
+      {
+        "kind": "milestone",
+        "text": "Sold ONOSYS to LivingSocial for $18M"
+      },
+      {
+        "kind": "organization",
+        "text": "Co-founder of Scout RFP"
+      },
+      {
+        "kind": "milestone",
+        "text": "Sold Scout RFP to Workday for $540M"
+      },
+      {
+        "kind": "field",
+        "text": "Procurement software"
+      },
+      {
+        "kind": "field",
+        "text": "Online food ordering for restaurant chains"
+      }
+    ]
+  },
+  "sources": [
+    {
+      "name": "Think magazine",
+      "url": "https://case.edu/think/fall2020/basement-dreams.html",
+      "year": 2020,
+      "kind": "article"
+    },
+    {
+      "name": "Lay of The Land podcast",
+      "url": "https://www.layoftheland.fm/47-stan-garber-alex-yakubovich-scout-rfp/",
+      "kind": "podcast"
+    }
+  ],
+  "source_line": "Written from their words in Think magazine (2020) and Lay of The Land podcast",
+  "source_url": "https://case.edu/think/fall2020/basement-dreams.html",
+  "shelf": "veale"
+}

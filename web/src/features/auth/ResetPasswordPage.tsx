@@ -1,11 +1,18 @@
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { api } from "../../api/client";
-import { errorMessage } from "../../api/errors";
-import { Button } from "../../ui/Button";
+import { authFormProblem, errorMessage } from "../../api/errors";
 import { TextField } from "../../ui/TextField";
 import { usePageTitle } from "../../ui/usePageTitle";
-import { AuthLayout, CodeField, PasswordField } from "./AuthLayout";
+import {
+  Address,
+  AuthLayout,
+  AuthMessage,
+  AuthSubmit,
+  CodeField,
+  PasswordField,
+  QuietButton,
+} from "./AuthLayout";
 import { NeedsVerification, useAuth } from "./AuthProvider";
 
 // "Forgot your password?" (approved by Josef 2026-11-24), in the sign-in page's two halves: the email, then the
@@ -20,19 +27,42 @@ export function ResetPasswordPage() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const linked = params.get("email");
+  const location = useLocation();
   // From the sign-in page, whatever was typed there comes along (in the navigation, not the address).
-  const typed = (useLocation().state as { email?: string } | null)?.email;
+  const typed = (location.state as { email?: string } | null)?.email;
+  // The email's link carries its code after the # (Josef, 2026-12-08), which never reaches a server's logs. It
+  // fills the boxes and then leaves the address bar.
+  const [linkedCode] = useState(() => /(?:^#|&)code=(\d{6})(?:&|$)/.exec(location.hash)?.[1] ?? null);
   const [email, setEmail] = useState(linked ?? typed ?? "");
   const [step, setStep] = useState<Step>(linked ? "code" : "ask");
   const [fromLink, setFromLink] = useState(Boolean(linked));
-  const [code, setCode] = useState("");
+  const [code, setCode] = useState(linkedCode ?? "");
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the code leaves the address once, on arrival
+  useEffect(() => {
+    if (location.hash)
+      navigate(
+        { pathname: location.pathname, search: location.search },
+        { replace: true, state: location.state },
+      );
+  }, []);
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [resent, setResent] = useState(false);
+  // The news of a new code has done its job once its code is being typed.
+  const typeCode = (next: string) => {
+    setCode(next);
+    setResent(false);
+  };
   const [busy, setBusy] = useState(false);
 
   async function ask(event?: FormEvent) {
     event?.preventDefault();
+    if (busy) return false;
+    const problem = authFormProblem({ email });
+    if (problem) {
+      setError(problem);
+      return false;
+    }
     setBusy(true);
     setError(null);
     try {
@@ -51,8 +81,16 @@ export function ResetPasswordPage() {
 
   async function reset(event: FormEvent) {
     event.preventDefault();
+    if (busy) return;
+    const missing = authFormProblem({ code, password, newPassword: true });
+    if (missing) {
+      setError(missing);
+      setResent(false);
+      return;
+    }
     setBusy(true);
     setError(null);
+    setResent(false);
     try {
       const { response, error: problem } = await api.POST("/auth/password/reset", {
         body: { email: email.trim(), code, new_password: password },
@@ -76,9 +114,8 @@ export function ResetPasswordPage() {
   }
 
   const layout = {
-    caption: "Sign in",
     title: "Reset your password.",
-    across: { to: "/sign-in", label: "Sign in" },
+    across: { to: "/sign-in", label: "Sign in", off: busy },
   };
 
   if (step === "ask") {
@@ -94,16 +131,9 @@ export function ResetPasswordPage() {
           }}
         >
           <TextField label="Email" type="email" value={email} onChange={setEmail} autoComplete="email" />
-          {error && (
-            <p role="alert" className="message message-error">
-              <span>!</span>
-              <span>{error}</span>
-            </p>
-          )}
+          {error && <AuthMessage>{error}</AuthMessage>}
           <div className="auth-go">
-            <Button type="submit" disabled={busy || !email.trim()} aria-busy={busy || undefined}>
-              Send me a code
-            </Button>
+            <AuthSubmit busy={busy}>Send me a code</AuthSubmit>
           </div>
         </form>
       </AuthLayout>
@@ -115,17 +145,17 @@ export function ResetPasswordPage() {
       <p className="auth-sub">
         {fromLink ? (
           <>
-            Enter the 6-digit code we emailed to <strong>{email}</strong>.
+            Enter the 6-digit code we emailed to <Address email={email} />.
           </>
         ) : (
           <>
-            If <strong>{email}</strong> has a Trove account, we sent it a 6-digit code.
+            If <Address email={email} /> has a Trove account, we sent it a 6-digit code.
           </>
         )}{" "}
         It works for 15 minutes.
       </p>
       <form className="auth-form" onSubmit={reset}>
-        <CodeField value={code} onChange={setCode} focusOnShow />
+        <CodeField value={code} onChange={typeCode} focusOnShow />
         <PasswordField
           label="New password"
           value={password}
@@ -133,36 +163,23 @@ export function ResetPasswordPage() {
           autoComplete="new-password"
           hint="At least 12 characters."
         />
-        {error && (
-          <p role="alert" className="message message-error">
-            <span>!</span>
-            <span>{error}</span>
-          </p>
-        )}
+        {error && <AuthMessage>{error}</AuthMessage>}
         {resent && (
-          <p role="status" className="message">
-            <span>✓</span>
-            <span>If that address has an account, a new code is on its way. You can ask once a minute.</span>
-          </p>
+          <AuthMessage kind="news">
+            If that address has an account, a new code is on its way. You can ask once a minute.
+          </AuthMessage>
         )}
         <div className="auth-go">
-          <Button
-            type="submit"
-            disabled={busy || code.length !== 6 || !password.trim()}
-            aria-busy={busy || undefined}
-          >
-            Reset password
-          </Button>
-          <Button
-            variant="quiet"
-            disabled={busy}
+          <AuthSubmit busy={busy}>Reset password</AuthSubmit>
+          <QuietButton
+            off={busy}
             onClick={async () => {
               setResent(false);
               if (await ask()) setResent(true);
             }}
           >
             Send me a new code
-          </Button>
+          </QuietButton>
         </div>
       </form>
       <p className="auth-foot">

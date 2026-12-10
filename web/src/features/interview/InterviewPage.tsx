@@ -1,13 +1,32 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { api } from "../../api/client";
 import { errorMessage } from "../../api/errors";
+import { useWhenBack } from "../../api/status";
+import { AppShell } from "../../ui/AppShell";
+import { artFor, type BookArt } from "../../ui/art/bookArt";
 import { Button } from "../../ui/Button";
+import { CoverTitle } from "../../ui/CoverTitle";
+import { ErrorPage, type PrepareBack, useWaking } from "../../ui/ErrorPage";
+import { type ExpressionName, LibrarianRig } from "../../ui/rig";
+import { ONCE } from "../../ui/rig/expressions";
 import { usePageTitle } from "../../ui/usePageTitle";
-import type { Affiliation, MemberContext } from "../account/MemberContextFields";
+import {
+  type Affiliation,
+  type CwruDetails,
+  cwruBody,
+  cwruDetailsOf,
+  type MemberContext,
+} from "../account/MemberContextFields";
 import { useAuth } from "../auth/AuthProvider";
+import { joinReturn, setJoinReturn } from "../auth/joinReturn";
+import { ReviewOwnBook } from "../book/ReviewOwnBook";
+import { ownBookFor } from "../discovery/bookPreload";
 import { AnswerPanel, clearDraft, draftKeyFor, keepDraft, takeOrphanDrafts } from "./AnswerPanel";
+import { doneWithHandedAnswer, handedAnswer } from "./answerHandOff";
 import { apiInterviewClient } from "./apiInterviewClient";
+import { BookReveal } from "./BookReveal";
+import { END_HOLD_MS, EndOfInterview, markGlideFrom } from "./EndOfInterview";
 import {
   AskFrame,
   ErrorMessage,
@@ -17,8 +36,8 @@ import {
   WAIT_SHOWS_AFTER_MS,
   Waiting,
 } from "./InterviewFrame";
-import { IntroBook } from "./IntroBook";
 import {
+  AwayError,
   type BookEdit,
   type ChapterEdit,
   type DraftBook,
@@ -36,15 +55,14 @@ import {
   STARTED_FOR_EARLIER,
   useSavedLine,
 } from "./LeftoverWords";
-import { Hand } from "./librarian/Hand";
-import { Notebook } from "./librarian/Notebook";
 import { reducedMotion } from "./librarian/pen";
 import { useAnnouncer } from "./librarian/useAnnouncer";
-import { useNotebook } from "./librarian/useNotebook";
+import type { Reaction } from "./librarian/useLibrarian";
 import { ChangesScreen, WaitBox } from "./ProposedChanges";
-import { ReviewBook, TitleShelf, WritingBook } from "./RevealParts";
-import { type LandingBook, ShelfLanding } from "./ShelfLanding";
+import { type OpeningFrom, WritingBook } from "./RevealParts";
+import { shelveAway } from "./shelveAway";
 import { UndoChanges } from "./UndoChanges";
+import { takeIntoPlace, Welcome, WelcomeBack, WelcomeShell } from "./Welcome";
 
 // The interview, direction A (docs/design/shelf/project/InterviewA.dc.html, trove.md §4), with the band
 // replaced by the Librarian's line across the top (StartReveal); the member acts below it.
@@ -55,13 +73,143 @@ const GIVE_UP_AFTER_MS = 120_000;
 const WELCOME_BACK_AFTER_MS = 60 * 60 * 1000;
 // Once a waiting line shows, it stays at least this long, so it can be read.
 const WAIT_MIN_SHOWN_MS = 500;
-const LOST_DEFAULT = "That didn't reach the Librarian. Try again.";
-const LOST_ANSWER = "That didn't reach the Librarian. Your answer is still here.";
+const LOST_DEFAULT = "That didn’t reach the Librarian. Try again.";
+/** Ending an adding round didn't go through (AddingEnough). */
+const FINISH_LOST = "I couldn’t write the changes. Your answers are kept.";
+const LOST_ANSWER = "That didn’t reach the Librarian. Your answer is still here.";
 // How often to look while changes are written in the background.
 const LOOK_AGAIN_MS = 4000;
+// While the titles show, how often to ask whether the inside is written: sooner, so Open my book rarely holds.
+const INSIDE_LOOK_MS = 2000;
+/** Nothing typed for this long, and the Librarian rests (LibrarianExpressions). */
+const REST_AFTER_MS = 15_000;
+
+/** What the spectacles play, and what follows a one-shot. `reaction`: a mark landing set it (useLibrarian's
+ * reactionTo), so typing doesn't cut it short. */
+export type Mood = { expression: ExpressionName; next?: ExpressionName; reaction?: boolean };
+/** What a reaction may take over, besides a one-shot already on its way back to listening (hello, wake) and another
+ * reaction: listening, resting, the tilt at a new question. Never a nod, a turn away or a read. */
+const REACTS_OVER = new Set<ExpressionName>(["listen", "wake", "rest", "curious"]);
+/** Whether a mark's reaction may play over this mood. A one-shot on its way to something a reaction may take over
+ * counts too: Start's wink, then the tilt at the first question, would otherwise leave a new member's first answer
+ * with no reaction (QC 30251d0). */
+export function takesReaction(now: Mood): boolean {
+  return Boolean(
+    now.reaction || REACTS_OVER.has(now.expression) || (now.next !== undefined && REACTS_OVER.has(now.next)),
+  );
+}
+/** Below 32px wide only these read; anything else stays listening (LibrarianExpressions). A mark's reaction plays at
+ * any size (Josef, 2026-12-07). */
+const SMALL_MOODS = new Set<ExpressionName>(["listen", "read", "nod", "wake"]);
+/** The width under which a mark plays only the small moods (LibrarianExpressions). */
+const SMALL_MARK_PX = 32;
+
+/** Whether the question's head-row spectacles are drawn under 32px wide, measured, not guessed from the screen: at
+ *  80 (desktop), 54 (phone) and 34 (keyboard up) every expression plays (UI Design, 2026-12-08). */
+function useSmallMark(): boolean {
+  const [small, setSmall] = useState(false);
+  useEffect(() => {
+    if (typeof ResizeObserver === "undefined") return;
+    let observed: Element | null = null;
+    const observer = new ResizeObserver((entries) => {
+      const width = entries[0]?.contentRect.width ?? 0;
+      setSmall(width > 0 && width < SMALL_MARK_PX);
+    });
+    // The mark comes and goes with the screens; look for it again whenever the page changes.
+    const look = () => {
+      const mark = document.querySelector(".iv-qmark");
+      if (mark === observed) return;
+      if (observed) observer.unobserve(observed);
+      observed = mark;
+      if (mark) observer.observe(mark);
+    };
+    look();
+    const mutations = new MutationObserver(look);
+    mutations.observe(document.body, { childList: true, subtree: true });
+    return () => {
+      observer.disconnect();
+      mutations.disconnect();
+    };
+  }, []);
+  return small;
+}
+
+/** Words in the answer box, typed or heard: the Librarian doesn't doze off over them. */
+function answerBoxHasWords(): boolean {
+  const field = document.querySelector<HTMLElement>(".iv-answer textarea, .iv-answer .lib-field");
+  if (!field) return false;
+  const words = field instanceof HTMLTextAreaElement ? field.value : field.textContent;
+  return Boolean(words?.trim());
+}
 // For the first moments of a wait the book is usually nearly ready: look this often until then.
 const LOOK_FAST_MS = 300;
 const LOOK_FAST_FOR_MS = 5000;
+
+/** Into place, 520ms (InterviewA 02): from Start, the welcome's spectacles shrink to the head of the first question
+ *  and its card becomes the answer box. Runs before the question's first paint. */
+const INTO_PLACE_MS = 520;
+function intoPlace() {
+  const from = takeIntoPlace();
+  const ask = document.querySelector<HTMLElement>(".iv-ask");
+  const mark = document.querySelector<HTMLElement>(".iv-qmark");
+  const card = document.querySelector<HTMLElement>(".iv-ask .lib-card");
+  const floor = document.querySelector<HTMLElement>(".iv-ask .floor");
+  if (!from || !ask || !mark || !card) return;
+  // Not the page's own fade-in; set on the element, so it doesn't play when the marker below comes off.
+  ask.style.animation = "none";
+  ask.dataset.intoPlace = "";
+  flipFrom(mark, from.mark, true);
+  flipFrom(card, from.card, false);
+  // The welcome's floor is lower than the question's: it rises with the move rather than jumping.
+  if (floor) {
+    const to = floor.getBoundingClientRect().height;
+    if (Math.abs(to - from.floor) > 1)
+      floor.animate([{ height: `${from.floor}px` }, { height: `${to}px` }], {
+        duration: INTO_PLACE_MS,
+        easing: "cubic-bezier(0.2, 0.7, 0.2, 1)",
+      });
+  }
+  setTimeout(() => delete ask.dataset.intoPlace, INTO_PLACE_MS + 200);
+}
+
+/** Moves an element from where something else was drawn (its rect) to its own place, in one ease-out. */
+function flipFrom(element: HTMLElement, from: DOMRect, keepShape: boolean) {
+  const to = element.getBoundingClientRect();
+  if (!to.width || !to.height) return;
+  const sx = from.width / to.width;
+  const sy = keepShape ? sx : from.height / to.height;
+  element.style.transformOrigin = "0 0";
+  element.style.transform = `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${sx}, ${sy})`;
+  element.getBoundingClientRect();
+  element.style.transition = `transform ${INTO_PLACE_MS}ms cubic-bezier(0.2, 0.7, 0.2, 1)`;
+  element.style.transform = "";
+  element.addEventListener(
+    "transitionend",
+    () => {
+      element.style.transition = "";
+      element.style.transformOrigin = "";
+    },
+    { once: true },
+  );
+}
+
+/** The page at its top, for real. Just after the keyboard closes, iOS 26 Safari takes a move to the top but keeps
+ *  drawing the page where it was (about 40pt down, TROVE under the clock), and puts that offset back on the next
+ *  layout. A real scroll a frame later (down a point, then up) makes it draw, and keep, the top. */
+function toTop() {
+  const root = document.documentElement;
+  root.scrollTop = 0;
+  requestAnimationFrame(() => {
+    if (root.scrollHeight <= root.clientHeight) return;
+    root.scrollTop = 1;
+    requestAnimationFrame(() => {
+      root.scrollTop = 0;
+    });
+  });
+}
+// The end's wait (InterviewEnd) shows only until the titles land, so it keeps asking this often the whole time: at
+// LOOK_AGAIN_MS the book rose up to 4 s after they were ready (QC 12-07).
+const END_LOOK_MS = 1000;
 
 class TimedOut extends Error {}
 
@@ -98,9 +246,13 @@ function placeOf(state: InterviewState | null): string {
   return state.stage === "drafting" && state.failed ? "draftingFailed" : state.stage;
 }
 
-async function saveContext(context: MemberContext): Promise<void> {
-  const { data, error } = await api.PUT("/auth/me/context", { body: context });
-  if (!data) throw new InterviewError(errorMessage(error));
+async function saveContext(context: MemberContext, details: CwruDetails): Promise<void> {
+  const [placed, detailed] = await Promise.all([
+    api.PUT("/auth/me/context", { body: context }),
+    api.PUT("/auth/me/cwru", { body: cwruBody(details) }),
+  ]);
+  if (!placed.data) throw new InterviewError(errorMessage(placed.error));
+  if (!detailed.data) throw new InterviewError(errorMessage(detailed.error));
 }
 
 export function InterviewPage({
@@ -108,7 +260,7 @@ export function InterviewPage({
   saveMemberContext,
 }: {
   client?: InterviewClient;
-  saveMemberContext?: (context: MemberContext) => Promise<void>;
+  saveMemberContext?: (context: MemberContext, details: CwruDetails) => Promise<void>;
 }) {
   usePageTitle("Your interview");
   const { user, refreshUser } = useAuth();
@@ -123,10 +275,22 @@ export function InterviewPage({
   const [welcomedBack, setWelcomedBack] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Ending an adding round: pressed (its button busy), and failed (the error goes under the answer, not above it).
+  const [finishing, setFinishing] = useState(false);
+  const [finishFailed, setFinishFailed] = useState(false);
   const [retry, setRetry] = useState<(() => void) | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const [loadProblem, setLoadProblem] = useState<string | null>(null);
   const [loadAttempt, setLoadAttempt] = useState(0);
+  // The Librarian is away (the API's 503 ai_unavailable): in the question's place mid-interview, or the whole page.
+  // `since` tells one stay away from the next, so a second one starts its watch afresh.
+  const [away, setAway] = useState<{ firstMs: number | null; inPlace: boolean; since: number } | null>(null);
+  // Just back from away: the screen that follows comes in under a still header, and (from in place) the dozing pair
+  // hands over to the head-row pair as it does. `at` keys one return from the next.
+  const [handover, setHandover] = useState<{ at: number; pair: boolean } | null>(null);
+  // Back from away with the pair carried into the head row, the question types once it lands, not under it.
+  // Kept with the question it's for, so a question that didn't type leaves nothing for the next.
+  const typeAfter = useRef<{ question: string; ms: number } | null>(null);
   // The answer or skip is saved, but the next question didn't come through.
   const [interrupted, setInterrupted] = useState<"answer" | "skip" | null>(null);
   const latest = useRef(state);
@@ -135,14 +299,11 @@ export function InterviewPage({
   const adding = search.has("add");
   const location = useLocation();
   const fromLostReading = Boolean((location.state as { answerSaved?: boolean } | null)?.answerSaved);
+  // Answered on My book a moment ago: straight on to the Librarian's following question, no welcome back.
+  const justAnswered = Boolean((location.state as { answered?: boolean } | null)?.answered);
   const navigate = useNavigate();
-  // "Your book is on the shelf" is for the moment of shelving, from the review. Anything else that
-  // arrives at done belongs on My book.
-  const [justShelved, setJustShelved] = useState(false);
   // The title the member chose, so the book stays on screen, open, while it's written.
   const [chosenTitle, setChosenTitle] = useState<string | null>(null);
-  // Where the review's book stood when the member shelved it: the landing flies from there.
-  const [landingFrom, setLandingFrom] = useState<DOMRect | null>(null);
   // Just chosen: the book arrives closed and opens, once, on whichever open-book screen comes first.
   const [bookOpens, setBookOpens] = useState(false);
   useEffect(() => {
@@ -150,6 +311,31 @@ export function InterviewPage({
     const timer = setTimeout(() => setBookOpens(false), OPEN_MS + 200);
     return () => clearTimeout(timer);
   }, [bookOpens, state]);
+  // Open my book was pressed on the reveal in this visit: the waiting and the review keep the reveal's book, and its
+  // three titles, so it opens into the review rather than the screen changing under it.
+  const [revealOpened, setRevealOpened] = useState(false);
+  const [revealTitles, setRevealTitles] = useState<TitleOption[]>([]);
+  const openBook =
+    (interviewId: string, titles: TitleOption[]) => (titleId: string, design: string, own?: string) => {
+      const title = own ?? titles.find((option) => option.id === titleId)?.title ?? null;
+      setRevealTitles(titles);
+      setRevealOpened(true);
+      setChosenTitle(title);
+      try {
+        if (title) sessionStorage.setItem(`trove_chosen:${interviewId}`, title);
+      } catch {
+        // Without storage the waiting book shows the lead title after a refresh.
+      }
+      void run(
+        "The Librarian is writing your book…",
+        () =>
+          own
+            ? client.chooseTitle(interviewId, titleId, design, own)
+            : client.chooseTitle(interviewId, titleId, design),
+        // The reveal shows its own wait, so the book opens as soon as it can.
+        { noHold: true },
+      );
+    };
   const [leftAsIs, setLeftAsIs] = useState(false);
   // What the last send tried to save, when the reply never came, so nobody can tell if it arrived.
   const unsure = useRef<string | null>(null);
@@ -182,42 +368,84 @@ export function InterviewPage({
     } else if (now.stage === "asking") {
       keepDraft(draftKeyFor(userId, now.questionId ?? now.question), words);
       setNotice(
-        "You'd already moved past that question on another screen. Your words are still here. Send them if they fit.",
+        "You’d already moved past that question on another screen. Your words are still here. Send them if they fit.",
       );
     } else {
       leaveWords(userId, NOT_SAVED_ANOTHER_SCREEN, words);
     }
   };
-  // The opening (StartOpen): an interview started on this visit opens with the Librarian's welcome
-  // written in its notebook, then the first question typing in. One already under way skips it.
-  const [opening, setOpening] = useState<{ place: string | null; writing: boolean } | null>(null);
-  // Josef, 2026-11-23 (option A): the welcome is only the hello; the question types in at once beside it.
-  const welcomeLines = useMemo(
-    () => [`hello, ${(user?.first_name ?? "").toLowerCase()}.`],
-    [user?.first_name],
-  );
-  const [hasSparks, setHasSparks] = useState(false);
+  // The spectacles at the head of the question are the Librarian (InterviewA, LibrarianExpressions): quiet by
+  // default, and moved only by what the member does.
+  const [mood, setMood] = useState<Mood>({ expression: "hello" });
+  // A mark landing: one reaction, then listening again. Once it has played the mood goes back to plain listening, so
+  // the next one plays from the start even when it's the same.
+  const reactionDone = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const reactToMarks = useCallback((reaction: Reaction) => {
+    if (reducedMotion()) return;
+    setMood((now) => (takesReaction(now) ? { expression: reaction, next: "listen", reaction: true } : now));
+    clearTimeout(reactionDone.current);
+    reactionDone.current = setTimeout(
+      () => setMood((now) => (now.reaction ? { expression: "listen" } : now)),
+      (ONCE[reaction]?.end ?? 0) * 1000,
+    );
+  }, []);
+  useEffect(() => () => clearTimeout(reactionDone.current), []);
+  const smallMark = useSmallMark();
+  // Pressing Start: a wink, then the first question types in.
+  const started = useRef(false);
+  // The end (InterviewEnd): the question and the box sink away, the wait holds at least END_HOLD_MS, and the reveal
+  // that follows it starts from the same centred spectacles.
+  const [leaving, setLeaving] = useState(false);
+  const holdUntil = useRef(0);
+  const [fromEnd, setFromEnd] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
-  // The Librarian's notebook lives for the whole interview, so the next question can circle an entry.
   const announcer = useAnnouncer();
-  const notebook = useNotebook(state?.stage === "asking" ? state.librarian : undefined, announcer.say);
   const savedLine = useSavedLine();
 
+  // An answer sent from My book on its way: the usual wait shows here until it is saved.
+  const [answering] = useState(() => handedAnswer() !== null);
   // biome-ignore lint/correctness/useExhaustiveDependencies: loadAttempt is what asks for another try
   useEffect(() => {
     let live = true;
-    client
-      .current()
-      .then((current) => {
-        if (!live) return;
+    // Read here rather than kept: a remount (StrictMode) finds it again, and a later try never waits on it twice.
+    const handed = handedAnswer();
+    const unsent = async (): Promise<string | null> => {
+      if (!handed) return null;
+      try {
+        return (await handed.sent) === "stale" ? ANSWER_MOVED_ON : null;
+      } catch (reason) {
+        return messageOf(reason);
+      }
+    };
+    unsent()
+      .then((problem) => {
+        if (!live) return undefined;
+        if (handed) doneWithHandedAnswer(handed);
+        if (problem === null) return client.current().then((current) => ({ current }));
+        // Nothing was saved: back to My book, the member's words still on the pad and the reason beside them.
+        navigate("/my-book", { replace: true, state: { unsent: handed?.words, unsentProblem: problem } });
+        live = false;
+        return undefined;
+      })
+      .then((got) => {
+        if (!live || !got) return;
+        const { current } = got;
         const seen = readSeen(seenKey);
         const away = seen === null || Date.now() - seen > WELCOME_BACK_AFTER_MS;
         setState(current);
-        setWelcomedBack(away && current?.stage === "asking" && current.hasAnswers);
+        setAway(null);
+        setWelcomedBack(!justAnswered && away && current?.stage === "asking" && current.hasAnswers);
         writeSeen(seenKey);
       })
       .catch((reason) => {
         if (!live) return;
+        if (reason instanceof AwayError) {
+          // The interview is there; only its next question waits for the Librarian. The member has arrived, so
+          // the Librarian's return carries straight on rather than welcoming them back.
+          writeSeen(seenKey);
+          setAway({ firstMs: reason.retryAfterMs, inPlace: true, since: Date.now() });
+          return;
+        }
         setLoadFailed(true);
         // On a developer's machine the API's reason (often a missing key) is the fastest way to the fix.
         setLoadProblem(import.meta.env.DEV && reason instanceof InterviewError ? reason.message : null);
@@ -237,18 +465,6 @@ export function InterviewPage({
       leaveWords(userId, STARTED_FOR_EARLIER, text);
   }, [loaded, placeForDrafts, userId]);
 
-  // Sparks shape the questions, so the start screens mention them when there are any. Never a number.
-  useEffect(() => {
-    let live = true;
-    client
-      .sparks()
-      .then((sparks) => live && setHasSparks(sparks.length > 0))
-      .catch(() => undefined);
-    return () => {
-      live = false;
-    };
-  }, [client]);
-
   // The writing happens in the background, so the screen moves on by itself when it's done.
   const stage = state?.stage;
   const place = placeOf(state);
@@ -266,12 +482,15 @@ export function InterviewPage({
             .current()
             .then((now) => {
               if (!live) return;
-              if (now && placeOf(now) !== place) setState(now);
-              else look();
+              if (!now || placeOf(now) === place) return look();
+              const hold = holdUntil.current - Date.now();
+              if (hold <= 0) return setState(now);
+              timer = setTimeout(() => live && setState(now), hold);
             })
             .catch(() => live && look());
         },
-        soon ? LOOK_FAST_MS : LOOK_AGAIN_MS,
+        // The end looks every second from the start: its titles take seconds, never moments (QC 30251d0).
+        place === "drafting" ? END_LOOK_MS : soon ? LOOK_FAST_MS : LOOK_AGAIN_MS,
       );
     };
     look();
@@ -280,6 +499,27 @@ export function InterviewPage({
       clearTimeout(timer);
     };
   }, [client, stage, place]);
+
+  // The book's one inside is written while the member looks at the titles: look now and then, so Open my book
+  // opens at once as soon as it's there, with no hold. Only the flag is taken, so nothing on screen moves.
+  const insideWaits = state?.stage === "choosing" && !state.insideReady;
+  useEffect(() => {
+    if (!insideWaits) return;
+    let live = true;
+    const timer = setInterval(() => {
+      client
+        .current()
+        .then((now) => {
+          if (!live || now?.stage !== "choosing" || !now.insideReady) return;
+          setState((was) => (was?.stage === "choosing" ? { ...was, insideReady: true } : was));
+        })
+        .catch(() => undefined);
+    }, INSIDE_LOOK_MS);
+    return () => {
+      live = false;
+      clearInterval(timer);
+    };
+  }, [client, insideWaits]);
 
   // While the Librarian works the member's side is inert, which drops keyboard focus to the page.
   // If they stayed on the same screen, put it back at the start of their side.
@@ -297,27 +537,88 @@ export function InterviewPage({
     }
   }, [busy]);
 
-  // The opening's first question gets its place as soon as it arrives; after that it is fixed.
+  // Every question types in at reading speed (InterviewA), once: the box waits empty until it is whole. Set before
+  // paint, so a new question never flashes whole first. Read by the focus below through the ref, without re-running
+  // it when the typing ends: TypedQuestion's onDone moves the keyboard then.
+  const [typing, setTyping] = useState<string | null>(null);
+  const typingNow = useRef<string | null>(null);
+  const typedPlaces = useRef(new Set<string>());
+  const arrived = useRef(false);
+  // The at-limit screen has said it needs more, so the questions after Keep answering don't say it again (QC).
+  const limitSaid = useRef(false);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: once per place; justAnswered only matters on arrival
+  useLayoutEffect(() => {
+    // At the limit is a screen of the interview too: the question after "Keep answering" types in.
+    if (place === "notEnough") {
+      arrived.current = true;
+      limitSaid.current = true;
+      return;
+    }
+    if (!place.startsWith("asking:") || typedPlaces.current.has(place)) return;
+    typedPlaces.current.add(place);
+    // Coming back to a question already asked, it is simply there, and the Librarian says hello. Arriving from My
+    // book's pad with an answer is the next question, so it types in (UI Design, 2026-12-08).
+    const returning = !arrived.current && !started.current && !justAnswered;
+    arrived.current = true;
+    if (returning) {
+      setMood({ expression: "hello", next: "listen" });
+      return;
+    }
+    if (reducedMotion()) return;
+    if (started.current) intoPlace();
+    typingNow.current = place;
+    setTyping(place);
+    // Every question opens on Listening (UI Design, 2026-12-08); Start winks first.
+    setMood(started.current ? { expression: "wink", next: "listen" } : { expression: "listen" });
+    started.current = false;
+  }, [place]);
+  const typingHere = typing !== null && typing === place && !busy;
+  // A new question (another round) clears the end's sinking.
   useEffect(() => {
-    if (opening && opening.place === null && place.startsWith("asking:"))
-      setOpening({ place, writing: opening.writing });
-  }, [opening, place]);
-  const openingWrites = Boolean(opening?.writing && opening.place === place);
-  // The typed question stays in place once typed, so the heading's words don't change and aren't read twice.
-  const openingHere = Boolean(opening && opening.place === place);
+    if (place.startsWith("asking:")) setLeaving(false);
+  }, [place]);
 
-  // Whether the opening is about to write or is writing, read by the focus below without re-running it when
-  // the opening ends: by then the member may be somewhere else, and TypedQuestion's onDone moves the keyboard.
-  const openingPending = useRef(false);
-  openingPending.current = Boolean(opening?.writing && (opening.place === null || opening.place === place));
+  // Left alone for a while the Librarian rests; a key, the microphone or a click wakes it. The first keystroke ends
+  // its curious look at a new question.
+  const askingNow = place.startsWith("asking:") && !busy && !typingHere;
+  useEffect(() => {
+    if (!askingNow) return;
+    let timer: ReturnType<typeof setTimeout>;
+    const arm = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        // Only over an empty box (UI Design, 2026-12-08): words waiting there mean the member is still at it.
+        if (answerBoxHasWords()) arm();
+        else setMood({ expression: "rest" });
+      }, REST_AFTER_MS);
+    };
+    const stir = () => {
+      setMood((now) =>
+        now.expression === "rest"
+          ? { expression: "wake", next: "listen" }
+          : (now.expression === "curious" || now.next === "curious") && !now.reaction
+            ? { expression: "listen" }
+            : now,
+      );
+      arm();
+    };
+    arm();
+    document.addEventListener("keydown", stir, true);
+    document.addEventListener("pointerdown", stir, true);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("keydown", stir, true);
+      document.removeEventListener("pointerdown", stir, true);
+    };
+  }, [askingNow]);
 
   // A new question or screen starts at the top with the Librarian's words in view. Where there's a real
   // keyboard the member can start typing at once; on a phone that would cover the question.
   useEffect(() => {
     if (!loaded || loadFailed) return;
-    document.documentElement.scrollTop = 0;
+    toTop();
     // While the opening writes, the keyboard waits at the question; it moves to the answer once typed.
-    const asking = place.startsWith("asking:") && !welcomedBack && !openingPending.current;
+    const asking = place.startsWith("asking:") && !welcomedBack && typingNow.current !== place;
     const hasKeyboard = window.matchMedia?.("(hover: hover)").matches;
     const field =
       asking && hasKeyboard
@@ -327,13 +628,6 @@ export function InterviewPage({
   }, [place, loaded, loadFailed, welcomedBack]);
 
   const calling = useRef(false);
-  const mounted = useRef(true);
-  useEffect(() => {
-    mounted.current = true;
-    return () => {
-      mounted.current = false;
-    };
-  }, []);
   // Runs one call with a calm waiting line at the top; the screen stays put until it answers.
   const run = useCallback(
     async (
@@ -344,6 +638,8 @@ export function InterviewPage({
         retryWith?: () => Promise<InterviewState>;
         /** Instead of Try again, when the API says the member's part was saved and the rest failed. */
         onSavedButStuck?: () => void;
+        /** The Librarian is away; what was sent was saved before they went. */
+        onAway?: () => void;
         onSuccess?: () => void;
         /** The interview had already moved past this screen. */
         onMoved?: (now: InterviewState, alreadySaved: boolean) => void;
@@ -351,6 +647,8 @@ export function InterviewPage({
         /** The member's own button is the retry, so what's in the field now is what gets sent. */
         noRetry?: boolean;
         onLost?: () => void;
+        /** The call already ends in its own motion (the interview's end), so the waiting line's minimum doesn't apply. */
+        noHold?: boolean;
       } = {},
     ) => {
       // A second press while the first is on its way (a double click, Enter twice) does nothing.
@@ -359,6 +657,7 @@ export function InterviewPage({
       const began = Date.now();
       setBusy(waiting);
       setError(null);
+      setFinishFailed(false);
       setRetry(null);
       setNotice(null);
       // Where the interview really is, if it isn't where this screen thinks. Null if it's the same.
@@ -374,14 +673,25 @@ export function InterviewPage({
       };
       try {
         const now = await Promise.race([call(), giveUpAfter(GIVE_UP_AFTER_MS)]);
+        setAway(null);
         // A waiting line that did appear stays long enough to be read, rather than flickering away.
         const shownFor = Date.now() - began - WAIT_SHOWS_AFTER_MS;
-        if (shownFor > 0 && shownFor < WAIT_MIN_SHOWN_MS)
+        if (!options.noHold && shownFor > 0 && shownFor < WAIT_MIN_SHOWN_MS)
           await new Promise((done) => setTimeout(done, WAIT_MIN_SHOWN_MS - shownFor));
         arrive(now);
         return true;
       } catch (reason) {
-        if (isLost(reason)) {
+        if (reason instanceof AwayError) {
+          // Mid-interview the Librarian dozes in the question's place; anywhere else (starting, reopening, the
+          // writing) the whole page says they're away. What was sent was saved first.
+          const stage = latest.current?.stage;
+          options.onAway?.();
+          setAway({
+            firstMs: reason.retryAfterMs,
+            inPlace: stage === "asking" || stage === "notEnough",
+            since: Date.now(),
+          });
+        } else if (isLost(reason)) {
           setError(options.lost ?? LOST_DEFAULT);
           options.onLost?.();
           if (!options.noRetry) {
@@ -422,13 +732,92 @@ export function InterviewPage({
     [client, seenKey],
   );
 
+  // Put it on the shelf (Josef, 2026-12-10): no screen of its own. Once the book is shelved it closes, and drops away
+  // as the library dissolves in behind it (shelveAway.ts). Sent here by a checkout's own-book gate, the way on is back
+  // to that book (Josef, 2026-12-08), with the same motion.
+  // Gone to the library: the "done" this call answers with mustn't send the member on to My book instead.
+  const shelvedAway = useRef(false);
+  const shelve = useCallback(
+    (id: string) =>
+      run(
+        "Putting your book on the shelf…",
+        async () => {
+          const next = await client.putOnShelf(id);
+          const kept = joinReturn();
+          const to = kept?.kind === "checkout" ? `/checkouts/new/${encodeURIComponent(kept.bookId)}` : "/";
+          if (kept?.kind === "checkout") setJoinReturn(null);
+          const shelved = next.stage === "done" ? next.book : null;
+          const book = {
+            id: shelved?.bookId ?? "",
+            title: shelved?.title ?? "",
+            authorName: shelved?.authorName ?? "",
+            design: shelved?.design,
+          };
+          // The library's shell keeps what this reads of the member's own book (My book, not Wishlist, from the first
+          // frame of the close) only if it knows whose it is.
+          ownBookFor(user?.id ?? null);
+          await shelveAway(book, (shelving) => {
+            shelvedAway.current = true;
+            // Into the library by its own book screen, which closes the book as on the shelf (ShelfPage); back to a
+            // checkout, or with no spread to close, straight there.
+            if (shelving && to === "/" && book.id)
+              navigate(`/books/${encodeURIComponent(book.id)}`, { state: { shelving } });
+            else navigate(to);
+          });
+          return next;
+        },
+        { noHold: true },
+      ),
+    [run, client, navigate, user?.id],
+  );
+
+  // Back from away: read the interview afresh, which writes the next question or carries the writing on. The read
+  // starts as the Librarian wakes, so the next screen is ready when the hold ends (useWaking), not a blank wait after.
+  const prepareBack = useCallback(
+    (pair: boolean): PrepareBack =>
+      async () => {
+        try {
+          const current = await client.current();
+          return () => {
+            setState(current);
+            setAway(null);
+            setWelcomedBack(false);
+            writeSeen(seenKey);
+            // The same test as Handover's: a drawn pair, and motion.
+            const drawn = document.querySelector(".iv-away svg")?.getBoundingClientRect().width;
+            typeAfter.current =
+              pair && drawn && !reducedMotion() && current && "question" in current
+                ? { question: current.question, ms: CARRY_MS }
+                : null;
+            setHandover({ at: Date.now(), pair });
+          };
+        } catch (reason) {
+          // Away again already: dozing again, watched afresh.
+          if (reason instanceof AwayError)
+            return () => setAway({ firstMs: reason.retryAfterMs, inPlace: true, since: Date.now() });
+          return () => {
+            setAway(null);
+            setLoadFailed(true);
+          };
+        }
+      },
+    [client, seenKey],
+  );
+
   const screen = (() => {
-    if (!loaded) return <Frame busy say={<Waiting>The Librarian is finding your place…</Waiting>} />;
+    // The welcome's floor and empty layout, no words, so nothing flashes before the first real screen (UI Design,
+    // 2026-12-08). The wait is still said to a screen reader.
+    if (!loaded)
+      return (
+        <WelcomeShell>
+          {answering ? "The Librarian is thinking…" : "The Librarian is finding your place…"}
+        </WelcomeShell>
+      );
 
     // Not the start screen: this member may well have an interview we just couldn't read.
     if (loadFailed) {
       return (
-        <Frame say="I couldn't find your place just now. Nothing you've said is lost.">
+        <Frame say="I couldn’t find your place just now. Nothing you’ve said is lost.">
           {loadProblem && <p className="iv-note">{loadProblem}</p>}
           <div className="iv-row">
             <Button
@@ -445,19 +834,33 @@ export function InterviewPage({
       );
     }
 
+    // The Librarian away (ErrorPages, 2026-12-07). Starting, reopening and the writing wait on the sitewide page,
+    // under the site's own header; mid-interview the Librarian dozes in the question's place. Either way, once
+    // /status says they're back the page looks again, and the API carries on where it stopped.
+    const writingAway = (state?.stage === "drafting" || state?.stage === "writing") && Boolean(state.away);
+    if ((away && !away.inPlace) || writingAway)
+      return (
+        <AppShell>
+          <ErrorPage
+            key={away?.since}
+            kind="away"
+            firstLookMs={away?.firstMs}
+            prepareBack={prepareBack(false)}
+          />
+        </AppShell>
+      );
+    if (away)
+      return <AwayInPlace key={away.since} firstLookMs={away.firstMs} prepareBack={prepareBack(true)} />;
+
     // Reopening: from My book, on a book that's on the shelf. Nothing is open until they press Start.
     if (adding && (!state || state.stage === "done" || state.stage === "nothing")) {
-      const say = "A few more questions, about what isn't in your book yet. You can finish after any answer.";
+      const say = "A few more questions, about what isn’t in your book yet. You can finish after any answer.";
       return (
         <Frame
           canLeave={false}
           busy={Boolean(busy)}
           say={busy ? <Waiting holding={say}>{busy}</Waiting> : say}
         >
-          <p className="iv-note iv-note-big">
-            Nothing changes on the shelf until you approve it.
-            {hasSparks && ' Chapters you marked "I have one like this" will shape some of the questions.'}
-          </p>
           <ErrorMessage message={error} />
           <div className="iv-row">
             <Button
@@ -482,23 +885,25 @@ export function InterviewPage({
     if (!state) {
       const persistContext =
         saveMemberContext ??
-        (async (context: MemberContext) => {
-          await saveContext(context);
+        (async (context: MemberContext, details: CwruDetails) => {
+          await saveContext(context, details);
           await refreshUser().catch(() => undefined);
         });
       return (
         <StartScreen
+          userId={userId}
           busy={busy}
           error={error}
           started={Boolean(retry)}
           initialAffiliations={user?.affiliations ?? []}
           initialFounder={user?.founder ?? false}
-          onStart={(resume, context) =>
+          initialDetails={cwruDetailsOf(user)}
+          onStart={(resume, context, details) =>
             run(
               resume ? "The Librarian is reading your résumé…" : "The Librarian is getting ready…",
               // "Already started" means an earlier press got through: load that interview rather than refuse.
               () =>
-                persistContext(context)
+                persistContext(context, details)
                   .then(() => client.start(resume))
                   .catch(async (reason) => {
                     if (!(reason instanceof InterviewError && reason.conflict)) throw reason;
@@ -509,7 +914,9 @@ export function InterviewPage({
               {
                 // A 502 here means the interview exists but its first question failed.
                 retryWith: () => client.askAgain(""),
-                onSuccess: () => setOpening({ place: null, writing: !reducedMotion() }),
+                onSuccess: () => {
+                  started.current = true;
+                },
               },
             )
           }
@@ -524,40 +931,34 @@ export function InterviewPage({
         const draftKey = draftKeyFor(userId, state.questionId ?? state.question);
         const inAdding = state.round === "adding";
         const phase = inAdding ? undefined : state.phase;
-        if (welcomedBack && state.lastTopic) {
-          return (
-            <Frame
-              phase={phase}
-              busy={Boolean(busy)}
-              say={say(`Welcome back. Last time you were telling me about ${state.lastTopic}.`)}
-            >
-              <ErrorMessage message={error} />
-              <div className="iv-row">
-                <Button onClick={() => setWelcomedBack(false)}>Back to the question</Button>
-              </div>
-              <p className="iv-note">Everything you've said so far is saved.</p>
-            </Frame>
-          );
+        if (welcomedBack) {
+          return <WelcomeBack topic={state.lastTopic} error={error} onBack={() => setWelcomedBack(false)} />;
         }
+        // The interview is ending: the question and the box sink and fade over 400ms while the head-row spectacles
+        // stay, then the end's spectacles take over from that very place and glide to the centre (InterviewEnd).
+        const sinkAway = async () => {
+          // On a phone the keyboard leaves the page scrolled down: the end and the reveal start at the top.
+          if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+          toTop();
+          setLeaving(true);
+          await new Promise((done) => setTimeout(done, reducedMotion() ? 0 : 400));
+          markGlideFrom();
+        };
         const moveOn = (
           kind: "answer" | "skip",
           words: string | undefined,
           call: () => Promise<InterviewState>,
         ) => {
           if (calling.current) return Promise.resolve(false);
-          // While the next question is prepared, the Librarian's last look at this answer is written into
-          // the notebook, so the wait shows it reading what was sent. Anything missed comes with the question.
-          // A reply that lands once the next question is here, or after leaving, is dropped: the next
-          // question's own notebook already carries it.
-          const sentAt = placeOf(state);
-          client
-            .finalNotes(state.questionId ?? state.question)
-            .then((reply) => {
-              if (reply.status !== "done" || !mounted.current || placeOf(latest.current) !== sentAt) return;
-              notebook.apply(reply.notebook);
-            })
-            .catch(() => undefined);
-          return run("The Librarian is thinking…", () => lookThenSend(words, call), {
+          setMood(
+            kind === "answer" ? { expression: "nod", next: "read" } : { expression: "away", next: "read" },
+          );
+          const send = () =>
+            lookThenSend(words, call).then(async (now) => {
+              if (!inAdding && now.stage !== "asking" && !("away" in now && now.away)) await sinkAway();
+              return now;
+            });
+          return run("The Librarian is thinking…", send, {
             lost: kind === "answer" ? LOST_ANSWER : LOST_DEFAULT,
             noRetry: true,
             onLost: () => {
@@ -568,10 +969,15 @@ export function InterviewPage({
               clearDraft(draftKey);
             },
             onMoved: onMoved(words),
+            // The answer was saved, so a refresh must not bring the words back as a draft.
+            onAway: () => {
+              unsure.current = null;
+              clearDraft(draftKey);
+            },
             onSavedButStuck: () => {
               clearDraft(draftKey);
               unsure.current = null;
-              if (interrupted) setNotice("That didn't work either. Try again in a moment.");
+              if (interrupted) setNotice("That didn’t work either. Try again in a moment.");
               setInterrupted(kind);
             },
           });
@@ -582,7 +988,7 @@ export function InterviewPage({
               <ErrorMessage message={error} />
               <p className="iv-stuck" role="status">
                 {interrupted === "answer" && "Your answer is saved. "}
-                The next question didn't come through.
+                The next question didn’t come through.
               </p>
               {notice && (
                 <p className="iv-note" role="status">
@@ -600,17 +1006,74 @@ export function InterviewPage({
             </Frame>
           );
         }
-        const welcome = opening && !inAdding ? { lines: welcomeLines, writing: openingWrites } : undefined;
+        // From the API, counted as the hard stop counts (skips never move it): 12 only on the last question.
+        const number = state.questionNumber ?? null;
+        const finishNow = async (words: string | undefined) => {
+          // AddingEnough: the spectacles read while the changes are written.
+          setMood(inAdding ? { expression: "read" } : { expression: "wink", next: "read" });
+          setFinishing(true);
+          const done = await run(
+            // The spec's words for the round's end (AddingEnough).
+            inAdding ? "Writing the changes" : "The Librarian is gathering what you said…",
+            () =>
+              lookThenSend(words, () => client.finish(state.id, words)).then(async (now) => {
+                if (inAdding || now.stage === "asking") return now;
+                await sinkAway();
+                return now;
+              }),
+            {
+              lost: inAdding ? FINISH_LOST : words ? LOST_ANSWER : LOST_DEFAULT,
+              // Ending a round, the button itself is the retry.
+              noRetry: inAdding || Boolean(words),
+              onLost: () => {
+                if (words) unsure.current = words;
+              },
+              onSuccess: () => {
+                unsure.current = null;
+                clearDraft(draftKey);
+              },
+              onMoved: onMoved(words),
+              noHold: !inAdding,
+              // After a 502 the words are already saved, so a second try sends none.
+              retryWith: () => client.finish(state.id),
+            },
+          );
+          setFinishing(false);
+          if (done === false && inAdding) {
+            setFinishFailed(true);
+            // The error box is up: the Librarian looks back at the member, not at the page it couldn't write.
+            setMood({ expression: "listen" });
+          }
+          return done;
+        };
+        const shownMood =
+          smallMark && !SMALL_MOODS.has(mood.expression) && !mood.reaction
+            ? { expression: "listen" as const }
+            : mood;
         return (
           <AskFrame
-            eyebrow={inAdding ? "Adding to your book" : "Question"}
+            eyebrow={
+              inAdding
+                ? "Adding to your book"
+                : // Past the limit the count stops, as on the at-limit screen (UI Design, 2026-12-07). From the
+                  // API, so a reload shows the same.
+                  state.pastLimit || limitSaid.current
+                  ? "The interview"
+                  : number
+                    ? `Question ${number}`
+                    : "Question"
+            }
+            mark={<LibrarianRig expression={shownMood.expression} then={shownMood.next} />}
+            sent={Boolean(busy)}
+            finishing={finishing}
             question={
-              openingHere && !busy ? (
+              typingHere ? (
                 <TypedQuestion
                   text={state.question}
-                  after={0}
+                  after={typeAfter.current?.question === state.question ? typeAfter.current.ms : 0}
                   onDone={() => {
-                    setOpening((now) => (now ? { ...now, writing: false } : now));
+                    typingNow.current = null;
+                    setTyping(null);
                     // Only if the member hasn't gone somewhere themselves in the meantime.
                     const focused = document.activeElement;
                     if (focused && focused !== document.body && !focused.classList.contains("iv-say")) return;
@@ -621,20 +1084,25 @@ export function InterviewPage({
                   }}
                 />
               ) : (
-                say(state.question)
+                // Sent, the question stays where it is, a shade lighter, while the Librarian reads (InterviewA).
+                state.question
               )
             }
-            typing={openingWrites}
-            busy={Boolean(busy)}
-            aside={<Notebook entries={notebook.entries} welcome={welcome} />}
+            typing={typingHere}
+            busy={Boolean(busy) && !leaving}
+            leaving={leaving}
           >
-            <ErrorMessage message={error} />
+            <p className="iv-visually-hidden" role="status">
+              {/* A reply that comes back at once says nothing. */}
+              {busy && <Waiting holding=" ">{busy}</Waiting>}
+            </p>
+            <ErrorMessage message={finishFailed ? null : error} />
             {notice && (
               <p className="iv-note" role="status">
                 {notice}
               </p>
             )}
-            {state.needsMore && (
+            {state.needsMore && !state.pastLimit && !limitSaid.current && (
               <p className="iv-note iv-note-big">I need a little more before I can write your book.</p>
             )}
             <AnswerPanel
@@ -643,37 +1111,24 @@ export function InterviewPage({
               busy={Boolean(busy)}
               onSend={(text) => moveOn("answer", text, () => client.answer(state.id, text))}
               onSkip={() => moveOn("skip", undefined, () => client.skip(state.id))}
-              progress={state.nearlyDone ? "Most of the way there." : undefined}
+              // The first interview ends when the Librarian has enough, with no way out early and no progress line
+              // (Josef, 2026-12-07). Adding to a book keeps its way to stop.
               exit={
-                state.canFinish
+                inAdding && state.canFinish
                   ? {
-                      label: inAdding
-                        ? "That's enough. Write the changes"
-                        : "I've said enough. Show me my book",
-                      labelWithWords: inAdding
-                        ? "Send this, then write the changes"
-                        : "Send this, then show me my book",
-                      onFinish: (words) =>
-                        run(
-                          inAdding
-                            ? "The Librarian is writing the changes…"
-                            : "The Librarian is gathering what you said…",
-                          () => lookThenSend(words, () => client.finish(state.id, words)),
-                          {
-                            lost: words ? LOST_ANSWER : LOST_DEFAULT,
-                            noRetry: Boolean(words),
-                            onLost: () => {
-                              if (words) unsure.current = words;
-                            },
-                            onSuccess: () => {
-                              unsure.current = null;
-                              clearDraft(draftKey);
-                            },
-                            onMoved: onMoved(words),
-                            // After a 502 the words are already saved, so a second try sends none.
-                            retryWith: () => client.finish(state.id),
-                          },
-                        ),
+                      label: "That’s enough. Write the changes",
+                      labelWithWords: "Send this, then write the changes",
+                      onFinish: finishNow,
+                      busy: finishing,
+                      // A failed end sits under the answer (under the button on a phone), not above the question.
+                      problem:
+                        finishFailed && error ? (
+                          // One line for every failure here, whatever the API said (AddingEnough).
+                          <p className="iv-exit-m" role="alert">
+                            <b aria-hidden="true">!</b>
+                            {FINISH_LOST}
+                          </p>
+                        ) : null,
                     }
                   : undefined
               }
@@ -682,8 +1137,8 @@ export function InterviewPage({
                 interviewId: state.id,
                 questionId: state.questionId ?? state.question,
                 view: state.librarian,
-                notebook,
                 say: announcer.say,
+                react: reactToMarks,
               }}
             />
             {announcer.region}
@@ -692,32 +1147,68 @@ export function InterviewPage({
       }
       case "choosing":
         return (
-          <RevealScreen
+          <BookReveal
             key={state.id}
+            interviewId={state.id}
+            member={user?.id}
+            stage="choosing"
             titles={state.titles}
+            insideReady={state.insideReady}
+            fromEnd={fromEnd}
             author={authorName}
-            busy={busy}
             error={error}
-            onChoose={(titleId) => {
-              const title = state.titles.find((option) => option.id === titleId)?.title ?? null;
-              setChosenTitle(title);
-              setBookOpens(true);
-              // Kept for a refresh during the writing, so the open book still shows its title.
-              try {
-                if (title) sessionStorage.setItem(`trove_chosen:${state.id}`, title);
-              } catch {
-                // Without storage the book shows its title bar until the book arrives.
-              }
-              return run("The Librarian is writing your book…", () => client.chooseTitle(state.id, titleId));
-            }}
+            onOpen={openBook(state.id, state.titles)}
+            review={() => null}
           />
         );
-      case "reviewing":
+      case "reviewing": {
+        // Arriving from the reveal, the reveal's book opens into the review (one element the whole way).
+        if (revealOpened)
+          return (
+            <BookReveal
+              key={state.id}
+              interviewId={state.id}
+              member={user?.id}
+              stage="review"
+              titles={revealTitles}
+              author={authorName}
+              design={state.book.design}
+              error={error}
+              onOpen={() => undefined}
+              review={(art, from, opening) => (
+                <ReviewScreen
+                  bare
+                  art={art}
+                  openFrom={from}
+                  book={state.book}
+                  opening={opening}
+                  onEditBook={async (edit) => {
+                    const book = await client.editBook(edit);
+                    setState({ id: state.id, stage: "reviewing", book });
+                  }}
+                  onEditChapter={async (chapterId, edit) => {
+                    const book = await client.editChapter(chapterId, edit);
+                    setState({ id: state.id, stage: "reviewing", book });
+                  }}
+                  busy={busy}
+                  error={error}
+                  loadOtherTitles={() => client.otherTitles(state.id)}
+                  onChangeTitle={(titleId) =>
+                    run("Changing the title…", () => client.changeTitle(state.id, titleId))
+                  }
+                  onRemove={(chapterId) =>
+                    run("Removing that chapter…", () => client.removeChapter(state.id, chapterId))
+                  }
+                  onShelve={() => shelve(state.id)}
+                />
+              )}
+            />
+          );
         return (
           <ReviewScreen
+            art={state.book.bookId ? artFor(state.book.bookId, state.book.design) : undefined}
             book={state.book}
             opening={bookOpens}
-            signOff={state.signOff ?? null}
             onEditBook={async (edit) => {
               const book = await client.editBook(edit);
               setState({ id: state.id, stage: "reviewing", book });
@@ -730,28 +1221,23 @@ export function InterviewPage({
             error={error}
             loadOtherTitles={() => client.otherTitles(state.id)}
             onChangeTitle={(titleId) =>
-              run("The Librarian is writing your book…", () => client.changeTitle(state.id, titleId))
+              run("Changing the title…", () => client.changeTitle(state.id, titleId))
             }
             onRemove={(chapterId) =>
               run("Removing that chapter…", () => client.removeChapter(state.id, chapterId))
             }
-            onShelve={() => {
-              // Where the book is now, so it can fly from there to the shelf.
-              setLandingFrom(document.querySelector(".rv-open .ib-left")?.getBoundingClientRect() ?? null);
-              return run("Putting your book on the shelf…", () => client.putOnShelf(state.id), {
-                onSuccess: () => setJustShelved(true),
-              });
-            }}
+            onShelve={() => shelve(state.id)}
           />
         );
+      }
       case "done":
-        if (!justShelved) return <Navigate to="/my-book" replace state={{ leftAsIs }} />;
-        return <DoneScreen book={state.book} from={landingFrom} />;
+        if (shelvedAway.current) return null;
+        return <Navigate to="/my-book" replace state={{ leftAsIs }} />;
       case "drafting":
         if (state.failed) {
           const about = state.about === "titles" ? "your titles" : "your book";
           return (
-            <Frame busy={Boolean(busy)} say={say(`I couldn't finish writing ${about}.`)}>
+            <Frame busy={Boolean(busy)} say={say(`I couldn’t finish writing ${about}.`)}>
               <p className="iv-note iv-note-big">{savedLine}</p>
               <ErrorMessage message={error} />
               <div className="iv-row">
@@ -769,54 +1255,49 @@ export function InterviewPage({
             </Frame>
           );
         }
+        if (state.about === "book" && (revealOpened || state.titles?.length))
+          return (
+            <BookReveal
+              key={state.id}
+              interviewId={state.id}
+              member={user?.id}
+              stage="waiting"
+              titles={revealOpened ? revealTitles : (state.titles ?? [])}
+              author={authorName}
+              chosenTitle={state.retryTitle}
+              design={state.design}
+              error={error}
+              onOpen={() => undefined}
+              review={() => null}
+            />
+          );
+        if (state.about === "titles")
+          return <EndWait onShown={() => setFromEnd(true)} holdUntil={holdUntil} />;
         return (
-          <Frame
-            busy
-            // The titles take a while with the real Librarian; "still working" waits until it's news, and
-            // the page already says the answers are saved, once.
-            slowAfter={state.about === "titles" ? 45_000 : undefined}
-            stillLine="Still working."
-            say={
-              state.closingLine ?? (
-                <Waiting>
-                  {state.about === "titles"
-                    ? "The Librarian is finding your titles…"
-                    : "The Librarian is writing your book…"}
-                </Waiting>
-              )
-            }
-          >
+          <Frame busy stillLine="Still working." say={<Waiting>The Librarian is writing your book…</Waiting>}>
             {/* While the book is written, the chosen book is open on screen, its contents still blank. */}
-            {state.about === "book" && (
-              <WritingBook
-                title={chosenTitle ?? storedTitle(state.id)}
-                author={authorName}
-                opening={bookOpens}
-              />
-            )}
+            <WritingBook
+              title={chosenTitle ?? storedTitle(state.id)}
+              author={authorName}
+              opening={bookOpens}
+            />
             <p className="iv-note iv-note-big rv-saved">{savedLine}</p>
           </Frame>
         );
       case "notEnough":
         return (
-          <Frame
+          <AtLimit
+            // Reached from a question in this visit, the line types in; coming back to it, it is simply there.
+            typeIn={arrived.current}
+            small={smallMark}
             busy={Boolean(busy)}
-            say={say("I don't have enough yet for three chapters. Everything you've said is saved.")}
-          >
-            <ErrorMessage message={error} />
-            <div className="iv-row">
-              <Button
-                aria-busy={Boolean(busy)}
-                onClick={() => run("The Librarian is thinking…", () => client.askAgain(state.id))}
-              >
-                Keep answering
-              </Button>
-            </div>
-          </Frame>
+            error={error}
+            onKeep={() => run("The Librarian is thinking…", () => client.askAgain(state.id))}
+          />
         );
       case "writing":
         return (
-          <Frame canLeave={false} say="I'm writing the changes.">
+          <Frame canLeave={false} say="I’m writing the changes.">
             {fromLostReading && (
               <p className="iv-note" role="status">
                 Your answer was saved.
@@ -827,12 +1308,12 @@ export function InterviewPage({
         );
       case "writeFailed":
         return (
-          <Frame canLeave={false} busy={Boolean(busy)} say={say("I couldn't write the changes.")}>
+          <Frame canLeave={false} busy={Boolean(busy)} say={say("I couldn’t write the changes.")}>
             <p className="iv-note iv-note-big">Your answers are saved.</p>
             <div className="iv-row">
               <Button
                 aria-busy={Boolean(busy)}
-                onClick={() => run("I'm writing the changes.", () => client.retryWriting(state.id))}
+                onClick={() => run("I’m writing the changes.", () => client.retryWriting(state.id))}
               >
                 Try again
               </Button>
@@ -891,14 +1372,24 @@ export function InterviewPage({
     }
   })();
 
-  return <RetryContext.Provider value={retry}>{screen}</RetryContext.Provider>;
+  return (
+    <RetryContext.Provider value={retry}>
+      <div className="iv-root" data-back={handover ? "" : undefined} data-carry={handover?.pair || undefined}>
+        {screen}
+        {handover && <Handover key={handover.at} pair={handover.pair} onDone={() => setHandover(null)} />}
+      </div>
+    </RetryContext.Provider>
+  );
 }
 
 // The API's limits (books/models.py and the engine's).
-export const MAX_BOOK_TITLE = 80;
-export const MAX_CHAPTER_TITLE = 100;
-export const MAX_SUMMARY = 300;
-export const MAX_BLURB = 600;
+export const MAX_BOOK_TITLE = 60;
+export const MAX_CHAPTER_TITLE = 60;
+// The API's limit on a chapter's text the member writes (api/trove/books/models.py, MAX_CHAPTER_TEXT).
+export const MAX_CHAPTER_TEXT = 1200;
+export const MAX_BLURB = 300;
+/** A summary shows its count from here on (the book handoff, Josef 2026-12-09). */
+export const COUNT_BLURB_FROM = 250;
 
 export function bookFields(book: DraftBook) {
   return [
@@ -912,15 +1403,19 @@ export function bookFields(book: DraftBook) {
 export function chapterFields(chapter: DraftChapter) {
   return [
     { key: "title", label: "Chapter title", value: chapter.title, max: MAX_CHAPTER_TITLE },
-    { key: "summary", label: "What it's about", value: chapter.summary, max: MAX_SUMMARY, multiline: true },
+    { key: "text", label: "What it’s about", value: chapter.text, max: MAX_CHAPTER_TEXT, multiline: true },
   ];
 }
 
 export function droppedSentence(words: string[] | undefined): string {
   return words?.length
-    ? `I left this out because it named someone or somewhere: ${words.join(", ")}. Change those and I'll try again.`
-    : "I left this out because it named someone or somewhere. Say it without the name and I'll try again.";
+    ? `I left this out because it named someone or somewhere: ${words.join(", ")}. Change those and I’ll try again.`
+    : "I left this out because it named someone or somewhere. Say it without the name and I’ll try again.";
 }
+
+/** An answer from My book that the interview had already moved past (Josef, 2026-12-07: rare, since an answer to the
+ *  question seen is kept even when the book changed). */
+const ANSWER_MOVED_ON = "The question changed since. Your words are still here.";
 
 function messageOf(reason: unknown): string {
   return reason instanceof Error && reason.message
@@ -931,23 +1426,27 @@ function messageOf(reason: unknown): string {
 // ---------- Start ----------
 
 const START_SAY =
-  "I'll ask you one question at a time, to find the book you haven't written yet. Nobody sees it until you put it on the shelf.";
+  "I’ll ask you one question at a time, to find the book you haven’t written yet. Nobody sees it until you put it on the shelf.";
 
 function StartScreen({
+  userId,
   busy,
   error,
   started,
   initialAffiliations,
   initialFounder,
+  initialDetails,
   onStart,
 }: {
+  userId: string;
   busy: string | null;
   error: string | null;
   /** The interview exists and only its first question failed, so Try again is the one way on. */
   started: boolean;
   initialAffiliations: Affiliation[];
   initialFounder: boolean;
-  onStart: (resume: File | null, context: MemberContext) => void;
+  initialDetails: CwruDetails;
+  onStart: (resume: File | null, context: MemberContext, details: CwruDetails) => void;
 }) {
   // Stays set through the retry's wait, so Start doesn't flash back while Try again is working.
   const [exists, setExists] = useState(started);
@@ -965,11 +1464,13 @@ function StartScreen({
   }
 
   return (
-    <IntroBook
+    <Welcome
+      userId={userId}
       error={error}
       busy={busy}
       initialAffiliations={initialAffiliations}
       initialFounder={initialFounder}
+      initialDetails={initialDetails}
       onStart={onStart}
     />
   );
@@ -977,34 +1478,14 @@ function StartScreen({
 
 // ---------- The reveal ----------
 
-const REVEAL_SAY = "Here are three titles for your book.";
-
-function RevealScreen({
-  titles,
-  author,
-  busy,
-  error,
-  onChoose,
-}: {
-  titles: { id: string; title: string; why: string }[];
-  author: string;
-  busy: string | null;
-  error: string | null;
-  onChoose: (titleId: string) => void;
-}) {
-  return (
-    <Frame busy={Boolean(busy)} say={busy ? <Waiting holding={REVEAL_SAY}>{busy}</Waiting> : REVEAL_SAY}>
-      {/* The three titles as white books on a shelf (StartReveal): the whole book is what you choose. */}
-      <TitleShelf
-        titles={titles}
-        author={author}
-        busy={Boolean(busy)}
-        error={<ErrorMessage message={error} />}
-        failed={Boolean(error)}
-        onChoose={onChoose}
-      />
-    </Frame>
-  );
+/** The wait for the titles: held at least END_HOLD_MS after its glide, however quickly they come. */
+function EndWait({ onShown, holdUntil }: { onShown: () => void; holdUntil: { current: number } }) {
+  // biome-ignore lint/correctness/useExhaustiveDependencies: once, as the wait appears
+  useEffect(() => {
+    holdUntil.current = Date.now() + (reducedMotion() ? 0 : 600) + END_HOLD_MS;
+    onShown();
+  }, []);
+  return <EndOfInterview />;
 }
 
 // The reader's open (BookReader.css --open-time).
@@ -1024,13 +1505,14 @@ function storedTitle(interviewId: string): string | null {
 
 // ---------- Your book ----------
 
-const REVIEW_SAY = "Here is your book. Edit or remove anything that doesn't sound like you.";
 const MIN_CHAPTERS = 3;
 
 function ReviewScreen({
+  bare = false,
+  art,
+  openFrom,
   book,
   opening,
-  signOff,
   onEditBook,
   onEditChapter,
   busy,
@@ -1040,11 +1522,15 @@ function ReviewScreen({
   onRemove,
   onShelve,
 }: {
+  /** Inside the reveal's own frame: the book alone. */
+  bare?: boolean;
+  /** The book's watercolour, for its title page and its cover as it opens. */
+  art?: BookArt;
+  /** Opening from the reveal's book: where the closed cover starts. */
+  openFrom?: OpeningFrom | null;
   book: DraftBook;
   /** Arriving straight from the pick: the book comes forward closed and opens. */
   opening?: boolean;
-  /** The Librarian's one line under the title, in its hand. */
-  signOff: string | null;
   onEditBook: (edit: BookEdit) => Promise<void>;
   onEditChapter: (chapterId: string, edit: ChapterEdit) => Promise<void>;
   busy: string | null;
@@ -1074,160 +1560,77 @@ function ReviewScreen({
     }
   }
 
-  return (
-    <Frame
-      quiet
-      busy={Boolean(busy)}
-      say={busy ? <Waiting holding={REVIEW_SAY}>{busy}</Waiting> : REVIEW_SAY}
-    >
-      {/* Review is the shelf's open book (StartReveal): every word a field that saves itself. */}
-      <ReviewBook
-        book={book}
-        opening={opening}
-        signOff={signOff ? <SignOff line={signOff} /> : null}
-        canRemove={canRemove}
-        onEditBook={onEditBook}
-        onEditChapter={onEditChapter}
-        onRemove={async (chapterId) => {
-          await remove(chapterId);
-          return true;
-        }}
-        notes={
-          <>
-            {blurbAtRemoval !== undefined && blurbAtRemoval !== book.blurb && (
-              <p className="iv-note" role="status">
-                Back cover rewritten to match.
-              </p>
-            )}
-            {others !== null && (
-              <div className="iv-others">
-                <p className="iv-note">This rewrites your chapters to fit the new title.</p>
-                {others.map((option) => (
-                  <button
-                    key={option.id}
-                    type="button"
-                    className="iv-other"
-                    onClick={async () => {
-                      if (await onChangeTitle(option.id)) setOthers(null);
-                    }}
-                  >
-                    <b>{option.title}</b>
-                    <span className="iv-why">{option.why}</span>
-                  </button>
-                ))}
+  const body = (
+    // Review is My book's own book, with its Edit toggle (Josef, 2026-12-10).
+    <ReviewOwnBook
+      book={book}
+      opening={opening}
+      art={art}
+      openFrom={openFrom}
+      canRemove={canRemove}
+      onEditBook={onEditBook}
+      onEditChapter={onEditChapter}
+      onRemove={async (chapterId) => {
+        await remove(chapterId);
+        return true;
+      }}
+      notes={
+        <>
+          {blurbAtRemoval !== undefined && blurbAtRemoval !== book.blurb && (
+            <p className="iv-note" role="status">
+              Summary rewritten to match.
+            </p>
+          )}
+          {others !== null && (
+            <div className="iv-others">
+              {others.map((option) => (
                 <button
+                  key={option.id}
                   type="button"
-                  className="button button-quiet iv-sm iv-show"
-                  onClick={() => setOthers(null)}
+                  className="iv-other"
+                  onClick={async () => {
+                    if (await onChangeTitle(option.id)) setOthers(null);
+                  }}
                 >
-                  Keep this title
+                  <b>{option.title}</b>
+                  <span className="iv-why">{option.why}</span>
                 </button>
-              </div>
-            )}
-            {othersError && (
-              <p className="message" role="status">
-                {othersError}
-              </p>
-            )}
-            <ErrorMessage message={error} />
-          </>
-        }
-        onShelve={onShelve}
-        busy={Boolean(busy)}
-        others={
-          others === null && (
-            <button type="button" className="button button-quiet" onClick={seeOthers}>
-              See the other titles
-            </button>
-          )
-        }
-      />
-    </Frame>
+              ))}
+              <button
+                type="button"
+                className="button button-quiet iv-sm iv-show"
+                onClick={() => setOthers(null)}
+              >
+                Keep this title
+              </button>
+            </div>
+          )}
+          {othersError && (
+            <p className="message" role="status">
+              {othersError}
+            </p>
+          )}
+          <ErrorMessage message={error} />
+        </>
+      }
+      onShelve={onShelve}
+      busy={Boolean(busy)}
+      // Not on the review straight after the reveal: the three titles were chosen from a moment ago (Josef, 2026-12-07).
+      others={
+        !bare &&
+        others === null && (
+          <button type="button" className="button button-quiet" onClick={seeOthers}>
+            See the other titles
+          </button>
+        )
+      }
+    />
   );
-}
-
-// ---------- Done ----------
-
-// Written once, at pen pace, the first time the book is shown; at rest after that.
-function SignOff({ line }: { line: string }) {
-  const [life, setLife] = useState<"writing" | "resting">(() =>
-    sessionStorage.getItem(`trove_signoff:${line}`) ? "resting" : "writing",
-  );
-  useEffect(() => {
-    if (life !== "writing") return;
-    try {
-      sessionStorage.setItem(`trove_signoff:${line}`, "1");
-    } catch {
-      // It just writes again next time.
-    }
-    const timer = setTimeout(() => setLife("resting"), 4000);
-    return () => clearTimeout(timer);
-  }, [life, line]);
+  if (bare) return body;
   return (
-    <p className="lib-signoff">
-      <span className="iv-visually-hidden">Librarian: {line}</span>
-      <Hand text={line} life={life} delay={0.4} />
-    </p>
-  );
-}
-
-function DoneScreen({ book, from }: { book: DraftBook; from: DOMRect | null }) {
-  // The book lands on the real shelf (StartReveal, step 7): its own id gives its cover art, and a few of the
-  // shelf's books stand either side of it.
-  const [shelf, setShelf] = useState<{
-    id: string;
-    design?: string | null;
-    neighbours: LandingBook[];
-  } | null>(null);
-  useEffect(() => {
-    let live = true;
-    Promise.all([api.GET("/books/me"), api.GET("/books", { params: { query: { limit: 12 } } })])
-      .then(([mine, all]) => {
-        if (!live || !mine.data) return;
-        const { id, design } = mine.data;
-        const neighbours = (all.data?.books ?? [])
-          .filter((other) => other.id !== id)
-          .slice(0, 6)
-          .map((other) => ({
-            id: other.id,
-            design: other.design,
-            title: other.title,
-            authorName: other.author_name,
-          }));
-        setShelf({ id, design, neighbours });
-      })
-      .catch(() => undefined);
-    return () => {
-      live = false;
-    };
-  }, []);
-  return (
-    <Frame say="Your book is on the shelf." canLeave={false}>
-      <div className="iv-landing">
-        {shelf ? (
-          <ShelfLanding
-            book={{ id: shelf.id, design: shelf.design, title: book.title, authorName: book.authorName }}
-            neighbours={shelf.neighbours}
-            from={from}
-          />
-        ) : (
-          <div className="iv-landing-wait" aria-hidden="true" />
-        )}
-        <div className="iv-done-text">
-          <p>
-            Other members can find it now. When someone asks to check it out, you say yes or no. Your contact
-            details stay private until you say yes.
-          </p>
-          <div className="iv-row">
-            <Link to="/my-book" className="button button-primary">
-              See my book
-            </Link>
-            <Link to="/" className="button button-quiet">
-              Go to the shelf
-            </Link>
-          </div>
-        </div>
-      </div>
+    // No line above the book (StartRevealOne frame 5, Josef 2026-12-07): the open book is the screen.
+    <Frame line={false} canLeave={false} busy={Boolean(busy)} say="Your book">
+      {body}
     </Frame>
   );
 }
@@ -1248,7 +1651,7 @@ function UpdatedScreen({
       <div className="panel iv-done">
         <span className="book" aria-hidden="true">
           <span className="book-cover">
-            <span className="book-title">{book.title}</span>
+            <CoverTitle title={book.title} />
             <span className="book-author">{book.authorName}</span>
           </span>
         </span>
@@ -1262,5 +1665,144 @@ function UpdatedScreen({
         </div>
       </div>
     </Frame>
+  );
+}
+
+const AT_LIMIT_LINE = "I need a few more moments, in your own words, before I can write your book.";
+
+/** At the question limit with too little for a book (UI Design, 2026-12-07): the ask screen with no question waiting.
+ *  The Librarian speaks in the question's place, and one red button stands where the box would be. The way out is the
+ *  header's "Leave for now". */
+function AtLimit({
+  typeIn,
+  small,
+  busy,
+  error,
+  onKeep,
+}: {
+  typeIn: boolean;
+  /** The head-row mark is drawn under 32px wide, where only the small moods read. */
+  small: boolean;
+  busy: boolean;
+  error: string | null;
+  onKeep: () => void;
+}) {
+  const [typing, setTyping] = useState(() => typeIn && !reducedMotion());
+  // Curious once as the line types in, then listening; below 32px only listening plays.
+  const expression: ExpressionName = typing && !small ? "curious" : "listen";
+  return (
+    <AskFrame
+      eyebrow="The interview"
+      mark={<LibrarianRig expression={expression} />}
+      typing={typing}
+      busy={busy}
+      question={
+        typing ? (
+          <TypedQuestion text={AT_LIMIT_LINE} after={0} onDone={() => setTyping(false)} />
+        ) : (
+          AT_LIMIT_LINE
+        )
+      }
+    >
+      <ErrorMessage message={error} />
+      <div className="iv-limit">
+        <Button className="iv-limit-go" aria-busy={busy || undefined} onClick={onKeep}>
+          Keep answering
+        </Button>
+      </div>
+    </AskFrame>
+  );
+}
+
+const AWAY_LINE = "I’ve stepped away for a little while. Everything you’ve said is kept.";
+/** The Librarian away mid-interview (ErrorPages, "The Librarian away, in place"): the line in the question's place
+ *  under "The interview", with no small spectacles beside it, one red Browse the shelf, and the dozing Librarian
+ *  where the answer box was, on a dusk-blue floor. Words typed in the box stay saved for the next visit. Once they're
+ *  back, Wake plays and the screen eases back to the interview's own (useWaking). */
+function AwayInPlace({ firstLookMs, prepareBack }: { firstLookMs: number | null; prepareBack: PrepareBack }) {
+  const [typing, setTyping] = useState(() => !reducedMotion());
+  const [back, setBack] = useState(false);
+  useWhenBack(!back, () => setBack(true), firstLookMs);
+  const leaving = useWaking(back, prepareBack);
+  return (
+    <AskFrame
+      eyebrow="The interview"
+      typing={typing}
+      floor={leaving ? undefined : "var(--dusk)"}
+      aside={
+        <div className="iv-away" aria-hidden="true" data-leaving={leaving || undefined}>
+          <LibrarianRig className="iv-away-lib" expression={back ? "wake" : "rest"} then="listen" />
+        </div>
+      }
+      question={
+        typing ? <TypedQuestion text={AWAY_LINE} after={0} onDone={() => setTyping(false)} /> : AWAY_LINE
+      }
+    >
+      <div className="iv-limit">
+        <Link to="/" className="button button-primary iv-limit-go">
+          Browse the shelf
+        </Link>
+      </div>
+    </AskFrame>
+  );
+}
+
+// How long the handover from away takes: the act comes in as the dozing pair goes.
+const HANDOVER_MS = 300;
+/** The woken pair's move into the head row: the same glide as the interview's end (EndOfInterview). */
+const CARRY_MS = 600;
+
+/** Back from away: the interview's own screen is in, and over it the woken pair, where the dozing one stood, travels
+ *  into the head row's place and size while the box fades in under it (ErrorPages, "Wake then carry on"; QC
+ *  2026-12-07). The head-row pair waits hidden until it lands, so there is one pair on screen, never none or two.
+ *  With reduced motion, or no head-row pair to go to, the woken pair simply cross-fades. Without `pair` (from the
+ *  full page) only the header and floor are held still. */
+function Handover({ pair, onDone }: { pair: boolean; onDone: () => void }) {
+  const [gone, setGone] = useState(false);
+  const [carrying, setCarrying] = useState(false);
+  const lib = useRef<HTMLDivElement>(null);
+  const done = useRef(onDone);
+  done.current = onDone;
+  useLayoutEffect(() => {
+    const element = lib.current;
+    const target = document.querySelector(".iv-qmark")?.getBoundingClientRect();
+    // On a phone the woken pair isn't drawn (the band fades with the words): nothing to carry.
+    const from = element?.getBoundingClientRect();
+    if (!pair || !element || !from?.width || !target?.width || reducedMotion()) {
+      // A frame at full strength first, so the fade has somewhere to start.
+      const frame = requestAnimationFrame(() => setGone(true));
+      const timer = setTimeout(() => done.current(), pair ? HANDOVER_MS : 0);
+      return () => {
+        cancelAnimationFrame(frame);
+        clearTimeout(timer);
+      };
+    }
+    setCarrying(true);
+    element.style.transformOrigin = "0 0";
+    element.style.transition = `transform ${CARRY_MS}ms cubic-bezier(0.2, 0.7, 0.2, 1)`;
+    // Measured, then moved on the next frame, so the transition runs from where it stands.
+    const frame = requestAnimationFrame(() => {
+      element.style.transform = `translate(${target.left - from.left}px, ${target.top - from.top}px) scale(${
+        target.width / from.width
+      })`;
+    });
+    const timer = setTimeout(() => done.current(), CARRY_MS);
+    return () => {
+      cancelAnimationFrame(frame);
+      clearTimeout(timer);
+    };
+  }, [pair]);
+  if (!pair) return null;
+  return (
+    <div
+      className="iv-away iv-away-ghost"
+      aria-hidden="true"
+      data-leaving={gone || undefined}
+      data-carrying={carrying || undefined}
+    >
+      <div ref={lib}>
+        <LibrarianRig className="iv-away-lib" expression="listen" />
+      </div>
+    </div>
   );
 }

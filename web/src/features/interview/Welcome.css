@@ -1,0 +1,277 @@
+/* The welcome (Welcome.tsx). */
+.iv-welcome .wl-floor {
+  --floor-height: 44%;
+}
+.wl-act {
+  display: grid;
+  justify-items: center;
+  /* Wide enough for the four place chips, at Settings' size, on one row (UI Design, 2026-12-08). */
+  width: min(760px, 100% - 2 * var(--gutter));
+  margin: 0 auto;
+  padding-top: 56px;
+  text-align: center;
+}
+/* "The Librarian" sits just under the spectacles, closer to them than to the headline. */
+.wl-who {
+  --wl-mark: 218px;
+  display: grid;
+  justify-items: center;
+  margin-bottom: 30px;
+}
+.wl-mark {
+  display: block;
+  width: var(--wl-mark);
+  color: var(--ink);
+}
+.wl-mark svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+/* As on the board (InterviewWelcome, option 1 refined): the label 2px under the spectacles' box, which keeps the
+   rig's clear space under the frames, so the name stands a little apart from the ink. */
+.wl-name {
+  margin: 2px 0 0;
+  font: 700 13px / 1 var(--font-display);
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+.iv-say.wl-say {
+  max-width: 560px;
+  margin: 0 0 40px;
+  font-size: 46px;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+}
+/* Welcome back: where they left off, in the sans under the headline, closer to it than to the button. */
+.wl-back .iv-say.wl-say:has(+ .wl-line) {
+  margin-bottom: 14px;
+}
+.wl-line {
+  max-width: 520px;
+  margin: 0 0 32px;
+  font: 400 19px / 1.45 var(--font-sans);
+  color: var(--ink-2);
+}
+/* The setup: a white card with an ink line on the floor, its foot holding Start. */
+.wl-card {
+  width: 100%;
+  border: var(--line-heavy) solid var(--ink);
+  border-radius: var(--r);
+  background: var(--white);
+  text-align: left;
+}
+.wl-fields {
+  display: grid;
+  justify-items: start;
+  gap: 22px;
+  padding: 22px 24px 24px;
+}
+.wl-fields .member-context,
+.wl-resume {
+  min-width: 0;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.wl-fields .member-context legend,
+.wl-resume legend {
+  margin: 0 0 10px;
+  padding: 0;
+  font: 700 11px / 1.3 var(--font-display);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+.wl-places {
+  width: 100%;
+}
+/* Start with no place chosen: the chips take a brief heavy ink ring, no words (UI Design, 2026-12-08). */
+.wl-places[data-nudge] .choice {
+  animation: wl-nudge 900ms ease-out;
+}
+/* The keyboard goes to the first chip, and shows there even after a mouse press: while a place is missing, its ring
+   is the mark of where to answer. */
+.wl-places[data-missing] .member-context .choice:first-child:has(input:focus) {
+  outline: var(--line-heavy) solid var(--ink);
+  outline-offset: 3px;
+}
+@keyframes wl-nudge {
+  0%,
+  35% {
+    outline: var(--line-heavy) solid var(--ink);
+    outline-offset: 3px;
+  }
+  100% {
+    outline: var(--line-heavy) solid transparent;
+    outline-offset: 3px;
+  }
+}
+.wl-drop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2) var(--s-4);
+  min-height: var(--tap);
+  padding: 6px 6px 6px 18px;
+  border: var(--line) dashed color-mix(in srgb, var(--ink) 50%, var(--white));
+  border-radius: var(--r);
+}
+.wl-drop[data-dragging] {
+  border-color: var(--ink);
+}
+.wl-drop-text {
+  font-size: 15px;
+  color: var(--ink-2);
+}
+.wl-file {
+  font: 600 15px / 1.3 var(--font-sans);
+}
+.wl-choose {
+  min-height: 40px;
+}
+.wl-drop:has(input:focus-visible) .wl-choose {
+  outline: var(--line-heavy) solid var(--ink);
+  outline-offset: 3px;
+}
+.wl-resume .message {
+  margin: var(--s-2) 0 0;
+}
+/* Where the card runs past the window, its foot stays at the bottom edge, so Start is on the first screen at any
+   size (docs/design/system.md, "Short windows"). */
+.wl-foot {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--s-2) 18px;
+  padding: 14px 24px;
+  border-top: var(--line-heavy) solid var(--ink);
+  border-radius: 0 0 var(--r) var(--r);
+  background: var(--paper-sunk);
+}
+/* After Start, while the Librarian gets ready: italic and grey, as every wait in the interview. */
+.wl-wait {
+  font: italic 500 17px / 1.3 var(--font-serif);
+  color: var(--ink-2);
+}
+
+/* The entrance, on the first visit only: the spectacles drop in (the rig's `enter`), the words fade up from 0.6 s over
+   400 ms, and the card follows 120 ms later. Start is live at once. */
+.iv-welcome[data-entrance] :is(.wl-name, .wl-say) {
+  animation: wl-up 400ms ease-out 600ms both;
+}
+.iv-welcome[data-entrance] .wl-card {
+  animation: wl-up 400ms ease-out 720ms both;
+}
+@keyframes wl-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@media (max-width: 719px) {
+  .iv-welcome .wl-floor {
+    --floor-height: 40%;
+  }
+  .wl-act {
+    padding-top: 28px;
+  }
+  .wl-who {
+    --wl-mark: 121px;
+    margin-bottom: 18px;
+  }
+  .wl-name {
+    font-size: 11px;
+  }
+  .iv-say.wl-say {
+    margin-bottom: 24px;
+    font-size: 27px;
+  }
+  .wl-line {
+    margin-bottom: 24px;
+    font-size: 16px;
+  }
+  .wl-fields {
+    padding: 16px 14px 18px;
+  }
+  .wl-foot {
+    padding: 12px 14px;
+  }
+}
+/* A short window: the spectacles and the headline smaller, steps of the same sizes, so the card with Start is on the
+   first screen (docs/design/system.md, "Short windows"). */
+@media (min-width: 720px) and (max-height: 820px) {
+  .wl-act {
+    padding-top: 24px;
+  }
+  .wl-who {
+    --wl-mark: 136px;
+    margin-bottom: 16px;
+  }
+  .iv-say.wl-say {
+    margin-bottom: 24px;
+    font-size: 38px;
+  }
+  .wl-fields {
+    gap: 18px;
+    padding-top: 18px;
+  }
+}
+@media (min-width: 720px) and (max-height: 620px) {
+  .wl-act {
+    padding-top: 20px;
+  }
+  .wl-who {
+    --wl-mark: 121px;
+    margin-bottom: 14px;
+  }
+  .iv-say.wl-say {
+    margin-bottom: 22px;
+    font-size: 32px;
+  }
+  .wl-line {
+    margin-bottom: 22px;
+  }
+}
+@media (max-width: 719px) and (max-height: 620px) {
+  .wl-act {
+    padding-top: 16px;
+  }
+  .wl-who {
+    --wl-mark: 88px;
+    margin-bottom: 12px;
+  }
+  .iv-say.wl-say {
+    margin-bottom: 16px;
+    font-size: 24px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .iv-welcome[data-entrance] :is(.wl-name, .wl-say, .wl-card) {
+    animation: none;
+  }
+}
+
+/* City, program and class year under the chips: their labels in the card's small caps, like Your place at CWRU. */
+.wl-cwru {
+  width: 100%;
+  margin-top: -8px;
+}
+.wl-cwru .cwru-field {
+  gap: 0;
+}
+.wl-cwru .cwru-field > span {
+  margin: 0 0 8px;
+  font: 700 11px / 1.3 var(--font-display);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}

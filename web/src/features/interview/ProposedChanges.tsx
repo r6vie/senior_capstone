@@ -148,7 +148,7 @@ export function ChangeCard({
             aria-expanded={showingNow}
             onClick={() => setShowingNow((open) => !open)}
           >
-            {showingNow ? "Hide what's there now" : "See what's there now"}
+            {showingNow ? "Hide what’s there now" : "See what’s there now"}
           </button>
         </div>
       )}
@@ -203,7 +203,7 @@ export function BackCover({
     return (
       <div className="panel iv-backcover-failed">
         <h3>Back cover</h3>
-        <p>I couldn't rewrite the back cover. The old one stays unless you try again.</p>
+        <p>I couldn’t rewrite the back cover. The old one stays unless you try again.</p>
         <div className="iv-row">
           <Button variant="secondary" className="iv-sm" onClick={onRetry}>
             Try again
@@ -294,7 +294,7 @@ export function ChangesScreen({
 
   if (step === "writing") {
     return (
-      <Frame canLeave={false} say="I'm writing the back cover for what you approved.">
+      <Frame canLeave={false} say="I’m writing the back cover for what you approved.">
         <WaitBox />
       </Frame>
     );
@@ -385,8 +385,8 @@ export function ChangesScreen({
             }
             note={change.note}
             name={change.title}
-            now={change.now ? { title: change.now.title, text: change.now.summary } : null}
-            proposed={change.kind === "remove" ? null : { title: change.title, text: change.summary }}
+            now={change.now ? { title: change.now.title, text: change.now.text } : null}
+            proposed={change.kind === "remove" ? null : { title: change.title, text: change.text }}
             choice={choices[change.id]}
             onChoose={(choice) => {
               const next = { ...choices, [change.id]: choice };
@@ -405,10 +405,6 @@ export function ChangesScreen({
           Decide later
         </Link>
       </div>
-      <p className="iv-note">
-        Nothing changes on the shelf until you confirm. Anything you haven't decided stays as it is. Your
-        choices are saved.
-      </p>
     </Frame>
   );
 }

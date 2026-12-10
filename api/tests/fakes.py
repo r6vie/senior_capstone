@@ -2,7 +2,7 @@
 
 from anthropic.types.beta import BetaMessage, BetaTextBlock, BetaUsage
 
-from trove.ai.client import Claude
+from trove.ai.client import Claude, ClaudeRefused, calling
 from trove.ai.prompts import prompt_name
 
 
@@ -20,6 +20,29 @@ def text_message(text: str, stop_reason: str = "end_turn") -> BetaMessage:
     )
 
 
+# A product call that thinks must leave room to answer after the thinking: Opus thinks unless told not to, and at
+# 600 or 900 tokens the thinking could use the whole budget and cut the JSON off (the start note, the card draft
+# and the recommendation, 2026-12-07).
+MIN_TOKENS_WHEN_THINKING = 2000
+
+
+def check_room_to_answer(params: dict) -> None:
+    thinking = (params.get("thinking") or {"type": "adaptive"})["type"]
+    if (
+        params.get("system")
+        and thinking != "disabled"
+        and params.get("max_tokens", 0) < MIN_TOKENS_WHEN_THINKING
+    ):
+        raise AssertionError(
+            f"max_tokens={params.get('max_tokens')} with thinking {thinking}: the reply may be cut off. "
+            f"Give it at least {MIN_TOKENS_WHEN_THINKING} or turn thinking off."
+        )
+
+
+EMPTY_FACTS = '{"schools": [], "phrases": []}'
+EMPTY_FIT = '{"topics": []}'
+
+
 class FakeClaude(Claude):
     """Returns scripted responses in order and records every request it was sent."""
 
@@ -28,36 +51,52 @@ class FakeClaude(Claude):
         responses: list[BetaMessage] | None = None,
         model: str = "claude-opus-5-5",
         notes: list[BetaMessage] | None = None,
-        bodies: list[BetaMessage] | None = None,
+        facts: list[BetaMessage] | None = None,
+        fits: list[BetaMessage] | None = None,
     ):
         self.model = model
         self.responses = list(responses or [])
         # When set, the Librarian's notes calls take their replies from here instead, so the look it
         # makes on every sent answer can't take a reply queued for the next question.
         self.notes = notes
-        # The same for the chapter texts written in the background, which are kept out of `requests`
-        # too. An empty queue makes each one fail, so the chapter keeps no text, as when the call fails.
-        self.bodies = bodies
         self.requests: list[dict] = []
-        self.body_requests: list[dict] = []
+        # Hidden search facts are read beside the interview's own steps (interview/facts.py). Their replies come from
+        # here, an empty card by default, and their requests are kept apart, so they never take or shift another
+        # step's reply.
+        self.facts = facts
+        self.fact_requests: list[dict] = []
+        # The same for a book's topics (books/lines.py): nothing set by default.
+        self.fits = fits
+        self.fit_requests: list[dict] = []
 
     async def create(self, **params) -> BetaMessage:
-        queue = self.responses
-        if self.bodies is not None and prompt_name(params.get("system")) == "interview/body":
-            self.body_requests.append(self.request(params))
-            queue = self.bodies
-        else:
+        """The next scripted reply. A queued exception (an SDK error, BudgetExceeded) is raised instead, through
+        the same `calling` guard as the real client, so it is classified and held back the same way."""
+        check_room_to_answer(params)
+        if prompt_name(params.get("system")) == "interview/facts":
+            self.fact_requests.append(self.request(params))
+            return self.facts.pop(0) if self.facts else text_message(EMPTY_FACTS)
+        if prompt_name(params.get("system")) == "books/fit":
+            self.fit_requests.append(self.request(params))
+            return self.fits.pop(0) if self.fits else text_message(EMPTY_FIT)
+        with calling():
+            queue = self.responses
             self.requests.append(self.request(params))
-        if self.notes is not None and prompt_name(params.get("system")) == "interview/notes":
-            queue = self.notes
-        if not queue:
-            raise AssertionError("FakeClaude ran out of scripted responses.")
-        response = queue.pop(0)
+            if self.notes is not None and prompt_name(params.get("system")) == "interview/notes":
+                queue = self.notes
+            if not queue:
+                raise AssertionError("FakeClaude ran out of scripted responses.")
+            response = queue.pop(0)
+            if isinstance(response, BaseException):
+                raise response
         if response.stop_reason == "refusal":
-            from trove.ai.client import ClaudeRefused
-
             raise ClaudeRefused()
         return response
+
+    async def stream(self, **params):
+        """`create`'s scripted reply, in one piece. Never the real client's stream."""
+        response = await self.create(**params)
+        yield "".join(block.text for block in response.content if block.type == "text")
 
 
 async def waiting_question_id(client, headers) -> str:

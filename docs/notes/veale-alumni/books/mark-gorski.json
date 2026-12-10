@@ -1,0 +1,144 @@
+{
+  "key": "mark-gorski",
+  "full_name": "Mark Gorski",
+  "title": "Your health data should pay you",
+  "blurb": "I run a company that collects health data from athletes during live competition, and we work with Cleveland Clinic on products for athletes at every level. I never practiced law, yet I use it daily. I believe your health data is yours to sell.",
+  "design": "watercolor/umbrellas",
+  "chapters": [
+    {
+      "title": "Starting a company to prove athlete data predicts",
+      "text": "I left the NBA for a London company that bought and sold sports media rights, and I saw where the wind was blowing: athlete data as the next big opportunity. We began in squash, because it's a controlled environment with a defined start, end and win or loss. Our in-game prediction models currently exhibit a ~10-15% absolute increase in accuracy over traditional statistics alone.",
+      "quotes": [
+        "I saw where the wind was blowing around opportunities with data and saw athlete data as being the next “big” opportunity in sports.",
+        "The sport itself met our criteria of being played in a controlled environment with limited and definable variables across tournaments, where the activity had a defined beginning and end, and there was a defined outcome for the individual (win or loss).",
+        "And what we found was that our in-game prediction models using real-time, continuous, streaming health data currently exhibit a ~10-15% absolute increase in prediction accuracy compared to using traditional statistics alone."
+      ]
+    },
+    {
+      "title": "Turning health data into something people own",
+      "text": "The current model, where a company collects my data and sells products back to me, isn't a long-term sustainable model in our view. It treats personal data as another organization's asset. We're building an ecosystem where your data, identifiable and anonymized, is a digital currency you control, and the individual shares in the revenue. I think people will look at their data like they look at their house: an asset they can use, sell or transfer.",
+      "quotes": [
+        "In the 23andMe model, you, as the individual, do not have control over your data and do not see any monetary compensation.",
+        "In our model, the individual shares in the revenue generated from the distribution and monetization of their data.",
+        "We are building an ecosystem with our partners where your personal data – both identifiable and anonymized – can be used as a form of digital currency that you control."
+      ]
+    },
+    {
+      "title": "Partnering with Cleveland Clinic on health data",
+      "text": "The Clinic has been a tremendous partner, and our long-term relationship included an investment in SDL. They're world-renowned experts on the human body, and that ties in with our original goal of understanding the biological drivers of performance. They're building a Global Peak Performance Center opening in 2027, and we're their technology and data partner around collection, consent and monetization. We're working together on new products for athletes at all levels, pro, amateur and youth, and I believe they should be able to use the same tools the pros use.",
+      "quotes": [
+        "They are building a new Global Peak Performance Center (GPPC), which is opening in 2027 here in Cleveland, and we are their technology and data partner around collection, consent, and monetization of data.",
+        "We don't see that being exclusive to professional athletes and believe all athletes at all levels should be able to use the same tools that the pros use to perform at their best."
+      ]
+    },
+    {
+      "title": "Using a law degree without practicing law",
+      "text": "I never formally practiced as a lawyer, but I use my legal background pretty much every day, on patents, contracts and negotiations in sports, healthcare, insurance, logistics and other areas. I feel lucky to have had early exposure to contracts at IMG while I was still in law school. It helped me see what needs to go into an agreement so it's effective for all parties. Law school also made me a much better communicator.",
+      "quotes": [
+        "I never formally practiced as a lawyer, but I use my legal background and knowledge I learned at Case Law pretty much every day.",
+        "I also feel my law degree has helped me become a much better communicator."
+      ]
+    }
+  ],
+  "source": {
+    "written_from": [
+      {
+        "title": "CWRU Entrepreneur Mark Gorski Leads the Charge in Athlete Data Innovation",
+        "url": "https://case.edu/news/cwru-entrepreneur-mark-gorski-leads-charge-athlete-data-innovation",
+        "publication": "CWRU Newsroom",
+        "year": 2025,
+        "kind": "Q&A"
+      },
+      {
+        "title": "The Digital Currency You’ll Use To Buy Your Next Car: Your Health Data",
+        "url": "https://www.forbes.com/councils/forbestechcouncil/2022/04/19/the-digital-currency-youll-use-to-buy-your-next-car-your-health-data/",
+        "publication": "Forbes",
+        "year": 2022,
+        "kind": "own essay (byline: co-founder and CEO of Sports Data Labs)"
+      }
+    ],
+    "cwru_stated": "LAW '07 (stated in the article lede); adjunct professor at CWRU School of Law",
+    "passages": 44
+  },
+  "ask_me_about": [
+    "Athlete health data",
+    "Owning your data",
+    "Law without practicing"
+  ],
+  "about_line": "I co-founded Sports Data Labs, which collects health data from athletes in live competition and builds products with Cleveland Clinic.",
+  "cwru": [
+    {
+      "school": "CWRU School of Law",
+      "year": 2007
+    }
+  ],
+  "facts": {
+    "phrases": [
+      {
+        "kind": "organization",
+        "text": "Co-founder and CEO, Sports Data Labs"
+      },
+      {
+        "kind": "organization",
+        "text": "Former IMG agent"
+      },
+      {
+        "kind": "organization",
+        "text": "Former NBA Asia development head"
+      },
+      {
+        "kind": "school",
+        "text": "Adjunct professor, CWRU School of Law"
+      },
+      {
+        "kind": "activity",
+        "text": "Former collegiate tennis player"
+      },
+      {
+        "kind": "place",
+        "text": "Worked in London"
+      },
+      {
+        "kind": "place",
+        "text": "Based in Cleveland"
+      },
+      {
+        "kind": "milestone",
+        "text": "Holds patents on athlete health data technology"
+      },
+      {
+        "kind": "milestone",
+        "text": "Live-event prediction models, 10-15% accuracy gain"
+      },
+      {
+        "kind": "field",
+        "text": "Sports media rights"
+      },
+      {
+        "kind": "field",
+        "text": "Athlete health data"
+      },
+      {
+        "kind": "field",
+        "text": "Personal health data monetization"
+      }
+    ]
+  },
+  "sources": [
+    {
+      "name": "CWRU Newsroom",
+      "url": "https://case.edu/news/cwru-entrepreneur-mark-gorski-leads-charge-athlete-data-innovation",
+      "year": 2025,
+      "kind": "interview"
+    },
+    {
+      "name": "Forbes",
+      "url": "https://www.forbes.com/councils/forbestechcouncil/2022/04/19/the-digital-currency-youll-use-to-buy-your-next-car-your-health-data/",
+      "year": 2022,
+      "kind": "essay"
+    }
+  ],
+  "source_line": "Written from their words in CWRU Newsroom (2025) and Forbes (2022)",
+  "source_url": "https://case.edu/news/cwru-entrepreneur-mark-gorski-leads-charge-athlete-data-innovation",
+  "shelf": "veale"
+}

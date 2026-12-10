@@ -20,13 +20,17 @@ class Settings(BaseSettings):
     trove_test_mongodb_uri: str = ""
 
     anthropic_api_key: str = ""
-    anthropic_model: str = "claude-opus-5-5"
+    # Sonnet at most in the app (Josef, 2026-12-09); smaller steps choose Haiku themselves.
+    anthropic_model: str = "claude-sonnet-5-5"
     # The ledger of real Claude calls, and the total at which the client stops making them.
     ai_usage_log: str = ""
     ai_budget_usd: float | None = None
     # "scripted" swaps Claude for canned replies that cost nothing. Local development only.
     ai_mode: Literal["real", "scripted"] = "real"
     ai_scripted_delay_seconds: float = 1.5
+    # Who is emailed when the AI is away for a reason a person must fix (no credit, a bad key, the budget
+    # spent): comma-separated addresses. Empty means the alert is only logged. Who gets it is Josef's call.
+    ai_alert_email: str = ""
 
     # Brevo's web API, for hosts that block outbound SMTP (Render's free tier does). When set, mail goes
     # through it over HTTPS and the smtp_* settings are not used. An API key, not an SMTP key.
@@ -41,7 +45,7 @@ class Settings(BaseSettings):
 
     # Anything but a development value turns off the development-only features above.
     environment: str = "development"
-    # Sign-up needs a case.edu code or an invite (docs/trove.md §9.2). Turn off only for local work.
+    # Sign-up needs an emailed code (docs/trove.md §9.2). Turn off only for local work.
     verification_required: bool = True
 
     # How many proxies sit in front of the API and add their view of the caller to X-Forwarded-For (a host's

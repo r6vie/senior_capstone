@@ -1,0 +1,155 @@
+{
+  "key": "prince-ghosh",
+  "full_name": "Prince Ghosh",
+  "title": "One foot planted",
+  "blurb": "I thought we'd sell to aerospace and defense companies, and it turned out to be really hard to sell into those industries. I think of a pivot as keeping one foot planted while moving the other. I think slowing down on hiring matters.",
+  "design": "watercolor/beach",
+  "chapters": [
+    {
+      "title": "Keeping one foot planted",
+      "text": "Balancing customer requests while creating widely applicable software is one of the hardest challenges we face. I think about a pivot the way it works in basketball: it isn't moving aimlessly around the court, it's keeping one foot planted while moving the other. Just because a customer requests something out of left field doesn't mean we should immediately act on it. Each request gets a few questions, and the first is whether it's rooted in infrastructure we've already built.",
+      "quotes": [
+        "A pivot doesn't mean moving aimlessly around the court; it's about keeping one foot planted while moving the other.",
+        "Just because a customer requests something out of left field doesn't mean we should immediately act on it.",
+        "Is this request rooted in infrastructure we've already built?"
+      ]
+    },
+    {
+      "title": "Don't wait for opportunities to come",
+      "text": "You have to actively create opportunities. I believe in shaping your destiny rather than relying on social media launches or news features, so we invested time in discovery and reached out directly to potential buyers. We assumed everyone wanted to help and were proactive about asking for their support. Some might decline or feel uncomfortable reaching out, but we made sure to do the heavy lifting. In early-stage sales you have to be aggressive.",
+      "quotes": [
+        "You have to actively create opportunities. I believe in shaping your destiny rather than relying on passive strategies like social media launches or news features.",
+        "Many are too timid and passive, waiting for opportunities to come to them instead of going out and grabbing them."
+      ]
+    },
+    {
+      "title": "Sitting inside an agency to build it",
+      "text": "While we were building Workbench, we met a New York-based company that helped consumer brands and retail companies source factories and launch products, as a services agency. They proposed that we sit inside of them as an internal platform team and incubate the idea together. They had seen the challenges from a service perspective, while we had approached it from a software angle. It was a turning point for us, and one of those meetings that shape the direction of your life.",
+      "quotes": [
+        "What if you came in, sat inside of us as an internal platform team, and we incubated this concept and idea of Factored Quality together?",
+        "I've found that so much of my life and career has been shaped by these fundamental meetings and interactions with people who play an outsized role in transforming the direction and trajectory of my life."
+      ]
+    },
+    {
+      "title": "Three hours with the Airbnb founders",
+      "text": "On our first night at Y Combinator, the founders of Airbnb spoke to us. They told their entire journey, from renting out their extra bedroom to becoming a publicly traded company, and they spoke candidly for three hours about every up and down they faced. In a room of 200 typically attention-deficient founders, there was pin-drop silence. You walk out feeling enchanted, with a sense of wonder and belief, and that belief is half the battle early on.",
+      "quotes": [
+        "They spoke candidly for three hours about every up and down they faced.",
+        "In a room full of 200 typically attention-deficient founders, there was pin-drop silence as we all listened intently."
+      ]
+    },
+    {
+      "title": "Why I slow down on hiring",
+      "text": "Firing is a lever you have to be able to pull as a founder, but you lose something in that process, which is culture and trust in a certain way. Trust is built on relationships forged over a long period of people working in the trenches together, and that's really hard if you're a constant revolving door. So I think slowing down is important. For that first head of sales, I look for a player-coach who can do the work and has built teams before.",
+      "quotes": [
+        "Trust is built on relationships that are forged over a long period of people working in the trenches together.",
+        "The really important thing in hiring that first head of sales is finding someone who can be a player-coach."
+      ]
+    }
+  ],
+  "source": {
+    "written_from": [
+      {
+        "title": "Prince Ghosh on the Founder’s Journey: From NASA Engineer to Startup CEO",
+        "url": "https://case.edu/news/prince-ghosh-founders-journey-nasa-engineer-startup-ceo",
+        "publication": "CWRU Newsroom",
+        "year": 2025,
+        "kind": "Q&A"
+      },
+      {
+        "title": "The aerospace engineer who built a sales machine (Underline Ventures)",
+        "url": "https://underline.vc/the-aerospace-engineer-who-built-a-sales-machine",
+        "publication": "Underline Ventures",
+        "year": null,
+        "kind": "quoted interview"
+      },
+      {
+        "title": "Founder Friday: Prince Ghosh, Co-Founder & CEO of Factored Quality",
+        "url": "https://www.superangel.blog/p/founder-friday-prince-ghosh-co-founder",
+        "publication": "SuperAngel.Fund blog",
+        "year": 2022,
+        "kind": "Q&A"
+      }
+    ],
+    "cwru_stated": "CWR '19, co-founder of Factored Quality — stated on the CWRU Alumni Venture Fund portfolio page (https://case.edu/entrepreneurship/alumni-venture-fund/our-portfolio); the interview itself does not state it",
+    "passages": 50
+  },
+  "ask_me_about": [
+    "Left-field requests",
+    "Reaching out directly",
+    "First head of sales"
+  ],
+  "about_line": "I co-founded Factored Quality, where consumer brands book third-party inspections and audits of their factories worldwide.",
+  "cwru": [
+    {
+      "school": "CWRU",
+      "year": 2019
+    }
+  ],
+  "facts": {
+    "phrases": [
+      {
+        "kind": "organization",
+        "text": "Factored Quality"
+      },
+      {
+        "kind": "milestone",
+        "text": "Co-founded Factored Quality"
+      },
+      {
+        "kind": "milestone",
+        "text": "CEO of Factored Quality"
+      },
+      {
+        "kind": "organization",
+        "text": "Y Combinator"
+      },
+      {
+        "kind": "organization",
+        "text": "NASA contractor"
+      },
+      {
+        "kind": "field",
+        "text": "Mechanical and aerospace engineering"
+      },
+      {
+        "kind": "field",
+        "text": "Supply chain quality control"
+      },
+      {
+        "kind": "field",
+        "text": "Consumer goods quality control"
+      },
+      {
+        "kind": "activity",
+        "text": "Tennis"
+      },
+      {
+        "kind": "activity",
+        "text": "Golf"
+      }
+    ]
+  },
+  "sources": [
+    {
+      "name": "CWRU Newsroom",
+      "url": "https://case.edu/news/prince-ghosh-founders-journey-nasa-engineer-startup-ceo",
+      "year": 2025,
+      "kind": "interview"
+    },
+    {
+      "name": "Underline Ventures",
+      "url": "https://underline.vc/the-aerospace-engineer-who-built-a-sales-machine",
+      "kind": "interview"
+    },
+    {
+      "name": "SuperAngel.Fund blog",
+      "url": "https://www.superangel.blog/p/founder-friday-prince-ghosh-co-founder",
+      "year": 2022,
+      "kind": "interview"
+    }
+  ],
+  "source_line": "Written from their words in CWRU Newsroom (2025), Underline Ventures and SuperAngel.Fund blog (2022)",
+  "source_url": "https://case.edu/news/prince-ghosh-founders-journey-nasa-engineer-startup-ceo",
+  "shelf": "veale"
+}

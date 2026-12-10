@@ -1,0 +1,139 @@
+{
+  "key": "charu-ramanathan",
+  "full_name": "Charu Ramanathan",
+  "title": "Growing on the job",
+  "blurb": "I'm building a platform that helps people consume health care on their terms, with equitable access whatever their socioeconomic status. Before that I licensed my PhD technology and started a company. I think work-life balance just isn't realistic.",
+  "design": "watercolor/rain",
+  "chapters": [
+    {
+      "title": "Taking my research out of the lab",
+      "text": "The technology I worked on was electrocardiographic imaging, and it was really ripe for clinical translation. I licensed it and got a team together with my co-founder, another PhD student. I enjoyed translating the technology, and I enjoyed growing on the job, maturing to be a leader and taking responsibility for things I'd never done: growing a team, nurturing a team, raising funding, watching that funding disappear.",
+      "quotes": [
+        "The technology I worked on was electrocardiographic imaging, and it was really ripe for clinical translation.",
+        "I enjoyed translating the the technology. I enjoyed kind of growing on the job. I'd say like growing, maturing, to be a leader, to take responsibility for things that I had never done, like, you know, growing a team, nurturing a team, raising funding, watching that funding disappear"
+      ]
+    },
+    {
+      "title": "Being a female founder in the business world",
+      "text": "As a scientist, I wasn't so aware of the gender bias initially. But as you get into the business world, you really start to see those biases. I can answer all their questions, but if they have a foundational problem with the fact that I'm a female founder, that's something I can't fix. Judgmental people will remain so regardless of your performance, so focus on those who are open-minded and supportive.",
+      "quotes": [
+        "As a scientist, I wasn't so aware of the gender bias initially. But as you get into the business world, you really start to see those biases.",
+        "I can answer all their questions, but if they have a foundational problem with the fact that I'm a female founder, that's something I can't fix.",
+        "Remember that judgmental people will remain so regardless of your performance, so focus on those who are open-minded and supportive."
+      ]
+    },
+    {
+      "title": "Why work-life balance isn't realistic",
+      "text": "We talk about work-life balance, and that's just not realistic. There are way more demands on my time, and expectations I've placed on myself, not just what other people have placed on me, as a mother, daughter and wife. On the upside, these things make me a better time manager. They build resilience in many ways and help me think about my coworkers with a lot more empathy. I try to encourage them to create their own balance as they reach key milestones, because I'm going through that journey along with them.",
+      "quotes": [
+        "You know, we talk about work-life balance. That's just not realistic. There are way more demands on my time and expectations that I've placed on myself, not just what other people have placed on me, with respect to my role as a mother, daughter, and wife.",
+        "I try to encourage them to create their own balance as they achieve key milestones for themselves and for the company because I'm going through that journey along with them."
+      ]
+    },
+    {
+      "title": "Building a health platform as a parent",
+      "text": "My co-founder and I were both parents and had a shared empathy for moms and dads. Our goal was to help people consume health care on their terms, because no one invests in your health like you. It was also important to both of us that the platform have equitable access regardless of socioeconomic status. I think about all the wisdom trapped behind the walls of a very bureaucratic health care system, and how to open the door so it reaches patients.",
+      "quotes": [
+        "We were both parents and had a shared empathy for moms and dads. Our goal was to help people consume health care on their terms because no one invests in your health like you",
+        "It was also important to both of us that the platform have equitable access regardless of socioeconomic status.",
+        "how can we take all of this wisdom that was trapped and and held behind the walls of a very bureaucratic health care system and really open the door so that wisdom would reach patients."
+      ]
+    }
+  ],
+  "source": {
+    "written_from": [
+      {
+        "title": "CWRU Entrepreneur Charu Ramanathan shares her perspective on entrepreneurship and being a woman in STEM",
+        "url": "https://case.edu/news/cwru-entrepreneur-charu-ramanathan-shares-her-perspective-entrepreneurship-and-being-woman-stem",
+        "publication": "CWRU Newsroom",
+        "year": 2024,
+        "kind": "Q&A"
+      },
+      {
+        "title": "Article Date",
+        "url": "https://case.edu/entrepreneurship/about/cwru-entrepreneurs/finding-path-forward-brings-alumni-startup-founder-and-student-funder-together",
+        "publication": "Veale Institute site",
+        "year": 2023,
+        "kind": "quoted article"
+      },
+      {
+        "title": "#33: Charu Ramanathan, PhD (vitalxchange)",
+        "url": "https://www.layoftheland.fm/33-charu-ramanathan-phd-vitalxchange/",
+        "publication": "Lay of The Land podcast",
+        "year": 2021,
+        "kind": "transcript"
+      }
+    ],
+    "cwru_stated": "GRS '04, PhD in biomedical engineering (stated in the article)",
+    "passages": 25
+  },
+  "ask_me_about": [
+    "Spinning out research",
+    "Female founder bias",
+    "Work-life balance"
+  ],
+  "about_line": "I co-founded CardioInsight, which was sold to Medtronic, and now I'm building Vitalxchange, a health care platform.",
+  "cwru": [
+    {
+      "program": "PhD Biomedical Engineering",
+      "school": "GRS",
+      "degree": "PhD",
+      "year": 2004
+    }
+  ],
+  "facts": {
+    "phrases": [
+      {
+        "kind": "organization",
+        "text": "Vitalxchange"
+      },
+      {
+        "kind": "organization",
+        "text": "CardioInsight"
+      },
+      {
+        "kind": "organization",
+        "text": "Lokyata"
+      },
+      {
+        "kind": "milestone",
+        "text": "Sold CardioInsight to Medtronic in 2015"
+      },
+      {
+        "kind": "milestone",
+        "text": "Licensed electrocardiographic imaging technology from CWRU"
+      },
+      {
+        "kind": "field",
+        "text": "Medical devices"
+      },
+      {
+        "kind": "field",
+        "text": "Health care technology"
+      }
+    ]
+  },
+  "sources": [
+    {
+      "name": "CWRU Newsroom",
+      "url": "https://case.edu/news/cwru-entrepreneur-charu-ramanathan-shares-her-perspective-entrepreneurship-and-being-woman-stem",
+      "year": 2024,
+      "kind": "interview"
+    },
+    {
+      "name": "Veale Institute site",
+      "url": "https://case.edu/entrepreneurship/about/cwru-entrepreneurs/finding-path-forward-brings-alumni-startup-founder-and-student-funder-together",
+      "year": 2023,
+      "kind": "article"
+    },
+    {
+      "name": "Lay of The Land podcast",
+      "url": "https://www.layoftheland.fm/33-charu-ramanathan-phd-vitalxchange/",
+      "year": 2021,
+      "kind": "podcast"
+    }
+  ],
+  "source_line": "Written from their words in CWRU Newsroom (2024), Veale Institute site (2023) and Lay of The Land podcast (2021)",
+  "source_url": "https://case.edu/news/cwru-entrepreneur-charu-ramanathan-shares-her-perspective-entrepreneurship-and-being-woman-stem",
+  "shelf": "veale"
+}

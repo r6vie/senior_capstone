@@ -61,7 +61,7 @@ describe("SparkButton", () => {
     vi.spyOn(api, "POST").mockRejectedValueOnce(new TypeError("Failed to fetch"));
     show();
     press();
-    expect(await screen.findByText("Couldn't save that.")).toBeTruthy();
+    expect(await screen.findByText("Couldn’t save that.")).toBeTruthy();
     expect(document.body.textContent).not.toMatch(/Failed to fetch/);
     vi.spyOn(api, "POST").mockResolvedValue({
       data: { id: "s1" },

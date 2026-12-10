@@ -10,11 +10,17 @@ from uuid import uuid4
 import pytest
 from httpx import ASGITransport, AsyncClient
 
+import trove.main as trove_main
 from tests.fakes import FakeClaude
-from trove.ai.client import get_claude
+from trove.ai.client import breaker, get_claude
+from trove.auth.service import CSRF_HEADER
+from trove.checkouts import service as checkouts_service
 from trove.core.config import get_settings
 from trove.core.database import connect, get_database, setup_indexes
+from trove.discovery import concepts
+from trove.interview import ahead
 from trove.main import INDEX_SETUPS, app
+from trove.notifications import service as notification_service
 
 
 @pytest.fixture(autouse=True)
@@ -33,8 +39,42 @@ def no_real_email(monkeypatch):
     monkeypatch.setattr(get_settings(), "ai_mode", "real")
     # Most tests sign up with example.com addresses; the verification tests turn this back on.
     monkeypatch.setattr(get_settings(), "verification_required", False)
+    # A failed send is tried again after a pause; tests don't wait for it.
+    monkeypatch.setattr(notification_service, "RETRY_DELAYS", (0, 0))
     yield
     get_settings.cache_clear()
+
+
+@pytest.fixture(autouse=True)
+def librarian_in():
+    # The AI client's circuit breaker, the cached /status and the alert's rate limit are process-wide; each
+    # test starts with the Librarian in.
+    def clear():
+        breaker.reset()
+        trove_main._status = None
+        notification_service._last_ai_alert = None
+        notification_service._last_outbox_look = None
+        checkouts_service.forget_shelf_sweep()
+
+    clear()
+    yield
+    clear()
+
+
+@pytest.fixture(autouse=True)
+def numbered_first_question(monkeypatch):
+    # The interview opens on one of a few fixed questions, at random. Tests number their questions, so here it is
+    # always "Question 1?"; the tests of the openers themselves (test_instant_start.py) put the real ones back.
+    monkeypatch.setattr(ahead, "pick", lambda: ahead.Opener("t", "Question 1?", "topic 0", "a test area"))
+    # A skip on it goes to the interviewer, as on any question; test_instant_start.py tests the bank's own skips.
+    monkeypatch.setattr(ahead, "after_skip", lambda shown: None)
+
+
+@pytest.fixture(autouse=True)
+def no_concepts_on_edit(monkeypatch):
+    # Writing search concepts after a book changes is one more AI call, which would use up the scripted replies
+    # other features' tests count on. Its own tests (test_search_usecases.py) turn it back on.
+    monkeypatch.setattr(concepts, "ON_EDIT", False)
 
 
 @pytest.fixture(scope="session")
@@ -61,14 +101,17 @@ async def database(mongo_database):
 
 @pytest.fixture
 def fake_claude():
-    claude = FakeClaude(notes=[], bodies=[])
+    claude = FakeClaude(notes=[])
     app.dependency_overrides[get_claude] = lambda: claude
     yield claude
     app.dependency_overrides.pop(get_claude, None)
 
 
 async def http_client():
-    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as http:
+    # The header the web app sends with every call (trove/auth/service.py, CSRF_HEADER).
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://test", headers={CSRF_HEADER: "1"}
+    ) as http:
         yield http
 
 

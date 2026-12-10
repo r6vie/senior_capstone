@@ -1,0 +1,114 @@
+{
+  "key": "matthew-macewan",
+  "full_name": "Matthew MacEwan",
+  "title": "Entrepreneurship was never the plan",
+  "blurb": "I never had entrepreneurship in my master plan; I thought I would be more of a medical practitioner. But a technology commanded my attention, and I felt it needed to get out to patients. From day one, helping even one patient was the goal.",
+  "design": "watercolor/cappadocia",
+  "chapters": [
+    {
+      "title": "Founding a company when I expected medicine",
+      "text": "I never had entrepreneurship in my master plan. I thought I would be more of a medical practitioner. But this technology commanded my attention. I felt it needed to get out to patients. From day one, the goal was to get it to patients who needed it, even if that meant helping just one patient.",
+      "quotes": [
+        "I never had entrepreneurship in my master plan. I thought I would be more of a medical practitioner.",
+        "But this technology commanded my attention. I felt it needed to get out to patients."
+      ]
+    },
+    {
+      "title": "Building a team around my gaps",
+      "text": "I realized early on that I had scientific and clinical knowledge, but I did not have an extensive track record of creating companies. I needed people with complementary skill sets. I found a business mentor first, then people who were skilled in operations. You cannot completely go it alone.",
+      "quotes": [
+        "I realized early on that I had scientific and clinical knowledge, but I did not have an extensive track record of creating companies.",
+        "I needed people with complementary skill sets. I found a business mentor first, then people who were skilled in operations. You cannot completely go it alone."
+      ]
+    },
+    {
+      "title": "Taking the leap from student project to company",
+      "text": "In a student setting, you cannot always dedicate yourself fully to a business. But eventually, you have to take a leap of faith if you want the company to grow faster. You have to commit to these projects and see them through. Some parts of the journey can be taught in a classroom, but a lot of it comes from being around people who are trying to build something.",
+      "quotes": [
+        "In a student setting, you cannot always dedicate yourself fully to a business. But eventually, you have to take a leap of faith if you want the company to grow faster. You have to commit to these projects and see them through.",
+        "Some parts of the journey can be taught in a classroom, but a lot of it comes from being around people who are trying to build something."
+      ]
+    },
+    {
+      "title": "Making a synthetic alternative to harvested tissue",
+      "text": "When we started, wound care relied heavily on harvested tissue products. We wanted to build a synthetic option that could be consistent, scalable and clinically impactful. One of our very first patients had a longstanding leg wound that kept him from going to the beach with his kids. Once Restrata helped his wound heal, he could do things that had been inaccessible to him.",
+      "quotes": [
+        "When we started, wound care relied heavily on harvested tissue products. We wanted to build a synthetic option that could be consistent, scalable and clinically impactful.",
+        "One of our very first patients had a longstanding leg wound that kept him from going to the beach with his kids."
+      ]
+    }
+  ],
+  "source": {
+    "written_from": [
+      {
+        "title": "The CWRU roots of a $725 million wound-care company",
+        "url": "https://case.edu/news/cwru-roots-725-million-wound-care-company",
+        "publication": "CWRU Newsroom",
+        "year": 2026,
+        "kind": "Q&A"
+      }
+    ],
+    "cwru_stated": "PhD (CWR ’04), undergraduate at Case Western Reserve (biomedical engineering lab of James Anderson) — stated in the article",
+    "passages": 13
+  },
+  "ask_me_about": [
+    "Scientific startups",
+    "Synthetic wound care",
+    "Building a team"
+  ],
+  "about_line": "I founded Acera Surgical, which makes materials that help the body heal, and we sold it to Solventum.",
+  "cwru": [
+    {
+      "school": "CWRU",
+      "degree": "PhD",
+      "year": 2004
+    }
+  ],
+  "facts": {
+    "phrases": [
+      {
+        "kind": "organization",
+        "text": "Founded Acera Surgical"
+      },
+      {
+        "kind": "place",
+        "text": "St. Louis (Acera Surgical)"
+      },
+      {
+        "kind": "milestone",
+        "text": "Sold Acera Surgical to Solventum for $725M"
+      },
+      {
+        "kind": "milestone",
+        "text": "Grew Acera Surgical to 150+ employees"
+      },
+      {
+        "kind": "school",
+        "text": "Trained at Washington University School of Medicine"
+      },
+      {
+        "kind": "field",
+        "text": "Synthetic wound-care matrices"
+      },
+      {
+        "kind": "field",
+        "text": "Biomaterials"
+      },
+      {
+        "kind": "field",
+        "text": "Medical device entrepreneurship"
+      }
+    ]
+  },
+  "sources": [
+    {
+      "name": "CWRU Newsroom",
+      "url": "https://case.edu/news/cwru-roots-725-million-wound-care-company",
+      "year": 2026,
+      "kind": "interview"
+    }
+  ],
+  "source_line": "Written from their words in CWRU Newsroom (2026)",
+  "source_url": "https://case.edu/news/cwru-roots-725-million-wound-care-company",
+  "shelf": "veale"
+}

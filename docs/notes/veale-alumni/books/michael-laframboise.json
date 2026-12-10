@@ -1,0 +1,113 @@
+{
+  "key": "michael-laframboise",
+  "full_name": "Michael LaFramboise",
+  "title": "Build the Corolla, not the Ferrari",
+  "blurb": "I dropped out of Columbia to build a low-cost, edge-deployed alternative to very big, exquisite laser systems. Earlier in my career I was a product manager at Amazon, made great money, and was completely unfulfilled.",
+  "design": "watercolor/rain",
+  "chapters": [
+    {
+      "title": "Dropping out of a PhD to build",
+      "text": "The primes were building very big and exquisite laser systems, but I realized there was a need for a low-cost, edge-deployed alternative. So I dropped out of Columbia to build that. Why would you invest R&D in a system that's going to obsolete your existing revenue stream? That's why startups win.",
+      "quotes": [
+        "The primes were building very big and exquisite laser systems, but I realized there was a need for a low-cost, edge-deployed alternative, so I dropped out of Columbia to build that.",
+        "Why would you invest R&D in a system that’s going to obsolete your existing revenue stream? That’s why startups win."
+      ]
+    },
+    {
+      "title": "Building the Corolla of laser systems",
+      "text": "As for the existing laser systems, they're all Ferraris. We're using parts from the automotive and industrial sectors to drive the cost down and build a Corolla. I think a lot of these companies always chose the PhD, 130 IQ option for their designs. We always choose the 70 IQ option, which gets you to the rock bottom, most barebones, lowest cost product possible.",
+      "quotes": [
+        "As for the existing laser systems, they’re all Ferraris. We’re using parts from the automotive and industrial sectors to drive the cost down and build a Corolla.",
+        "I think a lot of these companies always chose the PhD, 130 IQ option for their designs. We always choose the 70 IQ option."
+      ]
+    },
+    {
+      "title": "Staying technical as the CEO",
+      "text": "It gets harder as the company grows, but I try to spend at least a quarter of my time on the technical work. If you didn't build something yourself, it's very hard to know how it works. At Case, I learned how to develop new things from scratch and have a fundamental understanding of how they work.",
+      "quotes": [
+        "It gets harder as the company grows, but I try to spend at least a quarter of my time doing that.",
+        "If you didn’t build something yourself, it’s very hard to know how it works."
+      ]
+    }
+  ],
+  "source": {
+    "written_from": [
+      {
+        "title": "The next generation of defense technology: Michael LaFramboise’s thoughts on entrepreneurship in defense",
+        "url": "https://case.edu/news/next-generation-defense-technology-michael-laframboises-thoughts-entrepreneurship-defense",
+        "publication": "CWRU Newsroom",
+        "year": 2025,
+        "kind": "Q&A"
+      }
+    ],
+    "cwru_stated": "CWR '18 (stated in the article lede)",
+    "passages": 9
+  },
+  "ask_me_about": [
+    "Low-cost lasers",
+    "Dropping out of a PhD",
+    "Staying technical"
+  ],
+  "about_line": "I'm co-founder and CEO of Aurelius Systems, building laser systems to shoot down drones.",
+  "cwru": [
+    {
+      "school": "CWRU",
+      "year": 2018
+    }
+  ],
+  "facts": {
+    "phrases": [
+      {
+        "kind": "organization",
+        "text": "Aurelius Systems"
+      },
+      {
+        "kind": "place",
+        "text": "San Francisco"
+      },
+      {
+        "kind": "school",
+        "text": "Columbia PhD (left to found Aurelius)"
+      },
+      {
+        "kind": "organization",
+        "text": "Amazon"
+      },
+      {
+        "kind": "organization",
+        "text": "Coherent"
+      },
+      {
+        "kind": "organization",
+        "text": "Navy"
+      },
+      {
+        "kind": "field",
+        "text": "Laser systems"
+      },
+      {
+        "kind": "field",
+        "text": "Counter-drone systems"
+      },
+      {
+        "kind": "field",
+        "text": "Consumer hardware"
+      },
+      {
+        "kind": "field",
+        "text": "Automotive and industrial parts"
+      }
+    ]
+  },
+  "sources": [
+    {
+      "name": "CWRU Newsroom",
+      "url": "https://case.edu/news/next-generation-defense-technology-michael-laframboises-thoughts-entrepreneurship-defense",
+      "year": 2025,
+      "kind": "interview"
+    }
+  ],
+  "source_line": "Written from their words in CWRU Newsroom (2025)",
+  "source_url": "https://case.edu/news/next-generation-defense-technology-michael-laframboises-thoughts-entrepreneurship-defense",
+  "shelf": "veale"
+}

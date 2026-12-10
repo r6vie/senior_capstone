@@ -1,0 +1,154 @@
+{
+  "key": "siddharth-rajupet",
+  "full_name": "Siddharth Rajupet",
+  "title": "Nerding out over yogurt",
+  "blurb": "I couldn't find a plant-based yogurt I wanted, so I made one, and after countless iterations my friends and family agreed it was good. I haven't seen other yogurt brands using traditional Indian flavors, and I think introducing them is essential.",
+  "design": "watercolor/drift",
+  "chapters": [
+    {
+      "title": "Getting dairy-free milk to gel without thickeners",
+      "text": "Disappointed I couldn't find a satisfying dairy-free yogurt, I started experimenting at home with traditional techniques and simple ingredients. As a chemical engineer I totally nerded out over the probiotics, culturing time and temperature it takes to gel dairy-free milk. I wanted classic taste and texture without gums or thickeners. After countless iterations I made one I loved eating, and my friends and family agreed.",
+      "quotes": [
+        "A chemical engineer by training, I totally nerded out over the probiotics, culturing time and temperature needed to gel dairy-free milk into yogurt with classic taste and texture, without the use of gums/thickeners."
+      ]
+    },
+    {
+      "title": "From a mango lassi to impromptu stalls",
+      "text": "At first I was making it for my own enjoyment. Once I'd mastered it, I gave a mango lassi to my tennis friends to try, and they wanted more. I set up impromptu stalls at games and concerts to sell to people for fun, and that evolved into a small food business. There wasn't a specific moment; it was unintentional.",
+      "quotes": [
+        "At first I was making it for my own enjoyment, and once I’d mastered it, I gave a mango lassi to my tennis friends to try. They wanted more.",
+        "I set up impromptu stalls at games and concerts to sell to people for fun, and that evolved into a small food business."
+      ]
+    },
+    {
+      "title": "Bringing traditional Indian flavors to yogurt",
+      "text": "The reason I love yogurt in the first place is my Indian background, and the product works because it brings Indian culture into the flavors. I haven't seen other yogurt brands using traditional Indian flavors. A lot of people aren't that familiar with them, so introducing them will always be an essential part of the company.",
+      "quotes": [
+        "The reason I love yogurt in the first place is my Indian background, and the product works because it brings Indian culture into the flavors. A lot of people aren’t that familiar with the traditional flavors, so introducing them will always be an essential part of the company.",
+        "I haven’t seen other yogurt brands using traditional Indian flavors."
+      ]
+    },
+    {
+      "title": "Choosing the highest-leverage route",
+      "text": "Balancing study and a business is definitely challenging, but doing one benefits the other. With limited hours, I was forced to choose the highest-leverage routes for growth, the ones that give the biggest return on my time. I had to be diligent about prioritizing the important parts of the business. I haven't ventured into marketing and advertising yet, though eventually I will.",
+      "quotes": [
+        "With limited hours, I was forced to choose the highest-leverage routes for growth—the ones that would give the biggest return on my time.",
+        "I haven’t ventured into marketing and advertising yet, though eventually I will."
+      ]
+    }
+  ],
+  "source": {
+    "written_from": [
+      {
+        "title": "He studies fuel cells. On the side, he makes lassi.",
+        "url": "https://case.edu/news/he-studies-fuel-cells-side-he-makes-lassi",
+        "publication": "CWRU Newsroom",
+        "year": 2026,
+        "kind": "Q&A"
+      },
+      {
+        "title": "Who are we? (Gopala Foods, signed \"Sidd\")",
+        "url": "https://gopalafoods.com/pages/about-us",
+        "publication": "Gopala Foods company site",
+        "year": null,
+        "kind": "own essay"
+      }
+    ],
+    "cwru_stated": "CWR '18, GRS '21, chemical and biomedical engineering, Case School of Engineering (stated in the article)",
+    "passages": 19
+  },
+  "ask_me_about": [
+    "Dairy-free yogurt",
+    "Impromptu stalls",
+    "Indian yogurt flavors"
+  ],
+  "about_line": "I make dairy-free yogurt and lassi with traditional Indian flavors.",
+  "cwru": [
+    {
+      "program": "BS Chemical Engineering",
+      "school": "Case School of Engineering",
+      "degree": "BS",
+      "year": 2018
+    },
+    {
+      "program": "BS Biomedical Engineering",
+      "school": "Case School of Engineering",
+      "degree": "BS",
+      "year": 2018
+    },
+    {
+      "program": "Chemical Engineering",
+      "school": "Case School of Engineering",
+      "degree": "MS",
+      "year": 2021
+    }
+  ],
+  "facts": {
+    "phrases": [
+      {
+        "kind": "organization",
+        "text": "Gopala Foods"
+      },
+      {
+        "kind": "activity",
+        "text": "Men's tennis"
+      },
+      {
+        "kind": "milestone",
+        "text": "All-UAA men's tennis"
+      },
+      {
+        "kind": "milestone",
+        "text": "Founded Gopala Foods, plant-based lassi"
+      },
+      {
+        "kind": "milestone",
+        "text": "2025 graduate student energy research award"
+      },
+      {
+        "kind": "organization",
+        "text": "Food Recovery Network Club"
+      },
+      {
+        "kind": "school",
+        "text": "PhD in fuel cells, UC Berkeley"
+      },
+      {
+        "kind": "place",
+        "text": "Studied at UC Berkeley"
+      },
+      {
+        "kind": "field",
+        "text": "Food science"
+      },
+      {
+        "kind": "field",
+        "text": "Plant-based foods"
+      },
+      {
+        "kind": "field",
+        "text": "Fuel cells"
+      },
+      {
+        "kind": "activity",
+        "text": "Cooking"
+      }
+    ]
+  },
+  "sources": [
+    {
+      "name": "CWRU Newsroom",
+      "url": "https://case.edu/news/he-studies-fuel-cells-side-he-makes-lassi",
+      "year": 2026,
+      "kind": "interview"
+    },
+    {
+      "name": "Gopala Foods company site",
+      "url": "https://gopalafoods.com/pages/about-us",
+      "kind": "essay"
+    }
+  ],
+  "source_line": "Written from their words in CWRU Newsroom (2026) and Gopala Foods company site",
+  "source_url": "https://case.edu/news/he-studies-fuel-cells-side-he-makes-lassi",
+  "shelf": "veale"
+}

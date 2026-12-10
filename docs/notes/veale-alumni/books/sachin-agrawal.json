@@ -1,0 +1,90 @@
+{
+  "key": "sachin-agrawal",
+  "full_name": "Sachin Agrawal",
+  "title": "A couple of chapters past the beginning",
+  "blurb": "I don't consider myself a classic entrepreneur. I love working with companies already a couple of chapters past the beginning. For a couple of years it was do or die. At CWRU I went from standing out to feeling woefully average.",
+  "design": "watercolor/mountain-lake",
+  "chapters": [
+    {
+      "title": "Getting through do-or-die years and cuts",
+      "text": "For a couple of years, it really was do or die. We had planned ahead for growth that hadn't transpired and needed to make cuts in a difficult job market, which was one of the hardest things. I kept coming back to: what's my why? I believed in what we were doing and that we could get through it. I didn't get everything right, but I hope people know I was fighting for the company and trying to do right by our people.",
+      "quotes": [
+        "For a couple of years, it really was do or die. I kept coming back to: What’s my why? I believed in what we were doing and that we could get through it.",
+        "I didn’t get everything right, but I hope they know I was fighting for the company and trying to do right by our people"
+      ]
+    },
+    {
+      "title": "Building a team smarter than me",
+      "text": "I am very proud to say I am far from the smartest person at my company. My job is to assemble people who are more intelligent and experienced in specific domains than I am, and then put together an operating system that lets them thrive. I never want to be the smartest person in the room, because then there's nothing to learn. I've tried to shape my role around my strengths while building a team that balances my weaknesses.",
+      "quotes": [
+        "I am very proud to say I am far from the smartest person at my company. My job is to assemble people who are more intelligent and experienced in specific domains than I am, and then put together an operating system that lets them thrive.",
+        "I’ve also tried to shape my role around my strengths while building a team that balances my weaknesses."
+      ]
+    },
+    {
+      "title": "Feeling average at CWRU",
+      "text": "I had done very well academically, and suddenly I was surrounded by people who had also been at the top of their classes. I went from standing out to feeling woefully average, particularly when many of my colleagues were going into areas of engineering that I couldn't wrap my head around. CWRU taught me that intelligence and ability come in many different forms, and organizations need people with different skills and ways of thinking.",
+      "quotes": [
+        "I went from standing out to feeling woefully average, particularly when many of my colleagues were going into areas of engineering that I couldn’t wrap my head around.",
+        "CWRU taught me that intelligence and ability come in many different forms, and organizations need people with different skills and ways of thinking."
+      ]
+    }
+  ],
+  "source": {
+    "written_from": [
+      {
+        "title": "A different route to healthcare entrepreneurship",
+        "url": "https://case.edu/news/different-route-healthcare-entrepreneurship",
+        "publication": "CWRU Newsroom",
+        "year": 2026,
+        "kind": "Q&A"
+      }
+    ],
+    "cwru_stated": "CWR '05, bachelor's in nutrition (stated in the article)",
+    "passages": 11
+  },
+  "ask_me_about": [
+    "Building a team",
+    "Hard cuts",
+    "Founder handoffs"
+  ],
+  "about_line": "I'm the CEO of eVisit, which builds digital care infrastructure for health systems and federal agencies.",
+  "cwru": [
+    {
+      "school": "CWRU",
+      "degree": "Bachelor's",
+      "year": 2005
+    }
+  ],
+  "facts": {
+    "phrases": [
+      {
+        "kind": "organization",
+        "text": "President and CEO of eVisit"
+      },
+      {
+        "kind": "organization",
+        "text": "Former president of RLDatix"
+      },
+      {
+        "kind": "school",
+        "text": "London School of Economics master's"
+      },
+      {
+        "kind": "field",
+        "text": "Digital care infrastructure for health systems"
+      }
+    ]
+  },
+  "sources": [
+    {
+      "name": "CWRU Newsroom",
+      "url": "https://case.edu/news/different-route-healthcare-entrepreneurship",
+      "year": 2026,
+      "kind": "interview"
+    }
+  ],
+  "source_line": "Written from their words in CWRU Newsroom (2026)",
+  "source_url": "https://case.edu/news/different-route-healthcare-entrepreneurship",
+  "shelf": "veale"
+}

@@ -1,0 +1,118 @@
+{
+  "key": "jing-lyon",
+  "full_name": "Jing Lyon",
+  "title": "Finishing the degree the second time",
+  "blurb": "I work at an energy tech incubator in Ohio, after studying chemical engineering and founding my own company. I left college after sophomore year feeling like a failure, and it took 10 years from first stepping on campus to finish.",
+  "design": "watercolor/bloom",
+  "chapters": [
+    {
+      "title": "Leaving college and coming back to finish",
+      "text": "I was once at the top of my high school class, then surrounded by elite students from across the country. I meandered and held on through sophomore year before I finally broke and took a leave of absence. I felt like a total failure as a college dropout. The second time around at Case was no easier. I would never be the ideal student, but this time I was on a mission to get to the finish line.",
+      "quotes": [
+        "Once at the top of my high school class, I now found myself surrounded by elite students from across the country. I meandered and held on through sophomore year before I finally broke and took a leave of absence.",
+        "The second time around at Case was no easier. I would never be the ideal student, but this time I was on a mission to get to the finish line."
+      ]
+    },
+    {
+      "title": "Finding my calling on a factory floor",
+      "text": "After a year of bouncing around part-time jobs with no clear direction, I landed a position with a local battery startup. I started on the ground floor, absorbing every new skill like a sponge, from welding to electrochemistry. I excelled at understanding the technology and developing new products and processes.",
+      "quotes": [
+        "I started on the ground floor, absorbing every new skill like a sponge, from welding to electrochemistry. I excelled at understanding the technology and developing new products and processes.",
+        "Feeling like a total failure as a college dropout, I bounced around part-time jobs with no clear direction for a year"
+      ]
+    },
+    {
+      "title": "Building an electric bicycle company",
+      "text": "After three years at the battery startup, I launched an electric bicycle built on the battery and fuel cell technologies I had helped develop. The battery was a lithium-ion polymer chemistry that gave the bike the power to accelerate, and the fuel cell used a novel liquid fuel for range. I kept at it while I struggled through my course load, and the Great Lakes Energy Institute and Blackstone LaunchPad helped me develop the idea from concept to prototype to a company that could actually raise money.",
+      "quotes": [
+        "After three years, I launched EcoSpinners – a novel electric bicycle that leveraged the battery and fuel cell technologies that I had helped develop.",
+        "Organizations like the Great Lakes Energy Institute and Blackstone LaunchPad (now CWRU LaunchNet) helped me develop my idea from concept to prototype to a company that could actually raise money."
+      ]
+    },
+    {
+      "title": "Watching my company nearly fold",
+      "text": "By my last semester, the company was on the brink of folding, and I had no idea what I was going to do next. I had acquired a lot of skills and experience in the 10 years since I first stepped on campus. But I felt lost without the company that I had built with my sweat and tears.",
+      "quotes": [
+        "By my last semester, EcoSpinners was on the brink of folding, and I had no idea what I was going to do next.",
+        "I had acquired a lot of skills and experience in the 10 years since I first stepped on campus, but I felt lost without the company that I had built with my sweat and tears."
+      ]
+    }
+  ],
+  "source": {
+    "written_from": [
+      {
+        "title": "An entrepreneur’s journey (her own essay)",
+        "url": "https://casealumnus.org/essays/an-entrepreneurs-journey/",
+        "publication": "Case Alumnus",
+        "year": 2022,
+        "kind": "transcript"
+      }
+    ],
+    "cwru_stated": "BS chemical engineering, Case School of Engineering (author note on her essay)",
+    "passages": 9
+  },
+  "ask_me_about": [
+    "Finishing college late",
+    "Founding a startup",
+    "Battery factory work"
+  ],
+  "about_line": "I work at an energy tech incubator in Ohio, and I founded EcoSpinners, an electric bicycle company.",
+  "cwru": [
+    {
+      "program": "BS Chemical Engineering",
+      "school": "Case School of Engineering",
+      "degree": "BS"
+    }
+  ],
+  "facts": {
+    "phrases": [
+      {
+        "kind": "milestone",
+        "text": "Founded EcoSpinners electric bicycle company"
+      },
+      {
+        "kind": "organization",
+        "text": "EcoSpinners"
+      },
+      {
+        "kind": "organization",
+        "text": "Stratum Energy Systems"
+      },
+      {
+        "kind": "organization",
+        "text": "BRITE Energy Innovators"
+      },
+      {
+        "kind": "field",
+        "text": "Director of Entrepreneur Programs"
+      },
+      {
+        "kind": "field",
+        "text": "Battery and fuel cell technology"
+      },
+      {
+        "kind": "field",
+        "text": "Electrochemistry"
+      },
+      {
+        "kind": "field",
+        "text": "Energy technology startups"
+      },
+      {
+        "kind": "field",
+        "text": "Management consulting"
+      }
+    ]
+  },
+  "sources": [
+    {
+      "name": "Case Alumnus",
+      "url": "https://casealumnus.org/essays/an-entrepreneurs-journey/",
+      "year": 2022,
+      "kind": "interview"
+    }
+  ],
+  "source_line": "Written from their words in Case Alumnus (2022)",
+  "source_url": "https://casealumnus.org/essays/an-entrepreneurs-journey/",
+  "shelf": "veale"
+}

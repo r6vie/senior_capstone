@@ -1,0 +1,133 @@
+{
+  "key": "ethan-pickering",
+  "full_name": "Ethan Pickering",
+  "title": "From particles to chickens",
+  "blurb": "I grew up on a farm outside Cleveland, earned a PhD in fluid mechanics, and now my co-founder and I track chickens. Our original idea was finding rare events in pharmaceutical research, until we heard about problems in animal production.",
+  "design": "watercolor/lake",
+  "chapters": [
+    {
+      "title": "Pivoting a startup after listening to the field",
+      "text": "Our original idea was to discover rare events in pharmaceutical research. Once we heard about the problems in animal production, we pivoted. If you want to be an entrepreneur, especially coming from the technical side, you have to be willing to listen and work from the customer's side. Too often, AgTech startups are designed behind a screen, simplifying a problem that is not simple and failing to make an impact in the field.",
+      "quotes": [
+        "The original idea behind Prophet AI was to discover rare events in pharmaceutical research. Once we heard about the problems in animal production, we pivoted.",
+        "If you want to be an entrepreneur—especially coming from the technical side—you have to be willing to listen and work from the customer’s side.",
+        "Too often, AgTech startups are designed behind a screen, simplifying a problem that is not simple and failing to make an impact in the field."
+      ]
+    },
+    {
+      "title": "Growing up on a farm and managing early",
+      "text": "I grew up on a farm outside Cleveland that is still operating today. By 12, I was already directing and managing high school students helping in the fields. Those experiences taught me to understand what individuals value, to motivate them through growth and to find the common purpose that unites everyone.",
+      "quotes": [
+        "Part of it was watching my dad expand a hobbyist’s roadside market of 600 square feet into a 6,000-square-foot business that now supports several full-time employees.",
+        "By 12, I was already directing and managing high school students helping in the fields.",
+        "Those experiences taught me to understand what individuals value, to motivate them through growth and to find the common purpose that unites everyone."
+      ]
+    },
+    {
+      "title": "Taking a fluid mechanics PhD to chickens",
+      "text": "I got a little too interested in math and ended up earning a PhD at Caltech in fluid mechanics. That work uses algorithms to track particles, and some of that thinking now applies to how my co-founder and I track chickens.",
+      "quotes": [
+        "Then I got a little too interested in math and ended up earning a PhD at Caltech in fluid mechanics. That work uses algorithms to track particles, and some of that thinking now applies to how my co-founder and I track chickens."
+      ]
+    }
+  ],
+  "source": {
+    "written_from": [
+      {
+        "title": "From a family farm to an AI startup: A CWRU alumni entrepreneur’s path",
+        "url": "https://case.edu/news/family-farm-ai-startup-cwru-alumni-entrepreneurs-path",
+        "publication": "CWRU Newsroom",
+        "year": 2026,
+        "kind": "Q&A"
+      }
+    ],
+    "cwru_stated": "CWR '15; GRS '16, mechanical and aerospace engineering (stated in the article)",
+    "passages": 11
+  },
+  "ask_me_about": [
+    "Startup pivots",
+    "Listening to customers",
+    "Growing up on a farm"
+  ],
+  "cwru": [
+    {
+      "school": "CWRU",
+      "year": 2015
+    },
+    {
+      "school": "CWRU",
+      "year": 2016
+    }
+  ],
+  "facts": {
+    "phrases": [
+      {
+        "kind": "activity",
+        "text": "Played CWRU baseball"
+      },
+      {
+        "kind": "organization",
+        "text": "Sigma Chi president"
+      },
+      {
+        "kind": "organization",
+        "text": "Interfraternity Congress president"
+      },
+      {
+        "kind": "organization",
+        "text": "Co-founder of Prophet AI"
+      },
+      {
+        "kind": "organization",
+        "text": "Associate professor, University of Georgia"
+      },
+      {
+        "kind": "school",
+        "text": "PhD in fluid mechanics, Caltech"
+      },
+      {
+        "kind": "school",
+        "text": "AI work at MIT"
+      },
+      {
+        "kind": "organization",
+        "text": "Built AI team at Bayer Crop Science"
+      },
+      {
+        "kind": "place",
+        "text": "Grew up on a farm near Cleveland, Ohio"
+      },
+      {
+        "kind": "field",
+        "text": "Computer vision for poultry health"
+      },
+      {
+        "kind": "field",
+        "text": "AgTech"
+      },
+      {
+        "kind": "field",
+        "text": "Agricultural biotechnology"
+      },
+      {
+        "kind": "field",
+        "text": "Fluid mechanics"
+      },
+      {
+        "kind": "field",
+        "text": "Particle tracking algorithms"
+      }
+    ]
+  },
+  "sources": [
+    {
+      "name": "CWRU Newsroom",
+      "url": "https://case.edu/news/family-farm-ai-startup-cwru-alumni-entrepreneurs-path",
+      "year": 2026,
+      "kind": "interview"
+    }
+  ],
+  "source_line": "Written from their words in CWRU Newsroom (2026)",
+  "source_url": "https://case.edu/news/family-farm-ai-startup-cwru-alumni-entrepreneurs-path",
+  "shelf": "veale"
+}

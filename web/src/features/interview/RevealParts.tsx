@@ -1,158 +1,36 @@
-import { type CSSProperties, type ReactNode, useEffect, useId, useRef, useState } from "react";
-import { Button } from "../../ui/Button";
-import type { BookEdit, ChapterEdit, DraftBook, TitleOption } from "./interviewClient";
-import { reducedMotion } from "./librarian/pen";
+import {
+  type CSSProperties,
+  type ReactNode,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
+import { ArtImage } from "../../ui/art/ArtImage";
+import { type BookArt, coverInk } from "../../ui/art/bookArt";
 import "./IntroBook.css";
+import "../book/studio/Book3D.css";
 import "./RevealParts.css";
+import { CoverTitle } from "../../ui/CoverTitle";
 
-// The reveal (StartReveal, approved by Josef 2026-11-23/24): the three titles as white books on a shelf,
-// the chosen book open while it's written, and review in that same open book.
+// After the reveal (StartReveal, approved by Josef 2026-11-23/24): the chosen book open while it's written. The review
+// is My book's own book (book/ReviewOwnBook.tsx).
 
-// ---------- Three titles on a shelf ----------
+// ---------- The chosen book, open while it's written ----------
 
-const LETTER_MS = 24;
-// Each book starts a moment after the last one's title is on.
-const NEXT_BOOK_MS = 700;
-const RISE_STAGGER_MS = 120;
-const SLIDE_AWAY_MS = 320;
+/** Where the opening starts: the closed cover, as big and where the book on screen was (the reveal's book). */
+export type OpeningFrom = { x: number; y: number; width: number; height: number };
 
-function useTitleTyping(titles: TitleOption[]): number[] {
-  const [typed, setTyped] = useState<number[]>(() =>
-    reducedMotion() ? titles.map((option) => option.title.length) : titles.map(() => 0),
-  );
-  // Restarts only for other titles, not for the same titles sent again.
-  const key = titles.map((option) => option.id).join();
-  // biome-ignore lint/correctness/useExhaustiveDependencies: keyed by the titles' ids on purpose
-  useEffect(() => {
-    if (reducedMotion()) return;
-    const timers: ReturnType<typeof setTimeout>[] = [];
-    let at = RISE_STAGGER_MS * titles.length + 300;
-    titles.forEach((option, index) => {
-      for (let letter = 1; letter <= option.title.length; letter++) {
-        const count = letter;
-        timers.push(
-          setTimeout(
-            () => setTyped((now) => now.map((n, i) => (i === index ? count : n))),
-            at + letter * LETTER_MS,
-          ),
-        );
-      }
-      at += option.title.length * LETTER_MS + NEXT_BOOK_MS;
-    });
-    return () => {
-      for (const timer of timers) clearTimeout(timer);
-    };
-  }, [key]);
-  return typed;
-}
-
-/** A white book with its title lettered on and the member's name under it. */
-function WhiteBook({ title, author, typed }: { title: string; author: string; typed?: number }) {
+/** A white cover with the title and the member's name, for a book that has no watercolour. */
+function WhiteBook({ title, author }: { title: string; author: string }) {
   return (
     <span className="rv-cover">
-      <span className="rv-title">
-        {/* The whole title holds its place; the typed letters are ink. */}
-        <span className="rv-full">{title}</span>
-        <span className="rv-typed" aria-hidden="true">
-          {title.slice(0, typed ?? title.length)}
-        </span>
-      </span>
+      <span className="rv-title">{title}</span>
       <span className="rv-author">{author}</span>
     </span>
   );
 }
-
-export function TitleShelf({
-  titles,
-  author,
-  busy,
-  error,
-  failed,
-  onChoose,
-}: {
-  titles: TitleOption[];
-  author: string;
-  busy: boolean;
-  error: ReactNode;
-  /** The last choice didn't go through: the shelf comes back as it was. */
-  failed: boolean;
-  onChoose: (titleId: string) => void;
-}) {
-  const typed = useTitleTyping(titles);
-  const [picked, setPicked] = useState<string | null>(null);
-  // Choosing: the other two slide away first, then the chosen book comes forward and opens.
-  const [leaving, setLeaving] = useState(false);
-  const choose = (id: string) => {
-    if (leaving) return;
-    setLeaving(true);
-    setTimeout(() => onChoose(id), reducedMotion() ? 0 : SLIDE_AWAY_MS);
-  };
-  useEffect(() => {
-    if (failed && !busy) setLeaving(false);
-  }, [failed, busy]);
-  const all = typed.every((count, index) => count >= (titles[index]?.title.length ?? 0));
-  return (
-    <div className="rv-shelf" data-picked={picked ? true : undefined} data-leaving={leaving || undefined}>
-      {/* The whole book is what you choose (replaces the cards and their radio buttons). */}
-      <fieldset className="rv-books">
-        <legend className="iv-visually-hidden">Choose a title</legend>
-        {titles.map((option, index) => {
-          const shown = (typed[index] ?? 0) > 0 || reducedMotion();
-          return (
-            <button
-              key={option.id}
-              type="button"
-              aria-pressed={picked === option.id}
-              aria-describedby={`rv-why-${option.id}`}
-              className="rv-book"
-              data-on={picked === option.id || undefined}
-              style={{ "--i": index } as CSSProperties}
-              disabled={!shown}
-              onClick={() => setPicked(option.id)}
-            >
-              <span className="rv-face">
-                <span className="rv-ribbon" aria-hidden="true" />
-                <WhiteBook title={option.title} author={author} typed={typed[index]} />
-              </span>
-              {/* On a phone the reason sits beside its book; on a wide screen it's under the shelf. */}
-              <span className="rv-why-beside" aria-hidden="true">
-                {picked === option.id && <span className="rv-pick">Your pick</span>}
-                {option.why}
-              </span>
-            </button>
-          );
-        })}
-      </fieldset>
-      <div className="rv-ledge" aria-hidden="true" />
-      <div className="rv-whys">
-        {titles.map((option, index) => (
-          <p
-            key={option.id}
-            id={`rv-why-${option.id}`}
-            className="rv-why"
-            data-shown={(typed[index] ?? 0) >= option.title.length || undefined}
-            data-dim={(picked && picked !== option.id) || undefined}
-          >
-            {picked === option.id && <span className="rv-pick">Your pick</span>}
-            {option.why}
-          </p>
-        ))}
-      </div>
-      {error}
-      <div className="rv-go">
-        <Button
-          disabled={!picked || !all}
-          aria-busy={busy || leaving}
-          onClick={() => picked && choose(picked)}
-        >
-          Choose this title
-        </Button>
-      </div>
-    </div>
-  );
-}
-
-// ---------- The chosen book, open while it's written ----------
 
 /** The open book as the shelf's reader draws it: board, spine, page edge and two pages. */
 export function OpenBook({
@@ -164,11 +42,45 @@ export function OpenBook({
   left: ReactNode;
   right: ReactNode;
   label: string;
-  /** The chosen book arrives closed and opens (StartReveal, Writing): its cover swings open about the spine. */
-  opening?: { title: string; author: string } | null;
+  /** The chosen book arrives closed and opens (StartReveal, Writing): its cover swings open about the spine. With
+   *  `art`, the cover is the book's watercolour; with `from`, it starts exactly over that box. */
+  opening?: { title: string; author: string; art?: BookArt; from?: OpeningFrom | null } | null;
 }) {
+  const book = useRef<HTMLDivElement>(null);
+  const from = opening?.from ?? null;
+  // The reader's opening, aimed (BookReader's aim): the closed book is the board's right half, so the whole book starts
+  // moved and scaled about its centre until that half is exactly `from`.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: aimed once, as it opens
+  useLayoutEffect(() => {
+    const element = book.current;
+    if (!element || !from?.width) return;
+    // Measured at rest, not part-way through its own opening.
+    element.style.animation = "none";
+    const whole = element.getBoundingClientRect();
+    element.style.animation = "";
+    if (!whole.width) return;
+    // The book may be drawn scaled (the review's spread, fitted to the window): the screen's measures below are all
+    // taken at that scale, and the move is given in the book's own.
+    const drawn = whole.width / (element.offsetWidth || whole.width);
+    // The board is 6px in from the book's sides and 8px from its head and foot (IntroBook.css).
+    const cover = { width: whole.width / 2 - 6 * drawn, height: whole.height - 16 * drawn };
+    const sx = from.width / cover.width;
+    const sy = from.height / cover.height;
+    const x = from.x + from.width / 2 - (whole.left + whole.width / 2) - (sx * cover.width) / 2;
+    const y = from.y + from.height / 2 - (whole.top + whole.height / 2);
+    element.style.setProperty("--from-x", `${x / drawn}px`);
+    element.style.setProperty("--from-y", `${y / drawn}px`);
+    element.style.setProperty("--from-sx", String(sx));
+    element.style.setProperty("--from-sy", String(sy));
+    element.style.setProperty("--from-drawn", String(drawn));
+  }, []);
   return (
-    <div className="ib-book rv-open" data-opening={opening ? true : undefined}>
+    <div
+      ref={book}
+      className="ib-book rv-open"
+      data-opening={opening ? true : undefined}
+      data-aimed={from?.width ? true : undefined}
+    >
       <span className="ib-edge" aria-hidden="true" />
       {/* The title page is the cover's inside: it swings over from the right as the cover opens. */}
       <div className="rv-leaf">
@@ -177,7 +89,36 @@ export function OpenBook({
         </section>
         {opening && (
           <span className="rv-leaf-cover" aria-hidden="true">
-            <WhiteBook title={opening.title} author={opening.author} />
+            {opening.art && from?.width ? (
+              <span className="rv-leaf-art">
+                {/* The reveal's front as it was: Book3D's own markup and measures. */}
+                <span className="b3" style={{ "--k": from.width / 340 } as CSSProperties}>
+                  <span className="b3-face b3-front">
+                    <span className="book">
+                      <span className="book-cover" style={coverInk(opening.art)}>
+                        <ArtImage className="book-art" src={opening.art.cover} />
+                        <span className="b3-titles">
+                          <CoverTitle title={opening.title} />
+                        </span>
+                        <span className="book-author">{opening.author}</span>
+                      </span>
+                    </span>
+                  </span>
+                </span>
+              </span>
+            ) : opening.art ? (
+              <span className="rv-leaf-art">
+                <span className="book">
+                  <span className="book-cover" style={coverInk(opening.art)}>
+                    <ArtImage className="book-art" src={opening.art.cover} />
+                    <CoverTitle title={opening.title} />
+                    <span className="book-author">{opening.author}</span>
+                  </span>
+                </span>
+              </span>
+            ) : (
+              <WhiteBook title={opening.title} author={opening.author} />
+            )}
           </span>
         )}
       </div>
@@ -244,7 +185,7 @@ export function WritingBook({
   );
 }
 
-// ---------- Review: the book, open, every word a field ----------
+// ---------- A field of a book being edited (OwnBook) ----------
 
 const SAVE_AFTER_MS = 700;
 
@@ -256,6 +197,11 @@ export function AutoField({
   track,
   className,
   long,
+  grow,
+  shown,
+  max,
+  countFrom,
+  onProblem,
 }: {
   label: string;
   value: string;
@@ -264,11 +210,27 @@ export function AutoField({
   track: (save: Promise<void>) => void;
   className?: string;
   long?: boolean;
+  /** Grows with what's written, so the page scrolls rather than a box inside it (My book, both widths). */
+  grow?: boolean;
+  /** The label shown above the field rather than only read out. */
+  shown?: boolean;
+  /** The most characters it takes; with `countFrom`, a count shows from that many on ("290 / 300"). */
+  max?: number;
+  countFrom?: number;
+  /** Told when a save fails and when one lands again, so the page can make room for the message. */
+  onProblem?: (problem: string | null) => void;
 }) {
   const id = useId();
+  const field = useRef<HTMLTextAreaElement>(null);
   const problemId = useId();
   const [text, setText] = useState(value);
-  const [problem, setProblem] = useState<string | null>(null);
+  const [problem, setShownProblem] = useState<string | null>(null);
+  const told = useRef(onProblem);
+  told.current = onProblem;
+  const setProblem = (next: string | null) => {
+    setShownProblem(next);
+    told.current?.(next);
+  };
   const saved = useRef(value);
   const focused = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -297,7 +259,7 @@ export function AutoField({
         if (live.current) setProblem(null);
       } catch (reason) {
         // Said here, or, once the field has gone (another tab), by the book.
-        const message = reason instanceof Error ? reason.message : "That didn't save. Try again.";
+        const message = reason instanceof Error ? reason.message : "That didn’t save. Try again.";
         if (live.current) setProblem(message);
         else throw reason;
       } finally {
@@ -314,16 +276,40 @@ export function AutoField({
       if (timer.current) clearTimeout(timer.current);
     };
   }, []);
+  // Its height is its text's, measured again as the text or the field's width changes (Safari has no field-sizing).
+  // biome-ignore lint/correctness/useExhaustiveDependencies: measures again for each change of text
+  useLayoutEffect(() => {
+    const box = field.current;
+    if (grow && box) fitText(box);
+  }, [grow, text]);
+  useEffect(() => {
+    const box = field.current;
+    if (!grow || !box || typeof ResizeObserver === "undefined") return;
+    let width = box.clientWidth;
+    const watch = new ResizeObserver(() => {
+      if (box.clientWidth === width) return;
+      width = box.clientWidth;
+      fitText(box);
+    });
+    watch.observe(box);
+    return () => watch.disconnect();
+  }, [grow]);
   return (
-    <div className={`rv-field${className ? ` ${className}` : ""}`} data-long={long || undefined}>
-      <label htmlFor={id} className="iv-visually-hidden">
+    <div
+      className={`rv-field${className ? ` ${className}` : ""}`}
+      data-long={(long && !grow) || undefined}
+      data-grow={grow || undefined}
+    >
+      <label htmlFor={id} className={shown ? "rv-label" : "iv-visually-hidden"}>
         {label}
       </label>
       <textarea
+        ref={field}
         id={id}
         className="rv-fld"
         value={text}
         rows={1}
+        maxLength={max}
         aria-invalid={problem ? true : undefined}
         aria-describedby={problem ? problemId : undefined}
         onFocus={() => {
@@ -345,6 +331,11 @@ export function AutoField({
           timer.current = setTimeout(() => save(now), SAVE_AFTER_MS);
         }}
       />
+      {max !== undefined && countFrom !== undefined && text.length >= countFrom && (
+        <span className="rv-count" aria-hidden="true">
+          {text.length} / {max}
+        </span>
+      )}
       {problem && (
         <p id={problemId} className="message message-error rv-problem" role="alert">
           <span>!</span>
@@ -355,255 +346,11 @@ export function AutoField({
   );
 }
 
-type Page = { kind: "contents" } | { kind: "chapter"; id: string } | { kind: "back" };
-
-export function ReviewBook({
-  book,
-  signOff,
-  canRemove,
-  onEditBook,
-  onEditChapter,
-  onRemove,
-  onShelve,
-  busy,
-  others,
-  notes,
-  opening,
-}: {
-  book: DraftBook;
-  /** Arriving straight from the pick: the book comes forward closed and opens. */
-  opening?: boolean;
-  /** The Librarian's line under the name, in its hand. */
-  signOff: ReactNode;
-  canRemove: boolean;
-  onEditBook: (edit: BookEdit) => Promise<void>;
-  onEditChapter: (chapterId: string, edit: ChapterEdit) => Promise<void>;
-  onRemove: (chapterId: string) => Promise<boolean>;
-  /** Put it on the shelf: only once every save under way has landed. */
-  onShelve: () => void;
-  busy: boolean;
-  /** See the other titles, beside Put it on the shelf. */
-  others: ReactNode;
-  /** Said under the book after a change, such as the back cover rewritten to match. */
-  notes?: ReactNode;
-}) {
-  const [page, setPage] = useState<Page>({ kind: "contents" });
-  const [confirming, setConfirming] = useState(false);
-  // Saves under way, so shelving or removing never runs ahead of the member's last words.
-  const pending = useRef(new Set<Promise<void>>());
-  const [lost, setLost] = useState<string | null>(null);
-  const track = (save: Promise<void>) => {
-    pending.current.add(save);
-    save
-      .catch((reason) => setLost(reason instanceof Error ? reason.message : "That didn't save. Try again."))
-      .finally(() => pending.current.delete(save));
-  };
-  const settled = () => Promise.allSettled([...pending.current]);
-  // Moving to another page puts the keyboard on its heading, rather than on a button that's gone.
-  const heading = useRef<HTMLHeadingElement>(null);
-  const moved = useRef(false);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: runs when the page changes, by design
-  useEffect(() => {
-    if (!moved.current) return;
-    heading.current?.focus({ preventScroll: true });
-  }, [page]);
-  const chapter = page.kind === "chapter" ? book.chapters.find((item) => item.id === page.id) : undefined;
-  const at = chapter ? book.chapters.indexOf(chapter) : -1;
-  // A removed chapter's page closes back to the contents.
-  useEffect(() => {
-    if (page.kind === "chapter" && !chapter) setPage({ kind: "contents" });
-  }, [page, chapter]);
-  const go = (next: Page) => {
-    moved.current = true;
-    setConfirming(false);
-    setPage(next);
-  };
-  const tabs = (
-    <nav className="rv-tabs" aria-label="Pages of this book">
-      <button
-        type="button"
-        aria-current={page.kind === "contents" ? "page" : undefined}
-        onClick={() => go({ kind: "contents" })}
-      >
-        Contents
-      </button>
-      {book.chapters.map((item, index) => (
-        <button
-          key={item.id}
-          type="button"
-          aria-label={`Chapter ${index + 1}`}
-          aria-current={page.kind === "chapter" && page.id === item.id ? "page" : undefined}
-          onClick={() => go({ kind: "chapter", id: item.id })}
-        >
-          {index + 1}
-        </button>
-      ))}
-      {book.blurb !== null && (
-        <button
-          type="button"
-          aria-current={page.kind === "back" ? "page" : undefined}
-          onClick={() => go({ kind: "back" })}
-        >
-          Back cover
-        </button>
-      )}
-    </nav>
-  );
-
-  let right: ReactNode;
-  if (chapter) {
-    right = (
-      <div className="rv-chapter">
-        <span className="rv-num" aria-hidden="true">
-          {at + 1}
-        </span>
-        <h2 className="iv-visually-hidden" ref={heading} tabIndex={-1}>
-          Chapter {at + 1}
-        </h2>
-        <AutoField
-          key={`t-${chapter.id}`}
-          label={`Chapter ${at + 1} title`}
-          track={track}
-          className="rv-ct"
-          value={chapter.title}
-          onSave={(title) => onEditChapter(chapter.id, { title })}
-        />
-        <AutoField
-          key={`s-${chapter.id}`}
-          label={`Chapter ${at + 1} text`}
-          track={track}
-          className="rv-text"
-          long
-          // The chapter's own text once it's written; until then its summary stands in, and is what's edited.
-          value={chapter.body ?? chapter.summary}
-          onSave={(text) => onEditChapter(chapter.id, chapter.body ? { body: text } : { summary: text })}
-        />
-        {canRemove &&
-          (confirming ? (
-            <div className="rv-confirm">
-              <b>Remove this chapter?</b>
-              <button
-                type="button"
-                className="button button-quiet"
-                aria-label={`Remove ${chapter.title}`}
-                onClick={async () => {
-                  setConfirming(false);
-                  await settled();
-                  moved.current = true;
-                  await onRemove(chapter.id);
-                }}
-              >
-                Remove
-              </button>
-              <button type="button" className="button button-quiet" onClick={() => setConfirming(false)}>
-                Keep it
-              </button>
-            </div>
-          ) : (
-            <div className="rv-confirm">
-              <button
-                type="button"
-                className="button button-quiet"
-                aria-label={`Remove ${chapter.title}`}
-                onClick={() => setConfirming(true)}
-              >
-                Remove chapter
-              </button>
-            </div>
-          ))}
-      </div>
-    );
-  } else if (page.kind === "back" && book.blurb !== null) {
-    right = (
-      <div className="rv-back">
-        <h2 className="ib-pname" ref={heading} tabIndex={-1}>
-          Back cover
-        </h2>
-        <AutoField
-          label="Back cover"
-          track={track}
-          className="rv-text"
-          long
-          value={book.blurb}
-          onSave={(blurb) => onEditBook({ blurb })}
-        />
-      </div>
-    );
-  } else {
-    right = (
-      <>
-        <h2 className="ib-pname" ref={heading} tabIndex={-1}>
-          Contents
-        </h2>
-        <ol className="rv-toc" data-arriving={reducedMotion() ? undefined : true}>
-          {book.chapters.map((item, index) => (
-            <li key={item.id} style={{ "--i": index } as CSSProperties}>
-              <button type="button" onClick={() => go({ kind: "chapter", id: item.id })}>
-                <b>{index + 1}</b>
-                <span className="rv-toc-t">{item.title}</span>
-                <i aria-hidden="true">›</i>
-                <span className="rv-toc-s">{item.summary}</span>
-              </button>
-            </li>
-          ))}
-          {book.blurb !== null && (
-            <li className="rv-toc-back" style={{ "--i": book.chapters.length } as CSSProperties}>
-              <button type="button" onClick={() => go({ kind: "back" })}>
-                <b />
-                <span className="rv-toc-t">Back cover</span>
-                <i aria-hidden="true">›</i>
-              </button>
-            </li>
-          )}
-        </ol>
-      </>
-    );
-  }
-
-  return (
-    <div className="rv-review">
-      <OpenBook
-        label="Your book"
-        opening={opening ? { title: book.title, author: book.authorName } : null}
-        left={
-          <div className="rv-titlepage">
-            <AutoField
-              label="Title"
-              track={track}
-              className="rv-booktitle"
-              value={book.title}
-              onSave={(title) => onEditBook({ title })}
-            />
-            <p className="rv-by">by {book.authorName}</p>
-            {signOff}
-          </div>
-        }
-        right={
-          <>
-            <div className="ib-head ib-head-right">{tabs}</div>
-            {right}
-          </>
-        }
-      />
-      {lost && (
-        <p className="message message-error rv-problem" role="alert">
-          <span>!</span>
-          <span>{lost}</span>
-        </p>
-      )}
-      {notes}
-      <div className="rv-under">
-        <Button
-          aria-busy={busy}
-          onClick={async () => {
-            await settled();
-            onShelve();
-          }}
-        >
-          Put it on the shelf
-        </Button>
-        {others}
-      </div>
-    </div>
-  );
+/** Sets a growing field's height to its text's, keeping the page where it is while it does. */
+function fitText(box: HTMLTextAreaElement) {
+  const scroller = document.scrollingElement;
+  const top = scroller?.scrollTop ?? 0;
+  box.style.height = "auto";
+  box.style.height = `${box.scrollHeight + box.offsetHeight - box.clientHeight}px`;
+  if (scroller && scroller.scrollTop !== top) scroller.scrollTop = top;
 }

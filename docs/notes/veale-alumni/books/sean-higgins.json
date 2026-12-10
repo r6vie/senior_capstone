@@ -1,0 +1,118 @@
+{
+  "key": "sean-higgins",
+  "full_name": "Sean Higgins",
+  "title": "From counting light bulbs to cybersecurity",
+  "blurb": "I started my career writing programs to count light bulbs, and now I'm a cybersecurity expert. In 1992 I became his first engineer, the salesman I'd bought equipment from. I think people are our weakest link.",
+  "design": "watercolor/hills",
+  "chapters": [
+    {
+      "title": "Going from light bulbs to cybersecurity",
+      "text": "I started my career writing programs to count light bulbs at GE Lighting. I got the chance to be the \"IT guy\" at their plant in Ontario, where I had to set up connectivity between the Canadian and U.S. operations. I bought the equipment from a fellow named Robert Herjavec, and like a good salesman he stayed in touch. In 1992 I became his first engineer. I couldn't have drawn the line from there to here. I just knew the next two or three steps.",
+      "quotes": [
+        "In 1992, I became his first engineer.",
+        "If you had asked me to draw a line from there to here, I would not have been able to do that."
+      ]
+    },
+    {
+      "title": "A robotics master's at Case",
+      "text": "GE wanted me to get a master's, and I had no idea what to study. Someone suggested robotics, and I thought, what the heck, robots are cool. It turned out to be the first course Wyatt Newman taught at Case. I got to see the lab he was building out, ended up getting my master's under him, and for my thesis I built a robot to play air hockey. I think what Case offered me was a different way to think.",
+      "quotes": [
+        "For my thesis, I built a robot to play air hockey.",
+        "I think what Case offered to me was a different way to think."
+      ]
+    },
+    {
+      "title": "Why people are the weakest link",
+      "text": "There's so much connectivity in our lives, and there are bad actors who take advantage of it. There are a lot of creative people out there who can probably find a way in. We have to stay vigilant, and we have to constantly teach people, because unfortunately people are our weakest link. If you're not expecting a package and FedEx sends an urgent message, that's junk, get rid of it.",
+      "quotes": [
+        "We have to constantly teach people, because unfortunately people are our weakest link.",
+        "There are bad actors who take advantage of all this connectivity."
+      ]
+    }
+  ],
+  "source": {
+    "written_from": [
+      {
+        "title": "Adventures in tech",
+        "url": "https://casealumnus.org/uncategorized/adventures-in-tech/",
+        "publication": "Case Alumnus",
+        "year": 2025,
+        "kind": "Q&A"
+      }
+    ],
+    "cwru_stated": "MS '90 in electrical engineering from Case Institute of Technology (Case Alumnus interview)",
+    "passages": 10
+  },
+  "ask_me_about": [
+    "Firewalls early on",
+    "Robotics at Case",
+    "People as weak link"
+  ],
+  "about_line": "I co-founded the Herjavec Group, a cybersecurity company, and now I work as a consultant.",
+  "cwru": [
+    {
+      "school": "Case Institute of Technology",
+      "degree": "MS",
+      "year": 1990
+    }
+  ],
+  "facts": {
+    "phrases": [
+      {
+        "kind": "school",
+        "text": "Purdue computer science degree"
+      },
+      {
+        "kind": "school",
+        "text": "Robotics lab under Wyatt Newman at Case"
+      },
+      {
+        "kind": "organization",
+        "text": "GE Lighting Group"
+      },
+      {
+        "kind": "organization",
+        "text": "Herjavec Group"
+      },
+      {
+        "kind": "organization",
+        "text": "Case Alumni Association board"
+      },
+      {
+        "kind": "place",
+        "text": "Worked in Oakville, Ontario"
+      },
+      {
+        "kind": "milestone",
+        "text": "Co-founded Herjavec Group"
+      },
+      {
+        "kind": "milestone",
+        "text": "First engineer at Herjavec Group"
+      },
+      {
+        "kind": "field",
+        "text": "Cybersecurity"
+      },
+      {
+        "kind": "field",
+        "text": "Firewalls and secure networking"
+      },
+      {
+        "kind": "field",
+        "text": "Cybersecurity consulting"
+      }
+    ]
+  },
+  "sources": [
+    {
+      "name": "Case Alumnus",
+      "url": "https://casealumnus.org/uncategorized/adventures-in-tech/",
+      "year": 2025,
+      "kind": "interview"
+    }
+  ],
+  "source_line": "Written from their words in Case Alumnus (2025)",
+  "source_url": "https://casealumnus.org/uncategorized/adventures-in-tech/",
+  "shelf": "veale"
+}

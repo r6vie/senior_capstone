@@ -1,0 +1,1672 @@
+/* Checkouts v2 (boards CheckoutsIndex, CheckoutsReview A–H, CheckoutStart, CheckoutsPast). Shade is dots in the
+   book's colour (--fc), never a blur. Red only for the one next step on a checkout's page; none on the index. */
+
+.rp-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ===== One checkout: the rail and the conversation ===== */
+.cp {
+  --fc: var(--rule);
+  display: grid;
+  grid-template-columns: minmax(320px, 1fr) minmax(0, 2fr);
+  height: calc(100dvh - 80px);
+  background: var(--paper);
+}
+.cp-l {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-5);
+  padding: 26px 44px 0 52px;
+  border-right: var(--line) solid var(--ink);
+}
+.cp-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  min-height: var(--tap);
+  font: 600 14px / 1 var(--font-display);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink);
+  text-decoration: none;
+}
+.cp-back svg,
+.cp-ph-back svg {
+  width: 16px;
+  height: 16px;
+}
+.cp-r {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+/* Cards in the rail */
+.cd {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  background: var(--white);
+  border: var(--line-heavy) solid var(--ink);
+  border-radius: var(--r);
+}
+/* The who card (board option C, Josef by name): the book's colour in dots from the card's foot, fading quickly and
+   faint overall. */
+.cd-title {
+  flex: none;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 22px 24px 30px;
+}
+.cd-title::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  z-index: -1;
+  height: 58%;
+  background: radial-gradient(circle, var(--fc) 1.2px, transparent 1.6px) 0 0 / 6px 6px;
+  -webkit-mask-image: linear-gradient(0deg, rgb(0 0 0 / 0.5) 0, rgb(0 0 0 / 0.5) 10%, transparent 72%);
+  mask-image: linear-gradient(0deg, rgb(0 0 0 / 0.5) 0, rgb(0 0 0 / 0.5) 10%, transparent 72%);
+}
+.cd-t {
+  margin: 0;
+  font: 600 32px / 1.06 var(--font-serif);
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+.cd-title .cd-n {
+  font-size: 18px;
+}
+.cd-n,
+.cd-c,
+.ix-who {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 12px 0 0;
+  font: 600 16px / 1.2 var(--font-sans);
+}
+.cd-n svg,
+.cd-c svg,
+.ix-who svg,
+.cd-w svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+.cd-c {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1.5px solid var(--rule);
+  font-weight: 400;
+}
+.cd-c a {
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.cd-b {
+  display: grid;
+  gap: 6px;
+  padding: 18px 22px;
+}
+.cd-e {
+  margin: 0;
+  font: 700 12px / 1 var(--font-display);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+.cd-big {
+  margin: 0;
+  font: 600 24px / 1.12 var(--font-serif);
+  letter-spacing: -0.01em;
+}
+.cd-sub {
+  margin: 0;
+  font: 400 16px / 1.3 var(--font-sans);
+  color: var(--ink-2);
+}
+.cd-f {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--s-4);
+  padding: 14px 20px;
+  border-top: var(--line-heavy) solid var(--ink);
+  border-radius: 0 0 var(--r) var(--r);
+  background: var(--paper-sunk);
+}
+/* A quiet step alone in the foot sits at the left, as in the step cards (board I9, Unblock). */
+.cd-f > .button-quiet:only-child {
+  margin-right: auto;
+}
+/* On the day the two don't fit side by side in the rail: Join the call takes the full width, the calendar quiet
+   under it. */
+.cd-f[data-split] {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  padding: 12px 16px;
+}
+.cd-f[data-split] > * {
+  justify-content: center;
+}
+.cd-f[data-dismissible] {
+  gap: var(--s-2);
+  padding-right: 6px;
+}
+.cd-f[data-dismissible] .cd-go {
+  flex: 1;
+  justify-content: center;
+}
+.cd-go {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+}
+.cd-go svg {
+  width: 20px;
+  height: 20px;
+}
+.cd-where {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  margin-top: 10px;
+  padding-top: 14px;
+  border-top: 1.5px solid var(--rule);
+}
+.cd-w {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  font: 400 16px / 1.3 var(--font-sans);
+}
+.cd-w a {
+  color: var(--ink);
+}
+.cd-pencil {
+  display: grid;
+  place-items: center;
+  width: var(--tap);
+  height: var(--tap);
+  border: 0;
+  background: none;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.cd-pencil svg {
+  width: 18px;
+  height: 18px;
+}
+.cd-field {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  width: 100%;
+}
+.cd-field input {
+  flex: 1;
+  min-width: 0;
+  height: var(--tap);
+  padding: 0 12px;
+  border: var(--line) solid var(--ink);
+  border-radius: var(--r);
+  background: var(--white);
+  font: 400 15px / 1 var(--font-sans);
+  color: var(--ink);
+}
+.cd-swap {
+  flex: none;
+}
+/* F1: the three answers fit one row of the rail. */
+.cd-meet {
+  font-size: 30px;
+  line-height: 1.08;
+}
+.cd-ans {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.cd-ans .button {
+  padding: 0 14px;
+  font-size: 13px;
+}
+.cd-err,
+.ask1-err,
+.rp-err {
+  margin: 6px 0 0;
+  font: 500 14px / 1.35 var(--font-sans);
+  color: var(--ink);
+}
+.rl-read {
+  align-self: flex-start;
+  margin-top: calc(-1 * var(--s-3));
+  border-bottom: 2px solid var(--ink);
+  font: 700 14px / 1.2 var(--font-display);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+/* The book on a floor of its colour, centred in the rail's room left over, up to 300 tall */
+.rl-book {
+  position: relative;
+  flex: 1 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 320px;
+  margin: 0 -44px 0 -52px;
+  padding: var(--s-5) 0;
+}
+.rl-book .book {
+  --bs: 1.167;
+}
+@media (max-height: 900px) {
+  .rl-book .book {
+    --bs: 1;
+  }
+}
+@media (max-height: 780px) {
+  .rl-book .book {
+    --bs: 0.85;
+  }
+}
+.rl-floor {
+  position: absolute;
+  z-index: -1;
+  inset: auto 0 0;
+  height: 70%;
+  background: radial-gradient(circle, var(--fc) 1.6px, transparent 2px) 0 0 / 7px 7px;
+  -webkit-mask-image: linear-gradient(0deg, #000 0, #000 25%, transparent 100%);
+  mask-image: linear-gradient(0deg, #000 0, #000 25%, transparent 100%);
+}
+.rl-stand {
+  position: relative;
+  display: block;
+}
+/* The book's own shadow: ink dots offset down and right. */
+.rl-stand::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 8px -8px -8px 8px;
+  background: var(--dots);
+  border-radius: var(--r-book);
+}
+.rl-wait {
+  width: 176px;
+  height: 257px;
+  border-radius: var(--r-book);
+  background: var(--paper-sunk);
+}
+
+/* The Messages bar */
+.th-hd {
+  flex: none;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: 60px;
+  padding: 0 28px;
+  border-bottom: var(--line) solid var(--ink);
+  background: var(--white);
+  font: 600 20px / 1 var(--font-serif);
+}
+.th-hd b {
+  font: inherit;
+}
+.th-who {
+  padding-left: 14px;
+  border-left: var(--line) solid var(--rule);
+  font: 500 16px / 1 var(--font-sans);
+  color: var(--ink-2);
+}
+.th-hd .more {
+  margin-left: auto;
+}
+
+/* The conversation */
+.th {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.th-l {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px 28px 22px;
+}
+.th-l > :first-child {
+  margin-top: auto;
+}
+.th-0 {
+  flex: none;
+  align-self: center;
+  margin: 4px 0 6px;
+  font: 400 13px / 1.3 var(--font-sans);
+  color: var(--ink-2);
+  text-align: center;
+}
+.th-item {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.th-new {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  font: 800 13px / 1 var(--font-display);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.th-new::before,
+.th-new::after {
+  content: "";
+  flex: 1;
+  height: 2px;
+  background: var(--ink);
+}
+.th-msg {
+  align-self: flex-start;
+  max-width: 78%;
+  padding: 12px 16px;
+  border: var(--line) solid var(--ink);
+  border-radius: 16px 16px 16px 4px;
+  background: var(--white);
+}
+.th-msg[data-mine] {
+  align-self: flex-end;
+  border-radius: 16px 16px 4px 16px;
+  background: var(--paper-sunk);
+}
+.th-msg[data-failed] {
+  opacity: 0.6;
+}
+.th-msg-h {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  margin: 0 0 6px;
+  font: 400 13px / 1 var(--font-sans);
+  color: var(--ink-2);
+}
+.th-msg-h b {
+  font: 700 12px / 1 var(--font-display);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+.th-msg-t {
+  margin: 0;
+  font: 400 16px / 1.45 var(--font-sans);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.th-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  align-self: center;
+  margin: 0;
+  font: 400 14px / 1.3 var(--font-sans);
+  color: var(--ink-2);
+  text-align: center;
+}
+.th-line::before,
+.th-line::after {
+  content: "";
+  flex: none;
+  width: 28px;
+  height: 1.5px;
+  background: var(--rule);
+}
+.th-when {
+  font-size: 13px;
+  white-space: nowrap;
+}
+/* F7: a later checkout of the same book continues the conversation under this rule. */
+.th-again {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 8px 0 0;
+  font: 700 12px / 1 var(--font-display);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+.th-again::before,
+.th-again::after {
+  content: "";
+  flex: 1;
+  height: 1.5px;
+  background: var(--rule);
+}
+/* E8, the other side: the box's place once a report closed the conversation. */
+.th-closed {
+  flex: none;
+  margin: 0;
+  padding: 18px 28px 22px;
+  border-top: var(--line) solid var(--rule);
+  font: 400 15px / 1.3 var(--font-sans);
+  color: var(--ink-2);
+  text-align: center;
+}
+.th-fail {
+  align-self: flex-end;
+  margin: -4px 0 0;
+  font: 600 14px / 1 var(--font-sans);
+}
+.th-retry {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.th-step {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* The box, docked at the foot */
+.cmp {
+  flex: none;
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  padding: 12px 28px;
+  border-top: var(--line) solid var(--ink);
+  background: var(--white);
+}
+.cmp-in {
+  flex: 1;
+  min-height: 46px;
+  max-height: 160px;
+  padding: 11px 14px;
+  border: var(--line) solid var(--ink);
+  border-radius: var(--r);
+  background: var(--white);
+  font: 400 16px / 1.4 var(--font-sans);
+  color: var(--ink);
+  resize: none;
+}
+/* "Write to Ingrid until December 15" stays on one line, so the empty box is one line high (where it hasn't room,
+   Thread.tsx shortens it to an ellipsis). */
+.cmp-in:placeholder-shown {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.cmp-count {
+  align-self: center;
+  font: 500 13px / 1 var(--font-sans);
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+.cmp-go {
+  min-height: 46px;
+}
+
+/* Asking once, in the box's place */
+.ask1 {
+  flex: none;
+  display: grid;
+  gap: 12px;
+  padding: 16px 28px;
+  border-top: var(--line) solid var(--ink);
+  background: var(--white);
+}
+.ask1-q {
+  margin: 0;
+  font: 600 22px / 1.2 var(--font-serif);
+}
+.ask1-q:focus {
+  outline: none;
+}
+.ask1-note {
+  min-height: 64px;
+  padding: 10px 14px;
+  border: var(--line) solid var(--ink);
+  border-radius: var(--r);
+  font: 400 15px / 1.4 var(--font-sans);
+  resize: vertical;
+}
+.ask1-acts {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--s-4);
+}
+
+/* A step card in the conversation */
+.wcd {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  background: var(--white);
+  border: var(--line-heavy) solid var(--ink);
+  border-radius: var(--r);
+}
+.wc-b {
+  display: grid;
+  gap: 10px;
+  padding: 14px 18px 16px;
+}
+.wc-h {
+  margin: 0;
+  font: 600 22px / 1.15 var(--font-serif);
+}
+.wc-f {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--s-4);
+  padding: 14px 20px;
+  border-top: var(--line-heavy) solid var(--ink);
+  border-radius: 0 0 var(--r) var(--r);
+  background: var(--paper-sunk);
+}
+.wc-f > :first-child {
+  margin-right: auto;
+}
+.wc-q {
+  margin: 0 auto 0 0;
+  font: 600 18px / 1.2 var(--font-serif);
+}
+
+/* The week */
+.wk-h {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  margin-bottom: 8px;
+}
+.wk-h b {
+  font: 600 18px / 1 var(--font-serif);
+}
+.wk-r {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.wk-tz {
+  margin-right: 8px;
+  font: 500 13px / 1 var(--font-sans);
+  color: var(--ink-2);
+}
+.wk-ar {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: var(--line) solid var(--ink);
+  border-radius: var(--r);
+  background: var(--white);
+  color: var(--ink);
+  cursor: pointer;
+}
+.wk-ar:disabled {
+  border-color: var(--rule);
+  color: var(--rule);
+  cursor: default;
+}
+.wk-ar svg {
+  width: 16px;
+  height: 16px;
+}
+.wk-note {
+  margin: 0 0 8px;
+  font: 700 15px / 1.3 var(--font-sans);
+}
+.wk-days {
+  display: grid;
+  grid-template-columns: 52px repeat(7, minmax(0, 1fr));
+}
+.wk-d {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  height: 42px;
+}
+.wk-d i,
+.wk-tab i {
+  font: 700 11px / 1 var(--font-display);
+  font-style: normal;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+.wk-d b,
+.wk-tab b {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  font: 600 16px / 1 var(--font-serif);
+}
+.wk-d[data-today] b {
+  box-shadow: inset 0 0 0 1.5px var(--ink);
+}
+.wk-body {
+  position: relative;
+  display: grid;
+  grid-template-columns: 52px repeat(7, minmax(0, 1fr));
+  height: 288px;
+  overflow-y: auto;
+  border-bottom: 1px solid var(--rule);
+}
+.wk-hours {
+  position: relative;
+}
+.wk-hours span {
+  position: absolute;
+  right: 10px;
+  transform: translateY(-6px);
+  font: 500 11px / 1 var(--font-sans);
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+.wk-hours span:first-child {
+  transform: none;
+}
+.wk-col {
+  position: relative;
+  border-left: 1px solid var(--rule);
+  background:
+    repeating-linear-gradient(180deg, var(--rule) 0 1px, transparent 1px 36px),
+    repeating-linear-gradient(180deg, transparent 0 18px, var(--paper-sunk) 18px 19px, transparent 19px 36px);
+  touch-action: none;
+  user-select: none;
+}
+.wk-col:last-child {
+  border-right: 1px solid var(--rule);
+}
+.wk-past {
+  position: absolute;
+  inset: 0 0 auto;
+  background: var(--paper-sunk);
+}
+.wk-run {
+  position: absolute;
+  left: 3px;
+  right: 3px;
+  display: flex;
+  align-items: flex-start;
+  padding: 4px 6px;
+  border-radius: 4px;
+  box-sizing: border-box;
+  pointer-events: none;
+}
+.wk-run b {
+  font: 600 11px / 1 var(--font-sans);
+  white-space: nowrap;
+}
+.wk-run.mine {
+  background: var(--ink);
+  color: var(--white);
+}
+.wk-run.theirs {
+  background: color-mix(in srgb, var(--fc) 28%, var(--white));
+  border: 1.5px solid color-mix(in srgb, var(--fc) 70%, var(--ink));
+  color: var(--ink);
+}
+.wk-cur,
+.wk-pick {
+  position: absolute;
+  left: 3px;
+  right: 3px;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 6px;
+  border-radius: 4px;
+  box-sizing: border-box;
+  pointer-events: none;
+}
+.wk-cur {
+  border: var(--line) dashed var(--ink);
+  background: var(--white);
+}
+.wk-cur b,
+.wk-pick b {
+  font: 700 11px / 1 var(--font-sans);
+}
+.wk-pick {
+  z-index: 2;
+  background: var(--ink);
+  color: var(--white);
+}
+.wk-pick svg {
+  width: 12px;
+  height: 12px;
+}
+.wk-cell {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 3;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.wk-cell:focus-visible {
+  outline: var(--line) solid var(--ink);
+  outline-offset: -2px;
+}
+[data-mode="pick"] .wk-cell:hover {
+  background: color-mix(in srgb, var(--ink) 12%, transparent);
+}
+
+/* The week on a phone: a day at a time */
+.wk-tabs {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+.wk-tab {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 8px 0 9px;
+  border: var(--line) solid var(--rule);
+  border-radius: var(--r);
+  background: var(--white);
+  color: var(--ink);
+}
+.wk-tab[data-some] {
+  border-color: var(--ink);
+}
+.wk-tab[aria-selected="true"] {
+  background: var(--ink);
+  color: var(--white);
+}
+.wk-tab[aria-selected="true"] i {
+  color: var(--white);
+}
+.wk-tab:disabled {
+  opacity: 0.45;
+}
+.wk-day {
+  margin: 14px 0 8px;
+  font: 600 18px / 1.2 var(--font-serif);
+}
+.wk-none {
+  margin: 0;
+  font: 400 15px / 1.3 var(--font-sans);
+  color: var(--ink-2);
+}
+.wk-chips {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.wk-chip {
+  min-height: var(--tap);
+  border: var(--line) solid var(--ink);
+  border-radius: var(--r);
+  background: var(--white);
+  font: 500 15px / 1 var(--font-sans);
+  color: var(--ink);
+}
+.wk-chip[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--white);
+}
+.wk-chip[data-now] {
+  border-style: dashed;
+}
+
+/* The author's request (A4) */
+.rq {
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+  padding: 30px 56px 26px;
+}
+.rq-h {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--s-4);
+}
+.rq-t {
+  margin: 0;
+  font: 600 34px / 1.08 var(--font-serif);
+  letter-spacing: -0.016em;
+}
+.rq-note {
+  margin: 0;
+  max-width: 640px;
+  font: italic 500 19px / 1.45 var(--font-serif);
+  white-space: pre-wrap;
+}
+
+/* More */
+.more {
+  position: relative;
+}
+/* A bare ••• on the bar, with the full tap area. */
+.more-b {
+  display: grid;
+  place-items: center;
+  width: var(--tap);
+  height: var(--tap);
+  border: 0;
+  border-radius: var(--r);
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
+}
+.more-b svg {
+  width: 18px;
+  height: 4px;
+  fill: currentColor;
+}
+.more-m {
+  position: absolute;
+  z-index: 20;
+  right: 0;
+  top: calc(100% + 6px);
+  display: grid;
+  min-width: 220px;
+  padding: 6px 0;
+  border: var(--line) solid var(--ink);
+  border-radius: var(--r);
+  background: var(--white);
+}
+.more-i {
+  padding: 12px 18px;
+  border: 0;
+  background: none;
+  font: 500 15px / 1.2 var(--font-sans);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+.more-i[data-rule] {
+  border-top: 1.5px solid var(--rule);
+}
+.more-i:is(:hover, :focus-visible) {
+  background: var(--paper-sunk);
+  outline: none;
+}
+
+/* Report a problem, on a dot scrim */
+.rp-scrim {
+  position: fixed;
+  z-index: 50;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: var(--s-5);
+  background:
+    radial-gradient(circle, var(--ink) 1.1px, transparent 1.5px) 0 0 / 5px 5px,
+    color-mix(in srgb, var(--paper) 70%, transparent);
+}
+.rp {
+  display: grid;
+  gap: 14px;
+  width: min(520px, 100%);
+  max-height: calc(100dvh - 48px);
+  overflow-y: auto;
+  padding: 24px 26px;
+  border: var(--line-heavy) solid var(--ink);
+  border-radius: var(--r);
+  background: var(--white);
+}
+.rp-h {
+  margin: 0;
+  font: 600 28px / 1.1 var(--font-serif);
+}
+.rp-h:focus {
+  outline: none;
+}
+.rp-sub {
+  margin: -6px 0 0;
+  font: 400 15px / 1.4 var(--font-sans);
+  color: var(--ink-2);
+}
+.rp-reasons {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.rp-radio,
+.rp-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font: 400 15px / 1.35 var(--font-sans);
+  cursor: pointer;
+}
+.rp-radio input,
+.rp-check input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--ink);
+}
+.rp-details {
+  min-height: 84px;
+  padding: 10px 14px;
+  border: var(--line) solid var(--ink);
+  border-radius: var(--r);
+  font: 400 15px / 1.4 var(--font-sans);
+  resize: vertical;
+}
+.rp-acts {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--s-4);
+}
+
+/* ===== Starting a checkout (S) ===== */
+.st {
+  flex: 1;
+  overflow-y: auto;
+  display: grid;
+  align-content: start;
+  gap: var(--s-6);
+  padding: 30px 56px 26px;
+}
+.st-who {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  text-align: center;
+}
+/* The Librarian's welcome, at InterviewWelcome's size. */
+.st-mark {
+  display: block;
+  width: 190px;
+}
+.st-name {
+  margin: 0;
+  font: 700 13px / 1 var(--font-display);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+/* The Librarian's line, the same on S and the held states (S5, S6, the own-book gate). */
+.st-say {
+  max-width: 600px;
+  margin: 0;
+  font: 600 34px / 1.12 var(--font-serif);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.st-path {
+  display: grid;
+  gap: var(--s-5);
+  width: 100%;
+  max-width: 600px;
+  margin: 0 auto;
+  padding: 0;
+  list-style: none;
+}
+.st-step {
+  position: relative;
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  gap: var(--s-4);
+}
+/* The dotted path from one step to the next. */
+.st-step:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: 17px;
+  top: 42px;
+  bottom: calc(-1 * var(--s-5) + 4px);
+  border-left: var(--line) dotted var(--ink-3);
+}
+.st-node {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: var(--line) solid var(--ink-2);
+  border-radius: var(--r);
+  background: var(--white);
+  font: 700 15px / 1 var(--font-display);
+  color: var(--ink-2);
+}
+.st-step[data-on] .st-node {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--white);
+}
+.st-h {
+  margin: 5px 0 4px;
+  font: 600 22px / 1.15 var(--font-serif);
+}
+/* Steps not reached yet are grey; only the current one is ink. */
+.st-step:not([data-on]) .st-h {
+  color: var(--ink-2);
+}
+.st-sub {
+  margin: 0;
+  font: 400 15px / 1.4 var(--font-sans);
+  color: var(--ink-2);
+}
+.st-dots {
+  display: inline-flex;
+  gap: 4px;
+  margin-left: 8px;
+}
+.st-dots i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ink-2);
+  animation: st-dot 1.2s infinite ease-in-out;
+}
+.st-dots i:nth-child(2) {
+  animation-delay: 0.2s;
+}
+.st-dots i:nth-child(3) {
+  animation-delay: 0.4s;
+}
+@keyframes st-dot {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .st-dots i {
+    animation: none;
+  }
+}
+.st-box {
+  margin-top: 12px;
+  border: var(--line-heavy) solid var(--ink);
+  border-radius: var(--r);
+  background: var(--white);
+}
+.st-in {
+  display: block;
+  width: 100%;
+  min-height: 110px;
+  padding: 16px 18px 0;
+  border: 0;
+  border-radius: var(--r) var(--r) 0 0;
+  background: none;
+  font: 400 17px / 1.5 var(--font-sans);
+  color: var(--ink);
+  resize: none;
+}
+.st-lines {
+  display: grid;
+  gap: 12px;
+  padding: 20px 18px;
+}
+.st-lines i {
+  display: block;
+  height: 14px;
+  border-radius: 2px;
+  background: var(--paper-sunk);
+}
+.st-lines i:last-child {
+  width: 60%;
+}
+.st-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--s-4);
+  /* One white box (board S): the foot sits inside it on white, no band and no rule. */
+  margin-top: 14px;
+  padding: 0 18px 14px;
+  border-radius: 0 0 var(--r) var(--r);
+}
+.st-foot > :first-child:not(:last-child) {
+  margin-right: auto;
+}
+/* S3: one small plain link, the Librarian asked again. */
+.st-again {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: 600 15px / 1.2 var(--font-sans);
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+/* F7: the start under a New checkout rule, inside the conversation it continues. */
+.th-step .st {
+  overflow: visible;
+  padding: 12px 0 0;
+}
+.th-step .st-blocked {
+  padding: var(--s-6) 0;
+}
+.st-blocked {
+  display: grid;
+  justify-items: center;
+  gap: var(--s-4);
+  padding: var(--s-8) var(--s-5);
+  text-align: center;
+}
+.st-why {
+  max-width: 460px;
+  margin: 0;
+  font: 400 17px / 1.45 var(--font-sans);
+  color: var(--ink-2);
+}
+
+/* ===== The index (option C) ===== */
+.ix {
+  display: grid;
+  /* The column is the page's width, never its widest child's: the Past meets row scrolls inside it. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s-6);
+  max-width: 1176px;
+  margin: 0 auto;
+}
+.ix-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s-5);
+  padding-bottom: 14px;
+  border-bottom: 2.5px solid var(--ink);
+}
+.ix-h {
+  margin: 0;
+  font: 600 44px / 1.05 var(--font-serif);
+  letter-spacing: -0.016em;
+}
+.ix-figs {
+  display: flex;
+  gap: var(--s-6);
+}
+.ix-fig {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.ix-fig i {
+  font: 700 13px / 1 var(--font-display);
+  font-style: normal;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+.ix-fig b {
+  font: 600 32px / 1 var(--font-serif);
+}
+.ix-fail {
+  margin: 0;
+  font: 400 16px / 1.4 var(--font-sans);
+}
+.ix-closed {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-4);
+  margin: calc(-1 * var(--s-3)) 0 0;
+  font: 400 16px / 1.4 var(--font-sans);
+}
+.ix-x {
+  display: grid;
+  place-items: center;
+  width: var(--tap);
+  height: var(--tap);
+  border: 0;
+  background: none;
+  font: 400 26px / 1 var(--font-sans);
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.ix-hero {
+  display: grid;
+  grid-template-columns: 400px minmax(0, 1fr);
+  min-height: 330px;
+  overflow: hidden;
+  border: var(--line-heavy) solid var(--ink);
+  border-radius: var(--r);
+  background: var(--white);
+}
+.ix-hero-l {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--s-6) 0;
+  border-right: var(--line) solid var(--ink);
+}
+/* The cover is a link's child: its lettering keeps the cover's own ink, never the link's. */
+.ix-hero-l {
+  color: inherit;
+  text-decoration: none;
+}
+.ix-hero-l .rl-floor {
+  height: 100%;
+}
+.ix-hero-r {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 10px;
+  padding: var(--s-6) var(--s-7);
+}
+.ix-eye {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  font: 700 13px / 1 var(--font-display);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+.ix-chip {
+  display: inline-block;
+  margin-left: 10px;
+  padding: 4px 8px;
+  border: 1.5px solid var(--ink);
+  border-radius: var(--r);
+  font: 700 11px / 1 var(--font-display);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink);
+  vertical-align: middle;
+}
+.ix-eye .ix-chip {
+  margin-left: 0;
+}
+.ix-date {
+  margin: 0;
+  font: 600 44px / 1.05 var(--font-serif);
+  letter-spacing: -0.016em;
+}
+.ix-when {
+  margin: 0;
+  font: 400 18px / 1.3 var(--font-sans);
+  color: var(--ink-2);
+}
+.ix-acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-4);
+  margin-top: 12px;
+}
+.ix-acts :is(a, button) svg {
+  width: 20px;
+  height: 20px;
+  margin-right: 8px;
+  vertical-align: -4px;
+}
+.ix-blocks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s-5);
+}
+.ix-block {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border: var(--line-heavy) solid var(--ink);
+  border-radius: var(--r);
+  background: var(--white);
+}
+/* The book's colour as faint dots rising from the foot. */
+.ix-block::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: auto 0 0;
+  height: 58%;
+  background: radial-gradient(circle, var(--fc) 1.2px, transparent 1.6px) 0 0 / 6px 6px;
+  -webkit-mask-image: linear-gradient(0deg, #000, transparent);
+  mask-image: linear-gradient(0deg, #000, transparent);
+  opacity: 0.6;
+}
+.ix-block[data-closed] {
+  border-color: var(--rule);
+  opacity: 0.6;
+}
+.ix-block > .ix-x {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+}
+.ix-block-a {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--s-5);
+  padding: 22px 24px 26px;
+  color: var(--ink);
+  text-decoration: none;
+}
+.ix-small .book.book {
+  --bs: 0.45;
+}
+.ix-nobook {
+  display: block;
+  width: 79px;
+  height: 116px;
+  border-radius: var(--r-book);
+  background: var(--paper-sunk);
+}
+.ix-block-t {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}
+.ix-turn {
+  padding: 5px 9px;
+  border: 1.5px solid var(--ink-3);
+  border-radius: var(--r);
+  font: 700 11px / 1 var(--font-display);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+.ix-turn[data-turn="yours"] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--white);
+}
+.ix-turn[data-turn="closed"] {
+  border-color: var(--rule);
+}
+.ix-title {
+  font: 600 24px / 1.1 var(--font-serif);
+  text-wrap: balance;
+}
+.ix-block .ix-who {
+  margin: 0;
+}
+.ix-foot {
+  font: 400 15px / 1.3 var(--font-sans);
+  color: var(--ink-2);
+}
+.ix-foot[data-bold] {
+  font-weight: 700;
+  color: var(--ink);
+}
+.ix-arrow {
+  align-self: center;
+  width: 20px;
+  height: 20px;
+}
+.ix-empty .ix-hero-r {
+  gap: var(--s-4);
+}
+
+/* Past meets: the bay shelf */
+.pm-h.shelf-name {
+  font-size: 22px;
+}
+/* One shelf per month: on the index side by side, one ledge running on; on Past meets stacked, each the column's
+   width. A pale dot back rises behind the covers from the ledge (the shelf's floor recipe). */
+.pm-row {
+  display: flex;
+  overflow-x: auto;
+  /* A scrolling row clips its top too: room for an accent over the first line's capitals, taken back outside. */
+  margin-top: -6px;
+  padding-top: 6px;
+  padding-bottom: 36px;
+}
+.pm-row[data-stacked] {
+  flex-direction: column;
+  gap: var(--s-6);
+}
+.pm-month {
+  flex: none;
+  display: grid;
+  padding-right: 48px;
+}
+.pm-month:last-child,
+.pm-row[data-stacked] .pm-month {
+  flex: 1 0 auto;
+  padding-right: 0;
+}
+.pm-month-h {
+  margin: 0 0 8px;
+  font: 600 23px / 1.1 var(--font-serif);
+}
+.pm-books {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  gap: 36px;
+  align-items: flex-end;
+  padding: 24px var(--s-1) 0;
+}
+.pm-books::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 0 0;
+  z-index: -1;
+  background: radial-gradient(circle, var(--ink-3) 1.7px, transparent 2.1px) 0 0 / 7px 7px;
+  opacity: 0.5;
+  -webkit-mask-image: linear-gradient(0deg, #000 0, #000 14%, transparent 100%);
+  mask-image: linear-gradient(0deg, #000 0, #000 14%, transparent 100%);
+}
+.pm-book {
+  flex: none;
+  color: var(--ink);
+  text-decoration: none;
+}
+/* An eighth bigger, as every shelf row (ShelfScale, row A). */
+.pm-book .book.book {
+  --bs: 1.0294;
+}
+
+/* ===== Phone ===== */
+@media (max-width: 719px) {
+  .cp {
+    height: calc(100dvh - 56px);
+  }
+  .cp-phone {
+    display: flex;
+    flex-direction: column;
+  }
+  .cp-ph {
+    position: relative;
+    isolation: isolate;
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 64px;
+    padding: 8px 12px;
+    border-bottom: var(--line) solid var(--ink);
+    background: var(--white);
+  }
+  /* The book's colour in dots from the right, gone before the middle (board H1–H7). */
+  .cp-ph::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: radial-gradient(circle, var(--fc) 1.7px, transparent 2.1px) 0 0 / 7px 7px;
+    opacity: 0.6;
+    -webkit-mask-image: linear-gradient(270deg, #000 0, #000 10%, transparent 40%);
+    mask-image: linear-gradient(270deg, #000 0, #000 10%, transparent 40%);
+  }
+  .cp-ph-back {
+    display: grid;
+    place-items: center;
+    width: var(--tap);
+    height: var(--tap);
+    color: var(--ink);
+  }
+  .cp-ph-t {
+    flex: 1;
+    display: grid;
+    min-width: 0;
+  }
+  .cp-ph-t b {
+    /* Room inside the clip for an accent or a descender in the name, taken back outside. */
+    margin: -0.2em -3px;
+    padding: 0.2em 3px;
+    overflow: hidden;
+    font: 600 17px / 1.2 var(--font-serif);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .cp-ph-t span {
+    font: 400 13px / 1.3 var(--font-sans);
+    color: var(--ink-2);
+  }
+  .cp-phone .rl-read {
+    margin: 10px 16px 0;
+  }
+  .cp-phone .cp-r {
+    flex: 1;
+  }
+  .th-l {
+    padding: 16px;
+  }
+  .th-msg {
+    max-width: 88%;
+  }
+  .th-line::before,
+  .th-line::after {
+    display: none;
+  }
+  .cmp,
+  .ask1 {
+    padding: 10px 12px;
+  }
+  /* G2: near the limit the count goes under the field, so the field keeps its width. */
+  .cmp {
+    flex-wrap: wrap;
+  }
+  .cmp-in {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .cmp-count {
+    order: 3;
+    flex-basis: 100%;
+    text-align: right;
+  }
+  .cd-f .button,
+  .wc-f .button-primary {
+    flex: 1;
+    justify-content: center;
+  }
+  .wc-f {
+    flex-wrap: wrap;
+    padding: 12px 14px;
+  }
+  .rq,
+  .st {
+    padding: 20px 16px;
+  }
+  /* "Ask the Librarian for a start" takes its own line, over Ask to check out. */
+  .st-foot {
+    flex-wrap: wrap;
+  }
+  .st-again {
+    flex-basis: 100%;
+    text-align: left;
+  }
+  .rq-t {
+    font-size: 26px;
+  }
+  .st-say {
+    font-size: 25px;
+  }
+  .st-mark {
+    width: 140px;
+  }
+  .rp-scrim {
+    place-items: end stretch;
+    padding: 0;
+  }
+  .rp {
+    width: 100%;
+    border-width: var(--line-heavy) 0 0;
+    border-radius: 14px 14px 0 0;
+  }
+  .ix-top {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .ix-h {
+    font-size: 34px;
+  }
+  .ix-hero {
+    grid-template-columns: 1fr;
+  }
+  .ix-hero-l {
+    height: 172px;
+    overflow: hidden;
+    padding-top: var(--s-5);
+    align-items: flex-start;
+    border-right: 0;
+    border-bottom: var(--line) solid var(--ink);
+  }
+  .ix-hero-r {
+    padding: var(--s-5);
+  }
+  .ix-date {
+    font-size: 30px;
+  }
+  .ix-acts > * {
+    flex: 1 1 100%;
+    justify-content: center;
+    text-align: center;
+  }
+  .ix-blocks {
+    grid-template-columns: 1fr;
+  }
+  .pm-books {
+    gap: 18px;
+  }
+  .pm-book .book.book {
+    --bs: 0.7313;
+  }
+}

@@ -11,7 +11,8 @@ type BookAnswer = Awaited<ReturnType<typeof fetchBook>>;
 const FRESH_MS = 60_000;
 const books = new Map<string, { at: number; answer: Promise<BookAnswer> }>();
 const ready = new Map<string, PublicBook>();
-type Own = { id: string | null; design?: string | null };
+/** `title` and `authorName` are there when the member has a book (the shelf's block shows them). */
+type Own = { id: string | null; design?: string | null; title?: string; authorName?: string };
 let own: { at: number; answer: Promise<Own | null> } | null = null;
 let ownReady: Own | null = null;
 
@@ -39,14 +40,21 @@ export function loadedBook(id: string): PublicBook | null {
   return kept && Date.now() - kept.at < FRESH_MS ? (ready.get(id) ?? null) : null;
 }
 
-/** Which book is the member's own (null id: none yet), to tell Ask to check out from My book. */
-export function loadOwnBook(): Promise<Own | null> {
-  if (own && Date.now() - own.at < FRESH_MS) return own.answer;
+/** Which book is the member's own (null id: none yet), to tell Ask to check out from My book. `within`: reuse an
+ *  answer only if it was asked for this recently (for what shows the book's title, which its author may have just
+ *  changed). */
+export function loadOwnBook(within = FRESH_MS): Promise<Own | null> {
+  if (own && Date.now() - own.at < within) return own.answer;
   const answer = api
     .GET("/books/me")
-    .then(({ data }) => {
-      // null is the API saying "no book yet"; only a failed call (no data at all) is unknown.
-      const known = data !== undefined ? { id: data?.id ?? null, design: data?.design ?? null } : null;
+    .then(({ data, response }) => {
+      // null is the API saying "no book yet", and a visitor (401) has none either; only a failed call is unknown.
+      const known =
+        data !== undefined || response.status === 401
+          ? data
+            ? { id: data.id, design: data.design ?? null, title: data.title, authorName: data.author_name }
+            : { id: null, design: null }
+          : null;
       if (known) ownReady = known;
       else own = null;
       return known;
@@ -59,14 +67,32 @@ export function loadOwnBook(): Promise<Own | null> {
   return answer;
 }
 
+let ownChanges = 0;
+
+/** Counts the times the member's own book was forgotten (it changed): what was drawn of it before is out of date. */
+export function ownBookChanges(): number {
+  return ownChanges;
+}
+
 export function loadedOwnBook(): Own | null {
   return own && Date.now() - own.at < FRESH_MS ? ownReady : null;
+}
+
+/** Whose own book the answer kept here is (undefined: no one has said). */
+let ownMember: string | null | undefined;
+
+/** Who is signed in (null: a visitor). Another member than the answer kept here was asked for, so it is forgotten;
+ *  the same one keeps it, even across the shell mounting again (from the interview, which read it on the way out). */
+export function ownBookFor(member: string | null): void {
+  if (member !== ownMember) forgetOwnBook();
+  ownMember = member;
 }
 
 /** The member's own book changed (its design), so the next look fetches it again. */
 export function forgetOwnBook(): void {
   own = null;
   ownReady = null;
+  ownChanges += 1;
 }
 
 /** Forgets everything fetched, so each test starts from nothing. */

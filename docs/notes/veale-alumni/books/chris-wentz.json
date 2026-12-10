@@ -1,0 +1,135 @@
+{
+  "key": "chris-wentz",
+  "full_name": "Chris Wentz",
+  "title": "Consumers weren't the best market",
+  "blurb": "I'm the founder of Everykey, a smart key for passwords. I built it for myself and everybody else, then found enterprises were the better market. Delivery ran years late, and five to ten times I thought we might not last a month.",
+  "design": "watercolor/autumn-hills",
+  "chapters": [
+    {
+      "title": "Shipping a crowdfunded product years late",
+      "text": "I've got a computer science degree myself, but I can't code to save my life, so I needed to hire people much smarter than me to bring the product to market. It wasn't a smooth road. It took many months, even multiple years, longer than we'd originally anticipated to deliver. People were very happy once the product was out, but there were some dark days.",
+      "quotes": [
+        "I've got a computer science degree myself, but I can't code to save my life. So really needed to hire some people much smarter than me to, really bring the product to market.",
+        "It took us, many months, even many, you know, multiple years longer than we had originally anticipated to actually deliver, these products to people."
+      ]
+    },
+    {
+      "title": "Finding out consumers weren't our market",
+      "text": "I built this for myself and for every Joe, Dick, and Harry who has passwords and wants some help managing them. But through that effort, ironically, what we found was that consumers aren't even the best market for this product. Really, it's enterprises. They're the ones with entire IT departments that obsess daily over the security of the company, and they'd have some serious losses if it was hacked.",
+      "quotes": [
+        "But through that effort, ironically, kinda what we found was that consumers aren't even the best market for this product. Really, it's enterprises.",
+        "They're the ones that have entire IT departments who obsess on a daily basis over the security of the company and would, you know, have some serious losses if the company was hacked."
+      ]
+    },
+    {
+      "title": "Earning trust when nobody knows your name",
+      "text": "I want one myself, but I'm not sure I'd trust a random company called Everykey out of Cleveland, Ohio that I'd never heard of with all my passwords. It's a very fair objection: who am I to trust with all your passwords? John's name was number 1 on our list, and we thought we'd have to get to number 15 or 16 before anybody returned a call. We emailed him, and an hour later he wrote back that it was the coolest thing he'd ever seen and he wanted to be involved.",
+      "quotes": [
+        "And John's name was number 1, and we thought we'd have to get to number 15 or 16 before anybody even returned any of our calls.",
+        "I mean, who am I to to trust with with all your passwords?"
+      ]
+    },
+    {
+      "title": "Startup programs and a partner who paid",
+      "text": "The US government has been really great in the way they interact with startup companies. They have a program called AFWERX. A partner essentially paid for development that we now get to use not just with them but in our own products and services as well.",
+      "quotes": [
+        "The US government has been really great in the way they interact with startup companies. They have a program called AFWERX.",
+        "They essentially paid for that development which we now get to use not just with LG but in our own products and services as well."
+      ]
+    }
+  ],
+  "source": {
+    "written_from": [
+      {
+        "title": "#75: Chris Wentz (Everykey)",
+        "url": "https://www.layoftheland.fm/75-chris-wentz-everykey/",
+        "publication": "Lay of The Land podcast",
+        "year": 2022,
+        "kind": "transcript"
+      },
+      {
+        "title": "Interview with Chris Wentz, Founder and CEO of Everykey",
+        "url": "https://antrepreneur.uci.edu/2023/07/10/lg-and-us-air-force-accelerators-led-to-3-2-million-in-revenue-how-did-everykey-do-it",
+        "publication": "UCI ANTrepreneur Center",
+        "year": 2023,
+        "kind": "Q&A"
+      }
+    ],
+    "cwru_stated": "BS in computer science, Case Western Reserve University (year not stated) - stated in the Lay of The Land episode intro; started Everykey in a Case entrepreneurship class",
+    "passages": 16
+  },
+  "ask_me_about": [
+    "Selling to enterprises",
+    "Crowdfunding delays",
+    "Startup programs"
+  ],
+  "about_line": "I founded Everykey, a universal smart key that replaces passwords and keys.",
+  "cwru": [
+    {
+      "program": "Computer Science",
+      "school": "Case Western Reserve University",
+      "degree": "BS"
+    }
+  ],
+  "facts": {
+    "phrases": [
+      {
+        "kind": "place",
+        "text": "Based in Cleveland, Ohio"
+      },
+      {
+        "kind": "organization",
+        "text": "Founder and CEO of Everykey"
+      },
+      {
+        "kind": "milestone",
+        "text": "Founded Everykey, a universal smart key"
+      },
+      {
+        "kind": "milestone",
+        "text": "Raised money through crowdfunding for Everykey"
+      },
+      {
+        "kind": "organization",
+        "text": "Alchemist Accelerator"
+      },
+      {
+        "kind": "organization",
+        "text": "Blackstone LaunchPad"
+      },
+      {
+        "kind": "milestone",
+        "text": "$1.25M US Air Force contract"
+      },
+      {
+        "kind": "milestone",
+        "text": "Over $3.2M revenue as of 2023"
+      },
+      {
+        "kind": "field",
+        "text": "Password management and security"
+      },
+      {
+        "kind": "field",
+        "text": "Enterprise cybersecurity"
+      }
+    ]
+  },
+  "sources": [
+    {
+      "name": "Lay of The Land podcast",
+      "url": "https://www.layoftheland.fm/75-chris-wentz-everykey/",
+      "year": 2022,
+      "kind": "podcast"
+    },
+    {
+      "name": "UCI ANTrepreneur Center",
+      "url": "https://antrepreneur.uci.edu/2023/07/10/lg-and-us-air-force-accelerators-led-to-3-2-million-in-revenue-how-did-everykey-do-it",
+      "year": 2023,
+      "kind": "interview"
+    }
+  ],
+  "source_line": "Written from their words in Lay of The Land podcast (2022) and UCI ANTrepreneur Center (2023)",
+  "source_url": "https://www.layoftheland.fm/75-chris-wentz-everykey/",
+  "shelf": "veale"
+}

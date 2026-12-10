@@ -1,0 +1,114 @@
+{
+  "key": "katie-colbaugh",
+  "full_name": "Katie Colbaugh",
+  "title": "Building the tool I wish I had",
+  "blurb": "I left my job as a manager to build the machine learning technology I wish I had as an engineer. We're not using LLMs or generative AI; we build tailored models around the processes we address. I also teach yoga.",
+  "design": "watercolor/sprouts",
+  "chapters": [
+    {
+      "title": "Leaving a manager job to build ML",
+      "text": "I was an engineer and I saw a lot of challenging constraints on the industry. I left my job as a manager to build the machine learning technology I wish I had. We're not using LLMs or generative AI. We're building tailored machine models based on processes we address.",
+      "quotes": [
+        "I was an engineer and saw a lot of challenging constraints on the industry. I left my job as a manager to build the machine learning technology I wish I had.",
+        "We’re not using LLMs or generative AI. We’re building tailored machine models based on processes we address."
+      ]
+    },
+    {
+      "title": "Working with unfinished ideas as a founder",
+      "text": "I'm used to presenting a product in its final stages. Building a company meant extensive work in the early stages, before the product was ready. In the entrepreneurial journey you work with unfinished ideas, and that can be exciting on some days and difficult on others.",
+      "quotes": [
+        "Personally, I’m used to presenting a product in its final stages. Building a company involved extensive work in the early stages before the product was ready.",
+        "In the entrepreneurial journey, you work with unfinished ideas. So that can be exciting on some days—difficult on others."
+      ]
+    },
+    {
+      "title": "Asking for help through referrals, not cold email",
+      "text": "It's easier to have a referral than to do cold online outreach via email. Reaching out personally or through a connection is important. Not many people, when asked for help, will reject you. I made numerous introductions through friends at the university and my master's advisor, who connected me with a slew of people in Cleveland.",
+      "quotes": [
+        "It’s easier to have a referral than to do cold online outreach via email. Reaching out personally or through a connection is important. Not many people, when asked for help, will reject you.",
+        "I made numerous introductions through friends at the university and my master’s advisor, who connected me with a slew of people in Cleveland."
+      ]
+    }
+  ],
+  "source": {
+    "written_from": [
+      {
+        "title": "From Mars rover crystals to machine learning: a CWRU alum’s AI built for materials manufacturing",
+        "url": "https://case.edu/news/mars-rover-crystals-machine-learning-cwru-alums-ai-built-materials-manufacturing",
+        "publication": "CWRU Newsroom",
+        "year": 2026,
+        "kind": "Q&A"
+      }
+    ],
+    "cwru_stated": "CWR '13, GRS '15, materials science (stated in the article); also CWRU adjunct professor",
+    "passages": 11
+  },
+  "ask_me_about": [
+    "Leaving a manager job",
+    "Asking for referrals",
+    "Unfinished ideas"
+  ],
+  "about_line": "I co-founded Leucite, which builds machine learning for materials manufacturers.",
+  "cwru": [
+    {
+      "program": "Materials science",
+      "school": "CWRU",
+      "year": 2013
+    },
+    {
+      "school": "CWRU",
+      "year": 2015
+    }
+  ],
+  "facts": {
+    "phrases": [
+      {
+        "kind": "organization",
+        "text": "Co-founded Leucite"
+      },
+      {
+        "kind": "field",
+        "text": "Machine learning for materials manufacturing"
+      },
+      {
+        "kind": "milestone",
+        "text": "Grew a crystal now on Mars aboard Perseverance"
+      },
+      {
+        "kind": "school",
+        "text": "PhD in chemistry, Duquesne University"
+      },
+      {
+        "kind": "field",
+        "text": "Crystal growth"
+      },
+      {
+        "kind": "organization",
+        "text": "CWRU LaunchNET"
+      },
+      {
+        "kind": "activity",
+        "text": "Yoga teaching"
+      },
+      {
+        "kind": "activity",
+        "text": "Piano"
+      },
+      {
+        "kind": "field",
+        "text": "Auto shop technician"
+      }
+    ]
+  },
+  "sources": [
+    {
+      "name": "CWRU Newsroom",
+      "url": "https://case.edu/news/mars-rover-crystals-machine-learning-cwru-alums-ai-built-materials-manufacturing",
+      "year": 2026,
+      "kind": "interview"
+    }
+  ],
+  "source_line": "Written from their words in CWRU Newsroom (2026)",
+  "source_url": "https://case.edu/news/mars-rover-crystals-machine-learning-cwru-alums-ai-built-materials-manufacturing",
+  "shelf": "veale"
+}

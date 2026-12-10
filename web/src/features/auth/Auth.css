@@ -1,125 +1,169 @@
-/* The signed-out pages (docs/design/system.md, Additions, "Signed-out pages"): your unwritten book on a dot ground
-   on one side, the form on the other. On a phone, the book on a short dot band above the form. */
+/* The signed-out pages (AuthUp, approved by Josef 2026-12-07; docs/design/system.md, Additions, "Build handoff: sign
+   in and join in the new language"): one paper page. The 3D book stands on a floor of dots in its cover's colour, the
+   form beside it; the two are one group, centred. On a phone the book has its own band, capped by an ink rule. */
+
+/* The floor's colour eases to each cover's as it paints in, in OKLCH: lightness, chroma and hue each ease, the hue the
+   short way round (AuthLayout writes it so), so two far-apart colours never meet in grey on the way. */
+@property --auth-l {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0.6;
+}
+@property --auth-c {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --auth-h {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
 .auth {
-  display: grid;
-  grid-template-rows: auto 1fr;
+  --auth-floor: var(--ink-3);
+  position: relative;
+  isolation: isolate;
   /* dvh, not vh: phones count their address bar in vh, so 100vh is taller than the screen you see. */
   min-height: 100dvh;
   background: var(--paper);
+  transition:
+    --auth-l 1200ms ease,
+    --auth-c 1200ms ease,
+    --auth-h 1200ms ease;
+}
+.auth[data-floor] {
+  --auth-floor: oklch(var(--auth-l) var(--auth-c) var(--auth-h));
 }
 .auth-top {
+  position: relative;
+  z-index: 3;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--s-4);
-  min-height: 60px;
-  padding: 0 var(--s-4);
-  background: var(--paper);
-  border-bottom: var(--line) solid var(--ink);
+  /* The wordmark's one place, as on every page (system.md, "The wordmark never moves between pages"). */
+  height: var(--bar-height);
+  padding: 0 var(--bar-inline);
+}
+/* While a request is out, as the quiet links beside the button: dimmed, and it can't be followed. */
+.auth-across[data-off] {
+  opacity: 0.4;
+  pointer-events: none;
 }
 .auth-across {
   display: inline-flex;
   align-items: center;
   min-height: var(--tap);
   color: var(--ink);
-  font: 700 15px / 1 var(--font-display);
+  font: 700 13px / 1 var(--font-display);
   letter-spacing: 0.14em;
   text-transform: uppercase;
   text-decoration: underline;
   text-decoration-thickness: 2px;
   text-underline-offset: 5px;
 }
-.auth-split {
-  display: grid;
-  align-content: start;
+
+/* ---------- The floor: the search floor's dots, in the cover's colour, fading up ---------- */
+.auth-band {
+  position: absolute;
+  z-index: 0;
+  left: 0;
+  right: 0;
+  pointer-events: none;
+}
+.auth-floor {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle, var(--auth-floor) 1.7px, transparent 2.1px) 0 0 / 7px 7px;
+  -webkit-mask-image: linear-gradient(0deg, #000 0, #000 14%, transparent 100%);
+  mask-image: linear-gradient(0deg, #000 0, #000 14%, transparent 100%);
 }
 
-/* ---------- The book half ---------- */
-.auth-l {
-  display: flex;
-  flex-direction: column;
-  padding-top: 22px;
-  overflow: hidden;
-  background:
-    radial-gradient(circle, var(--ink) 1.3px, transparent 1.7px) 0 0 / 6px 6px,
-    var(--paper);
-  border-bottom: var(--line-heavy) solid var(--ink);
-}
-/* A comic caption box: white, a heavy ink line, and an offset outline behind it. */
-.auth-cap {
-  align-self: flex-start;
-  max-width: 520px;
-  margin: 0 var(--s-4) 26px;
-  padding: var(--s-3) var(--s-4) 14px;
-  background: var(--white);
-  border: var(--line-heavy) solid var(--ink);
-  box-shadow:
-    var(--s-2) var(--s-2) 0 -1px var(--paper),
-    var(--s-2) var(--s-2) 0 1px var(--ink);
-}
-.auth-cap p {
-  margin: 0;
-  font: italic 500 21px / 1.2 var(--font-serif);
-  letter-spacing: -0.005em;
-}
-/* The stage takes the free height and stands the book at its foot, right on the shelf, at any window height. */
-.auth-stage {
-  flex: 1;
-  position: relative;
-  isolation: isolate;
-  display: flex;
-  justify-content: center;
-  align-items: flex-end;
-  padding: 0 var(--s-7);
-}
-/* The white book: a cover stays white until a design is chosen. Its sizes follow its width. */
-.auth-book {
-  /* The board's phone book (StartPaint, "Phone · 150px"). */
-  --w: 150px;
+/* ---------- The book ---------- */
+.auth-group {
   position: relative;
   z-index: 1;
-  flex: none;
-  width: var(--w);
-  aspect-ratio: 236 / 344;
-  isolation: isolate;
 }
-.auth-book::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: 7px -7px -7px 7px;
-  border-radius: var(--r-book);
-  background: radial-gradient(circle, var(--ink) 1px, transparent 1.4px) 0 0 / 4px 4px;
+.auth-stand {
+  display: grid;
+  place-items: center;
+}
+/* The reveal's book (Book3D.css), with no halo and no shadow: the floor is its ground. */
+.auth-b3 .b3-halo {
+  display: none;
+}
+.auth-b3 .b3-book {
+  transform: rotateY(18deg) rotateX(3deg);
+}
+/* It bobs a few px, slowly, as the spectacles float elsewhere. */
+.auth-b3 .b3-float {
+  animation: auth-bob 4s ease-in-out infinite alternate;
+}
+@keyframes auth-bob {
+  from {
+    transform: translateY(2px);
+  }
+  to {
+    transform: translateY(-4px);
+  }
+}
+/* The painting wraps round the spine as on the reveal's book (Book3D.css, Josef's rule): scaled up evenly across
+   spine and front, the extra cut equally top and bottom. The spine shows its left strip, from the same still or
+   video frame (spineFrame.ts), so the two paint in and wash off as one; no fade of the spine's own. */
+.auth-b3 .b3-front {
+  --w: var(--b3-w);
 }
 .auth-cover {
+  /* The cover inside its heavy line: the lettering is in proportion to this, not the whole front, so the line (the
+     same 3px at every size) doesn't crowd a small book into an extra line of title (UI Design). */
+  --wi: calc(var(--w) - 2 * var(--line-heavy));
   position: absolute;
+  box-sizing: border-box;
   inset: 0;
   display: flex;
   flex-direction: column;
-  padding: calc(var(--w) * 0.13) calc(var(--w) * 0.09) 0 calc(var(--w) * 0.15);
+  padding: calc(var(--line-heavy) + var(--wi) * 0.132) calc(var(--line-heavy) + var(--wi) * 0.092) 0
+    calc(var(--line-heavy) + var(--wi) * 0.153);
   overflow: hidden;
   background: var(--white);
-  border: var(--line-heavy) solid var(--ink);
+  /* Square where the cover meets the spine, so the two faces close at the corner. */
   border-radius: var(--r-book);
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
 }
-/* The painting fills the cover under the spine line and the name, as the cover art does. */
-.auth-paint {
+/* The ink outline is drawn over the painting rather than as the clipping box's border: clipped to a border, the art's
+   edge blended with the paper under it into a pale hairline along the foot. */
+.auth-cover::after {
+  z-index: 4;
+  content: "";
   position: absolute;
   inset: 0;
+  border: var(--line-heavy) solid var(--ink);
+  border-radius: inherit;
+  pointer-events: none;
+}
+/* The painting under the spine line and the name: 384 x 560 at --k is its own shape, its left strip on the spine. */
+.auth-paint {
+  position: absolute;
+  top: calc(-32px * var(--k));
+  left: calc(-1 * var(--b3-d));
   z-index: 0;
   display: block;
-  width: 100%;
-  height: 100%;
+  width: calc(384px * var(--k));
+  height: calc(560px * var(--k));
+  max-width: none;
   object-fit: cover;
 }
-.auth-paint-next {
+.auth-paint-next,
+.auth-paint-hold:not([data-on]) {
   display: none;
 }
 .auth-cover::before {
   z-index: 2;
   content: "";
   position: absolute;
-  left: calc(var(--w) * 0.065);
+  left: calc(var(--line-heavy) + var(--w) * 0.065);
   top: 0;
   bottom: 0;
   width: var(--line-heavy);
@@ -130,7 +174,7 @@
   position: relative;
   z-index: 3;
   color: var(--ink);
-  font: 800 calc(var(--w) * 0.165) / 0.92 var(--font-display);
+  font: 800 calc(var(--wi) * 0.168) / 0.92 var(--font-display);
   letter-spacing: 0.01em;
   text-transform: uppercase;
   text-wrap: balance;
@@ -140,18 +184,21 @@
   position: relative;
   z-index: 3;
   align-self: flex-start;
-  margin: calc(var(--w) * 0.05) 0 0 -0.3em;
+  margin: calc(var(--wi) * 0.051) 0 0 -0.3em;
   padding: 0 0.3em 0.05em;
-  background-color: transparent;
-  overflow-wrap: anywhere;
-  font: 700 calc(var(--w) * 0.046) / 1.2 var(--font-display);
+  /* Names break between words; a word too long for the cover sets the whole name smaller (AuthBook, --fit) rather
+     than breaking mid-word. Past the smallest size it may break after all, rather than run off the cover. */
+  overflow-wrap: normal;
+  /* No wider than the cover, so a word too long for it shows as overflow, which AuthBook measures. */
+  min-width: 0;
+  max-width: 100%;
+  font: 700 calc(var(--wi) * 0.047 * var(--fit, 1)) / 1.2 var(--font-display);
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  transition: background-color 400ms ease;
+  transition: color 400ms ease;
 }
-/* Over a cover's dark paint the name sits on white, as on a Mosaic cover. */
-.auth-author[data-knockout] {
-  background-color: var(--white);
+.auth-author[data-squeezed] {
+  overflow-wrap: anywhere;
 }
 @media (prefers-reduced-motion: reduce) {
   .auth-booktitle,
@@ -161,100 +208,72 @@
 }
 /* "Your name", where the name will go until a name field has text, takes the typed name's colour: over the painting
    cover, grey would be too faint (2.3:1 over winter), while ink, or the cover's light ink over dark paint, holds 4.5:1. */
-/* The invite: a library card tucked behind the book, tilted out from under it. */
-.auth-card {
-  position: absolute;
-  z-index: 0;
-  left: calc(50% + 24px);
-  bottom: 30%;
-  width: 150px;
-  margin: 0;
-  padding: var(--s-3) var(--s-3) 14px var(--s-7);
-  background: var(--white);
-  border: var(--line) solid var(--ink);
-  transform: rotate(5deg);
-  transform-origin: 0 100%;
-}
-.auth-card-k {
-  display: block;
-  margin-bottom: var(--s-2);
-  padding-bottom: 6px;
-  border-bottom: 1px solid var(--ink);
-  color: var(--ink-2);
-  font: 700 11px / 1 var(--font-display);
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-}
-.auth-card-v {
-  display: block;
-  font: 600 16px / 1.25 var(--font-serif);
-}
-.auth-card-r {
-  display: block;
-  height: 1px;
-  margin-top: var(--s-2);
-  background: var(--rule);
-}
-/* The shelf the book stands on, with hatching for its shade. */
-.auth-shelf {
-  position: relative;
-  flex: none;
-  height: 14px;
-  margin-bottom: 28px;
-  background: var(--ink);
-}
-.auth-shelf::after {
-  content: "";
-  position: absolute;
-  inset: 14px 0 auto;
-  height: 14px;
-  background: repeating-linear-gradient(135deg, var(--ink) 0 2px, transparent 2px 7px);
-}
 
-/* ---------- The form half ---------- */
-.auth-r {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  padding: 26px 18px var(--s-7);
-  background: var(--white);
-}
-.auth-r > .caption {
-  align-self: flex-start;
+/* ---------- The form ---------- */
+.auth-form-col {
+  min-width: 0;
 }
 .auth-title {
-  margin: var(--s-4) 0 0;
-  font: 600 38px / 1 var(--font-serif);
-  letter-spacing: -0.02em;
+  margin: 0 0 18px;
+  font: 600 36px / 1.02 var(--font-serif);
+  letter-spacing: -0.01em;
+}
+/* The line: join's subtitle, or sign in's after the session ended. */
+.auth-line {
+  margin: -10px 0 20px;
+  text-wrap: pretty;
+  font: italic 400 19px / 1.3 var(--font-serif);
+  color: var(--ink);
 }
 .auth-sub {
-  margin: 14px 0 0;
+  margin: 0 0 16px;
   color: var(--ink-2);
-  font: 400 16px / 1.5 var(--font-sans);
+  font: 400 15px / 1.5 var(--font-sans);
 }
 .auth-sub strong {
   color: var(--ink);
   font-weight: 600;
+}
+.auth-email > span {
+  display: inline-block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 .auth-form {
   display: grid;
   gap: var(--s-4);
   margin-top: var(--s-5);
 }
-.auth-r > .message {
-  margin-top: var(--s-5);
+.auth .auth-form {
+  gap: 12px;
+  margin: 0;
+}
+.auth .auth-names {
+  gap: 12px;
+}
+/* Fields: label 6px above, a white box with the light ink line and no shade. */
+.auth .field {
+  gap: 6px;
+}
+.auth .field input:not(.auth-code-input) {
+  min-height: 48px;
+  border: var(--line) solid var(--ink);
+  border-radius: var(--r);
+  background: var(--white);
+  box-shadow: none;
 }
 .auth-names {
   display: grid;
   gap: var(--s-4);
 }
-/* The fields here are a little larger than elsewhere: label 500 15px, box 52px, text 17px. */
+/* The fields here are a little larger than elsewhere: label 500 15px, text 17px; the box is 48px on a phone and 52px
+   on a desktop. */
 .auth-form .field > label,
 .auth-form .field > span:not(.auth-pw, .auth-code) {
   font: 500 15px / 1.2 var(--font-sans);
 }
 .auth-form .field input:not(.auth-code-input) {
-  min-height: 52px;
+  min-height: 48px;
   font-size: 17px;
 }
 .auth-form .field .muted {
@@ -340,7 +359,8 @@
   background: transparent;
   color: transparent;
   caret-color: transparent;
-  font-size: 1px;
+  /* 16px or more, or Safari on iPhone zooms the page in when it takes focus; its text is transparent anyway. */
+  font-size: 16px;
   outline: none;
   cursor: text;
 }
@@ -355,7 +375,7 @@
   display: flex;
   flex: 1;
   min-width: 0;
-  gap: 7px;
+  gap: 6px;
 }
 /* The boxes shrink to fit the narrowest phones; elsewhere they are their full size. */
 .auth-digits > span {
@@ -369,12 +389,29 @@
   border-radius: var(--r);
   background: var(--white);
   font: 600 28px / 1 var(--font-serif);
+  font-variant-numeric: lining-nums;
+}
+/* The digit's line box trimmed to cap height, so the figure sits on the box's true middle, not high in the serif's
+   line box (Josef). The trim needs a block of its own: the box is a grid, and a grid's bare text is never trimmed. */
+.auth-digits > span > b {
+  display: block;
+  font: inherit;
+  text-box: trim-both cap alphabetic;
+}
+/* Without the trim, Newsreader's figures sit 0.106em above the middle of a line-height-1 box (measured). */
+@supports not (text-box: trim-both cap alphabetic) {
+  .auth-digits > span > b {
+    position: relative;
+    top: 0.106em;
+  }
 }
 .auth-digits > span[data-gap] {
-  margin-left: 6px;
+  margin-left: 10px;
 }
+/* The next empty box: a 3px ink ring, 2px out. It shows whether the field was tapped or tabbed to, since the field
+   itself draws no focus. */
 .auth-digits > span[data-on] {
-  outline: var(--line-heavy) solid var(--ink);
+  outline: 3px solid var(--ink);
   outline-offset: 2px;
 }
 
@@ -388,62 +425,359 @@
   }
 }
 
-/* A desktop: the two halves side by side, filling the screen under the strip. */
+/* ---------- Messages: one box above the button (the invite problem: under the line) ---------- */
+.auth-m {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border: var(--line) solid var(--ink);
+  border-radius: var(--r);
+  background: var(--white);
+  color: var(--ink);
+  font: 400 14px / 1.45 var(--font-sans);
+}
+.auth-form .auth-m {
+  margin: 0;
+}
+.auth-m > b {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  font: 700 14px / 1 var(--font-sans);
+}
+/* An error: the heavy line, an ink disc with "!", the words in semibold. No dot fill: it can lie over the floor. */
+.auth-m[data-kind="error"] {
+  border-width: var(--line-heavy);
+}
+.auth-m[data-kind="error"] > b {
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--white);
+}
+.auth-m[data-kind="error"] > span {
+  font-weight: 600;
+}
+
+/* ---------- The button and the quiet actions ---------- */
+.auth .auth-go {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  margin-top: 0;
+}
+.auth .auth-go > .auth-b {
+  flex: none;
+  width: 100%;
+  min-height: 50px;
+  box-shadow: none;
+}
+.auth .auth-b::before,
+.auth .auth-b::after {
+  display: none;
+}
+/* Busy: the button keeps its size and colour; three white dots after its label rise in turn. */
+.auth .auth-b[aria-busy="true"] {
+  cursor: default;
+}
+/* Busy, the label and its dots stay centred together without widening the button: the dots sit after the label,
+   out of the flow, and the label moves left by half their width (10px gap and three 6px dots, 4px apart). */
+.auth-b-label {
+  position: relative;
+}
+.auth-b[aria-busy] .auth-b-label {
+  transform: translateX(-18px);
+}
+.auth-dots {
+  position: absolute;
+  top: 50%;
+  left: 100%;
+  display: flex;
+  gap: 4px;
+  margin: -3px 0 0 10px;
+}
+.auth-dots > i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--white);
+  animation: auth-dot 1.2s ease-in-out infinite;
+}
+.auth-dots > i:nth-child(2) {
+  animation-delay: 0.2s;
+}
+.auth-dots > i:nth-child(3) {
+  animation-delay: 0.4s;
+}
+@keyframes auth-dot {
+  0%,
+  60%,
+  100% {
+    transform: none;
+    opacity: 0.5;
+  }
+  30% {
+    transform: translateY(-3px);
+    opacity: 1;
+  }
+}
+.auth-q {
+  align-self: center;
+  margin-top: 18px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
+  font: 600 15px / 1 var(--font-sans);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.auth-q[data-off] {
+  opacity: 0.4;
+  cursor: default;
+  pointer-events: none;
+}
+.auth-foot {
+  margin: 28px 0 0;
+  color: var(--ink-2);
+  font: 400 14px / 1.4 var(--font-sans);
+}
+.auth-foot a,
+.auth-textlink {
+  color: var(--ink);
+}
+.auth-textlink {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  font: inherit;
+  text-decoration: underline;
+}
+
+/* ---------- A phone: the book in its own band, capped by an ink rule; the form below on plain paper ---------- */
+@media (max-width: 959px) {
+  /* On a phone the band is the book's own stand, floor and rule together, so the rule can travel with its edge. */
+  .auth-band {
+    display: none;
+  }
+  .auth-stand {
+    position: relative;
+    height: 300px;
+    /* Under the top bar, so the stand starts at the page's top whatever the bar's height. */
+    margin-top: calc(-1 * var(--bar-height));
+    /* The 136 book centred at y 184: clear of the header's dots above and the rule at 300 (UI Design). */
+    padding-top: 83px;
+    align-items: start;
+    border-bottom: var(--line-heavy) solid var(--ink);
+    transition:
+      height 240ms ease,
+      padding-top 240ms ease;
+  }
+  /* The dots fade up the band as before, and are gone behind the header (UI Design, ruling 13), the iPhone's
+     status bar included. */
+  .auth-stand::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle, var(--auth-floor) 1.7px, transparent 2.1px) 0 0 / 7px 7px;
+    -webkit-mask-image:
+      linear-gradient(0deg, #000 0, #000 14%, transparent 100%),
+      linear-gradient(
+        180deg,
+        transparent 0 calc(64px + env(safe-area-inset-top)),
+        #000 calc(140px + env(safe-area-inset-top))
+      );
+    mask-image:
+      linear-gradient(0deg, #000 0, #000 14%, transparent 100%),
+      linear-gradient(
+        180deg,
+        transparent 0 calc(64px + env(safe-area-inset-top)),
+        #000 calc(140px + env(safe-area-inset-top))
+      );
+    -webkit-mask-composite: source-in;
+    mask-composite: intersect;
+  }
+  .auth-stand > .auth-b3 {
+    position: relative;
+  }
+  .auth .auth-b3 {
+    --k: calc(136 / 340);
+  }
+  /* The name never smaller than 10px on the small cover, spaced tighter so it still fits, two lines at most. */
+  .auth-author {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+    font-size: max(10px, calc(var(--wi) * 0.047 * var(--fit, 1)));
+    letter-spacing: 0.06em;
+  }
+  .auth-form-col {
+    padding: 26px 20px var(--s-7);
+  }
+  .auth .auth-names {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .auth-foot {
+    text-align: center;
+  }
+  /* Typing a name: the band shrinks to the book alone, held under the top bar, so the name letters onto the cover
+     above the keyboard. */
+  .auth[data-naming] .auth-top {
+    position: sticky;
+    z-index: 4;
+    top: var(--view-top, 0);
+  }
+  /* 14px under the top bar, 16px under the book. */
+  .auth[data-naming] .auth-stand {
+    position: sticky;
+    z-index: 3;
+    top: var(--view-top, 0);
+    height: 290px;
+    padding-top: 74px;
+    background: var(--paper);
+  }
+}
+
+/* ---------- A tablet (768 up to the desktop switch): the phone's layout, bigger (UI Design, ruling 5). The band is
+   0–340 with the book 160 wide in its middle; the form is a 440 column, centred, its words still left-aligned. ---------- */
+@media (min-width: 768px) and (max-width: 959px) {
+  .auth-stand {
+    height: 340px;
+    padding-top: 0;
+    align-items: center;
+  }
+  .auth .auth-b3 {
+    --k: calc(160 / 340);
+  }
+  /* A tablet's keyboard leaves room for the whole band: typing a name keeps it as it is. */
+  .auth[data-naming] .auth-stand {
+    height: 340px;
+    padding-top: 0;
+  }
+  .auth-form-col {
+    box-sizing: content-box;
+    max-width: 440px;
+    margin-inline: auto;
+  }
+}
+
+/* ---------- A short screen below the desktop switch (a phone on its side, a short tablet window): the band and its
+   book smaller, so the form starts on the first screen (docs/design/system.md, "Short windows"). ---------- */
+@media (max-width: 959px) and (max-height: 600px) {
+  .auth-stand,
+  .auth[data-naming] .auth-stand {
+    height: calc(var(--bar-height) + 164px);
+    padding-top: calc(var(--bar-height) + 8px);
+    align-items: start;
+  }
+  .auth .auth-b3 {
+    --k: calc(96 / 340);
+  }
+}
+
+/* ---------- A desktop: the book and the form side by side, one group centred under the header ---------- */
 @media (min-width: 960px) {
-  .auth-top {
-    min-height: 72px;
-    padding: 0 var(--s-7);
+  .auth {
+    /* The book's width: 330, and 260 below 1200 (UI Design). The gap between book and form: 108px, giving way before
+       the group (book + gap + 500, and 44px each side) would run wider than the window. */
+    --auth-stand: 330px;
+    --auth-gap: clamp(64px, calc(100vw - 610px - var(--auth-stand)), 108px);
+    display: grid;
+    grid-template-rows: auto 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
-  .auth-split {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 560px);
-    align-content: stretch;
+  .auth-across {
+    font-size: 15px;
   }
-  .auth-l {
-    padding-top: clamp(var(--s-6), calc(100dvh - 830px + var(--s-6)), 56px);
-    border-bottom: 0;
-    border-right: var(--line-heavy) solid var(--ink);
+  /* The floor runs the full width of the page, under the form too (the approved handoff: "over the lower 50% of the
+     page and fading up"); the fields are white and the error has no dot fill, so both read over it. */
+  .auth-band {
+    bottom: 0;
+    height: 50%;
   }
-  .auth-cap {
-    margin: 0 56px var(--s-6);
-    padding: 18px var(--s-5) 20px;
+  .auth-group {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--auth-gap);
+    padding: 0 44px 0;
   }
-  .auth-cap p {
-    font-size: 32px;
+  .auth-stand {
+    flex: none;
+    margin-top: -22px;
   }
-  /* The book is 351px wide (30% over the board's 270, Josef 2026-12-02), or as wide as the half's free height allows
-     with room above it, so a short window never runs it into the caption or the top bar. */
-  .auth-stage {
-    padding: 0 56px;
-    container-type: size;
+  .auth .auth-b3 {
+    --k: calc(330 / 340);
   }
-  .auth-book {
-    --w: min(351px, calc((100cqh - var(--s-6)) * 236 / 344));
+  .auth-b3 .b3-book {
+    transform: rotateY(24deg) rotateX(3deg);
   }
-  .auth-card {
-    left: calc(50% + 96px);
-    bottom: 190px;
-    width: 250px;
-    padding: var(--s-4) 18px 18px 52px;
+  @media (max-width: 1199px) {
+    .auth {
+      --auth-stand: 260px;
+    }
+    .auth .auth-b3 {
+      --k: calc(260 / 340);
+    }
   }
-  .auth-card-v {
-    font-size: 19px;
-  }
-  .auth-card-r {
-    margin-top: 10px;
-  }
-  /* The board's 72px under the shelf and 56px over the caption, giving way on a short window so the book keeps its
-     size (each shrinks with the height under about 830px). */
-  .auth-shelf {
-    margin-bottom: clamp(28px, calc(100dvh - 830px + 28px), 72px);
-  }
-  .auth-r {
-    padding: clamp(var(--s-6), calc(100dvh - 830px + var(--s-6)), var(--s-8)) 72px var(--s-6);
+  .auth-form-col {
+    flex: none;
+    width: 500px;
+    padding: var(--s-6) 0;
+    /* A message box, when one shows, hangs below instead of re-centring the group: the title never jumps
+       (AuthLayout measures it). */
+    margin-bottom: calc(-1 * var(--auth-msgs, 0px));
   }
   .auth-title {
+    margin-bottom: 24px;
     font-size: 52px;
   }
-  .auth-form {
-    gap: 20px;
+  .auth-line {
+    margin: -14px 0 30px;
+    font-size: 24px;
+  }
+  .auth-sub {
+    margin-bottom: 26px;
+    font-size: 17px;
+  }
+  .auth .auth-form {
+    gap: 18px;
+  }
+  .auth .auth-names {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .auth .field input:not(.auth-code-input) {
+    min-height: 52px;
+  }
+  .auth-m {
+    margin-bottom: 18px;
+    padding: 12px 16px;
+    font-size: 15px;
+  }
+  .auth .auth-go {
+    flex-direction: row;
+    align-items: center;
+    gap: 26px;
+    margin-top: 10px;
+  }
+  .auth .auth-go > .auth-b {
+    width: auto;
+    min-width: 220px;
+    min-height: 52px;
+  }
+  .auth-q {
+    margin-top: 0;
+  }
+  .auth-foot {
     margin-top: 34px;
   }
   .auth-digits {
@@ -455,6 +789,148 @@
     font-size: 34px;
   }
   .auth-digits > span[data-gap] {
-    margin-left: var(--s-3);
+    margin-left: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth,
+  .auth-stand {
+    transition: none;
+  }
+  .auth-b3 .b3-float,
+  .auth-dots > i {
+    animation: none;
+  }
+  .auth-dots > i:nth-child(2) {
+    transform: translateY(-3px);
+  }
+}
+
+/* ---------- Asking for a book: the small cover beside its title (the join sheet) ---------- */
+.ask-row {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  padding: var(--s-3) var(--s-4);
+}
+.ask-row .ask-row-cover {
+  flex: none;
+  width: 42px;
+  height: 61px;
+}
+.ask-row .ask-row-cover::before,
+.ask-row .ask-row-cover .book-cover::before {
+  display: none;
+}
+.ask-row .ask-row-cover .book-cover {
+  padding: 0;
+  border-width: var(--line);
+}
+.ask-row-words {
+  display: grid;
+  gap: var(--s-1);
+  min-width: 0;
+  margin: 0;
+}
+.ask-row-caption {
+  justify-self: start;
+  padding: 3px 7px;
+  border-radius: 3px;
+  background: var(--ink);
+  color: var(--paper);
+  font: 600 11px / 1.2 var(--font-display);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.ask-row-title {
+  font: 600 19px / 1.2 var(--font-serif);
+  letter-spacing: -0.01em;
+}
+
+/* Join as a sheet over the open book (a phone): the reader stays under the scrim; the sheet rises from the foot. */
+.join-sheet {
+  position: fixed;
+  z-index: 10;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+.join-sheet-shade {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  animation: join-sheet-fade 180ms ease-out both;
+}
+.join-sheet-panel {
+  position: relative;
+  max-height: calc(100dvh - var(--s-7));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--s-2) var(--s-4) calc(var(--s-5) + env(safe-area-inset-bottom));
+  border-top: var(--line) solid var(--ink);
+  border-radius: var(--r) var(--r) 0 0;
+  background: var(--paper);
+  color: var(--ink);
+  animation: join-sheet-rise 240ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+/* When iOS lifts the page for the keyboard or its password sheet, what lies below the screen's foot comes into view
+   (QC 2026-12-06, iOS 26 at 402): the sheet's paper carries on down there, so the shelf never shows under it. */
+.join-sheet::after {
+  content: "";
+  position: absolute;
+  /* One pixel up, under the panel's foot, so no hairline of the page shows between them on iOS. */
+  top: calc(100% - 1px);
+  right: 0;
+  left: 0;
+  height: calc(100lvh + env(safe-area-inset-bottom));
+  background: var(--paper);
+}
+.phone-reader:has(.join-sheet) {
+  overflow: visible;
+}
+.join-sheet-grip {
+  display: block;
+  width: 40px;
+  height: 4px;
+  margin: 0 auto var(--s-2);
+  border-radius: 2px;
+  background: var(--ink);
+}
+.join-sheet-panel .ask-row {
+  padding: var(--s-2) 0 var(--s-3);
+  border-bottom: var(--line) solid var(--ink);
+}
+.join-sheet-title {
+  margin: var(--s-4) 0 0;
+  font: 600 26px / 1.1 var(--font-serif);
+  letter-spacing: -0.01em;
+}
+.join-sheet-title:focus {
+  outline: none;
+}
+.join-sheet .auth-names {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.join-sheet-form {
+  margin-top: var(--s-4);
+}
+@keyframes join-sheet-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes join-sheet-rise {
+  from {
+    transform: translateY(100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .join-sheet-shade,
+  .join-sheet-panel {
+    animation: none;
   }
 }

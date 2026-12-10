@@ -1,0 +1,363 @@
+/* My book (OwnBook.tsx; board MyBookEdit, Josef 2026-12-09). The pages are the reader's (BookPages.css); this sets
+   them in My book's spread and gives the fields. */
+
+/* ---------- The spread: the reader's pages, 684px tall ---------- */
+.mb-own:not(.mb-phone) .ib-page {
+  height: 684px;
+  min-height: 0;
+  padding: 0;
+}
+.mb-plate-side {
+  min-height: 0;
+  overflow: hidden auto;
+  padding: 90px 40px 28px;
+}
+.mb-plate-side > .bp-plate {
+  flex: none;
+}
+.mb-words {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow: hidden auto;
+  padding: 90px 64px 4px 60px;
+}
+.mb-chapter {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 90px 64px 48px 60px;
+}
+.mb-book-title {
+  margin: 0;
+  color: var(--ink);
+  font: 600 44px / 1.05 var(--font-serif);
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.mb-side-title {
+  margin: 0;
+  font: 600 40px / 1.05 var(--font-serif);
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.mb-side-by {
+  margin: 8px 0 0;
+  color: var(--ink-2);
+  font: italic 400 19px / 1.3 var(--font-serif);
+}
+.mb-chapter-k {
+  margin: 0;
+  color: var(--ink-2);
+  font: 600 13px / 1 var(--font-display);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+.mb-chapter-title {
+  margin: 12px 0 22px;
+  font: 600 40px / 1.08 var(--font-serif);
+  letter-spacing: -0.012em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.mb-own :is(.mb-book-title, .mb-chapter-title):focus {
+  outline: none;
+}
+
+/* ---------- Fields: 2px ink on white, pulled out by their padding so the words stay where they were ---------- */
+.mb-own .rv-field {
+  position: relative;
+  gap: 0;
+}
+.mb-own .rv-fld {
+  border: 2px solid var(--ink);
+  border-radius: var(--r);
+  background: var(--white);
+  color: var(--ink);
+  text-align: inherit;
+}
+.mb-own .rv-fld:where(:focus) {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+.mb-own .rv-problem {
+  margin-top: 12px;
+  text-align: left;
+}
+/* The summary, 18px under the CWRU line, with its count in the lower-right corner from 250 characters. */
+.mb-own .mb-f-summary {
+  margin: 18px -18px 0;
+}
+.mb-own .mb-f-summary .rv-fld {
+  padding: 10px 16px 11px;
+  font: 400 17.5px / 1.58 var(--font-serif);
+  text-align: center;
+}
+.mb-own .mb-f-summary:where(:has(.rv-count)) .rv-fld {
+  padding-bottom: 28px;
+}
+.rv-count {
+  position: absolute;
+  right: 10px;
+  top: auto;
+  color: var(--ink-2);
+  font: 600 11px / 1 var(--font-display);
+  letter-spacing: 0.12em;
+  pointer-events: none;
+}
+.mb-own .mb-f-summary .rv-count {
+  /* In the box's corner: above its 2px foot. */
+  bottom: 8px;
+}
+.mb-own .mb-f-summary:has(.rv-problem) .rv-count {
+  display: none;
+}
+.mb-own .mb-f-summary + .bp-ask {
+  margin-top: 24px;
+}
+/* The book's title and a chapter's: the type as read, the ink of the letters 14px from the box above and below. */
+.mb-f-title {
+  margin: -16px -16px -12px;
+}
+.mb-own .mb-f-title .rv-fld {
+  padding: 14px 14px 10px;
+  font: 600 44px / 1.05 var(--font-serif);
+  letter-spacing: -0.015em;
+}
+.mb-f-chtitle {
+  margin: 14px -16px 0;
+}
+.mb-own .mb-f-chtitle .rv-fld {
+  padding: 13px 14px 11px;
+  font: 600 40px / 1.08 var(--font-serif);
+  letter-spacing: -0.012em;
+}
+/* A chapter's text, 22px under its title: ten whole lines, scrolling inside. The padding is a white border, so the
+   scrolling area ends under a whole line, never through one; the ink line is a shadow outside it. */
+.mb-f-text {
+  margin: 22px -18px 0;
+}
+.mb-own .mb-f-text .rv-fld {
+  max-height: calc(19px * 1.55 * 10 + 18px);
+  padding: 0;
+  border-style: solid;
+  border-color: var(--white);
+  border-width: 8px 16px 10px;
+  box-shadow: 0 0 0 2px var(--ink);
+  overflow-y: auto;
+  font: 400 19px / 1.55 var(--font-serif);
+  white-space: pre-wrap;
+}
+.mb-own .mb-f-text .rv-fld:where(:focus) {
+  outline-offset: 4px;
+}
+
+/* ---------- Topics, editing: a cross in each chip, and a dashed chip that adds one ---------- */
+.mb-chips > li {
+  gap: 6px;
+  padding-right: 8px;
+}
+.mb-chips > li:not(.mb-add) > button {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .mb-chips > li:not(.mb-add) > button:hover {
+    background: var(--paper-sunk);
+  }
+}
+.mb-chips > li:not(.mb-add) > button:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 1px;
+}
+.mb-chips > li.mb-add {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.mb-chips .mb-add > button {
+  min-height: 34px;
+  padding: 4px 14px;
+  border: 2px dashed var(--ink);
+  border-radius: var(--r);
+  background: var(--white);
+  color: var(--ink);
+  cursor: pointer;
+  white-space: nowrap;
+  font: 500 14px / 1.25 var(--font-sans);
+}
+@media (hover: hover) {
+  .mb-chips .mb-add > button:hover {
+    background: var(--paper-sunk);
+  }
+}
+.mb-chips .mb-add > button:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+.mb-chips > li.mb-adding {
+  padding-right: 12px;
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+.mb-adding input {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+}
+
+/* ---------- The brush on the scene: it changes the design ---------- */
+.mb-design {
+  position: absolute;
+  z-index: 4;
+  right: 22px;
+  bottom: 22px;
+}
+.mb-own .mb-design > button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 2px solid var(--ink);
+  border-radius: var(--r);
+  background: var(--white);
+  color: var(--ink);
+  cursor: pointer;
+}
+.mb-own .mb-design > button:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+.mb-tip {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  right: -2px;
+  display: none;
+  padding: 6px var(--s-2);
+  border: var(--line) solid var(--ink);
+  border-radius: var(--r);
+  background: var(--white);
+  color: var(--ink);
+  font: 600 13px / 1 var(--font-sans);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.mb-own .mb-design > button:focus-visible + .mb-tip {
+  display: block;
+}
+@media (hover: hover) {
+  .mb-own .mb-design > button:hover {
+    background: var(--paper-sunk);
+  }
+  .mb-own .mb-design > button:hover + .mb-tip {
+    display: block;
+  }
+}
+
+/* ---------- Remove this chapter, 18px under the text ---------- */
+.mb-remove {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  margin: 18px 0 0 -12px;
+}
+.mb-remove b {
+  padding-left: 12px;
+  font: 600 16px / 1.3 var(--font-sans);
+}
+
+/* ---------- On a phone: one page at a time, 16px margins, fields 10-12px in and growing with the text ---------- */
+.mb-phone .mb-phone-plate .bp-plate {
+  padding: 8px 0 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.mb-phone .bp-name {
+  font-size: 36px;
+}
+.mb-phone .bp-name-long {
+  font-size: 30px;
+}
+.mb-phone .mb-book-title {
+  font-size: 32px;
+}
+.mb-phone .mb-chapter {
+  padding: 0;
+  overflow: visible;
+}
+.mb-phone .mb-chapter-title {
+  margin: 10px 0 20px;
+  font-size: 30px;
+}
+.mb-phone .bp-text p {
+  font-size: 18px;
+  line-height: 1.62;
+}
+.mb-phone-contents {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 72svh;
+}
+.mb-phone-contents .bp-tl strong {
+  font-size: 19px;
+}
+.mb-phone-contents .bp-scene {
+  flex: 1 0 200px;
+  margin: 12px calc(-1 * var(--s-4)) 0;
+}
+.mb-phone-contents .bp-scene-art {
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 min(42%, 160px));
+  mask-image: linear-gradient(to bottom, transparent 0, #000 min(42%, 160px));
+}
+.mb-phone .mb-design {
+  right: 0;
+  bottom: 16px;
+}
+.mb-phone .mb-f-summary {
+  /* The plate clips to its edges here, so the field keeps inside them. */
+  margin: 18px 0 0;
+}
+.mb-own.mb-phone .mb-f-summary .rv-fld {
+  padding: 10px 12px 11px;
+  font-size: 17px;
+}
+.mb-phone .mb-f-title {
+  margin: -16px -12px -12px;
+}
+.mb-own.mb-phone .mb-f-title .rv-fld {
+  padding: 14px 10px 10px;
+  font-size: 32px;
+}
+.mb-phone .mb-f-chtitle {
+  margin: 14px -12px 0;
+}
+.mb-own.mb-phone .mb-f-chtitle .rv-fld {
+  padding: 13px 10px 11px;
+  font-size: 30px;
+}
+.mb-phone .mb-f-text {
+  margin: 22px -12px 0;
+}
+.mb-own.mb-phone .mb-f-text .rv-fld {
+  max-height: none;
+  border-width: 8px 12px 10px;
+  font-size: 18px;
+  line-height: 1.62;
+}

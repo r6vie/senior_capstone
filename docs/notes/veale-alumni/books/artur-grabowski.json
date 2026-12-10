@@ -1,0 +1,119 @@
+{
+  "key": "artur-grabowski",
+  "full_name": "Artur Grabowski",
+  "title": "It felt very binary",
+  "blurb": "I build WordPress site-building tools for web hosts. For a while we kept iterating and it felt like this wasn't it, until we moved to serving hosting companies.",
+  "design": "watercolor/fold",
+  "chapters": [
+    {
+      "title": "Finding product-market fit by going B2B",
+      "text": "We iterated a lot, and it felt very binary: for a while, it was like, this isn't it. Sometimes we'd get a little revenue and think maybe this is it, but looking back, that was just noise. Then we shifted from serving the end user to serving the web hosting market as a B2B business, and it was clear this was the right path. Once we really had it, it was super clear, but it took a while.",
+      "quotes": [
+        "For us, it was when we shifted from trying to serve the end user to serving the web hosting market as a B2B business. It was instantly clear this was the right path.",
+        "Sometimes we’d get a little revenue and think, “Maybe this is it,” but looking back, that was just noise.",
+        "Once we really had it, it was super clear, but it took a while."
+      ]
+    },
+    {
+      "title": "Starting a company with industry experience",
+      "text": "I was not on a path to start something just so I could say I started something. The opportunity I identified, I wouldn't even have known existed if I hadn't worked at Automattic and other companies first. For me, entrepreneurship is a means to an end, not the end itself. If starting something is the best way to achieve my goals, I'll do it, but I'm also happy to work for someone else if that's the better path.",
+      "quotes": [
+        "The opportunity I identified with Extendify, for example, I wouldn’t have even known existed if I hadn’t worked at Automattic and other companies first.",
+        "So, for me, entrepreneurship is a means to an end, not the end itself. If starting something is the best way to achieve my goals, I’ll do it, but I’m also happy to work for someone else if that’s the better path.",
+        "But even if you want to be an entrepreneur, you’re more likely to succeed when you’re a bit older and have more industry insight and knowledge of how things work."
+      ]
+    },
+    {
+      "title": "Luck, conferences and hard work",
+      "text": "We worked really hard, traveled more than I ever have for work, and went to all these random conferences we thought might not lead to anything. But we'd meet one person who knew another person, and so on. Founding showed me how much luck is involved, how many things just happen that weren't planned but then turn into something. There's that saying, you make your own luck: the harder you work, the more chances you give yourself to be lucky.",
+      "quotes": [
+        "We’ve worked really hard, traveled more than I ever have for work, and attended all these random conferences that we thought might not lead to anything. But we’d meet one person who knew another person, and so on.",
+        "It also highlighted how much luck is involved—how many things just happen that weren’t planned but then turn into something."
+      ]
+    }
+  ],
+  "source": {
+    "written_from": [
+      {
+        "title": "CWRU Entrepreneur Artur Grabowski on Building, Pivoting, and Finding Product-Market Fit",
+        "url": "https://case.edu/news/cwru-entrepreneur-artur-grabowski-building-pivoting-and-finding-product-market-fit",
+        "publication": "CWRU Newsroom",
+        "year": 2025,
+        "kind": "Q&A"
+      },
+      {
+        "title": "#105: Artur Grabowski (Extendify)",
+        "url": "https://www.layoftheland.fm/105-artur-grabowski-extendify/",
+        "publication": "Lay of The Land podcast",
+        "year": null,
+        "kind": "transcript"
+      }
+    ],
+    "cwru_stated": "CWR '07 — stated in the article lede",
+    "passages": 20
+  },
+  "ask_me_about": [
+    "Product-market fit",
+    "Selling to web hosts",
+    "Founding later"
+  ],
+  "about_line": "I founded Extendify, which builds WordPress site-building for web hosts.",
+  "cwru": [
+    {
+      "school": "CWRU",
+      "year": 2007
+    }
+  ],
+  "facts": {
+    "phrases": [
+      {
+        "kind": "organization",
+        "text": "Extendify"
+      },
+      {
+        "kind": "organization",
+        "text": "Automattic"
+      },
+      {
+        "kind": "organization",
+        "text": "Adobe"
+      },
+      {
+        "kind": "milestone",
+        "text": "Co-founded Extendify"
+      },
+      {
+        "kind": "milestone",
+        "text": "Extendify in CWRU Alumni Venture Fund portfolio"
+      },
+      {
+        "kind": "field",
+        "text": "WordPress site-building"
+      },
+      {
+        "kind": "field",
+        "text": "B2B sales to web hosts"
+      },
+      {
+        "kind": "place",
+        "text": "Emigrated from Poland to Cleveland area"
+      }
+    ]
+  },
+  "sources": [
+    {
+      "name": "CWRU Newsroom",
+      "url": "https://case.edu/news/cwru-entrepreneur-artur-grabowski-building-pivoting-and-finding-product-market-fit",
+      "year": 2025,
+      "kind": "interview"
+    },
+    {
+      "name": "Lay of The Land podcast",
+      "url": "https://www.layoftheland.fm/105-artur-grabowski-extendify/",
+      "kind": "podcast"
+    }
+  ],
+  "source_line": "Written from their words in CWRU Newsroom (2025) and Lay of The Land podcast",
+  "source_url": "https://case.edu/news/cwru-entrepreneur-artur-grabowski-building-pivoting-and-finding-product-market-fit",
+  "shelf": "veale"
+}

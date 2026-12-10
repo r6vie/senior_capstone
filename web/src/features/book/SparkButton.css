@@ -43,6 +43,11 @@
   font-size: 14px;
   color: var(--ink);
 }
-.spk-main:is(:hover, :focus-visible) + .spk-tip {
+.spk-main:focus-visible + .spk-tip {
   display: block;
+}
+@media (hover: hover) {
+  .spk-main:hover + .spk-tip {
+    display: block;
+  }
 }

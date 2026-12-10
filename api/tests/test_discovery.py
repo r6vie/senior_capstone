@@ -31,7 +31,7 @@ def book(book_id: str, author_id: str, *, status: str = "on_shelf", title: str |
             {
                 "id": "chapter-1",
                 "title": "The turning point",
-                "summary": "How a difficult choice became a new direction.",
+                "text": "How a difficult choice became a new direction.",
                 "quotes": ["Private grounding words."],
             }
         ],
@@ -71,11 +71,11 @@ async def test_searches_public_book_text_and_author_names(client, database):
     matching["author_name"] = "Maya Chen"
     matching["blurb"] = "A move from research into public-interest teaching."
     matching["chapters"][0]["title"] = "The final experiment"
-    matching["chapters"][0]["summary"] = "How a difficult semester clarified the next direction."
+    matching["chapters"][0]["text"] = "How a difficult semester clarified the next direction."
     other = book("other", "other-author", title="Growing a Neighborhood Garden")
     other["blurb"] = "Neighbors share seeds and seasonal harvests."
     other["chapters"][0]["title"] = "The first tomato"
-    other["chapters"][0]["summary"] = "Choosing a sunny plot and preparing the soil."
+    other["chapters"][0]["text"] = "Choosing a sunny plot and preparing the soil."
     await database.books.insert_many(
         [
             matching,
@@ -99,7 +99,7 @@ async def test_search_is_partial_ranked_and_returns_a_public_excerpt(client, dat
     title_match = book("title", "author-one", title="Engineering a Career Change")
     title_match["blurb"] = "A practical account of starting over."
     summary_match = book("summary", "author-two", title="A Different Path")
-    summary_match["chapters"][0]["summary"] = "What engineering taught me about career changes."
+    summary_match["chapters"][0]["text"] = "What engineering taught me about career changes."
     await database.books.insert_many([summary_match, title_match])
 
     results = (await client.get("/discovery/search", params={"q": "engi career"}, headers=headers)).json()[
@@ -170,6 +170,8 @@ async def test_an_off_shelf_book_can_shape_its_owners_recommendation(client, dat
             "cover_style": "cover-1",
             "design": None,
             "blurb": "A public account of changing direction.",
+            "unclaimed": False,
+            "can_check_out": True,
         },
         "reason": "You and Author One both write about changing direction, giving you a concrete place to start.",
     }
@@ -253,6 +255,29 @@ async def test_a_stale_or_invalid_pick_is_never_returned(client, database, fake_
     }
 
 
+async def test_a_failed_recommendation_waits_before_asking_claude_again(client, database, fake_claude):
+    """One failed call is not a paid call on every shelf load: the failure is kept for 30 minutes (QC 2026-12-07)."""
+    account, headers = await sign_in(client)
+    await database.books.insert_many([book("mine", account["id"]), book("candidate", "author-one")])
+    fake_claude.responses.append(text_message("not json"))
+    unavailable = {"state": "unavailable", "book": None, "reason": None}
+    for _ in range(3):
+        assert (await client.get("/discovery/recommendation", headers=headers)).json() == unavailable
+    assert len(fake_claude.requests) == 1
+    kept = await database.recommendations.find_one({"user_id": account["id"]})
+    left = kept["expires_at"].replace(tzinfo=UTC) - datetime.now(UTC)
+    assert timedelta(minutes=29) < left <= timedelta(minutes=30)
+
+    # Once the wait is over, the Librarian is asked again.
+    await database.recommendations.update_one(
+        {"user_id": account["id"]}, {"$set": {"expires_at": datetime.now(UTC) - timedelta(seconds=1)}}
+    )
+    fake_claude.responses.append(text_message(choice("candidate")))
+    again = await client.get("/discovery/recommendation", headers=headers)
+    assert again.json()["book"]["id"] == "candidate"
+    assert len(fake_claude.requests) == 2
+
+
 async def test_ai_not_set_up_leaves_the_shelf_available(client, database):
     account, headers = await sign_in(client)
     await database.books.insert_many([book("mine", account["id"]), book("candidate", "author-one")])
@@ -330,7 +355,9 @@ async def test_claude_choice_requires_public_evidence_from_both_books(client, da
     response = await client.get("/discovery/recommendation", headers=headers)
 
     assert response.json() == {"state": "unavailable", "book": None, "reason": None}
-    assert await database.recommendations.find_one({"user_id": account["id"]}) is None
+    # Only the failure is kept (for the wait before asking again), never the ungrounded choice.
+    kept = await database.recommendations.find_one({"user_id": account["id"]})
+    assert kept["failed"] is True and "book_id" not in kept and "reason" not in kept
 
 
 async def test_markdown_wrapped_choice_is_accepted(client, database, fake_claude):

@@ -1,0 +1,152 @@
+{
+  "key": "mark-armenante",
+  "full_name": "Mark Armenante",
+  "title": "One industry at a time",
+  "blurb": "I've been doing the same kind of systems for 35 years. I once went from executive vice president to director at a company no one had heard of, and I knew I was a good founder but not a great CEO.",
+  "design": "watercolor/city",
+  "chapters": [
+    {
+      "title": "My first venture, and what it taught me",
+      "text": "Pharma Systems was my first quasi failure. We didn't go to jail, we didn't go bankrupt, but we didn't make a lot of money, and with the hours I worked, the four years were probably all done for minimum wage. I'd set up the U.S. company as independent, but we cross guaranteed each other's loans, and in the end I paid for their mistakes over in Europe. Then there's payroll taxes: when the IRS knocks on your door, they attach your mortgages and your bank accounts. You don't make that mistake again.",
+      "quotes": [
+        "we didn't go to jail we didn't go bankrupt but we didn't make a lot of money",
+        "i ended up paying for their mistakes over in europe",
+        "keep up to date on your payroll taxes because when the irs comes to your door knocks on it and says we're here to shut you down"
+      ]
+    },
+    {
+      "title": "Taking a smaller title for a better opportunity",
+      "text": "I was an executive vice president with a couple hundred people working for me, and Oracle, still small back then, offered me a job as a director to start a new group. I had to go home and explain to my mom and dad that I wasn't an executive vice president anymore, but a director at a company no one had heard of. I've seen so many people turn down a great opportunity in a great new industry because they couldn't keep their title or prestige. It's a grave mistake.",
+      "quotes": [
+        "i had to go home explain to my mom and dad that i wasn't an executive vice president anymore i was a director working for this company that no one ever heard from",
+        "people who turned down a great opportunity in a great new industry because they can't maintain their title or their the prestige that they thought they had and it's a grave mistake"
+      ]
+    },
+    {
+      "title": "Knowing I shouldn't be the CEO",
+      "text": "With Veeva, we were smart enough to know we weren't going to be the CEO, so we hired someone younger and extremely smart. I went from head of sales to founder and chairman because I'm just not a good administrator. I was once on the audit committee and my eyes glazed over. I was a good head of sales and a good founder, but not a great CEO. You have to set your pride aside, and I've seen companies where the founder can't.",
+      "quotes": [
+        "i'm just not a good administrator you know i know how to sell i know how to to roughly build the company and motivate people and get things done",
+        "you have to be aware you have to set your pride aside"
+      ]
+    },
+    {
+      "title": "From a biology lab to computers",
+      "text": "I come from a long line of chemists, and it was kind of expected the oldest son would take over my dad's chemical and textile company. It just didn't feel right to me. Then in a biology lab our professor challenged us to model the Krebs cycle, or something, of an amphibian on an old Univac with punched cards. I wrote a simple program, submitted the deck, got the answers back, and I was captivated. I had a long talk with my dad about it.",
+      "quotes": [
+        "our professor challenged us to do it on a computer an old univac back in the days with punched cards and i wrote this simple simple simple program submitted the deck and spit back the answers and i was just captivated",
+        "it was kind of expected the oldest son to go take it over and just didn't feel right to me"
+      ]
+    }
+  ],
+  "source": {
+    "written_from": [
+      {
+        "title": "How alum Mark Armenante built a career on big risks and zero regrets",
+        "url": "https://case.edu/news/how-alum-mark-armenante-built-career-big-risks-and-zero-regrets",
+        "publication": "CWRU Newsroom",
+        "year": 2026,
+        "kind": "quoted article"
+      },
+      {
+        "title": "Entrepreneurship Speaker Series: Mark Armenante, Founder, Veeva Systems",
+        "url": "https://www.youtube.com/watch?v=sV4MvoVE8SI",
+        "publication": "Veale Institute for Entrepreneurship",
+        "year": 2020,
+        "kind": "talk transcript (auto-captions: no punctuation or capitals, some mis-heard words, e.g. \"viva\" for Veeva, \"velocity\" for Vlocity, \"young son\" for Young Sohn; his turns only)"
+      }
+    ],
+    "cwru_stated": "WRC '74 (stated in the article)",
+    "passages": 44
+  },
+  "ask_me_about": [
+    "Vertical software",
+    "Founder, not CEO",
+    "Titles and risk"
+  ],
+  "about_line": "I co-founded Veeva Systems, and I've been doing the same kind of systems for 35 years.",
+  "cwru": [
+    {
+      "program": "Biology",
+      "school": "CWRU",
+      "year": 1974
+    }
+  ],
+  "facts": {
+    "phrases": [
+      {
+        "kind": "organization",
+        "text": "Co-founded Veeva Systems"
+      },
+      {
+        "kind": "organization",
+        "text": "Co-founded Vlocity"
+      },
+      {
+        "kind": "milestone",
+        "text": "Vlocity acquired by Salesforce"
+      },
+      {
+        "kind": "organization",
+        "text": "Early Oracle employee"
+      },
+      {
+        "kind": "organization",
+        "text": "Siebel Systems sales head"
+      },
+      {
+        "kind": "organization",
+        "text": "Burroughs"
+      },
+      {
+        "kind": "organization",
+        "text": "Pharma Systems founder"
+      },
+      {
+        "kind": "school",
+        "text": "CWRU trustee"
+      },
+      {
+        "kind": "field",
+        "text": "Pharmaceutical software"
+      },
+      {
+        "kind": "field",
+        "text": "Vertical SaaS"
+      },
+      {
+        "kind": "field",
+        "text": "Enterprise sales leadership"
+      },
+      {
+        "kind": "activity",
+        "text": "Farming"
+      },
+      {
+        "kind": "field",
+        "text": "Restaurants"
+      },
+      {
+        "kind": "activity",
+        "text": "Wine"
+      }
+    ]
+  },
+  "sources": [
+    {
+      "name": "Veale Institute for Entrepreneurship",
+      "url": "https://www.youtube.com/watch?v=sV4MvoVE8SI",
+      "year": 2020,
+      "kind": "talk"
+    },
+    {
+      "name": "CWRU Newsroom",
+      "url": "https://case.edu/news/how-alum-mark-armenante-built-career-big-risks-and-zero-regrets",
+      "year": 2026,
+      "kind": "article"
+    }
+  ],
+  "source_line": "Written from their words in CWRU Newsroom (2026) and Veale Institute for Entrepreneurship (2020)",
+  "source_url": "https://case.edu/news/how-alum-mark-armenante-built-career-big-risks-and-zero-regrets",
+  "shelf": "veale"
+}

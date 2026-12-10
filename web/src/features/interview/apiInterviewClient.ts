@@ -1,7 +1,8 @@
 import { api } from "../../api/client";
-import { errorMessage } from "../../api/errors";
+import { errorMessage, isAway, retryAfterMs } from "../../api/errors";
 import type { components } from "../../api/schema";
 import {
+  AwayError,
   type BookStage,
   type DraftBook,
   type InterviewClient,
@@ -10,7 +11,6 @@ import {
   type LibMark,
   type LibrarianView,
   LostError,
-  type NotebookEntry,
   type ProposedChange,
 } from "./interviewClient";
 
@@ -21,49 +21,41 @@ type MyBookResponse = components["schemas"]["MyBookResponse"];
 type ChangeResponse = components["schemas"]["Change"];
 type InterviewResponse = components["schemas"]["InterviewResponse"];
 type MarkResponse = components["schemas"]["Mark"];
-type EntryResponse = components["schemas"]["Entry"];
 type LibrarianResponse = components["schemas"]["LibrarianState"];
 type BookEditBody = components["schemas"]["BookEdit"];
+type Design = NonNullable<components["schemas"]["ChooseTitleRequest"]["design"]>;
+
+const DRAWN_AS: Record<MarkResponse["move"], LibMark["move"]> = {
+  underline: "underline",
+  strike: "strike",
+  note: "note",
+  circle: "circle",
+  highlight: "highlight",
+  question: "question",
+};
 
 function toMark(mark: MarkResponse): LibMark {
   return {
     id: mark.id,
-    move: mark.move,
+    move: DRAWN_AS[mark.move],
     anchor: mark.anchor,
     occurrence: mark.occurrence,
     note: mark.note,
-    count: mark.count ?? null,
-    struckNote: mark.struck_note ?? null,
   };
 }
 
-function toEntry(entry: EntryResponse): NotebookEntry {
-  return {
-    id: entry.id,
-    kind: entry.kind,
-    text: entry.text,
-    anchors: entry.anchors,
-    sourceTurns: entry.source_turns,
-    status: entry.status,
-    struck: entry.struck,
-    outcomeNote: entry.outcome_note ?? null,
-  };
-}
-
-// The notebook in the response already carries the new question's circle or tick (`builds_on`).
 function toLibrarian(librarian: LibrarianResponse | null | undefined): LibrarianView | null {
   if (!librarian) return null;
   return {
     answered: librarian.turns.length,
     marks: librarian.current_marks.map(toMark),
     silent: librarian.current_silent,
-    notebook: librarian.notebook.map(toEntry),
   };
 }
 
 const ID = "me";
 
-const SOMETHING_WRONG = "Something's wrong on our side. Nothing you said is lost.";
+const SOMETHING_WRONG = "Something’s wrong on our side. Nothing you said is lost.";
 
 interface Result<T> {
   data?: T;
@@ -76,13 +68,15 @@ function unwrap<T>({ data, error, response }: Result<T>): T {
   const detail = error && typeof error === "object" && "detail" in error ? error.detail : undefined;
   // A member never sees the API's own words for a 503, which can name a database. A developer does: on their
   // machine it's usually a missing ANTHROPIC_API_KEY, and the API says exactly that.
+  // The Librarian away is a state of the interview, not an error message: the page shows the dozing Librarian.
+  if (response?.status === 503 && isAway(error)) throw new AwayError(retryAfterMs(response, 600));
   if (response?.status === 503) {
     const why = import.meta.env.DEV && typeof detail === "string" ? detail : SOMETHING_WRONG;
     throw new InterviewError(why);
   }
   // A list here is a schema error, which names fields. A sentence is the API talking to the member.
   if (response?.status === 422 && typeof detail !== "string") {
-    throw new InterviewError("That didn't go through. Check it and try again.");
+    throw new InterviewError("That didn’t go through. Check it and try again.");
   }
   if (response?.status === 502) {
     // The API's own 502 says what happened, in `detail`: the Librarian failed, with the member's part
@@ -109,13 +103,12 @@ function toBook(book: MyBookResponse): DraftBook {
     title: book.title,
     authorName: book.author_name,
     blurb: book.blurb,
-    chapters: book.chapters.map(({ id, title, summary, body, quotes }) => ({
-      id,
-      title,
-      summary,
-      body: body ?? null,
-      quotes,
-    })),
+    askMeAbout: book.ask_me_about ?? [],
+    // No contents lines: the API stopped serving them (Josef, 2026-12-10).
+    chapters: book.chapters.map(({ id, title, text, quotes }) => ({ id, title, text, quotes })),
+    bookId: book.id,
+    design: book.design ?? null,
+    authorCwru: book.author_cwru ?? null,
   };
 }
 
@@ -139,8 +132,8 @@ function toChange(change: ChangeResponse): ProposedChange {
     kind: change.kind,
     note: change.note,
     title: change.title,
-    summary: change.summary,
-    now: change.current ? { title: change.current.title, summary: change.current.summary } : null,
+    text: change.text,
+    now: change.current ? { title: change.current.title, text: change.current.text } : null,
   };
 }
 
@@ -156,13 +149,13 @@ async function readBook(): Promise<MyBookResponse | null> {
 // For a step that only makes sense once the interview exists.
 async function openInterview(): Promise<InterviewResponse> {
   const now = await readInterview();
-  if (!now) throw new InterviewError("You haven't started your interview yet.");
+  if (!now) throw new InterviewError("You haven’t started your interview yet.");
   return now;
 }
 
 async function myBook(): Promise<InterviewState> {
   const book = await readBook();
-  if (!book) throw new InterviewError("You don't have a book yet.");
+  if (!book) throw new InterviewError("You don’t have a book yet.");
   return fromBook(book);
 }
 
@@ -177,6 +170,7 @@ async function toState(response: InterviewResponse, retried = false): Promise<In
         stage: "drafting",
         about: "titles",
         failed: response.step_status === "failed",
+        away: response.step_status === "away",
         closingLine: response.closing_line ?? undefined,
       };
     case "finishing":
@@ -185,24 +179,25 @@ async function toState(response: InterviewResponse, retried = false): Promise<In
         stage: "drafting",
         about: "book",
         failed: response.step_status === "failed",
+        away: response.step_status === "away",
         retryTitle: String(
           Math.max(
             0,
             (response.titles ?? []).findIndex((option) => option.title === response.chosen_title),
           ),
         ),
+        titles: (response.titles ?? []).map((option, index) => ({ id: String(index), ...option })),
+        design: response.design ?? null,
       };
     case "choosing":
       return {
         id: ID,
         stage: "choosing",
         titles: (response.titles ?? []).map((option, index) => ({ id: String(index), ...option })),
+        insideReady: response.inside_ready ?? undefined,
       };
-    case "reviewing": {
-      // The Librarian's sign-off comes only on the interview, under the title at the reveal.
-      const state = await myBook();
-      return state.stage === "reviewing" ? { ...state, signOff: response.sign_off ?? null } : state;
-    }
+    case "reviewing":
+      return myBook();
     case "done":
       return response.nothing_new
         ? {
@@ -214,6 +209,7 @@ async function toState(response: InterviewResponse, retried = false): Promise<In
         : myBook();
     case "revising":
       if (!response.changes) {
+        if (response.revision_status === "away") return { id: ID, stage: "writing", away: true };
         return { id: ID, stage: response.revision_status === "failed" ? "writeFailed" : "writing" };
       }
       return {
@@ -233,7 +229,7 @@ async function toState(response: InterviewResponse, retried = false): Promise<In
           return toState(unwrap<InterviewResponse>(await api.POST("/interview/finish", {})));
         }
         if (retried) {
-          throw new InterviewError("The Librarian couldn't answer just now. Please try again.", true);
+          throw new InterviewError("The Librarian couldn’t answer just now. Please try again.", true);
         }
         return toState(unwrap<InterviewResponse>(await api.POST("/interview/question")), true);
       }
@@ -249,7 +245,9 @@ async function toState(response: InterviewResponse, retried = false): Promise<In
         hasAnswers: response.has_answers,
         lastTopic: response.topic,
         needsMore: response.needs_more,
+        pastLimit: response.past_limit,
         nearlyDone: response.nearly_done,
+        questionNumber: response.question_number ?? null,
         librarian: toLibrarian(response.librarian),
       };
     }
@@ -269,7 +267,7 @@ function removalOf(chapterId: string): Promise<string> {
     if (open) return open.id;
     const proposed = unwrap(await api.POST("/interview/removal", { body: { chapter_id: chapterId } }));
     const change = proposed.changes?.find((candidate) => candidate.kind === "remove");
-    if (!change) throw new InterviewError("That chapter can't be removed just now.");
+    if (!change) throw new InterviewError("That chapter can’t be removed just now.");
     return change.id;
   })();
   asking.catch(() => removals.delete(chapterId));
@@ -279,7 +277,7 @@ function removalOf(chapterId: string): Promise<string> {
 
 const BLURB_LOOK_MS = 1500;
 const BLURB_GIVE_UP_MS = 110_000;
-const COULD_NOT_WRITE_BLURB = "The back cover couldn't be written.";
+const COULD_NOT_WRITE_BLURB = "The back cover couldn’t be written.";
 
 // The back cover for a selection is written in the background. Saving the same choices keeps one that's
 // already written, so a member who left during the wait gets it on their return without another write.
@@ -306,7 +304,7 @@ function readBase64(file: File): Promise<string> {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result).replace(/^data:[^,]*,/, ""));
     reader.onerror = () =>
-      reject(new Error("That file couldn't be read. Choose it again, or start without it."));
+      reject(new Error("That file couldn’t be read. Choose it again, or start without it."));
     reader.readAsDataURL(file);
   });
 }
@@ -330,31 +328,6 @@ export const apiInterviewClient: InterviewClient = {
   },
   // Never an error for want of AI: past the limits the API keeps what holds and adds nothing. A 409 (the
   // question moved on) or a dropped call is the same to the screen: nothing new to draw.
-  // The Librarian's last look at the answer just sent, held by the API until it's ready (up to about 8s).
-  // Failing is never an error: the next question's response brings the same entries.
-  async finalNotes(questionId, signal) {
-    const { data } = await api.GET("/interview/notes/final", {
-      params: { query: { question_id: questionId } },
-      signal,
-    });
-    if (!data) throw new InterviewError("The Librarian had nothing to add.");
-    return {
-      status: data.status,
-      silent: data.silent,
-      marks: {
-        keep: data.marks.keep,
-        add: data.marks.add.map(toMark),
-        revise: data.marks.revise.map(toMark),
-        erase: data.marks.erase,
-      },
-      notebook: {
-        keep: data.notebook.keep,
-        add: data.notebook.add.map(toEntry),
-        revise: data.notebook.revise.map(toEntry),
-        erase: data.notebook.erase,
-      },
-    };
-  },
   async notes(look, signal) {
     const { data } = await api.POST("/interview/notes", {
       body: {
@@ -362,6 +335,8 @@ export const apiInterviewClient: InterviewClient = {
         text: look.text,
         previous_text: look.previousText,
         pasted: look.pasted,
+        paused: look.paused ?? false,
+        dictated: look.dictated ?? false,
         shown: look.shown,
       },
       signal,
@@ -372,26 +347,25 @@ export const apiInterviewClient: InterviewClient = {
       marks: {
         keep: data.marks.keep,
         add: data.marks.add.map(toMark),
-        revise: data.marks.revise.map(toMark),
         erase: data.marks.erase,
-      },
-      notebook: {
-        keep: data.notebook.keep,
-        add: data.notebook.add.map(toEntry),
-        revise: data.notebook.revise.map(toEntry),
-        erase: data.notebook.erase,
       },
     };
   },
   async askAgain() {
     return toState(unwrap<InterviewResponse>(await api.POST("/interview/question")));
   },
+  // The member's own finish, which only an adding round offers. The first interview is finished above, from toState,
+  // once the API says the Librarian is ready.
   async finish(_id, answer) {
     const init = answer ? { body: { answer, question_id: waitingQuestionId } } : {};
     return toState(unwrap<InterviewResponse>(await api.POST("/interview/finish", init)));
   },
-  async chooseTitle(_id, titleId) {
-    const body = { title: Number(titleId) };
+  async chooseTitle(_id, titleId, design, ownTitle) {
+    const body = {
+      title: Number(titleId),
+      ...(design ? { design: design as Design } : {}),
+      ...(ownTitle?.trim() ? { custom_title: ownTitle.trim() } : {}),
+    };
     return toState(unwrap<InterviewResponse>(await api.POST("/interview/title", { body })));
   },
   async otherTitles() {
@@ -476,7 +450,12 @@ export const apiInterviewClient: InterviewClient = {
     ended(await api.POST("/interview/revision", { body }));
   },
   async editBook(edit) {
-    const body = { ...edit, design: edit.design as BookEditBody["design"] };
+    const { askMeAbout, ...rest } = edit;
+    const body = {
+      ...rest,
+      ...(askMeAbout ? { ask_me_about: askMeAbout } : {}),
+      design: edit.design as BookEditBody["design"],
+    };
     return toMyBook(unwrap(await api.PATCH("/books/me", { body })));
   },
   async editChapter(chapterId, edit) {
@@ -499,6 +478,22 @@ export const apiInterviewClient: InterviewClient = {
   async cancelRemoval() {
     removals.clear();
     ended(await api.POST("/interview/removal/cancel"));
+  },
+  async nextQuestion() {
+    const next = unwrap(await api.GET("/interview/next-question"));
+    return next
+      ? { questionId: next.question_id, question: next.question, roundOpen: next.round_open }
+      : null;
+  },
+  async answerNext(questionId, text) {
+    try {
+      unwrap(await api.POST("/interview/answers", { body: { answer: text, question_id: questionId } }));
+      return "saved";
+    } catch (reason) {
+      // A resend after a lost reply was saved the first time; a book changed since the draw saved nothing.
+      if (reason instanceof InterviewError && reason.conflict) return reason.alreadySaved ? "saved" : "stale";
+      throw reason;
+    }
   },
   async lastRound() {
     const { data } = await api.GET("/interview");

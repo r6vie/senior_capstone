@@ -1,0 +1,140 @@
+{
+  "key": "john-dulin",
+  "full_name": "John Dulin",
+  "title": "Crossing defense's Valley of Death",
+  "blurb": "I'm the founder of a defense AI company building automated targeting from sensor data. I grew up in a small town in Ohio and started with a physics degree. I used to think founders were just being humble about how hard startups are.",
+  "design": "watercolor/umbrellas",
+  "chapters": [
+    {
+      "title": "Crossing defense's Valley of Death",
+      "text": "Crossing the Valley of Death has been very difficult. It's the stretch between your first small R&D pilot contracts and your first large volume contract. You need to find people in the armed forces with the ability and resources to buy, find the right use case, and align the two. We recognized we were outsiders, so we reached out to insiders who knew the problems and players and asked for their help. We built a board of advisors.",
+      "quotes": [
+        "Crossing the valley is very difficult—you need to find people in the armed forces with the ability and resources to purchase new products, then you need to find the right use case for your product, and then you need to align the two.",
+        "We recognized we were outsiders — so we reached out to insiders who knew the problems and players and asked for their help."
+      ]
+    },
+    {
+      "title": "Leaving ML and quant finance for defense",
+      "text": "I grew up in a small town in Ohio and came from a physics background. I knew I wanted to work near the intersection of math and deep tech, so I was an early engineer working on machine learning for cancer diagnostics, then in quant finance. I have always been fascinated by defense, but I did not know how to make a difference. Eventually I saw a once-in-a-generation opportunity to technically and culturally change defense. A lot of my cynicism about acquisitions was disproven by companies like Anduril and Palantir.",
+      "quotes": [
+        "Eventually, I saw that we had a once-in-a-generation opportunity to technically and culturally change defense.",
+        "A lot of the cynicism regarding acquisitions I originally had was disproven by companies like Anduril, Palantir, Shield, and others."
+      ]
+    },
+    {
+      "title": "Selling into the defense buying system",
+      "text": "I like to joke that defense acquisitions are messed up because Robert McNamara believed in Taylorism, a huge top-down management structure. He was a central planner, and he created a waterfall system where no PM buys anything that isn't defined by a Pentagon requirement, funded and overseen by Congress, and executed by a Program Office. It takes years to work through the cycle. All the ways we fight for contracts as a small startup, OTAs, SBIRs, subcontracts, commercial agreements, are workarounds to that system.",
+      "quotes": [
+        "So he created this waterfall acquisitions system called PPBE — Programming, Planning, Budgeting, and Execution — where no DoD PM ever buys anything that isn’t defined by a Pentagon requirement, funded and overseen by Congress, and executed by a Program Office.",
+        "So when we talk about all of the non-program of record ways we fight for contracts as small startups — OTAs, SBIRs, subcontracts, commercial agreements, etc. — we are talking about workarounds to McNamara’s system."
+      ]
+    },
+    {
+      "title": "Trying versus just being persistent",
+      "text": "When I was a student and heard founders say how hard a startup is, I thought they were just trying to be humble. Their advice was entirely true: it is way harder than you can possibly imagine. If you still want to do it, learn as quickly as you can the difference between actually trying and just being persistent. School and work mostly teach you to repeatedly work at a problem in a certain manner. Building a startup means trying with all of your will, removing all excuses, and trying every method available.",
+      "quotes": [
+        "Most school and work experience just teaches you to be persistent, to repeatedly work at a problem in a certain manner.",
+        "When building a startup, you have to try with all of your will, remove all excuses, and try every method available to you to move forward."
+      ]
+    }
+  ],
+  "source": {
+    "written_from": [
+      {
+        "title": "CWRU entrepreneur John Dulin on startup lessons and growing a business",
+        "url": "https://case.edu/news/cwru-entrepreneur-john-dulin-startup-lessons-and-growing-business",
+        "publication": "CWRU Newsroom",
+        "year": 2024,
+        "kind": "Q&A"
+      },
+      {
+        "title": "Meet John Dulin: The Founder Harnessing AI to Keep America Safe",
+        "url": "https://vineventures.com/blog/meet-john-dulin-the-founder-harnessing-ai-to-keep-america-safe/",
+        "publication": "Vine Ventures blog",
+        "year": 2023,
+        "kind": "Q&A"
+      },
+      {
+        "title": "Infinite Curiosity Pod with Prateek Joshi, John Dulin episode on AI in defense",
+        "url": "https://buzzsprout.com/1940011/14321470",
+        "publication": "Infinite Curiosity Pod",
+        "year": 2024,
+        "kind": "podcast transcript (his turns only)"
+      }
+    ],
+    "cwru_stated": "CWR '15, physics degree (stated in the article)",
+    "passages": 43
+  },
+  "ask_me_about": [
+    "Defense acquisitions",
+    "Valley of Death",
+    "Startup persistence"
+  ],
+  "about_line": "We're building the foundational AI platform for defense, and it starts with perception.",
+  "cwru": [
+    {
+      "program": "Physics",
+      "school": "CWRU",
+      "year": 2015
+    }
+  ],
+  "facts": {
+    "phrases": [
+      {
+        "kind": "place",
+        "text": "Grew up in a small town in Ohio"
+      },
+      {
+        "kind": "organization",
+        "text": "Founder and CEO, Modern Intelligence"
+      },
+      {
+        "kind": "organization",
+        "text": "Modern Intelligence, CWRU Alumni Venture Fund portfolio company"
+      },
+      {
+        "kind": "organization",
+        "text": "Early engineer at Freenome"
+      },
+      {
+        "kind": "organization",
+        "text": "Worked at Numerai (AI-run hedge fund)"
+      },
+      {
+        "kind": "field",
+        "text": "AI targeting software for defense"
+      },
+      {
+        "kind": "field",
+        "text": "Machine learning for cancer diagnostics"
+      },
+      {
+        "kind": "field",
+        "text": "Quantitative finance"
+      }
+    ]
+  },
+  "sources": [
+    {
+      "name": "Vine Ventures blog",
+      "url": "https://vineventures.com/blog/meet-john-dulin-the-founder-harnessing-ai-to-keep-america-safe/",
+      "year": 2023,
+      "kind": "interview"
+    },
+    {
+      "name": "CWRU Newsroom",
+      "url": "https://case.edu/news/cwru-entrepreneur-john-dulin-startup-lessons-and-growing-business",
+      "year": 2024,
+      "kind": "interview"
+    },
+    {
+      "name": "Infinite Curiosity Pod",
+      "url": "https://buzzsprout.com/1940011/14321470",
+      "year": 2024,
+      "kind": "podcast"
+    }
+  ],
+  "source_line": "Written from their words in CWRU Newsroom (2024), Vine Ventures blog (2023) and Infinite Curiosity Pod (2024)",
+  "source_url": "https://case.edu/news/cwru-entrepreneur-john-dulin-startup-lessons-and-growing-business",
+  "shelf": "veale"
+}

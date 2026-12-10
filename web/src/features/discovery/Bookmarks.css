@@ -1,0 +1,116 @@
+/* Bookmarks (docs/design/decisions.md, 2026-12-09): the open book's square bookmark button beside Ask to check out,
+   and the ribbon a bookmarked cover carries. Never red. */
+
+/* Ask to check out and the bookmark, side by side at one height. */
+.ask-pair {
+  display: flex;
+  align-items: stretch;
+  gap: var(--s-2);
+}
+.bookmark {
+  position: relative;
+  flex: none;
+  display: flex;
+}
+.bookmark-button {
+  display: grid;
+  place-items: center;
+  width: var(--control);
+  min-height: var(--control);
+  padding: 0;
+  border: var(--line) solid var(--ink);
+  border-radius: var(--r);
+  background: var(--white);
+  color: var(--ink);
+  cursor: pointer;
+  transition: background-color var(--ease);
+}
+.bookmark-button svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linejoin: round;
+}
+/* The worded button, alone on a book that can't be checked out: the ribbon and "Wishlist" in the buttons' caps. */
+.bookmark-worded {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: var(--s-2);
+  width: auto;
+  padding: 0 22px 0 18px;
+  font: 700 17px / 1 var(--font-display);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.bookmark-button[aria-pressed="true"] svg {
+  fill: currentColor;
+}
+.bookmark-button:disabled {
+  cursor: progress;
+}
+.bookmark-tip {
+  position: absolute;
+  /* Held to the button's right edge: on a phone the button sits at the screen's edge. */
+  bottom: calc(100% + 6px);
+  right: 0;
+  z-index: 3;
+  display: none;
+  padding: 6px var(--s-2);
+  border: var(--line) solid var(--ink);
+  border-radius: var(--r);
+  background: var(--white);
+  color: var(--ink);
+  font: 600 13px / 1 var(--font-sans);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.bookmark-button:focus-visible + .bookmark-tip {
+  display: block;
+}
+@media (hover: hover) {
+  .bookmark-button:hover {
+    background: var(--paper-sunk);
+  }
+  .bookmark-button:hover + .bookmark-tip {
+    display: block;
+  }
+}
+
+/* The ribbon: out of the cover's top edge at its right, 24 x 36 on a 198px cover and scaled with it. Percentages of
+   the book's width, margins included, so it scales with every cover size. Inside the swinging board, so it lifts and
+   swings with the cover. */
+.book-ribbon {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  right: 11.6%;
+  width: 12.12%;
+  height: auto;
+  margin-top: -8.59%;
+  overflow: visible;
+  pointer-events: none;
+}
+/* A book opening from its cover lets its ribbon go quickly, and the ribbon comes back once the book is home and closed
+   (Josef, 2026-12-09). The book pressed is marked out (a shelf's copy) or the reader's source (search, the hero, the 3D
+   book) from the press until the close has finished. */
+.book .book-ribbon {
+  transition: opacity 260ms ease-out;
+}
+.book:is([data-out], [data-reader-source]) .book-ribbon {
+  opacity: 0;
+  transition-duration: 90ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  .book .book-ribbon {
+    transition: none;
+  }
+}
+.book-ribbon path {
+  fill: var(--white);
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-linejoin: miter;
+}

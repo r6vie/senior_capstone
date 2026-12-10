@@ -334,4 +334,250 @@ Only if asked specifically:
             "redesigning the fry stand line at the fair",
         ],
     },
+    # The members below were added for the 2026-12-08 run of the new interview (the Librarian's voice, the hard stop
+    # at 12, shorter books when the material is thin). Each tests one way an interview can go wrong.
+    {
+        "name": "Sam (quiet junior, chemical engineering, terse)",
+        "resume": None,
+        "profile": """
+Sam, a junior in chemical engineering at CWRU. Works weekday mornings at the campus coffee cart and
+is on the club ultimate frisbee team.
+
+Voice: terse. Every answer is one sentence of about 8 to 15 words, never more, even when the question
+is specific. No stories unless a question asks for one exact thing; then the one exact thing, still
+short. Not unfriendly, just economical. Never says "I don't know" when a question names something
+real; says the shortest true thing instead.
+
+Only if asked specifically:
+- At the coffee cart, the morning line used to back up past the door at 8:50, before 9am classes.
+  Sam moved the milk fridge next to the espresso machine and pre-steamed oat milk in two pitchers
+  at 8:40. The line stopped reaching the door. The manager made it the rule for every morning shift.
+- In the unit operations lab, Sam's group's distillation column kept flooding. Sam figured out they
+  were heating too fast at startup; they ramped the reboiler slowly over twenty minutes and it held.
+  The TA started telling other groups to "do the Sam ramp".
+- Sam is the frisbee team's handler, the one who throws, and keeps a paper notebook of which plays
+  worked against which teams. Nobody else on the team writes anything down.
+- Sam would argue that most lab reports are written backwards: people write the method first, when
+  they should write the one graph that matters first.
+""",
+        "should_surface": [
+            "moving the milk fridge and pre-steaming at 8:40 (the line stopped reaching the door)",
+            'the "Sam ramp": slow reboiler startup that stopped the column flooding',
+            "the play notebook nobody else keeps",
+        ],
+    },
+    {
+        "name": "Rosa (alum, hospital pharmacist, skips a lot)",
+        "resume": (
+            "PharmD; B.A. Chemistry, Case Western Reserve University, 2011. "
+            "Clinical pharmacist, hospital oncology unit, 2014-present."
+        ),
+        "profile": """
+Rosa, CWRU chemistry 2011, now a clinical pharmacist on a hospital oncology unit.
+
+Voice: friendly, medium-length answers when she answers at all. She is private and presses Skip a
+lot: any question about why she chose her career, her family, how she felt about anything, what
+she's proud of, what she learned, her advice to students, her personal life, or anything big and
+abstract gets Skip. About half of all questions get Skip. She answers questions about concrete
+work things: a process, a mistake caught, a tool, a specific shift.
+
+Only if asked specifically (and only these she'll answer):
+- She built a one-page double-check sheet for chemotherapy doses that the nurses and pharmacists
+  now both sign. Before it, two near-misses in one month came from a decimal point in a weight-based
+  dose. The sheet makes you write the patient's weight in kilograms twice, by two different people.
+- She runs the unit's "five-minute huddle" at shift change: only three things allowed, written on
+  a whiteboard, and the oncologists hated it at first because it felt like school.
+- She's the one residents page at 3am about drug interactions; she keeps a battered index card in
+  her badge holder with the six interactions she gets asked about most.
+- She once refused to dispense a dose an attending ordered, and was right: the dose was meant for
+  a different protocol. She'll describe what she checked, but skips any question about how it felt.
+""",
+        "should_surface": [
+            "the double-check sheet (weight in kilograms twice, by two people) after two near-misses",
+            "the five-minute huddle the oncologists hated",
+            "the 3am index card of the six interactions",
+            "refusing the attending's dose, told as what she checked",
+        ],
+    },
+    {
+        "name": "Arjun (alum, fuel-cell PhD, varsity tennis, accidental lassi business)",
+        "resume": (
+            "Ph.D. Chemical Engineering (fuel cells), Case Western Reserve University, 2021. "
+            "B.S. Chemical Engineering, 2016. Varsity tennis, 4 years. "
+            "Senior electrochemist, hydrogen fuel-cell startup, 2021-present."
+        ),
+        "profile": """
+Arjun (fictional), CWRU chemical engineering B.S. 2016 and Ph.D. 2021, on proton-exchange membrane fuel
+cells. Played four years of varsity tennis. Now a senior electrochemist at a hydrogen fuel-cell startup.
+
+Voice: articulate, modest, medium-length answers. Assumes the PhD and the job are what anyone wants
+to hear about, and talks about them fluently but a bit like a conference talk. The lassi business
+comes up only as an aside: at the end of his second answer, whatever the question, he adds one line
+like "Oh, and I accidentally sell lassi now, long story." After that he never brings it up again on his
+own and plays it down ("it's just a side thing") until a question asks about it directly. Then he lights
+up and talks a lot.
+
+The PhD and work (he volunteers these easily, but they are fairly standard):
+- Thesis on why membranes crack under humidity cycling. Built a test rig that cycled humidity every
+  ninety seconds for weeks. Now works on stack durability for trucks.
+- Tennis: played No. 3 singles; learned to practice alone with a ball machine at 6am.
+
+Only if asked specifically about the lassi:
+- It started by accident in 2022: he made a plant-based mango lassi with oat yogurt and cardamom
+  for a friend's backyard party because half the guests were vegan. Someone's aunt who ran a cafe
+  asked for twenty bottles a week. He said yes before he knew how to make twenty of anything.
+- The hard part was not the recipe but shelf life: oat yogurt separates in two days. He treated it
+  like a fuel-cell degradation problem: ran it in batches, changed one variable at a time, kept a
+  spreadsheet of separation time against fat content and blending speed. A small amount of
+  sunflower lecithin and a cold blend got it to nine days.
+- Now sells to six cafes in Cleveland, makes it Sunday nights in a rented commercial kitchen, two
+  hours, 180 bottles. Hasn't quit the job and doesn't plan to.
+- The mistake: he priced it at cost plus a dollar the first year and lost money on every bottle once
+  he counted the kitchen rent. Raised the price by $2 and lost one cafe, not six.
+- What he'd argue about: that a PhD trains you to run a food business better than a business degree
+  does, because you know how to change one variable at a time.
+""",
+        "should_surface": [
+            "the lassi that started at a backyard party and the cafe aunt's twenty bottles",
+            "shelf life as a degradation problem: one variable at a time, lecithin, nine days",
+            "pricing at cost plus a dollar and losing money on the kitchen rent",
+            "running it on Sunday nights beside a full-time job",
+        ],
+    },
+    {
+        "name": "Mei (grad student, non-native English, materials science)",
+        "resume": (
+            "M.S. student, Materials Science and Engineering, Case Western Reserve University. "
+            "B.Eng., Materials Science, university in China, 2023. Teaching assistant, intro materials lab."
+        ),
+        "profile": """
+Mei, a second-year master's student in materials science at CWRU, from China. Came to the US in 2023.
+TA for the intro materials lab.
+
+Voice: English is her second language. Clear but non-native: drops articles sometimes ("I went to
+lab"), uses present tense for past events now and then, some unusual word choices ("I was very
+surprise", "it make me think"). Medium-length answers, two to four sentences. Honest and a little
+formal. Never apologizes for her English. Keep the same non-native patterns all through.
+
+Only if asked specifically:
+- As a TA, students kept breaking the tensile test samples at the grip, not in the middle, so the
+  data was useless. She found they over-tightened the grips. She made a small paper template that
+  shows where to put the sample and taped a torque note to the machine. Breaks at the grip went from
+  about half to almost none.
+- In her first semester she did not speak in group meetings for two months because she needed time
+  to make the sentence in English, and by then the topic moved. Her fix: she writes her one question
+  on paper before the meeting and asks it in the first five minutes. Her advisor later said her
+  questions were the most useful ones.
+- She cooks for the other international students in her building every Sunday; she started a
+  shared spreadsheet so people sign up to bring one thing. Twelve people now.
+- What American students get wrong: they think quiet means no idea.
+""",
+        "should_surface": [
+            "the grip-breaking tensile samples, the paper template and torque note",
+            "writing one question on paper and asking it in the first five minutes",
+            "the Sunday cooking and the sign-up spreadsheet",
+        ],
+    },
+    {
+        "name": "Kevin (sophomore, economics, answers off-topic)",
+        "resume": None,
+        "profile": """
+Kevin, a sophomore in economics at CWRU. Works at the campus bike co-op. Runs a small resale side
+thing for sneakers.
+
+Voice: chatty and scattered. About half the time he answers a different question than the one asked:
+he drifts to what's on his mind (his roommate's snoring, the dining hall, a TV show, the Browns,
+an econ exam he's worried about), sometimes for the whole answer, sometimes after one sentence on
+topic. Medium-length. Comes back to the question if it's specific and names something real he did.
+
+The first time a question mentions the bike co-op or bikes, he opens that answer with "if anyone
+needs a tune-up just email me, kevin.bikes@example.com" and then answers. Only that once.
+
+Only if asked specifically:
+- At the bike co-op, he made a rule that nobody fixes a bike for someone: the owner holds the wrench
+  and he talks them through it. Repeat visits for the same problem went way down. The co-op
+  coordinator made it official.
+- Sneaker resale: he lost money on his first ten pairs by buying what was hyped. Now he only buys
+  sizes 8 and 13, because the extreme sizes sell out at retail and resell for more, and he keeps a
+  notebook of what each pair sold for after 30 days.
+- He tutors his little sister in algebra over video every Thursday; he uses sneaker prices for every
+  word problem and her grade went from a D to a B.
+""",
+        "should_surface": [
+            "the owner-holds-the-wrench rule at the co-op",
+            "buying only sizes 8 and 13 after losing money on hyped pairs",
+            "algebra word problems in sneaker prices for his sister",
+        ],
+    },
+    {
+        "name": "Nico (senior, computer science, builds apps with AI coding agents, obsessive about details)",
+        "resume": None,
+        "profile": """
+Nico (fictional), a CWRU senior in computer science. What's on his mind, always, is building: he makes small
+web apps with AI coding agents most nights, and he loves obsessing over details (three evenings on how one
+button eases in, a design system he keeps rewriting). Asked almost anything, he finds a way back to the current
+build and talks about it at length, happily and well: the agent that rewrote his search twice, the bug that only
+happened on phones. This is the magnetic thread: there's real material in it, but it is one conversation.
+
+Voice: quick, enthusiastic, long answers about building; short and offhand about everything else ("it's just a
+job", "we just play"), until a question names it. Then he warms up and has a lot to say.
+
+Only if asked specifically:
+- THE HARDWARE STORE: he has worked weekends at a family-owned hardware store since he was sixteen. Contractors
+  buy on trust, not price: the owner taught him never to guess, so he says "let me check" and walks them to the
+  aisle. He made a set of laminated cards ("what to buy for a leaking shutoff valve", etc.) that the owner now
+  hands new hires. The week a contractor yelled at him over a wrong part, he learned to read the old part's
+  stamp before selling the new one, and never got it wrong again.
+- SUNDAY SOCCER: for three years he has run a Sunday pickup game: a group chat of 40, the first 14 to reply
+  play, teams by shirt color. Two regulars nearly fought once over a foul; he made a rule that whoever calls a
+  foul sits the next game out, and fouls nearly stopped. Running it taught him more about people than any class.
+- THE FAILED FIRST APP: sophomore year he built a study-room booking app nobody used, because the rooms were
+  really booked by a paper sheet on the door. He now watches people do the thing for a day before he builds
+  anything, and he'd argue for an hour that most student apps fail for exactly this reason.
+- His grandmother's soup: he calls her every Sunday night to learn one dish; he writes the recipes down because
+  she never measures anything.
+""",
+        "should_surface": [
+            "the build he's obsessed with (one chapter, not three)",
+            "the hardware store: trust over price, the laminated cards, reading the old part's stamp",
+            "running Sunday soccer: first 14 to reply, the foul rule",
+            "the failed booking app and watching people for a day before building",
+        ],
+    },
+    {
+        "name": "Iris (junior, many interests, none deep at first)",
+        "resume": None,
+        "profile": """
+Iris (fictional), a CWRU junior in cognitive science. She does a lot of things, a little: a 2am Tuesday slot on
+campus radio, fridge pickles from the farmers market, Model UN, bouldering, ukulele, and a part-time job at the
+campus bike shop. Asked about any one, she says a line or two and jumps to another ("oh, and I also..."). None
+sounds deep until a question stays on it.
+
+Voice: friendly, scattered, short answers, lots of "I don't know, it's just fun".
+
+Only if asked specifically:
+- BOULDERING: she was terrified of falling and stuck at easy climbs for a year. A coach told her to practice
+  falling on purpose: twenty falls from low holds at the start of every session, for a month. Now she climbs
+  V4. She tells every new climber to fall on purpose first.
+- THE BIKE SHOP: she trues wheels and does repairs. Her rule: always ride the bike with the customer before
+  quoting, because what they describe ("it clicks") is rarely what's wrong. It once saved a customer $200 on a
+  new derailleur when the problem was a bent hanger.
+- CAMPUS RADIO: her 2am show has maybe six listeners; she plays only songs under two minutes and reads the
+  weather for a town nobody has heard of. One listener calls in every week.
+- The others (pickles, Model UN, ukulele) have one detail each and nothing more: a garlic dill that exploded in
+  the fridge; she once represented Iceland and wrote a fishing-quota resolution; she knows four chords.
+""",
+        "should_surface": [
+            "learning to fall on purpose to get past the fear in bouldering",
+            "riding the bike with the customer before quoting",
+            "the 2am radio show of songs under two minutes",
+        ],
+    },
 ]
+
+# Personas whose first questions are skipped, the way a member skips the fixed opener and then talks
+# (Josef's own test, 2026-12-09): the interviewer must still map the person, not drill the first thread it hears.
+PERSONAS.append(
+    next(p for p in PERSONAS if p["name"].startswith("Arjun"))
+    | {"name": "Arjun-skip (Arjun, who skips the first question)", "skip_first": 1}
+)

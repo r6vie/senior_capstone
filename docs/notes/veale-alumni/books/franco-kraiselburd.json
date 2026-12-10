@@ -1,0 +1,137 @@
+{
+  "key": "franco-kraiselburd",
+  "full_name": "Franco Kraiselburd",
+  "title": "Thirty-seven labs, one reply",
+  "blurb": "I'm building a company around diabetic wound healing. I reached out to 37 labs that worked with stem cells and got one reply. I want to turn a $30,000 self therapy to $300.",
+  "design": "watercolor/thread",
+  "chapters": [
+    {
+      "title": "Reaching out to 37 labs for one reply",
+      "text": "I spent a year with a mentor who specialized in mesenchymal stem cells, surveying the literature and trying to identify problems and needs within the medical research community. Once I had an idea and plans to test it, I reached out to 37 labs and got only one reply. It was a part-time research assistant position that quickly became my second home.",
+      "quotes": [
+        "Once I had an idea and had plans on how to test it, I reached out to 37 labs around the area that worked with MSCs and could potentially bring me in to learn, receiving only one reply.",
+        "But at the same time, it unlocked a area of my life in in a just an immense amount of value that I would have never been able to open my eyes to."
+      ]
+    },
+    {
+      "title": "Choosing a school to work under one scientist",
+      "text": "If I was going to go to school, I wanted to go to the school and work under the lab of that guy. My offer was simple: I don't want you to pay me, I just want to go there and learn. The condition was just as plain: if you're going to come work for me, I want you to work on what I'm doing.",
+      "quotes": [
+        "if I'm gonna go to school, I wanna go to the school and work under the lab of that guy.",
+        "I don't want you to pay me. I just wanna go there and learn.",
+        "If you're gonna come work for me, I want you to work on what I'm doing."
+      ]
+    },
+    {
+      "title": "Founding a company while still a student",
+      "text": "To be completely forthright, being a student and startup founder can be incredibly challenging, especially in biomedical engineering. There's little academic benefit to it in the current state of the engineering curriculum, though I hope that changes. But being a student gets a foot in the door with incredibly receptive, successful people, and I think that's underrated.",
+      "quotes": [
+        "To be completely forthright, being a student and startup founder can be incredibly challenging, especially in biomedical engineering.",
+        "Being a student can really get you a foot in the door to some incredibly receptive and successful people who can provide a lot of support, and I think that is underrated as well."
+      ]
+    },
+    {
+      "title": "Designing wound care for people without hospital access",
+      "text": "Because people with diabetes have high blood sugar, their wounds don't get everything they need and won't heal. One in four of these will open up and cause an actual wound, and one in four of those wounds results directly in an amputation or death. There were a lot of companies and R&D budgets in the space, but the solutions being created were completely inaccessible. Solutions that use cells or tissues from a patient or another one can often produce an immune response and worsen the situation.",
+      "quotes": [
+        "There were a lot of companies in the space trying to fix it, a lot of R&D budgets associated it with, but the solutions being created were completely inaccessible.",
+        "A lot of solutions for wound care can be particularly hard to apply widely because they use cells or tissues from either the same patient or another one. This can often produce an immune response and worsen the situation."
+      ]
+    }
+  ],
+  "source": {
+    "written_from": [
+      {
+        "title": "#185: Franco Kraiselburd (Asclepii)",
+        "url": "https://www.layoftheland.fm/185-franco-kraiselburd-asclepii-inc-building-the-next-generation-of-tissue-engineering/",
+        "publication": "Lay of The Land podcast",
+        "year": 2024,
+        "kind": "transcript"
+      },
+      {
+        "title": "Spartan Showcase: Franco Kraiselburd",
+        "url": "https://case.edu/news/spartan-showcase-franco-kraiselburd",
+        "publication": "CWRU Newsroom",
+        "year": 2023,
+        "kind": "Q&A (written answers, \"lightly edited for length and style\"; bracketed words are the editor's)"
+      },
+      {
+        "title": "21-year-old CEO seeks to revolutionize wound care industry",
+        "url": "https://cose.org/blog/gcp-news/21-year-old-ceo-seeks-to-revolutionize-wound-care-industry/",
+        "publication": "COSE / Greater Cleveland Partnership blog",
+        "year": 2024,
+        "kind": "profile with direct quotes"
+      }
+    ],
+    "cwru_stated": "Undergraduate in biomedical engineering at CWRU, graduated May 2024 (said by him and in the episode notes)",
+    "passages": 34
+  },
+  "ask_me_about": [
+    "Student founders",
+    "Reaching out to labs",
+    "Diabetic wound care"
+  ],
+  "about_line": "I founded Asclepii, a global consortium of seven countries building wound-healing technology for diabetic wounds.",
+  "cwru": [
+    {
+      "program": "Biomedical engineering",
+      "school": "CWRU",
+      "year": 2024
+    }
+  ],
+  "facts": {
+    "phrases": [
+      {
+        "kind": "organization",
+        "text": "Founded Asclepii"
+      },
+      {
+        "kind": "field",
+        "text": "Regenerative wound-healing technology"
+      },
+      {
+        "kind": "field",
+        "text": "Mesenchymal stem cell research"
+      },
+      {
+        "kind": "school",
+        "text": "Undergrad research in Dr. Arnold Caplan's lab"
+      },
+      {
+        "kind": "school",
+        "text": "Research at University of São Paulo from age 14"
+      },
+      {
+        "kind": "organization",
+        "text": "Veale Snyder Fellows Program"
+      },
+      {
+        "kind": "milestone",
+        "text": "Exhibited at CES"
+      }
+    ]
+  },
+  "sources": [
+    {
+      "name": "Lay of The Land podcast",
+      "url": "https://www.layoftheland.fm/185-franco-kraiselburd-asclepii-inc-building-the-next-generation-of-tissue-engineering/",
+      "year": 2024,
+      "kind": "podcast"
+    },
+    {
+      "name": "CWRU Newsroom",
+      "url": "https://case.edu/news/spartan-showcase-franco-kraiselburd",
+      "year": 2023,
+      "kind": "interview"
+    },
+    {
+      "name": "COSE / Greater Cleveland Partnership blog",
+      "url": "https://cose.org/blog/gcp-news/21-year-old-ceo-seeks-to-revolutionize-wound-care-industry/",
+      "year": 2024,
+      "kind": "article"
+    }
+  ],
+  "source_line": "Written from their words in Lay of The Land podcast (2024), CWRU Newsroom (2023) and COSE / Greater Cleveland Partnership blog (2024)",
+  "source_url": "https://www.layoftheland.fm/185-franco-kraiselburd-asclepii-inc-building-the-next-generation-of-tissue-engineering/",
+  "shelf": "veale"
+}

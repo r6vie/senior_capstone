@@ -1,0 +1,102 @@
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { AuthorPlate, ChapterText, Contents, SourceNote } from "./BookPages";
+
+// The book's pages (board AuthorPage3, Josef 2026-12-09).
+const chapters = [1, 2, 3].map((n) => ({
+  id: `c${n}`,
+  title: `Chapter title ${n}`,
+}));
+
+describe("AuthorPlate", () => {
+  it("shows the author, the CWRU line with no mark, the summary and the topics", () => {
+    const { container } = render(
+      <AuthorPlate
+        author="Ada Lovelace"
+        cwru={{ line: "Mathematics · 1835", verified: true }}
+        summary="Notes on the engine."
+        topics={["Engines", "Notes"]}
+      />,
+    );
+    expect(screen.getByRole("heading", { level: 2, name: "Ada Lovelace" })).toBeTruthy();
+    expect(screen.getByText("Mathematics · 1835")).toBeTruthy();
+    // Nothing before it, verified or not.
+    expect(container.querySelector(".bp-cwru")?.childElementCount).toBe(0);
+    expect(screen.getByText("Notes on the engine.")).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 3, name: "Ask me about" })).toBeTruthy();
+    // Chips are words, not buttons.
+    expect(
+      within(screen.getByRole("list"))
+        .getAllByRole("listitem")
+        .map((li) => li.textContent),
+    ).toEqual(["Engines", "Notes"]);
+    expect(screen.queryByRole("button")).toBeNull();
+    expect(container.querySelector(".bp-sun path")?.getAttribute("d")?.length).toBeGreaterThan(100);
+  });
+
+  it("closes up without topics or a CWRU line", () => {
+    const { container } = render(
+      <AuthorPlate author="Ada Lovelace" cwru={{ line: "Mathematics", verified: false }} />,
+    );
+    expect(screen.queryByText("Ask me about")).toBeNull();
+    render(<AuthorPlate author="Grace Hopper" cwru={null} topics={[]} />);
+    expect(container.parentElement?.querySelectorAll(".bp-cwru")).toHaveLength(1);
+  });
+
+  it("steps a long name down a size", () => {
+    render(<AuthorPlate author="Bartholomew Montgomery-Fitzwilliam" />);
+    expect(screen.getByRole("heading").className).toContain("bp-name-long");
+  });
+
+  it("says a state in the plate instead of the author", () => {
+    render(<AuthorPlate author="Ada" state={<p>Opening the book…</p>} />);
+    expect(screen.getByText("Opening the book…")).toBeTruthy();
+    expect(screen.queryByText("The author")).toBeNull();
+  });
+});
+
+describe("Contents", () => {
+  it("is one button per chapter, title to number, with no summary line", () => {
+    const opened: number[] = [];
+    render(<Contents chapters={chapters} onOpen={(n) => opened.push(n)} />);
+    fireEvent.click(screen.getByRole("button", { name: "Chapter title 2" }));
+    expect(opened).toEqual([2]);
+    // No summaries under the titles (Josef, 2026-12-10).
+    expect(document.querySelector(".bp-line")).toBeNull();
+  });
+
+  it("beside a chapter, marks the current one", () => {
+    render(<Contents chapters={chapters} current={2} onOpen={() => {}} />);
+    const current = screen.getByRole("button", { name: "Chapter title 2" }).closest("li");
+    expect(current?.getAttribute("aria-current")).toBe("page");
+  });
+});
+
+describe("ChapterText", () => {
+  it("keeps the author's paragraphs", () => {
+    const { container } = render(<ChapterText text={"First.\n\nSecond.\nThird."} />);
+    expect([...container.querySelectorAll("p")].map((p) => p.textContent)).toEqual([
+      "First.",
+      "Second.",
+      "Third.",
+    ]);
+  });
+});
+
+describe("SourceNote", () => {
+  it("prints up to two sources on one line, linking the ones with a url", () => {
+    render(
+      <SourceNote
+        sources={[
+          { name: "Weatherhead News", url: "https://example.com/a", year: 2019 },
+          { name: "Personal blog", url: null, year: 2020 },
+        ]}
+      />,
+    );
+    expect(screen.getByRole("link", { name: "Weatherhead News" }).getAttribute("href")).toBe(
+      "https://example.com/a",
+    );
+    expect(screen.getByText(/Sources:/).textContent).toBe(
+      "Sources: Weatherhead News, 2019 \u00b7 Personal blog, 2020",
+    );
+  });
+});

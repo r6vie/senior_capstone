@@ -6,7 +6,6 @@
   --gutter: 48px;
   --act-width: 920px;
   /* Sizes this screen needs that the system's type scale doesn't name. */
-  --iv-top-height: 78px;
   --iv-say-size: 32px;
   --iv-say-quiet-size: 26px;
   --iv-book-title-size: 34px;
@@ -20,17 +19,50 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--s-5);
-  height: var(--iv-top-height);
-  padding: 0 var(--gutter);
+  height: var(--bar-height);
+  padding: 0 var(--bar-inline);
 }
 /* The plain top bar (IvTop): the question screens and the intro book. On a phone it stays on one line:
    the wordmark, "Leave" and the avatar. */
 .iv-top-plain .avatar {
   text-decoration: none;
 }
+/* Leave and the avatar, as one group: they fade with the question as the interview ends (the sink's 400ms), and
+   stay out, in their place, through the end and the reveal (UI Design, 2026-12-08). */
+.iv-top-links {
+  display: flex;
+  align-items: center;
+  gap: inherit;
+  transition:
+    opacity 400ms ease,
+    visibility 0s linear 0s;
+}
+.iv-top-links[data-links="fading"] {
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 400ms ease,
+    visibility 0s linear 400ms;
+}
+.iv-top-links[data-links="off"] {
+  opacity: 0;
+  visibility: hidden;
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .iv-top-links {
+    transition: none;
+  }
+}
+/* The narrow label is hidden first, so the phone rule below wins (audit m1). */
+.iv-narrow-only {
+  display: none;
+}
 @media (max-width: 719px) {
+  /* Tighter, so "Finish later" fits beside the wordmark and avatar at 375 too. */
   .iv-top.iv-top-plain {
     flex-wrap: nowrap;
+    gap: var(--s-3);
   }
   .iv-wide-only {
     display: none;
@@ -38,9 +70,6 @@
   .iv-narrow-only {
     display: inline;
   }
-}
-.iv-narrow-only {
-  display: none;
 }
 /* Arriving on a question from another screen (Start, a resume) is a short crossfade, not a cut. */
 .iv-ask {
@@ -55,6 +84,14 @@
   .iv-ask {
     animation: none;
   }
+}
+/* From Start, the page doesn't fade in: the spectacles and the card move into place (InterviewA 02), and what is new
+   (the eyebrow, the box's insides) comes up as they land. */
+.iv-ask[data-into-place] {
+  animation: none;
+}
+.iv-ask[data-into-place] :is(.iv-qeye, .lib-card > *) {
+  animation: iv-arrive 220ms ease-out 300ms both;
 }
 .iv-phases {
   display: flex;
@@ -146,6 +183,9 @@
 }
 .iv-act {
   display: grid;
+  /* One column, the page's width and never its content's: the dictation waveform is as wide as its row, and a column
+     sized by its content would take the canvas's last drawing and run the page off a phone's screen. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 20px;
   align-content: start;
   width: min(var(--act-width), 100% - 2 * var(--gutter));
@@ -173,11 +213,6 @@
 }
 .iv-quiet-note {
   font-size: 14px;
-  color: var(--ink-2);
-}
-.iv-saved {
-  font-size: 14px;
-  letter-spacing: 0.04em;
   color: var(--ink-2);
 }
 /* A whole sentence as an action: caps would break the system's rule, so it reads as a link. */
@@ -223,9 +258,6 @@
   font-size: 19px;
   line-height: 1.5;
 }
-.field.iv-answer-edit textarea {
-  min-height: 210px;
-}
 .iv-exit {
   margin-top: var(--s-1);
   padding-top: var(--s-3);
@@ -242,49 +274,59 @@
   flex: 1;
 }
 
-/* Recording: a dotted ring around the mic, and the member's words as they're heard. */
-.iv-rec {
-  display: grid;
-  gap: 18px;
-  justify-items: center;
-  padding: 30px;
-  text-align: center;
+/* Listening (DictateInline2; Josef 2026-12-09: no Cancel, Speak toggles to Stop): the answer stays in its field; in the
+   foot, Speak itself has become Stop, in its place and at its width, with the waveform beside it, then Send. */
+.iv-listening,
+.iv-ask .lib-afoot.iv-listening {
+  gap: 12px;
 }
-.iv-ring {
-  position: relative;
-  display: grid;
+/* Speak and Stop are one button, as wide as the wider label either way, so nothing beside it moves when it turns. */
+.iv-speak {
+  display: inline-grid;
   place-items: center;
-  width: 150px;
-  height: 150px;
 }
-.iv-ring::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  background: radial-gradient(circle, var(--ink) 1.6px, transparent 2px) 0 0 / 7px 7px;
-  -webkit-mask-image: radial-gradient(circle, transparent 42%, #000 46%, #000 60%, transparent 70%);
-  mask-image: radial-gradient(circle, transparent 42%, #000 46%, #000 60%, transparent 70%);
+.iv-speak-label {
+  display: inline-flex;
+  grid-area: 1 / 1;
+  align-items: center;
+  justify-content: center;
+  gap: inherit;
 }
-.iv-ring b {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 84px;
-  height: 84px;
-  border-radius: 50%;
-  background: var(--ink);
-  color: var(--white);
+.iv-speak-label:not([data-shown]) {
+  visibility: hidden;
 }
-.iv-ring svg {
-  width: 34px;
-  height: 34px;
+/* Whole dots in columns (Waveform.tsx), drawn in the ink colour. */
+.iv-wave {
+  flex: 1;
+  min-width: 0;
+  height: 48px;
+  color: var(--ink);
 }
-.iv-live {
-  max-width: 60ch;
-  margin: 0;
-  font: 400 19px / 1.5 var(--font-sans);
-  text-align: left;
+@media (max-width: 719px) {
+  /* The waveform takes its own row at the top of the foot; Stop and Send sit under it, where Speak and Send were. */
+  .iv-listening,
+  .iv-ask .lib-afoot.iv-listening {
+    flex-wrap: wrap;
+    row-gap: 10px;
+  }
+  .iv-listening .iv-wave {
+    flex: 0 0 100%;
+    order: -1;
+    height: 34px;
+    /* Its row eases open, so the box over the foot gives up its room smoothly rather than at once. */
+    animation: iv-wave-row 320ms ease-in-out both;
+  }
+  @keyframes iv-wave-row {
+    from {
+      height: 0;
+      margin-bottom: -10px;
+    }
+  }
+}
+@media (max-width: 719px) and (prefers-reduced-motion: reduce) {
+  .iv-listening .iv-wave {
+    animation: none;
+  }
 }
 
 /* ---------- Start ---------- */
@@ -583,14 +625,13 @@
   .interview {
     --gutter: var(--s-4);
   }
+  /* The phases wrap to a second row under the wordmark's, which keeps the bar's height. */
   .iv-top {
     flex-wrap: wrap;
     height: auto;
-    padding-block: var(--s-3);
+    min-height: var(--bar-height);
+    padding-block: calc((var(--bar-height) - var(--tap)) / 2);
     row-gap: 0;
-  }
-  .iv-top .wordmark {
-    font-size: 22px;
   }
   .iv-phases {
     order: 1;

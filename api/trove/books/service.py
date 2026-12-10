@@ -11,8 +11,10 @@ from pymongo import DESCENDING, ReturnDocument
 from pymongo.asynchronous.database import AsyncDatabase
 from pymongo.errors import DuplicateKeyError
 
-from trove.auth.service import full_names_of, on_account_deleted
-from trove.books.models import DEFAULT_COPIES, MyBookResponse
+from trove.auth.service import cwru_lines_of, full_names_of, on_account_deleted
+from trove.books import bookmarks, covers, tombstones
+from trove.books.models import CAN_CHECK_OUT, DEFAULT_COPIES, MyBookResponse, can_be_checked_out  # noqa: F401 (contract)
+from trove.books.partners import PARTNER_SHELF_LIMIT, PARTNER_SHELVES
 
 ON_SHELF = "on_shelf"
 # Taken down by its author: not on the shelf, not openable by readers, still theirs to work on.
@@ -35,11 +37,25 @@ PUBLIC_FIELDS = {
     "blurb": 1,
     "chapters.id": 1,
     "chapters.title": 1,
+    "chapters.text": 1,
+    # Chapters from before 2026-12-05, until scripts/migrate_chapter_text.py has run.
     "chapters.summary": 1,
     "chapters.body": 1,
+    # The topics an author lists for a call, in their words: searchable, and shown once the book page shows them.
+    "ask_me_about": 1,
+    # Where an unclaimed book was written from (unclaimed.py), as the parts of one line.
+    "source_note": 1,
+    "author_cwru": 1,
     "copies": 1,
     "published_at": 1,
+    # A book made for someone who hasn't joined yet (unclaimed.py). Its `author_id` is a placeholder, not a member.
+    "unclaimed": 1,
+    # A made-up sample (samples.py): no member behind it either.
+    "is_sample": 1,
 }
+# A shelf card's fields: PUBLIC_FIELDS without the chapters, which a card never shows and which are most of a book's
+# size, so browsing the shelf doesn't read every chapter's text from the database.
+CARD_FIELDS = {field: 1 for field in PUBLIC_FIELDS if not field.startswith("chapters.")}
 SHELF_SORT = [("published_at", DESCENDING), ("_id", DESCENDING)]
 
 
@@ -47,6 +63,8 @@ async def ensure_indexes(database: AsyncDatabase) -> None:
     # One book per member (docs/trove.md §3), even if two requests create one at the same moment.
     await database.books.create_index("author_id", unique=True, name="books_author_unique")
     await database.books.create_index([("status", 1), *SHELF_SORT], name="books_shelf_newest_first")
+    await database.books.create_index([("shelf", 1), ("status", 1), *SHELF_SORT], name="books_partner_shelf")
+    await bookmarks.ensure_indexes(database)
 
 
 async def get_public_book(database: AsyncDatabase, book_id: str) -> dict | None:
@@ -60,21 +78,66 @@ async def get_public_book(database: AsyncDatabase, book_id: str) -> dict | None:
     )
 
 
+async def partner_shelves(database: AsyncDatabase) -> list[dict]:
+    """Each partner shelf that has books on the shelf: its key, its title and its books as shelf cards, newest
+    first. Shelves with no books are left out."""
+    shelves = []
+    for key, title in PARTNER_SHELVES.items():
+        found = (
+            await database.books.find({"shelf": key, "status": ON_SHELF}, CARD_FIELDS)
+            .sort(SHELF_SORT)
+            .limit(PARTNER_SHELF_LIMIT)
+            .to_list()
+        )
+        if found:
+            await with_author_names(database, found)
+            shelves.append({"key": key, "title": title, "books": found})
+    return shelves
+
+
+async def shelf_cards(database: AsyncDatabase, book_ids: list[str]) -> list[dict]:
+    """Those books that are on the shelf, as shelf cards (CARD_FIELDS, with the author's name), in the order
+    given. A book whose copies are all out is still here: it opens from a direct link."""
+    found = await database.books.find({"_id": {"$in": book_ids}, "status": ON_SHELF}, CARD_FIELDS).to_list()
+    await with_author_names(database, found)
+    by_id = {book["_id"]: book for book in found}
+    return [by_id[book_id] for book_id in book_ids if book_id in by_id]
+
+
 async def get_book_of(database: AsyncDatabase, user_id: str) -> dict | None:
     """That member's own book, whatever its status, or None if they don't have one yet."""
     return await _named(database, await database.books.find_one({"author_id": user_id}))
 
 
+async def has_finished_book(database: AsyncDatabase, user_id: str) -> bool:
+    """Contract: whether that member has finished their book: on the shelf, or taken down since. A draft doesn't
+    count, nor a deleted book."""
+    found = await database.books.count_documents(
+        {"author_id": user_id, "status": {"$in": PUBLISHED}}, limit=1
+    )
+    return found > 0
+
+
 async def shelf_books_of(database: AsyncDatabase, author_ids: list[str]) -> dict[str, dict]:
-    """Each author's book if it's on the shelf, by author id: `_id` and `title` only, in one database trip."""
+    """Each author's book if it's on the shelf, by author id: `_id`, `title` and `design` only, in one trip."""
     books = database.books.find(
-        {"author_id": {"$in": author_ids}, "status": ON_SHELF}, {"title": 1, "author_id": 1}
+        {"author_id": {"$in": author_ids}, "status": ON_SHELF}, {"title": 1, "author_id": 1, "design": 1}
     )
     return {book["author_id"]: book async for book in books}
 
 
-async def list_shelf(database: AsyncDatabase, *, limit: int, after: str | None = None) -> list[dict]:
-    """Books on the shelf, newest first, in the same shape as `get_public_book`.
+async def list_shelf(
+    database: AsyncDatabase,
+    *,
+    limit: int,
+    after: str | None = None,
+    can_check_out_only: bool = False,
+    cards_only: bool = False,
+    partner_books: bool = True,
+) -> list[dict]:
+    """Books on the shelf, newest first, in the same shape as `get_public_book`. `can_check_out_only` leaves out
+    unclaimed and sample books (`can_be_checked_out`); `cards_only` leaves out the chapters (CARD_FIELDS);
+    `partner_books=False` leaves out the books standing on a partner shelf (partners.py).
 
     A book whose copies are all out quietly leaves the shelf until one comes back (docs/trove.md §6).
     It still opens from a direct link. `after` is `shelf_cursor(...)` of the last book of the
@@ -86,14 +149,17 @@ async def list_shelf(database: AsyncDatabase, *, limit: int, after: str | None =
     shelf: list[dict] = []
     # Hidden books would leave a page short, so keep reading until it's full or the shelf runs out.
     while len(shelf) < limit:
-        query: dict = {"status": ON_SHELF}
+        query: dict = {"status": ON_SHELF, **(CAN_CHECK_OUT if can_check_out_only else {})}
+        if not partner_books:
+            query["shelf"] = {"$nin": list(PARTNER_SHELVES)}
         if after is not None:
             published_at, book_id = _decode_cursor(after)
             query["$or"] = [
                 {"published_at": {"$lt": published_at}},
                 {"published_at": published_at, "_id": {"$lt": book_id}},
             ]
-        batch = await database.books.find(query, PUBLIC_FIELDS).sort(SHELF_SORT).limit(limit).to_list()
+        fields = CARD_FIELDS if cards_only else PUBLIC_FIELDS
+        batch = await database.books.find(query, fields).sort(SHELF_SORT).limit(limit).to_list()
         if not batch:
             break
         # Which copies are out, and the authors' names, read at the same time.
@@ -103,15 +169,47 @@ async def list_shelf(database: AsyncDatabase, *, limit: int, after: str | None =
     return shelf[:limit]
 
 
+async def all_shelved_books(database: AsyncDatabase) -> list[dict]:
+    """Every book on the shelf, in shelf order and the shape of `get_public_book`, including books whose
+    copies are all out. For jobs that must cover the whole shelf, such as the Librarian's catalogue;
+    readers browse with `list_shelf`, which hides those."""
+    return await database.books.find({"status": ON_SHELF}, PUBLIC_FIELDS).sort(SHELF_SORT).to_list()
+
+
 async def with_author_names(database: AsyncDatabase, books: list[dict]) -> list[dict]:
     """Set each book's `author_name` to its author's current full name from their account.
 
     The name stored on the book is kept only where there's no account behind it (sample books).
     """
-    names = await full_names_of(database, list({book["author_id"] for book in books}))
+    authors = list({book["author_id"] for book in books})
+    names, cwru = await asyncio.gather(full_names_of(database, authors), cwru_lines_of(database, authors))
     for book in books:
         book["author_name"] = names.get(book["author_id"]) or book.get("author_name", "")
+        # The plate's CWRU line: from the author's account, else what an unclaimed book was seeded with.
+        book["author_cwru"] = cwru.get(book["author_id"]) or book.get("author_cwru")
     return books
+
+
+async def random_shelf_books(
+    database: AsyncDatabase, size: int, *, can_check_out_only: bool = False
+) -> list[dict]:
+    """Up to `size` books picked at random from the shelf, in the same shape as `get_public_book`. Books whose
+    copies are all out are left out, as on the shelf; `can_check_out_only` leaves out unclaimed and sample books."""
+    from trove.checkouts.service import fully_checked_out
+
+    sample = await (
+        await database.books.aggregate(
+            [
+                {"$match": {"status": ON_SHELF, **(CAN_CHECK_OUT if can_check_out_only else {})}},
+                {"$sample": {"size": size}},
+                {"$project": PUBLIC_FIELDS},
+            ]
+        )
+    ).to_list()
+    if not sample:
+        return []
+    lent, _ = await asyncio.gather(fully_checked_out(database, sample), with_author_names(database, sample))
+    return [book for book in sample if book["_id"] not in lent]
 
 
 def shelf_cursor(book: dict) -> str:
@@ -126,6 +224,24 @@ def _decode_cursor(cursor: str) -> tuple[datetime, str]:
         return datetime.fromisoformat(published_at), book_id
     except (binascii.Error, UnicodeDecodeError, ValueError):
         raise ValueError("Invalid shelf cursor.") from None
+
+
+STATE_OF_STATUS = {DRAFT: "drafted", ON_SHELF: "shelved", OFF_SHELF: "taken_down"}
+
+
+async def book_state_of(database: AsyncDatabase, user_id: str) -> str:
+    """Where this member is with their own book: one of `models.BookState`."""
+    # Imported here because the interview feature imports this module.
+    from trove.interview.service import REVEAL_STAGES, open_interview_stage
+
+    book = await database.books.find_one({"author_id": user_id}, {"status": 1})
+    if book is not None:
+        return STATE_OF_STATUS[book["status"]]
+    stage = await open_interview_stage(database, user_id)
+    if stage is None:
+        return "none"
+    # Past the questions, the book is saved only once a title is chosen: until then the reveal waits for them.
+    return "at_reveal" if stage in REVEAL_STAGES else "in_progress"
 
 
 class BookExists(Exception):
@@ -153,8 +269,10 @@ async def create_draft_book(
     title: str,
     chapters: list[dict],
     blurb: str | None = None,
+    design: str | None = None,
 ) -> dict:
-    """Save a finished interview's book as a draft only its author sees. Raises BookExists."""
+    """Save a finished interview's book as a draft only its author sees, with the cover design chosen at the
+    reveal (none: its art comes from its id). Raises BookExists."""
     now = datetime.now(UTC)
     book = {
         "_id": str(uuid4()),
@@ -163,6 +281,7 @@ async def create_draft_book(
         "author_name": (await full_names_of(database, [author_id])).get(author_id, ""),
         "title": title,
         "cover_style": WHITE_COVER,
+        "design": design,
         "blurb": blurb,
         "chapters": chapters,
         "copies": DEFAULT_COPIES,
@@ -227,59 +346,20 @@ async def remove_chapter(
     return await _named(database, await _set_unedited_blurb(database, book, blurb))
 
 
-async def retitle_draft(
-    database: AsyncDatabase, author_id: str, *, title: str, chapters: list[dict], blurb: str | None
-) -> dict | None:
-    """Replace the author's draft with one finished for another title, keeping a back cover the member
-    wrote themselves. None if they have no draft."""
-    old = await database.books.find_one({"author_id": author_id, "status": DRAFT})
-    if old is None:
-        return None
-    book = await database.books.find_one_and_update(
-        # Read and written together, so a text the member saves meanwhile isn't lost.
-        {"_id": old["_id"], "status": DRAFT, "updated_at": old["updated_at"]},
-        {
-            "$set": {
-                "title": title,
-                "chapters": keep_edited_bodies(old["chapters"], chapters),
-                "updated_at": datetime.now(UTC),
-            },
-            # The old back cover described the old book.
-            "$unset": {"previous_blurb": ""},
-        },
-        return_document=ReturnDocument.AFTER,
-    )
-    return await _named(database, await _set_unedited_blurb(database, book, blurb))
+def text_edited(chapter: dict) -> bool:
+    """Whether the member wrote this chapter's text themselves.
+    `body_edited` is the flag's name on chapters from before 2026-12-05."""
+    return bool(chapter.get("text_edited") or chapter.get("body_edited"))
 
 
-def body_edited(chapter: dict) -> bool:
-    """Whether the member wrote this chapter's text themselves. The Librarian never rewrites it."""
-    return bool(chapter.get("body_edited"))
+def title_edited(chapter: dict) -> bool:
+    """Whether the member wrote this chapter's title themselves: the Librarian never replaces it."""
+    return bool(chapter.get("title_edited"))
 
 
-def keep_edited_bodies(old: list[dict], new: list[dict]) -> list[dict]:
-    """`new`, with the text the member wrote on any chapter that carries on (by id) kept as they wrote it."""
-    edited = {c["id"]: c for c in old if body_edited(c)}
-    return [
-        {**chapter, "body": edited[chapter["id"]]["body"], "body_edited": True}
-        if chapter["id"] in edited
-        else chapter
-        for chapter in new
-    ]
-
-
-async def set_chapter_bodies(database: AsyncDatabase, author_id: str, bodies: dict[str, str]) -> None:
-    """Put the Librarian's text on the author's chapters, by chapter id, where the chapter has none yet
-    and the member hasn't written their own. Each chapter is checked in its own update, so an edit
-    saved meanwhile is never overwritten."""
-    for chapter_id, body in bodies.items():
-        if not body:
-            continue
-        await database.books.update_one(
-            {"author_id": author_id},
-            {"$set": {"chapters.$[c].body": body}},
-            array_filters=[{"c.id": chapter_id, "c.body": None, "c.body_edited": {"$ne": True}}],
-        )
+def chapter_text(chapter: dict) -> str:
+    """A stored chapter's text. Chapters from before 2026-12-05 have a `summary` and maybe a `body`."""
+    return chapter.get("text") or chapter.get("body") or chapter.get("summary") or ""
 
 
 def revised_chapters(
@@ -287,16 +367,25 @@ def revised_chapters(
 ) -> list[dict]:
     """The chapters after a revision. `improved` replace the ones with their ids, in place. `added`
     each go where their `position` says (1 is first), or at the end without one."""
+    # An improved chapter takes the text the member approved, in place of any they wrote before.
     replacements = {chapter["id"]: chapter for chapter in improved}
-    result = keep_edited_bodies(
-        chapters,
-        [replacements.get(chapter["id"], chapter) for chapter in chapters if chapter["id"] not in removed],
-    )
+    result = [
+        _kept_title(chapter, replacements.get(chapter["id"], chapter))
+        for chapter in chapters
+        if chapter["id"] not in removed
+    ]
     for chapter in added:
         position = chapter.get("position")
         index = len(result) if position is None else max(0, min(position - 1, len(result)))
         result.insert(index, {key: value for key, value in chapter.items() if key != "position"})
     return result
+
+
+def _kept_title(old: dict, new: dict) -> dict:
+    """A title the member wrote stays, whatever the improved chapter is called."""
+    if new is old or not title_edited(old):
+        return new
+    return new | {"title": old["title"], "title_edited": True}
 
 
 async def apply_revision(
@@ -386,7 +475,9 @@ async def put_on_shelf(database: AsyncDatabase, author_id: str) -> dict | None:
 
 # The member's own edits (docs/review/decisions.md, rows 30 to 33).
 
-CONTACT_REFUSED = "Contact details are shared only when you accept a checkout, so they can't go on your book."
+CONTACT_REFUSED = (
+    "Contact details are shared only when you accept a checkout, so they can\u2019t go on your book."
+)
 _CONTACT = [
     re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+"),
     re.compile(r"https?://|\bwww\.", re.IGNORECASE),
@@ -426,7 +517,7 @@ def _snapshot(book: dict) -> dict:
 async def _own_book(database: AsyncDatabase, author_id: str) -> dict:
     book = await database.books.find_one({"author_id": author_id})
     if book is None:
-        raise EditRefused(404, "You don't have a book yet.")
+        raise EditRefused(404, "You don\u2019t have a book yet.")
     return book
 
 
@@ -449,17 +540,21 @@ async def edit_book(
     title: str | None = None,
     blurb: str | None = None,
     design: str | None = None,
+    ask_me_about: list[str] | None = None,
 ) -> dict:
-    """Save the member's own title or back cover, or the cover design they chose. On a published book,
-    saved means live, and undo takes back words (a design is a choice, not words, so undo leaves it).
-    `published_at` stays."""
-    check_text(title, blurb)
+    """Save the member's own title, summary or topics, or the cover design they chose. On a published book,
+    saved means live, and undo takes back the title and summary (a design is a choice and the topics are chips, so
+    undo leaves them). `published_at` stays."""
+    check_text(title, blurb, *(ask_me_about or []))
     book = await _own_book(database, author_id)
     changes: dict = {}
     if design is not None:
         changes["design"] = design
-        if title is None and blurb is None:
-            return await _save(database, book, changes)
+    if ask_me_about is not None:
+        # In their order, without repeats. [] is kept: a member who cleared them doesn't get new ones written.
+        changes["ask_me_about"] = list(dict.fromkeys(" ".join(topic.split()) for topic in ask_me_about))
+    if title is None and blurb is None:
+        return await _save(database, book, changes)
     if title is not None:
         changes["title"] = title
     if blurb is not None:
@@ -477,24 +572,20 @@ async def edit_chapter(
     chapter_id: str,
     *,
     title: str | None = None,
-    summary: str | None = None,
-    body: str | None = None,
+    text: str | None = None,
 ) -> dict:
-    """Save the member's own chapter title, summary or text. Its quotes stay. On a published book, undo
-    takes it back."""
-    check_text(title, summary, body)
+    """Save the member's own chapter title or text. Its quotes stay. On a published book, undo takes it
+    back."""
+    check_text(title, text)
     book = await _own_book(database, author_id)
     index = next((n for n, c in enumerate(book["chapters"]) if c["id"] == chapter_id), None)
     if index is None:
-        raise EditRefused(404, "That chapter isn't in your book.")
-    # Field by field, so the Librarian's text landing on this chapter meanwhile isn't written back out.
+        raise EditRefused(404, "That chapter isn\u2019t in your book.")
     changes: dict = {}
     if title is not None:
-        changes[f"chapters.{index}.title"] = title
-    if summary is not None:
-        changes[f"chapters.{index}.summary"] = summary
-    if body is not None:
-        changes |= {f"chapters.{index}.body": body, f"chapters.{index}.body_edited": True}
+        changes |= {f"chapters.{index}.title": title, f"chapters.{index}.title_edited": True}
+    if text is not None:
+        changes |= {f"chapters.{index}.text": text, f"chapters.{index}.text_edited": True}
     if book["status"] != DRAFT:
         changes["previous_version"] = _snapshot(book)
     return await _save(database, book, changes)
@@ -527,5 +618,87 @@ async def put_back_on_shelf(database: AsyncDatabase, author_id: str) -> dict | N
 
 @on_account_deleted
 async def delete_books_of(database: AsyncDatabase, user_id: str) -> None:
-    """Account deletion: the member's book goes, shelf and all. Safe to run twice."""
+    """Account deletion: the member's book goes, shelf and all. Safe to run twice. A book they claimed from the
+    seeder is remembered as deleted, so a reseed never puts it back."""
+    claimed = database.books.find({"author_id": user_id, "unclaimed_key": {"$exists": True}}, {"_id": 1})
+    await tombstones.bury(database, [book["_id"] async for book in claimed], "deleted")
     await database.books.delete_many({"author_id": user_id})
+
+
+# ---------- Covers as pictures, for email (covers.py) ----------
+
+
+def book_art(book_id: str, design: str | None) -> dict:
+    """Contract: the book's watercolour art, as every screen picks it: its `key`, `coverInk` and `halo` (its dot
+    colour)."""
+    return covers.art_for(book_id, design)
+
+
+def cover_url(book_id: str, title: str, author_name: str, design: str | None) -> str:
+    """Contract: the address of the book's lettered cover as a PNG at 2x. It changes with the title, the name or the
+    design, so a mail app never shows an old cover."""
+    from trove.core.config import get_settings
+
+    version = covers.version(title, author_name, covers.art_for(book_id, design))
+    return f"{get_settings().api_url.rstrip('/')}/books/{book_id}/cover.png?v={version}"
+
+
+async def cover_picture(database: AsyncDatabase, book_id: str) -> tuple[bytes, str] | None:
+    """The book's lettered cover as it is now (on the shelf or taken down since) and its version, or None."""
+    book = await _named(
+        database,
+        await database.books.find_one(
+            {"_id": book_id, "status": {"$in": PUBLISHED}},
+            {"title": 1, "author_id": 1, "author_name": 1, "design": 1},
+        ),
+    )
+    if book is None:
+        return None
+    art = covers.art_for(book["_id"], book.get("design"))
+    title, name = book.get("title") or "", book.get("author_name") or ""
+    return covers.cover_png(title, name, art["key"]), covers.version(title, name, art)
+
+
+async def welcome_shelf_books(database: AsyncDatabase, user_id: str, size: int = 2) -> list[str]:
+    """Contract: up to `size` books on the shelf for a new member's welcome, never their own."""
+    books = await database.books.aggregate(
+        [
+            {"$match": {"status": ON_SHELF, "author_id": {"$ne": user_id}}},
+            {"$sample": {"size": size}},
+            {"$project": {"_id": 1}},
+        ]
+    )
+    return [book["_id"] async for book in books]
+
+
+async def welcome_shelf_picture(database: AsyncDatabase, name: str, book_ids: list[str]) -> bytes:
+    """Contract: the welcome's shelf (M3), these books either side of a slot with `name` at its foot."""
+    found = await with_author_names(
+        database,
+        await database.books.find(
+            {"_id": {"$in": book_ids}, "status": ON_SHELF},
+            {"title": 1, "author_id": 1, "author_name": 1, "design": 1},
+        ).to_list(),
+    )
+    by_id = {book["_id"]: book for book in found}
+    shelf = tuple(
+        (
+            book.get("title") or "",
+            book.get("author_name") or "",
+            covers.art_for(book["_id"], book.get("design"))["key"],
+        )
+        for book in (by_id.get(each) for each in book_ids)
+        if book
+    )
+    return covers.welcome_shelf_png(name, shelf)
+
+
+def welcome_shelf_size(count: int) -> tuple[int, int]:
+    """Contract: the welcome's shelf's size in CSS px with `count` members' books."""
+    return covers.welcome_shelf_size(count)
+
+
+def welcome_slot(count: int) -> int | None:
+    """Contract: the width (CSS px) of the welcome shelf's slot opening when it stands at the shelf's centre (with an
+    even number of books either side), else None."""
+    return covers.welcome_slot_opening() if count % 2 == 0 else None

@@ -73,7 +73,7 @@ export function RemovalPage({ client = apiInterviewClient }: { client?: Intervie
         <ChangeCard
           caption="Removing"
           name={chapter.title}
-          now={{ title: chapter.title, text: chapter.summary }}
+          now={{ title: chapter.title, text: chapter.text }}
           proposed={null}
         />
         <div className="iv-row">
@@ -94,13 +94,13 @@ export function RemovalPage({ client = apiInterviewClient }: { client?: Intervie
       await client.cancelRemoval();
       navigate("/my-book");
     } catch {
-      setError("That didn't go through. Your book is as it was. Try again.");
+      setError("That didn’t go through. Your book is as it was. Try again.");
     }
   }
 
   if (writing) {
     return (
-      <Frame canLeave={false} say="I'm writing the back cover without that chapter.">
+      <Frame canLeave={false} say="I’m writing the back cover without that chapter.">
         <WaitBox />
       </Frame>
     );
@@ -115,7 +115,7 @@ export function RemovalPage({ client = apiInterviewClient }: { client?: Intervie
       await client.removeFromShelf(chapterId, choice === "approve" && !blurbFailed ? blurb : null);
       navigate("/my-book");
     } catch {
-      setError("That didn't go through. Your book is as it was. Try again.");
+      setError("That didn’t go through. Your book is as it was. Try again.");
       setBusy(false);
     }
   }
@@ -130,7 +130,7 @@ export function RemovalPage({ client = apiInterviewClient }: { client?: Intervie
         <ChangeCard
           caption="Removing"
           name={chapter.title}
-          now={{ title: chapter.title, text: chapter.summary }}
+          now={{ title: chapter.title, text: chapter.text }}
           proposed={null}
         />
         <BackCover

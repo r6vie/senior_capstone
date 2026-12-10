@@ -1,0 +1,154 @@
+{
+  "key": "adam-paulisick",
+  "full_name": "Adam Paulisick",
+  "title": "Can't OpenAI just do that?",
+  "blurb": "I co-founded skilly, which builds agentic AI that sells products and services, and we get asked a lot whether OpenAI can't just do that. We've tested with a lot of prospective students and almost every time they're underwhelmed.",
+  "design": "watercolor/beneath",
+  "chapters": [
+    {
+      "title": "Competing with OpenAI as a specialist",
+      "text": "In earlier tech booms, investors cornered founders with a daunting question about what happens if Google moves into your market. Now we get \"Can't OpenAI just do that?\" a lot, because skilly builds agentic AI that sells products and services. OpenAI's breadth is its strength, and that same breadth limits its depth. With one client, the simple question \"Do you deliver to my zip code?\" changes weekly or monthly as they rapidly expand. It's a both, not an either-or, like generalists and specialists inside a business.",
+      "quotes": [
+        "We saw this first hand with clients like https://www.harvie.farm where the simple question of “Do you deliver to my zip code?” changes on a weekly or monthly basis as they rapidly expand.",
+        "To be clear, this is not an either or but rather a both where OpenAI + specialized AI can work together exactly like generalists work with specialists inside of a business."
+      ]
+    },
+    {
+      "title": "Testing chatbots with real applicants",
+      "text": "We have tested with a lot of prospective students, and almost every time they're underwhelmed if not resentful. University staff often prioritize what makes their own jobs easier, even at the expense of the prospective student experience. Early on, benchmarking against other chat experiences, a student asked about the deadline for applying without test scores, and the chatbot just said applications are due March 15. We use a very specific benchmarking protocol. It's painful at times, but you'd be amazed at the gap between a best-in-class website and the detail people need.",
+      "quotes": [
+        "we have tested with a LOT of prospective students and almost every time they are underwhelmed if not resentful.",
+        "This is painful at times but you would be amazed at what the gap is between your “best in class” website and the detail people require when making decisions for thousands of dollars per year."
+      ]
+    },
+    {
+      "title": "Deciding whether to be a founder",
+      "text": "Greed is occasionally enough of a motivator, but it's almost never enough to persist through years of building. The more privilege you have, the easier it is to quit. Decide up front how much you love thinking about the problem. An authentic connection is always present with the most successful people I have seen.",
+      "quotes": [
+        "I have generally found that less than 5% of the planet should probably be an early-stage technology entrepreneur",
+        "Deeply connect with the problem you want to solve. While greed is occasionally enough of a motivator, it's almost never enough to persist through years of building."
+      ]
+    },
+    {
+      "title": "Building an incubator shaped like a class",
+      "text": "The number one thing we screen for is intention and commitment, and we bet on people who are thinking big. This is an incubator that has a class shape, not a class that has an incubator. What AI has really unlocked is that you no longer need to overspend and overcommit to a really broad set of stakeholders until you've proven value.",
+      "quotes": [
+        "The number one thing we screen for is intention and commitment",
+        "This is an incubator that has a class shape, not a class that has an incubator.",
+        "The thing that AI has really unlocked is that you no longer need to overspend and overcommit to a really broad set of stakeholders until you’ve proven value"
+      ]
+    }
+  ],
+  "source": {
+    "written_from": [
+      {
+        "title": "Q&A: Two CWRU alumni entrepreneurs open door to students, share AI insights",
+        "url": "https://case.edu/news/qa-two-cwru-alumni-entrepreneurs-open-door-students-share-ai-insights",
+        "publication": "CWRU Newsroom",
+        "year": 2026,
+        "kind": "Q&A"
+      },
+      {
+        "title": "Can't Google errr OpenAI Do That? (his own essay)",
+        "url": "https://thoughts.skillyai.com/thoughts-blog/cant-google-errr-openai-do-that",
+        "publication": "skilly Thoughts blog",
+        "year": 2024,
+        "kind": "essay (company blog)"
+      },
+      {
+        "title": "It's not your fault prospective students hate your chatbot, well - kinda. (his own essay)",
+        "url": "https://thoughts.skillbuilder.io/thoughts-blog/its-not-your-fault-prospective-students-hate-your-chatbot-well---kinda",
+        "publication": "skilly Thoughts blog",
+        "year": 2024,
+        "kind": "essay (company blog)"
+      },
+      {
+        "title": "Nonprofits are training AI chatbot 'employees' to take over tasks that cause burnout and stress",
+        "url": "https://technical.ly/civic-news/ai-employee-technology-nonprofit-jobs/",
+        "publication": "Technical.ly",
+        "year": 2025,
+        "kind": "quoted article"
+      },
+      {
+        "title": "Building at the Speed of AI (CMU's AI Venture Studio)",
+        "url": "https://magazine.cs.cmu.edu/building-at-the-speed-of-ai",
+        "publication": "The Link",
+        "year": 2026,
+        "kind": "quoted article"
+      }
+    ],
+    "cwru_stated": "CWR '04 (stated in the article)",
+    "passages": 33
+  },
+  "ask_me_about": [
+    "Specialized AI agents",
+    "Founder motivation",
+    "Testing with students"
+  ],
+  "about_line": "I co-founded skilly, which builds Agentic AI that sells products and services.",
+  "cwru": [
+    {
+      "school": "CWRU",
+      "year": 2004
+    }
+  ],
+  "facts": {
+    "phrases": [
+      {
+        "kind": "place",
+        "text": "Based in Pittsburgh"
+      },
+      {
+        "kind": "organization",
+        "text": "Co-founder and CEO of skilly"
+      },
+      {
+        "kind": "organization",
+        "text": "Distinguished Service Professor, CMU School of Computer Science"
+      },
+      {
+        "kind": "field",
+        "text": "AI guidance agents"
+      },
+      {
+        "kind": "field",
+        "text": "Agentic AI for sales"
+      }
+    ]
+  },
+  "sources": [
+    {
+      "name": "The Link",
+      "url": "https://magazine.cs.cmu.edu/building-at-the-speed-of-ai",
+      "year": 2026,
+      "kind": "article"
+    },
+    {
+      "name": "CWRU Newsroom",
+      "url": "https://case.edu/news/qa-two-cwru-alumni-entrepreneurs-open-door-students-share-ai-insights",
+      "year": 2026,
+      "kind": "interview"
+    },
+    {
+      "name": "skilly Thoughts blog",
+      "url": "https://thoughts.skillyai.com/thoughts-blog/cant-google-errr-openai-do-that",
+      "year": 2024,
+      "kind": "essay"
+    },
+    {
+      "name": "skilly Thoughts blog",
+      "url": "https://thoughts.skillbuilder.io/thoughts-blog/its-not-your-fault-prospective-students-hate-your-chatbot-well---kinda",
+      "year": 2024,
+      "kind": "essay"
+    },
+    {
+      "name": "Technical.ly",
+      "url": "https://technical.ly/civic-news/ai-employee-technology-nonprofit-jobs/",
+      "year": 2025,
+      "kind": "article"
+    }
+  ],
+  "source_line": "Written from their words in CWRU Newsroom (2026), skilly Thoughts blog (2024), a web publication (2025) and The Link (2026)",
+  "source_url": "https://case.edu/news/qa-two-cwru-alumni-entrepreneurs-open-door-students-share-ai-insights",
+  "shelf": "veale"
+}

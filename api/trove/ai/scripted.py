@@ -15,6 +15,7 @@ and a round whose answers are all under six words earns no changes, so that case
 import asyncio
 import json
 import re
+from collections.abc import AsyncIterator
 from typing import NamedTuple
 from urllib.parse import urlparse
 from uuid import uuid4
@@ -30,6 +31,11 @@ SWEEP_QUESTIONS = 3
 SHAPE_AFTER_ANSWERS = 7
 # The book steps take longer than a question, as the real ones do.
 BOOK_STEP_SLOWER = 2
+# The Librarian's search answers faster than a question: a short wait, then its reply in pieces, so picks
+# arrive one by one about a quarter of a second apart (at the default 1.5 s delay).
+LIBRARIAN_WAIT = 0.4
+STREAM_PIECE = 40
+STREAM_PIECE_DELAY = 0.02
 # A quote needs this many words, or the engine drops it.
 QUOTE_WORDS = 5
 
@@ -204,7 +210,7 @@ TITLES = [
 POOL = [
     {
         "title": "Splitting a fry line between two jobs",
-        "summary": "I was keeping up with the window until I saw the fryer person stopping to take orders and "
+        "text": "I was keeping up with the window until I saw the fryer person stopping to take orders and "
         "make change. I had one person walk the line taking orders and money, writing each on the paper boat, "
         "so the fryer only cooked. Waits went from around 25 minutes to under 10.",
         "quotes": [
@@ -214,7 +220,7 @@ POOL = [
     },
     {
         "title": "Checking the simple things before the tools",
-        "summary": "When a bed frame rocked, I checked whether the slats were sitting right, then tightened the "
+        "text": "When a bed frame rocked, I checked whether the slats were sitting right, then tightened the "
         "bolts by hand before grabbing a tool. A jammed printer got the same order: tray seated, jam light, "
         "then the back panel.",
         "quotes": [
@@ -224,7 +230,7 @@ POOL = [
     },
     {
         "title": "Why the creek numbers jumped after rain",
-        "summary": "The first couple months of nitrate readings were pretty useless, since we sampled at "
+        "text": "The first couple months of nitrate readings were pretty useless, since we sampled at "
         "different times of day and some samples came right after rain. We changed it so we always went to "
         "the same spot at 7am every Tuesday, kept a log of rain, and ran a blank sample each time.",
         "quotes": [
@@ -236,7 +242,7 @@ POOL = [
     },
     {
         "title": "Stuck with the line at the county fair",
-        "summary": "My family has a fry stand at the county fair, and I worked there every summer. I was usually "
+        "text": "My family has a fry stand at the county fair, and I worked there every summer. I was usually "
         "the one who got stuck with the line when it backed up.",
         "quotes": [
             "my family has a fry stand at the county fair, and I worked there every summer",
@@ -245,7 +251,7 @@ POOL = [
     },
     {
         "title": "Running it one night for my mom",
-        "summary": "My mom was running the fryer and was skeptical of the change, so I showed her by doing it for "
+        "text": "My mom was running the fryer and was skeptical of the change, so I showed her by doing it for "
         "one night. After that she didn't really argue.",
         "quotes": [
             "My mom was the one running the fryer, and she was skeptical at first, so I just showed her by doing it for a night",
@@ -278,6 +284,8 @@ _TURN = re.compile(
     re.DOTALL | re.MULTILINE,
 )
 SKIPPED = "(skipped)"
+# A question the member is still answering, in the transcript of a question written ahead (engine.BEING_ANSWERED).
+BEING_ANSWERED = "(being answered now)"
 
 
 class ParsedTurn(NamedTuple):
@@ -296,7 +304,7 @@ def _turns(text: str) -> list[ParsedTurn]:
 
 def _answers(turns: list[ParsedTurn]) -> list[str]:
     """What the member actually said, without the skips."""
-    return [turn.answer.strip() for turn in turns if turn.answer != SKIPPED]
+    return [turn.answer.strip() for turn in turns if turn.answer.strip() not in (SKIPPED, BEING_ANSWERED)]
 
 
 def _first_sentence(answer: str) -> str:
@@ -326,9 +334,22 @@ def _next_question(turns: list[ParsedTurn], thin: bool) -> Asked:
     return next((option for option in order if option.question not in asked), LAST_RESORT)
 
 
-def _plan(phase: str, question: str, topic: str, *, ready: bool = False) -> dict:
+def _threads(text: str, topic: str) -> list[dict]:
+    """Theo's chapters as threads, each on the member's own words, so the engine's check that the material
+    holds a book passes when the answers would make one, and only then."""
+    grounded = [
+        {"thread": chapter["title"], "has_moment": True, "missing": "Nothing.", "quote": chapter["quotes"][0]}
+        for chapter in _grounded_chapters(text)
+        if chapter["quotes"]
+    ]
+    return grounded or [{"thread": topic, "has_moment": False, "missing": "A specific moment.", "quote": ""}]
+
+
+def _plan(text: str, phase: str, question: str, topic: str, *, ready: bool = False) -> dict:
     return {
-        "threads": [{"thread": topic, "has_moment": False, "missing": "A specific moment."}],
+        "threads": _threads(text, topic),
+        "breadth": [{"name": topic, "kind": "area", "note": "What the question is about."}],
+        "area": topic,
         "phase": phase,
         "question": question,
         "topic": topic,
@@ -338,31 +359,40 @@ def _plan(phase: str, question: str, topic: str, *, ready: bool = False) -> dict
 
 def _interviewer(text: str) -> dict:
     turns = _turns(text)
-    if "can't yet make three distinct chapters" in text:
+    if "can't yet make three distinct chapters" in text or "Not a book yet" in text:
         question, topic = _next_question(turns, thin=True)
-        return _plan("dig", question, topic)
+        return _plan(text, "dig", question, topic)
     if turns and turns[-1].phase == "shape":
-        return _plan("shape", "Thanks, I have enough to start your book.", "your book", ready=True)
+        return _plan(text, "shape", "Thanks, I have enough to start your book.", "your book", ready=True)
     answers = _answers(turns)
     if len(answers) >= SHAPE_AFTER_ANSWERS:
         # Shape asks about a link between two threads, and never plays the answers back.
         link = THEO_LINK if "fry stand" in " ".join(answers).casefold() else LINK
-        return _plan("shape", link, "what links your stories")
+        return _plan(text, "shape", link, "what links your stories")
     # Answers ran thin, or the member is skipping: the next question comes from other ground.
     thin = "Answers are running thin" in text
     question, topic = _next_question(turns, thin)
-    return _plan("sweep" if len(turns) < SWEEP_QUESTIONS else "dig", question, topic)
+    return _plan(text, "sweep" if len(turns) < SWEEP_QUESTIONS else "dig", question, topic)
 
 
 def _draft(text: str) -> dict:
-    # Thin answers can't quote, so a thin walk reaches "I need a little more" as the real one does.
+    # THIN_POOL thins only the pool, after the titles have passed: a shorter book of two chapters.
     pool = _grounded_chapters(text)
-    return {"pool": pool[:2] if THIN_POOL in text else pool, "titles": TITLES, "blurb": DRAFT_BLURB}
+    return {"pool": pool[:2] if THIN_POOL in text else pool, "blurb": DRAFT_BLURB}
+
+
+def _titles(text: str) -> dict:
+    material = [
+        {"conversation": chapter["title"], "quote": chapter["quotes"][0]}
+        for chapter in _grounded_chapters(text)
+        if chapter["quotes"]
+    ]
+    return {"material": material, "titles": TITLES}
 
 
 def _finish(text: str) -> dict:
     pool = json.loads(re.search(r"<pool>\n(.*?)\n</pool>", text, re.DOTALL).group(1))
-    chapters = [{"pool_id": c["pool_id"], "title": c["title"], "summary": c["summary"]} for c in pool[:4]]
+    chapters = [{"pool_id": c["pool_id"], "title": c["title"], "text": c["text"]} for c in pool[:4]]
     return {"chapters": chapters, "blurb": FINISHED_BLURB}
 
 
@@ -372,14 +402,6 @@ def _book_chapters(text: str) -> list[dict]:
 
 def _blurb(_text: str) -> dict:
     return {"blurb": REMOVED_BLURB}
-
-
-def _body(text: str) -> dict:
-    """The chapter's own summary, then the whole answers its quotes come from: every word the member's."""
-    chapter = json.loads(re.search(r"<chapter>\n(.*?)\n</chapter>", text, re.DOTALL).group(1))
-    answers = re.findall(r"^A\d+: (.*)$", text, re.M)
-    sources = [a for a in answers if any(q in a for q in chapter["quotes"])] or answers[:1]
-    return {"body": "\n\n".join([chapter["summary"], *sources[:2]])}
 
 
 ADDING_QUESTIONS = [
@@ -419,7 +441,6 @@ def _adding(text: str) -> dict:
         return {"question": "", "topic": "what you've just added", "done": True}
     asked = {turn.question for turn in new}
     # A spark stands in for the next question, asked as the member's own version.
-    # Only the sparks block: the notebook's lines look the same.
     sparks = re.search(r"<sparks>\n(.*?)\n</sparks>", text, re.DOTALL)
     spark = re.search(r"^- \[(.+?)\] (.+)$", sparks[1], re.MULTILINE) if sparks else None
     if spark:
@@ -446,7 +467,7 @@ def _revise(text: str) -> dict:
                 "kind": "new",
                 "chapter_id": None,
                 "title": NEW_CHAPTER_TITLE,
-                "summary": answers[0][:300],
+                "text": answers[0][:600],
                 "quotes": [quote],
                 "note": "Adds a chapter from what you just told me.",
                 "position": None,
@@ -461,7 +482,7 @@ def _revise(text: str) -> dict:
                 "kind": "improve",
                 "chapter_id": chapter["id"],
                 "title": chapter["title"],
-                "summary": f"{chapter['summary'][: 299 - len(quote)]} {quote}",
+                "text": f"{chapter['text'][: 599 - len(quote)]} {quote}",
                 "quotes": [quote],
                 "note": "Adds what you just said to this chapter.",
                 "position": None,
@@ -476,49 +497,297 @@ def _between(text: str, tag: str) -> str:
 
 
 def _notes(text: str) -> dict:
-    """A plain stand-in for the Librarian's notes: once an answer has a long enough word in it, an
-    underline with a fixed note on it, and a `saving` entry naming it. Never sharp, always grounded."""
+    """A plain stand-in for the Librarian's red pencil: once an answer has a long enough word in it, an
+    underline with a fixed note on it. Never sharp, always grounded."""
     answer = _between(text, "answer")
-    number = re.search(r"answer number (\d+)", text)
-    turn = int(number.group(1)) if number else 1
     words = [w for w in re.findall(r"[A-Za-z]{6,}", answer)]
-    reply = {"silent": False, "keep_marks": [], "marks": [], "keep_entries": [], "revise": [], "erase": []}
     current = json.loads(_between(text, "current_marks") or "[]")
-    reply["keep_marks"] = [mark["id"] for mark in current]
-    reply["entries"] = []
+    reply = {
+        "opening": bool(words) and not current,
+        "keep_marks": [mark["id"] for mark in current],
+        "mark": None,
+    }
     if words and not current:
         word = max(words, key=len)
-        reply["marks"] = [
-            {"move": "underline", "anchor": word, "occurrence": 1, "note": "a number would help."}
-        ]
-        reply["entries"] = [
-            {
-                "kind": "saving",
-                "text": f"ask: what came after the {word.lower()}?",
-                "anchors": [word],
-                "source_turns": [turn],
-            }
-        ]
+        reply["mark"] = {
+            "move": "underline",
+            "anchor": word,
+            "occurrence": 1,
+            "note": "a number would help.",
+        }
     return reply
 
 
+# Ask the Librarian: a plain word match over the shelf in the request, so --scripted-ai walks every state of
+# Librarian search for free. Four needs ask the one question, one of each kind (and two of choose), with
+# answers that name books on the sample shelf; a need that matches nothing gets the honest "nothing fits",
+# with nearby searches. Answers: (label, token, books by title).
+LIBRARIAN_QUESTIONS = [
+    (
+        ("start", "company", "startup", "business"),
+        ("choose", "Start what, and how far along are you?", "start a company"),
+        [
+            ("Still an idea, and I hate pitching", "An idea", ["The Quiet Founder"]),
+            (
+                "For a cause, with grants to win",
+                "For a cause",
+                ["Money for Nonprofits", "Growing Food in the City"],
+            ),
+            ("Working for my father's company", "Family company", ["Small Town, Big Contracts"]),
+        ],
+    ),
+    (
+        ("behind", "lost", "stuck"),
+        ("choose", "Behind on what, mostly?", "feeling behind"),
+        [
+            ("My research isn't going to plan", "Research", ["Lab Notebooks and Late Buses"]),
+            ("I'm leaving the track I planned on", "Leaving a track", ["From Pre-Med to Product"]),
+            ("Everyone else seems to know the words", "Out of my depth", ["The Accidental Data Scientist"]),
+        ],
+    ),
+    (
+        ("idea", "founder", "launch"),
+        ("scale", "How far along are you?", "my idea"),
+        [
+            ("Just an idea, not started", "Just an idea", ["The Quiet Founder"]),
+            ("Started on it, with a first hire", "Started", ["The Quiet Founder"]),
+            (
+                "Starting again after one failed",
+                "Starting a second company after a failure",
+                ["The Quiet Founder"],
+            ),
+        ],
+    ),
+    (
+        ("nonprofit", "cause", "community"),
+        ("any", "What would help most right now?", "a nonprofit"),
+        [
+            ("Writing grants", "Grants", ["Money for Nonprofits"]),
+            ("Finding volunteers", "Volunteers", ["The Second Language Classroom"]),
+            ("Getting neighbors involved", "Neighbors", ["Growing Food in the City"]),
+        ],
+    ),
+]
+LIBRARIAN_NEARBY = ["grant writing", "pitching", "night shifts", "leaving pre-med"]
+
+
+def _shelf_reply(
+    decision: str, *, kind="choose", question="", need_token="", options=(), picks=(), heading="", nearby=()
+) -> dict:
+    # In the schema's order, so the reply streams the way the real one does.
+    return {
+        "decision": decision,
+        "kind": kind,
+        "question": question,
+        "need_token": need_token,
+        "options": list(options),
+        "picks": list(picks),
+        "heading": heading,
+        "nearby": list(nearby),
+    }
+
+
+def _librarian(text: str) -> dict:
+    # Imported here: the discovery feature imports the AI client, which imports this module.
+    from trove.discovery import instant
+
+    shelf = json.loads(_between(text, "shelf") or "[]")
+    need, reply = _between(text, "need"), _between(text, "reply")
+    titles = {book["book"]: book["book_id"] for book in shelf}
+    if not reply:
+        said = set(re.findall(r"[a-z]+", need.casefold()))
+        for words, (kind, question, need_token), choices in LIBRARIAN_QUESTIONS:
+            options = [
+                {"label": label, "token": token, "book_ids": [titles[t] for t in named if t in titles]}
+                for label, token, named in choices
+            ]
+            options = [option for option in options if option["book_ids"]]
+            if (
+                len(options) >= 2
+                and len(need.split()) <= 8
+                and said & set(words)
+                and "<no_question/>" not in text
+            ):
+                return _shelf_reply(
+                    "ask", kind=kind, question=question, need_token=need_token, options=options
+                )
+    books = [
+        {
+            "_id": book["book_id"],
+            "title": book["book"],
+            "chapters": [
+                {"id": c["chapter_id"], "title": c["chapter"], "text": " ".join(c["sentences"].values())}
+                for c in book["chapters"]
+            ],
+        }
+        for book in shelf
+    ]
+    found = instant.Index(books).search(f"{need} {reply}", limit=3)
+    # A chosen answer brings its book forward first, as the real Librarian's would.
+    replied = {part.strip() for part in reply.split(";")}
+    chosen = {
+        titles.get(t)
+        for _, _, choices in LIBRARIAN_QUESTIONS
+        for label, _, named in choices
+        if label in replied
+        for t in named
+    }
+    # A chosen answer's books come first, each with its chapter nearest the words, even when the word match
+    # alone wouldn't have found them.
+    first = []
+    for book in (b for b in books if b["_id"] in chosen):
+        matched = instant.Index([book]).search(f"{need} {reply}", limit=1)
+        first += matched or [{"book": book, "chapter": book["chapters"][0], "score": 1}]
+    top = max((r["score"] for r in first + found), default=1)
+    first = [{**r, "score": top} for r in first]
+    found = (first + [r for r in found if r["book"]["_id"] not in chosen])[:3]
+    if not found:
+        return _shelf_reply("nothing", heading="Nothing on the shelf fits that yet.", nearby=LIBRARIAN_NEARBY)
+    picks = []
+    wanted = set(instant.terms(f"{need} {reply}"))
+    for result in found:
+        chapter = next(c for b in shelf for c in b["chapters"] if c["chapter_id"] == result["chapter"]["id"])
+        lines = list(chapter["sentences"].items())
+        number, _ = max(lines, key=lambda line: len(wanted & set(instant.terms(line[1]))))
+        why = f"Wrote “{chapter['chapter']}” from having been there."
+        fit = "exact" if not picks else "close" if result["score"] < found[0]["score"] / 2 else "exact"
+        picks.append({"chapter_id": chapter["chapter_id"], "fit": fit, "sentence": int(number), "why": why})
+    heading = "These authors have been somewhere close to this."
+    return _shelf_reply("answer", picks=picks, heading=heading)
+
+
+def _start(text: str) -> dict:
+    """A checkout note's start, built only from the two books' own titles: nothing invented."""
+    data = json.loads(text)
+    chapters = data.get("author_chapters") or []
+    if not chapters:
+        return {"note": "", "chapter_id": None}
+    # Asked again: the next chapter along.
+    chapter = chapters[len(data.get("avoid") or []) % len(chapters)]
+    mine = data.get("reader_book")
+    lead = f"I wrote {mine['title']}, and " if mine else ""
+    if data.get("last_time"):
+        lead = "Since we last talked, " + lead
+    note = (
+        f"{lead}your chapter {chapter['title']} is the one I'd like to talk through. What would you do first?"
+    )
+    note = note[:1].upper() + note[1:]
+    return {"note": note[:400], "chapter_id": chapter["id"]}
+
+
+# Tags for the catalogue. Free local runs get a believable spread of shelf moments, the same each time, and
+# every tag cites a real sentence so the checks keep it.
+_CHAPTER = re.compile(r'<chapter id="([^"]+)">\nChapter title: (.*?)\n(.*?)</chapter>', re.S)
+_SCRIPTED_MOMENTS = [
+    "leaving-a-path",
+    "first-job",
+    "getting-buy-in",
+    "handling-a-crisis",
+    "nerves-and-pressure",
+    "earning-trust",
+    "learning-what-people-need",
+    "fixing-a-broken-system",
+    "money-decisions",
+    "coming-back",
+]
+
+
+def _tagging(text: str) -> dict:
+    chapters = []
+    for chapter_id, title, body in _CHAPTER.findall(text):
+        last = len(re.findall(r"^\d+\. ", body, re.M)) or 1
+        moment = _SCRIPTED_MOMENTS[sum(map(ord, chapter_id)) % len(_SCRIPTED_MOMENTS)]
+        chapters.append(
+            {
+                "chapter_id": chapter_id,
+                "moment": [{"tag": moment, "fit": "exact", "sentence": 1}],
+                "world": [{"tag": "campus-life", "fit": "close", "sentence": 1}],
+                "takeaway": [{"tag": "how-to", "fit": "exact", "sentence": last}],
+                "stage": [],
+                "needs": [
+                    {"text": f"someone curious about {title.lower()}", "sentences": [1]},
+                    {"text": "someone facing the same thing for the first time", "sentences": [last]},
+                ],
+                "specifics": [],
+                "proposed": [],
+            }
+        )
+    return {"chapters": chapters}
+
+
+def _concepts(text: str) -> dict:
+    """Search concepts: each chapter's title words, as if they were other words for it."""
+    chapters = re.findall(r'<chapter id="([^"]+)">\n([^\n]*)', text)
+    return {
+        "chapters": [
+            {"chapter_id": chapter_id, "concepts": [{"text": title.casefold(), "sentence": 1}]}
+            for chapter_id, title in chapters
+        ]
+    }
+
+
+def _ahead_check(_text: str) -> dict:
+    """A question written ahead always still fits: the code itself drops one after a short or unsure answer."""
+    return {"fits": True, "reason": "A full answer that reached its end."}
+
+
+def _fallback(_text: str) -> dict:
+    """The look over the whole shelf when no word matched: the demo says nothing fits."""
+    return {"decision": "nothing", "chapter": "", "fit": "close", "about": "", "why": "", "heading": ""}
+
+
+def _facts(_text: str) -> dict:
+    """Hidden search facts: the demo finds none, so search behaves as it does for a member who said nothing."""
+    return {"schools": [], "phrases": []}
+
+
+def _short(text: str, limit: int) -> str:
+    """`text` cut back to whole words that fit `limit`."""
+    if len(text) <= limit:
+        return text
+    return text[:limit].rsplit(" ", 1)[0].rstrip(",;:")
+
+
+def _fit(text: str) -> dict:
+    """A book's topics (books/lines.py): the first chapters' titles, cut to fit. Only if asked for."""
+    chapters = re.findall(r'<chapter number="(\d+)">\nTitle: ([^\n]*)\n(.*?)\n</chapter>', text, re.S)
+    asked = text.rsplit("Set:", 1)[-1]
+    return {
+        "topics": [_short(title, 24) for _number, title, _body in chapters[:3]] if "topics" in asked else []
+    }
+
+
+def _retitle(text: str) -> dict:
+    """Chapter titles for old books (books/retitle.py): each keeps its title."""
+    chapters = re.findall(r'<chapter number="(\d+)">\nTitle: ([^\n]*)\n(.*?)\n</chapter>', text, re.S)
+    return {"chapters": [{"chapter": int(n), "title": title} for n, title, _body in chapters]}
+
+
 REPLIES = {
+    "discovery/ask": _librarian,
+    "discovery/fallback": _fallback,
+    "discovery/concepts": _concepts,
+    "discovery/tagging": _tagging,
     "interview/notes": _notes,
-    "interview/sign_off": lambda _text: {"sign_off": "it took some red ink."},
     "interview/adding": _adding,
     "interview/revise": _revise,
     "interview/interviewer": _interviewer,
+    "interview/ahead_check": _ahead_check,
     "interview/draft": _draft,
+    "interview/titles": _titles,
     "interview/finish": _finish,
     "interview/blurb": _blurb,
-    "interview/body": _body,
+    "interview/facts": _facts,
+    "books/fit": _fit,
+    "books/retitle": _retitle,
+    "checkouts/start": _start,
 }
 
 
 # Answers that make the hard states walkable for free. Each is plain text in the transcript.
 FAIL_NEXT = "qc:fail-next"  # the next question fails once
 FAIL_BOOK = "qc:fail-book"  # each book step fails once
-THIN_POOL = "qc:thin-pool"  # the draft finds too little for three chapters
+THIN_POOL = "qc:thin-pool"  # the draft finds two chapters: a shorter book
 _failed_once: set[tuple[str, str]] = set()
 
 
@@ -539,23 +808,33 @@ class ScriptedClaude:
         self.model = model
         self.delay_seconds = delay_seconds
 
-    async def create(self, **params) -> BetaMessage:
+    async def _reply(self, params: dict) -> str:
         name = prompt_name(params.get("system"))
         if name not in REPLIES:
             raise ValueError(f"The scripted AI has no reply for the prompt {name!r}.")
         asking = name in ("interview/interviewer", "interview/adding", "interview/notes")
-        await asyncio.sleep(self.delay_seconds * (1 if asking else BOOK_STEP_SLOWER))
+        wait = LIBRARIAN_WAIT if name == "discovery/ask" else 1 if asking else BOOK_STEP_SLOWER
+        await asyncio.sleep(self.delay_seconds * wait)
         text = _text_of(params["messages"][-1]["content"])
         if _triggered_failure(name, text, asking):
             raise ValueError("A scripted failure, as asked for.")
-        reply = REPLIES[name](text)
+        return json.dumps(REPLIES[name](text))
+
+    async def create(self, **params) -> BetaMessage:
         return BetaMessage(
             id=f"msg_scripted_{uuid4().hex}",
             type="message",
             role="assistant",
             model=self.model,
-            content=[BetaTextBlock(type="text", text=json.dumps(reply))],
+            content=[BetaTextBlock(type="text", text=await self._reply(params))],
             stop_reason="end_turn",
             stop_sequence=None,
             usage=BetaUsage(input_tokens=0, output_tokens=0),
         )
+
+    async def stream(self, **params) -> AsyncIterator[str]:
+        """`create`, sent in small pieces the way a real stream arrives, so streamed answers are walkable."""
+        reply = await self._reply(params)
+        for start in range(0, len(reply), STREAM_PIECE):
+            await asyncio.sleep(self.delay_seconds * STREAM_PIECE_DELAY)
+            yield reply[start : start + STREAM_PIECE]

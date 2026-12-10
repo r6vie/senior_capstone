@@ -1,0 +1,10 @@
+window.__ch = () => { const opt = (window.__V || {}).fd || '';
+  const toc = [...document.querySelectorAll('.bp-toc:not(.bp-toc-beside)')].find(t => t.getBoundingClientRect().width > 0); if (!toc) return 'no toc';
+  let page = toc.parentElement; while (page && !page.querySelector('.bp-scene')) page = page.parentElement;
+  const scene = page.querySelector('.bp-scene'); if (opt === '0') { const q = page.getBoundingClientRect(); return 'RECT ' + JSON.stringify([q.left, q.top, q.width, q.height]); } page.classList.add('fd-page', 'fd-' + opt, 'fd-' + opt[0]); page.offsetHeight;
+  const pr = page.getBoundingClientRect();
+  const L = Math.max(...[...toc.querySelectorAll('li')].map(li => li.getBoundingClientRect().bottom)) - pr.top;
+  page.style.setProperty('--L', L + 'px'); page.style.setProperty('--TR', (toc.getBoundingClientRect().right - pr.left) + 'px');
+  page.querySelectorAll('.bp-tl').forEach(tl => { const st = tl.querySelector('strong'); const rs = st.getClientRects(); const last = rs[rs.length - 1]; const t = tl.getBoundingClientRect(); tl.style.setProperty('--lx', (last.right - t.left + 8) + 'px'); tl.style.setProperty('--lb', (t.bottom - last.bottom) + 'px'); });
+  if (opt[0] === 'b') scene.insertAdjacentHTML('afterend', '<i class="fd-veil" aria-hidden="true"></i>');
+  return 'RECT ' + JSON.stringify([pr.left, pr.top, pr.width, pr.height]); };

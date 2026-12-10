@@ -1,0 +1,103 @@
+{
+  "key": "felipe-gomez-del-campo",
+  "full_name": "Felipe Gomez del Campo",
+  "title": "Science that leaves the lab",
+  "blurb": "I explain combustion with a block of Legos and a marble. I also believe a lot of groundbreaking ideas would stay stuck without government money and the experts behind it. A teacher asked me to imagine every aircraft flying in 10 years being more efficient because of something I invented.",
+  "design": "watercolor/mountain-lake",
+  "chapters": [
+    {
+      "title": "Interesting science and real benefit",
+      "text": "I think there needs to be more emphasis from the academic community in encouraging students in STEM fields not to look just at doing interesting science and publishing papers. They should also look at ways to transition technologies to society to drive real benefit. Science is great, but especially when it leaves the lab.",
+      "quotes": [
+        "I think there needs to be more emphasis from the academic community in encouraging students in STEM fields not to look just at doing interesting science and publishing papers but also looking at ways to transition technologies to society to drive real benefit",
+        "especially in showing that science is great but especially when it leaves the lab."
+      ]
+    },
+    {
+      "title": "The marble and the block of Legos",
+      "text": "In combustion, you have large fuel and smaller air molecules that need to break up into smaller component molecules before they form combustion products. I liken it to a block of Legos all stuck together: you have to take it apart piece by piece, which takes time and energy. Hit it with a marble, like an electron from plasma, and you have all your individual pieces separated. Then you can build something new, quicker and more efficiently.",
+      "quotes": [
+        "I liken this to playing with Legos: if someone gives you a block of Legos all stuck together and asks you to make something from it, you first have to go take apart the block piece by piece. This takes time and energy.",
+        "In combustion, you have these large fuel and smaller air molecules which need to break up into smaller component molecules before they form combustion products"
+      ]
+    },
+    {
+      "title": "What government money does for risky ideas",
+      "text": "The government brings a unique combination of subject matter experts, national lab scientists for example, who can evaluate really technical ideas. It also brings high-risk capital that traditional venture capital is not willing to deploy. Without this, a lot of groundbreaking ideas would be stuck.",
+      "quotes": [
+        "The government brings a unique combination of subject matter experts — national lab scientists for example — who are capable of evaluating really technical ideas as well as high-risk capital that traditional venture capital is not willing to deploy",
+        "Without this, a lot of groundbreaking ideas would be stuck."
+      ]
+    },
+    {
+      "title": "Flying home with an idea",
+      "text": "When I was flying back, one of my teachers pointed out the window. The question was whether I could imagine that in 10 years every aircraft flying is more efficient because of something I invented. That gave me the idea that I should probably keep developing this and see where this takes me.",
+      "quotes": [
+        "When I was flying back, one of my teachers pointed out the window and asked me if I could imagine if in 10 years every aircraft flying is more efficient because of something I invented",
+        "That gave me the idea that I should probably keep developing this and see where this takes me."
+      ]
+    }
+  ],
+  "source": {
+    "written_from": [
+      {
+        "title": "Meet 3 energy innovators getting a lift from Argonne National Laboratory",
+        "url": "https://www.canarymedia.com/articles/enn/meet-3-energy-innovators-getting-a-lift-from-argonne-national-laboratory",
+        "publication": "Energy News Network",
+        "year": 2018,
+        "kind": "quoted article"
+      }
+    ],
+    "cwru_stated": "Observer 2016: fourth-year CWRU aerospace engineering major and varsity distance swimmer",
+    "passages": 12
+  },
+  "ask_me_about": [
+    "Garage experiments"
+  ],
+  "about_line": "I founded FGC Plasma Solutions, which makes plasma-assisted fuel injectors.",
+  "cwru": [
+    {
+      "program": "Aerospace Engineering",
+      "school": "CWRU"
+    }
+  ],
+  "facts": {
+    "phrases": [
+      {
+        "kind": "activity",
+        "text": "Varsity distance swimming"
+      },
+      {
+        "kind": "organization",
+        "text": "Founder of FGC Plasma Solutions"
+      },
+      {
+        "kind": "field",
+        "text": "Plasma-assisted fuel injectors"
+      },
+      {
+        "kind": "milestone",
+        "text": "Named to Forbes 30 Under 30 (energy), 2016"
+      },
+      {
+        "kind": "organization",
+        "text": "NASA Glenn Research Center"
+      },
+      {
+        "kind": "milestone",
+        "text": "Research began as a high school science fair project"
+      }
+    ]
+  },
+  "sources": [
+    {
+      "name": "Energy News Network",
+      "url": "https://www.canarymedia.com/articles/enn/meet-3-energy-innovators-getting-a-lift-from-argonne-national-laboratory",
+      "year": 2018,
+      "kind": "article"
+    }
+  ],
+  "source_line": "Written from their words in Energy News Network (2018)",
+  "source_url": "https://www.canarymedia.com/articles/enn/meet-3-energy-innovators-getting-a-lift-from-argonne-national-laboratory",
+  "shelf": "veale"
+}

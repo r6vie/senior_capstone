@@ -1,12 +1,12 @@
-/* The app shell: top bar and, on phones, the bottom tab bar (docs/design/system.md, "Phone").
+/* The app shell: top bar and, on phones, the ☰ menu (docs/design/system.md, "Trove on a phone").
    The bar's measurements are the shelf handoff's; only tokens are used for everything else. */
 
 .top-bar {
   display: flex;
   align-items: center;
   gap: calc(var(--s-6) + var(--s-1));
-  height: 80px;
-  padding: var(--s-4) calc(var(--s-6) + var(--s-1));
+  height: var(--bar-height);
+  padding: 0 var(--bar-inline);
 }
 .top-bar-end {
   display: flex;
@@ -17,10 +17,24 @@
 .top-bar .avatar {
   text-decoration: none;
 }
-/* On Settings, the avatar shows where you are with an outline, as a focused control does. */
-.top-bar .avatar[aria-current="page"] {
-  outline: var(--line) solid var(--ink);
-  outline-offset: 3px;
+/* Signed out: the white Join at the bar's height, beside the search field. */
+.top-bar .top-join {
+  min-height: var(--tap);
+  padding: 0 var(--s-4);
+}
+.top-bar .top-join::before {
+  display: none;
+}
+/* On your book, the avatar carries the nav's underline: a little below it, since the nav's line falls on the avatar's
+   own black edge. */
+.top-bar .avatar[aria-current="page"]::after {
+  content: "";
+  position: absolute;
+  right: -4px;
+  bottom: -9px;
+  left: -4px;
+  height: var(--line-heavy);
+  background: var(--ink);
 }
 .top-bar .search {
   position: relative;
@@ -33,10 +47,13 @@
 .search input::-webkit-search-cancel-button {
   display: none;
 }
+/* As tall as the bar, with 2px inside its sides: an input clips what it draws to its own box, and at the bar's
+   15px / 1 type that box cut the descenders of what was typed and of the placeholder (Josef 2026-12-08). */
 .search input {
   flex: 1;
+  align-self: stretch;
   min-width: 0;
-  padding: 0;
+  padding: 0 2px;
   border: 0;
   outline: 0;
   background: transparent;
@@ -156,19 +173,42 @@
 }
 
 @media (max-width: 1099px) {
-  .top-bar .search {
-    width: 220px;
+  .top-bar {
+    gap: var(--s-5);
   }
+  .top-bar .search {
+    width: 180px;
+  }
+}
+
+/* The ☰ button is the phone's; desktop keeps the nav row. */
+.menu-button {
+  display: none;
+  place-items: center;
+  width: var(--tap);
+  height: var(--tap);
+  padding: 0;
+  border: var(--line) solid var(--ink);
+  border-radius: var(--r);
+  background: var(--white);
+  color: var(--ink);
+  cursor: pointer;
+}
+.menu-button svg {
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: square;
+}
+.menu-button:active {
+  background: var(--paper-sunk);
 }
 
 @media (max-width: 719px) {
   .top-bar {
-    height: 56px;
-    padding: 0 var(--s-4);
     gap: var(--s-3);
   }
-  .top-bar .wordmark {
-    font-size: 22px;
+  .top-bar-end {
+    gap: var(--s-2);
   }
   .top-bar .search {
     width: var(--tap);
@@ -184,40 +224,131 @@
   .top-bar .search .search-key {
     display: none;
   }
-
-  /* The nav becomes the bottom tab bar. */
-  .nav {
-    position: fixed;
-    inset: auto 0 0;
-    z-index: 10;
-    gap: 0;
-    height: 64px;
-    border-top: var(--line-heavy) solid var(--ink);
-    background: var(--paper);
-    font-size: 14px;
-  }
-  /* Four tabs side by side down to a 320px screen: a little less tracking, and no tab wider than its share. */
+  /* A phone has the ☰ menu instead of the nav row (Josef, 2026-12-05: no tab bar); the avatar stays, the way to your
+     book. */
   .top-bar .nav {
-    letter-spacing: 0.06em;
+    display: none;
   }
-  .nav a {
-    flex: 1;
-    min-width: 0;
-    justify-content: center;
-    padding: 0 var(--s-1);
-    border-bottom: 0;
-    border-top: var(--line-heavy) solid transparent;
-    margin-top: calc(var(--line-heavy) * -1);
-    text-align: center;
-  }
-  .nav a[aria-current="page"] {
-    border-top-color: var(--ink);
-  }
-  .app-shell {
-    padding-bottom: 64px;
+  .menu-button {
+    display: grid;
   }
   .shell-page {
     padding: var(--s-5) var(--s-4) var(--s-6);
+  }
+}
+
+/* ---------- The phone menu ---------- */
+.phone-menu {
+  position: fixed;
+  z-index: 60;
+  inset: 0;
+}
+.phone-menu-shade {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  animation: phone-menu-fade 180ms ease-out both;
+}
+.phone-menu-panel {
+  position: relative;
+  border-bottom: var(--line-heavy) solid var(--ink);
+  background: var(--paper);
+}
+/* The top bar again, with ☰ turned to ×: where the page sits at its top, it lies exactly over the real one. */
+.phone-menu-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  height: var(--bar-height);
+  padding: 0 var(--bar-inline);
+}
+.phone-menu-bar .wordmark {
+  margin-right: auto;
+}
+.phone-menu-bar .menu-button {
+  display: grid;
+}
+.phone-menu-drop {
+  padding-bottom: var(--s-5);
+  animation: phone-menu-drop 200ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.phone-menu-places {
+  display: grid;
+}
+.phone-menu-places a {
+  display: flex;
+  align-items: center;
+  height: 58px;
+  padding: 0 var(--s-4);
+  border-left: 6px solid transparent;
+  color: var(--ink);
+  font: 800 27px / 1 var(--font-display);
+  letter-spacing: 0.04em;
+  text-decoration: none;
+  text-transform: uppercase;
+}
+.phone-menu-places a[aria-current="page"] {
+  border-left-color: var(--ink);
+  background: var(--paper-sunk);
+}
+.phone-menu-places a:active {
+  background: var(--paper-sunk);
+}
+.phone-menu-member {
+  display: grid;
+  justify-items: start;
+  margin: var(--s-3) var(--s-4) 0 calc(var(--s-4) + 6px);
+  padding-top: var(--s-3);
+  border-top: var(--line) solid var(--ink);
+}
+.phone-menu-member :is(a, button) {
+  display: flex;
+  align-items: center;
+  min-height: var(--tap);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: 400 17px / 1.3 var(--font-sans);
+  text-decoration: none;
+  cursor: pointer;
+}
+.phone-menu-member a[aria-current="page"] {
+  font-weight: 600;
+}
+/* Terms and Privacy under a light rule, the quietest thing in the menu (board LegalLinks, approved 2026-12-08). */
+.phone-menu-legal {
+  gap: var(--s-5);
+  margin: var(--s-3) var(--s-4) 0 var(--s-5);
+  padding-top: var(--s-2);
+  border-top: var(--line) solid var(--rule);
+}
+@keyframes phone-menu-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes phone-menu-drop {
+  from {
+    clip-path: inset(0 0 100% 0);
+    translate: 0 -12px;
+  }
+  to {
+    clip-path: inset(0 0 -4px 0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .phone-menu-shade,
+  .phone-menu-drop {
+    animation: none;
+  }
+}
+/* Never on a wide screen, even if it is left open while the window widens. */
+@media (min-width: 720px) {
+  .phone-menu {
+    display: none;
   }
 }
 
@@ -225,14 +356,105 @@
 .app-shell h1[tabindex="-1"]:focus:not(:focus-visible) {
   outline: none;
 }
-/* A page that broke (ErrorBoundary). */
-.page-broke-title {
-  margin: 0 0 var(--s-2);
-  font: 600 26px / 1.1 var(--font-serif);
+
+/* ---------- Searching (docs/design/system.md, "Build handoff: Librarian search", 1) ----------
+   The header stays: its field grows from its place to 720px, centred, with Esc and a × at its end; the four links
+   fade out; it takes a hairline foot. The page under it steps away while the search layer covers it, and comes back
+   where it was. */
+:root {
+  --search-open-width: min(720px, calc(100vw - 400px));
 }
-.page-broke-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--s-4);
+.wordmark .wordmark-mark {
+  display: none;
+}
+.top-bar {
+  position: relative;
+}
+.top-bar .nav {
+  transition: opacity 120ms ease;
+}
+/* Signed out, the white Join fades with the links, so search's red Join is the only one. */
+.top-bar .top-join {
+  transition:
+    opacity 120ms ease,
+    background var(--ease),
+    color var(--ease),
+    border-color var(--ease);
+}
+.top-bar[data-searching] {
+  position: fixed;
+  z-index: 90;
+  inset: 0 0 auto;
+  /* The rule is drawn under the bar, not inside it: a border would take a pixel from its height and lift the
+     wordmark by half of one. */
+  box-shadow: 0 1px 0 var(--rule);
+  background: var(--paper);
+}
+.top-bar[data-searching] .nav,
+.top-bar[data-searching] .top-join {
+  opacity: 0;
+  pointer-events: none;
+}
+.top-bar[data-searching] .search {
+  position: absolute;
+  top: 18px;
+  left: calc(50% - var(--search-open-width) / 2);
+  width: var(--search-open-width);
+}
+.top-bar[data-searching] .search:focus-within {
+  outline: 0;
+}
+/* Search dissolves over the page (LibrarianSearch.css): the page steps out of sight only once search's layer covers
+   it, and is back at once on leaving, under the layer as it fades. A crossfade of both would dip through the paper. */
+.app-shell[data-searching] .shell-room {
+  opacity: 0;
+  transition: opacity 0s linear 220ms;
+}
+@media (max-width: 719px) {
+  .top-bar[data-searching] .wordmark-word {
+    display: none;
+  }
+  .top-bar[data-searching] .wordmark-mark {
+    display: block;
+    width: 30px;
+    height: auto;
+  }
+  .top-bar[data-searching] .top-bar-end {
+    flex: 1;
+    min-width: 0;
+    margin-left: 0;
+  }
+  .top-bar[data-searching] .menu-button {
+    display: none;
+  }
+  /* Searching, a phone's row is only T, the field and its ×: the avatar steps aside (UI Design 2026-12-08). */
+  .top-bar[data-searching] .avatar,
+  .top-bar[data-searching] .top-join {
+    display: none;
+  }
+  .top-bar[data-searching] .search {
+    position: relative;
+    top: auto;
+    left: auto;
+    flex: 1;
+    width: auto;
+    /* It never grows past the row: a token's words clip the typed ones instead (LibrarianSearch.css). */
+    min-width: 0;
+    height: 42px;
+    padding: 0 var(--s-1) 0 var(--s-3);
+    justify-content: flex-start;
+  }
+  .top-bar[data-searching] .search input {
+    position: static;
+    opacity: 1;
+    font-size: 16px;
+  }
+  .top-bar[data-searching] .search .search-key-esc {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-shell[data-searching] .shell-room {
+    transition: none;
+  }
 }

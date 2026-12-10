@@ -1,0 +1,111 @@
+{
+  "key": "brandon-mark",
+  "full_name": "Brandon Mark",
+  "title": "Building dental clinics from scratch",
+  "blurb": "I build dental clinics from scratch in Canada, and I keep them clinician-led with patient care at the center. My downtown Toronto flagship was in a designated heritage building, and I'd spend less energy on it if I started over.",
+  "design": "watercolor/umbrellas",
+  "chapters": [
+    {
+      "title": "Building clinics from scratch, not buying them",
+      "text": "Practices should stay clinician-led, with patient care at the center. That's why we build each clinic from scratch rather than acquiring existing practices. The flagship in downtown Toronto was a designated heritage building, and heritage retrofits are far trickier than new builds. It was frustrating at times, but I learned a ton. I'd start earlier and spend less energy on that flagship.",
+      "quotes": [
+        "Practices should stay clinician-led, with patient care at the center. That’s why we build each clinic from scratch rather than acquiring existing practices.",
+        "I’d start earlier and spend less energy on the flagship location in downtown Toronto—especially given the complexities of working with a designated heritage building.",
+        "Heritage retrofits are far trickier than new builds. It was frustrating at times, but I learned a ton."
+      ]
+    },
+    {
+      "title": "Learning to scale from inside a big chain",
+      "text": "I spent time studying how Aspen Dental scaled to over 1,000 clinics. At some point it became clear the best way to learn was to work there directly, so I did. Running multiple locations means juggling legal, finances and operations. You have to stay in the quarterback role and trust the people around you.",
+      "quotes": [
+        "I also spent time studying how Aspen Dental scaled to over 1,000 clinics. At some point, it became clear the best way to learn was to work there directly—so I did.",
+        "When you’re running multiple locations and juggling legal, finances and operations, you have to stay in the quarterback role and trust the people around you."
+      ]
+    },
+    {
+      "title": "Running a mind with ADHD and hyperfocus",
+      "text": "After dental school, I learned I have ADHD, which explains a lot in hindsight. When I'm interested in something, I can hyperfocus for hours, sometimes working until 3 a.m. without realizing how much time has passed. In dental school I was running entrepreneurial projects in parallel, which forced me to get disciplined and figure out what actually mattered.",
+      "quotes": [
+        "After dental school, I learned I have ADHD, which explains a lot in hindsight.",
+        "When I’m interested in something, I can hyperfocus for hours—sometimes working until 3 a.m. without realizing how much time has passed.",
+        "At the same time, I was running entrepreneurial projects in parallel—which forced me to get disciplined and figure out what actually mattered."
+      ]
+    },
+    {
+      "title": "Making dentistry feel less intimidating",
+      "text": "A lot of people still find dentistry intimidating. We focus on creating clinics that feel warm and nonjudgmental. When it's easy and feels good, people actually come in.",
+      "quotes": [
+        "A lot of people still find dentistry intimidating. We focus on creating clinics that feel warm and nonjudgmental. When it’s easy and feels good, people actually come in."
+      ]
+    }
+  ],
+  "source": {
+    "written_from": [
+      {
+        "title": "How a CWRU dentist is expanding dental care across Canada",
+        "url": "https://case.edu/news/how-cwru-dentist-expanding-dental-care-across-canada",
+        "publication": "CWRU Newsroom",
+        "year": 2026,
+        "kind": "Q&A"
+      }
+    ],
+    "cwru_stated": "DEN '21, DMD, CWRU School of Dental Medicine (stated in the article)",
+    "passages": 11
+  },
+  "ask_me_about": [
+    "Building dental clinics",
+    "Heritage retrofits",
+    "Hyperfocus and ADHD"
+  ],
+  "about_line": "I founded mh2 Dental, which builds de novo dental clinics in Canada, and earlier ran the oral-care brand Hygiene Dr.",
+  "cwru": [
+    {
+      "school": "CWRU School of Dental Medicine",
+      "degree": "DMD",
+      "year": 2021
+    }
+  ],
+  "facts": {
+    "phrases": [
+      {
+        "kind": "organization",
+        "text": "Founder of mh2 Dental"
+      },
+      {
+        "kind": "organization",
+        "text": "Ran Hygiene Dr. oral-care brand"
+      },
+      {
+        "kind": "organization",
+        "text": "Worked at Aspen Dental"
+      },
+      {
+        "kind": "milestone",
+        "text": "Opened three mh2 Dental locations in first year"
+      },
+      {
+        "kind": "place",
+        "text": "Toronto, Canada"
+      },
+      {
+        "kind": "field",
+        "text": "Dentistry"
+      },
+      {
+        "kind": "field",
+        "text": "De novo dental clinic development"
+      }
+    ]
+  },
+  "sources": [
+    {
+      "name": "CWRU Newsroom",
+      "url": "https://case.edu/news/how-cwru-dentist-expanding-dental-care-across-canada",
+      "year": 2026,
+      "kind": "interview"
+    }
+  ],
+  "source_line": "Written from their words in CWRU Newsroom (2026)",
+  "source_url": "https://case.edu/news/how-cwru-dentist-expanding-dental-care-across-canada",
+  "shelf": "veale"
+}

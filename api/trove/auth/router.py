@@ -1,15 +1,16 @@
 from datetime import UTC, datetime
 from uuid import uuid4
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, Response
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, Response, Security
+from fastapi.security import HTTPAuthorizationCredentials
 from pymongo.asynchronous.database import AsyncDatabase
 from pymongo.errors import DuplicateKeyError
 from starlette.concurrency import run_in_threadpool
 
-from trove.auth.invites import claim_invite, release_invite
 from trove.auth.models import (
     ContactDetailsResponse,
     ContactDetailsUpdate,
+    CwruDetailsUpdate,
     DeleteAccountRequest,
     LoginRequest,
     LoginResponse,
@@ -19,30 +20,40 @@ from trove.auth.models import (
     PasswordForgotRequest,
     PasswordResetRequest,
     SignupRequest,
+    TimeZoneUpdate,
     UserResponse,
 )
 from trove.auth.service import (
     DUMMY_HASH,
     SESSION_SECONDS,
+    bearer,
+    clear_failed_logins,
+    clear_session_cookie,
     contact_details_of,
+    count_failed_login,
     create_session,
     delete_account,
+    find_session_token,
     get_current_user,
-    get_session_token,
     limit_attempts,
+    login_paused_until,
     password_hasher,
     public_user,
+    require_csrf_header,
     set_contact_details,
+    set_cwru_details,
     set_email_notifications,
     set_member_context,
+    set_session_cookie,
+    set_time_zone,
     token_digest,
+    too_many_attempts,
 )
 from trove.auth.verification import (
     check_reset_code,
-    code_digest,
-    is_case_email,
     is_verified,
     new_verification,
+    sign_up_again,
     start_password_reset,
 )
 from trove.core.config import get_settings
@@ -59,8 +70,8 @@ async def signup(
     background_tasks: BackgroundTasks,
     database: AsyncDatabase = Depends(get_database),
 ) -> UserResponse:
-    """Create an account. Students use their case.edu email and get a code to enter at POST /auth/verify;
-    alumni sign up with an invite from a member. Then sign in with POST /auth/login."""
+    """Create an account with any email address. A 6-digit code goes to that address, to enter at
+    POST /auth/verify. Then sign in with POST /auth/login."""
     await limit_attempts(request, database, "signup", limit=5, seconds=3600)
     now = datetime.now(UTC)
     password_hash = await run_in_threadpool(password_hasher.hash, data.password.get_secret_value())
@@ -74,44 +85,24 @@ async def signup(
         "created_at": now,
     }
     code = None
-    invite = data.invite if get_settings().verification_required else None
-    if invite:
-        inviter_id = await claim_invite(database, invite, user["_id"], now)
-        if inviter_id is None:
-            raise HTTPException(
-                status_code=422, detail="This invite link has already been used or has expired."
-            )
-        user |= {"verified": True, "invited_by": inviter_id}
-    elif get_settings().verification_required:
-        if not is_case_email(data.email):
-            raise HTTPException(
-                status_code=422,
-                detail="Sign up with your case.edu email, or use an invite link from a Trove member.",
-            )
+    if get_settings().verification_required:
         code, record = new_verification(user["_id"], now)
         user |= {"verified": False, "verification": record}
     try:
         await database.users.insert_one(user)
     except DuplicateKeyError:
-        # Someone who never entered their code can try again (or the address's real owner can sign up).
-        if code is None:
-            if invite:
-                await release_invite(database, invite, user["_id"])
+        # An account still waiting for its code: it isn't changed (whoever this is may not own the address),
+        # only sent a new code within the resend limits, and the answer is the same as for a new account, so
+        # nobody learns it exists. Whoever proves the address with the code is signed in (verification.py).
+        pending = await database.users.find_one({"email": data.email, "verified": False}, {"_id": 1})
+        if code is None or pending is None:
             raise HTTPException(
                 status_code=409, detail="An account with this email already exists."
             ) from None
-        existing = await database.users.find_one({"email": data.email, "verified": False}, {"_id": 1})
-        if existing is None:
-            raise HTTPException(
-                status_code=409, detail="An account with this email already exists."
-            ) from None
-        user["_id"] = existing["_id"]
-        user["verification"]["code_hash"] = code_digest(existing["_id"], code)
-        pending = {
-            key: user[key]
-            for key in ("first_name", "last_name", "password_hash", "verification", "created_at")
-        }
-        await database.users.update_one({"_id": existing["_id"], "verified": False}, {"$set": pending})
+        sent = await sign_up_again(database, data.email, data.password.get_secret_value(), now)
+        if sent is not None:
+            background_tasks.add_task(notify_verification_code, database, sent[0], sent[1], data.email)
+        return public_user(user)
     if code is not None:
         background_tasks.add_task(notify_verification_code, database, user["_id"], code, user["email"])
     else:
@@ -123,21 +114,30 @@ async def signup(
 async def login(
     data: LoginRequest,
     request: Request,
+    response: Response,
     database: AsyncDatabase = Depends(get_database),
 ) -> LoginResponse:
+    """Sign in. The web app's session is the HttpOnly cookie this sets, good for 30 days. The token in the
+    body is for the API docs and scripts, sent as `Authorization: Bearer`."""
+    # Also refused from another site, so nobody can sign a visitor in to an account of theirs.
+    require_csrf_header(request)
     await limit_attempts(request, database, "login", limit=10, seconds=900)
+    if until := await login_paused_until(database, data.email):
+        raise too_many_attempts(until)
     user = await database.users.find_one({"email": data.email})
     password_hash = (user or {}).get("password_hash") or DUMMY_HASH
     valid = await run_in_threadpool(password_hasher.verify, data.password.get_secret_value(), password_hash)
     if not valid or user is None or not user.get("is_active", False):
+        await count_failed_login(database, data.email)
         raise HTTPException(
             status_code=401,
             detail="Incorrect email or password.",
             headers={"WWW-Authenticate": "Bearer"},
         )
     if not is_verified(user):
-        raise HTTPException(status_code=403, detail="Please confirm your case.edu email first.")
+        raise HTTPException(status_code=403, detail="Please confirm your email first.")
     token = await create_session(database, user["_id"])
+    set_session_cookie(response, token)
     return LoginResponse(access_token=token, expires_in=SESSION_SECONDS)
 
 
@@ -164,17 +164,26 @@ async def reset_password(
     request: Request,
     database: AsyncDatabase = Depends(get_database),
 ) -> Response:
-    """Set a new password with the emailed code, and sign out everywhere. Then sign in with POST /auth/login."""
+    """Set a new password with the emailed code, and sign out everywhere. The code also confirms the email, so an
+    account still waiting for its sign-up code needs no other. Then sign in with POST /auth/login."""
     await limit_attempts(request, database, "password-reset", limit=10, seconds=900)
     user_id = await check_reset_code(database, data.email, data.code, datetime.now(UTC))
     if user_id is None:
-        raise HTTPException(
-            status_code=400, detail="That code isn't right, or it has expired. You can ask for a new one."
-        )
+        raise HTTPException(status_code=400, detail="That code isn\u2019t right, or it has expired.")
     password_hash = await run_in_threadpool(password_hasher.hash, data.new_password.get_secret_value())
-    await database.users.update_one({"_id": user_id}, {"$set": {"password_hash": password_hash}})
+    # The code came to the address, so it proves the address as a sign-up code would: an account still waiting
+    # for its code is verified here, not sent a second one. The password is the inbox owner's new one, so
+    # whatever a contested sign-up set is gone already.
+    await database.users.update_one(
+        {"_id": user_id},
+        {
+            "$set": {"password_hash": password_hash, "verified": True},
+            "$unset": {"verification": "", "contested": ""},
+        },
+    )
     # Whoever knew the old password may still be signed in somewhere.
     await database.sessions.delete_many({"user_id": user_id})
+    await clear_failed_logins(database, data.email)
     return Response(status_code=204)
 
 
@@ -229,14 +238,42 @@ async def update_my_notifications(
     return public_user({**user, "email_notifications": data.email_notifications})
 
 
+@router.put("/me/time-zone", response_model=UserResponse)
+async def update_my_time_zone(
+    data: TimeZoneUpdate,
+    user: dict = Depends(get_current_user),
+    database: AsyncDatabase = Depends(get_database),
+) -> UserResponse:
+    """The browser's time zone (an IANA name such as America/New_York). The web sends it on load when it has
+    changed; emails show meeting times in it. Times are always stored and served in UTC."""
+    await set_time_zone(database, user["_id"], data.time_zone)
+    return public_user({**user, "time_zone": data.time_zone})
+
+
 @router.put("/me/context", response_model=UserResponse)
 async def update_my_context(
     data: MemberContextUpdate,
     user: dict = Depends(get_current_user),
     database: AsyncDatabase = Depends(get_database),
 ) -> UserResponse:
-    """Record student, alumni and founder context. It never restricts who the member can meet."""
+    """Record student, alumni or not-part-of-CWRU, and founder context. It never restricts who the member can meet."""
     changes = await set_member_context(database, user["_id"], data)
+    return public_user({**user, **changes})
+
+
+@router.put("/me/cwru", response_model=UserResponse)
+async def update_my_cwru_details(
+    data: CwruDetailsUpdate,
+    user: dict = Depends(get_current_user),
+    database: AsyncDatabase = Depends(get_database),
+) -> UserResponse:
+    """City, program and class year, each optional (an empty one clears it). Search finds the member's book by them;
+    no reader sees them."""
+    # Imported here: discovery imports this feature's service.
+    from trove.discovery.service import share_declared_facts
+
+    changes = await set_cwru_details(database, user["_id"], data)
+    await share_declared_facts(database, user["_id"])
     return public_user({**user, **changes})
 
 
@@ -250,15 +287,22 @@ async def delete_me(
     if data.email != user["email"]:
         raise HTTPException(status_code=422, detail="That is not the email address on this account.")
     await delete_account(database, user["_id"])
-    return Response(status_code=204)
+    response = Response(status_code=204)
+    clear_session_cookie(response)
+    return response
 
 
 @router.post("/logout", status_code=204, response_class=Response)
 async def logout(
-    user: dict = Depends(get_current_user),
-    token: str = Depends(get_session_token),
+    request: Request,
+    credentials: HTTPAuthorizationCredentials | None = Security(bearer),
     database: AsyncDatabase = Depends(get_database),
 ) -> Response:
-    """Revoke this session. Other signed-in sessions stay active."""
-    await database.sessions.delete_one({"token_hash": token_digest(token), "user_id": user["_id"]})
-    return Response(status_code=204)
+    """Sign out: revoke this session and clear the cookie. Other signed-in sessions stay active. Answers 204
+    even if the session had already ended, so signing out always works."""
+    token = find_session_token(request, credentials)
+    if token is not None:
+        await database.sessions.delete_one({"token_hash": token_digest(token)})
+    response = Response(status_code=204)
+    clear_session_cookie(response)
+    return response

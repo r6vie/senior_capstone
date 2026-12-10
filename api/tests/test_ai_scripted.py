@@ -10,7 +10,7 @@ from trove.ai.client import describe_ai, get_claude, optional_claude, text_of
 from trove.ai.prompts import load_prompt
 from trove.ai.scripted import ScriptedClaude, ensure_scripted_allowed
 from trove.core.config import get_settings
-from trove.interview import service
+from trove.interview import engine
 from trove.main import app
 
 SIGNUP = {"email": "theo@case.edu", "password": "a-long-password", "first_name": "Theo", "last_name": "Park"}
@@ -116,15 +116,15 @@ async def test_the_interview_has_sweep_then_dig(client, headers, scripted_ai):
     assert phases[-1] == "shape"
 
 
-async def test_a_thin_walk_reaches_i_need_a_little_more(client, headers, scripted_ai):
+async def test_a_thin_walk_asks_on_to_the_hard_stop_and_closes_there(client, database, headers, scripted_ai):
+    # Thin answers can't ground a whole book, so the Librarian doesn't close on them early (no early finish,
+    # Josef 2026-12-07); the hard stop at MAX_QUESTIONS ends it all the same.
     state = (await client.post("/interview", json={}, headers=headers)).json()
-    for _ in range(service.EXIT_AFTER_ANSWERS):
-        state = (await send_answer(client, headers, "Not much.")).json()
-    assert state["can_finish"] is True
-    state = await finish_and_wait(client, headers)
-    assert state["stage"] == "interviewing"
-    assert state["needs_more"] is True
-    assert state["question"] is not None
+    for _ in range(engine.MAX_QUESTIONS - 1):
+        state = (await send_answer(client, headers, "Not much, honestly, nothing that stands out.")).json()
+        assert (state["can_finish"], state["ready_for_reveal"]) == (False, False)
+    state = (await send_answer(client, headers, "Not much, honestly, nothing that stands out.")).json()
+    assert (state["stage"], state["ready_for_reveal"], state["at_limit"]) == ("interviewing", True, False)
 
 
 async def test_an_unknown_prompt_is_an_error_not_a_guess():
@@ -233,9 +233,11 @@ async def walk_answers(client, headers, answers: list[str]) -> dict:
 async def test_a_scripted_thin_pool_can_be_walked(client, headers, scripted_ai):
     answers = [*scripted.THEO_ANSWERS[:9], scripted.THIN_POOL]
     state = await walk_answers(client, headers, answers)
+    # A pool of two after the titles makes a shorter book of two chapters, never more questions.
     state = await finish_and_wait(client, headers)
-    assert state["stage"] == "interviewing"
-    assert state["needs_more"] is True
+    assert state["stage"] == "choosing"
+    book = await choose_and_wait(client, headers, 0)
+    assert len(book["chapters"]) == 2
 
 
 async def test_a_scripted_failure_of_the_next_question_works_once(client, headers, scripted_ai):

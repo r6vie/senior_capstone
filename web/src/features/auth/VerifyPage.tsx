@@ -1,14 +1,24 @@
 import { type FormEvent, useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { api } from "../../api/client";
-import { errorMessage } from "../../api/errors";
-import { Button } from "../../ui/Button";
+import { authFormProblem, errorMessage } from "../../api/errors";
+import { PageLoading } from "../../ui/Loading";
 import { TextField } from "../../ui/TextField";
 import { usePageTitle } from "../../ui/usePageTitle";
-import { AuthLayout, CodeField, joiningName } from "./AuthLayout";
+import {
+  Address,
+  AuthLayout,
+  AuthMessage,
+  AuthSubmit,
+  CodeField,
+  joiningName,
+  QuietButton,
+} from "./AuthLayout";
 import { useAuth } from "./AuthProvider";
+import { forgetJoin, joinReturn, markFinishLater, takeJoinReturn } from "./joinReturn";
+import { useRequestedBook } from "./RequestedBook";
 
-// Students confirm the code we emailed to their case.edu address (docs/trove.md §9.2).
+// A new member confirms the code we emailed to their address (docs/trove.md §9.2).
 export function VerifyPage() {
   usePageTitle("Confirm your email");
   const { verifyEmail } = useAuth();
@@ -16,21 +26,50 @@ export function VerifyPage() {
   const [params] = useSearchParams();
   const knownEmail = params.get("email");
   // The name joining lettered onto the book, so the book keeps it here.
-  const arrival = useLocation().state as { name?: string; sendCode?: boolean } | null;
+  const arrival = useLocation().state as { name?: string; sendCode?: boolean; joining?: boolean } | null;
+  // Here from a plain sign-in (an account never confirmed), not from joining: no kept return applies. Opened from
+  // the code email in a new tab there is no state, and the return kept in local storage still does.
+  const joining = !arrival?.sendCode || Boolean(arrival.joining);
   const name = arrival?.name || joiningName();
   const [email, setEmail] = useState(knownEmail ?? "");
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [resent, setResent] = useState(false);
+  // The news of a new code has done its job once its code is being typed.
+  const typeCode = (next: string) => {
+    setCode(next);
+    setResent(false);
+  };
   const [busy, setBusy] = useState(false);
+  // The book a visitor asked for heads this step too, so the reason they're here never leaves.
+  const [requestedId] = useState(() => {
+    const next = joining ? joinReturn() : null;
+    return next?.kind === "checkout" ? next.bookId : null;
+  });
+  const requested = useRequestedBook(requestedId);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
+    if (busy) return;
+    const problem = authFormProblem({ email, code });
+    if (problem) {
+      setError(problem);
+      setResent(false);
+      return;
+    }
     setBusy(true);
     setError(null);
+    setResent(false);
     try {
       await verifyEmail(email.trim(), code.trim());
-      navigate("/");
+      // On to the checkout or the search they joined for; joining from the front page goes into the interview.
+      const next = joining ? takeJoinReturn() : null;
+      forgetJoin();
+      if (next) navigate(next.to, { state: next.state });
+      else {
+        markFinishLater(true);
+        navigate("/interview");
+      }
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Something went wrong.");
     } finally {
@@ -41,6 +80,11 @@ export function VerifyPage() {
   async function resend(quietly = false) {
     setError(null);
     setResent(false);
+    const missing = authFormProblem({ email });
+    if (missing) {
+      if (!quietly) setError(missing);
+      return;
+    }
     const { response, error: problem } = await api.POST("/auth/verify/resend", {
       body: { email: email.trim() },
     });
@@ -56,18 +100,18 @@ export function VerifyPage() {
     if (sendNow) resend(true);
   }, []);
 
+  if (requested === undefined) return <PageLoading />;
   return (
     <AuthLayout
-      caption="One more step"
+      requested={requested}
       title="Confirm your email."
-      voice="You are the author of the book you haven’t written yet."
-      across={{ to: "/sign-in", label: "Sign in" }}
       author={name || undefined}
+      across={{ to: "/sign-in", label: "Sign in", off: busy }}
     >
       <p className="auth-sub">
         {knownEmail ? (
           <>
-            We sent a 6-digit code to <strong>{knownEmail}</strong>.
+            We sent a 6-digit code to <Address email={knownEmail} />.
           </>
         ) : (
           "Enter the 6-digit code we emailed you."
@@ -78,32 +122,19 @@ export function VerifyPage() {
         {!knownEmail && (
           <TextField label="Email" type="email" value={email} onChange={setEmail} autoComplete="email" />
         )}
-        <CodeField value={code} onChange={setCode} />
-        {error && (
-          <p role="alert" className="message message-error">
-            <span>!</span>
-            <span>{error}</span>
-          </p>
-        )}
+        <CodeField value={code} onChange={typeCode} />
+        {error && <AuthMessage>{error}</AuthMessage>}
         {resent && (
-          <p role="status" className="message">
-            <span>✓</span>
-            <span>
-              If that address is waiting for a code, a new one is on its way. You can ask once a minute.
-            </span>
-          </p>
+          <AuthMessage kind="news">
+            If that address is waiting for a code, a new one is on its way. You can ask once a minute.
+          </AuthMessage>
         )}
         <div className="auth-go">
-          <Button
-            type="submit"
-            disabled={busy || code.trim().length !== 6 || !email.trim()}
-            aria-busy={busy || undefined}
-          >
-            Confirm
-          </Button>
-          <Button variant="quiet" onClick={() => resend()} disabled={!email.trim()}>
+          {/* Red in every state (AuthUp); what's missing is said on press. */}
+          <AuthSubmit busy={busy}>Confirm</AuthSubmit>
+          <QuietButton off={busy} onClick={() => resend()}>
             Send me a new code
-          </Button>
+          </QuietButton>
         </div>
       </form>
       <p className="auth-foot">

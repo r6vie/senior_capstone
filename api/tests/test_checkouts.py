@@ -6,7 +6,7 @@ from trove.checkouts import router as checkouts_router
 from trove.checkouts.service import fully_checked_out, get_checkout_for
 
 NOW = datetime.now(UTC).replace(microsecond=0)
-UNAVAILABLE = "This book isn't available right now."
+UNAVAILABLE = "This book isn\u2019t available right now."
 PASSWORD = "a long test passphrase"
 
 
@@ -18,7 +18,7 @@ def book(book_id: str, author_id: str, **fields) -> dict:
         "title": f"The book {book_id}",
         "cover_style": "cover-1",
         "blurb": None,
-        "chapters": [{"id": "c1", "title": "One thing", "summary": "About it.", "quotes": ["My words."]}],
+        "chapters": [{"id": "c1", "title": "One thing", "text": "About it.", "quotes": ["My words."]}],
         "copies": 3,
         "status": "on_shelf",
         "published_at": NOW,
@@ -45,8 +45,8 @@ async def member(client, database, name: str, *, with_book: bool = True) -> tupl
     return account["id"], {"Authorization": f"Bearer {login.json()['access_token']}"}
 
 
-async def check_out(client, headers, book_id: str, message: str = "I'd love to hear about this."):
-    return await client.post("/checkouts", json={"book_id": book_id, "message": message}, headers=headers)
+async def check_out(client, headers, book_id: str, card: str = "I'd love to hear about this."):
+    return await client.post("/checkouts", json={"book_id": book_id, "card": card}, headers=headers)
 
 
 class Sent(list):
@@ -74,12 +74,12 @@ def sent(monkeypatch):
 
 async def test_checkouts_require_sign_in(client):
     assert (await client.get("/checkouts")).status_code == 401
-    assert (await client.post("/checkouts", json={"book_id": "b", "message": "Hi"})).status_code == 401
+    assert (await client.post("/checkouts", json={"book_id": "b", "card": "Hi"})).status_code == 401
     assert (await client.post("/checkouts/x/accept")).status_code == 401
 
 
 async def test_check_out_then_author_accepts(client, database, sent):
-    author_id, author = await member(client, database, "Maya")
+    _author_id, author = await member(client, database, "Maya")
     _, reader = await member(client, database, "Sam")
 
     response = await check_out(client, reader, "book-of-maya")
@@ -92,17 +92,16 @@ async def test_check_out_then_author_accepts(client, database, sent):
     assert sent == [
         {
             "checkout_id": checkout["id"],
-            "author_id": author_id,
             "reader_name": "Sam Lee",
-            "book_title": "Maya's book",
             "message": "I'd love to hear about this.",
-            "answer_days": 7,
         }
     ]
 
     lending = (await client.get("/checkouts", headers=author)).json()["lending"]
     assert [item["reader_name"] for item in lending] == ["Sam Lee"]
-    assert lending[0]["reader_book"] == {"id": "book-of-sam", "title": "Sam's book"}
+    assert lending[0]["reader_book"] == {"id": "book-of-sam", "title": "Sam's book", "design": None}
+    assert lending[0]["card"] == "I'd love to hear about this."
+    assert "message" not in lending[0] and "message" not in checkout
     assert lending[0]["status"] == "waiting"
 
     accepted = await client.post(f"/checkouts/{checkout['id']}/accept", headers=author)
@@ -117,21 +116,35 @@ async def test_check_out_then_author_accepts(client, database, sent):
     assert (await client.post(f"/checkouts/{checkout['id']}/decline", headers=reader)).status_code == 404
 
 
-async def test_you_need_a_book_of_your_own(client, database, sent):
-    await member(client, database, "Maya")
-    _, reader = await member(client, database, "Sam", with_book=False)
-    response = await check_out(client, reader, "book-of-maya")
-    assert response.status_code == 403
-    assert sent == []
+async def test_a_reader_s_book_off_the_shelf_isn_t_shown_to_the_author(client, database, sent):
+    # The checkout needed it on the shelf (Josef, 2026-12-08), but it may go back to a draft afterwards.
+    _, author = await member(client, database, "Maya")
+    reader_id, reader = await member(client, database, "Sam")
+    assert (await check_out(client, reader, "book-of-maya")).status_code == 201
+    await database.books.update_one({"author_id": reader_id}, {"$set": {"status": "draft"}})
+    lending = (await client.get("/checkouts", headers=author)).json()["lending"]
+    assert lending[0]["reader_book"] is None
 
 
-async def test_a_draft_isnt_enough(client, database, sent):
-    await member(client, database, "Maya")
+async def test_the_author_sees_the_reader_s_cover_design(client, database, sent):
+    _, author = await member(client, database, "Maya")
     reader_id, reader = await member(client, database, "Sam", with_book=False)
-    await database.books.insert_one(book("sams-draft", reader_id, status="draft"))
-    response = await check_out(client, reader, "book-of-maya")
-    assert response.status_code == 403
-    assert "on the shelf" in response.json()["detail"]
+    await database.books.insert_one(book("sams", reader_id, title="Sam's", design="watercolor/lake"))
+    await check_out(client, reader, "book-of-maya")
+    lending = (await client.get("/checkouts", headers=author)).json()["lending"]
+    assert lending[0]["reader_book"] == {"id": "sams", "title": "Sam's", "design": "watercolor/lake"}
+
+
+async def test_the_card_is_stored_where_the_note_was(client, database, sent):
+    # So checkouts from before the card read the same way, with no migration.
+    await member(client, database, "Maya")
+    _, reader = await member(client, database, "Sam")
+    await check_out(client, reader, "book-of-maya", "Stored as message.")
+    stored = await database.checkouts.find_one({})
+    assert stored["message"] == "Stored as message." and "card" not in stored
+    assert (await client.get("/checkouts", headers=reader)).json()["reading"][0][
+        "card"
+    ] == "Stored as message."
 
 
 async def test_you_cant_check_out_your_own_book(client, database, sent):
@@ -162,7 +175,7 @@ async def test_a_reader_can_have_three_open_checkouts(client, database, sent):
         assert (await check_out(client, reader, f"b{number}")).status_code == 201
     fourth = await check_out(client, reader, "b3")
     assert fourth.status_code == 409
-    assert "3 open checkouts" in fourth.json()["detail"]
+    assert fourth.json()["detail"] == "You have three checkouts open."
 
 
 async def test_a_book_leaves_the_shelf_when_every_copy_is_out(client, database, sent):
@@ -223,16 +236,16 @@ async def test_a_reader_can_cancel_before_an_answer(client, database, sent):
     _, reader = await member(client, database, "Sam")
     checkout_id = (await check_out(client, reader, "book-of-maya")).json()["id"]
 
-    assert (await client.post(f"/checkouts/{checkout_id}/cancel", headers=author)).status_code == 404
+    # Before the yes, the author declines instead.
+    assert (await client.post(f"/checkouts/{checkout_id}/cancel", headers=author)).status_code == 409
     cancelled = await client.post(f"/checkouts/{checkout_id}/cancel", headers=reader)
-    assert cancelled.status_code == 200
-    assert cancelled.json()["status"] == "cancelled"
+    assert cancelled.status_code == 204
+    reading = (await client.get("/checkouts", headers=reader)).json()["reading"]
+    assert [(item["status"], item["cancelled_by"]) for item in reading] == [("cancelled", "you")]
     # Cancelling frees the slot at once; there's no 30-day wait.
     second = await check_out(client, reader, "book-of-maya")
     assert second.status_code == 201
-
-    await client.post(f"/checkouts/{second.json()['id']}/accept", headers=author)
-    assert (await client.post(f"/checkouts/{second.json()['id']}/cancel", headers=reader)).status_code == 409
+    assert (await client.post(f"/checkouts/{checkout_id}/cancel", headers=reader)).status_code == 409
 
 
 async def test_get_checkout_for_only_its_reader_and_author(client, database, sent):
@@ -245,11 +258,11 @@ async def test_get_checkout_for_only_its_reader_and_author(client, database, sen
     assert await get_checkout_for(database, checkout_id, "someone-else") is None
 
 
-async def test_the_message_is_required_and_short(client, database, sent):
+async def test_the_card_is_required_and_short(client, database, sent):
     await member(client, database, "Maya")
     _, reader = await member(client, database, "Sam")
-    assert (await check_out(client, reader, "book-of-maya", message="   ")).status_code == 422
-    assert (await check_out(client, reader, "book-of-maya", message="x" * 1001)).status_code == 422
+    assert (await check_out(client, reader, "book-of-maya", card="   ")).status_code == 422
+    assert (await check_out(client, reader, "book-of-maya", card="x" * 1001)).status_code == 422
     assert sent == []
 
 
@@ -274,25 +287,77 @@ async def test_a_fully_lent_book_leaves_the_shelf_but_still_opens(client, databa
     assert (await client.get("/books/one-copy", headers=sam)).status_code == 200
 
 
-async def test_deleting_an_account_removes_its_checkouts_both_ways(client, database, sent):
+async def test_deleting_an_account_closes_its_open_checkouts_both_ways(client, database, sent):
     await database.books.insert_one(book("one-copy", "author-1", copies=1))
-    _, maya = await member(client, database, "Maya")
-    _, sam = await member(client, database, "Sam")
+    maya_id, maya = await member(client, database, "Maya")
+    sam_id, sam = await member(client, database, "Sam")
     await check_out(client, sam, "book-of-maya")
     await check_out(client, sam, "one-copy")
     await check_out(client, maya, "book-of-sam")
+    # A checkout that was already over just goes; Ana gets no line.
+    _, ana = await member(client, database, "Ana")
+    over = (await check_out(client, sam, "book-of-ana")).json()["id"]
+    assert (await client.post(f"/checkouts/{over}/cancel", headers=sam)).status_code == 204
 
     response = await client.request("DELETE", "/auth/me", json={"email": "sam@example.com"}, headers=sam)
     assert response.status_code == 204
-    assert await database.checkouts.count_documents({}) == 0
+    # Nothing of Sam's is left: not his id, his name or his card.
+    assert (
+        await database.checkouts.count_documents({"$or": [{"reader_id": sam_id}, {"author_id": sam_id}]}) == 0
+    )
+    assert (
+        await database.checkouts.count_documents(
+            {"message": "I'd love to hear about this.", "reader_id": None}
+        )
+        == 0
+    )
     # The copy Sam had taken is free again.
     assert await fully_checked_out(database, [{"_id": "one-copy", "copies": 1}]) == set()
-    assert (await client.get("/checkouts", headers=maya)).json() == {"reading": [], "lending": []}
+
+    page = (await client.get("/checkouts", headers=maya)).json()
+    # Maya's lists no longer hold them; one line each says they closed.
+    assert page["reading"] == []
+    assert page["lending"] == []
+    assert sorted((notice["book_title"], notice["you_were"]) for notice in page["closed"]) == [
+        ("Maya's book", "author"),
+        ("Sam's book", "reader"),
+    ]
+    # It stays until dismissed, or 14 days after the checkout closed.
+    await database.checkouts.update_many(
+        {"closed_reason": "account_deleted"}, {"$set": {"closed_at": NOW - timedelta(days=13, hours=23)}}
+    )
+    assert len((await client.get("/checkouts", headers=maya)).json()["closed"]) == 2
+    await database.checkouts.update_many(
+        {"closed_reason": "account_deleted"}, {"$set": {"closed_at": NOW - timedelta(days=14, minutes=1)}}
+    )
+    assert (await client.get("/checkouts", headers=maya)).json()["closed"] == []
+    assert (
+        await database.checkouts.count_documents({"closed_reason": "account_deleted", "author_id": maya_id})
+        == 0
+    )
+    assert (await client.get("/checkouts", headers=ana)).json()["closed"] == []
+    assert await database.checkouts.count_documents({"_id": over}) == 0
+
+
+async def test_a_closed_notice_can_be_dismissed_and_has_no_conversation(client, database, sent):
+    _, maya = await member(client, database, "Maya")
+    _, sam = await member(client, database, "Sam")
+    checkout_id = (await check_out(client, sam, "book-of-maya")).json()["id"]
+    await client.post(f"/checkouts/{checkout_id}/accept", headers=maya)
+    await client.request("DELETE", "/auth/me", json={"email": "sam@example.com"}, headers=sam)
+
+    [notice] = (await client.get("/checkouts", headers=maya)).json()["closed"]
+    assert notice["id"] == checkout_id
+    assert (await client.get(f"/messages/{checkout_id}", headers=maya)).status_code == 404
+    assert (await client.get(f"/meetings/{checkout_id}", headers=maya)).status_code == 404
+    assert (await client.post(f"/checkouts/{checkout_id}/cancel", headers=maya)).status_code == 404
+    assert (await client.post(f"/checkouts/{checkout_id}/hide", headers=maya)).status_code == 204
+    assert (await client.get("/checkouts", headers=maya)).json()["closed"] == []
 
 
 async def test_contact_details_are_revealed_to_both_only_on_accept(client, database, sent):
-    author_id, author = await member(client, database, "Maya")
-    reader_id, reader = await member(client, database, "Sam")
+    _author_id, author = await member(client, database, "Maya")
+    _reader_id, reader = await member(client, database, "Sam")
     await client.put("/auth/me/contact", json={"phone": "216-555-0142"}, headers=author)
     await client.put(
         "/auth/me/contact", json={"linkedin_url": "https://www.linkedin.com/in/sam-lee"}, headers=reader
@@ -321,14 +386,7 @@ async def test_contact_details_are_revealed_to_both_only_on_accept(client, datab
     assert lending["reader_contact"]["email"] == "sam@example.com"
 
     assert sent.accepted == [
-        {
-            "checkout_id": checkout_id,
-            "reader_id": reader_id,
-            "author_id": author_id,
-            "reader_name": "Sam Lee",
-            "author_name": "Maya Lee",
-            "book_title": "Maya's book",
-        }
+        {"checkout_id": checkout_id, "reader_name": "Sam Lee", "author_name": "Maya Lee"}
     ]
 
 

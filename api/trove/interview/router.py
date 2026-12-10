@@ -7,12 +7,15 @@ from trove.ai.client import Claude, get_claude, optional_claude
 from trove.auth.service import get_current_user
 from trove.books.models import MyBookResponse
 from trove.core.database import get_database
+from trove.discovery.service import refresh_search_concepts
 from trove.interview import service
 from trove.interview.models import (
     AnswerRequest,
+    ChooseTitleRequest,
     FinalNotesResponse,
     FinishRequest,
     InterviewResponse,
+    NextQuestionResponse,
     NotesRequest,
     NotesResponse,
     ReadingAnswerRequest,
@@ -44,12 +47,14 @@ def stale_question(error: service.StaleQuestion) -> JSONResponse:
 @router.post("", response_model=InterviewResponse, status_code=201)
 async def start(
     data: StartRequest,
+    background: BackgroundTasks,
     user: dict = Depends(get_current_user),
     database: AsyncDatabase = Depends(get_database),
     claude: Claude = Depends(get_claude),
 ) -> InterviewResponse:
-    """Start the interview and get the first question. A member with a book can't start again (409)."""
-    return interview_view(await service.start(database, claude, user, data.resume_pdf))
+    """Start the interview and get the first question, at once: it is one of a few fixed ones. The second is
+    written while the member answers it. A member with a book can't start again (409)."""
+    return interview_view(await service.start(database, user, data.resume_pdf, background, claude))
 
 
 @router.get("", response_model=InterviewResponse | None)
@@ -77,14 +82,21 @@ async def ask_again(
 @router.post("/answers", response_model=InterviewResponse, responses=STALE_QUESTION_RESPONSES)
 async def answer(
     data: AnswerRequest,
+    background: BackgroundTasks,
     user: dict = Depends(get_current_user),
     database: AsyncDatabase = Depends(get_database),
     claude: Claude = Depends(get_claude),
 ) -> InterviewResponse:
-    """Answer the waiting question. The answer is saved first, then the next question is written."""
+    """Answer the waiting question. The answer is saved first, then the next question is written. The
+    question My book drew for the next round (GET /interview/next-question) counts as waiting: answering it
+    opens the round with that answer saved, and the Librarian's following question comes back. In the Sweep that
+    question was written while the member answered, so it comes back at once. The Librarian's last look at the
+    answer isn't waited for: GET /interview/notes/final has it."""
     try:
         return interview_view(
-            await service.answer(database, claude, user, data.answer, question_id=data.question_id)
+            await service.answer(
+                database, claude, user, data.answer, question_id=data.question_id, background=background
+            )
         )
     except service.StaleQuestion as error:
         return stale_question(error)
@@ -93,13 +105,15 @@ async def answer(
 @router.post("/skip", response_model=InterviewResponse, responses=STALE_QUESTION_RESPONSES)
 async def skip(
     data: SkipRequest,
+    background: BackgroundTasks,
     user: dict = Depends(get_current_user),
     database: AsyncDatabase = Depends(get_database),
     claude: Claude = Depends(get_claude),
 ) -> InterviewResponse:
-    """Skip the waiting question and get the next one. Not on the Shape step (409)."""
+    """Skip the waiting question and get the next one. Not on the Shape step (409). A skip on one of the fixed
+    first questions asks another fixed one at once."""
     try:
-        return interview_view(await service.skip(database, claude, user, data.question_id))
+        return interview_view(await service.skip(database, claude, user, data.question_id, background))
     except service.StaleQuestion as error:
         return stale_question(error)
 
@@ -111,10 +125,10 @@ async def notes(
     database: AsyncDatabase = Depends(get_database),
     claude: Claude | None = Depends(optional_claude),
 ) -> NotesResponse:
-    """The Librarian reads the answer as it's typed: marks to keep and add, and notebook entries to
-    keep, add, revise and erase. Call on a pause, a finished sentence or about 7 new words, never per
-    keystroke, and drop a reply once the member has moved to another question. It never fails for
-    want of AI: it just adds nothing. 409 if `question_id` isn't the question waiting."""
+    """The Librarian reads the answer as it's typed: red-pencil marks to keep, add and erase.
+    Call on a pause, a finished sentence or about 7 new words, never per keystroke, and drop a reply
+    once the member has moved to another question. It never fails for want of AI: it just adds nothing.
+    409 if `question_id` isn't the question waiting."""
     return await service.notes(database, claude, user, data)
 
 
@@ -138,11 +152,11 @@ async def finish(
     database: AsyncDatabase = Depends(get_database),
     claude: Claude = Depends(get_claude),
 ) -> InterviewResponse:
-    """End the interview: stage goes to `drafting`, and the three titles are written in the background
-    (`step_status`). With too little material it says `needs_more` instead. In a round of adding, end
-    the round: the proposed changes are written in the background (`revision_status`). After a
-    failed write, try again.
-    `answer` is saved first as the answer to the waiting question, with no question after it."""
+    """Once the Librarian is done (`ready_for_reveal`), start the book: stage goes to `drafting`, and the three
+    titles are written in the background (`step_status`). The first interview can't be ended before that (409).
+    With too little material it says `needs_more` instead. In a round of adding, end the round: the proposed
+    changes are written in the background (`revision_status`); `answer` is saved first as the answer to the
+    waiting question, with no question after it. After a failed write, try again."""
     try:
         return interview_view(
             await service.finish(
@@ -160,16 +174,20 @@ async def finish(
 
 @router.post("/title", response_model=InterviewResponse)
 async def choose_title(
-    data: TitleRequest,
+    data: ChooseTitleRequest,
     background: BackgroundTasks,
     user: dict = Depends(get_current_user),
     database: AsyncDatabase = Depends(get_database),
     claude: Claude = Depends(get_claude),
 ) -> InterviewResponse:
-    """Choose one of the three titles. When its book was already prepared while the titles were shown,
-    the stage goes straight to `reviewing`. Otherwise it goes to `finishing`, and the book is written to
-    match in the background (`step_status`). After a failure, send this again."""
-    chosen = await service.choose_title(database, claude, user, data.title, background)
+    """Choose one of the three titles (`titles[0]` is the Librarian's lead), and the cover design shown with it.
+    There is one inside of the book, written while the titles are shown (`inside_ready`). When it's ready,
+    the stage goes straight to `reviewing`. Otherwise it goes to `finishing` until it is (`step_status`); the
+    title never changes what's inside. `custom_title`, the member's own, is used in place of `title` when sent.
+    After a failure, send this again."""
+    chosen = await service.choose_title(
+        database, claude, user, data.title, background, design=data.design, custom_title=data.custom_title
+    )
     return await service.view_with_book(database, chosen)
 
 
@@ -189,19 +207,36 @@ async def change_title(
     data: TitleRequest,
     user: dict = Depends(get_current_user),
     database: AsyncDatabase = Depends(get_database),
-    claude: Claude = Depends(get_claude),
 ) -> MyBookResponse:
-    """Change to another of the three titles (`titles`), finishing the book again to match."""
-    return await service.change_title(database, claude, user, data.title)
+    """Change to another of the three titles (`titles`). Only the title changes; nothing is rewritten."""
+    return await service.change_title(database, user, data.title)
 
 
 @router.post("/book/shelve", response_model=MyBookResponse)
 async def put_on_shelf(
+    background: BackgroundTasks,
     user: dict = Depends(get_current_user),
     database: AsyncDatabase = Depends(get_database),
+    claude: Claude | None = Depends(optional_claude),
 ) -> MyBookResponse:
     """Put the finished book on the shelf. The interview is then done."""
-    return await service.put_on_shelf(database, user)
+    shelved = await service.put_on_shelf(database, user)
+    # Its search concepts, written in the background (discovery/concepts.py).
+    background.add_task(refresh_search_concepts, database, claude, user["_id"])
+    return shelved
+
+
+@router.get("/next-question", response_model=NextQuestionResponse | None)
+async def next_question(
+    user: dict = Depends(get_current_user),
+    database: AsyncDatabase = Depends(get_database),
+    claude: Claude | None = Depends(optional_claude),
+) -> NextQuestionResponse | None:
+    """The Librarian's next question for My book: the one waiting in an open round, or the first of the
+    next round, drawn once ahead of time and kept until it's answered or the book changes. Null when there's
+    none to show: no book on the shelf, a draft, changes being written or waiting, or no question could be
+    written just now (no error: the block falls back to its line)."""
+    return await service.next_question(database, claude, user)
 
 
 @router.post("/reopen", response_model=InterviewResponse)
@@ -246,7 +281,9 @@ async def apply_revision(
 ) -> MyBookResponse:
     """Apply the approved changes to the book on the shelf. The rest are dropped and not proposed
     again. A reading answer saved meanwhile then gets its own proposal."""
-    return await service.apply_revision(database, claude, user, data.approved, data.blurb, background)
+    revised = await service.apply_revision(database, claude, user, data.approved, data.blurb, background)
+    background.add_task(refresh_search_concepts, database, claude, user["_id"])
+    return revised
 
 
 @router.post("/removal", response_model=InterviewResponse)
@@ -272,11 +309,15 @@ async def cancel_removal(
 
 @router.post("/book/undo", response_model=MyBookResponse)
 async def undo_revision(
+    background: BackgroundTasks,
     user: dict = Depends(get_current_user),
     database: AsyncDatabase = Depends(get_database),
+    claude: Claude | None = Depends(optional_claude),
 ) -> MyBookResponse:
     """Take back the last applied revision (`can_undo`), until the next one is applied."""
-    return await service.undo_revision(database, user)
+    undone = await service.undo_revision(database, user)
+    background.add_task(refresh_search_concepts, database, claude, user["_id"])
+    return undone
 
 
 @router.post("/sparks", response_model=SparkResponse)

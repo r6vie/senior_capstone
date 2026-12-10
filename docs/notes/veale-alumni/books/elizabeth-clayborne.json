@@ -1,0 +1,183 @@
+{
+  "key": "elizabeth-clayborne",
+  "full_name": "Elizabeth Clayborne",
+  "title": "Expecting my dreams to come true",
+  "blurb": "I'm an emergency physician and the CEO of a company that makes a hands-free nosebleed device I invented as a resident. I raised my first $1M after an accelerator I did on maternity leave. I think entrepreneurs work even more hours than doctors.",
+  "design": "watercolor/thread",
+  "chapters": [
+    {
+      "title": "Starting a company during maternity leave",
+      "text": "In February 2020 I was six months pregnant, working full time as an emergency physician and mom to a 16 month old. I worked through the first wave at the hardest hit hospital in the state, stripping down in my garage before going into my house, hoping not to infect my family. Then I delivered a healthy baby girl and rolled right into an accelerator for my startup. It required a full time CEO, so maternity leave was the only time I could do it. It was virtual, so I breastfed my newborn through it.",
+      "quotes": [
+        "I would drive to work on empty highways and then come home stripping down naked in my garage to shower before entering my home, hoping to not infect my family.",
+        "The accelerator program “required” that I was a full time CEO so the only time I could participate was during my maternity leave."
+      ]
+    },
+    {
+      "title": "Leaving full-time medicine for my own company",
+      "text": "One of the most challenging decisions I had to make was to stop working full time as an emergency physician and work full time on my business. I was used to the stability and respect that come with being a doctor, and it was very hard to leave that behind for a business I wasn't sure was going to make it. In 2023 I took the plunge and the significant pay cut, and it was the best decision I have ever made. I still work clinically, which keeps me aware of how the device works on the ground.",
+      "quotes": [
+        "So in 2023 I took the plunge and the significant pay cut to put my all behind NasaClip, it was the best decision I have ever made.",
+        "I wouldn't really be as aware of that if I wasn't still practicing clinically, not to mention the credibility that I have as a practicing clinician saying this is how I recommend you use nose bleeds."
+      ]
+    },
+    {
+      "title": "From taped tongue depressors to a patent",
+      "text": "As a resident I'd tape together tongue depressors, and we made all these makeshift things to hold nosebleed patients over until they could be seen. I couldn't believe nothing on the market helped people treat them, in the hospital or at home. One of my first moves was a patent search, and nothing combined medication with compression. My attending got me to the tech transfer office, and that's how I got my first provisional patent. Because I was a resident, not faculty, my IP is 100% applied to my company.",
+      "quotes": [
+        "One of the first things I did was a patent search, right, to look to see what was available or what had been patented, and there was really nothing that did this combination of medication with compression.",
+        "Now, fortunately, because I was a resident and not a faculty member, I was not employed by the university, so my IP is 100% applied to my company, which was key when moving forward later on."
+      ]
+    },
+    {
+      "title": "Switching from engineering to medical ethics",
+      "text": "I went to Duke with a big plan to be a biomedical engineer. I got there and realized I didn't love the math and science enough to do them all the time and only, so I designed my own major in medical ethics and religion. At the time I was really worried about my career path, since it was a big deviation from the traditional one. I kept the goal of medical school, but used my right brain more, thinking of patients as people and not just disease processes.",
+      "quotes": [
+        "So I ended up designing my own major in medical ethics and religion, and I think that actually set me up to have a really unique career in medicine.",
+        "At the time, I was really worried about my career path, since it was a big deviation from the more “traditional” path I had been on."
+      ]
+    },
+    {
+      "title": "Raising money as a Black female founder",
+      "text": "Black founders in general get less than 1% of venture capital. We have to put a lot more effort into getting money, even with an idea you'd consider just as qualified. I've raised over $4M and won an NSF SBIR Phase I grant. Part of why I want to be successful is to serve as an example of someone who beat the odds, coming from a demographic that's been underrepresented and underfunded.",
+      "quotes": [
+        "We have a lot more difficulty securing funding statistically, right? We get, like black founders in general get less than 1% of venture capital.",
+        "And so for me, part of why I want to be successful is I'd love to serve as that example of black excellence, right?"
+      ]
+    }
+  ],
+  "source": {
+    "written_from": [
+      {
+        "title": "Solving an ER Problem at Home: How a CWRU Entrepreneur Turned a Simple Idea into a Life-Changing Startup",
+        "url": "https://case.edu/news/solving-er-problem-home-how-cwru-entrepreneur-turned-simple-idea-life-changing-startup",
+        "publication": "CWRU Newsroom",
+        "year": 2025,
+        "kind": "Q&A"
+      },
+      {
+        "title": "Meet Elizabeth Clayborne",
+        "url": "https://canvasrebel.com/meet-elizabeth-clayborne/",
+        "publication": "CanvasRebel Magazine",
+        "year": 2025,
+        "kind": "Q&A (written answers)"
+      },
+      {
+        "title": "Entrepreneur Rx, Episode 58",
+        "url": "https://www.johnshufeldtmd.com/elizabeth-clayborne/",
+        "publication": "Entrepreneur Rx podcast",
+        "year": 2022,
+        "kind": "transcript (automatic, \"may contain errors\"; her turns only)"
+      }
+    ],
+    "cwru_stated": "MED '11 (medical degree and a master's in bioethics from CWRU, stated in the article)",
+    "passages": 47
+  },
+  "ask_me_about": [
+    "Leaving full-time ER",
+    "Medical ethics",
+    "Funding as a founder"
+  ],
+  "about_line": "I'm CEO and co-founder of NasaClip, a hands-free nosebleed rescue device I invented while I was a resident, and I still work clinically.",
+  "cwru": [
+    {
+      "program": "MD",
+      "school": "CWRU",
+      "degree": "MD",
+      "year": 2011
+    },
+    {
+      "program": "Master's in bioethics",
+      "school": "CWRU",
+      "degree": "Master's",
+      "year": 2011
+    }
+  ],
+  "facts": {
+    "phrases": [
+      {
+        "kind": "organization",
+        "text": "Founder and CEO of NasaClip"
+      },
+      {
+        "kind": "milestone",
+        "text": "Invented NasaClip hands-free nosebleed device"
+      },
+      {
+        "kind": "milestone",
+        "text": "Raised over $4M for NasaClip"
+      },
+      {
+        "kind": "milestone",
+        "text": "NSF SBIR Phase I grant for NasaClip"
+      },
+      {
+        "kind": "milestone",
+        "text": "Completed NSF I-Corps program"
+      },
+      {
+        "kind": "milestone",
+        "text": "NasaClip launched on Amazon"
+      },
+      {
+        "kind": "organization",
+        "text": "University of Maryland School of Medicine faculty"
+      },
+      {
+        "kind": "organization",
+        "text": "PG County Hospital emergency physician"
+      },
+      {
+        "kind": "school",
+        "text": "Duke University, medical ethics and religion"
+      },
+      {
+        "kind": "place",
+        "text": "Worked in Maryland"
+      },
+      {
+        "kind": "field",
+        "text": "Emergency medicine"
+      },
+      {
+        "kind": "field",
+        "text": "Medical devices"
+      },
+      {
+        "kind": "field",
+        "text": "Health policy"
+      },
+      {
+        "kind": "field",
+        "text": "Bioethics"
+      },
+      {
+        "kind": "field",
+        "text": "Entrepreneurship"
+      }
+    ]
+  },
+  "sources": [
+    {
+      "name": "Entrepreneur Rx podcast",
+      "url": "https://www.johnshufeldtmd.com/elizabeth-clayborne/",
+      "year": 2022,
+      "kind": "podcast"
+    },
+    {
+      "name": "CanvasRebel Magazine",
+      "url": "https://canvasrebel.com/meet-elizabeth-clayborne/",
+      "year": 2025,
+      "kind": "interview"
+    },
+    {
+      "name": "CWRU Newsroom",
+      "url": "https://case.edu/news/solving-er-problem-home-how-cwru-entrepreneur-turned-simple-idea-life-changing-startup",
+      "year": 2025,
+      "kind": "interview"
+    }
+  ],
+  "source_line": "Written from their words in CWRU Newsroom (2025), CanvasRebel Magazine (2025) and Entrepreneur Rx podcast (2022)",
+  "source_url": "https://case.edu/news/solving-er-problem-home-how-cwru-entrepreneur-turned-simple-idea-life-changing-startup",
+  "shelf": "veale"
+}

@@ -5,10 +5,38 @@ import pytest
 
 from tests.fakes import text_message
 from trove.ai import usage
-from trove.ai.client import Claude, ClaudeRefused
+from trove.ai.client import AIAway, Claude, ClaudeRefused
 from trove.ai.prompts import load_prompt
 from trove.core.config import get_settings
 from trove.interview import service
+
+
+class StubStream:
+    """The SDK's message stream, as far as the client uses it: text as it comes, the snapshot so far, the end."""
+
+    def __init__(self, response):
+        self.response = response
+        self.started = False
+
+    async def __aenter__(self):
+        return self
+
+    async def __aexit__(self, *_exc):
+        return False
+
+    @property
+    async def text_stream(self):
+        self.started = True
+        for word in ("one ", "two ", "three"):
+            yield word
+
+    @property
+    def current_message_snapshot(self):
+        assert self.started
+        return self.response
+
+    async def get_final_message(self):
+        return self.response
 
 
 class StubMessages:
@@ -19,6 +47,10 @@ class StubMessages:
     async def create(self, **_params):
         self.calls += 1
         return self.response
+
+    def stream(self, **_params):
+        self.calls += 1
+        return StubStream(self.response)
 
 
 def client_returning(response, model="claude-opus-5-5") -> tuple[Claude, StubMessages]:
@@ -100,6 +132,20 @@ async def test_each_real_call_adds_one_line_to_the_ledger(ledger):
     assert lines[1]["prompt"] is None
 
 
+async def test_a_streamed_call_is_recorded_once_whether_it_finishes_or_is_cut_short(ledger):
+    claude, _ = client_returning(priced({"input_tokens": 1000, "output_tokens": 20}))
+    assert (
+        "".join([text async for text in claude.stream(system="x", max_tokens=10, messages=[])])
+        == "one two three"
+    )
+    # Search drops a stream when the member types on: the tokens used so far are still billed, so still recorded.
+    cut = claude.stream(system="x", max_tokens=10, messages=[])
+    assert await anext(cut) == "one "
+    await cut.aclose()
+    lines = [json.loads(line) for line in ledger.read_text().splitlines()]
+    assert [line["input_tokens"] for line in lines] == [1000, 1000]
+
+
 async def test_a_refusal_is_still_recorded(ledger):
     claude, _ = client_returning(priced({"input_tokens": 1000}, stop_reason="refusal"))
     with pytest.raises(ClaudeRefused):
@@ -111,8 +157,10 @@ async def test_calls_stop_before_spending_once_the_budget_is_reached(ledger):
     ledger.parent.mkdir(parents=True)
     ledger.write_text(json.dumps({"cost_usd": 0.6}) + "\n" + json.dumps({"cost_usd": 0.4}) + "\n")
     claude, messages = client_returning(priced({"input_tokens": 1}))
-    with pytest.raises(usage.BudgetExceeded):
+    # A spent budget is the Librarian away (budget), the shared 503.
+    with pytest.raises(AIAway) as away:
         await claude.create(system="x", max_tokens=10, messages=[])
+    assert away.value.reason == "budget" and away.value.status_code == 503
     assert messages.calls == 0
 
 
@@ -132,13 +180,13 @@ async def test_without_a_ledger_nothing_is_written_or_limited(tmp_path, monkeypa
     assert list(tmp_path.iterdir()) == []
 
 
-async def test_the_interview_turns_an_exhausted_budget_into_its_usual_502():
+async def test_the_interview_passes_an_away_librarian_through_as_the_shared_503():
     async def over_budget():
-        raise usage.BudgetExceeded("Spent it.")
+        raise AIAway("budget", 600)
 
-    with pytest.raises(Exception) as caught:
+    with pytest.raises(AIAway) as caught:
         await service.ask_engine(over_budget())
-    assert caught.value.status_code == 502
+    assert caught.value.status_code == 503
 
 
 def test_report_shows_the_total_and_a_breakdown():

@@ -1,0 +1,190 @@
+{
+  "key": "cal-al-dhubaib",
+  "full_name": "Cal Al-Dhubaib",
+  "title": "Sometimes the best AI is less AI",
+  "blurb": "I work on trustworthy AI for heavily regulated industries like healthcare, energy and finance. Early on, hospital projects I worked on got put on the shelf because the risk tolerance wasn't there. I think AI has to be boring to be practical.",
+  "design": "watercolor/stars",
+  "chapters": [
+    {
+      "title": "Starting a data company in college",
+      "text": "When I was in college, I was studying computational neuroscience and working in healthcare research, and I became enamored with data. I was like, we have data, we don't know what to do with it, and that was the birth of the company. I really had no one in my sphere who was an entrepreneur. I didn't know entrepreneurs, and I didn't have mentors. A LinkedIn search for a data scientist in Northeast Ohio showed fewer than 150 names.",
+      "quotes": [
+        "when I was in college, I was studying computational neuroscience and working in healthcare research, and I became enamored with data",
+        "I really had no one in my sphere that was an entrepreneur. I didn't know entrepreneurs. I didn't have mentors.",
+        "There was a severe lack of data science talent in Northeast Ohio when I started Pandata, if you did a search on LinkedIn, a data scientist, or data analytics, you would see fewer than 150 names."
+      ]
+    },
+    {
+      "title": "Using less AI on student transcripts",
+      "text": "A funny statement resonated with me: sometimes the best AI is less AI. We were processing student transcripts for a higher ed institution, trying to go beyond traditional robotic process automation and use LLM based extraction for higher accuracy. These transcripts come in so many different formats. The best we got was 90% accuracy, and the first thing they asked was which 10% of the time it's wrong. We studied when the AI was most likely to be wrong, sent those transcripts to a manual human queue, and had AI process the rest.",
+      "quotes": [
+        "And the best we were able to get was 90% accuracy, which is pretty good for an AI based solution in this context.",
+        "if the transcript comes from any of these sources, we're going to have that go into a manual human queue. And then we're gonna have AI process the rest."
+      ]
+    },
+    {
+      "title": "Hospital AI projects that got shelved",
+      "text": "Around 2016 to 2018 I'd show hospital systems how machine learning could build predictive models. Then we'd say the models had to perform well across all demographics, so they weren't underperforming in certain minority groups. Sometimes the response was that it sounded like a lot of liability, and they weren't sure the lift across the whole population was worth it. A lot of projects ended up on the shelf because the risk tolerance just wasn't there, and we had no satisfactory 1, 2, 3, 4 for how to handle it.",
+      "quotes": [
+        "What would end up happening is that in those early days, I'm talking 20 16, 17 18, the response sometimes was, wow, that sounds like a lot of liability, and we're not sure that the lift we would even get across the whole population is worth going through this project.",
+        "And so early on, I remember working with some hospital systems and we would show them how we could use machine learning to build various different predictive models."
+      ]
+    },
+    {
+      "title": "Defining fairness for an admissions model",
+      "text": "A client building a student admissions model needed it to meet quality expectations across demographics, and they asked how we were going to assert that. I can tell you the formulas and how to calculate them. I'm going to need to lean on you to say what your policy is and what is correct for you.",
+      "quotes": [
+        "Well, we come back to them with, we have to understand how you define fairness, because there's 22 different ways of calculating fairness. And frankly, that's outta scope for the engineer.",
+        "I can tell you what formula is and how to calculate them in various different ways. I'm gonna need to lean on you to say, what is your policy?"
+      ]
+    },
+    {
+      "title": "Where a paint-color assistant stops",
+      "text": "I happen to be color challenged, despite all my experience learning about paint: which version of eggshell white do I want? One of the biggest drop-off points for paint shoppers was getting overwhelmed by color selection, so they decided to build a generative experience around product selection. It isn't as trivial as it sounds, because it has to respect color science and style guides and be grounded in products that exist. We had decisions to make about what advice was acceptable. Selecting a color is fine, but if the conversation veers into mixing or applying paint, it gives the user a hotline.",
+      "quotes": [
+        "And this is actually not as trivial as it sounds because it has to respect color science. It has to respect style guides. It also has to be grounded in products that actually exist.",
+        "So selecting a color is fine. Figuring out how to formulate it or how to mix paint, or how to apply it. Was something that they decided, for example, that they wanted to have a higher level of quality control over it."
+      ]
+    }
+  ],
+  "source": {
+    "written_from": [
+      {
+        "title": "Doing AI the right way (\"The Wizard of AI\")",
+        "url": "https://casealumnus.org/features/doing-ai-the-right-way/",
+        "publication": "Case Alumnus",
+        "year": 2023,
+        "kind": "quoted article"
+      },
+      {
+        "title": "Startup champion",
+        "url": "https://casealumni.org/stories/alumni/startup-champion/",
+        "publication": "Case Alumni Association",
+        "year": 2026,
+        "kind": "quoted article"
+      },
+      {
+        "title": "#60: Cal Al-Dhubaib (Pandata)",
+        "url": "https://www.layoftheland.fm/60-cal-al-dhubaib-pandata/",
+        "publication": "Lay of The Land podcast",
+        "year": 2022,
+        "kind": "transcript"
+      },
+      {
+        "title": "Cal Al-Dhubaib, Pandata: On developing ethical AI solutions",
+        "url": "https://www.artificialintelligence-news.com/news/cal-al-dhubaib-pandata-on-developing-ethical-ai-solutions/",
+        "publication": "AI News",
+        "year": 2022,
+        "kind": "Q&A"
+      },
+      {
+        "title": "The Four Pillars of Trustworthy AI (The Digital Project Manager podcast, host Galen Low)",
+        "url": "https://www.buzzsprout.com/109730/18692695/transcript",
+        "publication": "The Digital Project Manager podcast",
+        "year": 2026,
+        "kind": "transcript (his turns only; some mis-transcribed words)"
+      }
+    ],
+    "cwru_stated": "Earned CWRU's first data science degree, 2016 (Case Alumnus)",
+    "passages": 48
+  },
+  "ask_me_about": [
+    "Trust engineering",
+    "Defining fairness",
+    "Less AI, not more"
+  ],
+  "about_line": "I founded Pandata, an AI consultancy that was acquired in 2024, and I work on trustworthy AI.",
+  "cwru": [
+    {
+      "school": "CWRU",
+      "year": 2016
+    }
+  ],
+  "facts": {
+    "phrases": [
+      {
+        "kind": "place",
+        "text": "Grew up in Dhahran, Saudi Arabia"
+      },
+      {
+        "kind": "organization",
+        "text": "Founded Pandata"
+      },
+      {
+        "kind": "milestone",
+        "text": "Bootstrapped Pandata from his dorm room"
+      },
+      {
+        "kind": "milestone",
+        "text": "Pandata acquired in 2024"
+      },
+      {
+        "kind": "organization",
+        "text": "Principal technologist at Rubrik"
+      },
+      {
+        "kind": "organization",
+        "text": "Head of AI & Data Science at Further"
+      },
+      {
+        "kind": "milestone",
+        "text": "CAA Young Alumni Leadership Award 2026"
+      },
+      {
+        "kind": "milestone",
+        "text": "Crain's Cleveland 20 in their 20s"
+      },
+      {
+        "kind": "field",
+        "text": "AI consulting"
+      },
+      {
+        "kind": "field",
+        "text": "Trustworthy AI in regulated industries"
+      },
+      {
+        "kind": "field",
+        "text": "Explainable AI"
+      },
+      {
+        "kind": "field",
+        "text": "AI governance and trust engineering"
+      }
+    ]
+  },
+  "sources": [
+    {
+      "name": "The Digital Project Manager podcast",
+      "url": "https://www.buzzsprout.com/109730/18692695/transcript",
+      "year": 2026,
+      "kind": "podcast"
+    },
+    {
+      "name": "Lay of The Land podcast",
+      "url": "https://www.layoftheland.fm/60-cal-al-dhubaib-pandata/",
+      "year": 2022,
+      "kind": "podcast"
+    },
+    {
+      "name": "Case Alumnus",
+      "url": "https://casealumnus.org/features/doing-ai-the-right-way/",
+      "year": 2023,
+      "kind": "article"
+    },
+    {
+      "name": "Case Alumni Association",
+      "url": "https://casealumni.org/stories/alumni/startup-champion/",
+      "year": 2026,
+      "kind": "article"
+    },
+    {
+      "name": "AI News",
+      "url": "https://www.artificialintelligence-news.com/news/cal-al-dhubaib-pandata-on-developing-ethical-ai-solutions/",
+      "year": 2022,
+      "kind": "interview"
+    }
+  ],
+  "source_line": "Written from their words in Case Alumnus (2023), Case Alumni Association (2026), Lay of The Land podcast (2022), AI News (2022) and The Digital Project Manager podcast (2026)",
+  "source_url": "https://casealumnus.org/features/doing-ai-the-right-way/",
+  "shelf": "veale"
+}
