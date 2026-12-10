@@ -88,7 +88,7 @@ afterEach(() => {
 });
 
 describe("The book on a phone", () => {
-  it("opens to the title page with the check-out button floating over it", async () => {
+  it("opens to the author's page with the check-out button floating over it", async () => {
     renderAt(`/books/${book.id}`);
     const dialog = await screen.findByRole("dialog", { name: book.title });
     const reader = within(dialog);
@@ -96,8 +96,9 @@ describe("The book on a phone", () => {
     expect(reader.getByRole("button", { name: "Close the book" })).toBeTruthy();
     const ask = await reader.findByRole("link", { name: "Ask to check out" });
     expect(ask.getAttribute("href")).toBe(`/checkouts/new/${book.id}`);
-    // The title page, the contents, two chapters and the back cover.
-    expect(dialog.querySelectorAll(".pr-marks i")).toHaveLength(5);
+    // The author, the contents and two chapters; no back cover (board AuthorPage3).
+    expect(reader.getByRole("heading", { level: 2, name: book.author_name })).toBeTruthy();
+    expect(dialog.querySelectorAll(".pr-marks i")).toHaveLength(4);
   });
 
   it("offers a book that can't be checked out only its Wishlist, no Ask to check out", async () => {
@@ -116,7 +117,7 @@ describe("The book on a phone", () => {
     expect(within(dialog).queryByRole("link", { name: "Ask to check out" })).toBeNull();
   });
 
-  it("goes to a chapter from the contents, and on from its end to the next", async () => {
+  it("goes to a chapter from the contents, and on to the next with the arrow key", async () => {
     renderAt(`/books/${book.id}`);
     const dialog = await screen.findByRole("dialog", { name: book.title });
     fireEvent.click(await within(dialog).findByRole("button", { name: "Contents" }));
@@ -124,7 +125,9 @@ describe("The book on a phone", () => {
     fireEvent.click(within(contents).getByRole("button", { name: /Handoffs are where things break/ }));
     const chapter = await within(dialog).findByRole("region", { name: "Chapter 1" });
     expect(within(chapter).getByText("Most mistakes begin between shifts.")).toBeTruthy();
-    fireEvent.click(within(chapter).getByRole("button", { name: /Charge nurses run the hospital/ }));
+    // No Next line at a chapter's end: the next is a swipe or a key away.
+    expect(within(chapter).queryByRole("button")).toBeNull();
+    fireEvent.keyDown(dialog, { key: "ArrowRight" });
     await waitFor(() =>
       expect(within(dialog).getByRole("region", { name: "Chapter 2" }).hasAttribute("inert")).toBe(false),
     );
@@ -132,12 +135,12 @@ describe("The book on a phone", () => {
     expect(chapter.hasAttribute("inert")).toBe(true);
   });
 
-  it("turns with the arrow keys and ends on the back cover", async () => {
+  it("turns with the arrow keys and ends on the last chapter", async () => {
     renderAt(`/books/${book.id}`);
     const dialog = await screen.findByRole("dialog", { name: book.title });
-    await waitFor(() => expect(dialog.querySelectorAll(".pr-marks i")).toHaveLength(5));
+    await waitFor(() => expect(dialog.querySelectorAll(".pr-marks i")).toHaveLength(4));
     for (let turn = 0; turn < 6; turn++) fireEvent.keyDown(dialog, { key: "ArrowRight" });
-    await waitFor(() => expect(dialog.textContent).toContain("Back cover, page 5 of 5"));
+    await waitFor(() => expect(dialog.textContent).toContain("Chapter 2, page 4 of 4"));
   });
 
   it("closes with Escape and unlocks the shelf", async () => {
