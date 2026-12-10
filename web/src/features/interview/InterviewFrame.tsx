@@ -1,4 +1,5 @@
 import {
+  type CSSProperties,
   createContext,
   type ReactNode,
   type RefObject,
@@ -19,7 +20,6 @@ import "./InterviewPage.css";
 import "../../ui/AppShell.css";
 import { CoverTitle } from "../../ui/CoverTitle";
 import { Floor } from "../../ui/Floor";
-import { TypedInk } from "../../ui/TypedInk";
 import { Wordmark } from "../../ui/Wordmark";
 
 // The Librarian's line and its top bar, shared by every interview screen: the first interview, adding to
@@ -378,16 +378,64 @@ export function TypedQuestion({ text, after, onDone }: { text: string; after: nu
     timer = setTimeout(tick, after);
     return () => clearTimeout(timer);
   }, [text, after, still]);
-  // The whole question sits invisibly under the typed letters, so its place is its final size from the
-  // first letter and nothing under it moves as it wraps. Screen readers read that whole question, once.
+  const box = useRef<HTMLSpanElement>(null);
+  const now = useRef<HTMLSpanElement>(null);
+  const [caret, setCaret] = useState<CSSProperties | null>(null);
+  // The typed layer is the whole question, one run of text laid out exactly as it ends; the letters not yet typed are
+  // only painted out. Splitting it (typed letters, a caret in the line, the rest) let a line break at the caret and
+  // wrap the paragraph differently: a half-typed word waited at a line's end and then dropped (Josef, 2026-12-10).
+  useLayoutEffect(() => {
+    const words = now.current?.firstChild;
+    const unseen = untyped();
+    if (!words || !unseen || count >= text.length) {
+      setCaret(null);
+      return;
+    }
+    const rest = document.createRange();
+    rest.setStart(words, count);
+    rest.setEnd(words, text.length);
+    unseen.add(rest);
+    // The caret stands after the last typed letter, drawn over the words, never among them.
+    const letter = document.createRange();
+    letter.setStart(words, Math.max(0, count - 1));
+    letter.setEnd(words, Math.max(1, count));
+    const lines = letter.getClientRects?.();
+    const at = lines?.[lines.length - 1];
+    const origin = box.current?.getBoundingClientRect();
+    setCaret(
+      at && origin
+        ? ({
+            left: (count ? at.right : at.left) - origin.left,
+            "--line-top": `${at.top - origin.top}px`,
+            "--line-height": `${at.height}px`,
+          } as CSSProperties)
+        : null,
+    );
+    return () => {
+      unseen.delete(rest);
+    };
+  }, [count, text]);
+  // The whole question is there from the first letter, so its place is its final size and nothing under it moves as it
+  // wraps. Screen readers read that whole question, once.
   return (
-    <span className="iv-typed">
-      <span className="iv-typed-full">{text}</span>
-      <span className="iv-typed-now" aria-hidden="true">
-        <TypedInk text={text} count={count} caret={<span className="iv-caret" />} />
+    <span className="iv-typed" ref={box}>
+      <span className="iv-typed-now" ref={now}>
+        {text}
       </span>
+      {caret && <span className="iv-caret" aria-hidden="true" style={caret} />}
     </span>
   );
+}
+
+/** The letters of a question not yet typed, painted out (`::highlight(typing-rest)` in Librarian.css), or null where
+ *  the browser can't: there the question is simply whole. */
+let unseenLetters: Highlight | null = null;
+function untyped(): Highlight | null {
+  if (unseenLetters) return unseenLetters;
+  if (typeof Highlight === "undefined" || typeof CSS === "undefined" || !CSS.highlights) return null;
+  unseenLetters = new Highlight();
+  CSS.highlights.set("typing-rest", unseenLetters);
+  return unseenLetters;
 }
 
 export function Waiting({ children, holding }: { children: ReactNode; holding?: ReactNode }) {

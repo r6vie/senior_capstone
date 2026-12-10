@@ -161,36 +161,35 @@
 .iv-q:focus {
   outline: none;
 }
-/* While the first question types in, its place is held at the question's own final size (the whole
-   question, invisible, under the typed letters), so nothing under it moves. */
+/* While a question types in (InterviewFrame.tsx), the letters not yet typed are painted out, never taken out of the
+   line: the whole question holds its final place from the first letter, so nothing under it moves and every word is
+   laid out where it ends. Where the system sets the colours, the question is simply whole. */
 .iv-typed {
-  display: grid;
+  position: relative;
+  display: block;
 }
-.iv-typed > * {
-  grid-area: 1 / 1;
-}
-.iv-typed-full {
+::highlight(typing-rest) {
   color: transparent;
 }
-/* Where the system sets the colours, transparent text would show: there the question is simply whole. */
 @media (forced-colors: active) {
-  .iv-typed-full {
+  ::highlight(typing-rest) {
     color: CanvasText;
   }
-  .iv-typed-now {
+  .iv-caret {
     display: none;
   }
 }
-/* The typing cursor: a plain ink bar that stands still (motion only answers what the member does). */
+/* The typing cursor: a plain ink bar that stands still (motion only answers what the member does). Drawn over the
+   words after the last typed letter, so it never takes room on the line or gives it a place to break. It runs from just
+   under the baseline (some 78% down the letters' box) to about the capitals' height. */
 .iv-caret {
-  display: inline-block;
+  position: absolute;
+  top: calc(var(--line-top) + var(--line-height) * 0.78 - 0.6em);
   width: 2px;
   height: 0.72em;
   margin-left: 2px;
-  /* It takes no room on the line, so it never moves where the line breaks (ui/TypedInk.tsx). */
-  margin-right: -4px;
   background: var(--ink);
-  vertical-align: -0.12em;
+  pointer-events: none;
 }
 .iv-question .iv-still {
   color: var(--ink-2);

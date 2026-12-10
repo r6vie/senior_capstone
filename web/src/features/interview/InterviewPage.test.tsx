@@ -148,10 +148,11 @@ describe("InterviewPage", () => {
       // The question's place keeps two lines while its letters type in; readers get it whole at once.
       const question = document.querySelector(".iv-q");
       expect(question?.hasAttribute("data-typing")).toBe(true);
-      expect(question?.querySelector(".iv-caret")).toBeTruthy();
-      expect(question?.querySelector(".iv-typed-full")?.textContent).toMatch(/spent years getting good at/);
-      // The typed layer carries the rest of the question unseen, so each word starts on the line it ends on.
-      expect(question?.querySelector(".iv-typed-now .typed-rest")?.textContent).toMatch(/getting good at/);
+      // The whole question is one run of text from the first letter, its untyped letters only painted out, so every
+      // word is laid out where it ends (Josef, 2026-12-10).
+      const typed = question?.querySelector(".iv-typed-now");
+      expect(typed?.childNodes).toHaveLength(1);
+      expect(typed?.textContent).toMatch(/spent years getting good at/);
     });
 
     it("with reduced motion, shows the whole question at once", async () => {
