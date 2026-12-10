@@ -1146,6 +1146,7 @@ export function InterviewPage({
           <BookReveal
             key={state.id}
             interviewId={state.id}
+            member={user?.id}
             stage="choosing"
             titles={state.titles}
             insideReady={state.insideReady}
@@ -1163,6 +1164,7 @@ export function InterviewPage({
             <BookReveal
               key={state.id}
               interviewId={state.id}
+              member={user?.id}
               stage="review"
               titles={revealTitles}
               author={authorName}
@@ -1254,6 +1256,7 @@ export function InterviewPage({
             <BookReveal
               key={state.id}
               interviewId={state.id}
+              member={user?.id}
               stage="waiting"
               titles={revealOpened ? revealTitles : (state.titles ?? [])}
               author={authorName}
