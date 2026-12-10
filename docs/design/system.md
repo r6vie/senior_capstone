@@ -1293,7 +1293,7 @@ Search needs sign-in (Open browsing, below).
 - A checkout reached from search opens an empty reader card; "Help me write it" starts from the search (decided
   2026-12-06).
 
-### Open browsing (canvas page "Open library", board `OpenLibrary`, 2026-12-06, Trove UI; approved by Josef 2026-12-06; not built yet)
+### Open browsing (canvas page "Open library", board `OpenLibrary`, 2026-12-06, Trove UI; approved by Josef 2026-12-06; built: `web/src/features/discovery/FrontDesk.tsx` has the five shelf-block states, the shelf and books are open to visitors, and a visitor's search is `SearchVisitorA`)
 
 The library opens to visitors: they can browse the shelf and open books. An account is needed to search and to
 check a book out. Every state is drawn at 1440 and at 402. Search itself is left for a separate Librarian design.
@@ -2100,7 +2100,7 @@ one card in the middle of a comic dot ground:
 Centred, not left-aligned (a default): a sign-in page has one task and nothing to read beside it, so the card is the
 focal point. The reference's dark panel with a book was left out: it needed a sample book.
 
-### The Librarian's mark: the spectacles (canvas page "search", board `LibrarianMark`, 2026-12-07, Trove UI; chosen by Josef 2026-12-07; not built yet)
+### The Librarian's mark: the spectacles (canvas page "search", board `LibrarianMark`, 2026-12-07, Trove UI; chosen by Josef 2026-12-07; built: `web/src/ui/Spectacles.tsx`, used by the rig, the search lines and `ErrorPage`; shown only on the Librarian's own first-person lines, per Josef's later rule)
 
 Marks everything the Librarian says, so its words never read as the member's or an author's.
 
