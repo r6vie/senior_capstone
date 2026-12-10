@@ -62,6 +62,7 @@
   "about_line": "I co-founded Glimmer Health, a virtual chronic pain care company, and run operations and product.",
   "cwru": [
     {
+      "program": "Positive organizational development",
       "school": "Weatherhead School of Management",
       "degree": "Master's",
       "year": 2011
@@ -71,11 +72,27 @@
     "phrases": [
       {
         "kind": "organization",
-        "text": "Glimmer Health"
+        "text": "Co-founder, Glimmer Health"
+      },
+      {
+        "kind": "field",
+        "text": "Virtual chronic pain care"
+      },
+      {
+        "kind": "milestone",
+        "text": "Co-founded Glimmer Health in 2024"
       },
       {
         "kind": "organization",
-        "text": "UPMC Enterprises"
+        "text": "Formerly UPMC Enterprises"
+      },
+      {
+        "kind": "school",
+        "text": "PhD in management science, Esade Barcelona"
+      },
+      {
+        "kind": "place",
+        "text": "Lived in Barcelona"
       },
       {
         "kind": "organization",
@@ -83,11 +100,15 @@
       },
       {
         "kind": "field",
-        "text": "Digital health"
+        "text": "Fashion design"
       },
       {
         "kind": "field",
-        "text": "Healthcare"
+        "text": "Healthcare AI"
+      },
+      {
+        "kind": "field",
+        "text": "Product management"
       }
     ]
   },

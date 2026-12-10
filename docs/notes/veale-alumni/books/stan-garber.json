@@ -65,12 +65,28 @@
   "facts": {
     "phrases": [
       {
-        "kind": "organization",
-        "text": "Scout RFP"
+        "kind": "place",
+        "text": "Immigrated from Moldova"
+      },
+      {
+        "kind": "milestone",
+        "text": "Launched a web design firm in high school"
       },
       {
         "kind": "organization",
-        "text": "ONOSYS"
+        "text": "Co-founder of ONOSYS"
+      },
+      {
+        "kind": "milestone",
+        "text": "Sold ONOSYS to LivingSocial for $18M"
+      },
+      {
+        "kind": "organization",
+        "text": "Co-founder of Scout RFP"
+      },
+      {
+        "kind": "milestone",
+        "text": "Sold Scout RFP to Workday for $540M"
       },
       {
         "kind": "field",
@@ -78,11 +94,7 @@
       },
       {
         "kind": "field",
-        "text": "Online food ordering"
-      },
-      {
-        "kind": "milestone",
-        "text": "Sold their venture"
+        "text": "Online food ordering for restaurant chains"
       }
     ]
   },

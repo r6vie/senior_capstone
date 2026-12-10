@@ -62,6 +62,7 @@
   "about_line": "I'm CTO of Neurophos, where we handle the most expensive part of the compute process with light instead of electronics.",
   "cwru": [
     {
+      "program": "PhD Engineering Physics",
       "school": "Case School of Engineering",
       "degree": "PhD",
       "year": 2004
@@ -69,6 +70,10 @@
   ],
   "facts": {
     "phrases": [
+      {
+        "kind": "place",
+        "text": "Austin"
+      },
       {
         "kind": "organization",
         "text": "Neurophos"
@@ -82,20 +87,60 @@
         "text": "Rendered.ai"
       },
       {
-        "kind": "field",
-        "text": "Photonics"
+        "kind": "organization",
+        "text": "Footlighters"
+      },
+      {
+        "kind": "milestone",
+        "text": "Co-founded Kymeta"
+      },
+      {
+        "kind": "milestone",
+        "text": "Started Rendered.ai"
+      },
+      {
+        "kind": "milestone",
+        "text": "Neurophos raised $110M Series A"
+      },
+      {
+        "kind": "activity",
+        "text": "Cross-country running"
+      },
+      {
+        "kind": "activity",
+        "text": "Directed a Footlighters musical"
+      },
+      {
+        "kind": "activity",
+        "text": "Jazz piano"
+      },
+      {
+        "kind": "activity",
+        "text": "Sailing"
+      },
+      {
+        "kind": "activity",
+        "text": "Training for first marathon"
       },
       {
         "kind": "field",
-        "text": "Ai hardware"
+        "text": "Optical chips for AI energy efficiency"
+      },
+      {
+        "kind": "field",
+        "text": "Metamaterials research"
       },
       {
         "kind": "field",
         "text": "Satellite antennas"
       },
       {
-        "kind": "place",
-        "text": "Austin"
+        "kind": "field",
+        "text": "Electronic beam forming"
+      },
+      {
+        "kind": "field",
+        "text": "Venture capital operating partner"
       }
     ]
   },

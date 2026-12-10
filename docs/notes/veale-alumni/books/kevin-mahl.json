@@ -60,27 +60,35 @@
     "phrases": [
       {
         "kind": "organization",
-        "text": "Champion Tire and Wheel"
-      },
-      {
-        "kind": "organization",
-        "text": "First Turn Innovations"
-      },
-      {
-        "kind": "organization",
-        "text": "Hyde Park Storage Suites"
+        "text": "President and CEO of Champion Tire and Wheel"
       },
       {
         "kind": "field",
-        "text": "Motorsports"
-      },
-      {
-        "kind": "field",
-        "text": "Logistics"
+        "text": "NASCAR tire, wheel and pit logistics"
       },
       {
         "kind": "milestone",
-        "text": "Raised money for their venture"
+        "text": "Launched Champion Tire and Wheel in 2002"
+      },
+      {
+        "kind": "organization",
+        "text": "Founded Hyde Park Storage Suites"
+      },
+      {
+        "kind": "organization",
+        "text": "Founded First Turn Innovations incubator"
+      },
+      {
+        "kind": "school",
+        "text": "CWRU entrepreneurship course with Richard Osborne"
+      },
+      {
+        "kind": "place",
+        "text": "North Carolina business"
+      },
+      {
+        "kind": "activity",
+        "text": "Teenage livestock enterprise"
       }
     ]
   },

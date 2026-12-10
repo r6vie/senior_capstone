@@ -98,28 +98,40 @@
         "text": "Factored Quality"
       },
       {
-        "kind": "organization",
-        "text": "Workbench"
-      },
-      {
-        "kind": "organization",
-        "text": "NASA"
-      },
-      {
-        "kind": "field",
-        "text": "Supply chain"
-      },
-      {
-        "kind": "field",
-        "text": "Software"
-      },
-      {
-        "kind": "field",
-        "text": "Consumer goods"
+        "kind": "milestone",
+        "text": "Co-founded Factored Quality"
       },
       {
         "kind": "milestone",
-        "text": "Raised money for their venture"
+        "text": "CEO of Factored Quality"
+      },
+      {
+        "kind": "organization",
+        "text": "Y Combinator"
+      },
+      {
+        "kind": "organization",
+        "text": "NASA contractor"
+      },
+      {
+        "kind": "field",
+        "text": "Mechanical and aerospace engineering"
+      },
+      {
+        "kind": "field",
+        "text": "Supply chain quality control"
+      },
+      {
+        "kind": "field",
+        "text": "Consumer goods quality control"
+      },
+      {
+        "kind": "activity",
+        "text": "Tennis"
+      },
+      {
+        "kind": "activity",
+        "text": "Golf"
       }
     ]
   },

@@ -67,32 +67,40 @@
   "facts": {
     "phrases": [
       {
-        "kind": "organization",
-        "text": "DecisionDesk"
+        "kind": "school",
+        "text": "Pre-professional scholars program at Case"
       },
       {
         "kind": "organization",
-        "text": "Wisr"
+        "text": "Co-founded DecisionDesk"
       },
       {
         "kind": "organization",
-        "text": "K2 Venture Partners"
+        "text": "Co-founded Wisr"
+      },
+      {
+        "kind": "milestone",
+        "text": "Wisr acquired by EAB"
       },
       {
         "kind": "organization",
-        "text": "Squad"
+        "text": "Co-founded K2 Venture Partners"
       },
       {
-        "kind": "field",
-        "text": "Education"
-      },
-      {
-        "kind": "field",
-        "text": "Software"
+        "kind": "organization",
+        "text": "Co-founded Squad campus app"
       },
       {
         "kind": "place",
-        "text": "Cleveland"
+        "text": "Lives in Cleveland"
+      },
+      {
+        "kind": "field",
+        "text": "B2B software"
+      },
+      {
+        "kind": "field",
+        "text": "Entrepreneurship"
       }
     ]
   },
