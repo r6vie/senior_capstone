@@ -256,52 +256,6 @@ function cropLikeCover(element: HTMLElement, book: HTMLElement) {
   if (crop) element.style.setProperty("--art-crop", crop);
 }
 
-// Where the pointer last was, and whether keys were used since: a closing book lands risen under the pointer or for
-// a keyboard reader (whose focus comes back to it), flat otherwise.
-let pointer: { x: number; y: number; mouse: boolean } | null = null;
-let keyed = false;
-if (typeof window !== "undefined") {
-  window.addEventListener(
-    "pointermove",
-    (event) => {
-      pointer = { x: event.clientX, y: event.clientY, mouse: event.pointerType === "mouse" };
-    },
-    { passive: true, capture: true },
-  );
-  window.addEventListener("keydown", () => (keyed = true), { capture: true });
-  window.addEventListener("pointerdown", () => (keyed = false), { capture: true });
-}
-function pointerOver(box: BookOrigin): boolean {
-  const hovers = typeof window.matchMedia === "function" && window.matchMedia("(hover: hover)").matches;
-  if (!pointer?.mouse || !hovers) return false;
-  return (
-    pointer.x >= box.x &&
-    pointer.x <= box.x + box.width &&
-    pointer.y >= box.y &&
-    pointer.y <= box.y + box.height
-  );
-}
-/** Keeps a book that the closing landed risen in its hovered state until the pointer leaves it or focus does. */
-function holdRisen(book: HTMLElement) {
-  book.dataset.hold = "true";
-  const release = () => {
-    delete book.dataset.hold;
-    window.removeEventListener("pointermove", moved);
-    book.removeEventListener("focusout", release);
-  };
-  const moved = (event: PointerEvent) => {
-    const box = book.getBoundingClientRect();
-    const inside =
-      event.clientX >= box.left &&
-      event.clientX <= box.right &&
-      event.clientY >= box.top &&
-      event.clientY <= box.bottom;
-    if (!inside) release();
-  };
-  window.addEventListener("pointermove", moved);
-  book.addEventListener("focusout", release);
-}
-
 export interface ReaderProps {
   bookId: string;
   card?: BookCard;
@@ -516,7 +470,6 @@ function SpreadReader({ bookId, card, origin, example, onDismiss, onNavigate, ch
 
   // ---------- Closing: the opening backwards, so the book goes back to its place on the shelf and closes. ----------
   const leaving = useRef(false);
-  const landSwing = useRef<number | null>(null);
   const pressedOff = useRef(false);
 
   function closeBook() {
@@ -541,28 +494,23 @@ function SpreadReader({ bookId, card, origin, example, onDismiss, onNavigate, ch
     }
     // Its place's shadow dissolves back in while it flies home (ShelfPage.css).
     if (shelfBook) shelfBook.dataset.returning = "true";
-    // Still under the pointer (or the keyboard's), it lands as hovered: lifted and part-open, so nothing snaps.
-    const risen =
-      shelfBook?.classList.contains("book-rise") && (pointerOver(place) || keyed)
-        ? risenPose(place.width)
-        : null;
     let done = false;
     const finish = () => {
       if (done) return;
       done = true;
       if (shelfBook) delete shelfBook.dataset.returning;
-      if (shelfBook && risen) holdRisen(shelfBook);
       onDismiss();
     };
     if (element.dataset.arrive) {
       // Still opening: play what has happened so far backwards, from where it is.
       for (const animation of animationsIn(modal)) animation.reverse();
-    } else if (aim(element, place, risen ? { ...risen, angle: 0 } : FLAT)) {
-      if (risen) element.style.setProperty("--reader-open", `${landSwing.current ?? 0}deg`);
+    } else if (aim(element, place, FLAT)) {
       modal.dataset.leave = "true";
-      // Landing flat, it lands on the cover as drawn. (Landing risen, the swung shelf cover's perspective is not the
-      // flight's, so no fit of the box lines the two up; it lands as the model aims.)
-      if (shelfBook && !risen) fitLanding(modal, element, shelfBook);
+      // It always lands flat, on the cover as drawn. Still under the pointer (or focused by keys), the shelf book then
+      // rises with its own hover transition once it is back (styles.css, .book-rise): landing risen in the flight's
+      // perspective never matched the swung shelf cover, and the name moved at the handoff (Josef, 2026-12-09: "do
+      // what will look better").
+      if (shelfBook) fitLanding(modal, element, shelfBook);
     } else {
       finish();
       return;
@@ -604,11 +552,8 @@ function SpreadReader({ bookId, card, origin, example, onDismiss, onNavigate, ch
       // Until its pictures are in, it waits closed in its place on the shelf, where it looks just like the book it
       // replaced. Even when they are, it holds until its first frame is drawn (the effect on `ready` below starts it).
       for (const animation of animationsIn(modal)) animation.pause();
-      if (!reduced()) {
-        // The swing a closing lands on, and the one this opening starts from, matched to the shelf book's.
-        landSwing.current = matchedSwing(element, origin, HOVER_ANGLE);
-        matchedSwing(element, origin, pose.angle);
-      }
+      // The swing this opening starts from, matched to the shelf book's.
+      if (!reduced()) matchedSwing(element, origin, pose.angle);
       if (source) {
         fitToCover(element, source);
         cropLikeCover(element, source);

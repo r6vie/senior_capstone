@@ -776,7 +776,7 @@ a:has(> .book) {
    cover on one timing, by the translate property) while the board in front of the hinge swings 27deg (its own
    transform, so the two never share a transition). Its dot shadow stays on the grid: the dots shrink in place while
    the shadow widens. Lengths are the 150px board book's, in --u. Keys show the same, plus the focus ring; a press
-   holds it (data-hold) while the book screen closes onto it. */
+   closing book lands flat, and rises from there like any hover. */
 @property --book-dot {
   syntax: "<length>";
   inherits: false;
@@ -795,11 +795,10 @@ a:has(> .book) {
   perspective: 1400px;
   perspective-origin: var(--hinge) 50%;
 }
-/* Risen: focused by keys, held while the book screen closes onto it, or (with a pointer that hovers) pointed at. A
-   book that is out stays risen until the reader's book is drawn over it (data-under). */
+/* Risen: focused by keys, or (with a pointer that hovers) pointed at. A book that is out stays risen until the
+   reader's book is drawn over it (data-under). */
 .book-rise:not([data-out]:not([data-under])):focus-visible,
-:is(a, button):focus-visible > .book-rise:not([data-out]:not([data-under])),
-.book-rise[data-hold] {
+:is(a, button):focus-visible > .book-rise:not([data-out]:not([data-under])) {
   --risen: 1;
   --rise-time: 280ms;
   --rise-ease: cubic-bezier(0.45, 0.05, 0.25, 1);
@@ -817,12 +816,6 @@ a:has(> .book) {
     --swing-ease: cubic-bezier(0.45, 0.05, 0.3, 1.06);
     --rise-wait: 60ms;
   }
-}
-/* Landing back on the shelf under the pointer, the book is already risen: nothing replays. */
-.book-rise.book-rise[data-hold] {
-  --rise-time: 0ms;
-  --swing-time: 0ms;
-  --rise-wait: 0ms;
 }
 .book-rise::before {
   --book-dot: calc(1.3px - 0.35px * var(--risen));
