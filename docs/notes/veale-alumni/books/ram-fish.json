@@ -60,10 +60,12 @@
   "about_line": "I'm the founder and CEO of 19Labs, and I was an innovation leader at Apple, Samsung and Nokia.",
   "cwru": [
     {
+      "program": "Computer Engineering",
       "school": "CWRU",
       "year": 1995
     },
     {
+      "program": "Computer Engineering",
       "school": "CWRU",
       "degree": "MS",
       "year": 1995
@@ -73,19 +75,23 @@
     "phrases": [
       {
         "kind": "organization",
-        "text": "19Labs"
+        "text": "Founder and CEO of 19Labs"
       },
       {
         "kind": "organization",
-        "text": "Apple"
+        "text": "Former innovation leader at Apple"
       },
       {
         "kind": "organization",
-        "text": "Samsung"
+        "text": "Former innovation leader at Samsung"
       },
       {
         "kind": "organization",
-        "text": "Nokia"
+        "text": "Former innovation leader at Nokia"
+      },
+      {
+        "kind": "school",
+        "text": "Co-taught Technology Management and the Startup Trek at CWRU"
       },
       {
         "kind": "field",
@@ -93,7 +99,7 @@
       },
       {
         "kind": "field",
-        "text": "Innovation"
+        "text": "Innovation leadership"
       }
     ]
   },

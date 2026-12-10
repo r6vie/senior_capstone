@@ -53,12 +53,14 @@
   "about_line": "I'm making it easier for you or your doctor to have your complete medical record, usable by machines and people.",
   "cwru": [
     {
-      "school": "CWRU",
+      "program": "PhD Biochemistry",
+      "school": "GRS",
       "degree": "PhD",
       "year": 1981
     },
     {
-      "school": "School of Medicine",
+      "program": "MD",
+      "school": "MED",
       "degree": "MD",
       "year": 1983
     }
@@ -66,28 +68,52 @@
   "facts": {
     "phrases": [
       {
+        "kind": "milestone",
+        "text": "Sold anti-virus company to Symantec in 1992"
+      },
+      {
+        "kind": "milestone",
+        "text": "Co-founded Cybertrust, sold to Verizon in 2007"
+      },
+      {
         "kind": "organization",
         "text": "Cybertrust"
       },
       {
         "kind": "organization",
-        "text": "HealthCelerate"
+        "text": "HealthCelerate, founded 2015"
       },
       {
-        "kind": "field",
-        "text": "Cybersecurity"
+        "kind": "organization",
+        "text": "MetroHealth"
       },
       {
-        "kind": "field",
-        "text": "Healthtech"
-      },
-      {
-        "kind": "field",
-        "text": "Software"
+        "kind": "organization",
+        "text": "President's Information Technology Advisory Committee"
       },
       {
         "kind": "milestone",
-        "text": "Sold their venture"
+        "text": "Third person to eat Olestra"
+      },
+      {
+        "kind": "field",
+        "text": "Physician"
+      },
+      {
+        "kind": "field",
+        "text": "Biochemistry"
+      },
+      {
+        "kind": "field",
+        "text": "Computer virus and anti-virus software"
+      },
+      {
+        "kind": "field",
+        "text": "Health information technology"
+      },
+      {
+        "kind": "field",
+        "text": "Serial entrepreneur"
       }
     ]
   },

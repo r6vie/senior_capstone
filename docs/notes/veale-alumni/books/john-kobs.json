@@ -87,23 +87,47 @@
     "phrases": [
       {
         "kind": "organization",
-        "text": "Apartment List"
+        "text": "Co-founder of Apartment List"
+      },
+      {
+        "kind": "organization",
+        "text": "Chairman of Apartment List"
+      },
+      {
+        "kind": "organization",
+        "text": "CWRU Board of Trustees"
+      },
+      {
+        "kind": "activity",
+        "text": "CWRU football captain"
+      },
+      {
+        "kind": "milestone",
+        "text": "Built Apartment List to nine-figure revenue"
+      },
+      {
+        "kind": "milestone",
+        "text": "Helped over 790,000 families find homes"
+      },
+      {
+        "kind": "milestone",
+        "text": "Started a real estate brokerage in 2008"
+      },
+      {
+        "kind": "place",
+        "text": "Lived in New York"
+      },
+      {
+        "kind": "place",
+        "text": "Early Apartment List office in Palo Alto"
+      },
+      {
+        "kind": "field",
+        "text": "Online rental marketplaces"
       },
       {
         "kind": "field",
         "text": "Real estate"
-      },
-      {
-        "kind": "field",
-        "text": "Rentals"
-      },
-      {
-        "kind": "field",
-        "text": "Online marketplace"
-      },
-      {
-        "kind": "milestone",
-        "text": "Raised money for their venture"
       }
     ]
   },

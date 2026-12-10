@@ -69,11 +69,21 @@
   "about_line": "I make dairy-free yogurt and lassi with traditional Indian flavors.",
   "cwru": [
     {
+      "program": "BS Chemical Engineering",
       "school": "Case School of Engineering",
+      "degree": "BS",
       "year": 2018
     },
     {
+      "program": "BS Biomedical Engineering",
       "school": "Case School of Engineering",
+      "degree": "BS",
+      "year": 2018
+    },
+    {
+      "program": "Chemical Engineering",
+      "school": "Case School of Engineering",
+      "degree": "MS",
       "year": 2021
     }
   ],
@@ -84,16 +94,48 @@
         "text": "Gopala Foods"
       },
       {
-        "kind": "field",
-        "text": "Food"
-      },
-      {
-        "kind": "field",
-        "text": "Plant-based"
+        "kind": "activity",
+        "text": "Men's tennis"
       },
       {
         "kind": "milestone",
-        "text": "Raised money for their venture"
+        "text": "All-UAA men's tennis"
+      },
+      {
+        "kind": "milestone",
+        "text": "Founded Gopala Foods, plant-based lassi"
+      },
+      {
+        "kind": "milestone",
+        "text": "2025 graduate student energy research award"
+      },
+      {
+        "kind": "organization",
+        "text": "Food Recovery Network Club"
+      },
+      {
+        "kind": "school",
+        "text": "PhD in fuel cells, UC Berkeley"
+      },
+      {
+        "kind": "place",
+        "text": "Studied at UC Berkeley"
+      },
+      {
+        "kind": "field",
+        "text": "Food science"
+      },
+      {
+        "kind": "field",
+        "text": "Plant-based foods"
+      },
+      {
+        "kind": "field",
+        "text": "Fuel cells"
+      },
+      {
+        "kind": "activity",
+        "text": "Cooking"
       }
     ]
   },

@@ -97,40 +97,36 @@
   "facts": {
     "phrases": [
       {
-        "kind": "organization",
-        "text": "Payload"
-      },
-      {
-        "kind": "organization",
-        "text": "Green Block Group"
-      },
-      {
-        "kind": "organization",
-        "text": "Grasshopper Capital"
-      },
-      {
-        "kind": "field",
-        "text": "Blockchain"
-      },
-      {
-        "kind": "field",
-        "text": "Space"
-      },
-      {
-        "kind": "field",
-        "text": "Media"
-      },
-      {
-        "kind": "field",
-        "text": "Consulting"
+        "kind": "place",
+        "text": "Grew up on Long Island"
       },
       {
         "kind": "place",
-        "text": "Cleveland"
+        "text": "Born in Manhattan"
+      },
+      {
+        "kind": "place",
+        "text": "Lives in Cleveland"
+      },
+      {
+        "kind": "organization",
+        "text": "Co-founder of Payload"
       },
       {
         "kind": "milestone",
-        "text": "Sold their venture"
+        "text": "Co-founded crypto hedge fund that was acquired"
+      },
+      {
+        "kind": "field",
+        "text": "Space industry media"
+      },
+      {
+        "kind": "field",
+        "text": "Writing on branding and digital platforms"
+      },
+      {
+        "kind": "activity",
+        "text": "Newsletter writing"
       }
     ]
   },

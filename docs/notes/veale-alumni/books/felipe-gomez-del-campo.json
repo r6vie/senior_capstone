@@ -61,30 +61,35 @@
   "about_line": "I founded FGC Plasma Solutions, which makes plasma-assisted fuel injectors.",
   "cwru": [
     {
+      "program": "Aerospace Engineering",
       "school": "CWRU"
     }
   ],
   "facts": {
     "phrases": [
       {
+        "kind": "activity",
+        "text": "Varsity distance swimming"
+      },
+      {
         "kind": "organization",
-        "text": "FGC Plasma Solutions"
+        "text": "Founder of FGC Plasma Solutions"
+      },
+      {
+        "kind": "field",
+        "text": "Plasma-assisted fuel injectors"
+      },
+      {
+        "kind": "milestone",
+        "text": "Named to Forbes 30 Under 30 (energy), 2016"
       },
       {
         "kind": "organization",
         "text": "NASA Glenn Research Center"
       },
       {
-        "kind": "field",
-        "text": "Aerospace"
-      },
-      {
-        "kind": "field",
-        "text": "Energy"
-      },
-      {
-        "kind": "field",
-        "text": "Plasma"
+        "kind": "milestone",
+        "text": "Research began as a high school science fair project"
       }
     ]
   },

@@ -53,6 +53,7 @@
   "about_line": "I founded GelSana Therapeutics, which makes hydrogel wound-care materials.",
   "cwru": [
     {
+      "program": "PhD in biomedical engineering",
       "school": "GRS",
       "degree": "PhD",
       "year": 2010
@@ -65,20 +66,36 @@
         "text": "GelSana Therapeutics"
       },
       {
-        "kind": "field",
-        "text": "Biotech"
-      },
-      {
-        "kind": "field",
-        "text": "Medtech"
-      },
-      {
         "kind": "place",
-        "text": "Aurora"
+        "text": "Aurora, Colorado"
+      },
+      {
+        "kind": "field",
+        "text": "Hydrogel wound-care materials"
       },
       {
         "kind": "milestone",
-        "text": "Raised money for their venture"
+        "text": "Founded GelSana Therapeutics"
+      },
+      {
+        "kind": "milestone",
+        "text": "Raised $5.5 million in funding"
+      },
+      {
+        "kind": "milestone",
+        "text": "Won NIH, State of Colorado and AFWERX grants"
+      },
+      {
+        "kind": "field",
+        "text": "Translational research"
+      },
+      {
+        "kind": "field",
+        "text": "Scaling manufacturing"
+      },
+      {
+        "kind": "field",
+        "text": "FDA regulatory navigation"
       }
     ]
   },

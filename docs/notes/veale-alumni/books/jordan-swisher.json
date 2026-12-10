@@ -62,6 +62,7 @@
   "about_line": "I co-founded a stealth startup making industrial chemicals with electricity.",
   "cwru": [
     {
+      "program": "BS Chemistry",
       "school": "College of Arts and Sciences",
       "degree": "BS",
       "year": 2015
@@ -70,24 +71,28 @@
   "facts": {
     "phrases": [
       {
-        "kind": "organization",
-        "text": "Mattiq"
+        "kind": "activity",
+        "text": "Four years of CWRU baseball"
+      },
+      {
+        "kind": "school",
+        "text": "PhD, University of Pittsburgh (2020)"
+      },
+      {
+        "kind": "school",
+        "text": "Postdoc at Northwestern on Megalibraries"
       },
       {
         "kind": "organization",
-        "text": "Northwestern"
+        "text": "Former director of chemistry at Mattiq"
+      },
+      {
+        "kind": "organization",
+        "text": "Co-founder of stealth electrochemical startup"
       },
       {
         "kind": "field",
-        "text": "Chemicals"
-      },
-      {
-        "kind": "field",
-        "text": "Sustainability"
-      },
-      {
-        "kind": "field",
-        "text": "Chemistry"
+        "text": "Industrial chemicals made with electricity"
       }
     ]
   },
