@@ -1,4 +1,5 @@
 import createClient from "openapi-fetch";
+import { forgetPages } from "./remember";
 import { withQuietRetries } from "./retry";
 import type { paths } from "./schema";
 
@@ -63,12 +64,15 @@ export const SESSION_ENDED = "trove:session-ended";
 api.use({
   onRequest({ request }) {
     request.headers.set(CSRF_HEADER, "1");
+    if (request.method !== "GET") forgetPages();
     return request;
   },
   onResponse({ request, response }) {
     // Only a call made while signed in can find the session ended; signing in or out answers 401 for other
     // reasons.
     const path = new URL(request.url, window.location.origin).pathname;
+    // Again once the change has landed, for a read that was asked for while it was being saved.
+    if (request.method !== "GET") forgetPages();
     if (response.status === 401 && session.get() && !/\/auth\/(login|logout)$/.test(path)) {
       session.clear();
       window.dispatchEvent(new Event(SESSION_ENDED));

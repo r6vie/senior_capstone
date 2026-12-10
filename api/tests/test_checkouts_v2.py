@@ -508,3 +508,10 @@ async def test_removing_a_past_meet_hides_it_from_your_list_only(client, databas
 
     assert len(await past_meets(database, sam_id)) == 1
     assert (await check_out(client, sam, "book-of-maya")).status_code == 409
+
+
+async def test_each_side_s_list_carries_the_checked_out_book_s_cover(client, database):
+    _, (_, maya), (_, sam) = await accepted(client, database)
+    await database.books.update_one({"_id": "book-of-maya"}, {"$set": {"design": "cover-7"}})
+    assert (await page(client, sam))["reading"][0]["book_design"] == "cover-7"
+    assert (await page(client, maya))["lending"][0]["book_design"] == "cover-7"

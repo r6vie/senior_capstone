@@ -144,6 +144,9 @@ class ReadingCheckout(BaseModel):
     id: str
     book_id: str
     book_title: str
+    # The book's cover design while it's on the shelf, so a list draws every cover without asking for each book;
+    # null draws the art that goes with its id.
+    book_design: str | None = None
     author_name: str
     # The reader card sent with the checkout.
     card: str
@@ -195,6 +198,8 @@ class LendingCheckout(BaseModel):
     id: str
     book_id: str
     book_title: str
+    # As on ReadingCheckout: the cover of your own book.
+    book_design: str | None = None
     reader_name: str
     # The reader's own book, if it's on the shelf, so the author can see who's asking.
     reader_book: ReaderBook | None

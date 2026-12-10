@@ -22,6 +22,8 @@ export type Checkout = {
   /** The book that was checked out: the author's. */
   bookId: string | null;
   bookTitle: string;
+  /** Its cover design (null: the art from its id); left out, the screen looks the book up (bookDesigns.ts). */
+  bookDesign?: string | null;
   otherName: string;
   /** The reader's own book, on the author's side, if it's on the shelf. */
   readerBook: ReaderBook | null;
@@ -73,6 +75,7 @@ export function fromReading(item: Reading): Checkout {
     role: "reader",
     bookId: item.book_id,
     bookTitle: item.book_title,
+    bookDesign: item.book_design,
     otherName: item.author_name,
     readerBook: null,
     status: item.status,
@@ -106,6 +109,7 @@ export function fromLending(item: Lending): Checkout {
     role: "author",
     bookId: item.book_id,
     bookTitle: item.book_title,
+    bookDesign: item.book_design,
     otherName: item.reader_name,
     readerBook: item.reader_book ?? null,
     status: item.status,

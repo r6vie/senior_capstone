@@ -1,4 +1,5 @@
 import { SESSION_ENDED, session } from "./client";
+import { forgetPages } from "./remember";
 
 // Server-sent events from a POST. EventSource can only GET, so this reads the response body as it streams and
 // hands over each event as it completes. The same CSRF header and cookie as every other call (client.ts).
@@ -47,6 +48,7 @@ export async function postEvents(
   onEvent: (event: StreamEvent) => void,
   signal?: AbortSignal,
 ): Promise<void> {
+  forgetPages();
   const response = await fetch(`/api${path}`, {
     method: "POST",
     credentials: "same-origin",
