@@ -634,9 +634,14 @@ describe("the conversation stays live", () => {
   it("asks for nothing while the tab is hidden", async () => {
     await openRoom();
     const hidden = vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
-    const before = api.GET.mock.calls.length;
-    await act(() => vi.advanceTimersByTimeAsync(60_000));
-    expect(api.GET.mock.calls.length).toBe(before);
+    // Only what is polled: the cover's design is fetched once, whenever its effect gets to it.
+    const polled = () => asked("/checkouts/{checkout_id}") + asked("/messages/{checkout_id}");
+    const before = polled();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(60_000);
+      fireEvent.focus(window);
+    });
+    expect(polled()).toBe(before);
     hidden.mockRestore();
   });
 });
