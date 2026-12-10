@@ -64,11 +64,8 @@ function WhiteBook({ title, author, typed }: { title: string; author: string; ty
   return (
     <span className="rv-cover">
       <span className="rv-title">
-        {/* The whole title holds its place; the typed letters are ink. */}
-        <span className="rv-full">{title}</span>
-        <span className="rv-typed" aria-hidden="true">
-          <TypedInk text={title} count={typed ?? title.length} />
-        </span>
+        {/* The whole title holds its place from the first letter; the typed letters are ink. */}
+        <TypedInk text={title} count={typed ?? title.length} />
       </span>
       <span className="rv-author">{author}</span>
     </span>

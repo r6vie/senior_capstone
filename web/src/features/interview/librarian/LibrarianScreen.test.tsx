@@ -194,6 +194,88 @@ describe("the Librarian", () => {
     await waitFor(() => expect(answer).toHaveBeenCalled());
   });
 
+  describe("on Send (Josef, 2026-12-10)", () => {
+    const UNDERLINE: NotesReply = {
+      silent: false,
+      marks: {
+        keep: [],
+        add: [{ id: "m1", move: "underline", anchor: "the build", occurrence: 1, note: "which?" }],
+        erase: [],
+      },
+    };
+    // Sending holds the page on its wait, with the answer and its ink still there.
+    const waiting = () => vi.fn(() => new Promise<InterviewState>(() => {}));
+
+    it("cancels a look in flight, and draws nothing from it", async () => {
+      let signal: AbortSignal | undefined;
+      let reply: (value: NotesReply) => void = () => {};
+      const notes = vi.fn((_look: NotesLook, abort?: AbortSignal) => {
+        signal = abort;
+        return new Promise<NotesReply>((resolve) => {
+          reply = resolve;
+        });
+      });
+      renderWith(client({ notes, answer: waiting() }));
+      setAnswer(await field(), "I fixed the build on my own.");
+      await waitFor(() => expect(notes).toHaveBeenCalledTimes(1));
+      fireEvent.click(screen.getByRole("button", { name: "Send answer" }));
+      expect(signal?.aborted).toBe(true);
+      // A reply that comes anyway is never drawn.
+      await act(async () => reply(UNDERLINE));
+      expect(document.querySelector(".lib-mark")).toBeNull();
+      expect(spoken()).not.toContain("which?");
+    });
+
+    it("draws nothing from a reply that comes after Send, even where the request can't be cancelled", async () => {
+      let reply: (value: NotesReply) => void = () => {};
+      // A client that ignores the signal: the reply still lands, late.
+      const notes = vi.fn(
+        (_look: NotesLook) =>
+          new Promise<NotesReply>((resolve) => {
+            reply = resolve;
+          }),
+      );
+      renderWith(client({ notes, answer: waiting() }));
+      setAnswer(await field(), "I fixed the build on my own.");
+      await waitFor(() => expect(notes).toHaveBeenCalledTimes(1));
+      fireEvent.click(screen.getByRole("button", { name: "Send answer" }));
+      await act(async () => reply(UNDERLINE));
+      expect(document.querySelector(".lib-mark")).toBeNull();
+    });
+
+    it("lets a note already being written finish", async () => {
+      const notes = vi.fn(async (_look: NotesLook) => UNDERLINE);
+      renderWith(client({ notes, answer: waiting() }));
+      setAnswer(await field(), "I fixed the build on my own.");
+      await waitFor(() =>
+        expect(document.querySelector('.lib-mark[data-move="underline"]')?.getAttribute("data-life")).toBe(
+          "writing",
+        ),
+      );
+      fireEvent.click(screen.getByRole("button", { name: "Send answer" }));
+      await waitFor(
+        () =>
+          expect(document.querySelector('.lib-mark[data-move="underline"]')?.getAttribute("data-life")).toBe(
+            "resting",
+          ),
+        { timeout: 5000 },
+      );
+    });
+
+    it("starts no new look for the answer it sent", async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      const notes = vi.fn(async (_look: NotesLook) => QUIET);
+      renderWith(client({ notes, answer: waiting() }));
+      // Words with no finished sentence: the look waits for a pause, and Send comes first.
+      setAnswer(await field(), "The build kept failing");
+      fireEvent.click(screen.getByRole("button", { name: "Send answer" }));
+      await act(async () => {
+        vi.advanceTimersByTime(8000);
+      });
+      expect(notes).not.toHaveBeenCalled();
+    });
+  });
+
   it("writes an idle line after a long quiet on an empty answer, but never on the first question", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     renderWith(client({ notes: async () => QUIET }));

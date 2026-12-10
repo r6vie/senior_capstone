@@ -147,15 +147,6 @@
   letter-spacing: -0.015em;
   text-wrap: balance;
 }
-.err-typed {
-  display: inline-grid;
-}
-.err-typed > span {
-  grid-area: 1 / 1;
-}
-.err-typed-full {
-  visibility: hidden;
-}
 .err-ways {
   display: flex;
   flex-wrap: wrap;

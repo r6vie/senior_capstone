@@ -297,12 +297,19 @@ export function useLibrarian({ client, interviewId, questionId, view, text, say,
   const pending = useRef<ReturnType<typeof setTimeout> | null>(null);
   // A trigger that came while a look was in flight: it runs when that look is done.
   const queued = useRef<boolean | null>(null);
+  // The answer has been sent: a note not yet drawing never will be, and no new look starts for it (Josef, 2026-12-10).
+  // A note already drawing finishes.
+  const sentAnswer = useRef(false);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new question is a new answer, and looks again
+  useEffect(() => {
+    sentAnswer.current = false;
+  }, [questionId]);
 
   const call = useCallback(
     async (paused: boolean) => {
       const now = latestText.current;
       const state = look.current;
-      if (silent || isSilent(now) || state.calls >= MAX_LOOKS) return;
+      if (sentAnswer.current || silent || isSilent(now) || state.calls >= MAX_LOOKS) return;
       if (!worthALook(state.text, now, paused)) return;
       if (inflight.current) {
         queued.current = (queued.current ?? false) || paused;
@@ -338,7 +345,8 @@ export function useLibrarian({ client, interviewId, questionId, view, text, say,
           controller.signal,
         );
         // A late reply, or one for a question the member has left, is never drawn.
-        if (controller.signal.aborted || !live.current || isSilent(latestText.current)) return;
+        if (controller.signal.aborted || sentAnswer.current || !live.current || isSilent(latestText.current))
+          return;
         if (reply.silent) {
           setServerSilent(true);
           return;
@@ -387,6 +395,14 @@ export function useLibrarian({ client, interviewId, questionId, view, text, say,
   }, [text, silent, call, later]);
 
   useEffect(() => () => inflight.current?.abort(), []);
+  // Send: the look in flight is cancelled (the call is saved too), and a deferred or queued one never runs.
+  const sent = useCallback(() => {
+    sentAnswer.current = true;
+    queued.current = null;
+    if (pending.current) clearTimeout(pending.current);
+    pending.current = null;
+    inflight.current?.abort();
+  }, []);
   // Going quiet cancels any look still in flight: a late reply is never drawn.
   useEffect(() => {
     if (silent) inflight.current?.abort();
@@ -437,6 +453,8 @@ export function useLibrarian({ client, interviewId, questionId, view, text, say,
     (answer: string) => {
       if (!hasContactDetails(answer) || warned.current === answer) return false;
       warned.current = answer;
+      // Held: the answer stays to be edited, so the Librarian reads on.
+      sentAnswer.current = false;
       writeMargin(CONTACT_LATER, `contact:${answer.length}`);
       return true;
     },
@@ -449,5 +467,5 @@ export function useLibrarian({ client, interviewId, questionId, view, text, say,
   }, []);
 
   // On silence the marks are rubbed out like any other, so they stay in the list until that's done.
-  return { marks, placed, margin, silent, pasted, holdForContact };
+  return { marks, placed, margin, silent, pasted, holdForContact, sent };
 }

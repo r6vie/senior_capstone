@@ -299,11 +299,15 @@ export function AnswerPanel({ draftKey, busy, onSend, onSkip, note, aside, exit,
 
   function send() {
     if (tooLong) return;
+    // From the press: a note not yet drawing is dropped, even while the last dictated words come in. (An empty Send
+    // only puts the keyboard back in the field.)
+    if (listening || !empty) marked.current?.sent();
     if (listening) whenHeard("send", sendAnswer);
     else sendAnswer(text);
   }
 
   function finish(onFinish: AnswerExit["onFinish"]) {
+    marked.current?.sent();
     if (listening) whenHeard("finish", (answer) => onFinish(answer.trim() || undefined));
     else onFinish(empty ? undefined : text.trim());
   }

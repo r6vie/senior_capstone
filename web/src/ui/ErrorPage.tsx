@@ -241,8 +241,8 @@ function WayButton({ way, primary }: { way: Way; primary: boolean }) {
   );
 }
 
-/** The line typing in, letter by letter; its whole self sits invisibly underneath, so nothing below moves as it
- *  wraps, and a screen reader reads it once. */
+/** The line typing in, letter by letter: whole from the first letter, the rest only painted out (TypedInk), so nothing
+ *  below moves as it wraps, and a screen reader reads it once. */
 function TypedLine({ text, onDone }: { text: string; onDone: () => void }) {
   const [count, setCount] = useState(0);
   const done = useRef(onDone);
@@ -261,10 +261,7 @@ function TypedLine({ text, onDone }: { text: string; onDone: () => void }) {
   }, [text]);
   return (
     <span className="err-typed">
-      <span className="err-typed-full">{text}</span>
-      <span className="err-typed-now" aria-hidden="true">
-        <TypedInk text={text} count={count} />
-      </span>
+      <TypedInk text={text} count={count} />
     </span>
   );
 }
