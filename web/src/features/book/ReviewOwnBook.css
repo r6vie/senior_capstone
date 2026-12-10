@@ -1,7 +1,11 @@
 /* The book before it goes on the shelf (ReviewOwnBook.tsx): My book's book and Edit, with the way on under it. */
-.rev-own > .rv-under .rev-edit {
-  margin-right: auto;
-  margin-left: 6px;
+.rev-own {
+  position: relative;
+}
+.rev-head {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: var(--s-3);
 }
 .rev-own > .message,
 .rev-own > .iv-note,
@@ -17,6 +21,13 @@
     margin: 0 0 calc((var(--rev-k, 1) - 1) * 724px) calc((100% - 1180px * var(--rev-k, 1)) / 2);
     transform: scale(var(--rev-k, 1));
     transform-origin: 0 0;
+  }
+  /* In the empty end of the top line, over the book's right edge: it takes no height from the book. */
+  .rev-head {
+    position: absolute;
+    right: calc((100% - 1180px * var(--rev-k, 1)) / 2 + 6px * var(--rev-k, 1));
+    bottom: calc(100% + var(--s-2));
+    margin: 0;
   }
   .rev-own .mb-own .ib-page {
     height: 684px;
@@ -44,7 +55,7 @@
   }
 }
 /* The way on waits for the book to be open. */
-.rev-own[data-opening] > .rv-under {
+.rev-own[data-opening] > :is(.rev-head, .rv-under) {
   animation: rev-in 300ms ease 600ms both;
 }
 @keyframes rev-in {

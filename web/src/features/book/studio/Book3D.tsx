@@ -43,8 +43,11 @@ const TITLE_SWAP_MS = 400;
 type Phase = "still" | "paper" | "paint";
 
 export interface Book3DHandle {
-  /** Eases the float and the three-quarter turn to rest, facing front, and gives the front cover's box. */
+  /** Eases the float and the three-quarter turn to rest, facing front, and gives the front cover's box. Asked again
+   *  once at rest, it answers at once. */
   settle(): Promise<DOMRect | null>;
+  /** Back to floating and turned, if the opening it came to rest for isn't happening after all. */
+  release(): void;
 }
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -273,28 +276,45 @@ export const Book3D = forwardRef<
   }, []);
 
   // ---------- Coming to rest, facing front, for the opening to take over ----------
+  const resting = useRef<Promise<unknown> | null>(null);
   useImperativeHandle(ref, () => ({
     async settle() {
       const bob = float.current;
       const turn = book.current;
       if (!bob || !turn || !slot.current) return null;
-      if (!reducedMotion()) {
-        // From wherever the float and turn are now, never from a jump to their start.
-        const bobNow = getComputedStyle(bob).transform;
-        const turnNow = getComputedStyle(turn).transform;
-        slot.current.dataset.settle = "true";
-        bob.style.transform = bobNow === "none" ? "" : bobNow;
-        turn.style.transform = turnNow === "none" ? "" : turnNow;
-        bob.getBoundingClientRect();
-        bob.style.transition = `transform ${SETTLE_MS}ms ease-out`;
-        turn.style.transition = `transform ${SETTLE_MS}ms ease-out`;
-        bob.style.transform = "none";
-        turn.style.transform = "none";
-        await wait(SETTLE_MS);
-      } else {
-        slot.current.dataset.settle = "true";
+      if (!resting.current) {
+        if (!reducedMotion()) {
+          // From wherever the float and turn are now, never from a jump to their start.
+          const bobNow = getComputedStyle(bob).transform;
+          const turnNow = getComputedStyle(turn).transform;
+          slot.current.dataset.settle = "true";
+          bob.style.transform = bobNow === "none" ? "" : bobNow;
+          turn.style.transform = turnNow === "none" ? "" : turnNow;
+          bob.getBoundingClientRect();
+          bob.style.transition = `transform ${SETTLE_MS}ms ease-out`;
+          turn.style.transition = `transform ${SETTLE_MS}ms ease-out`;
+          bob.style.transform = "none";
+          turn.style.transform = "none";
+          resting.current = wait(SETTLE_MS);
+        } else {
+          slot.current.dataset.settle = "true";
+          resting.current = Promise.resolve();
+        }
       }
+      await resting.current;
       return front.current?.getBoundingClientRect() ?? null;
+    },
+    release() {
+      const bob = float.current;
+      const turn = book.current;
+      if (!resting.current || !bob || !turn || !slot.current) return;
+      resting.current = null;
+      // The arrival's rise must not play again once the settling's hold on it goes.
+      turn.style.animation = "none";
+      delete slot.current.dataset.settle;
+      bob.style.transform = "";
+      bob.style.transition = "";
+      turn.style.transform = "";
     },
   }));
 
