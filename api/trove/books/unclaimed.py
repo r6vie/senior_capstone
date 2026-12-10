@@ -221,6 +221,7 @@ def book_document(person: SeedPerson) -> dict:
         "ask_me_about": person.ask_me_about,
         "about_line": person.about_line,
         "source_note": source_note(person),
+        "author_cwru": author_cwru(person),
         # The plain form the note replaced, kept as written.
         "source_line": person.source_line,
         "source_url": str(person.source_url) if person.source_url else None,
@@ -292,6 +293,18 @@ def source_note(person: SeedPerson) -> list[dict] | None:
             parts.append({"text": f" ({', '.join(map(str, sorted(years)))})"})
     parts.append({"text": "."})
     return _joined(parts)
+
+
+def author_cwru(person: SeedPerson) -> dict | None:
+    """The plate's CWRU line from the seed's degrees, with no tick: found, not verified (Josef, 2026-12-09: facts may
+    be shown). "PhD, Weatherhead School of Management · 2026"; two degrees are joined with "; "."""
+    lines = []
+    for school in person.cwru:
+        what = school.program or ", ".join(part for part in (school.degree, school.school) if part)
+        line = " \u00b7 ".join(str(part) for part in (what, school.year) if part)
+        if line and line not in lines:
+            lines.append(line)
+    return {"line": "; ".join(lines), "verified": False} if lines else None
 
 
 def search_facts_of(person: SeedPerson) -> Facts:

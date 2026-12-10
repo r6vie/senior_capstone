@@ -1734,6 +1734,13 @@ export interface components {
             /** Quotes */
             quotes: string[];
         };
+        /** AuthorCwru */
+        AuthorCwru: {
+            /** Line */
+            line: string;
+            /** Verified */
+            verified: boolean;
+        };
         /**
          * BookCard
          * @description A book as it appears on the shelf.
@@ -2484,6 +2491,7 @@ export interface components {
              * @default []
              */
             ask_me_about: string[];
+            author_cwru?: components["schemas"]["AuthorCwru"] | null;
             /** Copies */
             copies: number;
             /**
@@ -2779,6 +2787,7 @@ export interface components {
              * @default []
              */
             ask_me_about: string[];
+            author_cwru?: components["schemas"]["AuthorCwru"] | null;
             /** Source Note */
             source_note?: components["schemas"]["SourcePart"][] | null;
             /**

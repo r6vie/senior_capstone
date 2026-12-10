@@ -551,7 +551,11 @@ LIBRARIAN_QUESTIONS = [
         [
             ("Just an idea, not started", "Just an idea", ["The Quiet Founder"]),
             ("Started on it, with a first hire", "Started", ["The Quiet Founder"]),
-            ("Starting again after one failed", "Starting again", ["The Quiet Founder"]),
+            (
+                "Starting again after one failed",
+                "Starting a second company after a failure",
+                ["The Quiet Founder"],
+            ),
         ],
     ),
     (
@@ -759,6 +763,21 @@ def _fit(text: str) -> dict:
     return {"lines": lines, "topics": topics}
 
 
+def _retitle(text: str) -> dict:
+    """Chapter titles for old books (books/retitle.py): each keeps its title, with its first sentence as the line."""
+    chapters = re.findall(r'<chapter number="(\d+)">\nTitle: ([^\n]*)\n(.*?)\n</chapter>', text, re.S)
+    return {
+        "chapters": [
+            {
+                "chapter": int(n),
+                "title": title,
+                "line": _short(re.split(r"(?<=[.!?])\s", body.strip())[0], 90),
+            }
+            for n, title, body in chapters
+        ]
+    }
+
+
 REPLIES = {
     "discovery/ask": _librarian,
     "discovery/fallback": _fallback,
@@ -775,6 +794,7 @@ REPLIES = {
     "interview/blurb": _blurb,
     "interview/facts": _facts,
     "books/fit": _fit,
+    "books/retitle": _retitle,
     "checkouts/start": _start,
 }
 

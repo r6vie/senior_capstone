@@ -184,7 +184,7 @@ CASES: list[dict] = [
         "query": "should I leave my big tech job to teach",
         "kind": "need",
         "expect": [("From Big Tech to a High School Classroom", "Why I left to teach")],
-        "also": [("Teaching Kids Who Hate Math", "Leaving teaching, and coming back")],
+        "also": [("Teaching Kids Who Hate Math", "Leaving teaching for tech, and going back")],
     },
     {
         "query": "is an MBA worth it for an engineer",

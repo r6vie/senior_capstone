@@ -150,13 +150,26 @@ def of(found: list[dict], kind: str) -> list[dict]:
 
 async def test_an_answer_streams_its_decision_picks_and_heading_in_order(books):
     claude = FakeClaude(
-        [say(picks=[pick(books, "From Pre-Med to Product", "Telling my parents", sentence=2)])]
+        [
+            say(
+                picks=[
+                    pick(
+                        books,
+                        "From Pre-Med to Product",
+                        "Telling my parents I wasn't going to medical school",
+                        sentence=2,
+                    )
+                ]
+            )
+        ]
     )
     found = await events(claude, books, "my parents want me to be a doctor")
     assert [e["type"] for e in found] == ["words", "decision", "pick", "heading", "done"]
-    _, telling = chapter(books, "From Pre-Med to Product", "Telling my parents")
+    _, telling = chapter(
+        books, "From Pre-Med to Product", "Telling my parents I wasn't going to medical school"
+    )
     assert of(found, "pick")[0]["sentence"] == ask.sentences(telling["text"])[1]
-    assert of(found, "pick")[0]["chapter_title"] == "Telling my parents"
+    assert of(found, "pick")[0]["chapter_title"] == "Telling my parents I wasn't going to medical school"
     assert found[-1] == {"type": "done", "decision": "answer", "rejected": 0, "failed": False}
     # The word match comes first, before any call; here it already finds the book.
     assert book_id(books, "From Pre-Med to Product") in found[0]["book_ids"]
@@ -180,8 +193,8 @@ class Streaming(FakeClaude):
 
 async def test_each_pick_is_sent_on_before_the_reply_has_finished(books):
     picks = [
-        pick(books, "From Pre-Med to Product", "Telling my parents"),
-        pick(books, "Translating for My Parents", "Getting into public health from the side door"),
+        pick(books, "From Pre-Med to Product", "Telling my parents I wasn't going to medical school"),
+        pick(books, "Translating for My Parents", "Entering public health through a clinic front desk"),
     ]
     claude = Streaming([say(picks=picks)])
     total = len(claude.responses[0].content[0].text)
@@ -206,7 +219,7 @@ async def test_each_pick_is_sent_on_before_the_reply_has_finished(books):
     ],
 )
 async def test_a_pick_that_fails_a_check_is_dropped_and_none_left_is_nothing(books, bad):
-    good = pick(books, "From Pre-Med to Product", "Telling my parents")
+    good = pick(books, "From Pre-Med to Product", "Telling my parents I wasn't going to medical school")
     found = await events(
         FakeClaude([say(picks=[{**good, **bad}])]), books, "my parents want me to be a doctor"
     )
@@ -219,40 +232,79 @@ async def test_an_exact_fit_leans_out_at_once_and_a_close_one_only_if_nothing_ex
         [
             say(
                 picks=[
-                    pick(books, "From Pre-Med to Product", "Telling my parents", fit="close"),
+                    pick(
+                        books,
+                        "From Pre-Med to Product",
+                        "Telling my parents I wasn't going to medical school",
+                        fit="close",
+                    ),
                     pick(
                         books,
                         "Translating for My Parents",
-                        "Getting into public health from the side door",
+                        "Entering public health through a clinic front desk",
                         fit="close",
                     ),
-                    pick(books, "The Quiet Founder", "Starting again", fit="stretch"),
-                    pick(books, "From Pre-Med to Product", "Clinical knowledge is a skill"),
+                    pick(
+                        books, "The Quiet Founder", "Starting a second company after a failure", fit="stretch"
+                    ),
+                    pick(books, "From Pre-Med to Product", "Using clinical experience in health software"),
                 ]
             )
         ]
     )
     found = await events(claude, books, "getting into health tech")
     # The exact chapter of a book wins over a close chapter of the same book listed before it.
-    assert [e["chapter_title"] for e in of(found, "pick")] == ["Clinical knowledge is a skill"]
+    assert [e["chapter_title"] for e in of(found, "pick")] == ["Using clinical experience in health software"]
     assert found[-1]["rejected"] == 3
     close = FakeClaude(
-        [say(picks=[pick(books, "From Pre-Med to Product", "Telling my parents", fit="close")])]
+        [
+            say(
+                picks=[
+                    pick(
+                        books,
+                        "From Pre-Med to Product",
+                        "Telling my parents I wasn't going to medical school",
+                        fit="close",
+                    )
+                ]
+            )
+        ]
     )
     found = await events(close, books, "my parents want me to be a doctor")
     assert [e["type"] for e in found] == ["words", "decision", "pick", "heading", "done"]
-    alone = FakeClaude([say(picks=[pick(books, "The Quiet Founder", "Starting again", fit="stretch")])])
+    alone = FakeClaude(
+        [
+            say(
+                picks=[
+                    pick(
+                        books, "The Quiet Founder", "Starting a second company after a failure", fit="stretch"
+                    )
+                ]
+            )
+        ]
+    )
     assert (await events(alone, books, "start a company"))[-1]["decision"] == "nothing"
 
 
 async def test_a_pronoun_the_chapter_uses_for_someone_else_may_stay(books):
-    _, found = chapter(books, "Small Town, Big Contracts", "Working for your father")
+    _, found = chapter(books, "Small Town, Big Contracts", "Working with my father in the family business")
     assert " him" in found["text"] and " his " in found["text"]
     kept = "Set terms with their father after treating him like a classmate."
     own = "Set terms with his father on the job site."
     for why, count in ((kept, 1), (own, 0)):
         claude = FakeClaude(
-            [say(picks=[pick(books, "Small Town, Big Contracts", "Working for your father", why=why)])]
+            [
+                say(
+                    picks=[
+                        pick(
+                            books,
+                            "Small Town, Big Contracts",
+                            "Working with my father in the family business",
+                            why=why,
+                        )
+                    ]
+                )
+            ]
         )
         assert len(of(await events(claude, books, "working with my dad"), "pick")) == count
 
@@ -263,11 +315,15 @@ async def test_unknown_chapters_a_book_twice_and_a_fourth_pick_are_dropped(books
             say(
                 picks=[
                     {"chapter_id": "made-up", "fit": "exact", "sentence": 1, "why": "Invented."},
-                    pick(books, "The Quiet Founder", "Starting again"),
-                    pick(books, "The Quiet Founder", "Shutting down well"),
-                    pick(books, "From Pre-Med to Product", "Telling my parents"),
-                    pick(books, "Money for Nonprofits", "Writing for the reviewer"),
-                    pick(books, "Arguing for a Living", "Losing and going back the next day"),
+                    pick(books, "The Quiet Founder", "Starting a second company after a failure"),
+                    pick(books, "The Quiet Founder", "Shutting down my first company"),
+                    pick(
+                        books,
+                        "From Pre-Med to Product",
+                        "Telling my parents I wasn't going to medical school",
+                    ),
+                    pick(books, "Money for Nonprofits", "Writing grants after reading them for a foundation"),
+                    pick(books, "Arguing for a Living", "Recovering from a lost case as a young attorney"),
                 ]
             )
         ]
@@ -308,7 +364,7 @@ async def test_a_question_with_one_choice_left_is_asked_again_for_an_answer(book
     claude = FakeClaude(
         [
             say("ask", question="Start what?", options=options),
-            say(picks=[pick(books, "The Quiet Founder", "Starting again")]),
+            say(picks=[pick(books, "The Quiet Founder", "Starting a second company after a failure")]),
         ]
     )
     found = await events(claude, books, "a company")
@@ -340,7 +396,7 @@ async def test_option_counts_follow_the_kind_of_question(books):
     labels = [
         "Just an idea, not started",
         "Started on it",
-        "Starting again",
+        "Starting a second company after a failure",
         "Pitching investors",
         "Hiring",
         "Idea",
@@ -376,7 +432,15 @@ async def test_nothing_offers_only_nearby_searches_the_shelf_can_answer(books):
 
 
 async def test_after_the_question_it_answers_and_can_never_ask_again(books):
-    claude = FakeClaude([say(picks=[pick(books, "Money for Nonprofits", "Writing for the reviewer")])])
+    claude = FakeClaude(
+        [
+            say(
+                picks=[
+                    pick(books, "Money for Nonprofits", "Writing grants after reading them for a foundation")
+                ]
+            )
+        ]
+    )
     found = await events(
         claude,
         books,
@@ -418,13 +482,13 @@ def looked(decision="nothing", chapter="", about="", why="", heading="", fit="cl
 
 def cited_storms(books) -> instant.Index:
     """The forecasting chapter with a concept that cites its second sentence: a Spanish need shares no word."""
-    _, wrong = chapter(books, "Weather Is a Business", "Being wrong in public")
+    _, wrong = chapter(books, "Weather Is a Business", "Communicating forecast probabilities to the public")
     return instant.Index(books, concepts={wrong["id"]: [("severe storms", 2), ("meteorology", 1)]})
 
 
 async def test_a_need_that_shares_no_word_gets_one_look_over_the_whole_shelf(books):
     index = cited_storms(books)
-    _, wrong = chapter(books, "Weather Is a Business", "Being wrong in public")
+    _, wrong = chapter(books, "Weather Is a Business", "Communicating forecast probabilities to the public")
     _, codes = ask.compact_text(books, index)
     code = next(c for c, (_, ch) in codes.items() if ch["id"] == wrong["id"])
     claude = FakeClaude(
@@ -449,7 +513,7 @@ async def test_a_need_that_shares_no_word_gets_one_look_over_the_whole_shelf(boo
     # One call, over titles and concepts only: no chapter's text is sent.
     assert len(claude.requests) == 1
     sent = claude.requests[0]["messages"][0]["content"][0]["text"]
-    assert "Being wrong in public" in sent and "severe storms" in sent
+    assert "Communicating forecast probabilities to the public" in sent and "severe storms" in sent
     assert ask.sentences(ask.chapter_text(wrong))[0] not in sent
 
 
@@ -461,9 +525,13 @@ def code_of(books, index, book_title, chapter_title) -> tuple[str, dict]:
 
 async def test_a_stage_of_life_gets_the_author_who_lived_it_as_an_exact_pick(books):
     # "After graduation" shares no word with the shelf; a concept names the moment the chapter is about.
-    _, parents = chapter(books, "From Pre-Med to Product", "Telling my parents")
+    _, parents = chapter(
+        books, "From Pre-Med to Product", "Telling my parents I wasn't going to medical school"
+    )
     index = instant.Index(books, concepts={parents["id"]: [("after graduation", 1), ("leaving premed", 1)]})
-    code, _ = code_of(books, index, "From Pre-Med to Product", "Telling my parents")
+    code, _ = code_of(
+        books, index, "From Pre-Med to Product", "Telling my parents I wasn't going to medical school"
+    )
     claude = FakeClaude(
         [
             looked(
@@ -487,7 +555,9 @@ async def test_a_look_over_the_shelf_whose_why_the_chapter_does_not_hold_is_drop
     # Written without the text, a why line could invent an employer or an outcome: it is checked against the
     # chapter's own words, its search concepts and the need.
     index = cited_storms(books)
-    code, _ = code_of(books, index, "Weather Is a Business", "Being wrong in public")
+    code, _ = code_of(
+        books, index, "Weather Is a Business", "Communicating forecast probabilities to the public"
+    )
     invented = (
         "Spent a decade at NOAA predicting Atlantic hurricane landfalls for Florida emergency managers."
     )
@@ -529,7 +599,9 @@ async def test_when_the_shortlist_and_next_door_find_nothing_the_whole_shelf_get
     index = storms(books)
     read, strong = ask.stage_one(index, books, "hurricanes")
     assert read and strong
-    code, found_chapter = code_of(books, index, "Weather Is a Business", "Being wrong in public")
+    code, found_chapter = code_of(
+        books, index, "Weather Is a Business", "Communicating forecast probabilities to the public"
+    )
     last = looked(
         "answer", code, "severe storms", "Forecasts severe storms for a living.", "Nothing on it yet."
     )
@@ -550,14 +622,21 @@ def test_the_shelf_index_stays_small_and_keeps_its_order(books):
 
 async def test_a_heading_that_guesses_a_pronoun_is_left_out(books):
     claude = FakeClaude(
-        [say(picks=[pick(books, "The Quiet Founder", "Starting again")], heading="He did it.")]
+        [
+            say(
+                picks=[pick(books, "The Quiet Founder", "Starting a second company after a failure")],
+                heading="He did it.",
+            )
+        ]
     )
     assert of(await events(claude, books, "start a company"), "heading") == []
 
 
 async def test_the_askers_own_book_is_never_shown_or_picked(books):
-    own, own_chapter = chapter(books, "The Quiet Founder", "Starting again")
-    claude = FakeClaude([say(picks=[pick(books, "The Quiet Founder", "Starting again")])])
+    own, own_chapter = chapter(books, "The Quiet Founder", "Starting a second company after a failure")
+    claude = FakeClaude(
+        [say(picks=[pick(books, "The Quiet Founder", "Starting a second company after a failure")])]
+    )
     found = await events(claude, books, "start a company", asker_id=own["author_id"])
     assert of(found, "pick") == [] and own["_id"] not in found[0]["book_ids"]
     assert own_chapter["id"] not in claude.requests[0]["messages"][0]["content"][0]["text"]
@@ -576,7 +655,19 @@ async def test_an_empty_need_asks_nothing(books):
 
 
 async def test_the_same_need_is_answered_from_the_cache(database, books):
-    claude = FakeClaude([say(picks=[pick(books, "From Pre-Med to Product", "Telling my parents")])])
+    claude = FakeClaude(
+        [
+            say(
+                picks=[
+                    pick(
+                        books,
+                        "From Pre-Med to Product",
+                        "Telling my parents I wasn't going to medical school",
+                    )
+                ]
+            )
+        ]
+    )
     first = [
         e async for e in ask.cached_librarian(database, claude, books, "My parents want me to be a doctor")
     ]
@@ -588,7 +679,20 @@ async def test_the_same_need_is_answered_from_the_cache(database, books):
 
 
 async def test_a_reply_or_a_changed_shelf_asks_again(database, books):
-    claude = FakeClaude([say(picks=[pick(books, "From Pre-Med to Product", "Telling my parents")])] * 3)
+    claude = FakeClaude(
+        [
+            say(
+                picks=[
+                    pick(
+                        books,
+                        "From Pre-Med to Product",
+                        "Telling my parents I wasn't going to medical school",
+                    )
+                ]
+            )
+        ]
+        * 3
+    )
     asked = [ask.cached_librarian(database, claude, books, "doctor parents")]
     asked.append(
         ask.cached_librarian(database, claude, books, "doctor parents", question="Which?", reply="Mine")
@@ -630,7 +734,7 @@ async def test_the_scripted_librarian_walks_question_answer_and_nothing(books):
         assert pick_event["sentence"] in ask.sentences(found["text"])
     assert (await events(claude, books, "deep sea diving certification"))[-1]["decision"] == "nothing"
     clear = await events(claude, books, "I can't sleep since I started working night shifts")
-    assert of(clear, "pick")[0]["chapter_title"] == "Learning to sleep in daylight"
+    assert of(clear, "pick")[0]["chapter_title"] == "Adjusting to sleeping by day on night shift"
 
 
 def test_search_numbers_sentences_as_the_catalogue_does():
@@ -699,8 +803,8 @@ async def test_a_name_is_answered_in_code_with_no_topic_books(books):
 def storms(books) -> instant.Index:
     """The sample shelf with search concepts that put storms next to the weather and fire books, as concepts.py
     writes them: the books themselves never say "hurricanes"."""
-    weather, _ = chapter(books, "Weather Is a Business", "Being wrong in public")
-    fire, _ = chapter(books, "Running Toward the Fire", "The first big one")
+    weather, _ = chapter(books, "Weather Is a Business", "Communicating forecast probabilities to the public")
+    fire, _ = chapter(books, "Running Toward the Fire", "Running my first real evacuation")
     found = {c["id"]: "hurricanes ; severe storms" for b in (weather, fire) for c in b["chapters"]}
     return instant.Index(books, concepts=found)
 
@@ -713,8 +817,10 @@ async def test_concepts_bring_a_book_the_need_never_names_to_the_librarian(books
 
 async def test_a_near_pick_shows_only_when_nothing_exact_came_and_the_heading_owns_up(books):
     near = [
-        pick(books, "Weather Is a Business", "Being wrong in public", fit="close"),
-        pick(books, "Running Toward the Fire", "The first big one", fit="close"),
+        pick(
+            books, "Weather Is a Business", "Communicating forecast probabilities to the public", fit="close"
+        ),
+        pick(books, "Running Toward the Fire", "Running my first real evacuation", fit="close"),
     ]
     claude = FakeClaude([say(picks=near, heading="This author lives with storms.")])
     found = await events(claude, books, "hurricanes", index=storms(books))
@@ -729,7 +835,11 @@ async def test_a_near_pick_shows_only_when_nothing_exact_came_and_the_heading_ow
         [
             say(
                 picks=[
-                    pick(books, "Teaching Kids Who Hate Math", "The first week decides the year"),
+                    pick(
+                        books,
+                        "Teaching Kids Who Hate Math",
+                        "Setting up a middle-school math class on day one",
+                    ),
                     *near[:1],
                 ]
             )
@@ -737,7 +847,7 @@ async def test_a_near_pick_shows_only_when_nothing_exact_came_and_the_heading_ow
     )
     found = await events(padded, books, "teaching")
     assert [(p["chapter_title"], p["match"]) for p in of(found, "pick")] == [
-        ("The first week decides the year", "exact")
+        ("Setting up a middle-school math class on day one", "exact")
     ]
 
 
@@ -755,14 +865,19 @@ async def test_after_nothing_a_book_next_door_is_looked_for_and_shown_as_near(bo
     nearby = ["forecasting"]
     first = say("nothing", heading="Nothing on the shelf fits hurricanes yet.", nearby=nearby)
     # Called exact by the second look, it is still near: the first found nothing on the need itself.
-    door = pick(books, "Weather Is a Business", "Being wrong in public", why="Forecasts storms for a living.")
+    door = pick(
+        books,
+        "Weather Is a Business",
+        "Communicating forecast probabilities to the public",
+        why="Forecasts storms for a living.",
+    )
     claude = FakeClaude(
         [first, say(picks=[door], heading="Nothing on hurricanes yet, but forecasting is close.")]
     )
     found = await events(claude, books, "hurricanes", index=storms(books))
     assert "<near_only/>" in json.dumps(claude.requests[1]["messages"])
     assert [(p["chapter_title"], p["match"]) for p in of(found, "pick")] == [
-        ("Being wrong in public", "near")
+        ("Communicating forecast probabilities to the public", "near")
     ]
     assert of(found, "heading")[0]["heading"] == "Nothing on hurricanes yet, but forecasting is close."
     assert of(found, "try") == [] and found[-1]["decision"] == "answer"
@@ -771,8 +886,10 @@ async def test_after_nothing_a_book_next_door_is_looked_for_and_shown_as_near(bo
 def test_books_whose_concepts_fit_a_vague_need_get_places_in_the_shortlist(books):
     # "Lost" rules the word match (lost trials, lost money); the chapters about a career change say so only in
     # their concepts, so a few places are kept for them.
-    teaching, leaving = chapter(books, "Teaching Kids Who Hate Math", "Leaving teaching, and coming back")
-    _, losing = chapter(books, "Arguing for a Living", "Losing and going back the next day")
+    teaching, leaving = chapter(
+        books, "Teaching Kids Who Hate Math", "Leaving teaching for tech, and going back"
+    )
+    _, losing = chapter(books, "Arguing for a Living", "Recovering from a lost case as a young attorney")
     index = instant.Index(
         books,
         concepts={

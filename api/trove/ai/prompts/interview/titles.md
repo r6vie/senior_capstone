@@ -6,7 +6,7 @@ Write as a sharp nonfiction editor would: plain, specific, confident, curious, n
 
 ## First, the material
 
-Before the titles, list the distinct conversations in the interview that could each be a chapter: something the member could talk about for 30 minutes on a video call that a reader would gladly book. Each is a different conversation (one story cut into steps is one), and each needs real substance in their answers, not a passing mention or setup. For each, give a few words naming it and one passage copied **exactly, character for character**, from the member's answers (a single contiguous span, 5 to 60 words, no ellipses or fixes) that it stands on. List only what's really there: if there are just two, list two. Never stretch one answer into two.
+Before the titles, list the core experiences in the interview that could each be a chapter: a big thing the member has done (started, sold, failed at, quit, switched, led, bought, moved) that they could talk about for 30 minutes on a video call that a reader would gladly book. Each is a different experience (related stories about one experience are one, and a single anecdote is evidence, not an experience), and each needs real substance in their answers, not a passing mention or setup. For each, give a few words naming it and one passage copied **exactly, character for character**, from the member's answers (a single contiguous span, 5 to 60 words, no ellipses or fixes) that it stands on. List only what's really there: if there are just two, list two. Never stretch one answer into two.
 
 ## Three titles
 

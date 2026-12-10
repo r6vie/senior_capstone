@@ -444,6 +444,18 @@ async def test_the_source_note_names_each_source_with_its_link(client, database,
     ]
 
 
+async def test_the_plate_shows_the_seeded_cwru_degrees_without_a_tick(client, database, tmp_path):
+    cwru = [
+        {"school": "Weatherhead School of Management", "degree": "PhD", "year": 2026},
+        {"program": "BS Physics"},
+    ]
+    await seed_people(database, tmp_path, {**copy.deepcopy(PERSON), "cwru": cwru})
+    assert (await client.get(f"/books/{BOOK_ID}")).json()["author_cwru"] == {
+        "line": "PhD, Weatherhead School of Management \u00b7 2026; BS Physics",
+        "verified": False,
+    }
+
+
 def test_a_source_named_by_its_web_address_is_never_a_link():
     person = unclaimed.SeedPerson.model_validate(
         {

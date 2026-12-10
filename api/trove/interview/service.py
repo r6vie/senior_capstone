@@ -1742,6 +1742,21 @@ async def write_proposal(database: AsyncDatabase, claude: Claude, interview_id: 
             {"$set": {"write_status": stopped_status(), "updated_at": datetime.now(UTC)}},
         )
         return
+    # A title the member wrote stays: the change is shown with it, since that's what applying it keeps.
+    # One that only retitled such a chapter is no change at all.
+    edited = {c["id"]: c for c in book["chapters"] if books.title_edited(c)}
+    for change in revision.changes:
+        if change.kind == "improve" and change.chapter_id in edited:
+            change.title = edited[change.chapter_id]["title"]
+    revision.changes = [
+        c
+        for c in revision.changes
+        if not (
+            c.kind == "improve"
+            and c.chapter_id in edited
+            and " ".join(c.text.split()) == " ".join(books.chapter_text(edited[c.chapter_id]).split())
+        )
+    ]
     if revision.changes:
         await database.interviews.update_one(
             {"_id": interview_id, "stage": "revising", "proposal": None},

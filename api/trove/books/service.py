@@ -11,7 +11,7 @@ from pymongo import DESCENDING, ReturnDocument
 from pymongo.asynchronous.database import AsyncDatabase
 from pymongo.errors import DuplicateKeyError
 
-from trove.auth.service import full_names_of, on_account_deleted
+from trove.auth.service import cwru_lines_of, full_names_of, on_account_deleted
 from trove.books import bookmarks, covers, tombstones
 from trove.books.models import CAN_CHECK_OUT, DEFAULT_COPIES, MyBookResponse, can_be_checked_out  # noqa: F401 (contract)
 from trove.books.partners import PARTNER_SHELF_LIMIT, PARTNER_SHELVES
@@ -46,6 +46,7 @@ PUBLIC_FIELDS = {
     "ask_me_about": 1,
     # Where an unclaimed book was written from (unclaimed.py), as the parts of one line.
     "source_note": 1,
+    "author_cwru": 1,
     "copies": 1,
     "published_at": 1,
     # A book made for someone who hasn't joined yet (unclaimed.py). Its `author_id` is a placeholder, not a member.
@@ -177,9 +178,12 @@ async def with_author_names(database: AsyncDatabase, books: list[dict]) -> list[
 
     The name stored on the book is kept only where there's no account behind it (sample books).
     """
-    names = await full_names_of(database, list({book["author_id"] for book in books}))
+    authors = list({book["author_id"] for book in books})
+    names, cwru = await asyncio.gather(full_names_of(database, authors), cwru_lines_of(database, authors))
     for book in books:
         book["author_name"] = names.get(book["author_id"]) or book.get("author_name", "")
+        # The plate's CWRU line: from the author's account, else what an unclaimed book was seeded with.
+        book["author_cwru"] = cwru.get(book["author_id"]) or book.get("author_cwru")
     return books
 
 
@@ -345,6 +349,11 @@ def text_edited(chapter: dict) -> bool:
     return bool(chapter.get("text_edited") or chapter.get("body_edited"))
 
 
+def title_edited(chapter: dict) -> bool:
+    """Whether the member wrote this chapter's title themselves: the Librarian never replaces it."""
+    return bool(chapter.get("title_edited"))
+
+
 def chapter_text(chapter: dict) -> str:
     """A stored chapter's text. Chapters from before 2026-12-05 have a `summary` and maybe a `body`."""
     return chapter.get("text") or chapter.get("body") or chapter.get("summary") or ""
@@ -358,13 +367,22 @@ def revised_chapters(
     # An improved chapter takes the text the member approved, in place of any they wrote before.
     replacements = {chapter["id"]: chapter for chapter in improved}
     result = [
-        replacements.get(chapter["id"], chapter) for chapter in chapters if chapter["id"] not in removed
+        _kept_title(chapter, replacements.get(chapter["id"], chapter))
+        for chapter in chapters
+        if chapter["id"] not in removed
     ]
     for chapter in added:
         position = chapter.get("position")
         index = len(result) if position is None else max(0, min(position - 1, len(result)))
         result.insert(index, {key: value for key, value in chapter.items() if key != "position"})
     return result
+
+
+def _kept_title(old: dict, new: dict) -> dict:
+    """A title the member wrote stays, whatever the improved chapter is called."""
+    if new is old or not title_edited(old):
+        return new
+    return new | {"title": old["title"], "title_edited": True}
 
 
 async def apply_revision(
@@ -562,7 +580,7 @@ async def edit_chapter(
         raise EditRefused(404, "That chapter isn\u2019t in your book.")
     changes: dict = {}
     if title is not None:
-        changes[f"chapters.{index}.title"] = title
+        changes |= {f"chapters.{index}.title": title, f"chapters.{index}.title_edited": True}
     if text is not None:
         changes |= {f"chapters.{index}.text": text, f"chapters.{index}.text_edited": True}
     if book["status"] != DRAFT:

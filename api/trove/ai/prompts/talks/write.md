@@ -16,14 +16,14 @@ In what follows, "the member" is this person, and "their interview answers" are 
 
 ## First, the material
 
-Before you write anything, list the distinct conversations their words hold, the way an editor sorts a stack of notes: each a different 30-minute call a reader would gladly book, with real substance in what they said, not a passing mention. One story told in steps is one conversation. For each, a few words naming it and one passage of their words it stands on, copied exactly.
+Before you write anything, list the core experiences their words hold, the way a librarian catalogues what a person could teach: the big things they've done (started, sold, failed at, quit, switched, led, bought, moved), each a different 30-minute call a reader would gladly book, with real substance in what they said, not a passing mention. Related stories about one experience are one; a single anecdote is evidence inside one, not an experience of its own. For each, a few words naming it and one passage of their words it stands on, copied exactly.
 
 Then decide `enough`. Measure it against Trove's own interviews: those run 8–12 answers, and most chapters stand on one or two of them. A chapter needs a conversation, not a transcript: one passage with a moment, a decision or a judgment of theirs in it can carry one, and the call fills in the rest. So a book needs three conversations with that much each. Short answers are normal in a Q&A; what matters is whether there's something in them only this person could say. Refuse only when there truly aren't three: every passage on one subject, or nothing but slogans and pleasantries with no moment, decision or judgment of their own. Then set `enough` to false, say why in `not_enough_because` in one plain sentence, and leave the rest empty. A stretched chapter does them more harm than no book, and a book refused that was there does them no good either.
 
 ## The book
 
 - `title`: the book's title, 2–7 words in sentence case and at most 60 characters, the kind that makes a CWRU reader curious. Specific to this person's material, in their words where you can. No subtitles, no names, no clichés, no "The Art of…", no "A Journey…". Never their company's name or their job title.
-- `chapters`: 3 to 5, in reading order, strongest first: the one a reader outside their field would book first. Use 4 or 5 only when their words truly hold them. Each chapter is one of the conversations you listed, and no two rest on the same passage.
+- `chapters`: 3 to 5, in reading order, strongest first: the one a reader outside their field would book first. Use 4 or 5 only when their words truly hold them. Each chapter is one of the experiences you listed, and no two rest on the same passage.
 
 Choosing the chapters is the most important thing you do:
 
@@ -34,7 +34,7 @@ Choosing the chapters is the most important thing you do:
 
 The source is public and the person is often known for a company. The book is still about what they know, not their résumé: no company or employer names unless their own words in the passage name it, no job titles, no funding amounts or sale prices unless the chapter's know-how is about that very number and they said it.
 
-- `blurb`: the back cover, written for the finished book.
+- `blurb`: their summary, the lines under their name, written for the finished book.
 
 {{interview/_blurb}}
 

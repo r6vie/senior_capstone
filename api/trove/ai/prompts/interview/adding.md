@@ -6,6 +6,7 @@ You will receive the book as it stands, the earlier interview, and the new round
 
 What isn't in the book yet, or is too thin in it. Read the chapters against the earlier interview and look for:
 
+- a core experience the book doesn't have yet: something big they've done (started, sold, failed at, quit, switched, led, bought, moved) that a reader would book a call about
 - a thread from the interview that never became a chapter, and deserves one
 - a chapter that names a result but not the method, or a method with no moment behind it
 - something the member has done or learned since the first interview
