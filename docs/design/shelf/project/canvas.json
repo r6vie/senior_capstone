@@ -2014,6 +2014,14 @@
       "w": 1760,
       "x": 11280,
       "y": 0
+    },
+    "CoverNamesRule.dc.html": {
+      "h": 3683,
+      "page": "opening",
+      "title": "Cover names: a general legibility rule",
+      "w": 1760,
+      "x": 13160,
+      "y": 0
     }
   },
   "createdOnFiles": {
@@ -2432,7 +2440,8 @@
     "CwruMark.dc.html",
     "ContentsScene.dc.html",
     "CoverNames.dc.html",
-    "CoverNamesFix.dc.html"
+    "CoverNamesFix.dc.html",
+    "CoverNamesRule.dc.html"
   ],
   "pages": [
     {
