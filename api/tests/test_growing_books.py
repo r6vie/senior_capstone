@@ -395,7 +395,9 @@ async def test_the_resume_never_comes_back(client, scripted_ai):
     await send_answer(client, person["headers"], NEW_ANSWER)
     await client.post("/interview/finish", headers=person["headers"])
     later = scripted_ai.requests[first_after:]
-    assert [r["system"] for r in later[-1:]] == [load_prompt("interview/revise")]
+    # The answers' search facts are read after the revision; the résumé is in neither.
+    book_steps = [r for r in later if r["system"] != load_prompt("interview/facts")]
+    assert [r["system"] for r in book_steps[-1:]] == [load_prompt("interview/revise")]
     assert not any("RESUMEMARKER" in member_data(request) for request in later)
 
 

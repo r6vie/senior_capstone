@@ -732,6 +732,11 @@ def _fallback(_text: str) -> dict:
     return {"decision": "nothing", "chapter": "", "fit": "close", "about": "", "why": "", "heading": ""}
 
 
+def _facts(_text: str) -> dict:
+    """Hidden search facts: the demo finds none, so search behaves as it does for a member who said nothing."""
+    return {"organizations": [], "fields": [], "schools": [], "city": None, "stage": None}
+
+
 REPLIES = {
     "discovery/ask": _librarian,
     "discovery/fallback": _fallback,
@@ -746,6 +751,7 @@ REPLIES = {
     "interview/titles": _titles,
     "interview/finish": _finish,
     "interview/blurb": _blurb,
+    "interview/facts": _facts,
     "checkouts/start": _start,
 }
 

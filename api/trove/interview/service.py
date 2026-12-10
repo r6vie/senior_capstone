@@ -31,6 +31,7 @@ from trove.books.models import MyBookResponse
 from trove.checkouts import service as checkouts
 from trove.core.config import get_settings
 from trove.interview import ahead, engine, librarian, resume_terms, silence
+from trove.interview import facts as search_facts
 from trove.interview.engine import Change, Draft, DraftChapter, Turn
 from trove.interview.librarian import Mark
 from trove.interview.models import (
@@ -1194,6 +1195,8 @@ async def _pool_for(
     )
     if saved is None:
         return None
+    # The last moment the résumé text is here: its hidden search facts are kept, and only those (Josef, 2026-12-09).
+    await search_facts.remember(database, claude, saved, await resume_text_of(database, interview))
     await _forget_resume(database, interview["_id"])
     return draft
 
@@ -1384,6 +1387,7 @@ async def write_book(database: AsyncDatabase, claude: Claude, interview_id: str)
             blurb=finished.blurb,
             design=interview.get("chosen_design"),
         )
+    await search_facts.share(database, interview["user_id"])
     await database.interviews.update_one(
         {"_id": interview_id, "stage": "finishing"},
         {
@@ -1725,6 +1729,7 @@ async def write_proposal(database: AsyncDatabase, claude: Claude, interview_id: 
             spark_titles=spark_titles_of(interview),
             leaks=leak_check(interview),
         )
+        await search_facts.refresh_from_answers(database, claude, interview)
     except Exception:
         logger.exception("Couldn't write the proposed changes for interview %s", interview_id)
         await database.interviews.update_one(
