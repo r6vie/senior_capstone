@@ -1,7 +1,7 @@
 // Does a book open without a flash? Frame by frame, from the press until the flying book has moved 20px, in Chrome
 // and WebKit at 1440 and 390, it checks that (a) the shelf's cover or the reader's is painted at the book's place in
 // every frame, (b) in the frame the shelf's cover goes, the reader's cover is exactly where it was (within 1px), and
-// (c) in Chrome, whose painted frames can be recorded, no frame shows the paper where the book is.
+// from a 3D book its art too, cropped round the spine as the 3D front shows it (within 1px), and (c) in Chrome, whose painted frames can be recorded, no frame shows the paper where the book is.
 //
 //   npm --prefix web run test:book-open
 //
@@ -84,6 +84,9 @@ function installSampler() {
         shelfRect: rect(cover),
         reader: reader && shown(reader) ? rect(reader) : null,
         readerArt: art ? art.complete && art.naturalWidth > 0 : true,
+        // A 3D book's art is cropped round its spine: the flight's must start just where it was (cropLikeCover).
+        shelfPainting: source?.closest(".b3-front") ? rect(source.querySelector(".book-art")) : null,
+        readerPainting: reader ? rect(reader.querySelector(".br-cover-art, .pr-leaf-art")) : null,
       });
       requestAnimationFrame(tick);
     };
@@ -297,6 +300,12 @@ function judge(frames, swapAt) {
   if (swap === null && shown >= 0 && !near(frames[shown].reader, frames[shown].shelfRect))
     failures.push(
       `frame ${shown}, the reader's first: reader ${show(frames[shown].reader)} vs book ${show(frames[shown].shelfRect)}`,
+    );
+  // From a 3D book: in the reader's first frame its art is cropped and placed as the 3D front's, within 1px.
+  const art = shown >= 0 ? frames[shown] : null;
+  if (art?.shelfPainting && !near(art.readerPainting, art.shelfPainting))
+    failures.push(
+      `frame ${shown}, the art: reader ${show(art.readerPainting)} vs the 3D front's ${show(art.shelfPainting)}`,
     );
   return { frames: end, swap, failures };
 }

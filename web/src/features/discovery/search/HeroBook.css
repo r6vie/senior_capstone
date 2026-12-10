@@ -1,0 +1,48 @@
+/* The 3D book up top (HeroBook.tsx): at its rest yaw, and, where it opens on a click (search's book up top, the
+   shelf's recommended book), turned to face the pointer on hover, so the click opens it straight from the front
+   (Josef 2026-12-09). The other books' hover timings (styles.css, .book-rise): the turn in on risen's, out on rest's. */
+.sh-hero-book .b3-book {
+  --turn-time: 300ms;
+  --turn-ease: cubic-bezier(0.45, 0, 0.55, 1);
+  transform: var(--b3-rest);
+  transition: transform var(--turn-time) var(--turn-ease);
+}
+.sh-hero-book[data-turn] {
+  cursor: pointer;
+}
+/* Keys reach the shelf's book through its button: focused, it faces them as a hovered one does. */
+:is(button, a):focus-visible > .sh-hero-book .b3-book {
+  --turn-time: 380ms;
+  --turn-ease: cubic-bezier(0.45, 0.05, 0.25, 1);
+  transform: rotateY(0deg) rotateX(0deg);
+}
+@media (hover: hover) {
+  :is(button, a):hover > .sh-hero-book .b3-book {
+    --turn-time: 380ms;
+    --turn-ease: cubic-bezier(0.45, 0.05, 0.25, 1);
+    transform: rotateY(0deg) rotateX(0deg);
+  }
+  .sh-hero-book[data-turn]:hover .b3-book {
+    --turn-time: 380ms;
+    --turn-ease: cubic-bezier(0.45, 0.05, 0.25, 1);
+    transform: rotateY(0deg) rotateX(0deg);
+  }
+}
+/* A swap in search: the book that was up slides down out of its place and dissolves, quickly, under the book turning
+   in (Stage.tsx, SWAP_OUT_MS; the row book chosen slides up the other way). */
+.sh-hero-book.b3[data-leaving] {
+  z-index: 3;
+  pointer-events: none;
+  animation: sh-hero-out var(--swap-out, 240ms) cubic-bezier(0.3, 0, 0.2, 1) both;
+}
+@keyframes sh-hero-out {
+  to {
+    translate: 0 calc(64px * var(--k));
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sh-hero-book .b3-book {
+    transition: none;
+  }
+}

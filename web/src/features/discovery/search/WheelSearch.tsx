@@ -3,6 +3,7 @@ import {
   type PointerEvent as ReactPointerEvent,
   type RefObject,
   useCallback,
+  useDeferredValue,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -25,7 +26,7 @@ import { spring } from "./motion";
 import { loadCheckedExamples } from "./Prompt";
 import { QuestionPanel } from "./QuestionPanel";
 import { type Approach, Specs, type Spot } from "./Specs";
-import { Stage, type StagedBook, TRAVEL } from "./Stage";
+import { Stage, type StagedBook, SWAP_OUT_MS, TRAVEL } from "./Stage";
 import type { Token, useLibrarianSearch } from "./useLibrarianSearch";
 import "./WheelSearch.css";
 import { springAt } from "./motion";
@@ -1208,7 +1209,8 @@ export function WheelSearch({
     clear();
     if (up.back) {
       setGhost({ id: up.back, turn: up.turn });
-      at(STEP_FADE_MS, () => setGhost(null));
+      // Its words fade (STEP_FADE_MS) and its 3D book slides down and dissolves (SWAP_OUT_MS).
+      at(Math.max(STEP_FADE_MS, SWAP_OUT_MS), () => setGhost(null));
     }
     const art = artFor(upCard.id, upCard.design);
     setFloor({ colour: art.halo, ms: 300 });
@@ -1282,6 +1284,8 @@ export function WheelSearch({
         place,
         ...look,
         hidden: isUp && !rising,
+        // Chosen from the row (a click, a step), it slides up out of the row and dissolves as the 3D book turns in.
+        fadeUp: isUp && up.arrival.kind === "side",
         instant: up.back === card.id || (isUp && up.landed),
         shift: rising ? 0 : rowShift,
         shiftMs: phone && !dragging ? 260 : 0,
@@ -1301,20 +1305,50 @@ export function WheelSearch({
   const floorH = pageH - floorTop;
   const inkTop = size.height - geo.ink * (size.height + HEADER);
   const upColour = floor.colour;
-  const toneGroups: ToneGroup[] = [];
-  if (mode === "up" && up && upColour && size.width && !lone) {
+  // The row's shade, drawn again only when the row, its place or the floor's colour changes: some thousand dots, it
+  // took 56ms, and every render with a book up drew it afresh. And deferred: a new book up recolours the floor, and its
+  // dots are drawn between frames, not in the frame the swap starts in (the floor's colour itself fades over 300ms).
+  const upRow = mode === "up" && up && !lone ? up.row : null;
+  const upAt = up?.at ?? 0;
+  const rowTopOnFloor = hero.rowTop - floorTop;
+  const toneNode = useMemo(() => {
+    if (!upRow || !upColour || !size.width) return null;
     const grid = floorGrid(upColour, floorH, page);
-    const rowTop = hero.rowTop - floorTop;
-    up.row.forEach((card, index) => {
+    const groups: ToneGroup[] = [];
+    upRow.forEach((card, index) => {
       const x = ROW_X + index * ROW_STEP + rowShift;
       if (x > size.width + 40 || x + ROW_W < -40) return;
       const cells =
-        index === up.at
-          ? slotShade(grid, x, rowTop, ROW_W, ROW_W * BOOK_RATIO)
-          : bookShade(grid, x, rowTop, ROW_W, ROW_W * BOOK_RATIO);
-      toneGroups.push({ key: `${card.id}-${index === up.at ? "slot" : "book"}`, cells, hidden: !rowFormed });
+        index === upAt
+          ? slotShade(grid, x, rowTopOnFloor, ROW_W, ROW_W * BOOK_RATIO)
+          : bookShade(grid, x, rowTopOnFloor, ROW_W, ROW_W * BOOK_RATIO);
+      groups.push({ key: `${card.id}-${index === upAt ? "slot" : "book"}`, cells, hidden: !rowFormed });
     });
-  }
+    if (!groups.length) return null;
+    return (
+      <Tone
+        className="sw-tone"
+        grid={grid}
+        groups={groups}
+        style={{ top: `${floorTop}px`, width: `${size.width}px`, height: `${floorH}px` }}
+      />
+    );
+  }, [
+    upRow,
+    upAt,
+    upColour,
+    size.width,
+    floorH,
+    floorTop,
+    rowTopOnFloor,
+    rowShift,
+    rowFormed,
+    page,
+    ROW_X,
+    ROW_STEP,
+    ROW_W,
+  ]);
+  const tone = useDeferredValue(toneNode);
 
   // The row scrolls sideways like a shelf.
   const rowWidth = up ? ROW_X * 2 + up.row.length * ROW_STEP - (ROW_STEP - ROW_W) : 0;
@@ -1422,6 +1456,19 @@ export function WheelSearch({
 
   const pick = upCard ? search.picks.find((one) => one.book_id === upCard.id) : undefined;
 
+  /** The book up top opens, from its Open or from the book itself (Josef 2026-12-09: it turns to face the pointer
+   *  on hover, and a click opens it from there). */
+  function openUp() {
+    if (!upCard) return;
+    // Before the 3D book lands, the risen flat book is the one that opens.
+    const front =
+      heroFront.current ??
+      [...(layer.current?.querySelectorAll<HTMLElement>(".sh-book") ?? [])].find(
+        (element) => element.dataset.id === upCard.id,
+      );
+    if (front) onOpen(upCard, front, pick?.chapter_id);
+  }
+
   const heroStyle = {
     left: `${hero.bookLeft}px`,
     top: `${hero.bookTop}px`,
@@ -1460,14 +1507,7 @@ export function WheelSearch({
           data-on={Boolean(upColour) || undefined}
           style={{ top: `${floorTop}px` }}
         />
-        {toneGroups.length > 0 && upColour && (
-          <Tone
-            className="sw-tone"
-            grid={floorGrid(upColour, floorH, page)}
-            groups={toneGroups}
-            style={{ top: `${floorTop}px`, width: `${size.width}px`, height: `${floorH}px` }}
-          />
-        )}
+        {tone}
         {mode === "up" && !lone && <div className="sw-ledge" style={{ bottom: `${LEDGE_UP - 16}px` }} />}
         {hello !== "off" && (
           // The lifted wheel takes the hello line's place: the field's own prompt asks instead.
@@ -1537,8 +1577,29 @@ export function WheelSearch({
             arrival={up.arrival}
             yaw={phone ? PHONE_YAW : undefined}
             style={heroStyle}
+            onOpen={openUp}
           />
         )}
+        {/* The book that was up slides down out of its place and dissolves, under the one turning in. */}
+        {mode === "up" &&
+          up &&
+          ghost &&
+          !reducedMotion() &&
+          (() => {
+            const card = byId.get(ghost.id);
+            if (!card) return null;
+            return (
+              <HeroBook
+                key={`leaving-${card.id}-${ghost.turn}`}
+                card={card}
+                width={hero.bookW}
+                arrival={{ kind: "still" }}
+                yaw={phone ? PHONE_YAW : undefined}
+                style={{ ...heroStyle, "--swap-out": `${SWAP_OUT_MS}ms` } as CSSProperties}
+                leaving
+              />
+            );
+          })()}
         {mode === "up" &&
           up &&
           ghost &&
@@ -1596,15 +1657,7 @@ export function WheelSearch({
               mark={(element) => {
                 heroMark.current = element;
               }}
-              onOpen={() => {
-                // Before the 3D book lands, the risen flat book is the one that opens.
-                const front =
-                  heroFront.current ??
-                  [...(layer.current?.querySelectorAll<HTMLElement>(".sh-book") ?? [])].find(
-                    (element) => element.dataset.id === upCard.id,
-                  );
-                if (front) onOpen(upCard, front, pick?.chapter_id);
-              }}
+              onOpen={openUp}
             />
           </article>
         )}

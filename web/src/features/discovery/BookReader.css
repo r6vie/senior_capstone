@@ -663,6 +663,24 @@
   width: var(--print-hinge-width, 5px);
   background: var(--ink);
 }
+/* From a 3D book, the art starts where it sat on its front, cropped as the painting ran on round the spine, and eases
+   out to the whole cover on the flight's own curve (BookReader.tsx, cropLikeCover). Elsewhere --art-crop is unset. */
+.br-cover-art {
+  transform-origin: 0 0;
+}
+:is(.br-book[data-arrive], .book-reader[data-leave] .br-book) .br-cover-art {
+  animation: br-art-crop var(--open-time) var(--open-ease) var(--open-dir) both;
+}
+@keyframes br-art-crop {
+  from {
+    transform: var(--art-crop, none);
+    animation-timing-function: var(--fly-ease);
+  }
+  78%,
+  to {
+    transform: none;
+  }
+}
 /* Set at the across scale so the title wraps exactly as on the shelf, then pressed to the down scale, so at the
    start it is the shelf book's type, letter for letter. */
 .br-cover-type {
@@ -908,7 +926,8 @@
   :is(.br-book[data-arrive], .book-reader[data-leave] .br-book) .br-block,
   :is(.br-book[data-arrive], .book-reader[data-leave] .br-book) .br-spine,
   .book-reader[data-leave] .br-book,
-  .book-reader[data-leave] .br-book .br-cover-type {
+  .book-reader[data-leave] .br-book .br-cover-type,
+  :is(.br-book[data-arrive], .book-reader[data-leave] .br-book) .br-cover-art {
     animation: none;
   }
   :is(.br-book[data-arrive], .book-reader[data-leave] .br-book) .br-cover,

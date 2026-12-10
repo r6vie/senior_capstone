@@ -5,6 +5,7 @@ import { reducedMotion } from "../../interview/librarian/pen";
 import type { BookCard } from "../BookReader";
 import { TRAVEL } from "./Stage";
 import "../../book/studio/Book3D.css";
+import "./HeroBook.css";
 import { CoverTitle } from "../../../ui/CoverTitle";
 
 // The book up top (docs/design/system.md, round 2, 2): the reveal's 3D book, 276 wide, yawed 24°. Its spine is the
@@ -21,37 +22,67 @@ export const HERO_H = (HERO_W * B3_H) / B3_W;
 export const REST_YAW = 24;
 const LAND_MS = 400;
 const STEP_MS = 480;
-const SETTLE_MS = 120;
+/** Turning to face the reader and back: the other books' hover timings (styles.css, .book-rise: in on risen's, out
+ *  on rest's), a turn of the whole rest yaw taking the in time. */
+const TURN_IN_MS = 380;
+const TURN_IN_EASE = "cubic-bezier(0.45, 0.05, 0.25, 1)";
+const TURN_OUT_MS = 300;
+const TURN_OUT_EASE = "cubic-bezier(0.45, 0, 0.55, 1)";
 
 /** Flat (risen, turning to rest), from the side (stepping), or simply there at rest (the shelf's recommended book). */
 export type HeroArrival = { kind: "flat" } | { kind: "side"; from: 1 | -1 } | { kind: "still" };
 
-/** Opening: the book turns square to the screen (120ms) so the book screen's flight starts from a flat cover, as it
- *  does from any book; reverse the animation to turn it back to its rest once the book is closed. Null where nothing
- *  turns (reduced motion, no Web Animations). */
+const FACING = "rotateY(0deg) rotateX(0deg)";
+
+/** Opening: the book turns square to the screen so the book screen's flight starts from a flat cover, as it does from
+ *  any book, and is held so until the book closes. A pointer has usually turned it already (hover, HeroBook.css): then
+ *  it is only held; else (touch, keys) it turns now, over the part of the turn left. Null where nothing turns (reduced
+ *  motion, no Web Animations). */
 export function settleFlat(front: Element | null): Animation | null {
   const turn = front?.closest<HTMLElement>(".b3-book");
   if (!turn || reducedMotion() || typeof turn.animate !== "function") return null;
-  return turn.animate(
-    [{ transform: getComputedStyle(turn).transform }, { transform: "rotateY(0deg) rotateX(0deg)" }],
-    { duration: SETTLE_MS, easing: "cubic-bezier(0.3, 0, 0.2, 1)", fill: "forwards" },
-  );
+  const from = getComputedStyle(turn).transform;
+  const left = yawOf(from) / REST_YAW;
+  return turn.animate([{ transform: from }, { transform: FACING }], {
+    duration: left < 0.02 ? 0 : Math.max(160, TURN_IN_MS * Math.min(1, left)),
+    easing: TURN_IN_EASE,
+    fill: "forwards",
+  });
 }
 
-/** Closed again: the settled book turns back to its rest. */
+/** Closed again: the held book eases from facing the reader to where it is drawn now (its rest, or still facing if
+ *  the pointer is on it). */
 export function unsettle(flat: Animation | null) {
   if (!flat) return;
-  flat.reverse();
-  flat.finished.then(
-    () => flat.cancel(),
-    () => undefined,
-  );
+  const turn = flat.effect instanceof KeyframeEffect ? flat.effect.target : null;
+  flat.cancel();
+  if (!(turn instanceof HTMLElement) || reducedMotion()) return;
+  const to = getComputedStyle(turn).transform;
+  if (yawOf(to) < 0.5) return;
+  turn.animate([{ transform: FACING }, { transform: to }], { duration: TURN_OUT_MS, easing: TURN_OUT_EASE });
+}
+
+/** How far a drawn transform is turned about the vertical, in degrees. */
+function yawOf(transform: string): number {
+  if (!transform || transform === "none" || typeof DOMMatrix === "undefined") return 0;
+  const m = new DOMMatrix(transform);
+  return (Math.acos(Math.max(-1, Math.min(1, m.m11))) * 180) / Math.PI;
 }
 
 export const HeroBook = forwardRef<
   HTMLDivElement,
-  { card: BookCard; width?: number; arrival: HeroArrival; yaw?: number; style?: CSSProperties }
->(function HeroBook({ card, width = HERO_W, arrival, yaw: rest = REST_YAW, style }, front) {
+  {
+    card: BookCard;
+    width?: number;
+    arrival: HeroArrival;
+    yaw?: number;
+    style?: CSSProperties;
+    /** It opens on a click: it turns to face the pointer on hover (HeroBook.css). */
+    onOpen?: () => void;
+    /** The book that was up, sliding down out of its place and dissolving as another turns in (HeroBook.css). */
+    leaving?: boolean;
+  }
+>(function HeroBook({ card, width = HERO_W, arrival, yaw: rest = REST_YAW, style, onOpen, leaving }, front) {
   const turn = useRef<HTMLDivElement>(null);
   const art = artFor(card.id, card.design);
   const start = arrival.kind === "flat" ? 0 : arrival.kind === "side" ? rest + 14 * arrival.from : rest;
@@ -71,16 +102,22 @@ export const HeroBook = forwardRef<
   return (
     <div
       className="b3 sh-hero-book"
-      style={{ ...style, "--k": width / B3_W, "--halo": art.halo } as CSSProperties}
+      style={
+        {
+          ...style,
+          "--k": width / B3_W,
+          "--halo": art.halo,
+          "--b3-rest": `rotateY(${rest}deg) rotateX(${(3 * rest) / REST_YAW}deg)`,
+        } as CSSProperties
+      }
+      data-turn={onOpen ? "" : undefined}
+      data-leaving={leaving || undefined}
+      onClick={onOpen}
       aria-hidden="true"
     >
       <div className="b3-move">
         <div className="b3-scene">
-          <div
-            ref={turn}
-            className="b3-book"
-            style={{ transform: `rotateY(${rest}deg) rotateX(${(3 * rest) / REST_YAW}deg)` }}
-          >
+          <div ref={turn} className="b3-book">
             <span className="b3-face b3-back" />
             <span className="b3-face b3-top" />
             <span className="b3-face b3-edge" />
