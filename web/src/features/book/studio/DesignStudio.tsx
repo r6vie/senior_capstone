@@ -3,7 +3,6 @@ import { ArtImage } from "../../../ui/art/ArtImage";
 import { BOOK_ARTS, type BookArt, coverInk, randomArt } from "../../../ui/art/bookArt";
 import { Button } from "../../../ui/Button";
 import { Floor } from "../../../ui/Floor";
-import { reducedMotion } from "../../interview/librarian/pen";
 import { Book3D } from "./Book3D";
 import "./DesignStudio.css";
 import { CoverTitle } from "../../../ui/CoverTitle";
@@ -63,10 +62,9 @@ export function StudioPanel({
   useEffect(() => {
     heading.current?.focus({ preventScroll: true });
   }, []);
-  // The design being tried sits in the middle of the grid: at once on opening, and eased there after Shuffle. Only the
-  // grid scrolls, never the page around it (QC 2026-12-07: scrollIntoView panned the whole page on a phone).
-  const opened = useRef(false);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: follows the design being tried
+  // Opening, the design the book wears is brought into view, once. After that the grid stays wherever the member left
+  // it: choosing a design or Shuffle never moves it (Josef, 2026-12-10). Only the grid scrolls, never the page around it
+  // (QC 2026-12-07: scrollIntoView panned the whole page on a phone).
   useEffect(() => {
     const scroller = grid.current?.parentElement;
     const option = grid.current?.querySelector<HTMLElement>('[aria-pressed="true"]');
@@ -76,10 +74,8 @@ export function StudioPanel({
     scroller.scrollTo?.({
       top: option.offsetTop - (scroller.clientHeight - option.offsetHeight) / 2,
       left: option.offsetLeft - (scroller.clientWidth - option.offsetWidth) / 2,
-      behavior: opened.current && !reducedMotion() ? "smooth" : "auto",
     });
-    opened.current = true;
-  }, [trying.id]);
+  }, []);
   return (
     <section className="ds-panel" aria-labelledby="ds-title">
       <div className="ds-head">
