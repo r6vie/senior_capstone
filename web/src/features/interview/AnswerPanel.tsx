@@ -169,6 +169,10 @@ export function AnswerPanel({ draftKey, busy, onSend, onSkip, note, aside, exit,
   // Each word heard and when it last changed (looks.ts), and a clock so words become steady without new results.
   const [heard, setHeard] = useState<Heard>(NO_ONE_HEARD);
   const [now, setNow] = useState(() => Date.now());
+  // Send (or the adding round's way out) pressed while dictating (Josef, 2026-12-09): listening stops, and once its
+  // last words are in the field the whole answer goes, in the one tap. `waiting` says which button is on its way.
+  const afterListening = useRef<((answer: string) => void) | null>(null);
+  const [waiting, setWaiting] = useState<"send" | "finish" | null>(null);
 
   useEffect(() => {
     if (mode !== "recording") return;
@@ -218,6 +222,10 @@ export function AnswerPanel({ draftKey, busy, onSend, onSkip, note, aside, exit,
     setMicStopped(speech.dropped);
     setHeard(NO_ONE_HEARD);
     setMode("typing");
+    const then = afterListening.current;
+    afterListening.current = null;
+    setWaiting(null);
+    then?.(next);
   }, [mode, speech.listening, speech.transcript, speech.dropped, taken, text]);
 
   // Words put in at the end mustn't move the member's caret in the textarea (the marked field keeps its own).
@@ -271,23 +279,44 @@ export function AnswerPanel({ draftKey, busy, onSend, onSkip, note, aside, exit,
 
   const tooLong = shown.length > MAX_ANSWER_LENGTH;
   const empty = !text.trim();
+  // The words in the box, dictated ones too: what the adding round's way out would take with it.
+  const shownEmpty = !shown.trim();
   const listening = mode === "recording";
 
-  function send() {
-    if (tooLong) return;
-    if (empty) {
+  function sendAnswer(answer: string) {
+    if (answer.length > MAX_ANSWER_LENGTH) return;
+    if (!answer.trim()) {
       focusField();
       return;
     }
     // The Librarian has something to say before these words go: the field stays, and the next Send sends.
-    if (marked.current?.holdSend(text)) return;
-    onSend(text.trim());
+    if (marked.current?.holdSend(answer)) return;
+    onSend(answer.trim());
+  }
+
+  // While dictating, the last words are still on their way: stop, and do this with the answer once they are in.
+  function whenHeard(which: "send" | "finish", then: (answer: string) => void) {
+    if (afterListening.current) return;
+    afterListening.current = then;
+    setWaiting(which);
+    speech.stop();
+  }
+
+  function send() {
+    if (tooLong) return;
+    if (listening) whenHeard("send", sendAnswer);
+    else sendAnswer(text);
+  }
+
+  function finish(onFinish: AnswerExit["onFinish"]) {
+    if (listening) whenHeard("finish", (answer) => onFinish(answer.trim() || undefined));
+    else onFinish(empty ? undefined : text.trim());
   }
 
   const keys = (event: { key: string; metaKey: boolean; ctrlKey: boolean; preventDefault(): void }) => {
     if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
       event.preventDefault();
-      if (!listening) send();
+      send();
     }
   };
 
@@ -391,11 +420,11 @@ export function AnswerPanel({ draftKey, busy, onSend, onSkip, note, aside, exit,
       {!listening && aside}
       {!listening && <span className="iv-grow" />}
       {draftSaved && !listening && <span className="iv-saved">Saved</span>}
-      {/* While listening, the last words are still on their way: Stop first, then Send. */}
+      {/* While listening, Send stops, waits for the last words, and sends them all. */}
       <Button
         onClick={send}
-        disabled={tooLong || listening}
-        aria-busy={busy}
+        disabled={tooLong}
+        aria-busy={busy || waiting === "send"}
         aria-label="Send answer"
         aria-keyshortcuts="Meta+Enter Control+Enter"
       >
@@ -430,16 +459,16 @@ export function AnswerPanel({ draftKey, busy, onSend, onSkip, note, aside, exit,
           <Button
             variant="secondary"
             className="iv-exit-go"
-            disabled={tooLong || listening}
-            aria-busy={exit.busy || undefined}
+            disabled={tooLong}
+            aria-busy={exit.busy || waiting === "finish" || undefined}
             // While busy the label is hidden, so the button keeps a name.
             aria-label={exit.busy ? "Writing the changes" : undefined}
             onClick={() => {
-              if (!exit.busy) exit.onFinish(empty ? undefined : text.trim());
+              if (!exit.busy) finish(exit.onFinish);
             }}
           >
-            <span key={empty ? "empty" : "words"} className="iv-exit-label">
-              {empty ? exit.label : exit.labelWithWords}
+            <span key={shownEmpty ? "empty" : "words"} className="iv-exit-label">
+              {shownEmpty ? exit.label : exit.labelWithWords}
             </span>
           </Button>
         </div>
