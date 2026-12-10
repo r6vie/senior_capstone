@@ -1,6 +1,6 @@
 // Does the bookmark work in the open book? At 1440 and 390, in Chrome and WebKit, on a production build (vite
 // preview): the bookmark button sits right of Ask to check out at its height and square; pressing it bookmarks the
-// book (aria-pressed, the ribbon on the cover, a Bookmarks shelf last of all); pressing it again takes it all away;
+// book (aria-pressed, the ribbon on the cover, a Wishlist shelf last of all); pressing it again takes it all away;
 // a bookmark survives a reload; a visitor sees no bookmark button.
 //
 //   TROVE_API_PORT=8000 TROVE_SESSION=<token> node e2e/bookmarks.mjs [chromium|webkit]
@@ -76,7 +76,7 @@ const ask = (page) => page.locator("dialog[open] .ask-pair:visible").first();
 /** Opens the n-th book of the first shelf row; returns its title label, or null when the book is the member's own. */
 async function openBook(page, mobile, index) {
   const book = page.locator(".shelf-row").first().locator(".shelf-books > .book").nth(index);
-  const label = (await book.getAttribute("aria-label")).replace(/, bookmarked$/, "");
+  const label = (await book.getAttribute("aria-label")).replace(/, on your wishlist$/, "");
   await book.scrollIntoViewIfNeeded();
   await page.waitForTimeout(400);
   await press(book, mobile);
@@ -91,7 +91,7 @@ async function closeBook(page) {
   await page.waitForTimeout(1200);
 }
 
-/** The cover buttons on the page for a book, by its label (with or without ", bookmarked"). */
+/** The cover buttons on the page for a book, by its label (with or without ", on your wishlist"). */
 const covers = (page, label) => page.locator(`button.book[aria-label^="${label.replace(/"/g, '\\"')}"]`);
 
 const shelfNames = (page) => page.locator(".shelves .shelf-row .shelf-name").allTextContents();
@@ -107,7 +107,7 @@ async function runCase(browser, width) {
     await page.reload();
     await page.waitForSelector(".shelf-row .book-cover img", { timeout: 60_000 });
     await page.waitForTimeout(800);
-    check(!(await shelfNames(page)).includes("Bookmarks"), "a Bookmarks shelf before any bookmark");
+    check(!(await shelfNames(page)).includes("Wishlist"), "a Wishlist shelf before any bookmark");
 
     // A book that is not the member's own: the first whose open page offers Ask and the bookmark.
     let label = null;
@@ -122,13 +122,13 @@ async function runCase(browser, width) {
     const pair = ask(page);
     const askButton = pair.locator("> :not(.bookmark)").first();
     check(
-      (await button.getAttribute("aria-label")) === "Bookmark",
-      "the bookmark button's name isn't Bookmark",
+      (await button.getAttribute("aria-label")) === "Wishlist",
+      "the bookmark button's name isn't Wishlist",
     );
     check((await button.getAttribute("aria-pressed")) === "false", "aria-pressed isn't false at first");
     check(
-      (await page.getByRole("button", { name: "Bookmark", exact: true }).count()) === 1,
-      "no button with the accessible name Bookmark",
+      (await page.getByRole("button", { name: "Wishlist", exact: true }).count()) === 1,
+      "no button with the accessible name Wishlist",
     );
 
     // Sizes and places.
@@ -167,21 +167,21 @@ async function runCase(browser, width) {
     const marked = covers(page, label);
     check(
       (await marked.count()) >= 2,
-      `the book isn't on the shelf and in Bookmarks (${await marked.count()} covers)`,
+      `the book isn't on the shelf and in Wishlist (${await marked.count()} covers)`,
     );
     for (const [i, cover] of (await marked.all()).entries()) {
       check(
-        (await cover.getAttribute("aria-label")).endsWith(", bookmarked"),
-        `cover ${i}: label doesn't end ", bookmarked"`,
+        (await cover.getAttribute("aria-label")).endsWith(", on your wishlist"),
+        `cover ${i}: label doesn't end ", on your wishlist"`,
       );
       check((await cover.locator("svg.book-ribbon").count()) === 1, `cover ${i}: no ribbon`);
     }
     let names = await shelfNames(page);
-    check(names.at(-1) === "Bookmarks", `shelves are ${names.join(" / ")}: Bookmarks isn't last`);
+    check(names.at(-1) === "Wishlist", `shelves are ${names.join(" / ")}: Wishlist isn't last`);
     const row = page.locator(".shelves .shelf-row").last();
     check(
       (await row.locator(`button.book[aria-label^="${label.replace(/"/g, '\\"')}"]`).count()) === 1,
-      "the Bookmarks shelf doesn't hold the book",
+      "the Wishlist shelf doesn't hold the book",
     );
 
     // It stays through a reload.
@@ -189,13 +189,13 @@ async function runCase(browser, width) {
     await page.waitForSelector(".shelf-row .book-cover img", { timeout: 60_000 });
     await page.waitForTimeout(1500);
     names = await shelfNames(page);
-    check(names.at(-1) === "Bookmarks", "after a reload there is no Bookmarks shelf last");
+    check(names.at(-1) === "Wishlist", "after a reload there is no Wishlist shelf last");
     check(
       (await covers(page, label).locator("svg.book-ribbon").count()) >= 2,
       "after a reload the ribbon is gone",
     );
 
-    // Open it from the Bookmarks shelf and take the bookmark away again.
+    // Open it from the Wishlist shelf and take the bookmark away again.
     const fromShelf = page.locator(".shelves .shelf-row").last().locator("button.book").first();
     await fromShelf.scrollIntoViewIfNeeded();
     await page.waitForTimeout(400);
@@ -212,7 +212,7 @@ async function runCase(browser, width) {
     await page.waitForTimeout(500);
     check((await again.getAttribute("aria-pressed")) === "false", "aria-pressed isn't false after removing");
     await closeBook(page);
-    check(!(await shelfNames(page)).includes("Bookmarks"), "the Bookmarks shelf stays after removing");
+    check(!(await shelfNames(page)).includes("Wishlist"), "the Wishlist shelf stays after removing");
     check((await page.locator("svg.book-ribbon").count()) === 0, "a ribbon stays after removing");
     check(
       (await covers(page, label).first().getAttribute("aria-label")) === label,

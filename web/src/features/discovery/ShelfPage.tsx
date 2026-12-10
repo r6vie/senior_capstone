@@ -581,9 +581,9 @@ export function ShelfPage() {
               ))}
             </ShelfRow>
           )}
-          {/* The member's Bookmarks, last of all and only while there is one, newest first (decisions.md, 2026-12-09). */}
+          {/* The member's Wishlist (named so by Josef, 2026-12-09; bookmarks inside), last of all and only while there is one, newest first (decisions.md, 2026-12-09). */}
           {bookmarks.books.length > 0 && (
-            <ShelfRow name="Bookmarks">
+            <ShelfRow name="Wishlist">
               {bookmarks.books.map((book) => (
                 <BookObject
                   key={book.id}

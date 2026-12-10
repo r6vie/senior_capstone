@@ -96,7 +96,7 @@ export function BookObject({
       type="button"
       className={className}
       data-out={out || undefined}
-      aria-label={`${book.title}, by ${book.authorName}${bookmarked ? ", bookmarked" : ""}`}
+      aria-label={`${book.title}, by ${book.authorName}${bookmarked ? ", on your wishlist" : ""}`}
       onClick={(event) => onOpen(event.currentTarget)}
       onPointerEnter={onInterest}
       onFocus={onInterest}
