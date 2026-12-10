@@ -177,6 +177,11 @@
   text-wrap: pretty;
   overflow-wrap: anywhere;
 }
+/* Where the title's last word ends (Contents measures it): takes no room. */
+.bp-tl-end {
+  display: inline-block;
+  width: 0;
+}
 .bp-tl b {
   position: absolute;
   right: 0;
