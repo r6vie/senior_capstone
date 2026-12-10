@@ -29,7 +29,6 @@ import { useReaderBook } from "./useReaderBook";
 // a time over the whole screen instead (PhoneReader.tsx).
 
 export type BookCard = components["schemas"]["BookCard"];
-type PublicBook = components["schemas"]["PublicBookResponse"];
 export type BookOrigin = { x: number; y: number; width: number; height: number };
 
 // The book as drawn at 1440 wide; it scales down to fit, as one object.
@@ -261,7 +260,6 @@ export interface ReaderProps {
   bookId: string;
   card?: BookCard;
   origin?: BookOrigin;
-  example?: PublicBook;
   onDismiss: () => void;
   /** The reader is about to follow one of its links; an owning overlay can leave with it. */
   onNavigate?: () => void;
@@ -295,15 +293,11 @@ export function BookReader(props: ReaderProps) {
   return useNarrow() ? <PhoneReader {...props} /> : <SpreadReader {...props} />;
 }
 
-function SpreadReader({ bookId, card, origin, example, onDismiss, onNavigate, chapter }: ReaderProps) {
+function SpreadReader({ bookId, card, origin, onDismiss, onNavigate, chapter }: ReaderProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const fit = useRef<HTMLDivElement>(null);
   const object = useRef<HTMLDivElement>(null);
-  const { book, art, artLoaded, error, missing, ownBook, retry } = useReaderBook(
-    bookId,
-    card?.design,
-    example,
-  );
+  const { book, art, artLoaded, error, missing, ownBook, retry } = useReaderBook(bookId, card?.design);
   // Spread 0 is the title page and the contents; spread n is chapter n facing the contents.
   const [spread, setSpread] = useState(0);
   const [turn, setTurn] = useState<Turn | null>(null);
@@ -623,7 +617,7 @@ function SpreadReader({ bookId, card, origin, example, onDismiss, onNavigate, ch
   // ---------- The pages ----------
   const isOwn = Boolean(book && ownBook?.id === book.id);
   const ask =
-    example || !book || missing ? null : isOwn ? (
+    !book || missing ? null : isOwn ? (
       <Link to="/my-book" className="button button-secondary" onClick={onNavigate}>
         My book
       </Link>
@@ -682,17 +676,14 @@ function SpreadReader({ bookId, card, origin, example, onDismiss, onNavigate, ch
     <p role="status">Opening the book…</p>
   ) : null;
   // Under the plate: Ask and the Wishlist square, an unclaimed book's Wishlist and where it was written from, your own
-  // book's way to My book, or the example's label.
-  const under = plateState ? null : example ? (
-    <p className="br-example">Example book</p>
-  ) : (
-    ask && (
+  // book's way to My book.
+  const under =
+    !plateState && ask ? (
       <>
         <div className="br-cta">{ask}</div>
         {book && !book.can_check_out && book.source_note && <SourceNote sources={book.source_note} />}
       </>
-    )
-  );
+    ) : null;
 
   const toChapter = (chapter: number) => goTo(chapter);
 

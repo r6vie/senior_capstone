@@ -9,8 +9,8 @@ type PublicBook = components["schemas"]["PublicBookResponse"];
 
 /** What an open book needs, for the spread on desktop and the pages on a phone alike: the book (from an earlier
  *  preload when there is one), its art decoded, and whether it is the member's own. */
-export function useReaderBook(bookId: string, design: string | null | undefined, example?: PublicBook) {
-  const [book, setBook] = useState<PublicBook | null>(() => example ?? loadedBook(bookId));
+export function useReaderBook(bookId: string, design: string | null | undefined) {
+  const [book, setBook] = useState<PublicBook | null>(() => loadedBook(bookId));
   // The same art as the book's cover on the shelf: its cover while it is closed, its title page once open.
   const art = artFor(bookId, design ?? book?.design);
   // Its art decoded before it opens, so no picture comes in mid-flight (loaded ahead with the book on the shelf).
@@ -34,7 +34,6 @@ export function useReaderBook(bookId: string, design: string | null | undefined,
 
   // A retry (attempt > 0) fetches again rather than reusing the failed answer.
   useEffect(() => {
-    if (example) return;
     let stale = false;
     setError(null);
     setMissing(false);
@@ -51,10 +50,10 @@ export function useReaderBook(bookId: string, design: string | null | undefined,
     return () => {
       stale = true;
     };
-  }, [bookId, example, attempt]);
+  }, [bookId, attempt]);
 
   useEffect(() => {
-    if (example || signingIn) return;
+    if (signingIn) return;
     if (visitor) {
       setOwnBook({ id: null });
       return;
@@ -67,7 +66,7 @@ export function useReaderBook(bookId: string, design: string | null | undefined,
     return () => {
       stale = true;
     };
-  }, [example, signingIn, visitor]);
+  }, [signingIn, visitor]);
 
   return {
     book,

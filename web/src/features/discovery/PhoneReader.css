@@ -180,14 +180,6 @@
 .pr-page-title .bp-summary {
   font-size: 17px;
 }
-.pr-example {
-  margin: 28px 0 0;
-  color: var(--ink-2);
-  text-align: center;
-  font: 600 12.5px / 1 var(--font-display);
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-}
 /* The sun at the foot, edge to edge and under the button; it scrolls with a long page rather than sitting on words. */
 .pr-sun {
   position: relative;
