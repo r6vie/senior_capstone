@@ -1982,6 +1982,14 @@
       "w": 1760,
       "x": 5640,
       "y": 0
+    },
+    "ContentsScene.dc.html": {
+      "h": 6529,
+      "page": "opening",
+      "title": "The contents page: showing the whole scene · 3 options",
+      "w": 1760,
+      "x": 7520,
+      "y": 0
     }
   },
   "createdOnFiles": {
@@ -2396,7 +2404,8 @@
     "CwruFields.dc.html",
     "LibMarks.dc.html",
     "MatchMark.dc.html",
-    "CwruMark.dc.html"
+    "CwruMark.dc.html",
+    "ContentsScene.dc.html"
   ],
   "pages": [
     {
