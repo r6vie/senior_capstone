@@ -1496,6 +1496,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/discovery/shelves": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Theme Shelves
+         * @description The library's theme shelves (taxonomy.yaml), each with its books as shelf cards, newest first. Only the ones
+         *     holding at least `min_books` books. Open to visitors, like the shelf.
+         */
+        get: operations["theme_shelves_discovery_shelves_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/discovery/search": {
         parameters: {
             query?: never;
@@ -3147,6 +3168,26 @@ export interface components {
              * Format: date-time
              */
             end: string;
+        };
+        /**
+         * ThemeShelf
+         * @description A theme shelf on the library page (taxonomy.yaml `shelves`): its name and the books on it, newest first.
+         */
+        ThemeShelf: {
+            /** Key */
+            key: string;
+            /** Title */
+            title: string;
+            /** Books */
+            books: components["schemas"]["BookCard"][];
+        };
+        /**
+         * ThemeShelves
+         * @description The theme shelves holding at least `min_books` books, in the taxonomy's order.
+         */
+        ThemeShelves: {
+            /** Shelves */
+            shelves: components["schemas"]["ThemeShelf"][];
         };
         /** Thread */
         Thread: {
@@ -5666,6 +5707,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    theme_shelves_discovery_shelves_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThemeShelves"];
                 };
             };
         };

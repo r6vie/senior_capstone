@@ -167,12 +167,48 @@ def test_shelves_follow_their_rules_and_hide_small_ones():
     def tagged_with(*moments):
         return [{"moment": [{"tag": m} for m in moments], "world": [], "takeaway": [], "stage": []}]
 
-    books = {f"b{n}": tagged_with("getting-buy-in") for n in range(4)} | {"b9": tagged_with("burnout")}
+    books = {f"b{n}": tagged_with("getting-buy-in") for n in range(4)} | {"b9": tagged_with("rejection")}
     found = {shelf["name"]: shelf for shelf in tagging.shelves(books)}
     assert found["Getting a yes"]["book_ids"] == ["b0", "b1", "b2", "b3"]
     assert found["Getting a yes"]["shown"]
-    assert found["Under pressure"]["book_ids"] == ["b9"]
-    assert not found["Under pressure"]["shown"]
+    assert found["When it goes wrong"]["book_ids"] == ["b9"]
+    assert not found["When it goes wrong"]["shown"]
+
+
+def test_only_the_six_demo_shelves_remain_in_order():
+    # Josef, 2026-12-09: "let's go with the new shelves and remove the old shelves".
+    assert [shelf["name"] for shelf in tagging.vocabulary()["shelves"]] == [
+        "Changing course",
+        "Health and medicine",
+        "Making physical things",
+        "Leading a team",
+        "When it goes wrong",
+        "Getting a yes",
+    ]
+
+
+async def test_the_theme_shelves_route_shows_full_shelves_to_visitors(client, database):
+    from trove.discovery.search import forget_shelf
+
+    await database.books.insert_many(sample_documents(datetime.now(UTC)))
+    shelved = (
+        await database.books.find({"status": "on_shelf"}).sort([("published_at", -1), ("_id", -1)]).to_list()
+    )
+    pitched = [b["_id"] for b in shelved[:4]]
+
+    def document(book_id: str, moment: str) -> dict:
+        return {"_id": f"{book_id}-1", "book_id": book_id, "author_id": "x", "moment": [{"tag": moment}]}
+
+    await database.catalogue.insert_many(
+        [document(i, "getting-buy-in") for i in pitched] + [document(shelved[5]["_id"], "rejection")]
+    )
+    forget_shelf()
+    found = (await client.get("/discovery/shelves")).json()["shelves"]
+    # Only a shelf with at least four books shows, and its books come in shelf order, as cards.
+    assert [(s["key"], s["title"]) for s in found] == [("getting-a-yes", "Getting a yes")]
+    assert [b["id"] for b in found[0]["books"]] == pitched
+    assert {"title", "author_name"} <= set(found[0]["books"][0])
+    assert "chapters" not in found[0]["books"][0]
 
 
 def test_every_shelf_and_example_uses_known_tags():

@@ -177,3 +177,17 @@ LibrarianEvent = Annotated[
     WordsEvent | DecisionEvent | QuestionEvent | PickEvent | HeadingEvent | TryEvent | DoneEvent,
     Field(discriminator="type"),
 ]
+
+
+class ThemeShelf(BaseModel):
+    """A theme shelf on the library page (taxonomy.yaml `shelves`): its name and the books on it, newest first."""
+
+    key: str
+    title: str
+    books: list[BookCard]
+
+
+class ThemeShelves(BaseModel):
+    """The theme shelves holding at least `min_books` books, in the taxonomy's order."""
+
+    shelves: list[ThemeShelf]

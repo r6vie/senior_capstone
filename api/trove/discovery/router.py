@@ -6,6 +6,7 @@ from pymongo.asynchronous.database import AsyncDatabase
 
 from trove.ai.client import optional_claude
 from trove.auth.service import get_current_user, get_reader
+from trove.books.models import BookCard
 from trove.core.database import get_database
 from trove.discovery import ask, concepts
 from trove.discovery import search as hand
@@ -16,11 +17,35 @@ from trove.discovery.models import (
     LibrarianRequest,
     LibrariansPick,
     SearchResponse,
+    ThemeShelf,
+    ThemeShelves,
     WordsResponse,
 )
 from trove.discovery.service import librarian_recommendation, librarians_pick, search_books
 
 router = APIRouter(prefix="/discovery", tags=["Discovery"])
+
+
+@router.get("/shelves", response_model=ThemeShelves)
+async def theme_shelves(
+    user: dict | None = Depends(get_reader),
+    database: AsyncDatabase = Depends(get_database),
+) -> ThemeShelves:
+    """The library's theme shelves (taxonomy.yaml), each with its books as shelf cards, newest first. Only the ones
+    holding at least `min_books` books. Open to visitors, like the shelf."""
+    return ThemeShelves(
+        shelves=[
+            ThemeShelf(
+                key=shelf["key"],
+                title=shelf["title"],
+                books=[
+                    BookCard.model_validate({**b, "id": b["_id"], "blurb": b.get("blurb")})
+                    for b in shelf["books"]
+                ],
+            )
+            for shelf in hand.theme_shelves(await hand.shelf(database))
+        ]
+    )
 
 
 @router.get("/search", response_model=SearchResponse)

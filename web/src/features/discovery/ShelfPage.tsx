@@ -20,37 +20,12 @@ import { HeroBook, settleFlat, unsettle } from "./search/HeroBook";
 import { usePartnerShelves } from "./usePartnerShelves";
 import { useBookState, usePick } from "./usePick";
 import { useShelf } from "./useShelf";
+import { useThemeShelves } from "./useThemeShelves";
 import { WishlistShelf } from "./WishlistShelf";
 import "./ShelfPage.css";
 import { usePageTitle } from "../../ui/usePageTitle";
 import { useBookStepping } from "./useBookStepping";
 import { useRecommendation } from "./useRecommendation";
-
-// These two sample groupings restore the earlier shelf preview; Recently added still contains
-// every published book returned by the API. The final category decision remains open.
-
-const SAMPLE_CATEGORY_SHELVES = [
-  {
-    name: "Changing course",
-    titles: new Set([
-      "Translating for My Parents",
-      "The Quiet Founder",
-      "Teaching Kids Who Hate Math",
-      "From Pre-Med to Product",
-      "The Accidental Data Scientist",
-    ]),
-  },
-  {
-    name: "Starting over",
-    titles: new Set([
-      "Lab Notebooks and Late Buses",
-      "Small Town, Big Contracts",
-      "The Second Language Classroom",
-      "Growing Food in the City",
-      "Fixing Old Buildings",
-    ]),
-  },
-] as const;
 
 /** The band's words when there is no book to show: the shelf is empty, or no book could be read. */
 function pickPromotion(failed: boolean, busy: boolean) {
@@ -246,6 +221,7 @@ export function ShelfPage() {
   const member = Boolean(user);
   const bookmarks = useBookmarks(user?.id ?? null);
   const partnerShelves = usePartnerShelves();
+  const themeShelves = useThemeShelves();
   const bookState = useBookState(member);
   // The band always recommends a real book from the library (Josef, 2026-12-07). Once the member's book is on the
   // shelf it is the Librarian's recommendation, picked against it; everyone else, visitors too, gets the library's
@@ -287,10 +263,6 @@ export function ShelfPage() {
   const outPlace = bookId && selected?.card?.id === bookId ? selected.place : undefined;
   // An open book names the tab; the title is known only when it was opened from the shelf.
   usePageTitle(bookId && selected?.card?.id === bookId ? selected.card.title : "Shelf");
-  const categoryShelves = SAMPLE_CATEGORY_SHELVES.map((category) => ({
-    name: category.name,
-    books: shelf.books.filter((book) => category.titles.has(book.title)),
-  })).filter((category) => category.books.length > 0);
   // Never the member's own book: it is in the block under the band. The server already gives its author the week's
   // runner-up; this holds the line if an old answer slips through.
   const general =
@@ -550,23 +522,6 @@ export function ShelfPage() {
         {member && bookState.state && <FrontDesk state={bookState.state} onChanged={bookState.reload} />}
 
         <div className="shelves">
-          {categoryShelves.map((category) => (
-            <ShelfRow key={category.name} name={category.name}>
-              {category.books.map((book) => (
-                <BookObject
-                  key={book.id}
-                  id={book.id}
-                  design={book.design}
-                  book={{ title: book.title, authorName: book.author_name }}
-                  out={outPlace === `${category.name}/${book.id}`}
-                  onOpen={(element) => open(book, element, `${category.name}/${book.id}`)}
-                  onInterest={() => interest(book.id, book.design)}
-                  shelf
-                />
-              ))}
-            </ShelfRow>
-          ))}
-
           {/* No empty row (and its arrows) for a shelf that couldn't load. */}
           {(shelf.books.length > 0 || !shelf.error) && (
             <ShelfRow name="Recently added" busy={shelf.busy}>
@@ -584,6 +539,23 @@ export function ShelfPage() {
               ))}
             </ShelfRow>
           )}
+          {/* The theme shelves (Josef, 2026-12-09): Recently added, these six, the partners, then the Wishlist. */}
+          {themeShelves.map((theme) => (
+            <ShelfRow key={`theme:${theme.key}`} name={theme.title}>
+              {theme.books.map((book) => (
+                <BookObject
+                  key={book.id}
+                  id={book.id}
+                  design={book.design}
+                  book={{ title: book.title, authorName: book.author_name }}
+                  out={outPlace === `theme:${theme.key}/${book.id}`}
+                  onOpen={(element) => open(book, element, `theme:${theme.key}/${book.id}`)}
+                  onInterest={() => interest(book.id, book.design)}
+                  shelf
+                />
+              ))}
+            </ShelfRow>
+          ))}
           {/* Partner shelves (Josef, 2026-12-09): a title and the books, nothing else about the partner; only with books. */}
           {partnerShelves.map((partner) => (
             <ShelfRow key={partner.key} name={partner.title}>
