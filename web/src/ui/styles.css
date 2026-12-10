@@ -1139,8 +1139,14 @@ img[data-pending] {
   }
 }
 
-/* The rest of a line that types itself in (ui/TypedInk.tsx): in place, so the line breaks where it will end, but
-   unseen. */
-.typed-rest {
-  visibility: hidden;
+/* The letters of a line not yet typed (ui/TypedInk.tsx, the interview's question): painted out, never taken out of the
+   line, so every word is laid out where it ends from the first letter. Where the system sets the colours, the line is
+   simply whole. */
+::highlight(typing-rest) {
+  color: transparent;
+}
+@media (forced-colors: active) {
+  ::highlight(typing-rest) {
+    color: CanvasText;
+  }
 }

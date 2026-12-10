@@ -168,13 +168,7 @@
   position: relative;
   display: block;
 }
-::highlight(typing-rest) {
-  color: transparent;
-}
 @media (forced-colors: active) {
-  ::highlight(typing-rest) {
-    color: CanvasText;
-  }
   .iv-caret {
     display: none;
   }

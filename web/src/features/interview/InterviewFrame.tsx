@@ -20,6 +20,7 @@ import "./InterviewPage.css";
 import "../../ui/AppShell.css";
 import { CoverTitle } from "../../ui/CoverTitle";
 import { Floor } from "../../ui/Floor";
+import { untyped } from "../../ui/TypedInk";
 import { Wordmark } from "../../ui/Wordmark";
 
 // The Librarian's line and its top bar, shared by every interview screen: the first interview, adding to
@@ -425,17 +426,6 @@ export function TypedQuestion({ text, after, onDone }: { text: string; after: nu
       {caret && <span className="iv-caret" aria-hidden="true" style={caret} />}
     </span>
   );
-}
-
-/** The letters of a question not yet typed, painted out (`::highlight(typing-rest)` in Librarian.css), or null where
- *  the browser can't: there the question is simply whole. */
-let unseenLetters: Highlight | null = null;
-function untyped(): Highlight | null {
-  if (unseenLetters) return unseenLetters;
-  if (typeof Highlight === "undefined" || typeof CSS === "undefined" || !CSS.highlights) return null;
-  unseenLetters = new Highlight();
-  CSS.highlights.set("typing-rest", unseenLetters);
-  return unseenLetters;
 }
 
 export function Waiting({ children, holding }: { children: ReactNode; holding?: ReactNode }) {
