@@ -4,7 +4,7 @@ import type { BookCard } from "./BookReader";
 import { setBookmarked, useBookmarks } from "./bookmarks";
 import "./Bookmarks.css";
 
-/** The open book's bookmark: a square beside Ask to check out, the ribbon outlined, filled once bookmarked
+/** The open book's bookmark, which members see as their Wishlist (Josef, 2026-12-09; the code keeps "bookmark"): a square beside Ask to check out, the ribbon outlined, filled once bookmarked
  *  (docs/design/decisions.md, 2026-12-09). The only place a book is bookmarked or its bookmark removed. A signed-in
  *  member's only: never on their own book (the caller leaves it out) and never to a visitor. */
 export function BookmarkButton({ book, initially }: { book: BookCard; initially?: boolean }) {
@@ -14,13 +14,13 @@ export function BookmarkButton({ book, initially }: { book: BookCard; initially?
   if (!user) return null;
   // Until the member's bookmarks have loaded, the book's own answer says.
   const on = marks.loaded ? marks.ids.has(book.id) : Boolean(initially);
-  const name = on ? "Bookmarked" : "Bookmark";
+  const name = on ? "On your wishlist" : "Wishlist";
   return (
     <span className="bookmark">
       <button
         type="button"
         className="bookmark-button"
-        aria-label="Bookmark"
+        aria-label="Wishlist"
         aria-pressed={on}
         disabled={busy}
         onClick={async () => {
@@ -43,7 +43,7 @@ export function BookmarkButton({ book, initially }: { book: BookCard; initially?
           <path d="M6 3h12v18l-6-5-6 5z" />
         </svg>
       </button>
-      {/* The name stays Bookmark and aria-pressed says whether it is: the tip is for the eye only. */}
+      {/* The name stays Wishlist and aria-pressed says whether it is: the tip is for the eye only. */}
       <span className="bookmark-tip" aria-hidden="true">
         {name}
       </span>

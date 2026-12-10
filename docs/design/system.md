@@ -555,20 +555,24 @@ and the banner's dot shadow exactly as they are.**
   `--words-end` / `--words-below` the streaks use, so the dots are gone before any word. Keep the glow as big as
   that allows.
 
-### Bookmarks: the ribbon and the button (Josef, 2026-12-09, board ReadingList; built 2026-12-09)
+### Wishlist: the ribbon and the button (Josef, 2026-12-09, board ReadingList; built 2026-12-09)
 
-Only these two pieces were approved; the board's other drawings are not a spec (decisions.md, 2026-12-09).
-- **The ribbon** (`BookRibbon`, `discovery/Bookmarks.css`): a bookmarked book's cover carries a white ribbon outlined
+Named **Wishlist** (Josef, later on 2026-12-09; built first as Bookmarks, and the code, the `bookmarks` collection and
+the `/bookmark` routes keep that name). Only these pieces were approved; the board's other drawings are not a spec
+(decisions.md, 2026-12-09).
+- **The ribbon** (`BookRibbon`, `discovery/Bookmarks.css`): a wishlisted book's cover carries a white ribbon outlined
   in ink all round, notch included, standing out of its top edge at the right: 24 x 36 on a 198px cover, its top 17px
   above, its right edge 23px in, as fractions of the book's width so it scales with every cover. Drawn by the cover's
-  own components (`BookObject`, the 3D `HeroBook`), inside the swinging board so it rises with it; only the member who
-  bookmarked the book sees it; never interactive. The book's name adds ", bookmarked".
+  own components (`BookObject`, the 3D `HeroBook`), inside the swinging board so it rises with it; only the member
+  sees it; never interactive. The book's name adds ", on your wishlist".
 - **The button** (`BookmarkButton`): in the open book, a square the height of Ask to check out (48px), right beside
-  it, 2px ink border, white, the app radius; the ribbon icon outlined, filled ink once bookmarked; aria-pressed, named
-  Bookmark, a tip (Bookmark / Bookmarked) on hover and key focus; sunk paper on hover. The only place to bookmark or
-  remove one. Not on the member's own book, not for a visitor, never red.
-- **The Bookmarks shelf**: the library's last shelf, the existing shelf row, newest bookmark first, only while there
-  is one. No tab, page or count.
+  it, 2px ink border, white, the app radius; the ribbon icon outlined, filled ink once on the wishlist; aria-pressed,
+  named Wishlist, a tip (Wishlist / On your wishlist) on hover and key focus; sunk paper on hover. The only place to
+  add a book or take it off. Not on the member's own book, not for a visitor, never red.
+- **The Wishlist shelf**: the library's last shelf, the existing shelf row, newest first, only while it holds a book.
+  No tab, page or count.
+- **Held:** an unclaimed book's own version (no red button; the button with its word, "Wishlist") waits for Josef's
+  approval. Until then an unclaimed book shows the disabled Ask to check out and the square button, as any book.
 - `web/e2e/bookmarks.mjs`: the button, the ribbon and the shelf, desktop and phone, Chrome and WebKit.
 
 ### The recommended book in 3D on a wide screen (Josef, 2026-12-09; built 2026-12-09)

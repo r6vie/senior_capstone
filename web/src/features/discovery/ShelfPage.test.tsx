@@ -167,14 +167,14 @@ async function openBook() {
 }
 
 describe("Bookmarks (decisions.md, 2026-12-09)", () => {
-  it("shows a Bookmarks shelf last, only while there is one, and a ribbon on each bookmarked cover", async () => {
+  it("shows a Wishlist shelf last, only while there is one, and a ribbon on each bookmarked cover", async () => {
     answering({ "/books/bookmarks": { books: [changingCourse] } });
     renderShelf();
-    const shelf = await screen.findByRole("region", { name: "Bookmarks" });
+    const shelf = await screen.findByRole("region", { name: "Wishlist" });
     const regions = screen.getAllByRole("region").filter((region) => region.closest(".shelves"));
     expect(regions.at(-1)).toBe(shelf);
     const marked = within(shelf).getByRole("button", {
-      name: `${changingCourse.title}, by ${changingCourse.author_name}, bookmarked`,
+      name: `${changingCourse.title}, by ${changingCourse.author_name}, on your wishlist`,
     });
     expect(marked.querySelector(".book-ribbon")).toBeTruthy();
     // A book not bookmarked carries no ribbon.
@@ -184,10 +184,10 @@ describe("Bookmarks (decisions.md, 2026-12-09)", () => {
     expect(plain.querySelector(".book-ribbon")).toBeNull();
   });
 
-  it("has no Bookmarks shelf without a bookmark", async () => {
+  it("has no Wishlist shelf without a bookmark", async () => {
     renderShelf();
     expect(await screen.findByRole("heading", { name: "Recently added" })).toBeTruthy();
-    expect(screen.queryByRole("region", { name: "Bookmarks" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Wishlist" })).toBeNull();
     expect(document.querySelector(".book-ribbon")).toBeNull();
   });
 });
