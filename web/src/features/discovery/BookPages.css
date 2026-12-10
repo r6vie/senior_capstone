@@ -1,0 +1,278 @@
+/* The parts of an open book's pages (BookPages.tsx; board AuthorPage3, Josef 2026-12-09). Sizes are the board's. */
+
+/* ---------- The author's bookplate ---------- */
+/* A double ink rule: 2px, 7px of white, then 1.5px. Centred, the words over the sun. */
+.bp-plate {
+  position: relative;
+  overflow: hidden;
+  box-sizing: border-box;
+  padding: 38px 46px 34px;
+  border: 2px solid var(--ink);
+  border-radius: var(--r);
+  background: var(--white);
+  box-shadow:
+    0 0 0 7px var(--white),
+    0 0 0 8.5px var(--ink);
+  color: var(--ink);
+  text-align: center;
+}
+.bp-plate > :not(.bp-sun) {
+  position: relative;
+  z-index: 1;
+}
+.bp-sun {
+  position: absolute;
+  z-index: 0;
+  bottom: 0;
+  left: 50%;
+  translate: -50% 0;
+  fill: var(--book-sun, var(--ink-2));
+  /* Printed at 55%, so it passes under the chips. */
+  opacity: 0.55;
+  pointer-events: none;
+}
+.bp-of {
+  margin: 0 0 10px;
+  color: var(--ink-2);
+  font: 600 12px / 1 var(--font-display);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+.bp-name {
+  margin: 0;
+  font: italic 500 42px / 1.08 var(--font-serif);
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+.bp-name-long {
+  font-size: 34px;
+  text-wrap: balance;
+}
+.bp-cwru {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 7px;
+  margin: 12px 0 0;
+  color: var(--ink-2);
+  font: 600 12.5px / 1.2 var(--font-display);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.bp-tick {
+  flex: none;
+  width: 13px;
+  height: 13px;
+}
+.bp-tick circle {
+  fill: var(--ink);
+}
+.bp-tick path {
+  fill: none;
+  stroke: var(--white);
+  stroke-width: 1.7;
+}
+.bp-summary {
+  max-width: 420px;
+  margin: 24px auto 0;
+  font: 400 17.5px / 1.58 var(--font-serif);
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+.bp-ask {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: 28px;
+}
+.bp-ask h3 {
+  margin: 0 0 11px;
+  color: var(--ink-2);
+  font: 600 12px / 1 var(--font-display);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+.bp-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* Words, not buttons: no hover. */
+.bp-chips > li {
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
+  box-sizing: border-box;
+  padding: 5px 13px;
+  border: 1.5px solid var(--ink);
+  border-radius: var(--r);
+  background: var(--white);
+  font: 500 14px / 1.25 var(--font-sans);
+}
+/* Opening, failed, gone: said in the plate. */
+.bp-plate-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  min-height: 300px;
+}
+.bp-plate-state p {
+  margin: 0;
+  color: var(--ink-2);
+  font: italic 400 20px / 1.4 var(--font-serif);
+}
+
+/* ---------- The contents ---------- */
+.bp-toc {
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.bp-toc > li > button {
+  display: block;
+  width: 100%;
+  padding: 8px 0 9px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+}
+.bp-toc > li > button:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 4px;
+  border-radius: var(--r);
+}
+/* The title wraps freely; the leader runs along its last line and stops 26px short of the number's column edge. */
+.bp-tl {
+  position: relative;
+  display: block;
+  padding-right: 46px;
+  line-height: 1.25;
+}
+.bp-tl::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 26px;
+  bottom: 0.32em;
+  height: 4px;
+  background: radial-gradient(circle, currentColor 1.1px, transparent 1.5px) 0 50% / 8px 4px repeat-x;
+}
+/* The title sits on the page's paper over the leader, line by line, so the leader shows only after its last word. */
+.bp-tl strong {
+  position: relative;
+  padding-right: 10px;
+  background: var(--paper);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  font: 600 21px / 1.25 var(--font-serif);
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+.bp-tl b {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 46px;
+  text-align: right;
+  font: 700 22px / 1.25 var(--font-display);
+}
+.bp-line {
+  display: block;
+  margin-top: 3px;
+  overflow: hidden;
+  color: var(--ink-2);
+  font: italic 400 16px / 1.4 var(--font-serif);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+/* Hung 19px into the margin at the lowercase letters: the current chapter's dot filled, the hovered one hollow. */
+.bp-toc li[aria-current] .bp-tl strong::before,
+.bp-tl strong::after {
+  position: absolute;
+  left: -19px;
+  top: 0.3em;
+  width: 8px;
+  height: 8px;
+  box-sizing: border-box;
+  border-radius: 50%;
+}
+.bp-toc li[aria-current] .bp-tl strong::before {
+  content: "";
+  background: var(--ink);
+}
+@media (hover: hover) {
+  .bp-toc li:not([aria-current]) > button:hover .bp-tl strong::after {
+    content: "";
+    border: 2px solid var(--ink);
+  }
+  .bp-toc-beside li > button:hover {
+    color: var(--ink);
+  }
+}
+/* Beside a chapter: the others grey, titles only, a size down. */
+.bp-toc-beside .bp-tl strong {
+  font-size: 19px;
+}
+.bp-toc-beside .bp-tl b {
+  font-size: 20px;
+}
+.bp-toc-beside li:not([aria-current]) > button {
+  color: var(--ink-2);
+}
+
+/* ---------- A chapter ---------- */
+.bp-text p {
+  margin: 0;
+  font: 400 19px / 1.55 var(--font-serif);
+  overflow-wrap: anywhere;
+}
+/* Paragraphs indented, not spaced. */
+.bp-text p + p {
+  text-indent: 1.5em;
+}
+
+/* ---------- The scene at a page's foot ---------- */
+/* It takes the room under the words, to the page's edges; under 90px of room there is no scene. */
+.bp-scene {
+  flex: 1 1 0;
+  min-height: 0;
+  container-type: size;
+  position: relative;
+  pointer-events: none;
+}
+.bp-scene-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center bottom;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 42%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 42%);
+}
+@container (max-height: 89px) {
+  .bp-scene-art {
+    display: none;
+  }
+}
+
+/* ---------- An unclaimed book's source ---------- */
+.bp-source {
+  margin: 14px 0 0;
+  color: var(--ink-2);
+  text-align: center;
+  font: 400 14px / 1.4 var(--font-sans);
+}
+.bp-source a {
+  color: var(--ink);
+  text-underline-offset: 3px;
+}

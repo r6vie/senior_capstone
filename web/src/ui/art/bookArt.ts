@@ -108,7 +108,8 @@ export function coverInk(art: BookArt): CSSProperties {
 
 /** Put on the opened book's title page. */
 export function pageInk(art: BookArt): CSSProperties {
-  return { "--page-ink": art.pageInk } as CSSProperties;
+  // --book-sun: the book's one colour for the sun on its author plate (BookPages.tsx), the halo's, taken from its art.
+  return { "--page-ink": art.pageInk, "--book-sun": art.halo } as CSSProperties;
 }
 
 /** Any art but the ones given, at random: the reveal's first cover, and the studio's Shuffle. */
@@ -120,15 +121,19 @@ export function randomArt(not: string[] = []): BookArt {
 
 const decoded = new Set<string>();
 const decoding = new Map<string, Promise<void>>();
+// The decoded images themselves, held for the visit: a bitmap nothing refers to can be dropped from the browser's
+// decoded-image cache, and the first page turn then decodes it again mid-animation.
+const kept = new Set<HTMLImageElement>();
 
 /** Fetches and decodes both of a book's pictures, once; it settles even if one fails, so nothing waits for ever. */
 export function loadArt(art: BookArt): Promise<void> {
-  const kept = decoding.get(art.id);
-  if (kept) return kept;
+  const earlier = decoding.get(art.id);
+  if (earlier) return earlier;
   const decode = (src: string) => {
     if (typeof Image === "undefined" || !src) return Promise.resolve();
     const image = new Image();
     image.src = src;
+    kept.add(image);
     return typeof image.decode === "function" ? image.decode().catch(() => undefined) : Promise.resolve();
   };
   const done = Promise.all([decode(art.cover), decode(art.page)]).then(() => {

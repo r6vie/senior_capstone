@@ -167,7 +167,7 @@
 /* ---------- Pages: flat planes, each carrying all of its own content ---------- */
 .br-page {
   position: absolute;
-  /* Its own stacking context, so art set behind its text (.br-page-art) stays on the page. */
+  /* Its own stacking context, so a page's art stays on the page. */
   isolation: isolate;
   top: 20px;
   width: 570px;
@@ -182,12 +182,10 @@
 .br-left {
   left: 20px;
   border-right-width: 1px;
-  padding: 84px 56px 0 64px;
 }
 .br-right {
   left: 590px;
   border-left-width: 1px;
-  padding: 84px 64px 0 56px;
 }
 @keyframes br-fade {
   from {
@@ -285,130 +283,90 @@
   border-bottom-color: var(--ink);
 }
 
-/* ---------- The title page ---------- */
-.br-caption {
-  align-self: flex-start;
-  margin-bottom: var(--s-4);
+/* ---------- The pages (board AuthorPage3, Josef 2026-12-09; the parts are BookPages.css) ---------- */
+/* The left page of the first spread: the author's plate, level with the book's title, and under it Ask and the
+   Wishlist square, centred together 30px down. */
+.br-plate-side {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  /* A long summary with many topics can outgrow the page: it scrolls, never clips Ask off the foot. */
+  min-height: 0;
+  overflow: hidden auto;
+  padding: 90px 60px 40px;
 }
-.br-title {
+/* The plate clips its sun, so it must not shrink: the page scrolls instead. */
+.br-plate-side > .bp-plate {
+  flex: none;
+}
+.br-cta {
+  display: flex;
+  justify-content: center;
+  margin-top: 30px;
+}
+.br-example {
+  margin: 30px 0 0;
+  color: var(--ink-2);
+  text-align: center;
+  font: 600 12.5px / 1 var(--font-display);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+/* A page of words over a scene: the words take what they need (scrolling if they must), the scene the rest. */
+.br-words {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow: hidden auto;
+  padding: 90px 64px 4px 60px;
+}
+.br-book-title {
   margin: 0;
-  /* The art's dark ink for its title page (ui/art/bookArt.ts, pageInk). */
-  color: var(--page-ink, var(--ink));
-  font: 600 42px / 1.04 var(--font-serif);
+  font: 600 44px / 1.05 var(--font-serif);
   letter-spacing: -0.015em;
   text-wrap: balance;
   overflow-wrap: anywhere;
 }
-.br-title:focus,
-.br-page-name:focus,
+.br-book-title:focus,
 .br-chapter-title:focus {
   outline: none;
 }
-.br-byline {
-  margin: 14px 0 0;
-  color: var(--ink-2);
-  font: 600 13px / 1.3 var(--font-sans);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-.br-blurb {
-  max-width: 420px;
-  margin: 18px 0 0;
-  font: 400 16px / 1.55 var(--font-sans);
-}
-.br-ask {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  margin-top: 22px;
-}
-.br-ask-under {
-  margin-top: 30px;
-}
-
-/* ---------- The contents ---------- */
-.br-page-name {
+/* Beside a chapter: the title, the author, the contents and the buttons. */
+.br-side-title {
   margin: 0;
-  font: 800 24px / 1 var(--font-display);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font: 600 40px / 1.05 var(--font-serif);
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
 }
-/* Rows reach 12px left and 10px right of the text, so a highlight has room around the words (board FreshReaderOpen).
-   No rules between rows and no underline on hover, as on My book (Josef, 2026-11-23). The list itself reaches out:
-   it scrolls, so it would clip a row that did. */
-.br-toc {
-  min-height: 0;
-  margin: 20px -10px 0 -12px;
-  padding: 0 0 24px;
-  overflow-y: auto;
-  list-style: none;
-}
-.br-toc button {
-  display: grid;
-  grid-template-columns: 40px 1fr 24px;
-  gap: 0 6px;
-  align-items: baseline;
-  width: 100%;
-  padding: 16px 10px 16px 12px;
-  border: 0;
-  background: none;
-  color: inherit;
-  text-align: left;
-  cursor: pointer;
-  font: inherit;
-}
-@media (hover: hover) {
-  .br-toc button:hover {
-    background: var(--paper-sunk);
-  }
-}
-.br-toc b {
-  font: 700 22px / 1 var(--font-display);
-}
-.br-toc-title {
-  font: 600 21px / 1.2 var(--font-serif);
-}
-.br-toc i {
-  font: 700 20px / 1 var(--font-display);
-  font-style: normal;
-  text-align: right;
-}
-.br-toc-summary {
-  grid-column: 2;
-  margin-top: 5px;
+.br-side-by {
+  margin: 8px 0 0;
   color: var(--ink-2);
-  font: 400 14px / 1.45 var(--font-sans);
+  font: italic 400 19px / 1.3 var(--font-serif);
 }
-.br-toc-compact button {
-  padding: 11px 10px 11px 12px;
+.br-cta-side {
+  justify-content: flex-start;
+  margin-top: 26px;
 }
-.br-toc-compact .br-toc-title {
-  font-size: 17px;
+/* A chapter: Chapter N, its title and its words, which scroll on the page. No Next chapter line. */
+.br-chapter {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 90px 64px 48px 60px;
 }
-.br-toc-compact b {
-  font-size: 18px;
-}
-/* The chapter that's open, reversed in ink. */
-.br-toc li[aria-current] button {
-  background: var(--ink);
-  color: var(--white);
-}
-
-/* ---------- A chapter ---------- */
-.br-number {
-  display: block;
-  font: 800 120px / 0.9 var(--font-display);
+.br-chapter-k {
+  margin: 0;
+  color: var(--ink-2);
+  font: 600 13px / 1 var(--font-display);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
 }
 .br-chapter-title {
-  margin: 18px 0 0;
-  font: 600 38px / 1.08 var(--font-serif);
+  margin: 12px 0 22px;
+  font: 600 40px / 1.08 var(--font-serif);
   letter-spacing: -0.012em;
   text-wrap: balance;
-}
-.br-summary {
-  max-width: 440px;
-  margin: 18px 0 0;
-  font: 400 19px / 1.5 var(--font-serif);
+  overflow-wrap: anywhere;
 }
 
 /* ---------- The lifted corner turns forward ---------- */
@@ -463,6 +421,8 @@
   height: 684px;
   transform-style: preserve-3d;
   pointer-events: none;
+  /* Promoted from the first frame, not part-way through the turn, so no strip is rasterised late. */
+  will-change: transform;
 }
 .br-leaf-forward {
   left: 590px;
@@ -481,10 +441,11 @@
 .br-strip {
   position: absolute;
   top: 0;
-  /* A hair wider than a sixth, so no seam opens between strips at the joints. */
-  width: 95.5px;
+  /* A pixel wider than a sixth, so no seam opens between strips at the joints. */
+  width: 96px;
   height: 684px;
   transform-style: preserve-3d;
+  will-change: transform;
 }
 .br-leaf-forward .br-strip {
   left: 95px;
