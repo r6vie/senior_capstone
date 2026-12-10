@@ -32,12 +32,24 @@ export function loadBookmarks(member: string | null, fresh = false): Promise<voi
   if (!member) return Promise.resolve();
   if (loading && !fresh) return loading;
   loading = (async () => {
-    const { data } = await api.GET("/books/bookmarks");
-    // Signed out or someone else signed in meanwhile: this answer is theirs no longer.
-    if (state.member !== member) return;
-    if (data) set({ loaded: true, books: data.books });
+    try {
+      const { data } = await api.GET("/books/bookmarks");
+      // Signed out or someone else signed in meanwhile: this answer is theirs no longer.
+      if (state.member !== member) return;
+      if (data) set({ loaded: true, books: data.books });
+      else loading = null;
+    } catch {
+      // Unreachable: no ribbons for now, and the next screen that asks reads them again.
+      loading = null;
+    }
   })();
   return loading;
+}
+
+/** Forgets the bookmarks read (tests; the next screen reads them again). */
+export function forgetBookmarks(): void {
+  loading = null;
+  state = { member: null, loaded: false, books: [], ids: new Set() };
 }
 
 /** Loads the member's bookmarks and keeps a component up to date with them. */

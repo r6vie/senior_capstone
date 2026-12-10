@@ -5,6 +5,7 @@ import { fakeAuth, signedIn, signedOut, unsure } from "../../test/fakeAuth";
 import { artFor } from "../../ui/art/bookArt";
 import { LoadingGate } from "../../ui/Loading";
 import { finishingLater, markFinishLater } from "../auth/joinReturn";
+import { forgetBookmarks } from "./bookmarks";
 import { forgetLoadedBooks } from "./bookPreload";
 import { ShelfPage } from "./ShelfPage";
 import { forgetPick } from "./usePick";
@@ -121,6 +122,7 @@ beforeEach(() => {
     if (path === "/discovery/pick")
       return response({ book: startingOver, quote: "Soil remembers.", chapter_title: "Conversation 1" });
     if (path === "/checkouts") return response({ reading: [], lending: [] });
+    if (path === "/books/bookmarks") return response({ books: [] });
     throw new Error(`Unexpected path ${path}`);
   });
 });
@@ -130,6 +132,7 @@ afterEach(() => {
   forgetLoadedBooks();
   forgetPick();
   forgetShelf();
+  forgetBookmarks();
   vi.restoreAllMocks();
 });
 /** The default answers, with `paths` answered differently. */
@@ -162,6 +165,32 @@ async function openBook() {
   await within(dialog).findByRole("button", { name: "Conversation 1" });
   return { dialog, trigger };
 }
+
+describe("Bookmarks (decisions.md, 2026-12-09)", () => {
+  it("shows a Bookmarks shelf last, only while there is one, and a ribbon on each bookmarked cover", async () => {
+    answering({ "/books/bookmarks": { books: [changingCourse] } });
+    renderShelf();
+    const shelf = await screen.findByRole("region", { name: "Bookmarks" });
+    const regions = screen.getAllByRole("region").filter((region) => region.closest(".shelves"));
+    expect(regions.at(-1)).toBe(shelf);
+    const marked = within(shelf).getByRole("button", {
+      name: `${changingCourse.title}, by ${changingCourse.author_name}, bookmarked`,
+    });
+    expect(marked.querySelector(".book-ribbon")).toBeTruthy();
+    // A book not bookmarked carries no ribbon.
+    const plain = within(screen.getByRole("region", { name: "Recently added" })).getByRole("button", {
+      name: `${book.title}, by ${book.author_name}`,
+    });
+    expect(plain.querySelector(".book-ribbon")).toBeNull();
+  });
+
+  it("has no Bookmarks shelf without a bookmark", async () => {
+    renderShelf();
+    expect(await screen.findByRole("heading", { name: "Recently added" })).toBeTruthy();
+    expect(screen.queryByRole("region", { name: "Bookmarks" })).toBeNull();
+    expect(document.querySelector(".book-ribbon")).toBeNull();
+  });
+});
 
 describe("D1 shelf and reader", () => {
   it("leaves out the book block when the member's book state couldn't be read, rather than say it isn't written", async () => {
@@ -704,7 +733,9 @@ describe("D1 shelf and reader", () => {
     expect(screen.queryByRole("region", { name: "Waiting on you" })).toBeNull();
   });
   it("gives each shelf arrows that move it in place, with the start arrow off at the start", async () => {
-    api.GET.mockResolvedValue(response({ books: [book], next: null }));
+    api.GET.mockImplementation(async (path: string) =>
+      response(path === "/books/bookmarks" ? { books: [] } : { books: [book], next: null }),
+    );
     renderShelf();
     await screen.findByRole("button", { name: `${book.title}, by ${book.author_name}` });
     expect(
