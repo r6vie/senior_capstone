@@ -46,10 +46,10 @@
     "passages": 11
   },
   "ask_me_about": [
-    "Heritage building retrofits",
-    "Building clinics from scratch",
-    "Learning to scale at Aspen Dental",
-    "Making dentistry feel less intimidating"
+    "Heritage retrofits",
+    "Building from scratch",
+    "Learning to scale",
+    "Intimidating dentistry"
   ],
   "about_line": "I founded mh2 Dental, where we build dental clinics from scratch in Canada.",
   "cwru": [
@@ -60,16 +60,32 @@
     }
   ],
   "facts": {
-    "organizations": [
-      "mh2 Dental",
-      "Hygiene Dr.",
-      "Aspen Dental"
-    ],
-    "fields": [
-      "dental",
-      "healthcare"
-    ],
-    "stage": "funded"
+    "phrases": [
+      {
+        "kind": "organization",
+        "text": "mh2 Dental"
+      },
+      {
+        "kind": "organization",
+        "text": "Hygiene Dr."
+      },
+      {
+        "kind": "organization",
+        "text": "Aspen Dental"
+      },
+      {
+        "kind": "field",
+        "text": "Dental"
+      },
+      {
+        "kind": "field",
+        "text": "Healthcare"
+      },
+      {
+        "kind": "milestone",
+        "text": "Raised money for their venture"
+      }
+    ]
   },
   "sources": [
     {

@@ -57,8 +57,8 @@
     "passages": 11
   },
   "ask_me_about": [
-    "Consumer grade components",
-    "Making high-end things simple",
+    "Consumer components",
+    "Making high-end simple",
     "Focusing on the core",
     "Six years versus a PhD"
   ],
@@ -69,12 +69,19 @@
     }
   ],
   "facts": {
-    "organizations": [
-      "Hemex Health"
-    ],
-    "fields": [
-      "medtech",
-      "diagnostics"
+    "phrases": [
+      {
+        "kind": "organization",
+        "text": "Hemex Health"
+      },
+      {
+        "kind": "field",
+        "text": "Medtech"
+      },
+      {
+        "kind": "field",
+        "text": "Diagnostics"
+      }
     ]
   },
   "sources": [

@@ -77,10 +77,7 @@
     "passages": 75
   },
   "ask_me_about": [
-    "Finding a co-founder over Zoom",
-    "Platform versus asset company",
-    "Investors who ghost founders",
-    "Taking the cash to keep going"
+    "Platform versus asset"
   ],
   "about_line": "I co-founded Lime Therapeutics, which is developing drugs for dysfunctional lipid metabolism.",
   "cwru": [
@@ -91,16 +88,32 @@
     }
   ],
   "facts": {
-    "organizations": [
-      "Lime Therapeutics",
-      "Lucira Health",
-      "Roche"
-    ],
-    "fields": [
-      "biotech",
-      "drug discovery"
-    ],
-    "stage": "funded"
+    "phrases": [
+      {
+        "kind": "organization",
+        "text": "Lime Therapeutics"
+      },
+      {
+        "kind": "organization",
+        "text": "Lucira Health"
+      },
+      {
+        "kind": "organization",
+        "text": "Roche"
+      },
+      {
+        "kind": "field",
+        "text": "Biotech"
+      },
+      {
+        "kind": "field",
+        "text": "Drug discovery"
+      },
+      {
+        "kind": "milestone",
+        "text": "Raised money for their venture"
+      }
+    ]
   },
   "sources": [
     {

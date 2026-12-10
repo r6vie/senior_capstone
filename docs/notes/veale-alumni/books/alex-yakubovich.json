@@ -60,9 +60,9 @@
     "passages": 14
   },
   "ask_me_about": [
-    "Talking to hundreds of customers",
-    "Starting from scratch with each industry",
-    "Returning to prospects within a week",
+    "Talking to customers",
+    "Starting from scratch",
+    "Returning to prospects",
     "Stress at every stage"
   ],
   "about_line": "I co-founded Scout RFP, procurement software that we sold to Workday.",
@@ -72,16 +72,32 @@
     }
   ],
   "facts": {
-    "organizations": [
-      "Onosys",
-      "Scout RFP"
-    ],
-    "fields": [
-      "software",
-      "procurement",
-      "food"
-    ],
-    "stage": "sold"
+    "phrases": [
+      {
+        "kind": "organization",
+        "text": "Onosys"
+      },
+      {
+        "kind": "organization",
+        "text": "Scout RFP"
+      },
+      {
+        "kind": "field",
+        "text": "Software"
+      },
+      {
+        "kind": "field",
+        "text": "Procurement"
+      },
+      {
+        "kind": "field",
+        "text": "Food"
+      },
+      {
+        "kind": "milestone",
+        "text": "Sold their venture"
+      }
+    ]
   },
   "sources": [
     {

@@ -47,9 +47,7 @@
     "passages": 11
   },
   "ask_me_about": [
-    "Making cuts in a difficult job market",
-    "Building a team smarter than me",
-    "Asking what my why is"
+    "Finding your why"
   ],
   "about_line": "I'm CEO of eVisit, and I love working with companies already a couple of chapters away from the beginning.",
   "cwru": [
@@ -60,13 +58,23 @@
     }
   ],
   "facts": {
-    "organizations": [
-      "eVisit",
-      "RLDatix"
-    ],
-    "fields": [
-      "healthtech",
-      "software"
+    "phrases": [
+      {
+        "kind": "organization",
+        "text": "eVisit"
+      },
+      {
+        "kind": "organization",
+        "text": "RLDatix"
+      },
+      {
+        "kind": "field",
+        "text": "Healthtech"
+      },
+      {
+        "kind": "field",
+        "text": "Software"
+      }
     ]
   },
   "sources": [

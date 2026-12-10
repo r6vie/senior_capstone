@@ -79,9 +79,9 @@
     "passages": 43
   },
   "ask_me_about": [
-    "Crossing the Valley of Death",
-    "How McNamara shaped defense acquisitions",
-    "Trying versus being persistent",
+    "Valley of Death",
+    "Defense acquisitions",
+    "Trying vs persistence",
     "Moonshot or lean MVP"
   ],
   "cwru": [
@@ -92,17 +92,36 @@
     }
   ],
   "facts": {
-    "organizations": [
-      "Modern Intelligence",
-      "Freenome",
-      "Numerai"
-    ],
-    "fields": [
-      "defense",
-      "ai",
-      "biotech"
-    ],
-    "stage": "funded"
+    "phrases": [
+      {
+        "kind": "organization",
+        "text": "Modern Intelligence"
+      },
+      {
+        "kind": "organization",
+        "text": "Freenome"
+      },
+      {
+        "kind": "organization",
+        "text": "Numerai"
+      },
+      {
+        "kind": "field",
+        "text": "Defense"
+      },
+      {
+        "kind": "field",
+        "text": "Ai"
+      },
+      {
+        "kind": "field",
+        "text": "Biotech"
+      },
+      {
+        "kind": "milestone",
+        "text": "Raised money for their venture"
+      }
+    ]
   },
   "sources": [
     {

@@ -74,10 +74,7 @@
     "passages": 35
   },
   "ask_me_about": [
-    "Getting paid only when renters move in",
-    "Handing over the CEO role",
-    "Why more people are renting",
-    "Building a business on the fly"
+    "Getting paid on match"
   ],
   "about_line": "I co-founded Apartment List, an online rental marketplace, and I'm now its Chairman.",
   "cwru": [
@@ -87,15 +84,28 @@
     }
   ],
   "facts": {
-    "organizations": [
-      "Apartment List"
-    ],
-    "fields": [
-      "real estate",
-      "rentals",
-      "online marketplace"
-    ],
-    "stage": "funded"
+    "phrases": [
+      {
+        "kind": "organization",
+        "text": "Apartment List"
+      },
+      {
+        "kind": "field",
+        "text": "Real estate"
+      },
+      {
+        "kind": "field",
+        "text": "Rentals"
+      },
+      {
+        "kind": "field",
+        "text": "Online marketplace"
+      },
+      {
+        "kind": "milestone",
+        "text": "Raised money for their venture"
+      }
+    ]
   },
   "sources": [
     {

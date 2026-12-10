@@ -71,10 +71,10 @@
     "passages": 44
   },
   "ask_me_about": [
-    "Not getting stuck with titles",
-    "Knowing you aren't the right CEO",
-    "Lessons from a first failed venture",
-    "What customers really need versus say"
+    "Stuck with titles",
+    "Not the right CEO",
+    "First failed venture",
+    "What customers need"
   ],
   "about_line": "I co-founded Veeva Systems, and I now work on restaurants, wine and farming.",
   "cwru": [
@@ -84,20 +84,48 @@
     }
   ],
   "facts": {
-    "organizations": [
-      "Veeva Systems",
-      "Vlocity",
-      "Oracle",
-      "Siebel Systems",
-      "Pharma Systems",
-      "Burroughs"
-    ],
-    "fields": [
-      "software",
-      "pharma",
-      "farming"
-    ],
-    "stage": "sold"
+    "phrases": [
+      {
+        "kind": "organization",
+        "text": "Veeva Systems"
+      },
+      {
+        "kind": "organization",
+        "text": "Vlocity"
+      },
+      {
+        "kind": "organization",
+        "text": "Oracle"
+      },
+      {
+        "kind": "organization",
+        "text": "Siebel Systems"
+      },
+      {
+        "kind": "organization",
+        "text": "Pharma Systems"
+      },
+      {
+        "kind": "organization",
+        "text": "Burroughs"
+      },
+      {
+        "kind": "field",
+        "text": "Software"
+      },
+      {
+        "kind": "field",
+        "text": "Pharma"
+      },
+      {
+        "kind": "field",
+        "text": "Farming"
+      },
+      {
+        "kind": "milestone",
+        "text": "Sold their venture"
+      }
+    ]
   },
   "sources": [
     {

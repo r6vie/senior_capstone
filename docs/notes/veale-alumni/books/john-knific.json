@@ -20,7 +20,8 @@
       "text": "We shipped four versions of this app over the past year, each to a cohort of 50 to a hundred students. We kept testing and testing until the mechanic actually worked and we saw the daily usage.",
       "quotes": [
         "we actually shipped four versions of this app over the past year to cohorts of 50 to a hundred students to test and test until the mechanic actually worked and we saw the daily usage."
-      ]
+      ],
+      "contents_line": "We kept testing until the mechanic actually worked and we saw daily usage"
     },
     {
       "title": "Burning a DVD to audition",
@@ -54,9 +55,9 @@
   },
   "ask_me_about": [
     "Pivoting to enrollment",
-    "Three B2B value propositions",
-    "Testing with student cohorts",
-    "Streaming music auditions"
+    "B2B value propositions",
+    "Testing with cohorts",
+    "Streaming auditions"
   ],
   "about_line": "I co-founded DecisionDesk, Wisr (acquired by EAB), K2 Venture Partners and the campus app Squad.",
   "cwru": [
@@ -65,17 +66,36 @@
     }
   ],
   "facts": {
-    "organizations": [
-      "DecisionDesk",
-      "Wisr",
-      "K2 Venture Partners",
-      "Squad"
-    ],
-    "fields": [
-      "education",
-      "software"
-    ],
-    "city": "Cleveland"
+    "phrases": [
+      {
+        "kind": "organization",
+        "text": "DecisionDesk"
+      },
+      {
+        "kind": "organization",
+        "text": "Wisr"
+      },
+      {
+        "kind": "organization",
+        "text": "K2 Venture Partners"
+      },
+      {
+        "kind": "organization",
+        "text": "Squad"
+      },
+      {
+        "kind": "field",
+        "text": "Education"
+      },
+      {
+        "kind": "field",
+        "text": "Software"
+      },
+      {
+        "kind": "place",
+        "text": "Cleveland"
+      }
+    ]
   },
   "sources": [
     {

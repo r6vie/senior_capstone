@@ -80,10 +80,8 @@
     "passages": 35
   },
   "ask_me_about": [
-    "Finding customers who feel the pain",
-    "What accelerators look for",
-    "Starting in industry before a startup",
-    "Why a generated test is a static guess"
+    "Finding customers",
+    "Starting in industry"
   ],
   "about_line": "I co-founded Decipher, where we worked on infrastructure for autonomously generating and maintaining end-to-end tests.",
   "cwru": [
@@ -93,16 +91,32 @@
     }
   ],
   "facts": {
-    "organizations": [
-      "Decipher",
-      "Google"
-    ],
-    "fields": [
-      "software",
-      "ai",
-      "testing"
-    ],
-    "stage": "funded"
+    "phrases": [
+      {
+        "kind": "organization",
+        "text": "Decipher"
+      },
+      {
+        "kind": "organization",
+        "text": "Google"
+      },
+      {
+        "kind": "field",
+        "text": "Software"
+      },
+      {
+        "kind": "field",
+        "text": "Ai"
+      },
+      {
+        "kind": "field",
+        "text": "Testing"
+      },
+      {
+        "kind": "milestone",
+        "text": "Raised money for their venture"
+      }
+    ]
   },
   "sources": [
     {

@@ -64,10 +64,10 @@
     "passages": 44
   },
   "ask_me_about": [
-    "Predicting outcomes from health data",
-    "Starting a company in squash",
-    "Personal data as an asset you control",
-    "Using a law degree without practicing"
+    "Health data prediction",
+    "Starting in squash",
+    "Your data as an asset",
+    "Using a law degree"
   ],
   "about_line": "I co-founded Sports Data Labs, building tech around how athletes and individuals collect, control and monetize their personal data.",
   "cwru": [
@@ -77,18 +77,40 @@
     }
   ],
   "facts": {
-    "organizations": [
-      "Sports Data Labs",
-      "IMG",
-      "NBA"
-    ],
-    "fields": [
-      "sports data",
-      "health data",
-      "wearables"
-    ],
-    "city": "Cleveland",
-    "stage": "funded"
+    "phrases": [
+      {
+        "kind": "organization",
+        "text": "Sports Data Labs"
+      },
+      {
+        "kind": "organization",
+        "text": "IMG"
+      },
+      {
+        "kind": "organization",
+        "text": "NBA"
+      },
+      {
+        "kind": "field",
+        "text": "Sports data"
+      },
+      {
+        "kind": "field",
+        "text": "Health data"
+      },
+      {
+        "kind": "field",
+        "text": "Wearables"
+      },
+      {
+        "kind": "place",
+        "text": "Cleveland"
+      },
+      {
+        "kind": "milestone",
+        "text": "Raised money for their venture"
+      }
+    ]
   },
   "sources": [
     {

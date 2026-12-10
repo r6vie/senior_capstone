@@ -55,10 +55,10 @@
     "passages": 13
   },
   "ask_me_about": [
-    "Realizing what I lacked as a founder",
-    "Finding a business mentor first",
-    "Taking the leap from student",
-    "Getting hands-on in the lab"
+    "Business mentor",
+    "Founder track record",
+    "Taking the leap",
+    "Hands-on in the lab"
   ],
   "about_line": "I founded Acera Surgical, which makes synthetic materials for wound care, and it was acquired by Solventum.",
   "cwru": [
@@ -69,16 +69,32 @@
     }
   ],
   "facts": {
-    "organizations": [
-      "Acera Surgical",
-      "Solventum"
-    ],
-    "fields": [
-      "medtech",
-      "wound care",
-      "biomaterials"
-    ],
-    "stage": "sold"
+    "phrases": [
+      {
+        "kind": "organization",
+        "text": "Acera Surgical"
+      },
+      {
+        "kind": "organization",
+        "text": "Solventum"
+      },
+      {
+        "kind": "field",
+        "text": "Medtech"
+      },
+      {
+        "kind": "field",
+        "text": "Wound care"
+      },
+      {
+        "kind": "field",
+        "text": "Biomaterials"
+      },
+      {
+        "kind": "milestone",
+        "text": "Sold their venture"
+      }
+    ]
   },
   "sources": [
     {

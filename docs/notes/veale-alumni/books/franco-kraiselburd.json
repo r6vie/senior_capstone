@@ -77,9 +77,10 @@
     "passages": 34
   },
   "ask_me_about": [
-    "Wound care that's cheap and cell-free",
-    "Founding a company as a student",
-    "Moving to Brazil without the language"
+    "Cell-free wound care",
+    "Founding as a student",
+    "Moving to Brazil",
+    "Underserved patients"
   ],
   "about_line": "I founded Asclepii, which works on regenerative wound-healing technology for diabetic wounds.",
   "cwru": [
@@ -89,15 +90,31 @@
     }
   ],
   "facts": {
-    "organizations": [
-      "Asclepii",
-      "Nucel",
-      "Dr. Arnold Caplan's lab"
-    ],
-    "fields": [
-      "medtech",
-      "biotech",
-      "wound care"
+    "phrases": [
+      {
+        "kind": "organization",
+        "text": "Asclepii"
+      },
+      {
+        "kind": "organization",
+        "text": "Nucel"
+      },
+      {
+        "kind": "organization",
+        "text": "Dr. Arnold Caplan's lab"
+      },
+      {
+        "kind": "field",
+        "text": "Medtech"
+      },
+      {
+        "kind": "field",
+        "text": "Biotech"
+      },
+      {
+        "kind": "field",
+        "text": "Wound care"
+      }
     ]
   },
   "sources": [

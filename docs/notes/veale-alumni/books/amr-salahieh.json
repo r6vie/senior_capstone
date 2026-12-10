@@ -11,7 +11,8 @@
       "quotes": [
         "When I first went out on my own, I set up my garage as a lab and started consulting to earn money.",
         "It was lonely—I’m a social person, and I was so desperate for someone to talk to that I’d visit the dry cleaner just to have a conversation."
-      ]
+      ],
+      "contents_line": "I'd visit the dry cleaner just to have someone to talk to"
     },
     {
       "title": "An interview where I had no clue",
@@ -47,10 +48,10 @@
     "passages": 12
   },
   "ask_me_about": [
-    "Working from a garage lab",
-    "Going headfirst as an entrepreneur",
-    "Working somewhere first before founding",
-    "Picking big problems to solve"
+    "Running a garage lab",
+    "Going headfirst",
+    "Working elsewhere first",
+    "Consulting for income"
   ],
   "cwru": [
     {
@@ -59,15 +60,28 @@
     }
   ],
   "facts": {
-    "organizations": [
-      "Shifamed",
-      "Advanced Cardiovascular Systems"
-    ],
-    "fields": [
-      "medtech",
-      "cardiovascular"
-    ],
-    "stage": "sold"
+    "phrases": [
+      {
+        "kind": "organization",
+        "text": "Shifamed"
+      },
+      {
+        "kind": "organization",
+        "text": "Advanced Cardiovascular Systems"
+      },
+      {
+        "kind": "field",
+        "text": "Medtech"
+      },
+      {
+        "kind": "field",
+        "text": "Cardiovascular"
+      },
+      {
+        "kind": "milestone",
+        "text": "Sold their venture"
+      }
+    ]
   },
   "sources": [
     {

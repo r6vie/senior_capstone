@@ -63,9 +63,7 @@
     "passages": 18
   },
   "ask_me_about": [
-    "Setting up an electrochemistry lab",
-    "Why zinc batteries suit the grid",
-    "Representing a short-staffed team"
+    "Setting up a lab"
   ],
   "about_line": "I'm chief commercial officer at Octet Scientific, where we're working to make zinc batteries rechargeable for the grid.",
   "cwru": [
@@ -81,16 +79,32 @@
     }
   ],
   "facts": {
-    "organizations": [
-      "Octet Scientific",
-      "GE"
-    ],
-    "fields": [
-      "batteries",
-      "clean energy",
-      "electrochemistry"
-    ],
-    "city": "Cleveland"
+    "phrases": [
+      {
+        "kind": "organization",
+        "text": "Octet Scientific"
+      },
+      {
+        "kind": "organization",
+        "text": "GE"
+      },
+      {
+        "kind": "field",
+        "text": "Batteries"
+      },
+      {
+        "kind": "field",
+        "text": "Clean energy"
+      },
+      {
+        "kind": "field",
+        "text": "Electrochemistry"
+      },
+      {
+        "kind": "place",
+        "text": "Cleveland"
+      }
+    ]
   },
   "sources": [
     {

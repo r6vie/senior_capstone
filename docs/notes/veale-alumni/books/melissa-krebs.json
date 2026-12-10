@@ -47,10 +47,8 @@
     "passages": 9
   },
   "ask_me_about": [
-    "Scaling manufacturing early",
-    "Moving from science to business",
-    "Accelerators and building a team",
-    "Prioritizing the first product"
+    "Science to business",
+    "Accelerators and team"
   ],
   "about_line": "I founded GelSana Therapeutics, which makes hydrogel wound-care materials.",
   "cwru": [
@@ -61,15 +59,28 @@
     }
   ],
   "facts": {
-    "organizations": [
-      "GelSana Therapeutics"
-    ],
-    "fields": [
-      "biotech",
-      "medtech"
-    ],
-    "city": "Aurora",
-    "stage": "funded"
+    "phrases": [
+      {
+        "kind": "organization",
+        "text": "GelSana Therapeutics"
+      },
+      {
+        "kind": "field",
+        "text": "Biotech"
+      },
+      {
+        "kind": "field",
+        "text": "Medtech"
+      },
+      {
+        "kind": "place",
+        "text": "Aurora"
+      },
+      {
+        "kind": "milestone",
+        "text": "Raised money for their venture"
+      }
+    ]
   },
   "sources": [
     {

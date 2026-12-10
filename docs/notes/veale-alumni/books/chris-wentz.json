@@ -55,10 +55,10 @@
     "passages": 16
   },
   "ask_me_about": [
-    "Why enterprises, not consumers",
-    "Trusting a company nobody has heard of",
-    "Crowdfunding that ran years late",
-    "Choosing ideas others aren't solving"
+    "Enterprises vs consumers",
+    "Trusting a company",
+    "Delivery years late",
+    "Dark days in business"
   ],
   "about_line": "I founded Everykey, a universal smart key that replaces passwords and keys.",
   "cwru": [
@@ -68,15 +68,28 @@
     }
   ],
   "facts": {
-    "organizations": [
-      "Everykey"
-    ],
-    "fields": [
-      "cybersecurity",
-      "software"
-    ],
-    "city": "Cleveland",
-    "stage": "funded"
+    "phrases": [
+      {
+        "kind": "organization",
+        "text": "Everykey"
+      },
+      {
+        "kind": "field",
+        "text": "Cybersecurity"
+      },
+      {
+        "kind": "field",
+        "text": "Software"
+      },
+      {
+        "kind": "place",
+        "text": "Cleveland"
+      },
+      {
+        "kind": "milestone",
+        "text": "Raised money for their venture"
+      }
+    ]
   },
   "sources": [
     {

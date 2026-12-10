@@ -11,7 +11,8 @@
       "quotes": [
         "We’re using parts from the automotive and industrial sectors to drive the cost down and build a Corolla.",
         "We always choose the 70 IQ option. What that does is it gets you to the rock bottom, most barebones, lowest cost product possible."
-      ]
+      ],
+      "contents_line": "We always choose the 70 IQ option: rock bottom, most barebones, lowest cost."
     },
     {
       "title": "Why startups win",
@@ -46,10 +47,10 @@
     "passages": 9
   },
   "ask_me_about": [
-    "Building a Corolla, not a Ferrari",
-    "Choosing the 70 IQ option",
+    "Corolla, not Ferrari",
+    "Choosing 70 IQ option",
     "Why startups win",
-    "Staying technical as company grows"
+    "Staying technical"
   ],
   "about_line": "I'm the co-founder of Aurelius Systems, building low-cost laser systems to shoot down drones.",
   "cwru": [
@@ -59,16 +60,32 @@
     }
   ],
   "facts": {
-    "organizations": [
-      "Aurelius Systems",
-      "Amazon"
-    ],
-    "fields": [
-      "defense",
-      "lasers",
-      "hardware"
-    ],
-    "city": "San Francisco"
+    "phrases": [
+      {
+        "kind": "organization",
+        "text": "Aurelius Systems"
+      },
+      {
+        "kind": "organization",
+        "text": "Amazon"
+      },
+      {
+        "kind": "field",
+        "text": "Defense"
+      },
+      {
+        "kind": "field",
+        "text": "Lasers"
+      },
+      {
+        "kind": "field",
+        "text": "Hardware"
+      },
+      {
+        "kind": "place",
+        "text": "San Francisco"
+      }
+    ]
   },
   "sources": [
     {

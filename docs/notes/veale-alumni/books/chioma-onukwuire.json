@@ -67,9 +67,10 @@
     "passages": 25
   },
   "ask_me_about": [
-    "Making African fashion accessible",
-    "Asking what happens if you don't change",
-    "Seeing clothes as parts"
+    "African fashion access",
+    "Resistance to change",
+    "Seeing clothes as parts",
+    "Clothing construction"
   ],
   "about_line": "I founded Chimu to make African fashion more accessible in America and give designers and sewists a platform.",
   "cwru": [
@@ -79,14 +80,24 @@
     }
   ],
   "facts": {
-    "organizations": [
-      "Chimu"
-    ],
-    "fields": [
-      "fashion",
-      "retail"
-    ],
-    "stage": "funded"
+    "phrases": [
+      {
+        "kind": "organization",
+        "text": "Chimu"
+      },
+      {
+        "kind": "field",
+        "text": "Fashion"
+      },
+      {
+        "kind": "field",
+        "text": "Retail"
+      },
+      {
+        "kind": "milestone",
+        "text": "Raised money for their venture"
+      }
+    ]
   },
   "sources": [
     {

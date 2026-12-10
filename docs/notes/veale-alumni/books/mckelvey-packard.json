@@ -54,10 +54,10 @@
     "passages": 23
   },
   "ask_me_about": [
-    "The low burn Midwest route",
-    "Affordable electric car in high school",
-    "Skipping 2FA and password managers",
-    "Wireless tech others called impossible"
+    "Impossible wireless tech",
+    "High school electric car",
+    "Easy-to-use security",
+    "Midwest company growth"
   ],
   "about_line": "I co-founded Everykey, which makes patented proximity-based authentication.",
   "cwru": [
@@ -66,15 +66,28 @@
     }
   ],
   "facts": {
-    "organizations": [
-      "Everykey"
-    ],
-    "fields": [
-      "cybersecurity",
-      "authentication"
-    ],
-    "city": "Cleveland",
-    "stage": "funded"
+    "phrases": [
+      {
+        "kind": "organization",
+        "text": "Everykey"
+      },
+      {
+        "kind": "field",
+        "text": "Cybersecurity"
+      },
+      {
+        "kind": "field",
+        "text": "Authentication"
+      },
+      {
+        "kind": "place",
+        "text": "Cleveland"
+      },
+      {
+        "kind": "milestone",
+        "text": "Raised money for their venture"
+      }
+    ]
   },
   "sources": [
     {

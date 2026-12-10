@@ -4072,7 +4072,7 @@
               {
                 "items": {
                   "type": "string",
-                  "maxLength": 40,
+                  "maxLength": 24,
                   "minLength": 1
                 },
                 "type": "array",

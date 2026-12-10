@@ -82,7 +82,8 @@ def current_design(value: object) -> object:
 # A design read back from the database.
 StoredDesign = Annotated[Design | None, BeforeValidator(current_design)]
 # The Ask me about topics on the author's plate: up to four chips, each a few words (books/lines.py writes them).
-MAX_TOPICS, MAX_TOPIC = 4, 40
+# A topic fits one chip on the author plate (Josef, 2026-12-09: 24, down from 40).
+MAX_TOPICS, MAX_TOPIC = 4, 24
 # The Librarian writes 3 to 5 sentences and keeps under MAX_TEXT; this leaves the member some room past that.
 MAX_CHAPTER_TEXT = 1200
 DEFAULT_COPIES = 3

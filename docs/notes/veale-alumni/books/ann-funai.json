@@ -63,10 +63,9 @@
     "passages": 26
   },
   "ask_me_about": [
-    "Integrating AI with legacy systems",
-    "Earning AI buy-in with small wins",
-    "AI agents that augment humans",
-    "Pulling off the blinders in college"
+    "Earning AI buy-in",
+    "AI agents that augment",
+    "Choosing your own path"
   ],
   "cwru": [
     {
@@ -75,14 +74,27 @@
     }
   ],
   "facts": {
-    "organizations": [
-      "IBM",
-      "Under Armour",
-      "PeopleAdmin"
-    ],
-    "fields": [
-      "enterprise software",
-      "ai"
+    "phrases": [
+      {
+        "kind": "organization",
+        "text": "IBM"
+      },
+      {
+        "kind": "organization",
+        "text": "Under Armour"
+      },
+      {
+        "kind": "organization",
+        "text": "PeopleAdmin"
+      },
+      {
+        "kind": "field",
+        "text": "Enterprise software"
+      },
+      {
+        "kind": "field",
+        "text": "Ai"
+      }
     ]
   },
   "sources": [

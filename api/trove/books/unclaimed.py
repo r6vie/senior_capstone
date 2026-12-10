@@ -29,7 +29,7 @@ file per person, in the shape of `unclaimed_example/rosa-delgado.json`:
 
 And, optionally, what search may find them by:
 
-    ask_me_about  up to 4 short topics (40 characters each) a call can cover, in their words: the Ask me about
+    ask_me_about  up to 4 short topics (24 characters each) a call can cover, in their words: the Ask me about
                   chips on the author's plate. Searchable.
     about_line    one line about them. Kept on the book; searchable once the book shows it.
     cwru          their CWRU degrees: one or a list of {school, degree, year}, any part known.

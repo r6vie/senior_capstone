@@ -73,7 +73,6 @@
   },
   "ask_me_about": [
     "Passing on an ESOP",
-    "Buying trucks you know nothing about",
     "Slow, temp-first hiring",
     "Finding a peer group"
   ],
@@ -86,15 +85,28 @@
     }
   ],
   "facts": {
-    "organizations": [
-      "Giddings Hawkins"
-    ],
-    "fields": [
-      "industrial services",
-      "fitness",
-      "education"
-    ],
-    "stage": "funded"
+    "phrases": [
+      {
+        "kind": "organization",
+        "text": "Giddings Hawkins"
+      },
+      {
+        "kind": "field",
+        "text": "Industrial services"
+      },
+      {
+        "kind": "field",
+        "text": "Fitness"
+      },
+      {
+        "kind": "field",
+        "text": "Education"
+      },
+      {
+        "kind": "milestone",
+        "text": "Raised money for their venture"
+      }
+    ]
   },
   "sources": [
     {

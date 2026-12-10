@@ -53,10 +53,10 @@
     "passages": 7
   },
   "ask_me_about": [
-    "Starting meetings with bad news",
-    "Calling instead of texting",
-    "Why smart colleagues disagree",
-    "Listening with your phone away"
+    "Opening with bad news",
+    "Calling, not texting",
+    "Colleague disagreements",
+    "Listening without phone"
   ],
   "about_line": "I'm the founder and CEO of 19Labs, and I was an innovation leader at Apple, Samsung and Nokia.",
   "cwru": [
@@ -71,15 +71,31 @@
     }
   ],
   "facts": {
-    "organizations": [
-      "19Labs",
-      "Apple",
-      "Samsung",
-      "Nokia"
-    ],
-    "fields": [
-      "technology management",
-      "innovation"
+    "phrases": [
+      {
+        "kind": "organization",
+        "text": "19Labs"
+      },
+      {
+        "kind": "organization",
+        "text": "Apple"
+      },
+      {
+        "kind": "organization",
+        "text": "Samsung"
+      },
+      {
+        "kind": "organization",
+        "text": "Nokia"
+      },
+      {
+        "kind": "field",
+        "text": "Technology management"
+      },
+      {
+        "kind": "field",
+        "text": "Innovation"
+      }
     ]
   },
   "sources": [

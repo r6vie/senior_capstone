@@ -84,7 +84,7 @@ def draft(**changes) -> dict:
         "chapters": [chapter(0), chapter(1), chapter(2)],
         "about_line": "I grow packaging that used to be alive.",
         "about_quote": "I grew the first batch in a plastic tub",
-        "ask_me_about": ["Humidity in grow rooms", "Turning down a big order", "Surviving the wrap machine"],
+        "ask_me_about": ["Humidity in grow rooms", "Turning down a big order", "The wrap machine"],
         **changes,
     }
 
@@ -281,14 +281,14 @@ async def test_a_page_line_still_failing_is_left_off_not_the_book():
         {"where": "about_line", "words": "used to be alive", "why": "Stronger than she said."},
         {"where": "ask_me_about", "words": "Humidity in grow rooms", "why": "She said air handling."},
     ]
-    four = draft(ask_me_about=[*draft()["ask_me_about"], "Saying no from a parked car"])
+    four = draft(ask_me_about=[*draft()["ask_me_about"], "Saying no from a car"])
     claude = FakeClaude([reply(four), audit(*problems)] * (writer.MAX_REWRITES + 1), facts=[facts()])
     written = await writer.write_book(claude, material())
     assert written.book.about_line is None and written.left_off == ["about_line", "ask_me_about"]
     assert written.book.ask_me_about == [
         "Turning down a big order",
-        "Surviving the wrap machine",
-        "Saying no from a parked car",
+        "The wrap machine",
+        "Saying no from a car",
     ]
     file = seed.seed_file(material(), written.book)
     assert "about_line" not in file and SeedPerson.model_validate(file)
@@ -303,7 +303,7 @@ async def test_a_page_line_still_failing_is_left_off_not_the_book():
             "only on passages",
         ),
         ({"blurb": "Write to me at rosa@example.com, any time."}, "blurb", "contact details"),
-        ({"ask_me_about": ["Air"]}, "ask_me_about", "3 to 5 topics"),
+        ({"ask_me_about": ["Air"]}, "ask_me_about", "2 to 4 topics"),
         ({"about_quote": "I grow packaging that used to be alive"}, "about_line", "word for word"),
         ({"chapters": [chapter(0), chapter(1)]}, "title", "2 chapters"),
         ({"title": "One two three four five six seven eight"}, "title", "Over 7 words"),

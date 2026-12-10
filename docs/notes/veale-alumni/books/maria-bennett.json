@@ -56,10 +56,10 @@
     "passages": 14
   },
   "ask_me_about": [
-    "Secondary results that matter most",
-    "Deciding to run the company",
+    "Secondary results",
+    "Deciding to run it",
     "Turning down term sheets",
-    "The green in a sea of blue"
+    "Green in a sea of blue"
   ],
   "about_line": "I founded SPR Therapeutics, which makes SPRINT nerve stimulation for pain, and which Medtronic acquired.",
   "cwru": [
@@ -69,15 +69,28 @@
     }
   ],
   "facts": {
-    "organizations": [
-      "SPR Therapeutics",
-      "Boston Scientific"
-    ],
-    "fields": [
-      "medtech",
-      "neurotech"
-    ],
-    "stage": "sold"
+    "phrases": [
+      {
+        "kind": "organization",
+        "text": "SPR Therapeutics"
+      },
+      {
+        "kind": "organization",
+        "text": "Boston Scientific"
+      },
+      {
+        "kind": "field",
+        "text": "Medtech"
+      },
+      {
+        "kind": "field",
+        "text": "Neurotech"
+      },
+      {
+        "kind": "milestone",
+        "text": "Sold their venture"
+      }
+    ]
   },
   "sources": [
     {

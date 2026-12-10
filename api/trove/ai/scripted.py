@@ -759,7 +759,7 @@ def _fit(text: str) -> dict:
         for number, _title, body in chapters
         if number in wanted
     ]
-    topics = [_short(title, 40) for _number, title, _body in chapters[:4]] if "topics" in asked else []
+    topics = [_short(title, 24) for _number, title, _body in chapters[:4]] if "topics" in asked else []
     return {"lines": lines, "topics": topics}
 
 

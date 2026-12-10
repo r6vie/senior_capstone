@@ -45,10 +45,10 @@
     "passages": 9
   },
   "ask_me_about": [
-    "Moving 30 trailers into a street race",
-    "Running a livestock business as a teen",
-    "Putting displaced engineers to new work",
-    "Performance and engineering"
+    "Street race trailers",
+    "Teen livestock business",
+    "Displaced racing talent",
+    "Performance engineering"
   ],
   "about_line": "We deliver essentially all the NASCAR teams' tires, wheels and pit equipment, and I started First Turn Innovations to create new businesses.",
   "cwru": [
@@ -58,16 +58,32 @@
     }
   ],
   "facts": {
-    "organizations": [
-      "Champion Tire and Wheel",
-      "First Turn Innovations",
-      "Hyde Park Storage Suites"
-    ],
-    "fields": [
-      "motorsports",
-      "logistics"
-    ],
-    "stage": "funded"
+    "phrases": [
+      {
+        "kind": "organization",
+        "text": "Champion Tire and Wheel"
+      },
+      {
+        "kind": "organization",
+        "text": "First Turn Innovations"
+      },
+      {
+        "kind": "organization",
+        "text": "Hyde Park Storage Suites"
+      },
+      {
+        "kind": "field",
+        "text": "Motorsports"
+      },
+      {
+        "kind": "field",
+        "text": "Logistics"
+      },
+      {
+        "kind": "milestone",
+        "text": "Raised money for their venture"
+      }
+    ]
   },
   "sources": [
     {

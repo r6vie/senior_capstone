@@ -56,10 +56,7 @@
     "passages": 10
   },
   "ask_me_about": [
-    "Moving from auto mechanic to engineer",
-    "Licensing a NASA patent",
-    "Why earlier attempts hit a wall",
-    "Bouncing ideas off others"
+    "Licensing a NASA patent"
   ],
   "about_line": "I co-founded Sonic Fire Tech, where we break a fire's chemical reaction by vibrating the oxygen in the air.",
   "cwru": [
@@ -70,15 +67,28 @@
     }
   ],
   "facts": {
-    "organizations": [
-      "Sonic Fire Tech",
-      "NASA Glenn"
-    ],
-    "fields": [
-      "fire suppression",
-      "aerospace"
-    ],
-    "stage": "funded"
+    "phrases": [
+      {
+        "kind": "organization",
+        "text": "Sonic Fire Tech"
+      },
+      {
+        "kind": "organization",
+        "text": "NASA Glenn"
+      },
+      {
+        "kind": "field",
+        "text": "Fire suppression"
+      },
+      {
+        "kind": "field",
+        "text": "Aerospace"
+      },
+      {
+        "kind": "milestone",
+        "text": "Raised money for their venture"
+      }
+    ]
   },
   "sources": [
     {

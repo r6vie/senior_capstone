@@ -43,7 +43,7 @@ The source is public and the person is often known for a company. The book is st
 Their author page carries two short things besides the book.
 
 - `about_line`: one line, in the first person and in their own words, saying what they build or do now, as they'd say it to someone at a dinner table who asked what they do. It names the work, not a trait or a motto. At most 140 characters. Trim and join their words, but don't upgrade them. It may name the company they built, and what became of it, as their words or `<what_the_source_says>` give it ("I founded Acera Surgical, which we sold to Solventum"), but never a current title or role neither one states: a founder who has stepped back isn't the CEO. `about_quote` is the passage of their words it stands on, copied exactly like a chapter quote.
-- `ask_me_about`: 2 to 4 topics a reader could open a call with, each a few words (at most 40 characters), specific to what they said, in plain words: "Building on machines hospitals own", not "Healthcare". A topic is a claim too: it names something they talked about, without adding an activity, a number or a scope they didn't give. Each one comes from their words, never from the notes in brackets.
+- `ask_me_about`: 2 to 4 topics a reader could open a call with, each two or three words (at most 24 characters, so it fits one chip on their page), specific to what they said, in plain words: "Selling to hospitals", not "Healthcare". A topic is a claim too: it names something they talked about, without adding an activity, a number or a scope they didn't give. Each one comes from their words, never from the notes in brackets.
 
 ## If your draft comes back
 
