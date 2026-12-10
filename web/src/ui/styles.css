@@ -419,29 +419,53 @@ a:has(> .book) {
 }
 
 /* ---------- Navigation ---------- */
+/* The top bar's tabs (NavTabs, approved by Josef 2026-12-10): a 40px box on the wordmark's line, tinted with ink when
+   hovered or pressed; the current tab carries a short rounded bar inside its box, not an underline at the bar's foot. */
 .nav {
   display: flex;
-  gap: 6px;
-  font: 600 17px / 1 var(--font-display);
-  letter-spacing: 0.1em;
+  align-items: center;
+  gap: 4px;
+  font: 700 16px / 1 var(--font-display);
+  letter-spacing: 0.14em;
   text-transform: uppercase;
 }
 .nav a {
+  position: relative;
   display: inline-flex;
   align-items: center;
-  min-height: var(--tap);
-  padding: 0 12px;
-  border-bottom: var(--line-heavy) solid transparent;
+  height: 40px;
+  padding: 0 14px;
+  border-radius: var(--r);
   color: var(--fg);
   text-decoration: none;
 }
+/* The box is 40px, the wordmark's height; the press still lands anywhere in a 44px target. */
+.nav a::before {
+  content: "";
+  position: absolute;
+  inset: calc((40px - var(--tap)) / 2) 0;
+}
 @media (hover: hover) {
-  .nav a:hover {
-    background: color-mix(in srgb, var(--fg) 10%, transparent);
+  .nav a:not([aria-current="page"]):hover {
+    background: color-mix(in srgb, var(--fg) 8%, transparent);
   }
 }
-.nav a[aria-current="page"] {
-  border-bottom-color: var(--fg);
+.nav a:not([aria-current="page"]):active {
+  background: color-mix(in srgb, var(--fg) 14%, transparent);
+}
+.nav a:focus-visible {
+  outline: 3px solid var(--fg);
+  outline-offset: 2px;
+}
+.nav a[aria-current="page"]::after {
+  content: "";
+  position: absolute;
+  right: 14px;
+  bottom: 5px;
+  left: 14px;
+  height: 3px;
+  border-radius: 3px;
+  background: var(--fg);
 }
 /* The lettered wordmark (ui/Wordmark.tsx): drawn, never typed, so it carries no text styles and no hover underline. */
 .wordmark {
