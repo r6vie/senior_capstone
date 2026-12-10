@@ -12,7 +12,7 @@ import { type BookArt, coverInk } from "../../../ui/art/bookArt";
 import { reducedMotion } from "../../interview/librarian/pen";
 import "./Book3D.css";
 import { CoverTitle } from "../../../ui/CoverTitle";
-import { drawSpineFrame } from "./spineFrame";
+import { drawCoverFrame, drawSpineFrame } from "./spineFrame";
 
 // The one book of the reveal and the Design studio (StartRevealOne and StartStudio, approved by Josef 2026-12-07): a
 // watercolour book in 3D, standing on the page's floor of dots (ui/Floor.tsx). It is one element the whole way: it arrives, floats,
@@ -191,10 +191,11 @@ export const Book3D = forwardRef<
     };
   }, [lingering, phase]);
 
-  // ---------- The spine paints with the cover ----------
-  // The art wraps round the spine, so while the clip paints the front, its frames are drawn onto the spine too: the
-  // spine fills in with the cover instead of staying white and turning at the end. The canvas stays (on its last
-  // frame, which is the still) until the book goes back to paper for another design.
+  // ---------- The cover and the spine paint from the same frames ----------
+  // The clip's frames are drawn onto the front and, as the art wraps round, onto the spine, in one loop so the two
+  // never part. The front's canvas lies over the playing video (drawCoverFrame says why). The spine's stays on its
+  // last frame, which is the still, until the book goes back to paper for another design.
+  const coverClip = useRef<HTMLCanvasElement>(null);
   const spineClip = useRef<HTMLCanvasElement>(null);
   const [spinePainting, setSpinePainting] = useState(false);
   useEffect(() => {
@@ -207,9 +208,9 @@ export const Book3D = forwardRef<
     let frame = 0;
     const draw = () => {
       const clip = video.current;
-      const canvas = spineClip.current;
-      if (!clip || !canvas || clip.readyState < 2) return;
-      drawSpineFrame(clip, canvas);
+      if (!clip || clip.readyState < 2) return;
+      if (coverClip.current) drawCoverFrame(clip, coverClip.current);
+      if (spineClip.current) drawSpineFrame(clip, spineClip.current);
     };
     const loop = () => {
       draw();
@@ -218,7 +219,7 @@ export const Book3D = forwardRef<
     frame = requestAnimationFrame(loop);
     return () => {
       cancelAnimationFrame(frame);
-      // The clip has ended (or given way): its last frame, so the spine ends where the cover does.
+      // The clip has ended (or given way): its last frame, so both end where the still takes over.
       draw();
     };
   }, [phase, shown]);
@@ -346,6 +347,9 @@ export const Book3D = forwardRef<
                         <source src={shown.anim.mp4} type="video/mp4" />
                         <source src={shown.anim.webm} type="video/webm" />
                       </video>
+                    )}
+                    {(phase === "paint" || lingering) && shown.anim && (
+                      <canvas key={`frames-${shown.id}`} ref={coverClip} className="book-art b3-clip" />
                     )}
                     <span className="b3-titles">
                       {titles.map((item, index) => (
