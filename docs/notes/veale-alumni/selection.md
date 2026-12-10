@@ -148,3 +148,8 @@ Each has enough material, but the draft couldn't be grounded. A second run, or a
 - John Knific: written ("Saving time versus making money").
 - Elizabeth Clayborne: refused again; only 2 chapters held up.
 - Franco Kraiselburd and Mark Gorski: refused this time as not enough material, so they join the list waiting on more sources.
+
+### Re-run on the expanded sources (8fc0cd60, 2026-12-09, $1.38)
+Written (11): Shardule Shah, Reid Tileston, Mark Armenante, Elizabeth Clayborne, Mark Gorski, John Dulin, Prince Ghosh, Cal Al-Dhubaib, Carmen Fontana, Halle Tecco, McKelvey Packard. Armenante's quotes are talk auto-captions, so they're lowercase; the caption mis-hearings "viva", "velocity" and "young son" were corrected to Veeva, Vlocity and Young Sohn in his book.
+
+Not yet run (the $2 cap was reached): Xyla Foxlin, Michael Rosenfield, Ari Lewis, Franco Kraiselburd, Adam Paulisick, Ann Funai, Chioma Onukwuire, Satya Moolani, Siddharth Rajupet, Alexander Chen. Left out as still too thin: Vineet Erasala, Ana Arruda, Nyasha Machote.

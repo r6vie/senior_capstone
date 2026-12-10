@@ -1,0 +1,118 @@
+{
+  "key": "cal-al-dhubaib",
+  "full_name": "Cal Al-Dhubaib",
+  "title": "Sometimes the best AI is less AI",
+  "blurb": "I worked on a transcript-processing project where the best we could get was 90% accuracy, and the client asked which 10% was wrong. Early on, I watched hospital projects get put on the shelf because there wasn't a satisfactory way to say how to handle the risk. I think AI has to be boring to be practical, and that failures come when the right systems aren't designed around its error rate.",
+  "design": "watercolor/stars",
+  "chapters": [
+    {
+      "title": "Which 10% is wrong?",
+      "text": "We were using LLM-based extraction on student transcripts, which come in so many different formats. The best we got was 90% accuracy, and the first thing the client asked was which 10% of the time it's wrong. Otherwise you're rolling the dice, and they can't run a business off that. So we studied when the AI was most likely to be wrong, like international transcripts and trimester versus quarter systems, and sent those to a human queue.",
+      "quotes": [
+        "And so what we ended up doing was studying when the AI was most likely to be wrong.",
+        "And so it's not automating a hundred percent of the workflow, but it's automating enough of it in an area where it's safe and you're more likely to have a more accurate result in the column that you trust."
+      ]
+    },
+    {
+      "title": "Hospital projects put on the shelf",
+      "text": "Early on, in 2016, 17, 18, I'd show hospital systems the predictive models we could build with machine learning. Then we'd say the models had to perform well across all demographics, so they wouldn't underperform for certain minority groups. The response sometimes was, wow, that sounds like a lot of liability. A lot of projects ended up on the shelf because the risk tolerance wasn't there, and there wasn't a satisfactory way to say, here's how you handle this.",
+      "quotes": [
+        "What would end up happening is that in those early days, I'm talking 20 16, 17 18, the response sometimes was, wow, that sounds like a lot of liability, and we're not sure that the lift we would even get across the whole population is worth going through this project."
+      ]
+    },
+    {
+      "title": "22 ways to define fairness",
+      "text": "We were building a model for student admissions, and part of the requirement was meeting quality expectations across different demographics. The client asked how we'd assert that. I told them we had to understand how they define fairness, because there are 22 different ways of calculating it, and frankly that's out of scope for the engineer. I can tell you the formulas. I need them to tell me their policy and what's correct for them.",
+      "quotes": [
+        "Well, we come back to them with, we have to understand how you define fairness, because there's 22 different ways of calculating fairness. And frankly, that's outta scope for the engineer."
+      ]
+    },
+    {
+      "title": "Where the paint assistant stops",
+      "text": "Home Depot found that one of the biggest drop-off points was people getting overwhelmed by color selection, and I'm one of them. So they built a generative experience for product selection. It's not as trivial as it sounds: it has to respect color science and style guides and be grounded in products that exist. We also decided what advice was acceptable. Picking a color is fine. Mixing or applying paint is not, and the assistant gives a hotline number.",
+      "quotes": [
+        "And there were some of the decisions that we had to make along the way about what type of advice was acceptable and non-acceptable.",
+        "So if at any point in the conversation it starts to veer into that direction, it quickly prompts the user with, here's our hotline for help with this particular inquiry."
+      ]
+    },
+    {
+      "title": "The question that gets overlooked",
+      "text": "With clients on governance, I say you want to answer three questions. What have you done upfront to test that you've minimized the risk? Once it's in production, how will you know when it's making a mistake? The third is the most important and often overlooked: what do you do then? Have you actually stress tested that plan? The failures come from systems that weren't designed around the error rate.",
+      "quotes": [
+        "And then the third question, and this is the most important question that often gets overlooked, is what do you do then? How do you get it done? Have you actually stress tested that plan?",
+        "The failures come about because the right systems weren't designed around it."
+      ]
+    }
+  ],
+  "source": {
+    "written_from": [
+      {
+        "title": "Doing AI the right way (\"The Wizard of AI\")",
+        "url": "https://casealumnus.org/features/doing-ai-the-right-way/",
+        "publication": "Case Alumnus",
+        "year": 2023,
+        "kind": "quoted article"
+      },
+      {
+        "title": "Startup champion",
+        "url": "https://casealumni.org/stories/alumni/startup-champion/",
+        "publication": "Case Alumni Association",
+        "year": 2026,
+        "kind": "quoted article"
+      },
+      {
+        "title": "#60: Cal Al-Dhubaib (Pandata)",
+        "url": "https://www.layoftheland.fm/60-cal-al-dhubaib-pandata/",
+        "publication": "Lay of The Land podcast",
+        "year": 2022,
+        "kind": "transcript"
+      },
+      {
+        "title": "Cal Al-Dhubaib, Pandata: On developing ethical AI solutions",
+        "url": "https://www.artificialintelligence-news.com/news/cal-al-dhubaib-pandata-on-developing-ethical-ai-solutions/",
+        "publication": "AI News",
+        "year": 2022,
+        "kind": "Q&A"
+      },
+      {
+        "title": "The Four Pillars of Trustworthy AI (The Digital Project Manager podcast, host Galen Low)",
+        "url": "https://www.buzzsprout.com/109730/18692695/transcript",
+        "publication": "The Digital Project Manager podcast",
+        "year": 2026,
+        "kind": "transcript (his turns only; some mis-transcribed words)"
+      }
+    ],
+    "cwru_stated": "Earned CWRU's first data science degree, 2016 (Case Alumnus)",
+    "passages": 48
+  },
+  "ask_me_about": [
+    "Strategic AI minimization",
+    "Defining fairness for a model",
+    "Why AI has to be boring",
+    "Trust engineering and who owns it",
+    "Observability for AI in production"
+  ],
+  "about_line": "I founded Pandata, an AI consultancy for heavily regulated industries, which was acquired in 2024.",
+  "cwru": [
+    {
+      "school": "CWRU",
+      "degree": "Data Science",
+      "year": 2016
+    }
+  ],
+  "facts": {
+    "organizations": [
+      "Pandata",
+      "Rubrik",
+      "Further"
+    ],
+    "fields": [
+      "ai",
+      "data science",
+      "healthcare"
+    ],
+    "stage": "sold"
+  },
+  "source_line": "Written from their words in Case Alumnus (2023), Case Alumni Association (2026), Lay of The Land podcast (2022), AI News (2022) and The Digital Project Manager podcast (2026)",
+  "source_url": "https://casealumnus.org/features/doing-ai-the-right-way/"
+}

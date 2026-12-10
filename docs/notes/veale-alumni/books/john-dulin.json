@@ -1,0 +1,105 @@
+{
+  "key": "john-dulin",
+  "full_name": "John Dulin",
+  "title": "Outsiders in the defense buying system",
+  "blurb": "I came to defense from a physics degree, machine learning and quant finance, and found that few defense businesses have technical challenges bigger than their business ones. We were outsiders, so we asked insiders for help and built a board around them. I think the future of defense is AI, and the future of AI is defense.",
+  "design": "watercolor/umbrellas",
+  "chapters": [
+    {
+      "title": "Crossing the Valley of Death",
+      "text": "Crossing the “Valley of Death” has been very difficult for us. It's the stretch between winning your first few small R&D pilot contracts and winning your first large volume contract. You need to find people in the armed forces with the ability and resources to purchase new products, then find the right use case, then align the two. We learned very quickly that there's a large gap between your customer and your user, and that one of the keys to succeeding is an efficient sales process.",
+      "quotes": [
+        "For us, crossing the “Valley of Death” has been very difficult. This is the period a defense company goes through in between winning their first few small R&D pilot contracts and winning their first large volume contract.",
+        "we learned very quickly that one of the keys to succeeding is creating an efficient sales process to prevent wasted time and resources."
+      ]
+    },
+    {
+      "title": "We were outsiders, so we asked insiders",
+      "text": "We wanted to test our maritime AI with the US Southern Command's drug interdiction mission and the SEALs. We recognized we were outsiders, so we reached out to insiders who knew the problems and players and asked for their help. We built a board of advisors for the strategic level, and at the product and sales level we brought in someone who had led special operations strategy at another defense company. We also had to think about what our first contract looks like, and what it looks like five years from now.",
+      "quotes": [
+        "We recognized we were outsiders — so we reached out to insiders who knew the problems and players and asked for their help.",
+        "What will our first contract look like? Who are those stakeholders?"
+      ]
+    },
+    {
+      "title": "My joke about McNamara and the Pentagon",
+      "text": "I like to joke that defense acquisitions are messed up because Robert McNamara believed in Taylorism, a huge top-down management structure. He was a central planner, and he created a waterfall system where no program manager buys anything that isn't defined by a Pentagon requirement, funded and overseen by Congress, and executed by a Program Office. A program of record is one that went through that process, and it takes years. OTAs, SBIRs and subcontracts are what small startups use as workarounds.",
+      "quotes": [
+        "So when we talk about all of the non-program of record ways we fight for contracts as small startups — OTAs, SBIRs, subcontracts, commercial agreements, etc. — we are talking about workarounds to McNamara’s system.",
+        "It takes years to work through the cycle."
+      ]
+    },
+    {
+      "title": "Trying is different from being persistent",
+      "text": "When I was a student and heard founders say how hard a startup was, I thought they were just trying to be humble. They were entirely right: it is way harder than you can possibly imagine. If you accept that and still want to do it, learn as quickly as possible the difference between actually trying and just being persistent. Most school and work experience teaches persistence, repeatedly working at a problem in a certain manner. Building a startup means trying with all your will, removing all excuses, and using every method available.",
+      "quotes": [
+        "When building a startup, you have to try with all of your will, remove all excuses, and try every method available to you to move forward.",
+        "Most school and work experience just teaches you to be persistent, to repeatedly work at a problem in a certain manner."
+      ]
+    },
+    {
+      "title": "Moonshot or lean: know who you are",
+      "text": "I think you need to be really clear with yourself and your investors on who you are. Are you the moonshot company, with clear expectations about when revenue comes, or the lean MVP company getting something in users' hands as fast as possible? Once you decide, don't confuse the two. If you're the lean company, don't get distracted by a cool research project. If you're the moonshot company and a commercial deal would bring a million in ARR, maybe you don't need it until your moonshot has well and truly landed.",
+      "quotes": [
+        "I think you need to be really clear with yourself and your investors on who you are.",
+        "I think it's like, just know who you are."
+      ]
+    }
+  ],
+  "source": {
+    "written_from": [
+      {
+        "title": "CWRU entrepreneur John Dulin on startup lessons and growing a business",
+        "url": "https://case.edu/news/cwru-entrepreneur-john-dulin-startup-lessons-and-growing-business",
+        "publication": "CWRU Newsroom",
+        "year": 2024,
+        "kind": "Q&A"
+      },
+      {
+        "title": "Meet John Dulin: The Founder Harnessing AI to Keep America Safe",
+        "url": "https://vineventures.com/blog/meet-john-dulin-the-founder-harnessing-ai-to-keep-america-safe/",
+        "publication": "Vine Ventures blog",
+        "year": 2023,
+        "kind": "Q&A"
+      },
+      {
+        "title": "Infinite Curiosity Pod with Prateek Joshi, John Dulin episode on AI in defense",
+        "url": "https://buzzsprout.com/1940011/14321470",
+        "publication": "Infinite Curiosity Pod",
+        "year": 2024,
+        "kind": "podcast transcript (his turns only)"
+      }
+    ],
+    "cwru_stated": "CWR '15, physics degree (stated in the article)",
+    "passages": 43
+  },
+  "ask_me_about": [
+    "Crossing the Valley of Death",
+    "Why defense AI is harder than commercial AI",
+    "How McNamara shaped defense acquisitions",
+    "Trying versus being persistent",
+    "Moonshot or lean MVP"
+  ],
+  "cwru": [
+    {
+      "school": "CWRU",
+      "degree": "physics",
+      "year": 2015
+    }
+  ],
+  "facts": {
+    "organizations": [
+      "Modern Intelligence",
+      "Freenome",
+      "Numerai"
+    ],
+    "fields": [
+      "defense",
+      "ai",
+      "biotech"
+    ],
+    "stage": "funded"
+  },
+  "source_line": "Written from their words in CWRU Newsroom (2024), Vine Ventures blog (2023) and Infinite Curiosity Pod (2024)",
+  "source_url": "https://case.edu/news/cwru-entrepreneur-john-dulin-startup-lessons-and-growing-business"
+}

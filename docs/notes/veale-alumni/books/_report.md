@@ -65,3 +65,28 @@ Total $4.18
 - wrote john-knific ($0.111, 7 calls): Saving time versus making money
 
 Total $0.26
+
+## Re-run on expanded sources (8fc0cd60), 2026-12-09
+- wrote shardule-shah ($0.162, 7 calls): Zoom dating my co-founder
+- wrote reid-tileston ($0.156, 7 calls): Equity employee to business owner
+- wrote mark-armenante ($0.119, 5 calls): Don't get stuck with titles
+- wrote elizabeth-clayborne ($0.147, 7 calls): Doing it all on maternity leave; cut: chapter 2: I approached the attending who ran our innovation center, and he got me in touch with the technology transfer office, and that's how I got my first provisional patent. | chapter 5: Entrepreneurs work even more hours: there's no off time, and you're sending emails in the middle of the night.
+- wrote mark-gorski ($0.143, 7 calls): Your body's data is an asset
+- wrote john-dulin ($0.139, 7 calls): Outsiders in the defense buying system; left off about_line
+- wrote prince-ghosh ($0.110, 5 calls): One foot planted
+- wrote cal-al-dhubaib ($0.089, 5 calls): Sometimes the best AI is less AI
+- wrote carmen-fontana ($0.085, 5 calls): You can't be what you can't see
+- wrote halle-tecco ($0.150, 7 calls): Deciding not to write another check
+- failed xyla-foxlin: AIAway: 503: The Librarian has stepped away for a little while. Nothing you’ve written is lost.
+- wrote mckelvey-packard ($0.075, 5 calls): Thinking outside the Bluetooth box
+- failed michael-rosenfield: AIAway: 503: The Librarian has stepped away for a little while. Nothing you’ve written is lost.
+- failed ari-lewis: AIAway: 503: The Librarian has stepped away for a little while. Nothing you’ve written is lost.
+- failed franco-kraiselburd: AIAway: 503: The Librarian has stepped away for a little while. Nothing you’ve written is lost.
+- failed adam-paulisick: AIAway: 503: The Librarian has stepped away for a little while. Nothing you’ve written is lost.
+- failed ann-funai: AIAway: 503: The Librarian has stepped away for a little while. Nothing you’ve written is lost.
+- failed chioma-onukwuire: AIAway: 503: The Librarian has stepped away for a little while. Nothing you’ve written is lost.
+- failed satya-moolani: AIAway: 503: The Librarian has stepped away for a little while. Nothing you’ve written is lost.
+- failed siddharth-rajupet: AIAway: 503: The Librarian has stepped away for a little while. Nothing you’ve written is lost.
+- failed alexander-chen: AIAway: 503: The Librarian has stepped away for a little while. Nothing you’ve written is lost.
+
+Total $1.38

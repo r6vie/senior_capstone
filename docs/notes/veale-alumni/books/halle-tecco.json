@@ -1,0 +1,106 @@
+{
+  "key": "halle-tecco",
+  "full_name": "Halle Tecco",
+  "title": "Deciding not to write another check",
+  "blurb": "I backed 54 companies over 15 years of angel investing, then hit pause in 2024. Since 2023, four of them shut down and four others went through recapitalizations that effectively wiped out early shareholders. That last group was the nail in the coffin for me. I've made more money building companies than investing in them, though some of that is luck.",
+  "design": "watercolor/sea-cliffs",
+  "chapters": [
+    {
+      "title": "Why I paused angel investing after 54 companies",
+      "text": "What started as a few hours a month quickly grew into a full-time (unpaid) job. The standard advice is 20-30 investments for a statistical shot at a company that returns your fund, but that same diversification spreads you too thin. My portfolio became too broad to meaningfully support, and I couldn't give founders the close work that drew me in. I hit pause in 2024, and I haven't closed the door permanently.",
+      "quotes": [
+        "Angel investing follows basic portfolio theory principles—each individual investment carries extreme risk, so you need to build a diverse portfolio. The standard advice is that you need at least 20-30 investments to have a statistically viable chance of finding a company that returns your entire fund. But it’s this same diversification that spreads you too thin. My portfolio became too broad to meaningfully support. I couldn't provide the kind of value that initially drew me to angel investing: working closely with founders to help them succeed.",
+        "What started as a few hours a month quickly grew into a full-time (unpaid) job."
+      ]
+    },
+    {
+      "title": "Recapitalizations were the nail in the coffin",
+      "text": "Just since 2023, I had one company acquired in a fire sale that returned zero to early investors, with my shares once valued at over $1M on paper. Two others were \"acquired\" with some fanfare and returned nothing, and four shut down. Four others raised money with painful recapitalizations that effectively wiped out early shareholders. That last group was the nail in the coffin for me: new investors wiping out early ones just because the market was in their favor felt like opportunistic resets.",
+      "quotes": [
+        "That last bullet was the nail in the coffin for me. For new investors to come in and wipe out early investors just because the market was in their favor was painful. It felt like opportunistic resets that enriched later investors at the expense of early supporters (not to mention early employees).",
+        "One company that raised over $100M, with my shares at one point valued at over $1M on paper, acquired in a fire sale that returned zero to early investors"
+      ]
+    },
+    {
+      "title": "Turning down the chance to raise a fund",
+      "text": "A few years ago, people were trying to convince me to raise a fund. There was a lot of money going around for emerging fund managers, and I had enough of a track record to make a reasonable VC. I talked to potential partners and colleagues, and I did the math on what size fund we'd need. Then I went back to why I'd started: fun, learning and money. I decided running a fund wasn't how I wanted to spend my time.",
+      "quotes": [
+        "A few years ago, people were trying to convince me to raise a fund. There was a lot of money going around for emerging fund managers, and I had enough of a track record to make a reasonable VC. I thought seriously about the opportunity and what it would mean for me personally and professionally. I talked to potential partners and colleagues. I did the math on what size fund we’d need to raise.",
+        "Ultimately, I decided running a VC fund was not how I wanted to spend my time."
+      ]
+    },
+    {
+      "title": "Learning without being on the cap table",
+      "text": "I convinced myself that being on cap tables would give me special insight. When I really thought about it, angel investing offered surprisingly limited learning compared to other outlets. Hosting a podcast, teaching, writing a book and having coffee with founders without the pressure to invest were equally, if not more, effective. I've found that advisory roles and board positions often provide deeper insights than passive investing. Most angels get sanitized quarterly updates, if that.",
+      "quotes": [
+        "I still believe there’s something ✨ magical ✨ you soak in working alongside founders. I just don’t think investing is the only way to get that experience.",
+        "The reality is that most angel investors get sanitized quarterly updates (if that), which barely scratch the surface of what's really happening in a company."
+      ]
+    },
+    {
+      "title": "My career could not be my life",
+      "text": "I was working way too much at Rock Health. It was seven days a week, and I wasn't working out or prioritizing relationships or family. It was a clearly missed opportunity: I needed to have my career not be my life. I could never have had a child if I worked the way I did then. I'm still super productive, but I'm grounded, and I'm proud to say I'm not a workaholic.",
+      "quotes": [
+        "It was seven days a week and I wasn’t working out, prioritizing relationships or family.",
+        "It was a clearly missed opportunity. I needed to have my career not be my life."
+      ]
+    }
+  ],
+  "source": {
+    "written_from": [
+      {
+        "title": "How CWRU alum Halle Tecco is building new models for women’s health",
+        "url": "https://case.edu/news/how-cwru-alum-halle-tecco-building-new-models-womens-health",
+        "publication": "CWRU Newsroom",
+        "year": 2026,
+        "kind": "Q&A"
+      },
+      {
+        "title": "Why I stopped angel investing after 15 years (and what I'm doing instead)",
+        "url": "https://halletecco.substack.com/p/why-i-stopped-angel-investing-after",
+        "publication": "Halle Tecco's newsletter Massively Better Healthcare",
+        "year": 2025,
+        "kind": "her own essay"
+      },
+      {
+        "title": "Fertility Help, Better Balance: Natalist Founder Sets Goals",
+        "url": "https://community.thriveglobal.com/fertility-help-better-balance-natalist-founder-sets-goals/",
+        "publication": "Thrive Global",
+        "year": 2019,
+        "kind": "quoted article"
+      }
+    ],
+    "cwru_stated": "CWR '06, bachelor's in finance, Weatherhead (stated in the article)",
+    "passages": 53
+  },
+  "ask_me_about": [
+    "Why I paused angel investing",
+    "Becoming an LP in VC funds",
+    "Advisory and board roles versus passive investing",
+    "Not being a workaholic",
+    "Translating healthcare complexity into clarity"
+  ],
+  "about_line": "I founded Rock Health and Natalist, which was acquired, and I'm Board Chair of Cofertility. I teach at Columbia Business School.",
+  "cwru": [
+    {
+      "school": "Weatherhead School of Management",
+      "degree": "Bachelor's in finance",
+      "year": 2006
+    }
+  ],
+  "facts": {
+    "organizations": [
+      "Cofertility",
+      "Rock Health",
+      "Natalist"
+    ],
+    "fields": [
+      "healthtech",
+      "fertility",
+      "venture capital"
+    ],
+    "stage": "sold"
+  },
+  "source_line": "Written from their words in CWRU Newsroom (2026), Halle Tecco's newsletter Massively Better Healthcare (2025) and Thrive Global (2019)",
+  "source_url": "https://case.edu/news/how-cwru-alum-halle-tecco-building-new-models-womens-health"
+}

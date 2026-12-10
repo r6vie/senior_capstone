@@ -1,0 +1,100 @@
+{
+  "key": "mark-armenante",
+  "full_name": "Mark Armenante",
+  "title": "Don't get stuck with titles",
+  "blurb": "I took a director job at a company no one ever heard of, after running a couple hundred people, and went home to explain it to my parents. I sat on an audit committee once and my eyes glazed over. I was a good head of sales and a good founder, but not a great CEO. I think you have to set your pride aside.",
+  "design": "watercolor/city",
+  "chapters": [
+    {
+      "title": "Giving up a title for Oracle",
+      "text": "I was an executive vice president with a couple hundred people working for me when Oracle, still a small company in 1986, offered me a job as a director to start a new group. I had to go home and explain to my mom and dad that I wasn't an executive vice president anymore, that I was a director working for a company no one ever heard from. Don't get stuck with titles and positions. I've seen so many people turn down a great opportunity in a great new industry because they couldn't hold on to the prestige they thought they had, and it's a grave mistake.",
+      "quotes": [
+        "and uh so again i had to go home explain to my mom and dad that i wasn't an executive vice president anymore i was a director working for this company that no one ever heard from which is kind of another lesson i've learned along the way don't get stuck with titles uh and positions i've seen so many"
+      ]
+    },
+    {
+      "title": "A good founder, not a great CEO",
+      "text": "The other two sales founders and I were smart enough to know we weren't going to be the CEO. We were getting on in years and needed someone younger, so we hired someone extremely smart and super motivated. I'm just not a good administrator. I know how to sell, roughly build a company and motivate people, but I once sat on an audit committee and my eyes glazed over. I was a good head of sales and a good founder, and as chairman I could steer. You have to set your pride aside, or the company fails or the investors throw you out. It's not pretty.",
+      "quotes": [
+        "i'm just not a good administrator you know i know how to sell i know how to to roughly build the company and motivate people and get things done but uh i remember i was once on the audit committee of Veeva systems i didn't belong there it was just my eyes glazed over i had no interest",
+        "you have to be aware you have to set your pride aside and i've seen companies where they can't and uh companies either fail or you know the investors get involved and you're thrown out of the position uh it's not pretty"
+      ]
+    },
+    {
+      "title": "My first venture and Europe's mistakes",
+      "text": "Pharma Systems was my first quasi failure. We didn't go to jail and we didn't go bankrupt, but over four years, with the hours I worked, it probably paid minimum wage. The company started in the UK and I set up the US company as independent, but we cross guaranteed each other's loans. In the end I paid for their mistakes in Europe. Watch your corporate structure. And keep up to date on your payroll taxes, because when the IRS knocks and says they're here to shut you down, you don't make those mistakes again.",
+      "quotes": [
+        "and at pharma systems i learned that you got to watch your corporate structure because um the seed of the company started in the uk and i kind of took a a u.s company create the u.s company as an independent company but we cross guaranteed each other's loans each other's uh finances and in the end i ended up paying for their mistakes over in europe",
+        "one of the lessons learned there is keep up to date on your payroll taxes because when the irs comes to your door knocks on it and says we're here to shut you down it's uh it's a life lesson"
+      ]
+    },
+    {
+      "title": "What customers say versus what they need",
+      "text": "The customer will tell you what they want, but it's rarely what they want. They tell you what they think they want. You have to understand what they really need, and also what the person making the decision wants, his or her boss, because that's who's buying. I still think walking into someone's office and looking at their desk, where you might see a picture of someone's kids, maybe someone square dancing or mountain climbing, gives you a rapport and an insight you just can't get over Zoom.",
+      "quotes": [
+        "because the customer will tell you what they want but it's rarely what they want they tell you what they think they want uh you have to go and understand what they number one what they really need and not only what they want but what's the person who's making the decision you know his or her boss what do they want to because that's who's buying",
+        "walking into someone's office looking around an office or their desk and seeing what's there you see a picture of someone's kids and maybe someone's square dancing or mountain climbing"
+      ]
+    },
+    {
+      "title": "Shakespeare, and wishing I'd taken more",
+      "text": "Even though I was studying science, my three favorite courses at Case were taught by one professor: comedies, tragedies and histories of Shakespeare. What I learned from him was that he had the most passion for a subject. I wish I had stepped outside the bounds and taken a few more of those courses. I think I can still recite Henry, act three, scene one, from memory, and if you're in someone's office and there's a copy of Shakespeare on the desk, it builds a bond.",
+      "quotes": [
+        "my three favorite courses at uh at case were taught by david orenstein and he taught me comedies tragedies and histories shakespeare and they were the three best courses i had at the university",
+        "i think i can still recite henry the act henry the the third act three scene one uh from memory and uh you know it builds a builds a bond with someone"
+      ]
+    }
+  ],
+  "source": {
+    "written_from": [
+      {
+        "title": "How alum Mark Armenante built a career on big risks and zero regrets",
+        "url": "https://case.edu/news/how-alum-mark-armenante-built-career-big-risks-and-zero-regrets",
+        "publication": "CWRU Newsroom",
+        "year": 2026,
+        "kind": "quoted article"
+      },
+      {
+        "title": "Entrepreneurship Speaker Series: Mark Armenante, Founder, Veeva Systems",
+        "url": "https://www.youtube.com/watch?v=sV4MvoVE8SI",
+        "publication": "Veale Institute for Entrepreneurship",
+        "year": 2020,
+        "kind": "talk transcript (auto-captions: no punctuation or capitals, some mis-heard words, e.g. \"Veeva\" for Veeva, \"Vlocity\" for Vlocity, \"Young Sohn\" for Young Sohn; his turns only)"
+      }
+    ],
+    "cwru_stated": "WRC '74 (stated in the article)",
+    "passages": 44
+  },
+  "ask_me_about": [
+    "Not getting stuck with titles",
+    "Knowing you aren't the right CEO",
+    "Lessons from a first failed venture",
+    "What customers really need versus say",
+    "Taking liberal arts courses as a scientist"
+  ],
+  "about_line": "I co-founded Veeva Systems, and I now work on restaurants, wine and farming.",
+  "cwru": [
+    {
+      "school": "CWRU",
+      "year": 1974
+    }
+  ],
+  "facts": {
+    "organizations": [
+      "Veeva Systems",
+      "Vlocity",
+      "Oracle",
+      "Siebel Systems",
+      "Pharma Systems",
+      "Burroughs"
+    ],
+    "fields": [
+      "software",
+      "pharma",
+      "farming"
+    ],
+    "stage": "sold"
+  },
+  "source_line": "Written from their words in CWRU Newsroom (2026) and Veale Institute for Entrepreneurship (2020)",
+  "source_url": "https://case.edu/news/how-alum-mark-armenante-built-career-big-risks-and-zero-regrets"
+}
