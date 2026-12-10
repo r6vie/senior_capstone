@@ -261,6 +261,51 @@ Patterns added after v1. Each entry: name, the task it solves, date, owner, snip
 - **Covers on the boards are lettered as in the app**: each watercolour cover in its art's `coverInk` (cream on
   city, mesa and lighthouse at dusk), its name on the paint with no knockout; strata covers in ink on a white knockout.
 
+### Build handoff: a label under the author's name, only where the name blends (canvas page "The book", board `CoverNames`, "The label, hugging the name"; approved by Josef 2026-12-10; not built yet)
+
+**What.** On a few watercolour covers the author's name lands on busy paint and blends in (thread, umbrellas,
+sunflowers on the 12-cover test). On those covers only, the name sits on a flat label in the cover's own ground
+colour. Every other cover keeps the name on the paint, exactly as today (`--art-knockout: transparent`). Josef: "make
+sure we implement good logic on when to show it and when not, so it doesn't appear unnecessarily."
+
+**The label.**
+- Fill: the art's ground colour, `nameGround`, a new field per art in `ui/art/watercolor/manifest.json` (below). Flat,
+  square like the book, no radius, no border, no shadow, no fade.
+- Padding: the name's existing `2px 3px 1px` (× `--bs`), and the existing `-3px` left margin, so the letters don't move
+  when the label turns on.
+- Width: hugs the name's **widest line**, never the column. A two-line name ("Elizabeth / Clayborne") ends at
+  "Clayborne" + its padding, not at the cover's right edge. CSS alone can't shrink a wrapped box, so set the name's
+  `width` to its widest line once fonts are ready: a `Range` over the name's text, `max(getClientRects().width)` +
+  both paddings, `box-sizing: border-box`. Re-measure if the name or the book's scale changes.
+- Type and colour unchanged: the art's `coverInk`.
+
+**When it shows (the important part).** A label is earned by measurement, never by a per-cover list or a guess.
+1. **What's measured:** the art itself (the cover file), not the rendered page, under the rectangle the name's text
+   occupies (its line boxes, not the column). Map the rectangle into the image with the same `object-fit: cover`
+   crop the cover uses.
+2. **The test:** for every pixel there, the WCAG contrast between that pixel and the art's `coverInk`. The label turns
+   on when **more than 2% of those pixels are below 3:1**. On the test set this catches exactly the three blended
+   names and none of the nine others (the next highest was 0.4%; values in the mock below).
+3. **Same answer at every size.** Measure in the 176 × 257 shelf-book frame (the art and type scale together by
+   `--bs`), and use that answer for the shelf book, the large book, the reader's flight and the phone, so a name never
+   gains a label at one size and loses it at another.
+4. **No flash.** Decide before the cover is shown: the cover is already hidden while its picture loads
+   (`img[data-pending]`); run the check on load, set `data-name-label` on `.book-cover`, then reveal. Cache the answer
+   per book (art id + title + name) in memory so re-renders don't re-measure.
+5. **Animated covers** (video): measure the art's still (`cover` webp, or the poster), the same picture the video starts
+   from.
+6. **If measuring fails** (canvas unavailable, image error): no label. Never fall back to showing it.
+7. Titles and names change the rectangle, so the answer is per book, not per art. Don't precompute a per-art yes/no.
+
+**`nameGround` per art (build time, once).** The colour under the title where the ink already reads best: in the
+title area of the 176 × 257 frame, sort the pixels by contrast with `coverInk`, take the best eighth, and use their
+per-channel median. Store as a hex in the manifest. On the test set this gives contrast with the ink of 4.7 (umbrellas)
+to 10+ (thread, sunflowers). If an art's `nameGround` comes out under 4.5:1 with its ink, tell Design rather than
+lighten it by hand.
+
+**Mock code:** `docs/design/shelf/handoff-cover-names/` (`covers_mock.py` writes the 12-cover page with the label and
+the width fit; `measure_mock.py` computes the 2%/3:1 test and `nameGround` from a render). Questions go to UI Design.
+
 ### Build handoff: the Librarian's new marks (canvas page "Interview, redesigned", board `LibMarks`; approved by Josef 2026-12-08; built 2026-12-08 in `b010167a`, `web/src/features/interview/librarian/`; a question is an underline (Josef, 12-08))
 
 The server already sends the moves `circle` and `question` (and `tick`); today the client draws circle as an
