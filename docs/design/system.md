@@ -663,7 +663,7 @@ This is one design for every open book: a reader's book, an unclaimed book, the 
   - author summary 300 characters (today `MAX_BLURB` 600);
   - book title 60 (today `MAX_BOOK_TITLE` 80);
   - chapter titles 60 (today `MAX_CHAPTER_TITLE` 100).
-- **Ask me about topics are new data:** up to four per author, each short. They need an API field. Plan it with the orchestrator and the API seat.
+- **Ask me about topics are new data:** up to four per author, **24 characters each at most**, so two chips always share a row and four topics take at most two rows. Don't shrink chips or gaps to make a longer topic fit. They need an API field. Plan it with the orchestrator and the API seat.
 - No topics: the Ask me about label is left out and the plate closes up.
 
 **Phone.** One page at a time: the author, the contents, a chapter.
