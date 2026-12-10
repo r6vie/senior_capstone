@@ -145,7 +145,15 @@ async def _add(
 ) -> dict:
     """Store a message (or, with no sender, an app note) and mark it new for whoever didn't write it or take
     its step. A private line (`only_for`) is new for nobody: it records that member's own step."""
+    # MongoDB keeps milliseconds, so a line and the note written with it could share a time and come back in
+    # either order: each message is kept at least a millisecond after the checkout's last.
     now = datetime.now(UTC)
+    now = now.replace(microsecond=now.microsecond // 1000 * 1000)
+    last = await database.messages.find_one(
+        {"checkout_id": checkout["_id"]}, {"sent_at": 1}, sort=[("sent_at", DESCENDING)]
+    )
+    if last and last["sent_at"].replace(tzinfo=UTC) >= now:
+        now = last["sent_at"].replace(tzinfo=UTC) + timedelta(milliseconds=1)
     participants = [checkout["reader_id"], checkout["author_id"]]
     message = {
         "_id": str(uuid4()),
