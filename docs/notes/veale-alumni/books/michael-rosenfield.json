@@ -1,55 +1,55 @@
 {
   "key": "michael-rosenfield",
   "full_name": "Michael Rosenfield",
-  "title": "The right problem for the right person",
-  "blurb": "I think a generated test is still a static guess, and the real problems start when it meets the live app. I also believe entering industry sets you up for success, and you can always jump ship later.",
+  "title": "Quitting Google to build something",
+  "blurb": "My co-founder and I quit our full-time jobs to work on problems we saw at Google, and came out of Y Combinator with a seed round. We started with an AI coding assistant and changed direction. I think entering industry first sets you up well.",
   "design": "watercolor/sprouts",
   "chapters": [
     {
-      "title": "A queen mattress cover for CWRU students",
-      "text": "The biggest one is finding customers. You need somebody who feels the pain of a problem largely enough that they will use your product, and then you strike a balance between that and proceeding in the right direction. Say I pitch a really good queen mattress cover to CWRU students, and then I find out they don't actually have queen mattresses. Switch to twin covers and they cost a thousand dollars, and CWRU students don't have that money to spend. A problem has to be solved in the right way for the right person.",
+      "title": "Quitting Google to do Y Combinator",
+      "text": "We effectively quit our full-time jobs to explore solutions to the problems we saw while working at Google, especially the ones resonating with folks in the real world. Every week at Y Combinator there were great visitors at every stage you could think of, from the Airbnb founder to a robotics company founder, who asked good questions to expose what newcomers must understand. In a room with hundreds of companies you can see what factors contribute to a big sale, and it sinks in that you can achieve it too. By the end of our time there, we had raised a seed round.",
       "quotes": [
-        "You can say to a CWRU student: ‘I’ve got a really good queen mattress cover, you’re all going to love it!” And then you find out they don’t actually have queen mattresses. So you change it to twin mattress covers, but they cost a thousand dollars.",
-        "You need to find somebody who feels the pain of a problem largely enough that they will use your product, then strike a balance between that and proceeding in the right direction.",
-        "You always have to solve a problem in the right way for the right person."
+        "We effectively quit our full time jobs to explore solutions to the problems we saw while working at Google—especially challenges that are resonating with folks in the real world.",
+        "You can sort of see what factors contribute to making a big sale when you’re in a room with hundreds of companies—and it sinks in that you can achieve it too.",
+        "By the end of our time at Y Combinator, we successfully fundraised a seed round"
       ],
-      "contents_line": "Finding customers who feel the pain enough to use your product"
+      "contents_line": "The Airbnb founder and a robotics founder came through our room at Y Combinator"
     },
     {
-      "title": "The insight that changed what we built",
-      "text": "We were initially building an AI coding assistant that traced code execution to teach it how a specific codebase behaves. In doing so, we realized that if you capture the right code-level runtime data, like local variables, request and arguments, LLMs become quite effective at figuring out the impact of errors and debugging them. From that insight, we began working on a tool that monitors for errors and collects all the relevant context in one place: logs, endpoint, request bodies, the stack trace, local variables and relevant code.",
+      "title": "Finding customers who feel the pain",
+      "text": "The biggest challenge is finding customers: somebody who feels the pain of a problem largely enough that they'll use your product, and then striking a balance between that and proceeding in the right direction. Say you tell a CWRU student you've got a really good queen mattress cover, and they don't have queen mattresses. So you switch to twin covers, but they cost a thousand dollars, and students don't have that money to spend. You always have to solve a problem in the right way for the right person.",
+      "quotes": [
+        "The biggest one is finding customers. You need to find somebody who feels the pain of a problem largely enough that they will use your product, then strike a balance between that and proceeding in the right direction.",
+        "You always have to solve a problem in the right way for the right person."
+      ],
+      "contents_line": "A queen mattress cover, a CWRU student with a twin bed, and a thousand-dollar price"
+    },
+    {
+      "title": "Pivoting from a coding assistant to bug monitoring",
+      "text": "We were initially building an AI coding assistant that traced code execution to teach it how a specific codebase behaves. In doing so, we realized that if you capture the right code-level runtime data, like local variables, request and arguments, LLMs become quite effective at figuring out the impact of errors and debugging them. From that insight, we began working on Decipher, which monitors for errors and collects all the relevant context in one place. We'd also noticed that the overhead of working out which errors matter is so high that people, including us, sometimes only pay attention to bugs that come from a user complaint.",
       "quotes": [
         "We were initially building an AI coding assistant that traced code execution to teach it how a specific codebase behaves",
         "In doing so, we realized that if you capture the right code-level runtime data (local variables, request, arguments, etc.) LLMs become quite effective at figuring out the impact of errors and debugging them."
       ],
-      "contents_line": "How capturing code-level runtime data made LLMs good at debugging"
+      "contents_line": "Our AI coding assistant turned into Decipher once the errors started to matter"
     },
     {
-      "title": "A generated test is a static guess",
-      "text": "Claude can already generate a decent Playwright file from a repo and prompt. That solves first-draft generation. It does not solve repeatability. A generated test is still a static guess, and the real problems start when it meets the live app: the browser is logged out, a modal appears, a feature flag changes the path, a selector is stale. That's the gap between \"Claude wrote a script\" and \"we have durable E2E coverage.\"",
+      "title": "Starting in industry before a startup",
+      "text": "I joined a full-time job with an onboarding program for two years that teaches the fundamentals. What I picked up there was mostly things you can only learn through practice, like how to do a sales call and build product intuition. Employees who are recent graduates tend to be put in a prime position to learn. Entering industry sets you up for success, and you can always choose to jump ship later to start your own independent business.",
       "quotes": [
-        "A generated test is still a static guess. The real problems start when it meets the live app: the browser is logged out, a modal appears, a feature flag changes the path, a selector is stale, or the app changed in a way that requires updating the test without changing what it is supposed to verify.",
-        "That is the gap between “Claude wrote a script” and “we have durable E2E coverage.”"
-      ],
-      "contents_line": "Why a generated test is a static guess until it meets the live app"
-    },
-    {
-      "title": "What accelerators want to see",
-      "text": "There has never been an easier time to code, but can you do it in a way that solves someone's problem? Much of the application process boils down to demonstrating skills accelerators are looking for. It's about being able to build something from start to finish. Prove you can build in tandem with the customers' wants, whether that's with a family friend, other students, or in your parents' industry.",
-      "quotes": [
-        "Prove to accelerators that you can build in tandem with the customers’ wants, whether that’s with a family friend, other students, or in your parents’ industry.",
-        "It goes beyond education—it’s about being able to build something from start to finish."
-      ],
-      "contents_line": "Demonstrating you can build from start to finish, in tandem with customers' wants"
-    },
-    {
-      "title": "Why I'd start in industry first",
-      "text": "Some things you can only learn through practice, like how to do a sales call and build product intuition. I joined a full-time job with an onboarding program for 2 years which teaches the fundamentals. Recent graduates tend to be put in a prime position to learn. Entering industry sets you up for success, and you can always jump ship later to start your own independent business.",
-      "quotes": [
-        "Mostly things you can only learn through practice, like how to do a sales call and build product intuition.",
+        "Mostly things you can only learn through practice, like how to do a sales call and build product intuition. I joined a full-time job with an onboarding program for 2 years which teaches the fundamentals.",
         "Entering industry sets you up for success and you can always choose to jump ship later to start your own independent business."
       ],
-      "contents_line": "Why starting at a full-time job with an onboarding program comes first"
+      "contents_line": "Two years of onboarding taught me sales calls and product intuition by practice"
+    },
+    {
+      "title": "Getting into an accelerator",
+      "text": "Start applying to a bunch, but the honest question is whether you'll be in a good position to do well once you're there. Much of the application boils down to demonstrating skills accelerators look for, and it goes beyond education: it's about being able to build something from start to finish. There has never been an easier time to code, but can you do it in a way that solves someone's problem? Prove to accelerators that you can build in tandem with the customers' wants, whether that's with a family friend, other students, or in your parents' industry.",
+      "quotes": [
+        "Much of the application process boils down to demonstrating skills that accelerators are looking for. It goes beyond education—it’s about being able to build something from start to finish.",
+        "Prove to accelerators that you can build in tandem with the customers’ wants, whether that’s with a family friend, other students, or in your parents’ industry."
+      ],
+      "contents_line": "Prove you can build from start to finish, solving someone's problem with them"
     }
   ],
   "source": {
@@ -80,10 +80,11 @@
     "passages": 35
   },
   "ask_me_about": [
+    "Y Combinator",
     "Finding customers",
-    "Starting in industry"
+    "Pivoting a product"
   ],
-  "about_line": "I co-founded Decipher, where we worked on infrastructure for autonomously generating and maintaining end-to-end tests.",
+  "about_line": "I co-founded Decipher, where we built infrastructure for autonomously generating and maintaining end-to-end tests.",
   "cwru": [
     {
       "school": "CWRU",
@@ -93,28 +94,40 @@
   "facts": {
     "phrases": [
       {
-        "kind": "organization",
-        "text": "Decipher"
+        "kind": "school",
+        "text": "Cognitive science minor"
       },
       {
         "kind": "organization",
-        "text": "Google"
-      },
-      {
-        "kind": "field",
-        "text": "Software"
-      },
-      {
-        "kind": "field",
-        "text": "Ai"
-      },
-      {
-        "kind": "field",
-        "text": "Testing"
+        "text": "Senior product manager at Google"
       },
       {
         "kind": "milestone",
-        "text": "Raised money for their venture"
+        "text": "Shipped native ads on Google Maps"
+      },
+      {
+        "kind": "organization",
+        "text": "Y Combinator W24"
+      },
+      {
+        "kind": "organization",
+        "text": "Co-founded Decipher (AI error monitoring)"
+      },
+      {
+        "kind": "milestone",
+        "text": "Raised a seed round"
+      },
+      {
+        "kind": "field",
+        "text": "Product management"
+      },
+      {
+        "kind": "field",
+        "text": "AI developer tools"
+      },
+      {
+        "kind": "field",
+        "text": "Automated end-to-end software testing"
       }
     ]
   },

@@ -1,43 +1,45 @@
 {
   "key": "mckelvey-packard",
   "full_name": "McKelvey Packard",
-  "title": "Thinking outside the Bluetooth box",
-  "blurb": "I had multiple employees tell me the technology we wanted to build wasn't possible, and they quit. We made it work anyway and now hold a patent on it. Back in high school I designed an electric car by taking out the batteries.",
+  "title": "Bluetooth wasn't supposed to do that",
+  "blurb": "I work on patented proximity-based authentication, so you log in just by being nearby. It took a couple of years to build, and employees who said it was impossible quit. I think security should be so easy it's second nature.",
   "design": "watercolor/beneath",
   "chapters": [
     {
-      "title": "The employees who said it was impossible",
-      "text": "When we first started developing the technology, it wasn't how Bluetooth and wireless communication typically works. It was very difficult, and multiple employees told us, \"Hey, this isn't possible. This isn't how this technology works.\" They ended up quitting. It made us work really hard to figure out how to make it work, and thankfully now we have a patent on it.",
+      "title": "Building technology people said was impossible",
+      "text": "The first few years we were just working on the tech and trying to figure it out. A typical Bluetooth headset has to disconnect from your phone before it connects to your computer, but we wanted to communicate with both at the same time. Multiple employees told us it wasn't possible, and they ended up quitting. It made us work really hard to figure out how to make it work, and thankfully now we have a patent on it.",
       "quotes": [
-        "And so they actually ended up quitting, but it made us work really hard to figure out the technology and figure out how we could make this work. And thankfully now we have a patent on it."
+        "But we'd actually be able to communicate with both of them at the same time.",
+        "And so they actually ended up quitting, but it made us work really hard to figure out the technology and figure out how we could make this work."
       ],
-      "contents_line": "Why engineers said the technology wasn't possible, and how we made it work"
+      "contents_line": "Engineers quit, saying it couldn't be done, and then we got the patent"
     },
     {
-      "title": "Taking the low burn Midwest route",
-      "text": "We were founded out of Case Western here in Cleveland, and we're taking that Midwest feeling and trying to grow it. We didn't immediately move to the Bay Area to build the company as quickly as possible. The patent journey was relatively long, a couple of years to develop. So it was the low burn journey of a Midwest company, and now we've built traction and can really grow.",
+      "title": "Designing an affordable electric car in high school",
+      "text": "In 2010, for a senior project, I decided to create an electric car that was more affordable and more efficient. I grew up middle class, and the Tesla was an awesome car, but I don't think a normal person could afford it. My idea was to reduce the batteries, since that cuts weight and cost, and you can remove other materials too. I emailed Elon Musk the concept, and to this day I'm convinced it was the inspiration for the Model 3.",
+      "quotes": [
+        "I decided to create an electric car that was more affordable and more efficient.",
+        "I actually ended up emailing Elon Musk the concept for the car."
+      ],
+      "contents_line": "A senior project to build an electric car my family could afford"
+    },
+    {
+      "title": "Why basic security keeps failing",
+      "text": "The Ticketmaster breach came down to two basics: hackers got credentials from the dark web, and the account had no 2FA to stop them. Only 34% of people use a password manager, only 45% use 2FA, and only a third of organizations require it. The current solutions aren't user-friendly, and organizations opt for what's most convenient, so they won't put those protections in place. People think security has to be more complicated, and we're flipping that on its head.",
+      "quotes": [
+        "Only 34% of people use a password manager. Only 45% of people use 2FA, and only a third of organizations require that people use 2FA.",
+        "We want to make security so easy and convenient that it's second nature."
+      ],
+      "contents_line": "Hackers got in through an account that had no 2FA to stop them"
+    },
+    {
+      "title": "Building a startup in the Midwest",
+      "text": "We were founded out of Case Western in Cleveland, and we didn't immediately move to the Bay Area to build the company as quickly as possible. The patent journey was relatively long, a couple of years, so we took the low burn journey of a Midwest company. Now we've built traction, and we have companies and an Air Force contract, so we can really grow and expand. Early on we met some exceptional investors and advisors, and we're bringing in more.",
       "quotes": [
         "So we didn't immediately move to the Bay Area or anything to try to build the company as quickly as possible.",
-        "And so yeah, taking the low burn journey of a Midwest company."
+        "Now we're getting to the point that we've built traction and have these companies and the Air Force contract that we can really grow and expand now."
       ],
-      "contents_line": "Building a Midwest company from Cleveland, and why we didn't move to the Bay Area"
-    },
-    {
-      "title": "The cheaper electric car I emailed to Musk",
-      "text": "For a senior project in high school, I decided to create an electric car that was more affordable and more efficient. This was 2010, and there was a Tesla, an awesome car, but I don't think a normal person could afford it at the time. I grew up middle-class and wanted a car for the everyday person. To make it work you had to make it more efficient and ultimately remove the batteries: less weight, less cost. I emailed Elon Musk the concept, and I'm still convinced it was the inspiration for the Model 3.",
-      "quotes": [
-        "I knew the way to make that work is that you had to make it more efficient and ultimately remove the batteries that were in the vehicle because reducing the amount of batteries would decrease the weight of the vehicle.",
-        "I actually ended up emailing Elon Musk the concept for the car. To this day, I am still convinced that it was the inspiration for the Model 3."
-      ],
-      "contents_line": "Designing a cheaper electric car in high school and emailing the concept to Musk"
-    },
-    {
-      "title": "Security that's so easy it's second nature",
-      "text": "Data breaches are on the rise, and they're always linked back to basic protections on the user side. The current solutions aren't really user-friendly, and organizations opt for what's most convenient for their users, so they won't put protections in place. People often think that to be secure, a solution has to be more complicated. We're flipping that on its head.",
-      "quotes": [
-        "And people often think that in order to be secure, your solution has to be more complicated. So we are flipping that on the head."
-      ],
-      "contents_line": "Why breaches keep rising, and why security doesn't have to be complicated"
+      "contents_line": "We skipped the Bay Area and built the company the Midwest way, on low burn"
     }
   ],
   "source": {
@@ -54,13 +56,14 @@
     "passages": 23
   },
   "ask_me_about": [
-    "Impossible wireless tech",
-    "High school electric car",
-    "Easy-to-use security"
+    "Proximity authentication",
+    "Building in the Midwest",
+    "Phishing resistance"
   ],
-  "about_line": "I co-founded Everykey, which makes patented proximity-based authentication.",
+  "about_line": "I co-founded Everykey, a proximity-based authentication company that was founded out of Case Western.",
   "cwru": [
     {
+      "program": "Aerospace and Mechanical Engineering",
       "school": "CWRU"
     }
   ],
@@ -71,20 +74,28 @@
         "text": "Everykey"
       },
       {
+        "kind": "milestone",
+        "text": "Co-founded Everykey"
+      },
+      {
+        "kind": "milestone",
+        "text": "Everykey has an Air Force contract"
+      },
+      {
+        "kind": "milestone",
+        "text": "Patented proximity-based authentication"
+      },
+      {
+        "kind": "milestone",
+        "text": "Started a renewable energy company in college"
+      },
+      {
         "kind": "field",
         "text": "Cybersecurity"
       },
       {
         "kind": "field",
-        "text": "Authentication"
-      },
-      {
-        "kind": "place",
-        "text": "Cleveland"
-      },
-      {
-        "kind": "milestone",
-        "text": "Raised money for their venture"
+        "text": "Wireless authentication technology"
       }
     ]
   },

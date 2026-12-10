@@ -1,35 +1,45 @@
 {
   "key": "chioma-onukwuire",
   "full_name": "Chioma Onukwuire",
-  "title": "Seeing the bodice, not the shirt",
-  "blurb": "My mom was asked why she did not wear native Nigerian clothing, and she said it was too expensive and the shipping took too long. That was when I decided to come up with a solution. If someone's wearing a shirt, I won't see a shirt; I'll see the bodice, the sleeves and the collar.",
+  "title": "Making African fashion easier to find",
+  "blurb": "I started a business to bring African fashion to America, and I work with artists from African nations. I've seen how hard funding is for Black founders. I think it's OK to put the business down and take care of yourself first.",
   "design": "watercolor/koi",
   "chapters": [
     {
-      "title": "My mom said it was too expensive",
-      "text": "Growing up, African fashion was really hard to come by in America. The deciding factor was when my mom was asked why she did not wear native Nigerian clothing, and she basically answered that it was too expensive and the shipping times were long. It was at that moment I decided to come up with a solution. I wanted African fashion to be more accessible here, and designers and sewists to have a platform to grow their business.",
+      "title": "Starting a business to solve my mom's problem",
+      "text": "Growing up, African fashion was really hard to come by in America. The deciding factor was when my mom was asked why she did not wear native Nigerian clothing, and she basically answered that it was too expensive and the shipping times were long. It was at that moment I decided to come up with a solution. I wanted to make African fashion more accessible in America and give African designers and sewists a platform to grow their business.",
       "quotes": [
         "The deciding factor was when my mom was asked why she did not wear native Nigerian clothing, and she basically answered that it was too expensive and the shipping times were long.",
         "I wanted CHIMU to make African fashion more accessible in America, give African fashion designers and sewists a platform to grow their business, and showcase the beauty of Africa in America."
       ],
-      "contents_line": "Why African fashion was hard to come by in America, and what I decided to do"
+      "contents_line": "The day my mom said African clothes were too expensive and shipped too slow"
     },
     {
-      "title": "What happens if you don't change?",
-      "text": "My change-management professor taught us to ask people who are resistant what would happen if they do the thing, or what will happen if they don't. It showed you their motivations, and it showed the person theirs as well. I took that into my everyday life. Why do I do this if I don't like change? Is the change bad, or does it represent a fear I have? I will always carry that.",
+      "title": "Working with artists from African nations",
+      "text": "I work with a lot of artists from African nations, and in a lot of those countries, people just want the opportunity to have their designs shown in the American market. My favorite piece so far is the red and purple skirt from Zambia. It was my first time working with an African country that I had absolutely no connection to. The artisans do amazing work, they just need people to see it.",
       "quotes": [
-        "He taught us about learning why people are resistant to change and also the skill of asking people who are resistant: “What would happen if you do this thing? Or what will happen if you don’t?”",
-        "Is it because the change is bad, or does it represent a fear I have? And I will always carry that."
+        "I love all the pieces, but my favorite piece so far is the red and purple skirt from Zambia. This was my first time working with an African country that I had absolutely no connection to.",
+        "I work with a lot of artists from African nations, and in a lot of those countries, people just want the opportunity to have their designs shown in the international markets, in the American market"
       ],
-      "contents_line": "Asking resistant people what happens if they change, and what if they don't"
+      "contents_line": "The red and purple skirt from Zambia, from a country I had no connection to"
     },
     {
-      "title": "I don't see a shirt",
-      "text": "I'm mostly an open book, but I haven't really told people this, though they may not be surprised. I can tell you how many parts a person's outfit is or how it was made, just based on what I've learned. If someone's wearing a shirt, I won't see a shirt; I'll see the bodice, the sleeves and the collar and how they put it together.",
+      "title": "Funding a business as a Black entrepreneur",
+      "text": "Running a business is expensive, and getting funding isn't easy. It's well-documented how hard it is for Black people to get funding because of systemic racism, and I've seen it with many Black businesses. I've also noticed people wanting to help Black businesses by talking but not putting their money where their mouth is. It feels like we must suffer to be successful, but it's OK to put the business down and take care of yourself first.",
       "quotes": [
-        "If someone’s wearing a shirt, I won’t see a shirt; I’ll see the bodice, the sleeves and the collar and how they put it together."
+        "I’ve also noticed a trend in people wanting to help Black businesses by talking but don’t want to put their money where their mouth is.",
+        "It’s OK to put the business down and take care of yourself first."
       ],
-      "contents_line": "How I see the parts of an outfit, like the bodice and sleeves, not the shirt"
+      "contents_line": "It feels like we must suffer to be successful, but it's OK to step back"
+    },
+    {
+      "title": "Asking why people resist change",
+      "text": "My change-management professor taught us to ask people who are resistant: what would happen if you do this thing, or what will happen if you don't? It showed their motivations, and it showed the person their own too. I've taken that into my everyday life. Why do I do this if I don't like change? Is it because the change is bad, or does it represent a fear I have? I will always carry that.",
+      "quotes": [
+        "It really helped show you what people’s motivations are, but it also showed the person what their motivations are as well.",
+        "Is it because the change is bad, or does it represent a fear I have?"
+      ],
+      "contents_line": "What would happen if you do this thing, or if you don't"
     }
   ],
   "source": {
@@ -67,13 +77,14 @@
     "passages": 25
   },
   "ask_me_about": [
-    "African fashion access",
-    "Resistance to change",
-    "Seeing clothes as parts"
+    "African fashion",
+    "Funding as a founder",
+    "Change management"
   ],
-  "about_line": "I founded Chimu to make African fashion more accessible in America and give designers and sewists a platform.",
+  "about_line": "I founded Chimu, a platform that brings African artisans' clothing and fashion to America.",
   "cwru": [
     {
+      "program": "Master of Engineering and Management",
       "school": "CWRU",
       "degree": "MEM"
     }
@@ -82,19 +93,27 @@
     "phrases": [
       {
         "kind": "organization",
-        "text": "Chimu"
+        "text": "Founded Chimu"
       },
       {
         "kind": "field",
-        "text": "Fashion"
+        "text": "African fashion"
       },
       {
         "kind": "field",
-        "text": "Retail"
+        "text": "Working with African artisans and seamstresses"
+      },
+      {
+        "kind": "field",
+        "text": "Fashion design and sewing"
       },
       {
         "kind": "milestone",
-        "text": "Raised money for their venture"
+        "text": "Showcased at Michigan Fashion Week"
+      },
+      {
+        "kind": "place",
+        "text": "Living in Cleveland"
       }
     ]
   },
@@ -106,15 +125,15 @@
       "kind": "interview"
     },
     {
-      "name": "Fashionably Cleveland",
-      "url": "http://www.fashionablycleveland.com/?q=chimu",
-      "year": 2018,
-      "kind": "interview"
-    },
-    {
       "name": "CWRU Newsroom",
       "url": "https://case.edu/news/get-know-black-business-owners-and-entrepreneurs-cwru-week-4",
       "year": 2022,
+      "kind": "interview"
+    },
+    {
+      "name": "Fashionably Cleveland",
+      "url": "http://www.fashionablycleveland.com/?q=chimu",
+      "year": 2018,
       "kind": "interview"
     },
     {

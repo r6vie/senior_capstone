@@ -1,54 +1,45 @@
 {
   "key": "john-dulin",
   "full_name": "John Dulin",
-  "title": "Outsiders in the defense buying system",
-  "blurb": "I came to defense from a physics degree, machine learning and quant finance, and found that few defense businesses have technical challenges bigger than their business ones. We were outsiders, so we asked insiders for help and built a board around them.",
+  "title": "Crossing defense's Valley of Death",
+  "blurb": "I'm the founder of a defense AI company building automated targeting from sensor data. I grew up in a small town in Ohio and started with a physics degree. I used to think founders were just being humble about how hard startups are.",
   "design": "watercolor/umbrellas",
   "chapters": [
     {
-      "title": "Crossing the Valley of Death",
-      "text": "Crossing the “Valley of Death” has been very difficult for us. It's the stretch between winning your first few small R&D pilot contracts and winning your first large volume contract. You need to find people in the armed forces with the ability and resources to purchase new products, then find the right use case, then align the two. We learned very quickly that there's a large gap between your customer and your user, and that one of the keys to succeeding is an efficient sales process.",
+      "title": "Crossing defense's Valley of Death",
+      "text": "Crossing the Valley of Death has been very difficult. It's the stretch between your first small R&D pilot contracts and your first large volume contract. You need to find people in the armed forces with the ability and resources to buy, find the right use case, and align the two. We recognized we were outsiders, so we reached out to insiders who knew the problems and players and asked for their help. We built a board of advisors.",
       "quotes": [
-        "For us, crossing the “Valley of Death” has been very difficult. This is the period a defense company goes through in between winning their first few small R&D pilot contracts and winning their first large volume contract.",
-        "we learned very quickly that one of the keys to succeeding is creating an efficient sales process to prevent wasted time and resources."
+        "Crossing the valley is very difficult—you need to find people in the armed forces with the ability and resources to purchase new products, then you need to find the right use case for your product, and then you need to align the two.",
+        "We recognized we were outsiders — so we reached out to insiders who knew the problems and players and asked for their help."
       ],
-      "contents_line": "Getting from your first small R&D pilot contracts to a first large volume contract"
+      "contents_line": "We were outsiders, so we asked insiders who knew the problems and players for help."
     },
     {
-      "title": "We were outsiders, so we asked insiders",
-      "text": "We wanted to test our maritime AI with the US Southern Command's drug interdiction mission and the SEALs. We recognized we were outsiders, so we reached out to insiders who knew the problems and players and asked for their help. We built a board of advisors for the strategic level, and at the product and sales level we brought in someone who had led special operations strategy at another defense company. We also had to think about what our first contract looks like, and what it looks like five years from now.",
+      "title": "Leaving ML and quant finance for defense",
+      "text": "I grew up in a small town in Ohio and came from a physics background. I knew I wanted to work near the intersection of math and deep tech, so I was an early engineer working on machine learning for cancer diagnostics, then in quant finance. I have always been fascinated by defense, but I did not know how to make a difference. Eventually I saw a once-in-a-generation opportunity to technically and culturally change defense. A lot of my cynicism about acquisitions was disproven by companies like Anduril and Palantir.",
       "quotes": [
-        "We recognized we were outsiders — so we reached out to insiders who knew the problems and players and asked for their help.",
-        "What will our first contract look like? Who are those stakeholders?"
+        "Eventually, I saw that we had a once-in-a-generation opportunity to technically and culturally change defense.",
+        "A lot of the cynicism regarding acquisitions I originally had was disproven by companies like Anduril, Palantir, Shield, and others."
       ],
-      "contents_line": "Testing maritime AI on drug interdiction, and asking insiders for help"
+      "contents_line": "I went from cancer diagnostics and quant finance to a once-in-a-generation defense chance."
     },
     {
-      "title": "My joke about McNamara and the Pentagon",
-      "text": "I like to joke that defense acquisitions are messed up because Robert McNamara believed in Taylorism, a huge top-down management structure. He was a central planner, and he created a waterfall system where no program manager buys anything that isn't defined by a Pentagon requirement, funded and overseen by Congress, and executed by a Program Office. A program of record is one that went through that process, and it takes years. OTAs, SBIRs and subcontracts are what small startups use as workarounds.",
+      "title": "Selling into the defense buying system",
+      "text": "I like to joke that defense acquisitions are messed up because Robert McNamara believed in Taylorism, a huge top-down management structure. He was a central planner, and he created a waterfall system where no PM buys anything that isn't defined by a Pentagon requirement, funded and overseen by Congress, and executed by a Program Office. It takes years to work through the cycle. All the ways we fight for contracts as a small startup, OTAs, SBIRs, subcontracts, commercial agreements, are workarounds to that system.",
       "quotes": [
-        "So when we talk about all of the non-program of record ways we fight for contracts as small startups — OTAs, SBIRs, subcontracts, commercial agreements, etc. — we are talking about workarounds to McNamara’s system.",
-        "It takes years to work through the cycle."
+        "So he created this waterfall acquisitions system called PPBE — Programming, Planning, Budgeting, and Execution — where no DoD PM ever buys anything that isn’t defined by a Pentagon requirement, funded and overseen by Congress, and executed by a Program Office.",
+        "So when we talk about all of the non-program of record ways we fight for contracts as small startups — OTAs, SBIRs, subcontracts, commercial agreements, etc. — we are talking about workarounds to McNamara’s system."
       ],
-      "contents_line": "Robert McNamara's top-down Taylorism and why programs of record take years"
+      "contents_line": "Robert McNamara's waterfall system is why every small-startup contract is a workaround."
     },
     {
-      "title": "Trying is different from being persistent",
-      "text": "When I was a student and heard founders say how hard a startup was, I thought they were just trying to be humble. They were entirely right: it is way harder than you can possibly imagine. If you accept that and still want to do it, learn as quickly as possible the difference between actually trying and just being persistent. Most school and work experience teaches persistence, repeatedly working at a problem in a certain manner. Building a startup means trying with all your will, removing all excuses, and using every method available.",
+      "title": "Trying versus just being persistent",
+      "text": "When I was a student and heard founders say how hard a startup is, I thought they were just trying to be humble. Their advice was entirely true: it is way harder than you can possibly imagine. If you still want to do it, learn as quickly as you can the difference between actually trying and just being persistent. School and work mostly teach you to repeatedly work at a problem in a certain manner. Building a startup means trying with all of your will, removing all excuses, and trying every method available.",
       "quotes": [
-        "When building a startup, you have to try with all of your will, remove all excuses, and try every method available to you to move forward.",
-        "Most school and work experience just teaches you to be persistent, to repeatedly work at a problem in a certain manner."
+        "Most school and work experience just teaches you to be persistent, to repeatedly work at a problem in a certain manner.",
+        "When building a startup, you have to try with all of your will, remove all excuses, and try every method available to you to move forward."
       ],
-      "contents_line": "Why trying with all your will differs from being persistent"
-    },
-    {
-      "title": "Moonshot or lean: know who you are",
-      "text": "I think you need to be really clear with yourself and your investors on who you are. Are you the moonshot company, with clear expectations about when revenue comes, or the lean MVP company getting something in users' hands as fast as possible? Once you decide, don't confuse the two. If you're the lean company, don't get distracted by a cool research project. If you're the moonshot company and a commercial deal would bring a million in ARR, maybe you don't need it until your moonshot has well and truly landed.",
-      "quotes": [
-        "I think you need to be really clear with yourself and your investors on who you are.",
-        "I think it's like, just know who you are."
-      ],
-      "contents_line": "Deciding whether you are the moonshot company or the lean MVP company"
+      "contents_line": "I thought founders were just being humble; then I learned trying is more than persistence."
     }
   ],
   "source": {
@@ -79,60 +70,65 @@
     "passages": 43
   },
   "ask_me_about": [
-    "Valley of Death",
     "Defense acquisitions",
-    "Trying vs persistence"
+    "Valley of Death",
+    "Startup persistence"
   ],
+  "about_line": "We're building the foundational AI platform for defense, and it starts with perception.",
   "cwru": [
     {
+      "program": "Physics",
       "school": "CWRU",
-      "degree": "physics",
       "year": 2015
     }
   ],
   "facts": {
     "phrases": [
       {
-        "kind": "organization",
-        "text": "Modern Intelligence"
+        "kind": "place",
+        "text": "Grew up in a small town in Ohio"
       },
       {
         "kind": "organization",
-        "text": "Freenome"
+        "text": "Founder and CEO, Modern Intelligence"
       },
       {
         "kind": "organization",
-        "text": "Numerai"
+        "text": "Modern Intelligence, CWRU Alumni Venture Fund portfolio company"
+      },
+      {
+        "kind": "organization",
+        "text": "Early engineer at Freenome"
+      },
+      {
+        "kind": "organization",
+        "text": "Worked at Numerai (AI-run hedge fund)"
       },
       {
         "kind": "field",
-        "text": "Defense"
+        "text": "AI targeting software for defense"
       },
       {
         "kind": "field",
-        "text": "Ai"
+        "text": "Machine learning for cancer diagnostics"
       },
       {
         "kind": "field",
-        "text": "Biotech"
-      },
-      {
-        "kind": "milestone",
-        "text": "Raised money for their venture"
+        "text": "Quantitative finance"
       }
     ]
   },
   "sources": [
     {
-      "name": "CWRU Newsroom",
-      "url": "https://case.edu/news/cwru-entrepreneur-john-dulin-startup-lessons-and-growing-business",
-      "year": 2024,
-      "kind": "interview"
-    },
-    {
       "name": "Vine Ventures blog",
       "url": "https://vineventures.com/blog/meet-john-dulin-the-founder-harnessing-ai-to-keep-america-safe/",
       "year": 2023,
+      "kind": "interview"
+    },
+    {
+      "name": "CWRU Newsroom",
+      "url": "https://case.edu/news/cwru-entrepreneur-john-dulin-startup-lessons-and-growing-business",
+      "year": 2024,
       "kind": "interview"
     },
     {

@@ -97,7 +97,7 @@ def seed_file(material: Material, book: TalkBook) -> dict:
             )
         ],
         about_line=book.about_line,
-        ask_me_about=book.ask_me_about,
+        ask_me_about=book.ask_me_about or [],
         cwru=[school.model_dump(exclude_none=True) for school in book.facts.schools],
         facts=book.facts.model_dump(exclude={"schools"}, exclude_none=True) or None,
         sources=sources_of(material, book),

@@ -1,36 +1,36 @@
 {
   "key": "sachin-agrawal",
   "full_name": "Sachin Agrawal",
-  "title": "Far from the smartest person",
-  "blurb": "I'm far from the smartest person at my company, and I'm proud of it. For a couple of years it really was do or die, and I kept coming back to my why. I never want to be the smartest person in the room.",
+  "title": "A couple of chapters past the beginning",
+  "blurb": "I don't consider myself a classic entrepreneur. I love working with companies already a couple of chapters past the beginning. For a couple of years it was do or die. At CWRU I went from standing out to feeling woefully average.",
   "design": "watercolor/mountain-lake",
   "chapters": [
     {
-      "title": "A couple of years of do or die",
-      "text": "For a couple of years, it really was do or die. I kept coming back to one question: What's my why? I believed in what we were doing and that we could get through it. I didn't get everything right, but I hope people know I was fighting for the company and trying to do right by our people.",
+      "title": "Getting through do-or-die years and cuts",
+      "text": "For a couple of years, it really was do or die. We had planned ahead for growth that hadn't transpired and needed to make cuts in a difficult job market, which was one of the hardest things. I kept coming back to: what's my why? I believed in what we were doing and that we could get through it. I didn't get everything right, but I hope people know I was fighting for the company and trying to do right by our people.",
       "quotes": [
         "For a couple of years, it really was do or die. I kept coming back to: What’s my why? I believed in what we were doing and that we could get through it.",
         "I didn’t get everything right, but I hope they know I was fighting for the company and trying to do right by our people"
       ],
-      "contents_line": "Keeping to my why through a couple of years of do or die"
+      "contents_line": "We had planned for growth that never came, and then we had to make cuts"
     },
     {
-      "title": "Planning ahead for growth that hadn't transpired",
-      "text": "One of the hardest things was realizing we had planned ahead for growth that hadn't transpired. We needed to make cuts in a difficult job market.",
-      "quotes": [
-        "One of the hardest was realizing we had planned ahead for growth that hadn’t transpiredand needed to make cuts in a difficult job market."
-      ],
-      "contents_line": "Cuts made after planning ahead for growth that hadn't transpired"
-    },
-    {
-      "title": "Never the smartest person in the room",
-      "text": "I am very proud to say I am far from the smartest person at my company. My job is to assemble people who are more intelligent and experienced in specific domains than I am, and then put together an operating system that lets them thrive. I never want to be the smartest person in the room, because then there's nothing to learn. I've also tried to shape my role around my strengths while building a team that balances my weaknesses.",
+      "title": "Building a team smarter than me",
+      "text": "I am very proud to say I am far from the smartest person at my company. My job is to assemble people who are more intelligent and experienced in specific domains than I am, and then put together an operating system that lets them thrive. I never want to be the smartest person in the room, because then there's nothing to learn. I've tried to shape my role around my strengths while building a team that balances my weaknesses.",
       "quotes": [
         "I am very proud to say I am far from the smartest person at my company. My job is to assemble people who are more intelligent and experienced in specific domains than I am, and then put together an operating system that lets them thrive.",
-        "I never want to be the smartest person in the room, because then there’s nothing to learn.",
         "I’ve also tried to shape my role around my strengths while building a team that balances my weaknesses."
       ],
-      "contents_line": "Assembling people more intelligent than me and an operating system for them"
+      "contents_line": "I am far from the smartest person at my company, and I like it that way"
+    },
+    {
+      "title": "Feeling average at CWRU",
+      "text": "I had done very well academically, and suddenly I was surrounded by people who had also been at the top of their classes. I went from standing out to feeling woefully average, particularly when many of my colleagues were going into areas of engineering that I couldn't wrap my head around. CWRU taught me that intelligence and ability come in many different forms, and organizations need people with different skills and ways of thinking.",
+      "quotes": [
+        "I went from standing out to feeling woefully average, particularly when many of my colleagues were going into areas of engineering that I couldn’t wrap my head around.",
+        "CWRU taught me that intelligence and ability come in many different forms, and organizations need people with different skills and ways of thinking."
+      ],
+      "contents_line": "I went from standing out to feeling woefully average among top students"
     }
   ],
   "source": {
@@ -47,13 +47,15 @@
     "passages": 11
   },
   "ask_me_about": [
-    "Finding your why"
+    "Building a team",
+    "Hard cuts",
+    "Founder handoffs"
   ],
-  "about_line": "I'm CEO of eVisit, and I love working with companies already a couple of chapters away from the beginning.",
+  "about_line": "I'm the CEO of eVisit, which builds digital care infrastructure for health systems and federal agencies.",
   "cwru": [
     {
       "school": "CWRU",
-      "degree": "Bachelor's in nutrition",
+      "degree": "Bachelor's",
       "year": 2005
     }
   ],
@@ -61,19 +63,19 @@
     "phrases": [
       {
         "kind": "organization",
-        "text": "eVisit"
+        "text": "President and CEO of eVisit"
       },
       {
         "kind": "organization",
-        "text": "RLDatix"
+        "text": "Former president of RLDatix"
+      },
+      {
+        "kind": "school",
+        "text": "London School of Economics master's"
       },
       {
         "kind": "field",
-        "text": "Healthtech"
-      },
-      {
-        "kind": "field",
-        "text": "Software"
+        "text": "Digital care infrastructure for health systems"
       }
     ]
   },

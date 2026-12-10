@@ -1,44 +1,47 @@
 {
   "key": "charu-ramanathan",
   "full_name": "Charu Ramanathan",
-  "title": "Finding real problems to solve",
-  "blurb": "We were writing NIH grants every year, promising the government this would be a clinical tool someday, and at some point I asked whether we'd do it one publication at a time or do something about it. I think work-life balance is just not realistic.",
+  "title": "Growing on the job",
+  "blurb": "I'm building a platform that helps people consume health care on their terms, with equitable access whatever their socioeconomic status. Before that I licensed my PhD technology and started a company. I think work-life balance just isn't realistic.",
   "design": "watercolor/rain",
   "chapters": [
     {
-      "title": "One publication at a time, or something else",
-      "text": "We were writing NIH grants every year, asking the government for money on the promise that this would be a clinical tool someday. And how was that going to happen? Were we going to do it one publication at a time, or were we going to do something about it? The technology was electrocardiographic imaging, and it was really ripe for clinical translation. So I licensed it and got a team together with my co-founder, who was also a PhD student at Case Western.",
+      "title": "Taking my research out of the lab",
+      "text": "The technology I worked on was electrocardiographic imaging, and it was really ripe for clinical translation. I licensed it and got a team together with my co-founder, another PhD student. I enjoyed translating the technology, and I enjoyed growing on the job, maturing to be a leader and taking responsibility for things I'd never done: growing a team, nurturing a team, raising funding, watching that funding disappear.",
       "quotes": [
-        "We're writing NIH grants every year asking money from the government that this would be a clinical tool someday.",
-        "The technology I worked on was electrocardiographic imaging, and it was really ripe for clinical translation."
+        "The technology I worked on was electrocardiographic imaging, and it was really ripe for clinical translation.",
+        "I enjoyed translating the the technology. I enjoyed kind of growing on the job. I'd say like growing, maturing, to be a leader, to take responsibility for things that I had never done, like, you know, growing a team, nurturing a team, raising funding, watching that funding disappear"
       ],
-      "contents_line": "Why yearly NIH grants for a future clinical tool led to licensing the technology"
+      "contents_line": "Watching the funding disappear while I learned to lead a team I'd never led"
     },
     {
-      "title": "Work-life balance is just not realistic",
-      "text": "We talk about work-life balance, and that's just not realistic. There are way more demands on my time, and expectations that I've placed on myself, not just what other people have placed on me, as a mother, daughter and wife. But on the upside, these things make me a better time manager. They build resilience in many ways and help me think about my coworkers with a lot more empathy. I try to encourage them to create their own balance as they reach milestones, because I'm going through that journey along with them.",
-      "quotes": [
-        "You know, we talk about work-life balance. That's just not realistic.",
-        "But on the upside, these things make me a better time manager. They build resilience in many ways and help me think about my coworkers with a lot more empathy."
-      ],
-      "contents_line": "Why balance isn't realistic, and how the demands made me a better time manager"
-    },
-    {
-      "title": "Seeing the gender bias in business",
-      "text": "As a scientist, I wasn't so aware of the gender bias initially. But as you get into the business world, you really start to see those biases. I can answer all their questions, but if they have a foundational problem with the fact that I'm a female founder, that's something I can't fix.",
+      "title": "Being a female founder in the business world",
+      "text": "As a scientist, I wasn't so aware of the gender bias initially. But as you get into the business world, you really start to see those biases. I can answer all their questions, but if they have a foundational problem with the fact that I'm a female founder, that's something I can't fix. Judgmental people will remain so regardless of your performance, so focus on those who are open-minded and supportive.",
       "quotes": [
         "As a scientist, I wasn't so aware of the gender bias initially. But as you get into the business world, you really start to see those biases.",
-        "I can answer all their questions, but if they have a foundational problem with the fact that I'm a female founder, that's something I can't fix."
+        "I can answer all their questions, but if they have a foundational problem with the fact that I'm a female founder, that's something I can't fix.",
+        "Remember that judgmental people will remain so regardless of your performance, so focus on those who are open-minded and supportive."
       ],
-      "contents_line": "Gender bias in business, and the foundational doubts I can't fix"
+      "contents_line": "The questions I can answer, and the ones I can't fix about who is asking"
     },
     {
-      "title": "Go volunteer in a soup kitchen",
-      "text": "Step outside your comfort zone. Go volunteer in a soup kitchen. Attend a music event of a genre you don't usually listen to. Do something in a real-life experience, not just a virtual one. When you show civic responsibility and contribute to the community, you learn how real people live in different parts of our society, and then you start to grow as a human being and find real problems to solve.",
+      "title": "Why work-life balance isn't realistic",
+      "text": "We talk about work-life balance, and that's just not realistic. There are way more demands on my time, and expectations I've placed on myself, not just what other people have placed on me, as a mother, daughter and wife. On the upside, these things make me a better time manager. They build resilience in many ways and help me think about my coworkers with a lot more empathy. I try to encourage them to create their own balance as they reach key milestones, because I'm going through that journey along with them.",
       "quotes": [
-        "Step outside your comfort zone. Go volunteer in a soup kitchen. Attend a music event of a genre you don't usually listen to."
+        "You know, we talk about work-life balance. That's just not realistic. There are way more demands on my time and expectations that I've placed on myself, not just what other people have placed on me, with respect to my role as a mother, daughter, and wife.",
+        "I try to encourage them to create their own balance as they achieve key milestones for themselves and for the company because I'm going through that journey along with them."
       ],
-      "contents_line": "Why volunteering at a soup kitchen helps you find real problems to solve"
+      "contents_line": "The demands on my time I've placed on myself as a mother, daughter and wife"
+    },
+    {
+      "title": "Building a health platform as a parent",
+      "text": "My co-founder and I were both parents and had a shared empathy for moms and dads. Our goal was to help people consume health care on their terms, because no one invests in your health like you. It was also important to both of us that the platform have equitable access regardless of socioeconomic status. I think about all the wisdom trapped behind the walls of a very bureaucratic health care system, and how to open the door so it reaches patients.",
+      "quotes": [
+        "We were both parents and had a shared empathy for moms and dads. Our goal was to help people consume health care on their terms because no one invests in your health like you",
+        "It was also important to both of us that the platform have equitable access regardless of socioeconomic status.",
+        "how can we take all of this wisdom that was trapped and and held behind the walls of a very bureaucratic health care system and really open the door so that wisdom would reach patients."
+      ],
+      "contents_line": "Wisdom trapped behind a bureaucratic health care system, and how to open the door"
     }
   ],
   "source": {
@@ -69,13 +72,14 @@
     "passages": 25
   },
   "ask_me_about": [
-    "Grants to a company",
-    "Being a female founder",
+    "Spinning out research",
+    "Female founder bias",
     "Work-life balance"
   ],
-  "about_line": "I co-founded CardioInsight, which we sold to Medtronic, and I'm now building Vitalxchange.",
+  "about_line": "I co-founded CardioInsight, which was sold to Medtronic, and now I'm building Vitalxchange, a health care platform.",
   "cwru": [
     {
+      "program": "PhD Biomedical Engineering",
       "school": "GRS",
       "degree": "PhD",
       "year": 2004
@@ -85,6 +89,10 @@
     "phrases": [
       {
         "kind": "organization",
+        "text": "Vitalxchange"
+      },
+      {
+        "kind": "organization",
         "text": "CardioInsight"
       },
       {
@@ -92,20 +100,20 @@
         "text": "Lokyata"
       },
       {
-        "kind": "organization",
-        "text": "Vitalxchange"
-      },
-      {
-        "kind": "field",
-        "text": "Medtech"
-      },
-      {
-        "kind": "field",
-        "text": "Healthcare"
+        "kind": "milestone",
+        "text": "Sold CardioInsight to Medtronic in 2015"
       },
       {
         "kind": "milestone",
-        "text": "Sold their venture"
+        "text": "Licensed electrocardiographic imaging technology from CWRU"
+      },
+      {
+        "kind": "field",
+        "text": "Medical devices"
+      },
+      {
+        "kind": "field",
+        "text": "Health care technology"
       }
     ]
   },

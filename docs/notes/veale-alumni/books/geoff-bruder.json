@@ -1,45 +1,36 @@
 {
   "key": "geoff-bruder",
   "full_name": "Geoff Bruder",
-  "title": "A fire lit in me",
-  "blurb": "I licensed my patented NASA technology to a group in Silicon Valley and got to see what works and what doesn't when running a startup. We vibrate the oxygen in the air faster than the fuel can use it. I think engineering is a team sport.",
+  "title": "Chasing really big problems",
+  "blurb": "I work on putting out fires by vibrating the oxygen in the air faster than the fuel can use it. I started as an auto mechanic taking night classes, and I licensed my NASA patent to a startup and joined it. There's still a lot of work to do.",
   "design": "watercolor/umbrellas",
   "chapters": [
     {
-      "title": "From auto mechanic to chasing big problems",
-      "text": "Out of high school I was an auto mechanic, taking night classes at a community college. I was slowly working toward an engineering degree but didn’t yet have the drive to fully go down the path. Then one day I was driving and thinking about what I wanted to do in life. I had a fire lit in me to chase really big problems.",
+      "title": "From auto mechanic to engineer",
+      "text": "Out of high school I was an auto mechanic, taking night classes at a community college. I was slowly working toward an engineering degree but didn't yet have the drive to fully go down the path. Then one day I was driving and thinking about what I wanted to do in life. I had a fire lit in me to chase really big problems.",
       "quotes": [
         "Out of high school, I was an auto mechanic and took night classes at a community college.",
         "Then one day I was driving and thinking about what I wanted to do in life. I had a fire lit in me to chase really big problems."
       ],
-      "contents_line": "Going from auto mechanic and night classes to chasing big problems"
+      "contents_line": "Night classes, a wrench, and one drive where the fire finally caught"
     },
     {
-      "title": "Spinning out an idea others stalled on",
-      "text": "I licensed my patented technology at NASA to a group in Silicon Valley, then joined them as one of their first three employees to help commercialize it. I got to see what works and what doesn't when running a startup. The idea has been tried dozens of times, but many have hit a wall in terms of execution and scaling it up.",
+      "title": "Licensing my NASA patent to a startup",
+      "text": "I licensed my patented technology at NASA to a group in Silicon Valley. Then I joined them as one of their first three employees to help commercialize it. I got to see what works and what doesn't when running a startup.",
       "quotes": [
-        "I licensed my patented technology at NASA to a group in Silicon Valley, then joined them as one of their first three employees to help commercialize it.",
-        "The idea has been tried dozens of times, but many have hit a wall in terms of execution and how to scale it up."
+        "I licensed my patented technology at NASA to a group in Silicon Valley, then joined them as one of their first three employees to help commercialize it."
       ],
-      "contents_line": "Licensing NASA tech to a Silicon Valley group, and what worked and what didn't"
+      "contents_line": "Licensing my NASA patent to a group in Silicon Valley, then joining them"
     },
     {
-      "title": "Bounce it off others, even the dumb ideas",
-      "text": "Look for what's been done before. In engineering, our first instinct is to go and solve every problem on our own, but there are existing solutions to draw inspiration from. Don't be afraid to reach out and bounce ideas off others, especially if you think they're dumb. Engineering is a team sport, and getting feedback from a different perspective can free ideas up.",
+      "title": "Spinning a technology out into a company",
+      "text": "My co-founder was doing background research, came across patents I had filed at NASA and reached out. The idea has been tried dozens of times, but many have hit a wall in terms of execution and how to scale it up. With my expertise, I felt motivated to spin it out into the best version possible. We've put a lot of work into it and shaped it into something that can save lots of lives.",
       "quotes": [
-        "In engineering, our first instinct is to go and solve every problem on our own, but there are existing solutions you can draw inspiration from.",
-        "Engineering is a team sport. Getting feedback from a different perspective can free ideas up."
+        "He was doing background research akin to what we’re doing now, came across patents I had filed at NASA and reached out.",
+        "The idea has been tried dozens of times, but many have hit a wall in terms of execution and how to scale it up.",
+        "We’ve put a lot of work into it and shaped it into something that can save lots of lives."
       ],
-      "contents_line": "Asking others for feedback, even on ideas you think are dumb"
-    },
-    {
-      "title": "Niche NASA technology that can save lives",
-      "text": "What we build came from working on niche NASA technology, and the original technology might not have had much impact beyond NASA. We've put a lot of work into it and shaped it into something that can save lots of lives. We vibrate the oxygen in the air faster than the fuel can use it, so it breaks the chemical reaction.",
-      "quotes": [
-        "The original technology might not have had much impact beyond NASA. We’ve put a lot of work into it and shaped it into something that can save lots of lives.",
-        "We vibrate the oxygen in the air faster than the fuel can use it, so it breaks the chemical reaction."
-      ],
-      "contents_line": "How vibrating the air's oxygen breaks the chemical reaction, which can save lives"
+      "contents_line": "A co-founder found my NASA patents and reached out about a spinout"
     }
   ],
   "source": {
@@ -56,11 +47,14 @@
     "passages": 10
   },
   "ask_me_about": [
-    "Licensing a NASA patent"
+    "Mechanic to engineer",
+    "Licensing NASA patents",
+    "Spinning out technology"
   ],
-  "about_line": "I co-founded Sonic Fire Tech, where we break a fire's chemical reaction by vibrating the oxygen in the air.",
+  "about_line": "I co-founded Sonic Fire Tech, which puts out fires by vibrating the oxygen in the air.",
   "cwru": [
     {
+      "program": "Aerospace Engineering",
       "school": "Case School of Engineering",
       "degree": "Master's",
       "year": 2014
@@ -73,20 +67,40 @@
         "text": "Sonic Fire Tech"
       },
       {
-        "kind": "organization",
-        "text": "NASA Glenn"
-      },
-      {
         "kind": "field",
-        "text": "Fire suppression"
-      },
-      {
-        "kind": "field",
-        "text": "Aerospace"
+        "text": "Low-frequency sound fire suppression"
       },
       {
         "kind": "milestone",
-        "text": "Raised money for their venture"
+        "text": "Co-founded Sonic Fire Tech"
+      },
+      {
+        "kind": "milestone",
+        "text": "Raised $15 million seed funding"
+      },
+      {
+        "kind": "organization",
+        "text": "NASA Glenn Research Center"
+      },
+      {
+        "kind": "milestone",
+        "text": "Filed patents at NASA"
+      },
+      {
+        "kind": "milestone",
+        "text": "Licensed NASA patented technology to a Silicon Valley startup"
+      },
+      {
+        "kind": "milestone",
+        "text": "One of first three employees at a Silicon Valley startup"
+      },
+      {
+        "kind": "school",
+        "text": "Embry-Riddle Aeronautical University"
+      },
+      {
+        "kind": "field",
+        "text": "Auto mechanic"
       }
     ]
   },

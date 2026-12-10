@@ -1,38 +1,36 @@
 {
   "key": "robin-mansukhani",
   "full_name": "Robin Mansukhani",
-  "title": "It won't be crowded",
-  "blurb": "I saw my grandmother suffer through heart disease and then dementia in her final years. The more I thought about it, the less it was only about dementia. I also think CWRU drives you harder than an Ivy League school, which is better for you in the long run.",
+  "title": "How well we live",
+  "blurb": "I work on restoring the immune system's ability to do what it was intended to do. I started out wanting to work on Alzheimer's after watching my grandmother suffer, then widened to health span.",
   "design": "watercolor/rain",
   "chapters": [
     {
-      "title": "More than dementia: health span",
-      "text": "I saw my grandmother suffer through heart disease and then dementia in her final years. That was the largest push in wanting to work first on Alzheimer's. Then, as I thought about it more, I realized it wasn't just dementia I wanted to work on. I wanted to work on ways to promote systemic improvements in health span.",
+      "title": "Why I moved from Alzheimer's to health span",
+      "text": "I saw my grandmother suffer through heart disease and then dementia in her final years. That was the largest push toward working on Alzheimer's first. Then I thought more about it and realized it wasn't just dementia I wanted to work on. I wanted to work on ways to promote systemic improvements in health span. Good health is not how long we live but how well we live.",
       "quotes": [
         "I saw my grandmother suffer through heart disease and then dementia in her final years.",
-        "That was the largest push in wanting to work first on Alzheimer's and then as I thought more about it, I realized it wasn't just dementia I wanted to work on. I wanted to work on ways to promote systemic improvements in health span."
+        "I wanted to work on ways to promote systemic improvements in health span."
       ],
-      "contents_line": "Watching her grandmother's decline, and wanting systemic improvements in health span"
+      "contents_line": "I watched my grandmother suffer through heart disease, then dementia."
     },
     {
-      "title": "Running from security, into lonely",
-      "text": "For those who have that itch to be an entrepreneur, just know it's going to be lonely, but once you get into it, you may never want to go back. Most people are going to say it won't work because they can't fathom doing it themselves, but you have to know differently. If you can run away from security and run into things that are more challenging and more entrepreneurial, it won't be crowded. I can promise you that.",
+      "title": "Running toward the less secure path",
+      "text": "If you can run away from security and run into things that are more challenging and more entrepreneurial, it won't be crowded. I can promise you that. For anyone with the itch to be an entrepreneur, it's going to be lonely, but once you get into it, you may never want to go back. Most people will say it won't work because they can't fathom doing it themselves, but you have to know differently.",
       "quotes": [
-        "For those who have that itch to be an entrepreneur, just know it's going to be lonely, but once you get into it, you may never want to go back.",
-        "Most people are going to say it won’t work because they can't fathom doing it themselves, but you have to know differently.",
-        "If you're a person that can run away from security and run into things that are more challenging and more entrepreneurial, it won't be crowded. I can promise you that."
+        "If you're a person that can run away from security and run into things that are more challenging and more entrepreneurial, it won't be crowded.",
+        "Most people are going to say it won’t work because they can't fathom doing it themselves, but you have to know differently."
       ],
-      "contents_line": "Why entrepreneurship is lonely, and why it won't be crowded"
+      "contents_line": "If you run toward the less secure path, it won't be crowded. I can promise you that."
     },
     {
-      "title": "No excuses made at CWRU",
-      "text": "What CWRU gave me was the work ethic. It's tough. There's a lot of work, and there were no excuses made when work didn't get done. That kind of hardens you and teaches you how to rise up to what's needed to succeed. CWRU drives you harder than an Ivy League school, which is better for you in the long run.",
+      "title": "Why CWRU drives you harder",
+      "text": "The work ethic is what CWRU gave me. Case Western Reserve University is tough. There's a lot of work and there were no excuses made when work didn't get done. That kind of hardens you and it teaches you how to rise up to what's needed to succeed. CWRU drives you harder than an Ivy League school, which is better for you in the long run.",
       "quotes": [
-        "Yeah, the work ethic. Case Western Reserve University is tough. There's a lot of work and there were no excuses made when work didn't get done.",
-        "That kind of hardens you and it teaches you how to rise up to what's needed to succeed.",
-        "CWRU drives you harder than an Ivy League school, which is better for you in the long run."
+        "There's a lot of work and there were no excuses made when work didn't get done.",
+        "That kind of hardens you and it teaches you how to rise up to what's needed to succeed."
       ],
-      "contents_line": "CWRU's tough work ethic, with no excuses made, and why it drives you harder"
+      "contents_line": "There's a lot of work, and no excuses were made when work didn't get done."
     }
   ],
   "source": {
@@ -56,13 +54,14 @@
     "passages": 15
   },
   "ask_me_about": [
-    "CWRU's work ethic",
-    "Alzheimer's research",
-    "Leaving security behind"
+    "Health span",
+    "Going entrepreneurial",
+    "Founder loneliness"
   ],
-  "about_line": "I founded Deciduous Therapeutics, restoring the immune system's ability to do what it was intended to do.",
+  "about_line": "I founded Deciduous Therapeutics, where we work on restoring the immune system's ability to do what it was intended to do.",
   "cwru": [
     {
+      "program": "Biochemistry",
       "school": "CWRU",
       "degree": "BS",
       "year": 2005
@@ -72,23 +71,27 @@
     "phrases": [
       {
         "kind": "organization",
-        "text": "Deciduous Therapeutics"
+        "text": "Founder and CEO of Deciduous Therapeutics"
+      },
+      {
+        "kind": "milestone",
+        "text": "Founded or co-founded five companies"
+      },
+      {
+        "kind": "milestone",
+        "text": "Raised $17M seed round"
       },
       {
         "kind": "field",
-        "text": "Biotech"
+        "text": "Aging and healthspan therapeutics"
       },
       {
         "kind": "field",
-        "text": "Longevity"
+        "text": "Senescent cell immune therapy"
       },
       {
         "kind": "place",
         "text": "San Francisco"
-      },
-      {
-        "kind": "milestone",
-        "text": "Raised money for their venture"
       }
     ]
   },

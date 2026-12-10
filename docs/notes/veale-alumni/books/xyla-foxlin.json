@@ -1,46 +1,54 @@
 {
   "key": "xyla-foxlin",
   "full_name": "Xyla Foxlin",
-  "title": "Fail faster, build anyway",
-  "blurb": "In my university's makerspace I ended up teaching senior students how to solder. I spoke up about pilots avoiding mental health care because someone had to. At supersonic speeds, there's no such thing as cutting corners.",
+  "title": "A chronically chaotic perfectionist",
+  "blurb": "I build things, fly planes and share it on my YouTube channel. I applied to college for marketing and psychology because a career quiz said so. I think art and engineering are the same thing.",
   "design": "watercolor/bloom",
   "chapters": [
     {
-      "title": "A career quiz said marketing",
-      "text": "I applied to college for marketing and psychology, or even just no major, because a career quiz told me I'd be good at it. I was looking at five schools I'd gotten into and half of them didn't have engineering programs. My friends asked why I'd go to one of those, and when I asked why I'd do engineering, they told me that's all I cared about. I found my way into building through working on tech for theatre productions.",
+      "title": "Finding my way into engineering",
+      "text": "I applied to college for marketing and psychology because a career quiz told me I’d be good at that. Being an engineer had never really crossed my mind. Half the five schools I’d gotten into had no engineering program, and when I talked it over, my friends said engineering was all I cared about. I asked, “Why would I do engineering?” I found my way into building through working on tech for theatre productions, and from there it just grew naturally.",
       "quotes": [
         "I actually applied to college for marketing and psychology because that’s what a career quiz told me I’d be good at. I found my way into building through working on tech for theatre productions.",
-        "I was talking about this to my friends and they were like, ‘Why would you go there? It doesn’t have an engineering program.’ And I was like, ‘Why would I do engineering?’ and they were like, ‘That’s all you care about.’"
+        "I was looking at five schools that I had gotten into and half of them didn’t have engineering programs."
       ],
-      "contents_line": "Why a career quiz sent me into marketing and psychology, then into building"
+      "contents_line": "My friends said engineering was all I cared about, so I asked, “Why would I?”"
     },
     {
-      "title": "Someone has to say something",
-      "text": "I've watched my friends suffer. I've watched marriages fall apart and careers fall apart because pilots I knew couldn't go get help, and it's so unbelievably avoidable. Everyone was scared and nobody wanted to admit it. As I got ready to post the video, I thought it didn't matter what the outcome was for me: someone had to say something, and I was probably one of the best positioned people to say it. It's been one of the most challenging things I've done, but it's also made me stronger, and I hope it's helped push the conversation forward.",
+      "title": "From a hackathon project to a startup",
+      "text": "During my sophomore year, I built a hackathon project: a pair of internet-connected teddy bears that let you hug someone from anywhere in the world. After the event, a VC gave me funding to turn it into a startup. That led to two years of travelling across the country raising investment and learning how to bring a product to market. It opened my eyes to how far engineering could take me, in experiences and opportunities as well as technically.",
       "quotes": [
-        "Someone has to say something, and looking around the world, I’m probably one of the best positioned people to say it.",
-        "I’ve watched my friends suffer. I’ve watched marriages fall apart and careers fall apart all because pilots I knew couldn’t go get help and it’s so unbelievably avoidable.",
+        "During my sophomore year, I built a hackathon project: a pair of internet-connected teddy bears that let you hug someone from anywhere in the world. After the event, a VC gave me funding to turn it into a startup.",
+        "It opened my eyes to how far engineering could take me, not just technically, but in terms of experiences and opportunities."
+      ],
+      "contents_line": "A hackathon pair of internet-connected teddy bears that let you hug from anywhere"
+    },
+    {
+      "title": "Speaking up about pilots and mental health",
+      "text": "I’ve watched my friends suffer. I’ve watched marriages and careers fall apart because pilots I knew couldn’t go get help, and it’s so unbelievably avoidable. Everyone was scared and nobody wanted to admit it. As I got ready to post the video, I thought it doesn’t matter what the outcome for myself ends up being: someone has to say something, and I’m probably one of the best positioned people to say it. It’s been one of the most challenging things I’ve done, but it’s also made me stronger.",
+      "quotes": [
+        "So as I was getting ready to post that video, I just remember thinking it doesn’t matter what the outcome for myself ends up being. Someone has to say something, and looking around the world, I’m probably one of the best positioned people to say it.",
         "It’s been one of the most challenging things I’ve done, but it’s also made me stronger, and I hope it’s helped push the conversation forward."
       ],
-      "contents_line": "Why I spoke up about pilots who couldn't get mental health help"
+      "contents_line": "Watching pilots I knew couldn’t go get help, and it’s so unbelievably avoidable"
     },
     {
-      "title": "No corners to cut at supersonic speeds",
-      "text": "Creators joke about something called YouTube-done, where the final 10% of a project gets rushed just to get a video out. I try not to do that, but in rocketry that mindset simply doesn't work. At supersonic speeds there's no such thing as cutting corners, and everything has to be done to the highest standard, regardless of timelines. All of your work comes down to a two-second engine burn, and it either goes exactly to plan or fails spectacularly. That's one of the things I love most about it.",
+      "title": "Turning to YouTube when the job market vanished",
+      "text": "There was no job market, and I needed to figure something out. My first YouTube video did really well, so I got monetized really quickly, and my second video was sponsored. I got really really lucky. My channel is just an excuse for me to keep learning.",
+      "quotes": [
+        "OK, there is no job market right now. I need to figure something out.",
+        "My first YouTube video did really well, so I got monetized really quickly, and my second YouTube video was sponsored"
+      ],
+      "contents_line": "There was no job market, so my first YouTube video did really well and I got monetized"
+    },
+    {
+      "title": "What rocketry taught me about finishing",
+      "text": "I try not to do that, but in rocketry that mindset simply doesn’t work. At supersonic speeds there’s no such thing as cutting corners. All your work comes down to a two-second engine burn, where things either go exactly to plan or fail spectacularly.",
       "quotes": [
         "At supersonic speeds, there is no such thing as cutting corners. Everything has to be done to the highest standard, regardless of timelines.",
-        "There’s a joke among creators called “YouTube-done”, where sometimes the final 10% of a project gets rushed just to get a video out. I try not to do that, but in rocketry, that mindset simply doesn’t work."
+        "I was building that high-powered rocket and kept thinking, “How can I make this feel more like a Xyla-rocket,” and decided making it beautiful and wooden without sacrificing its function would do the trick."
       ],
-      "contents_line": "Why rocketry leaves no room for cutting corners at supersonic speeds"
-    },
-    {
-      "title": "Teaching seniors to solder",
-      "text": "My biggest frustration in engineering school was the lack of hands-on learning. I was lucky to work at my university's makerspace, a huge facility filled with tools and workshops. While I was there, I found myself teaching senior students how to solder or even use basic tools like a hand drill. That shouldn't happen. We can't be sending graduates into the workforce without practical skills.",
-      "quotes": [
-        "My biggest frustration in engineering school was the lack of hands-on learning. I was lucky to work at my university’s makerspace, a huge facility filled with tools and workshops. While I was there, I found myself teaching senior students how to solder or even use basic tools like a hand drill.",
-        "That shouldn’t happen. We can’t be sending graduates into the workforce without practical skills."
-      ],
-      "contents_line": "Teaching senior students to solder in my university's makerspace"
+      "contents_line": "At supersonic speeds there’s no such thing as cutting corners"
     }
   ],
   "source": {
@@ -71,11 +79,11 @@
     "passages": 44
   },
   "ask_me_about": [
-    "College by career quiz",
-    "Teaching seniors solder",
-    "Pilots and mental health"
+    "Hackathon startups",
+    "Pilots and mental health",
+    "Building a rocket"
   ],
-  "about_line": "I make a YouTube channel where I build things like a wooden rocket and a canoe, as an excuse to keep learning.",
+  "about_line": "I build things and share them on my YouTube channel, which is just an excuse for me to keep learning.",
   "cwru": [
     {
       "school": "CWRU",
@@ -86,11 +94,51 @@
     "phrases": [
       {
         "kind": "organization",
-        "text": "Parihug"
+        "text": "Founded Parihug"
+      },
+      {
+        "kind": "milestone",
+        "text": "Raised VC funding for Parihug startup"
+      },
+      {
+        "kind": "milestone",
+        "text": "First place, Spartan Challenge"
+      },
+      {
+        "kind": "milestone",
+        "text": "Solo coast-to-coast flight"
+      },
+      {
+        "kind": "school",
+        "text": "CWRU makerspace"
+      },
+      {
+        "kind": "activity",
+        "text": "High-powered rocketry"
+      },
+      {
+        "kind": "activity",
+        "text": "Canoe building and canoe camping"
+      },
+      {
+        "kind": "activity",
+        "text": "Robotics"
+      },
+      {
+        "kind": "activity",
+        "text": "Fiberglass and wood-veneer builds"
+      },
+      {
+        "kind": "place",
+        "text": "Based in Los Angeles"
+      },
+      {
+        "kind": "place",
+        "text": "Paddling in the Adirondacks"
       },
       {
         "kind": "field",
-        "text": "Aerospace"
+        "text": "Aerospace engineering"
       },
       {
         "kind": "field",
@@ -98,19 +146,29 @@
       },
       {
         "kind": "field",
-        "text": "Hardware"
+        "text": "Mechanical engineering"
       },
       {
-        "kind": "place",
-        "text": "Los Angeles"
+        "kind": "field",
+        "text": "YouTube creator"
       },
       {
-        "kind": "milestone",
-        "text": "Raised money for their venture"
+        "kind": "field",
+        "text": "Clothing design"
+      },
+      {
+        "kind": "field",
+        "text": "Aviation mental health advocacy"
       }
     ]
   },
   "sources": [
+    {
+      "name": "Student Pocket Guide",
+      "url": "https://www.thestudentpocketguide.com/2026/03/entertainment/technology/xyla-foxlin-interview/",
+      "year": 2026,
+      "kind": "interview"
+    },
     {
       "name": "Her Campus",
       "url": "https://www.hercampus.com/career/stem-creator-xyla-foxlin-engineer-pilot-dream-job/",
@@ -121,12 +179,6 @@
       "name": "TotalBoat blog",
       "url": "https://www.totalboat.com/blogs/customer-spotlight/spotlight-xyla-foxlin-engineer-rocket-scientist",
       "year": 2025,
-      "kind": "interview"
-    },
-    {
-      "name": "Student Pocket Guide",
-      "url": "https://www.thestudentpocketguide.com/2026/03/entertainment/technology/xyla-foxlin-interview/",
-      "year": 2026,
       "kind": "interview"
     }
   ],

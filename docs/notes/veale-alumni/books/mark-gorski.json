@@ -1,46 +1,47 @@
 {
   "key": "mark-gorski",
   "full_name": "Mark Gorski",
-  "title": "Your body's data is an asset",
-  "blurb": "I started by asking why an athlete misses a shot, and what was happening in their body when they did. We collected streaming health data from athletes in live squash matches, and our prediction models came out roughly 10-15% more accurate in absolute terms than traditional statistics alone.",
+  "title": "Your health data should pay you",
+  "blurb": "I run a company that collects health data from athletes during live competition, and we work with Cleveland Clinic on products for athletes at every level. I never practiced law, yet I use it daily. I believe your health data is yours to sell.",
   "design": "watercolor/umbrellas",
   "chapters": [
     {
-      "title": "Why we started in squash",
-      "text": "I always believed that if we could understand what was happening with the human body in a live event, we'd understand why outcomes happened. Why did that athlete lose the game? Why did they make or miss the shot? We started in squash, because it's played in a controlled environment with limited and definable variables, a defined beginning and end, and a win or a loss for the individual.",
+      "title": "Starting a company to prove athlete data predicts",
+      "text": "I left the NBA for a London company that bought and sold sports media rights, and I saw where the wind was blowing: athlete data as the next big opportunity. We began in squash, because it's a controlled environment with a defined start, end and win or loss. Our in-game prediction models currently exhibit a ~10-15% absolute increase in accuracy over traditional statistics alone.",
       "quotes": [
-        "I always had this belief that if we could understand what was happening with the human body physiologically in any given scenario or activity such as a live sporting event, we would be able to better understand why certain outcomes occurred.",
-        "The sport itself met our criteria of being played in a controlled environment with limited and definable variables across tournaments, where the activity had a defined beginning and end, and there was a defined outcome for the individual (win or loss)."
-      ],
-      "contents_line": "Why athletes make or miss the shot, and why we started in squash"
-    },
-    {
-      "title": "Proving live health data predicts the point",
-      "text": "No one had the data to prove or disprove that athlete data could predict outcomes in live events, so it was more theoretical. We built technology to collect continuous, streaming health data, like in-game heart rate and heart rate variability, in a setting where it had never been collected. We followed athletes over multiple seasons and made a digital map of each one's biological responses tied to winning or losing a point or a game. Our prediction models using real-time health data came out ~10-15% more accurate in absolute terms than traditional statistics alone.",
-      "quotes": [
-        "At the same time, we had a secondary goal of actually proving that athlete data had predictive value in live events, which at the time was more theoretical as no one actually had the data to prove or disprove it.",
+        "I saw where the wind was blowing around opportunities with data and saw athlete data as being the next “big” opportunity in sports.",
+        "The sport itself met our criteria of being played in a controlled environment with limited and definable variables across tournaments, where the activity had a defined beginning and end, and there was a defined outcome for the individual (win or loss).",
         "And what we found was that our in-game prediction models using real-time, continuous, streaming health data currently exhibit a ~10-15% absolute increase in prediction accuracy compared to using traditional statistics alone."
       ],
-      "contents_line": "Whether live health data predicts the point, and by how much"
+      "contents_line": "I left the NBA for a London company, and I saw where the wind was blowing."
     },
     {
-      "title": "Your data on an auction block",
-      "text": "The model where I buy a technology and the company uses my personal data to create products it sells back to me isn't a long-term sustainable model, in our view. It treats my data as another organization's asset. In the 23andMe model, you don't control your data and see no money for it. We're building a model where the individual shares in the revenue and decides whether to sell at all. Our view is people will look at their data like they look at their house or another investment.",
+      "title": "Turning health data into something people own",
+      "text": "The current model, where a company collects my data and sells products back to me, isn't a long-term sustainable model in our view. It treats personal data as another organization's asset. We're building an ecosystem where your data, identifiable and anonymized, is a digital currency you control, and the individual shares in the revenue. I think people will look at their data like they look at their house: an asset they can use, sell or transfer.",
       "quotes": [
         "In the 23andMe model, you, as the individual, do not have control over your data and do not see any monetary compensation.",
-        "In our model, the individual shares in the revenue generated from the distribution and monetization of their data."
+        "In our model, the individual shares in the revenue generated from the distribution and monetization of their data.",
+        "We are building an ecosystem with our partners where your personal data – both identifiable and anonymized – can be used as a form of digital currency that you control."
       ],
-      "contents_line": "Why the individual should share in revenue and decide whether to sell"
+      "contents_line": "A company collects my data and sells products back to me. I think that's the wrong deal."
     },
     {
-      "title": "Using a law degree without practicing",
-      "text": "I never formally practiced as a lawyer, but I use what I learned at Case Law pretty much every day, from patents to contracts to negotiations across sports, healthcare, insurance and logistics. I feel lucky to have seen contracts at IMG while I was still in law school. It helped me understand how agreements in sports are structured and what needs to go in them so they work for all parties. I also feel my law degree has helped me become a much better communicator.",
+      "title": "Partnering with Cleveland Clinic on health data",
+      "text": "The Clinic has been a tremendous partner, and our long-term relationship included an investment in SDL. They're world-renowned experts on the human body, and that ties in with our original goal of understanding the biological drivers of performance. They're building a Global Peak Performance Center opening in 2027, and we're their technology and data partner around collection, consent and monetization. We're working together on new products for athletes at all levels, pro, amateur and youth, and I believe they should be able to use the same tools the pros use.",
+      "quotes": [
+        "They are building a new Global Peak Performance Center (GPPC), which is opening in 2027 here in Cleveland, and we are their technology and data partner around collection, consent, and monetization of data.",
+        "We don't see that being exclusive to professional athletes and believe all athletes at all levels should be able to use the same tools that the pros use to perform at their best."
+      ],
+      "contents_line": "The Clinic has been a tremendous partner, and I believe they should use the pros' tools."
+    },
+    {
+      "title": "Using a law degree without practicing law",
+      "text": "I never formally practiced as a lawyer, but I use my legal background pretty much every day, on patents, contracts and negotiations in sports, healthcare, insurance, logistics and other areas. I feel lucky to have had early exposure to contracts at IMG while I was still in law school. It helped me see what needs to go into an agreement so it's effective for all parties. Law school also made me a much better communicator.",
       "quotes": [
         "I never formally practiced as a lawyer, but I use my legal background and knowledge I learned at Case Law pretty much every day.",
-        "I feel lucky to have had the early exposure to contracts and other agreements at IMG while I was still in law school",
         "I also feel my law degree has helped me become a much better communicator."
       ],
-      "contents_line": "Using a law degree every day without ever practicing as a lawyer"
+      "contents_line": "Early contract work at IMG while still in law school, before I ever practiced"
     }
   ],
   "source": {
@@ -64,11 +65,11 @@
     "passages": 44
   },
   "ask_me_about": [
-    "Health data prediction",
-    "Starting in squash",
-    "Your data as an asset"
+    "Athlete health data",
+    "Owning your data",
+    "Law without practicing"
   ],
-  "about_line": "I co-founded Sports Data Labs, building tech around how athletes and individuals collect, control and monetize their personal data.",
+  "about_line": "I co-founded Sports Data Labs, which collects health data from athletes in live competition and builds products with Cleveland Clinic.",
   "cwru": [
     {
       "school": "CWRU School of Law",
@@ -79,35 +80,51 @@
     "phrases": [
       {
         "kind": "organization",
-        "text": "Sports Data Labs"
+        "text": "Co-founder and CEO, Sports Data Labs"
       },
       {
         "kind": "organization",
-        "text": "IMG"
+        "text": "Former IMG agent"
       },
       {
         "kind": "organization",
-        "text": "NBA"
+        "text": "Former NBA Asia development head"
       },
       {
-        "kind": "field",
-        "text": "Sports data"
+        "kind": "school",
+        "text": "Adjunct professor, CWRU School of Law"
       },
       {
-        "kind": "field",
-        "text": "Health data"
-      },
-      {
-        "kind": "field",
-        "text": "Wearables"
+        "kind": "activity",
+        "text": "Former collegiate tennis player"
       },
       {
         "kind": "place",
-        "text": "Cleveland"
+        "text": "Worked in London"
+      },
+      {
+        "kind": "place",
+        "text": "Based in Cleveland"
       },
       {
         "kind": "milestone",
-        "text": "Raised money for their venture"
+        "text": "Holds patents on athlete health data technology"
+      },
+      {
+        "kind": "milestone",
+        "text": "Live-event prediction models, 10-15% accuracy gain"
+      },
+      {
+        "kind": "field",
+        "text": "Sports media rights"
+      },
+      {
+        "kind": "field",
+        "text": "Athlete health data"
+      },
+      {
+        "kind": "field",
+        "text": "Personal health data monetization"
       }
     ]
   },
