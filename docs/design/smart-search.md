@@ -462,7 +462,7 @@ For an unclaimed book the record comes from its seed file (`cwru` and `facts`, b
 come from two places, neither wired yet (Josef, 2026-12-09): the optional school or program, class year and city they
 give before the interview (owned by auth, editable in Settings), and the companies, school, field and city the AI
 extracts from their résumé (never the book; the résumé text is still deleted). Both reach discovery through
-`discovery.service.save_search_facts`, as the sources "declared" and "resume". Each source keeps its own part of
+`discovery.service.save_search_facts`, as the sources "declared", "interview" (read from their own answers, again after each round of adding) and "resume". Each source keeps its own part of
 the record, merged when read (lists join; for a city or stage, what they declared wins). An author can't see or edit their search facts, for now:
 they see only their one line and their "Ask me about" topics. When
 a seeded book is claimed, its record still names the placeholder author, so the claim flow must move it with the book.
