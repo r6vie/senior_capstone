@@ -999,6 +999,13 @@ img[data-pending] {
   overflow-wrap: break-word;
   color: var(--art-ink, var(--ink));
 }
+/* Where the name blends into the paint, a flat label in the art's own ground, hugging the name (CoverNames, approved
+   by Josef 2026-12-10). Decided by measuring, before the art is shown: ui/art/nameLabel.ts. After the rule above, to
+   take its place. */
+.book-cover[data-name-label] > .book-author {
+  box-sizing: border-box;
+  background: var(--art-ground);
+}
 .book-lg:not(.book-sm, .book-xs) .book-cover {
   padding: 27px 17px 19px 24px;
   border-width: var(--line-heavy);

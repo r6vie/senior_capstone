@@ -12,6 +12,7 @@ import { Link } from "react-router-dom";
 import type { components } from "../../api/schema";
 import { ArtImage } from "../../ui/art/ArtImage";
 import { coverInk, pageInk } from "../../ui/art/bookArt";
+import { useNameLabel } from "../../ui/art/nameLabel";
 import { Button } from "../../ui/Button";
 import { useNarrow } from "../../ui/useNarrow";
 import "./BookReader.css";
@@ -311,6 +312,8 @@ function SpreadReader({ bookId, card, origin, onDismiss, onNavigate, chapter, sh
     card?.title ??
     (missing ? "Book unavailable" : error ? "Couldn’t open this book" : "Opening book");
   const author = book?.author_name ?? card?.author_name;
+  // The name's label where it blends into the paint, as the shelf book has it (ui/art/nameLabel.ts).
+  const nameLabel = useNameLabel(art, book?.title ?? card?.title ?? "", author ?? "");
   const chapters = book?.chapters ?? [];
   const last = chapters.length;
   // Opened at a quoted chapter: its spread, before the cover swings open onto it.
@@ -934,7 +937,11 @@ function SpreadReader({ bookId, card, origin, onDismiss, onNavigate, chapter, sh
             <div className="br-cover-rim br-cover-spine" />
             <div className="br-cover-rim br-cover-head" />
             <div className="br-cover-rim br-cover-foot" />
-            <div className="br-cover-front" style={coverInk(art)}>
+            <div
+              className="br-cover-front"
+              style={coverInk(art)}
+              data-name-label={nameLabel !== null || undefined}
+            >
               <ArtImage className="br-cover-art" src={art.cover} />
               <div className="br-cover-type">
                 <strong>{printed ? printLines(printed.title) : title}</strong>
