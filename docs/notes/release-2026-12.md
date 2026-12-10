@@ -35,11 +35,13 @@ before the write. Stop at the first surprise.
    `python3 scripts/backfill_book_lines.py --live` (dry run), then `--live --write`. It writes topics only;
    chapter summaries are gone.
 7. **Old invites data:** drop the unused `invites` collection (auth/__init__.py, 2026-12-07). Count it first.
-8. **Smoke test on the live site:**
+8. **The hero needs a book:** the weekly pick skips sample and Veale books, so check that prod has at least one
+   member book that can be checked out. Otherwise the hero is an empty "The next story is coming" panel.
+9. **Smoke test on the live site:**
    - signed out: the shelf, open a book;
    - signed in: search, a book with a label under its name, My book editing, an interview question and Send,
      Checkouts.
-9. **Tell Daniel and Alvisa** what changed.
+10. **Tell Daniel and Alvisa** what changed.
 
 ## Spend
 
