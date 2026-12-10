@@ -2,6 +2,7 @@ import { type CSSProperties, type ReactNode, useCallback, useEffect, useState } 
 import { Link } from "react-router-dom";
 import { api } from "../../api/client";
 import { type PageErrorKind, pageErrorKind, requestRef } from "../../api/errors";
+import { readAndRemember, recall } from "../../api/remember";
 import type { components } from "../../api/schema";
 import { artFor } from "../../ui/art/bookArt";
 import { ErrorPage } from "../../ui/ErrorPage";
@@ -38,27 +39,55 @@ const SOON_MS = 10 * 60_000;
 const READING_MINUTES = 30;
 const PAST_SHOWN = 6;
 
+const MEMORY = "checkouts";
+
+type Read = { data: Data } | { data: null; kind: PageErrorKind; ref: string | null };
+
+async function readCheckouts(): Promise<Read> {
+  const [{ data: mine, error, response }, { data: past }] = await Promise.all([
+    api.GET("/checkouts"),
+    api.GET("/checkouts/past-meets"),
+  ]);
+  if (!mine) return { data: null, kind: pageErrorKind(error, response), ref: requestRef(response) };
+  return {
+    data: {
+      checkouts: [...mine.reading.map(fromReading), ...mine.lending.map(fromLending)],
+      yourTurn: mine.your_turn ?? 0,
+      theirTurn: mine.their_turn ?? 0,
+      closed: mine.closed ?? [],
+      past: past ?? [],
+      next: mine.next_reading ?? null,
+    },
+  };
+}
+
+/** One read at a time, kept only when it brought the page (api/remember.ts). */
+async function fetchCheckouts(): Promise<Read> {
+  let failure: Read | null = null;
+  const data = await readAndRemember(MEMORY, async () => {
+    const read = await readCheckouts();
+    if (!read.data) failure = read;
+    return read.data;
+  });
+  return data ? { data } : (failure ?? { data: null, kind: "offline", ref: null });
+}
+
+/** Read ahead of the click (app/App.tsx). */
+export function preloadCheckouts(): void {
+  if (!recall(MEMORY)) fetchCheckouts().catch(() => undefined);
+}
+
 export function CheckoutsPage() {
   usePageTitle("Checkouts");
-  const [data, setData] = useState<Data | null>(null);
+  const [data, setData] = useState<Data | null>(() => recall<Data>(MEMORY));
   const [failed, setFailed] = useState<{ kind: PageErrorKind; ref: string | null } | null>(null);
 
   const load = useCallback(async () => {
     setFailed(null);
     try {
-      const [{ data: mine, error, response }, { data: past }] = await Promise.all([
-        api.GET("/checkouts"),
-        api.GET("/checkouts/past-meets"),
-      ]);
-      if (!mine) return setFailed({ kind: pageErrorKind(error, response), ref: requestRef(response) });
-      setData({
-        checkouts: [...mine.reading.map(fromReading), ...mine.lending.map(fromLending)],
-        yourTurn: mine.your_turn ?? 0,
-        theirTurn: mine.their_turn ?? 0,
-        closed: mine.closed ?? [],
-        past: past ?? [],
-        next: mine.next_reading ?? null,
-      });
+      const read = await fetchCheckouts();
+      if (!read.data) return setFailed({ kind: read.kind, ref: read.ref });
+      setData(read.data);
     } catch {
       setFailed({ kind: "offline", ref: null });
     }

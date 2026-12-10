@@ -2199,6 +2199,8 @@ export interface components {
             book_id: string;
             /** Book Title */
             book_title: string;
+            /** Book Design */
+            book_design?: string | null;
             /** Reader Name */
             reader_name: string;
             reader_book: components["schemas"]["ReaderBook"] | null;
@@ -2881,6 +2883,8 @@ export interface components {
             book_id: string;
             /** Book Title */
             book_title: string;
+            /** Book Design */
+            book_design?: string | null;
             /** Author Name */
             author_name: string;
             /** Card */

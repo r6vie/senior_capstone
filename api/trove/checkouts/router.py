@@ -124,6 +124,7 @@ class Lookups:
         *,
         user_id: str | None = None,
         books: bool = False,
+        authors: list[str] | None = None,
     ) -> "Lookups":
         if not checkouts:
             # An empty list shows nobody, so there's nothing to look up.
@@ -141,7 +142,7 @@ class Lookups:
         names, contacts, shelf, meetings, reported = await asyncio.gather(
             full_names_of(database, list(set(others))),
             contact_details_of_many(database, revealed) if revealed else nothing(),
-            shelf_books_of(database, list(set(others))) if books else nothing(),
+            shelf_books_of(database, list({*others, *(authors or [])})) if books else nothing(),
             service.meetings_of(database, checkouts),
             service.reported_pairs(database, user_id, list({o for o in others if o}))
             if user_id
@@ -196,6 +197,11 @@ class Lookups:
         details = self.contacts.get(other_id) if reveals(checkout) and not hidden else None
         return Contact.model_validate(details.model_dump()) if details else None
 
+    def design(self, checkout: dict) -> str | None:
+        """The checked-out book's cover design, while it's on the shelf."""
+        book = self.books.get(checkout["author_id"])
+        return book.get("design") if book and book["_id"] == checkout["book_id"] else None
+
     def book(self, other_id: str) -> ReaderBook | None:
         book = self.books.get(other_id)
         return ReaderBook(id=book["_id"], title=book["title"], design=book.get("design")) if book else None
@@ -210,13 +216,14 @@ def cancelled_by(checkout: dict, user_id: str) -> str | None:
 async def reading_views(database: AsyncDatabase, checkouts: list[dict]) -> list[ReadingCheckout]:
     authors = [checkout["author_id"] for checkout in checkouts]
     reader = checkouts[0]["reader_id"] if checkouts else None
-    found = await Lookups.load(database, checkouts, authors, user_id=reader)
+    found = await Lookups.load(database, checkouts, authors, user_id=reader, books=True)
     now = datetime.now(UTC)
     return [
         ReadingCheckout(
             id=checkout["_id"],
             book_id=checkout["book_id"],
             book_title=checkout["book_title"],
+            book_design=found.design(checkout),
             # Authors' current names; the name saved on the checkout covers sample books with no account.
             author_name=found.names.get(checkout["author_id"]) or checkout["author_name"],
             card=service.card_of(checkout),
@@ -253,13 +260,16 @@ def unavailable_because(checkout: dict) -> str | None:
 async def lending_views(database: AsyncDatabase, checkouts: list[dict]) -> list[LendingCheckout]:
     readers = [checkout["reader_id"] for checkout in checkouts]
     author = checkouts[0]["author_id"] if checkouts else None
-    found = await Lookups.load(database, checkouts, readers, user_id=author, books=True)
+    found = await Lookups.load(
+        database, checkouts, readers, user_id=author, books=True, authors=[author] if author else []
+    )
     now = datetime.now(UTC)
     return [
         LendingCheckout(
             id=checkout["_id"],
             book_id=checkout["book_id"],
             book_title=checkout["book_title"],
+            book_design=found.design(checkout),
             reader_name=found.names.get(checkout["reader_id"], ""),
             reader_book=found.book(checkout["reader_id"]),
             card=service.card_of(checkout),

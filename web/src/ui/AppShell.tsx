@@ -1,5 +1,6 @@
 import { type ReactNode, type RefObject, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link, NavLink, useLocation, useNavigationType } from "react-router-dom";
+import { rememberPagesFor } from "../api/remember";
 import { useAuth } from "../features/auth/AuthProvider";
 import { setJoinReturn } from "../features/auth/joinReturn";
 import { forgetOwnBook } from "../features/discovery/bookPreload";
@@ -116,6 +117,7 @@ export function AppShell({ children }: { children?: ReactNode } = {}) {
   useLayoutEffect(() => {
     forgetOwnBook();
     rememberShelfFor(user?.id ?? null);
+    rememberPagesFor(user?.id ?? null);
   }, [user?.id]);
 
   // Back from joining through the search panel: straight into search, with the field focused (Josef, 2026-12-06).

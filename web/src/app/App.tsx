@@ -1,7 +1,7 @@
-import { type ComponentType, lazy, Suspense, useEffect } from "react";
+import { type ComponentType, lazy, Suspense, useEffect, useRef, useState } from "react";
 import { BrowserRouter, matchPath, Navigate, Outlet, Route, Routes } from "react-router-dom";
 import { AuthPage } from "../features/auth/AuthPage";
-import { AuthProvider } from "../features/auth/AuthProvider";
+import { AuthProvider, useAuth } from "../features/auth/AuthProvider";
 import { RequireAuth, SignedOutOnly } from "../features/auth/RequireAuth";
 import { ResetPasswordPage } from "../features/auth/ResetPasswordPage";
 import { VerifyPage } from "../features/auth/VerifyPage";
@@ -14,24 +14,50 @@ import { afterFirstScreen, LoadingGate, PageLoading } from "../ui/Loading";
 // are fetched quietly once it's up (with its pictures), so moving between pages doesn't wait on a download.
 // A link that's pointed at, focused or pressed fetches its page's code at once, ahead of the quiet fetch, so the
 // page it opens doesn't wait on it.
+// A member's tabs also read their data ahead (`warm`, the name of the page module's preload), so they open at once.
 const loaders: (() => Promise<unknown>)[] = [];
 const byPath: [string, () => Promise<unknown>][] = [];
-function page<K extends string>(
-  load: () => Promise<{ [key in K]: ComponentType }>,
+const warmers: [string, () => Promise<unknown>][] = [];
+function page<K extends string, M extends { [key in K]: ComponentType }>(
+  load: () => Promise<M>,
   name: K,
   paths: string[],
+  warm?: (module: M) => void,
 ) {
-  loaders.push(load);
-  for (const path of paths) byPath.push([path, load]);
-  return lazy(() => load().then((module) => ({ default: module[name] })));
+  // The page once its code is here. React.lazy suspends a page's first draw even then, and React holds what comes
+  // back from a suspension for 300ms: every tab's first opening waited that long for nothing.
+  let ready: ComponentType | null = null;
+  const fetchPage = () =>
+    load().then((module) => {
+      ready = module[name];
+      return module;
+    });
+  const Lazy = lazy(() => fetchPage().then((module) => ({ default: module[name] as ComponentType })));
+  loaders.push(fetchPage);
+  for (const path of paths) byPath.push([path, fetchPage]);
+  if (warm) for (const path of paths) warmers.push([path, () => load().then(warm)]);
+  // biome-ignore lint/correctness/noComponentHookFactories: called only at module level, once for each page
+  return function Page() {
+    // Chosen once, so the page is never remounted under itself.
+    const [Component] = useState<ComponentType>(() => ready ?? Lazy);
+    return <Component />;
+  };
 }
-const MyBookPage = page(() => import("../features/book/MyBookPage"), "MyBookPage", ["/my-book"]);
+const MyBookPage = page(
+  () => import("../features/book/MyBookPage"),
+  "MyBookPage",
+  ["/my-book"],
+  (module) => module.preloadMyBook(),
+);
 const CheckOutPage = page(() => import("../features/checkouts/CheckOutPage"), "CheckOutPage", [
   "/checkouts/new/:bookId",
 ]);
-const CheckoutsPage = page(() => import("../features/checkouts/CheckoutsPage"), "CheckoutsPage", [
-  "/checkouts",
-]);
+const CheckoutsPage = page(
+  () => import("../features/checkouts/CheckoutsPage"),
+  "CheckoutsPage",
+  ["/checkouts"],
+  (module) => module.preloadCheckouts(),
+);
 const CheckoutRoom = page(() => import("../features/checkouts/CheckoutRoom"), "CheckoutRoom", [
   "/checkouts/:checkoutId",
 ]);
@@ -58,6 +84,9 @@ const TermsPage = page(() => import("../features/legal/TermsPage"), "TermsPage",
 const PrivacyPage = page(() => import("../features/legal/PrivacyPage"), "PrivacyPage", ["/privacy"]);
 
 function PreloadPages() {
+  const { user } = useAuth();
+  const member = useRef(false);
+  member.current = Boolean(user);
   useEffect(() => {
     const ahead = (event: Event) => {
       const link =
@@ -67,6 +96,8 @@ function PreloadPages() {
       const matching = byPath.filter(([path]) => matchPath(path, link.pathname));
       const found = matching.find(([path]) => !path.includes(":")) ?? matching[0];
       found?.[1]().catch(() => undefined);
+      if (!member.current) return;
+      for (const [path, warm] of warmers) if (matchPath(path, link.pathname)) warm().catch(() => undefined);
     };
     const events = ["pointerover", "focusin", "pointerdown"] as const;
     for (const name of events) document.addEventListener(name, ahead, { capture: true, passive: true });
@@ -90,6 +121,19 @@ function PreloadPages() {
       live = false;
     };
   }, []);
+  // A member's other tabs, read quietly once the first screen is up.
+  const signedIn = Boolean(user);
+  useEffect(() => {
+    if (!signedIn) return;
+    let live = true;
+    afterFirstScreen().then(() => {
+      if (!live) return;
+      for (const [, warm] of warmers) warm().catch(() => undefined);
+    });
+    return () => {
+      live = false;
+    };
+  }, [signedIn]);
   return null;
 }
 

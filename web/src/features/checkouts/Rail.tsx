@@ -74,7 +74,9 @@ export function shownBook(checkout: Checkout): { id: string; design?: string | n
       title: checkout.readerBook.title,
     };
   }
-  return checkout.bookId ? { id: checkout.bookId, title: checkout.bookTitle } : null;
+  return checkout.bookId
+    ? { id: checkout.bookId, design: checkout.bookDesign, title: checkout.bookTitle }
+    : null;
 }
 
 export function TitleCard({ checkout }: { checkout: Checkout }) {
