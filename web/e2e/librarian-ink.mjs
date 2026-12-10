@@ -36,6 +36,11 @@ const SAID = [
   "I wrote four pages and drew the shelves by hand because the printer was broken again.",
   "They tried it for a month and their counts matched for the first time anyone could remember.",
   "Then I trained their weekend crew on a Saturday morning before we opened.",
+  // Long enough to overflow at 1440 × 900 under the shortest opening question, which leaves the box the most room.
+  "Two of them had never worked in a shop before and one of them only started the week before that.",
+  "I walked them down each aisle and had them put five things back where the cards said they went.",
+  "By lunch they were quicker than me at the screws, which I did not mind as much as I thought I would.",
+  "In June the district manager came by and photographed the wall without asking anyone about it.",
 ].join(" ");
 const MARKS = [
   { id: "m_u", move: "underline", anchor: "stockroom", occurrence: 1, note: "which one?" },

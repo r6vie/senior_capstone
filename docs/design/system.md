@@ -283,6 +283,8 @@ Patterns added after v1. Each entry: name, the task it solves, date, owner, snip
   Settings' 14px field labels). Class year takes four digits only. On a phone City runs the width and Program and
   Class year share the next line. The welcome's short-window step tightens the spectacles and headline a little more
   so Start stays on the first screen at 1280 × 720; `web/e2e/cwru-fields.mjs` checks it at 1440, 1280 × 720 and 390.
+  Where the card still runs past the window (a short laptop window, a phone), its sunk foot with Start sticks to the
+  window's bottom edge and the fields scroll under it.
 - **A shelf that comes and goes moves nothing** (Josef, 2026-12-09; `WishlistShelf.tsx`): the Wishlist, last in
   the library, fades in (280ms) as it arrives; going, it fades out (180ms) and then closes up its height and the space
   above it (420ms), so a page scrolled to its foot glides up rather than jumping. While a book is open nothing leaves:
