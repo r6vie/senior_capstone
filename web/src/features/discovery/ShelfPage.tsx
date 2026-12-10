@@ -19,6 +19,7 @@ import { useRaysClearOfWords } from "./raysClear";
 import { HeroBook, settleFlat, unsettle } from "./search/HeroBook";
 import { useBookState, usePick } from "./usePick";
 import { useShelf } from "./useShelf";
+import { WishlistShelf } from "./WishlistShelf";
 import "./ShelfPage.css";
 import { usePageTitle } from "../../ui/usePageTitle";
 import { useBookStepping } from "./useBookStepping";
@@ -582,22 +583,24 @@ export function ShelfPage() {
             </ShelfRow>
           )}
           {/* The member's Wishlist (named so by Josef, 2026-12-09; bookmarks inside), last of all and only while there is one, newest first (decisions.md, 2026-12-09). */}
-          {bookmarks.books.length > 0 && (
-            <ShelfRow name="Wishlist">
-              {bookmarks.books.map((book) => (
-                <BookObject
-                  key={book.id}
-                  id={book.id}
-                  design={book.design}
-                  book={{ title: book.title, authorName: book.author_name }}
-                  out={outPlace === `bookmarks/${book.id}`}
-                  onOpen={(element) => open(book, element, `bookmarks/${book.id}`)}
-                  onInterest={() => interest(book.id, book.design)}
-                  shelf
-                />
-              ))}
-            </ShelfRow>
-          )}
+          <WishlistShelf books={bookmarks.books} holding={Boolean(bookId)}>
+            {(shown) => (
+              <ShelfRow name="Wishlist">
+                {shown.map((book) => (
+                  <BookObject
+                    key={book.id}
+                    id={book.id}
+                    design={book.design}
+                    book={{ title: book.title, authorName: book.author_name }}
+                    out={outPlace === `bookmarks/${book.id}`}
+                    onOpen={(element) => open(book, element, `bookmarks/${book.id}`)}
+                    onInterest={() => interest(book.id, book.design)}
+                    shelf
+                  />
+                ))}
+              </ShelfRow>
+            )}
+          </WishlistShelf>
           <div className="shelf-feedback">
             {shelf.busy && <p role="status">Loading books…</p>}
             {shelf.error && !tooBusy && (

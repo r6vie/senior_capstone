@@ -93,6 +93,21 @@
   overflow: visible;
   pointer-events: none;
 }
+/* A book opening from its cover lets its ribbon go quickly, and the ribbon comes back once the book is home and closed
+   (Josef, 2026-12-09). The book pressed is marked out (a shelf's copy) or the reader's source (search, the hero, the 3D
+   book) from the press until the close has finished. */
+.book .book-ribbon {
+  transition: opacity 260ms ease-out;
+}
+.book:is([data-out], [data-reader-source]) .book-ribbon {
+  opacity: 0;
+  transition-duration: 90ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  .book .book-ribbon {
+    transition: none;
+  }
+}
 .book-ribbon path {
   fill: var(--white);
   stroke: var(--ink);

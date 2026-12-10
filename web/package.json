@@ -21,7 +21,8 @@
     "test:text-ink": "node e2e/text-ink.mjs",
     "test:librarian-ink": "node e2e/librarian-ink.mjs",
     "test:resize": "node e2e/resize.mjs",
-    "test:wordmark": "node e2e/wordmark.mjs"
+    "test:wordmark": "node e2e/wordmark.mjs",
+    "test:wishlist-motion": "node e2e/wishlist-motion.mjs"
   },
   "dependencies": {
     "openapi-fetch": "^0.17.0",

@@ -403,8 +403,13 @@ button.book {
   display: grid;
   /* A row can be far wider than the page; it scrolls, so it mustn't widen the column. */
   grid-template-columns: minmax(0, 1fr);
-  gap: 56px;
+  --shelf-gap: 56px;
   margin-top: 30px;
+}
+/* The space between shelves is each one's top margin, not the grid's gap: a shelf that goes (the Wishlist,
+   WishlistShelf.tsx) closes up its own space with it, so nothing jumps when it is removed. */
+.shelves > * + * {
+  margin-top: var(--shelf-gap);
 }
 .shelf-row .shelf-head {
   margin-bottom: 16px;
@@ -740,7 +745,7 @@ button.book {
     text-overflow: ellipsis;
   }
   .shelves {
-    gap: var(--s-6);
+    --shelf-gap: var(--s-6);
     margin-top: 22px;
   }
   .shelf-row .shelf-name {
@@ -787,6 +792,10 @@ button.book {
 
 .shelf-feedback {
   margin: var(--s-6) var(--gutter);
+}
+/* Under a shelf it keeps the space between shelves as well as its own (.shelves). */
+.shelves > * + .shelf-feedback {
+  margin-top: calc(var(--shelf-gap) + var(--s-6));
 }
 
 /* ---------- A book open in front of the shelf (BookReader.css) ---------- */

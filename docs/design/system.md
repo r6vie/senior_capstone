@@ -283,6 +283,14 @@ Patterns added after v1. Each entry: name, the task it solves, date, owner, snip
   Settings' 14px field labels). Class year takes four digits only. On a phone City runs the width and Program and
   Class year share the next line. The welcome's short-window step tightens the spectacles and headline a little more
   so Start stays on the first screen at 1280 × 720; `web/e2e/cwru-fields.mjs` checks it at 1440, 1280 × 720 and 390.
+- **A shelf that comes and goes moves nothing** (Josef, 2026-12-09; `WishlistShelf.tsx`): the Wishlist, last in
+  the library, fades in (280ms) as it arrives; going, it fades out (180ms) and then closes up its height and the space
+  above it (420ms), so a page scrolled to its foot glides up rather than jumping. While a book is open nothing leaves:
+  a book taken off keeps its place until the book is home. The space between shelves is each shelf's top margin, not
+  the grid's gap, so a shelf can take its space with it. Reduced motion: it simply comes and goes.
+- **A ribbon steps aside for the opening** (Josef, 2026-12-09; `Bookmarks.css`): a bookmarked cover's ribbon fades
+  out in 90ms as its book opens and fades back in (260ms) once the book is home and closed, on shelves, search, the
+  hero and the 3D book. `web/e2e/wishlist-motion.mjs` checks both.
 - **A screen fits a short window in one order** (2026-12-08, Josef; search): a screen whose art stands on the bottom
   edge under a stack hanging from the header closes the stack up first (it moves toward the header and its type gets
   smaller), then makes the art smaller down to a set minimum, then drops the least needed words (a member's opening
