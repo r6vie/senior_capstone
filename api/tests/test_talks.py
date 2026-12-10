@@ -379,3 +379,12 @@ def test_since_keeps_recent_and_undated_sources_and_their_words():
     recent = sources.since(found, 2017)
     assert [s.publication for s in recent.sources] == ["New", ""]
     assert PASSAGES[0] not in [p.words for p in recent.passages] and recent.passages[0].source == 0
+
+
+def test_a_publication_named_by_its_web_address_isnt_a_way_to_reach_them():
+    found = material()
+    found.sources = [
+        SourceInfo(publication="arilewis.com blog", year=2020),
+        SourceInfo(publication="Crain's", year=2019),
+    ]
+    assert seed.source_line(found) == "Written from their words in their own blog (2020) and Crain's (2019)"

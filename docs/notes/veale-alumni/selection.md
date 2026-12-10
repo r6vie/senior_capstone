@@ -153,3 +153,6 @@ Each has enough material, but the draft couldn't be grounded. A second run, or a
 Written (11): Shardule Shah, Reid Tileston, Mark Armenante, Elizabeth Clayborne, Mark Gorski, John Dulin, Prince Ghosh, Cal Al-Dhubaib, Carmen Fontana, Halle Tecco, McKelvey Packard. Armenante's quotes are talk auto-captions, so they're lowercase; the caption mis-hearings "viva", "velocity" and "young son" were corrected to Veeva, Vlocity and Young Sohn in his book.
 
 Not yet run (the $2 cap was reached): Xyla Foxlin, Michael Rosenfield, Ari Lewis, Franco Kraiselburd, Adam Paulisick, Ann Funai, Chioma Onukwuire, Satya Moolani, Siddharth Rajupet, Alexander Chen. Left out as still too thin: Vineet Erasala, Ana Arruda, Nyasha Machote.
+
+### Last nine (8fc0cd60, 2026-12-09)
+Written: Xyla Foxlin, Michael Rosenfield (his about line says Decipher in the past tense: "where we worked on"). The run then stopped at Ari Lewis: his source line named his blog by its web address, which the contact check refuses. That is now fixed ("their own blog"), and one bad file no longer stops the rest. Ari Lewis, Franco Kraiselburd, Adam Paulisick, Ann Funai, Chioma Onukwuire, Satya Moolani and Siddharth Rajupet still need a run.
