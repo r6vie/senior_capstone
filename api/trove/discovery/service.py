@@ -8,6 +8,7 @@ import random
 import re
 import unicodedata
 from datetime import UTC, datetime, timedelta
+from typing import Literal
 
 from anthropic import APIError, transform_schema
 from pydantic import BaseModel, Field, ValidationError
@@ -30,7 +31,8 @@ from trove.books.service import (
     shelf_books_of,
 )
 from trove.checkouts.service import fully_checked_out
-from trove.discovery import concepts
+from trove.discovery import concepts, facts
+from trove.discovery.facts import Facts
 from trove.discovery.models import LibrarianRecommendation, LibrariansPick, SearchResponse, SearchResult
 from trove.interview.service import has_open_interview
 
@@ -170,6 +172,7 @@ async def ensure_indexes(database: AsyncDatabase) -> None:
     # The catalogue (tagging.py): one document per chapter, read and replaced a book at a time.
     await database.catalogue.create_index("book_id", name="catalogue_book")
     await database.catalogue.create_index("author_id", name="catalogue_author")
+    await database.search_facts.create_index("author_id", name="search_facts_author")
     await database.weekly_picks.create_index("expires_at", expireAfterSeconds=0, name="weekly_picks_expiry")
 
 
@@ -178,15 +181,26 @@ async def remove_discovery_data_of(database: AsyncDatabase, user_id: str) -> Non
     await database.recommendations.delete_one({"user_id": user_id})
     await database.catalogue.delete_many({"author_id": user_id})
     await database.search_concepts.delete_many({"author_id": user_id})
+    await database.search_facts.delete_many({"author_id": user_id})
     await database.librarian_calls.delete_many({"user_id": user_id})
     # Older D3 builds stored extracted profiles. Keep deleting those until the legacy collection is retired.
     await database.match_profiles.delete_many({"author_id": user_id})
 
 
+async def save_search_facts(
+    database: AsyncDatabase, book_id: str, author_id: str, found: Facts, *, source: Literal["seed", "member"]
+) -> None:
+    """Keep what a book's author may be found by and never shown (facts.py): from the seed file for an unclaimed
+    book, or what a member declares."""
+    await facts.save(database, book_id, author_id, found, source=source)
+
+
 async def forget_books(database: AsyncDatabase, book_ids: list[str]) -> None:
-    """Drop the Librarian's tags, search concepts and weekly picks for books that are being deleted (books/unclaimed.py)."""
+    """Drop the Librarian's tags, search concepts, search facts and weekly picks for books that are being deleted
+    (books/unclaimed.py)."""
     await database.catalogue.delete_many({"book_id": {"$in": book_ids}})
     await database.search_concepts.delete_many({"_id": {"$in": book_ids}})
+    await database.search_facts.delete_many({"_id": {"$in": book_ids}})
     await database.weekly_picks.delete_many({"book_id": {"$in": book_ids}})
 
 

@@ -436,6 +436,59 @@ laid out again, and whenever the mark or the block it sits in changes size.
 (browsing and typed) and a member (idle, a book up, the Librarian's question). After each resize nothing may overlap,
 and the spectacles must be within 1px of their anchor.
 
+## Search facts (Josef, 2026-12-09)
+
+The demo has to find a person by the company they built, their field, their CWRU school and class year, their city or
+how far their venture got. A book says those only by chance: a company is found only if a chapter happens to name it,
+and nothing said who graduated when. So each book may carry a private record of them (`discovery/facts.py`,
+`search_facts`): companies and organizations, fields, CWRU degrees as {school, degree, year}, city, and the venture's
+stage (`idea`, `funded` or `sold`).
+
+**An exception to D2, on purpose.** D2 (trove.md) searches only a book's public text. These facts aren't on the book,
+but they are the author's own, given to be found, as Josef ruled for employers on 2026-12-06 ("not tags but
+searchable"). They are found, never shown:
+
+- The word match reads them as one more field of every chapter of the book, at 1.5, as exact as a title. A year is
+  said every way it's typed ("2009", "class of 2009", "09"), a past year adds "alumni" and a coming one "student", and
+  a stage adds its plain words ("sold": exit, acquired, acquisition). A company in someone's facts is a topic, so
+  "Ford" isn't taken for an author called Ford alone.
+- The Librarian is told the facts of the books it reads (`<facts>`, after the cached shelf), to know whose book a
+  member is looking for. In its prompt it keeps them as a confidence.
+- In code, a pick's line, a choice's label or a heading that names a fact the book doesn't write and the member
+  didn't type is dropped (`ask._Shelf.leaks`). Only a fact's distinctive words count (a company, a year): one that some
+  book on the shelf writes ("medical", "Cleveland") is no secret.
+
+For an unclaimed book the record comes from its seed file (`cwru` and `facts`, books/unclaimed.py). A member's own
+will come from what they declare (`discovery.service.save_search_facts`, source "member"); that isn't wired yet. When
+a seeded book is claimed, its record still names the placeholder author, so the claim flow must move it with the book.
+
+**"Ask me about".** The topics an author lists for a call are public (`ask_me_about` on the book) and searched at
+1.5, like a short chapter title.
+
+**Words.** "Alumni" (and alum, alumnus, alumna, alums) is no longer a stop word: it finds the authors with a CWRU
+class year behind them. "Grad" stays one, since it means a graduate and grad school alike. New synonym groups cover
+medtech, biotech, fundraising and exits, and a few two-word phrases are matched as one word on both sides ("medical
+device" is "medtech", "seed round" and "raised money" are "fundraising", "venture capital" is "vc").
+
+## Refining in plain words: a backend sketch (not built)
+
+The reader types "only people who raised money" into the bar and the Librarian narrows the results it last gave.
+UI Design is drawing it. The backend could be:
+
+1. **The request** is `POST /discovery/librarian` with `refine` (the words) and `within` (the book ids the reader
+   sees now: the hand and the pick). Results only ever narrow: anything returned is in `within`.
+2. **In code first, no call.** A refinement that names a fact narrows by the structured record: a stage ("raised
+   money", "funded" → funded or sold; "sold", "exited" → sold), a class year or a range ("before 2010", "recent
+   grads"), a school, a city. Anything else is a word match over `within` only, at the hand's coverage.
+3. **One Haiku call** when code can't tell: it reads `within` as the Librarian reads a shortlist (with `<facts>`) and
+   returns the ids that fit and a heading. Checked like a pick: only ids in `within`, and no line that shows a fact.
+4. **The stream** sends `words` with the narrowed ids, keeps the pick if it's still in them or picks again among
+   them, and sends the heading. The cache key adds `within` and `refine`.
+
+Two product questions for Josef. Narrowing by a private fact shows it in effect: "only people who sold" leaves the
+books of those who sold. Is that within "found, never shown"? And should a refinement that would leave nothing say
+so, or keep the last results?
+
 ## Large shelves
 
 The Librarian reads only stage one's shortlist, so a search costs the same at 40, 300 or 1,000 books: the shelf's

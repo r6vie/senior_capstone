@@ -173,6 +173,8 @@ The concept comes from Overdue, where every person *is* a book about themselves.
 - **D2 smart search (Alvisa, 2026-11-22):** search the public text already in each available book:
   title, author's full name, blurb, chapter titles and chapter text. Do not make another
   Claude call, and never search grounding quotes, interview answers, contacts or checkout data.
+  One exception (Josef, 2026-12-09): each book's search facts, the author's own companies, field, CWRU school and
+  class year, city and venture stage, are searched but never shown (docs/design/smart-search.md, "Search facts").
   The existing top-bar field stays visible; focusing it opens a paper-colored translucent layer
   over the current page. After two characters, results update 200 ms after typing and show the
   book cover plus one matching public excerpt. Search and Enter run immediately. The underlying

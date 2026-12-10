@@ -43,6 +43,7 @@ from pymongo.asynchronous.database import AsyncDatabase
 from trove.ai.client import AIAway, Claude, ClaudeRefused, text_of
 from trove.ai.prompts import load_prompt
 from trove.books.service import chapter_text, get_book_of
+from trove.discovery import facts as search_facts
 from trove.discovery import instant
 from trove.discovery.search import settings as search_settings
 from trove.discovery.sentences import sentences
@@ -96,6 +97,8 @@ COMPACT_CHARS = 400_000
 # When that finds nothing, any book sharing any one word or concept with the need is read: the Librarian may find
 # one next door, or searches nearby that the shelf answers.
 ANY_WORD = 1e-6
+# A pick's line when the Librarian's own would show a search fact (facts.py): the book matches, and says no more.
+FOUND_BY_FACTS = "Their book: they match what you searched for."
 # A heading shorter than this isn't a line ("x").
 MIN_HEADING = 12
 
@@ -249,12 +252,35 @@ def _objects(text: str, name: str) -> tuple[list[dict], bool]:
     return objects, False
 
 
-class _Shelf:
-    """The shelf as the member sees it, for checking picks and choices."""
+# Words of a book's search facts that every author on the shelf shares, so saying them reveals nothing.
+_SAID_OF_EVERYONE = frozenset(
+    instant.stem(w) for w in instant.words(f"{search_facts.CWRU_WORDS} alumni student class")
+)
 
-    def __init__(self, books: list[dict]):
+
+class _Shelf:
+    """The shelf as the member sees it, for checking picks and choices. With the word `index`, its books' search
+    facts are kept out of every line, unless the member wrote them (`said`) or the book itself says them."""
+
+    def __init__(self, books: list[dict], index: instant.Index | None = None, said: str = ""):
         self.books = {b["_id"]: b for b in books}
         self.chapters = {c["id"]: (b, c) for b in books for c in b.get("chapters", [])}
+        self.said = set(instant.terms(said))
+        self.private = (
+            {book_id: index.private_words(book_id) - _SAID_OF_EVERYONE for book_id in self.books}
+            if index is not None
+            else {}
+        )
+
+    def leaks(self, line: str, book_ids: list[str] | None = None) -> bool:
+        """Whether a line names one of these books' search facts that neither the book nor the member says: facts
+        find a book, never show on it (facts.py)."""
+        said = set(instant.terms(line)) - self.said
+        for book_id in self.private if book_ids is None else book_ids:
+            named = said & self.private.get(book_id, set())
+            if named and named - set(instant.terms(_public_text(self.books[book_id]))):
+                return True
+        return False
 
     def pick(self, raw: dict, taken: set[str]) -> dict | None:
         """The pick as the member sees it, with its fit, or None when it fails a check."""
@@ -273,6 +299,10 @@ class _Shelf:
         why = " ".join(pick.why.split())
         if not 1 <= pick.sentence <= len(numbered) or not why or len(why) > MAX_WHY or _guesses(why, text):
             return None
+        if self.leaks(why, [book["_id"]]):
+            # The right book, with a line that would show its author's search facts: it keeps its place and its
+            # sentence, and says only that it matches.
+            why = FOUND_BY_FACTS
         return {
             "fit": pick.fit,
             "book_id": book["_id"],
@@ -310,12 +340,31 @@ class _Shelf:
                 and len(label) <= MAX_LABEL
                 and books
                 and not _guesses(label)
+                and not self.leaks(label, books)
                 and instant.shares_a_word(label, self._words_of(books))
                 and len(kept) < MAX_OPTIONS[kind]
             ):
                 seen.update(books)
                 kept.append({"label": label, "token": _token(option.token, label), "book_ids": books})
         return kept
+
+
+def _public_text(book: dict) -> str:
+    """Everything a reader sees of a book, as words a line may use."""
+    return " ".join(
+        [book["title"], book.get("blurb") or "", " ".join(book.get("ask_me_about") or [])]
+        + [f"{c['title']} {chapter_text(c)}" for c in book.get("chapters", [])]
+    )
+
+
+def facts_text(books: list[dict], index: instant.Index) -> str:
+    """The search facts of the books the Librarian reads, for knowing whose book a member is looking for."""
+    lines = [
+        json.dumps({"book_id": book["_id"], "facts": index.described[book["_id"]]}, ensure_ascii=False)
+        for book in books
+        if index.described.get(book["_id"])
+    ]
+    return "<facts>\n" + "\n".join(lines) + "\n</facts>" if lines else ""
 
 
 def _token(token: str | None, fallback: str) -> str:
@@ -379,6 +428,7 @@ def _request(
     near_only: bool = False,
     hints: str = "",
     searcher: str = "",
+    facts: str = "",
 ) -> dict:
     said = f"<need>\n{need[:MAX_NEED]}\n</need>" + _said_searcher(searcher)
     if question is not None:
@@ -391,6 +441,8 @@ def _request(
         said += "\n<near_only/>"
     if hints:
         said += f"\n{hints}"
+    if facts:
+        said += f"\n{facts}"
     schema = _FollowUp if question is not None or answer_only or near_only else _Reply
     return {
         "max_tokens": 6000 if near_only else 1000,
@@ -419,13 +471,19 @@ def _request(
 _indexes: dict[str, instant.Index] = {}
 
 
-def word_match(books: list[dict], need: str, limit: int = INSTANT_BOOKS) -> list[str]:
-    """The books a word match finds, best first: what the shelf shows while the Librarian reads. A name finds
-    only the books by that name."""
-    named = _index(books).names(need)
+def word_match(
+    books: list[dict], need: str, limit: int = INSTANT_BOOKS, index: instant.Index | None = None
+) -> list[str]:
+    """The books a word match finds among `books`, best first: what the shelf shows while the Librarian reads. A
+    name finds only the books by that name. `index` is the shelf's, with its concepts, tags and facts; it may hold
+    more books than `books`."""
+    allowed = {book["_id"] for book in books}
+    index = index or _index(books)
+    named = index.names(need)
     if named is not None:
-        return [book["_id"] for book, _ in named][:limit]
-    return [r["book"]["_id"] for r in _index(books).search(need, limit)]
+        return [book["_id"] for book, _ in named if book["_id"] in allowed][:limit]
+    found = index.search(need, limit + len(index.books) - len(books))
+    return [r["book"]["_id"] for r in found if r["book"]["_id"] in allowed][:limit]
 
 
 def stage_one(index: instant.Index, books: list[dict], need: str) -> tuple[list[dict], bool]:
@@ -825,9 +883,15 @@ def _index(books: list[dict]) -> instant.Index:
     return _indexes[key]
 
 
-def name_search(books: list[dict], need: str) -> list[tuple[dict, bool]] | None:
-    """The books by a member's name, if the need is one (instant.Index.names): never a book for its topic."""
-    return _index(books).names(need)
+def name_search(
+    books: list[dict], need: str, index: instant.Index | None = None
+) -> list[tuple[dict, bool]] | None:
+    """The books among `books` by a member's name, if the need is one (instant.Index.names): never a book for its
+    topic. With the shelf's `index`, a company in someone's search facts is a topic, not a name."""
+    allowed = {book["_id"] for book in books}
+    found = (index or _index(books)).names(need)
+    # Only their own book by that name: then it's a topic search, as it was without it.
+    return [(book, exact) for book, exact in found or [] if book["_id"] in allowed] or None
 
 
 def _name_pick(book: dict, exact: bool) -> dict | None:
@@ -931,11 +995,11 @@ async def librarian(
     if threads:
         need = f"{need.strip()} (about: {'; '.join(threads)})"
     searched = " ".join(filter(None, [need, reply]))
-    yield {"type": "words", "book_ids": word_match(shown, searched)}
+    yield {"type": "words", "book_ids": word_match(shown, searched, index=index)}
     if not shown or not need.strip():
         yield {"type": "done", "decision": "nothing", "rejected": 0, "failed": False}
         return
-    if question is None and not threads and (found := name_search(shown, need)) is not None:
+    if question is None and not threads and (found := name_search(shown, need, index)) is not None:
         # A name is answered by the name alone, never padded with books on a topic (Josef, 2026-12-07).
         for event in _named(found):
             yield event
@@ -956,11 +1020,12 @@ async def librarian(
         logger.warning("The Librarian's look over the shelf failed: %s", type(error).__name__)
         yield {"type": "done", "decision": "nothing", "rejected": 0, "failed": True}
         return
-    shelf = _Shelf(read)
+    shelf = _Shelf(read, index, said=searched)
     shelf_text = catalog_text(read)
     found = hints(read, searched, index)
+    known = facts_text(read, index)
     try:
-        request = _request(shelf_text, need, question, reply, hints=found, searcher=searcher)
+        request = _request(shelf_text, need, question, reply, hints=found, searcher=searcher, facts=known)
         async for event in _timed(_read(claude, request, shelf, reading), CALL_SECONDS):
             if event["type"] == "question":
                 event["need_token"] = _token(event["need_token"], asked)
@@ -968,7 +1033,9 @@ async def librarian(
         if reading.unsplit:
             rejected = reading.rejected
             reading = _Reading()
-            request = _request(shelf_text, need, None, None, answer_only=True, hints=found, searcher=searcher)
+            request = _request(
+                shelf_text, need, None, None, answer_only=True, hints=found, searcher=searcher, facts=known
+            )
             async for event in _timed(_read(claude, request, shelf, reading), CALL_SECONDS):
                 yield event
         if reading.decision == "nothing":
@@ -1016,17 +1083,23 @@ async def librarian(
     except _FAILURES as error:
         logger.warning("Ask the Librarian failed: %s", type(error).__name__)
         failed = True
-    async for event in _close(reading, shown, need, rejected, failed=failed):
+    async for event in _close(reading, shown, need, rejected, failed=failed, shelf=shelf):
         yield event
 
 
 async def _close(
-    reading: _Reading, shown: list[dict], need: str, rejected: int, *, failed: bool = False
+    reading: _Reading,
+    shown: list[dict],
+    need: str,
+    rejected: int,
+    *,
+    failed: bool = False,
+    shelf: _Shelf | None = None,
 ) -> AsyncIterator[dict]:
     """The end of a search: its heading when it's clean, nearby searches when nothing fits, and done."""
     if not failed:
         heading = _clean_line(_string(reading.text, "heading"), MAX_HEADING)
-        if len(heading) < MIN_HEADING:
+        if len(heading) < MIN_HEADING or (shelf is not None and shelf.leaks(heading)):
             heading = ""
         if reading.decision == "answer":
             heading = _honest_heading(heading, reading.picks)
@@ -1074,6 +1147,9 @@ def answer_key(
     index = index or _index(books)
     found, strong = stage_one(index, shown, " ".join(filter(None, [need, reply])))
     read = ",".join(b["_id"] for b in found)
+    if known := facts_text(found, index):
+        # What the Librarian is told of their authors is part of what it reads.
+        read += "\n" + hashlib.sha256(known.encode()).hexdigest()
     if not strong:
         # The fallback reads the whole shelf's concepts, so new concepts ask again.
         read += "\n" + hashlib.sha256(compact_text(shown, index)[0].encode()).hexdigest()
