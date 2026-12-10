@@ -463,7 +463,7 @@ words (who typed "sold" learns nothing from "exit"), and words are compared by s
   book on the shelf writes ("medical", "Cleveland") is no secret.
 
 For an unclaimed book the record comes from its seed file (`cwru` and `facts`, books/unclaimed.py). A member's will
-come from two places, neither wired yet (Josef, 2026-12-09): the optional school or program, class year and city they
+come from two places, neither wired yet (Josef, 2026-12-09): the optional program (degree and field, "BS Biomedical Engineering"), class year and city they
 give before the interview (owned by auth, editable in Settings), and the companies, school, field and city the AI
 extracts from their résumé (never the book; the résumé text is still deleted). Both reach discovery through
 `discovery.service.save_search_facts`, as the sources "declared", "interview" (read from their own answers, again after each round of adding) and "resume". Each source keeps its own part of
@@ -515,8 +515,9 @@ UI Design is drawing it; the UI isn't approved, so nothing is built. Josef's ans
    The one thing it can't do is notice a shelf changed meanwhile. That's acceptable for minutes, and a reload
    clears it.
 
-Open (orchestrator asking Josef): narrowing by a hidden fact shows it in effect ("only people who sold" leaves the
-books of those who sold). Is that within "found, never shown"?
+**Hidden facts filter as well as find** (Josef, 2026-12-09: "allow it, don't arbitrarily over complicate the design").
+"Only people who sold" may leave just the books of those who sold, though that shows the fact in effect. Lines are
+still held to the never-shown check: the narrowing says it by what's left, never in words the member didn't use.
 
 ## Large shelves
 

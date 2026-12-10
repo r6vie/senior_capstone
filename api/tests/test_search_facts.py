@@ -321,3 +321,12 @@ def test_the_books_whose_facts_match_the_need_say_so_and_come_first(books):
     # "Class" is every alumnus's: it marks nobody.
     assert "matches_need" not in lines[1]
     assert facts.described(ACME).startswith("CWRU class of 2009 (MBA, Weatherhead School of Management)")
+
+
+async def test_a_member_declares_a_program_and_a_year(books, database):
+    declared = facts.Facts(schools=[{"program": "BS Biomedical Engineering", "year": 2019}], city="Columbus")
+    await facts.save(database, books[2]["_id"], "m1", declared, source="declared")
+    found = (await facts.load(database, [books[2]["_id"]]))[books[2]["_id"]]
+    assert facts.described(found) == "CWRU class of 2019 (BS Biomedical Engineering); city: Columbus"
+    index = with_facts(books, books[2]["title"], found)
+    assert first(index, "biomedical engineering 2019") == books[2]["title"]
