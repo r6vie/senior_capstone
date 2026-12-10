@@ -30,6 +30,8 @@ export interface DraftBook {
   /** The book's id and chosen cover design, for its art (ui/art/bookArt.ts). Absent before the book is saved. */
   bookId?: string;
   design?: string | null;
+  /** The plate's CWRU line, as readers see it ("Computer Science · 2027"); null when the member gave neither. */
+  authorCwru?: { line: string; verified: boolean } | null;
 }
 
 /** One proposed change to a book on the shelf. Nothing here is live until the member confirms. */

@@ -859,6 +859,12 @@
     br-move-plain var(--open-time) cubic-bezier(0.8, 0, 0.7, 1) reverse both,
     br-swivel-close var(--open-time) ease-in-out reverse both;
 }
+/* Shown from the close's first frame: played backwards, it starts on the opening's last keyframe, where the cover has
+   just hidden itself (br-open), and for that frame the left page stood without its half of the board (QC, 2026-12-10).
+   Important, to win over the animation. */
+.book-reader[data-leave] .br-book .br-cover {
+  visibility: visible !important;
+}
 .book-reader[data-leave] .br-book .br-cover-type {
   animation: br-type-plain var(--open-time) cubic-bezier(0.8, 0, 0.7, 1) reverse both;
 }
