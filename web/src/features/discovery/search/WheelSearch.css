@@ -426,6 +426,15 @@
   position: static;
   margin: 0;
 }
+/* Their slot (UI Design 2026-12-09, A): one line; chips that don't fit drop whole onto a hidden second line. */
+@media (min-width: 720px) {
+  .sw-under-field .sh-threads {
+    flex-wrap: wrap;
+    align-content: flex-start;
+    height: 36px;
+    overflow: hidden;
+  }
+}
 
 /* ---------- A phone (round 2, "Phone"; UI Design 2026-12-07) ---------- */
 /* Everything stands on one page: the window, or taller when the book up top has long words, and then it scrolls. */
@@ -446,6 +455,17 @@
   touch-action: pan-y;
 }
 @media (max-width: 719px) {
+  /* The threads' slot, right under the header, 16px in from each side (UI Design 2026-12-09, A). */
+  .sw-under-field {
+    top: 56px;
+    left: var(--s-4);
+    right: var(--s-4);
+    width: auto;
+    transform: none;
+  }
+  .sw-under-field .sh-threads {
+    padding-inline: 0;
+  }
   /* The visible screen, not the window: on iOS Safari the window runs on under the toolbar (QC 2026-12-07). */
   .sw-layer {
     inset: 56px 0 auto;
