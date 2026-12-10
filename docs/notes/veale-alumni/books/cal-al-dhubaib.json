@@ -12,8 +12,7 @@
         "when I was in college, I was studying computational neuroscience and working in healthcare research, and I became enamored with data",
         "I really had no one in my sphere that was an entrepreneur. I didn't know entrepreneurs. I didn't have mentors.",
         "There was a severe lack of data science talent in Northeast Ohio when I started Pandata, if you did a search on LinkedIn, a data scientist, or data analytics, you would see fewer than 150 names."
-      ],
-      "contents_line": "A LinkedIn search for a data scientist in Northeast Ohio showed fewer than 150 names."
+      ]
     },
     {
       "title": "Using less AI on student transcripts",
@@ -21,8 +20,7 @@
       "quotes": [
         "And the best we were able to get was 90% accuracy, which is pretty good for an AI based solution in this context.",
         "if the transcript comes from any of these sources, we're going to have that go into a manual human queue. And then we're gonna have AI process the rest."
-      ],
-      "contents_line": "A funny statement resonated with me: sometimes the best AI is less AI."
+      ]
     },
     {
       "title": "Hospital AI projects that got shelved",
@@ -30,8 +28,7 @@
       "quotes": [
         "What would end up happening is that in those early days, I'm talking 20 16, 17 18, the response sometimes was, wow, that sounds like a lot of liability, and we're not sure that the lift we would even get across the whole population is worth going through this project.",
         "And so early on, I remember working with some hospital systems and we would show them how we could use machine learning to build various different predictive models."
-      ],
-      "contents_line": "A lot of projects ended up on the shelf because the risk tolerance just wasn't there."
+      ]
     },
     {
       "title": "Defining fairness for an admissions model",
@@ -47,8 +44,7 @@
       "quotes": [
         "And this is actually not as trivial as it sounds because it has to respect color science. It has to respect style guides. It also has to be grounded in products that actually exist.",
         "So selecting a color is fine. Figuring out how to formulate it or how to mix paint, or how to apply it. Was something that they decided, for example, that they wanted to have a higher level of quality control over it."
-      ],
-      "contents_line": "Selecting a color is fine, but mixing or applying paint gets the user a hotline."
+      ]
     }
   ],
   "source": {

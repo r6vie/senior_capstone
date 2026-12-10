@@ -1,5 +1,5 @@
-"""Chapters as core experiences (Josef, 2026-12-09): old books get titles that name the experience, with the scene
-moved to the contents line (books/retitle.py and the backfill's --retitle), and a title or summary the member wrote
+"""Chapters as core experiences (Josef, 2026-12-09): old books get titles that name the experience rather than a
+scene (books/retitle.py and the backfill's --retitle), and a title or summary the member wrote
 is never replaced by the Librarian."""
 
 import json
@@ -13,10 +13,8 @@ from trove.books import retitle
 from trove.books.service import revised_chapters
 
 
-def retitle_reply(*chapters: tuple[int, str, str]) -> object:
-    return text_message(
-        json.dumps({"chapters": [{"chapter": n, "title": t, "line": line} for n, t, line in chapters]})
-    )
+def retitle_reply(*chapters: tuple[int, str]) -> object:
+    return text_message(json.dumps({"chapters": [{"chapter": n, "title": t} for n, t in chapters]}))
 
 
 async def test_only_titles_that_pass_the_checks_are_kept():
@@ -26,19 +24,17 @@ async def test_only_titles_that_pass_the_checks_are_kept():
     claude = FakeClaude(
         [
             retitle_reply(
-                (1, "Thickening sauces in a hospital kitchen", "An hour of slow heat for the starch"),
-                (2, "Thickening sauces in a hospital kitchen", "Patients who couldn't swallow thin soup"),
-                (3, "Anything else", "Some line here"),
-                (4, "10 years of cooking", "A line with no number"),
+                (1, "Thickening sauces in a hospital kitchen"),
+                (2, "Thickening sauces in a hospital kitchen"),
+                (3, "Anything else"),
+                (4, "10 years of cooking"),
             )
         ]
     )
     found = await retitle.retitle(claude, old)
     assert claude.requests[0]["model"] == retitle.RETITLE_MODEL
     # The second takes the first's title, the member's own stays, and a number the chapter doesn't have goes.
-    assert found.chapters == {
-        "c1": ("Thickening sauces in a hospital kitchen", "An hour of slow heat for the starch")
-    }
+    assert found.chapters == {"c1": "Thickening sauces in a hospital kitchen"}
     assert retitle.usable_title("t" * 61, old["chapters"][0], []) is None
     assert retitle.usable_title("Thick without gums", old["chapters"][0], ["Thick without gums"]) is None
 
@@ -80,15 +76,15 @@ async def test_the_retitle_dry_run_saves_its_plan_and_write_saves_just_that(
     claude = FakeClaude(
         [
             retitle_reply(
-                (1, "Thickening sauces without gums", "An hour of slow heat"),
-                (2, "Cooking for patients", "Thin soup they couldn't swallow"),
+                (1, "Thickening sauces without gums"),
+                (2, "Cooking for patients"),
             )
         ]
     )
     monkeypatch.setattr(backfill, "get_claude", lambda: claude)
     assert await backfill.retitle_members(database, settings, books, write=False) == 0
     shown = capsys.readouterr().out
-    assert "- Starch, slowly\n  -> Thickening sauces without gums\n     An hour of slow heat" in shown
+    assert "- Starch, slowly\n  -> Thickening sauces without gums" in shown
     assert len(claude.requests) == 1  # the unclaimed book isn't a member's
     assert (await database.books.find_one({"_id": "b1"}))["chapters"][0]["title"] == "Starch, slowly"
     # The member renames the second chapter before --write: theirs stays.
@@ -98,10 +94,8 @@ async def test_the_retitle_dry_run_saves_its_plan_and_write_saves_just_that(
     books = [b async for b in database.books.find({})]
     assert await backfill.retitle_members(database, settings, books, write=True) == 0
     saved = (await database.books.find_one({"_id": "b1"}))["chapters"]
-    assert [(c["title"], c.get("contents_line")) for c in saved] == [
-        ("Thickening sauces without gums", "An hour of slow heat"),
-        ("Mine now", None),
-    ]
+    assert [c["title"] for c in saved] == ["Thickening sauces without gums", "Mine now"]
+    assert not any("contents_line" in c for c in saved)
     assert len(claude.requests) == 1  # --write made no call
 
 
