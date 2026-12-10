@@ -52,6 +52,8 @@ export interface LibrarianFieldHandle {
   placeCaret(at: number): void;
   /** True when Send should hold, because the Librarian has just said something it must see first. */
   holdSend(text: string): boolean;
+  /** The answer is going: notes not yet drawing are dropped, and no new look starts. */
+  sent(): void;
 }
 
 interface Props {
@@ -86,7 +88,7 @@ export function LibrarianField({
   const text = useRef<AnswerTextHandle>(null);
   const [rects, setRects] = useState(new Map<string, Rect[]>());
   const lastLayout = useRef("");
-  const { marks, placed, margin, pasted, holdForContact } = useLibrarian({
+  const { marks, placed, margin, pasted, holdForContact, sent } = useLibrarian({
     ...librarian,
     text: dictation ? dictation.text : value,
   });
@@ -141,6 +143,7 @@ export function LibrarianField({
     caret: () => text.current?.caret() ?? null,
     placeCaret: (at: number) => text.current?.placeCaret(at),
     holdSend: holdForContact,
+    sent,
   }));
 
   const from = dictation?.from;
