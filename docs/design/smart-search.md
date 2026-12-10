@@ -458,8 +458,13 @@ searchable"). They are found, never shown:
   didn't type is dropped (`ask._Shelf.leaks`). Only a fact's distinctive words count (a company, a year): one that some
   book on the shelf writes ("medical", "Cleveland") is no secret.
 
-For an unclaimed book the record comes from its seed file (`cwru` and `facts`, books/unclaimed.py). A member's own
-will come from what they declare (`discovery.service.save_search_facts`, source "member"); that isn't wired yet. When
+For an unclaimed book the record comes from its seed file (`cwru` and `facts`, books/unclaimed.py). A member's will
+come from two places, neither wired yet (Josef, 2026-12-09): the optional school or program, class year and city they
+give before the interview (owned by auth, editable in Settings), and the companies, school, field and city the AI
+extracts from their résumé (never the book; the résumé text is still deleted). Both reach discovery through
+`discovery.service.save_search_facts`, as the sources "declared" and "resume". Each source keeps its own part of
+the record, merged when read (lists join; for a city or stage, what they declared wins). An author can't see or edit their search facts, for now:
+they see only their one line and their "Ask me about" topics. When
 a seeded book is claimed, its record still names the placeholder author, so the claim flow must move it with the book.
 
 **"Ask me about".** The topics an author lists for a call are public (`ask_me_about` on the book) and searched at

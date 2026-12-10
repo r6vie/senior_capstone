@@ -8,7 +8,6 @@ import random
 import re
 import unicodedata
 from datetime import UTC, datetime, timedelta
-from typing import Literal
 
 from anthropic import APIError, transform_schema
 from pydantic import BaseModel, Field, ValidationError
@@ -32,7 +31,7 @@ from trove.books.service import (
 )
 from trove.checkouts.service import fully_checked_out
 from trove.discovery import concepts, facts
-from trove.discovery.facts import Facts
+from trove.discovery.facts import Facts, Source
 from trove.discovery.models import LibrarianRecommendation, LibrariansPick, SearchResponse, SearchResult
 from trove.interview.service import has_open_interview
 
@@ -188,10 +187,11 @@ async def remove_discovery_data_of(database: AsyncDatabase, user_id: str) -> Non
 
 
 async def save_search_facts(
-    database: AsyncDatabase, book_id: str, author_id: str, found: Facts, *, source: Literal["seed", "member"]
+    database: AsyncDatabase, book_id: str, author_id: str, found: Facts, *, source: Source
 ) -> None:
-    """Keep what a book's author may be found by and never shown (facts.py): from the seed file for an unclaimed
-    book, or what a member declares."""
+    """Keep what a book's author may be found by and never shown (facts.py), from one source: the seed file for an
+    unclaimed book, what a member declared (auth), or what was read from their résumé (interview). Each source
+    replaces only its own part."""
     await facts.save(database, book_id, author_id, found, source=source)
 
 

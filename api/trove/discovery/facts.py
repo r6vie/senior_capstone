@@ -9,8 +9,9 @@ know whose book a member is looking for, but no reader is ever shown one, and a 
 would repeat one is dropped (ask.py).
 
 Filled from the seed file for a book whose person hasn't joined yet (books/unclaimed.py); a member's own come from
-what they declare, later. Stored in `search_facts`, one document per book:
-{_id: book id, author_id, source: "seed" | "member", facts: {...}, updated_at}.
+what they declare and from their résumé, later. Neither readers nor, for now, the author ever see them (Josef,
+2026-12-09). Stored in `search_facts`, one document per book: {_id: book id, author_id, by: {source: facts},
+updated_at}, one part per source (`SOURCES`), merged when read.
 """
 
 from datetime import UTC, datetime
@@ -91,30 +92,50 @@ def described(facts: dict) -> str:
     return "; ".join(parts)
 
 
+# Where a book's facts come from. Each source keeps its own part of the record, so one never overwrites another;
+# where two give one city or stage, the earlier source here wins: what a member declared over what was read from
+# their résumé.
+Source = Literal["declared", "resume", "seed"]
+SOURCES: tuple[str, ...] = ("declared", "resume", "seed")
+
+
+def merged(by_source: dict[str, dict]) -> dict:
+    """One set of facts from every source's: lists joined without repeats, a single value from the first source."""
+    found: dict = {}
+    for source in SOURCES:
+        part = by_source.get(source) or {}
+        for name in ("organizations", "fields", "schools"):
+            for item in part.get(name, []):
+                if item not in found.setdefault(name, []):
+                    found[name].append(item)
+        for name in ("city", "stage"):
+            if part.get(name) and name not in found:
+                found[name] = part[name]
+    return found
+
+
 async def save(
-    database: AsyncDatabase, book_id: str, author_id: str, facts: Facts, *, source: Literal["seed", "member"]
+    database: AsyncDatabase, book_id: str, author_id: str, facts: Facts, *, source: Source
 ) -> None:
-    """Keep a book's facts, replacing any it had. Empty facts remove the record."""
+    """Keep what one source says of a book's facts, replacing what that source said before and leaving the others.
+    Empty facts clear that source's part; a record with no part left is removed."""
     stored = facts.model_dump(exclude_none=True, exclude_defaults=True)
-    if not stored:
-        await database.search_facts.delete_one({"_id": book_id})
+    now = datetime.now(UTC)
+    if stored:
+        await database.search_facts.update_one(
+            {"_id": book_id},
+            {"$set": {f"by.{source}": stored, "author_id": author_id, "updated_at": now}},
+            upsert=True,
+        )
         return
-    await database.search_facts.replace_one(
-        {"_id": book_id},
-        {
-            "_id": book_id,
-            "author_id": author_id,
-            "source": source,
-            "facts": stored,
-            "updated_at": datetime.now(UTC),
-        },
-        upsert=True,
-    )
+    await database.search_facts.update_one({"_id": book_id}, {"$unset": {f"by.{source}": ""}})
+    await database.search_facts.delete_one({"_id": book_id, "by": {}})
 
 
 async def load(database: AsyncDatabase, book_ids: list[str]) -> dict[str, dict]:
-    """{book id: facts} for the books that have any."""
-    return {
-        stored["_id"]: stored["facts"]
-        async for stored in database.search_facts.find({"_id": {"$in": book_ids}}, {"facts": 1})
-    }
+    """{book id: facts, every source's merged} for the books that have any."""
+    found = {}
+    async for stored in database.search_facts.find({"_id": {"$in": book_ids}}, {"by": 1}):
+        if facts := merged(stored.get("by") or {}):
+            found[stored["_id"]] = facts
+    return found

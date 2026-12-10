@@ -228,11 +228,10 @@ async def test_seeding_keeps_the_facts_apart_from_the_book(database, tmp_path):
     assert "facts" not in book and "cwru" not in book
     assert "Lantern" not in json.dumps(book, default=str)
     stored = await database.search_facts.find_one({"_id": book_id})
-    assert stored["source"] == "seed" and stored["author_id"] == f"unclaimed-{book_id}"
-    assert stored["facts"]["schools"] == [
-        {"school": "College of Arts and Sciences", "degree": "BA", "year": 2011}
-    ]
-    assert stored["facts"]["organizations"] == ["Lantern Hill Press"] and stored["facts"]["stage"] == "funded"
+    assert stored["author_id"] == f"unclaimed-{book_id}" and list(stored["by"]) == ["seed"]
+    seeded = stored["by"]["seed"]
+    assert seeded["schools"] == [{"school": "College of Arts and Sciences", "degree": "BA", "year": 2011}]
+    assert seeded["organizations"] == ["Lantern Hill Press"] and seeded["stage"] == "funded"
     # Removed with the book.
     await unclaimed.remove_seeded(database, [PERSON["key"]])
     assert await database.search_facts.count_documents({}) == 0
@@ -258,3 +257,18 @@ def test_a_bad_stage_is_refused(tmp_path):
     person = {**copy.deepcopy(SEEDED), "facts": {"stage": "unicorn"}}
     problems = unclaimed.load_folder(folder_of(tmp_path, person)).problems
     assert any("facts.stage" in problem for problem in problems), problems
+
+
+async def test_each_source_keeps_its_own_part(database):
+    await facts.save(database, "b1", "m1", facts.Facts(organizations=["Acme"], city="Akron"), source="resume")
+    declared = facts.Facts(city="Cleveland", schools=[{"year": 2012}])
+    await facts.save(database, "b1", "m1", declared, source="declared")
+    found = (await facts.load(database, ["b1"]))["b1"]
+    # What they declared wins a single value; lists join.
+    assert found == {"organizations": ["Acme"], "city": "Cleveland", "schools": [{"year": 2012}]}
+    # The résumé read again replaces only its part.
+    await facts.save(database, "b1", "m1", facts.Facts(organizations=["Globex"]), source="resume")
+    assert (await facts.load(database, ["b1"]))["b1"]["organizations"] == ["Globex"]
+    await facts.save(database, "b1", "m1", facts.Facts(), source="resume")
+    await facts.save(database, "b1", "m1", facts.Facts(), source="declared")
+    assert await database.search_facts.count_documents({}) == 0
