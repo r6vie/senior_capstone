@@ -20,6 +20,7 @@ from pymongo.asynchronous.database import AsyncDatabase
 from trove.ai.client import Claude, text_of
 from trove.ai.prompts import load_prompt
 from trove.ai.usage import cost_of
+from trove.books.models import MAX_TOPIC, MAX_TOPICS
 from trove.books.service import EditRefused, chapter_text, check_text
 from trove.interview.engine import MAX_BLURB, MAX_BOOK_TITLE
 
@@ -30,7 +31,6 @@ FIT_EFFORT = "low"
 MAX_TOKENS = 4000
 # One line of serif italic 16 on the contents page (the handoff's right page, about 420px wide).
 MAX_CONTENTS_LINE = 90
-MAX_TOPICS, MAX_TOPIC = 4, 40
 _FRAMING = re.compile(r"\b(this chapter|the chapter|the reader|this book|learn how)\b", re.I)
 
 

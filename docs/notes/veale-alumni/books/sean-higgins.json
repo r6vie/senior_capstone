@@ -60,10 +60,10 @@
     "passages": 10
   },
   "ask_me_about": [
-    "Teaching people to spot junk messages",
-    "Building a robot to play air hockey",
-    "Knowing the next two or three steps",
-    "Listening to customers on firewalls"
+    "Spotting junk messages",
+    "Air hockey robot",
+    "Next two or three steps",
+    "Installing firewalls"
   ],
   "about_line": "I'm a cybersecurity expert, and I co-founded the Herjavec Group with Robert Herjavec.",
   "cwru": [
@@ -74,16 +74,32 @@
     }
   ],
   "facts": {
-    "organizations": [
-      "Herjavec Group",
-      "GE Lighting Group",
-      "Case Alumni Association"
-    ],
-    "fields": [
-      "cybersecurity",
-      "networking"
-    ],
-    "stage": "funded"
+    "phrases": [
+      {
+        "kind": "organization",
+        "text": "Herjavec Group"
+      },
+      {
+        "kind": "organization",
+        "text": "GE Lighting Group"
+      },
+      {
+        "kind": "organization",
+        "text": "Case Alumni Association"
+      },
+      {
+        "kind": "field",
+        "text": "Cybersecurity"
+      },
+      {
+        "kind": "field",
+        "text": "Networking"
+      },
+      {
+        "kind": "milestone",
+        "text": "Raised money for their venture"
+      }
+    ]
   },
   "sources": [
     {

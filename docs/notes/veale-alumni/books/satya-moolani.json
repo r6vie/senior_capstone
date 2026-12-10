@@ -19,7 +19,8 @@
       "quotes": [
         "Our mindset was: make fast and sell faster. We asked, ‘How much money do we have to invest to see if this idea works?’ There were no branded remotes that worked directly with Anki on the market. We started cold-emailing medical schools and almost every university to get group orders.",
         "From the first hundred students, we made iterations. It was trial and error with outreach and ads at first, and now we’re expanding to different avenues."
-      ]
+      ],
+      "contents_line": "We started cold-emailing medical schools and almost every university for group orders"
     },
     {
       "title": "Manufacturing across a language barrier",
@@ -67,9 +68,9 @@
     "passages": 26
   },
   "ask_me_about": [
-    "Choosing hardware over software",
-    "Cold-emailing universities",
-    "Working with a manufacturer in China",
+    "Hardware over software",
+    "Cold-emailing schools",
+    "Manufacturer in China",
     "Founding with my brother"
   ],
   "about_line": "I co-founded StudyRemote, a handheld flashcard remote for students, with my brother.",
@@ -84,17 +85,36 @@
     }
   ],
   "facts": {
-    "organizations": [
-      "StudyRemote",
-      "Anki Remote",
-      "Create Circles"
-    ],
-    "fields": [
-      "edtech",
-      "hardware",
-      "medical education"
-    ],
-    "stage": "funded"
+    "phrases": [
+      {
+        "kind": "organization",
+        "text": "StudyRemote"
+      },
+      {
+        "kind": "organization",
+        "text": "Anki Remote"
+      },
+      {
+        "kind": "organization",
+        "text": "Create Circles"
+      },
+      {
+        "kind": "field",
+        "text": "Edtech"
+      },
+      {
+        "kind": "field",
+        "text": "Hardware"
+      },
+      {
+        "kind": "field",
+        "text": "Medical education"
+      },
+      {
+        "kind": "milestone",
+        "text": "Raised money for their venture"
+      }
+    ]
   },
   "sources": [
     {

@@ -54,7 +54,6 @@
     "passages": 20
   },
   "ask_me_about": [
-    "Product-market fit after iterations",
     "Selling to web hosts",
     "When to start a company"
   ],
@@ -66,16 +65,32 @@
     }
   ],
   "facts": {
-    "organizations": [
-      "Extendify",
-      "Adobe",
-      "Automattic"
-    ],
-    "fields": [
-      "software",
-      "web"
-    ],
-    "stage": "funded"
+    "phrases": [
+      {
+        "kind": "organization",
+        "text": "Extendify"
+      },
+      {
+        "kind": "organization",
+        "text": "Adobe"
+      },
+      {
+        "kind": "organization",
+        "text": "Automattic"
+      },
+      {
+        "kind": "field",
+        "text": "Software"
+      },
+      {
+        "kind": "field",
+        "text": "Web"
+      },
+      {
+        "kind": "milestone",
+        "text": "Raised money for their venture"
+      }
+    ]
   },
   "sources": [
     {

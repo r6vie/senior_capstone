@@ -20,7 +20,8 @@
       "quotes": [
         "towards the end of 99, I realize I'm not an entrepreneur. I'm really bad at tough decisions like hiring and firing.",
         "while I kind of suck as a manager, I'm a great customer service rep."
-      ]
+      ],
+      "contents_line": "I'm really bad at tough decisions like hiring and firing"
     },
     {
       "title": "Learning technology, missing people skills",
@@ -56,9 +57,9 @@
   },
   "ask_me_about": [
     "Monetizing minimally",
-    "Being bad at hiring and firing",
-    "Starting a mailing list by accident",
-    "Regretting little liberal arts"
+    "Bad at hiring and firing",
+    "Starting a mailing list",
+    "Little liberal arts"
   ],
   "about_line": "I founded Craigslist, and now I'm a full-time philanthropist.",
   "cwru": [
@@ -67,16 +68,32 @@
     }
   ],
   "facts": {
-    "organizations": [
-      "IBM",
-      "Charles Schwab",
-      "Craigslist"
-    ],
-    "fields": [
-      "software",
-      "philanthropy"
-    ],
-    "stage": "funded"
+    "phrases": [
+      {
+        "kind": "organization",
+        "text": "IBM"
+      },
+      {
+        "kind": "organization",
+        "text": "Charles Schwab"
+      },
+      {
+        "kind": "organization",
+        "text": "Craigslist"
+      },
+      {
+        "kind": "field",
+        "text": "Software"
+      },
+      {
+        "kind": "field",
+        "text": "Philanthropy"
+      },
+      {
+        "kind": "milestone",
+        "text": "Raised money for their venture"
+      }
+    ]
   },
   "sources": [
     {

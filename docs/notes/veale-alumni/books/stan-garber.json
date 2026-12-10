@@ -51,10 +51,9 @@
     "passages": 11
   },
   "ask_me_about": [
-    "Five years to win one chain",
-    "Learning procurement terminology",
+    "Winning a national chain",
     "Making ordering seamless",
-    "Go try something, go build something"
+    "Starting something new"
   ],
   "about_line": "I co-founded Scout RFP, procurement software we sold to Workday.",
   "cwru": [
@@ -64,15 +63,28 @@
     }
   ],
   "facts": {
-    "organizations": [
-      "Scout RFP",
-      "ONOSYS"
-    ],
-    "fields": [
-      "procurement software",
-      "online food ordering"
-    ],
-    "stage": "sold"
+    "phrases": [
+      {
+        "kind": "organization",
+        "text": "Scout RFP"
+      },
+      {
+        "kind": "organization",
+        "text": "ONOSYS"
+      },
+      {
+        "kind": "field",
+        "text": "Procurement software"
+      },
+      {
+        "kind": "field",
+        "text": "Online food ordering"
+      },
+      {
+        "kind": "milestone",
+        "text": "Sold their venture"
+      }
+    ]
   },
   "sources": [
     {

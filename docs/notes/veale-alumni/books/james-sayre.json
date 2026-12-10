@@ -47,10 +47,10 @@
     "passages": 10
   },
   "ask_me_about": [
-    "Working outside at minus 50 degrees",
-    "Turning network data into decisions",
-    "Leaving academia for the world outside",
-    "Studying difficult subjects"
+    "Working at minus 50",
+    "Data into decisions",
+    "Leaving academia",
+    "South Pole work"
   ],
   "about_line": "I co-founded eino, building AI planning for wireless networks.",
   "cwru": [
@@ -65,14 +65,27 @@
     }
   ],
   "facts": {
-    "organizations": [
-      "eino",
-      "South Pole Telescope"
-    ],
-    "fields": [
-      "ai",
-      "wireless",
-      "telecommunications"
+    "phrases": [
+      {
+        "kind": "organization",
+        "text": "eino"
+      },
+      {
+        "kind": "organization",
+        "text": "South Pole Telescope"
+      },
+      {
+        "kind": "field",
+        "text": "Ai"
+      },
+      {
+        "kind": "field",
+        "text": "Wireless"
+      },
+      {
+        "kind": "field",
+        "text": "Telecommunications"
+      }
     ]
   },
   "sources": [

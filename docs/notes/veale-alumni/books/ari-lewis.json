@@ -83,9 +83,7 @@
     "passages": 33
   },
   "ask_me_about": [
-    "Moving from New York to Cleveland",
-    "Working with a writing coach",
-    "Taking notes after meeting someone",
+    "Moving from New York",
     "Saying no to clients"
   ],
   "about_line": "I returned to New York after college to start a cryptocurrency hedge fund, which was acquired.",
@@ -97,19 +95,44 @@
     }
   ],
   "facts": {
-    "organizations": [
-      "Payload",
-      "Green Block Group",
-      "Grasshopper Capital"
-    ],
-    "fields": [
-      "blockchain",
-      "space",
-      "media",
-      "consulting"
-    ],
-    "city": "Cleveland",
-    "stage": "sold"
+    "phrases": [
+      {
+        "kind": "organization",
+        "text": "Payload"
+      },
+      {
+        "kind": "organization",
+        "text": "Green Block Group"
+      },
+      {
+        "kind": "organization",
+        "text": "Grasshopper Capital"
+      },
+      {
+        "kind": "field",
+        "text": "Blockchain"
+      },
+      {
+        "kind": "field",
+        "text": "Space"
+      },
+      {
+        "kind": "field",
+        "text": "Media"
+      },
+      {
+        "kind": "field",
+        "text": "Consulting"
+      },
+      {
+        "kind": "place",
+        "text": "Cleveland"
+      },
+      {
+        "kind": "milestone",
+        "text": "Sold their venture"
+      }
+    ]
   },
   "sources": [
     {

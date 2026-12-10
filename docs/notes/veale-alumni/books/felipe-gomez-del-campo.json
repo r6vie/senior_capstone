@@ -56,10 +56,7 @@
     "passages": 12
   },
   "ask_me_about": [
-    "Explaining combustion with Legos",
-    "Moving technology out of the lab",
-    "Government funding for high-risk ideas",
-    "Running experiments in the garage"
+    "Garage experiments"
   ],
   "about_line": "I founded FGC Plasma Solutions, which makes plasma-assisted fuel injectors.",
   "cwru": [
@@ -68,14 +65,27 @@
     }
   ],
   "facts": {
-    "organizations": [
-      "FGC Plasma Solutions",
-      "NASA Glenn Research Center"
-    ],
-    "fields": [
-      "aerospace",
-      "energy",
-      "plasma"
+    "phrases": [
+      {
+        "kind": "organization",
+        "text": "FGC Plasma Solutions"
+      },
+      {
+        "kind": "organization",
+        "text": "NASA Glenn Research Center"
+      },
+      {
+        "kind": "field",
+        "text": "Aerospace"
+      },
+      {
+        "kind": "field",
+        "text": "Energy"
+      },
+      {
+        "kind": "field",
+        "text": "Plasma"
+      }
     ]
   },
   "sources": [

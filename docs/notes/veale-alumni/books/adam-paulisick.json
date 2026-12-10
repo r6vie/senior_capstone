@@ -84,10 +84,10 @@
     "passages": 33
   },
   "ask_me_about": [
-    "Why OpenAI can't do everything",
-    "University chatbots underwhelm students",
-    "Testing chatbots with real applicants",
-    "Who should be an early-stage founder"
+    "Breadth vs depth",
+    "University chatbots",
+    "Testing with applicants",
+    "Early-stage founders"
   ],
   "about_line": "I'm co-founder and CEO of skilly, which builds Agentic AI that sells products and services.",
   "cwru": [
@@ -97,17 +97,36 @@
     }
   ],
   "facts": {
-    "organizations": [
-      "skilly",
-      "SkillBuilder.io",
-      "Carnegie Mellon School of Computer Science"
-    ],
-    "fields": [
-      "ai",
-      "education"
-    ],
-    "city": "Pittsburgh",
-    "stage": "funded"
+    "phrases": [
+      {
+        "kind": "organization",
+        "text": "skilly"
+      },
+      {
+        "kind": "organization",
+        "text": "SkillBuilder.io"
+      },
+      {
+        "kind": "organization",
+        "text": "Carnegie Mellon School of Computer Science"
+      },
+      {
+        "kind": "field",
+        "text": "Ai"
+      },
+      {
+        "kind": "field",
+        "text": "Education"
+      },
+      {
+        "kind": "place",
+        "text": "Pittsburgh"
+      },
+      {
+        "kind": "milestone",
+        "text": "Raised money for their venture"
+      }
+    ]
   },
   "sources": [
     {

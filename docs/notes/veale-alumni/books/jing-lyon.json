@@ -56,9 +56,10 @@
     "passages": 9
   },
   "ask_me_about": [
-    "Leaving college and coming back",
-    "Learning welding and electrochemistry",
-    "Feeling lost when a company folds"
+    "Leaving college",
+    "Learning welding",
+    "Electrochemistry work",
+    "Company folding"
   ],
   "about_line": "I founded EcoSpinners, an electric bicycle company, and later worked at an energy tech incubator that supports startups in Ohio.",
   "cwru": [
@@ -68,15 +69,31 @@
     }
   ],
   "facts": {
-    "organizations": [
-      "EcoSpinners",
-      "Stratum Energy Systems",
-      "BRITE Energy Innovators"
-    ],
-    "fields": [
-      "batteries",
-      "energy",
-      "electric bicycles"
+    "phrases": [
+      {
+        "kind": "organization",
+        "text": "EcoSpinners"
+      },
+      {
+        "kind": "organization",
+        "text": "Stratum Energy Systems"
+      },
+      {
+        "kind": "organization",
+        "text": "BRITE Energy Innovators"
+      },
+      {
+        "kind": "field",
+        "text": "Batteries"
+      },
+      {
+        "kind": "field",
+        "text": "Energy"
+      },
+      {
+        "kind": "field",
+        "text": "Electric bicycles"
+      }
     ]
   },
   "sources": [

@@ -62,10 +62,10 @@
     "passages": 19
   },
   "ask_me_about": [
-    "Dairy-free yogurt without thickeners",
-    "Impromptu stalls at games and concerts",
-    "Traditional Indian flavors in yogurt",
-    "Highest-leverage routes for growth"
+    "Dairy-free yogurt",
+    "Impromptu stalls",
+    "Indian yogurt flavors",
+    "Highest-leverage growth"
   ],
   "about_line": "I make dairy-free yogurt and lassi with traditional Indian flavors.",
   "cwru": [
@@ -79,14 +79,24 @@
     }
   ],
   "facts": {
-    "organizations": [
-      "Gopala Foods"
-    ],
-    "fields": [
-      "food",
-      "plant-based"
-    ],
-    "stage": "funded"
+    "phrases": [
+      {
+        "kind": "organization",
+        "text": "Gopala Foods"
+      },
+      {
+        "kind": "field",
+        "text": "Food"
+      },
+      {
+        "kind": "field",
+        "text": "Plant-based"
+      },
+      {
+        "kind": "milestone",
+        "text": "Raised money for their venture"
+      }
+    ]
   },
   "sources": [
     {

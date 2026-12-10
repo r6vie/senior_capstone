@@ -80,10 +80,10 @@
     "passages": 50
   },
   "ask_me_about": [
-    "Judging out-of-left-field requests",
-    "Reaching out directly in early sales",
-    "Hiring a first head of sales",
-    "Moving from aerospace to consumer goods"
+    "Left-field requests",
+    "Reaching out directly",
+    "First head of sales",
+    "Moving from aerospace"
   ],
   "about_line": "I co-founded Factored Quality, where consumer brands book third-party inspections and audits of their factories worldwide.",
   "cwru": [
@@ -93,17 +93,36 @@
     }
   ],
   "facts": {
-    "organizations": [
-      "Factored Quality",
-      "Workbench",
-      "NASA"
-    ],
-    "fields": [
-      "supply chain",
-      "software",
-      "consumer goods"
-    ],
-    "stage": "funded"
+    "phrases": [
+      {
+        "kind": "organization",
+        "text": "Factored Quality"
+      },
+      {
+        "kind": "organization",
+        "text": "Workbench"
+      },
+      {
+        "kind": "organization",
+        "text": "NASA"
+      },
+      {
+        "kind": "field",
+        "text": "Supply chain"
+      },
+      {
+        "kind": "field",
+        "text": "Software"
+      },
+      {
+        "kind": "field",
+        "text": "Consumer goods"
+      },
+      {
+        "kind": "milestone",
+        "text": "Raised money for their venture"
+      }
+    ]
   },
   "sources": [
     {

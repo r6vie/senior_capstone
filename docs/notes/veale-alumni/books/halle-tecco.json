@@ -79,10 +79,9 @@
     "passages": 53
   },
   "ask_me_about": [
-    "Why I paused angel investing",
-    "Board roles versus passive investing",
-    "Not being a workaholic",
-    "Turning down the chance to raise a fund"
+    "Pausing angel investing",
+    "Board roles vs passive",
+    "Turning down a fund"
   ],
   "about_line": "I founded Rock Health and Natalist, which was acquired, and I'm Board Chair of Cofertility. I teach at Columbia Business School.",
   "cwru": [
@@ -93,17 +92,36 @@
     }
   ],
   "facts": {
-    "organizations": [
-      "Cofertility",
-      "Rock Health",
-      "Natalist"
-    ],
-    "fields": [
-      "healthtech",
-      "fertility",
-      "venture capital"
-    ],
-    "stage": "sold"
+    "phrases": [
+      {
+        "kind": "organization",
+        "text": "Cofertility"
+      },
+      {
+        "kind": "organization",
+        "text": "Rock Health"
+      },
+      {
+        "kind": "organization",
+        "text": "Natalist"
+      },
+      {
+        "kind": "field",
+        "text": "Healthtech"
+      },
+      {
+        "kind": "field",
+        "text": "Fertility"
+      },
+      {
+        "kind": "field",
+        "text": "Venture capital"
+      },
+      {
+        "kind": "milestone",
+        "text": "Sold their venture"
+      }
+    ]
   },
   "sources": [
     {

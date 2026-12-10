@@ -56,9 +56,9 @@
     "passages": 15
   },
   "ask_me_about": [
-    "Health span, not just dementia",
-    "Running toward entrepreneurship",
-    "Why CWRU's work ethic stuck"
+    "CWRU's work ethic",
+    "Alzheimer's research",
+    "Leaving security behind"
   ],
   "about_line": "I founded Deciduous Therapeutics, restoring the immune system's ability to do what it was intended to do.",
   "cwru": [
@@ -69,15 +69,28 @@
     }
   ],
   "facts": {
-    "organizations": [
-      "Deciduous Therapeutics"
-    ],
-    "fields": [
-      "biotech",
-      "longevity"
-    ],
-    "city": "San Francisco",
-    "stage": "funded"
+    "phrases": [
+      {
+        "kind": "organization",
+        "text": "Deciduous Therapeutics"
+      },
+      {
+        "kind": "field",
+        "text": "Biotech"
+      },
+      {
+        "kind": "field",
+        "text": "Longevity"
+      },
+      {
+        "kind": "place",
+        "text": "San Francisco"
+      },
+      {
+        "kind": "milestone",
+        "text": "Raised money for their venture"
+      }
+    ]
   },
   "sources": [
     {

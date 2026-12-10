@@ -282,7 +282,12 @@ def check(material: Material, draft: TalkDraft) -> list[Problem]:
     if not MIN_TOPICS <= len(topics) <= MAX_TOPICS or any(
         len(t) > MAX_TOPIC or not t.strip() for t in topics
     ):
-        problems.append(Problem(where="ask_me_about", why="It needs 3 to 5 topics of at most 60 characters."))
+        problems.append(
+            Problem(
+                where="ask_me_about",
+                why=f"It needs {MIN_TOPICS} to {MAX_TOPICS} topics of at most {MAX_TOPIC} characters.",
+            )
+        )
     for where, texts in [
         ("title", [draft.title]),
         ("blurb", [draft.blurb]),

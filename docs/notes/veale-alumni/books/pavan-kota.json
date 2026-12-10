@@ -46,10 +46,7 @@
     "passages": 12
   },
   "ask_me_about": [
-    "Improving existing hardware",
-    "Cold LinkedIn outreach",
-    "Specific asks in outreach",
-    "Testing on the lab next door"
+    "Cold LinkedIn outreach"
   ],
   "about_line": "I co-founded Anvil Diagnostics, which identifies pathogens in hours on PCR machines that already exist.",
   "cwru": [
@@ -59,12 +56,19 @@
     }
   ],
   "facts": {
-    "organizations": [
-      "Anvil Diagnostics"
-    ],
-    "fields": [
-      "diagnostics",
-      "medtech"
+    "phrases": [
+      {
+        "kind": "organization",
+        "text": "Anvil Diagnostics"
+      },
+      {
+        "kind": "field",
+        "text": "Diagnostics"
+      },
+      {
+        "kind": "field",
+        "text": "Medtech"
+      }
     ]
   },
   "sources": [

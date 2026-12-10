@@ -47,10 +47,8 @@
     "passages": 11
   },
   "ask_me_about": [
-    "Getting your hands dirty in AgTech",
-    "Pivoting to animal production",
-    "Tracking particles, tracking chickens",
-    "Directing high school students"
+    "Hands-on AgTech",
+    "Tracking particles"
   ],
   "about_line": "I co-founded Prophet AI, which uses computer vision for poultry health.",
   "cwru": [
@@ -64,15 +62,31 @@
     }
   ],
   "facts": {
-    "organizations": [
-      "Prophet AI",
-      "University of Georgia",
-      "Bayer Crop Science"
-    ],
-    "fields": [
-      "agtech",
-      "computer vision",
-      "animal health"
+    "phrases": [
+      {
+        "kind": "organization",
+        "text": "Prophet AI"
+      },
+      {
+        "kind": "organization",
+        "text": "University of Georgia"
+      },
+      {
+        "kind": "organization",
+        "text": "Bayer Crop Science"
+      },
+      {
+        "kind": "field",
+        "text": "Agtech"
+      },
+      {
+        "kind": "field",
+        "text": "Computer vision"
+      },
+      {
+        "kind": "field",
+        "text": "Animal health"
+      }
     ]
   },
   "sources": [

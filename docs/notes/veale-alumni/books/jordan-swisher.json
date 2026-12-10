@@ -55,10 +55,10 @@
     "passages": 12
   },
   "ask_me_about": [
-    "Working backward like a retrosynthesis",
-    "Spending money to move faster",
-    "Hiring motivation over experience",
-    "Always saying yes to the meeting"
+    "Working backward",
+    "Spending to move faster",
+    "Hiring for motivation",
+    "Saying yes to meetings"
   ],
   "about_line": "I co-founded a stealth startup making industrial chemicals with electricity.",
   "cwru": [
@@ -69,14 +69,27 @@
     }
   ],
   "facts": {
-    "organizations": [
-      "Mattiq",
-      "Northwestern"
-    ],
-    "fields": [
-      "chemicals",
-      "sustainability",
-      "chemistry"
+    "phrases": [
+      {
+        "kind": "organization",
+        "text": "Mattiq"
+      },
+      {
+        "kind": "organization",
+        "text": "Northwestern"
+      },
+      {
+        "kind": "field",
+        "text": "Chemicals"
+      },
+      {
+        "kind": "field",
+        "text": "Sustainability"
+      },
+      {
+        "kind": "field",
+        "text": "Chemistry"
+      }
     ]
   },
   "sources": [

@@ -76,8 +76,8 @@
   },
   "ask_me_about": [
     "Why we avoid headsets",
-    "Avatars for kids with complex needs",
-    "Being bolder as a woman engineer",
+    "Avatars with hair loss",
+    "Being bolder as a woman",
     "Obstacles to health care"
   ],
   "about_line": "I work at Augment Therapy, gamifying physical therapy with augmented reality, often for children.",
@@ -94,14 +94,27 @@
     }
   ],
   "facts": {
-    "organizations": [
-      "Augment Therapy",
-      "Centric Consulting"
-    ],
-    "fields": [
-      "digital health",
-      "augmented reality",
-      "software"
+    "phrases": [
+      {
+        "kind": "organization",
+        "text": "Augment Therapy"
+      },
+      {
+        "kind": "organization",
+        "text": "Centric Consulting"
+      },
+      {
+        "kind": "field",
+        "text": "Digital health"
+      },
+      {
+        "kind": "field",
+        "text": "Augmented reality"
+      },
+      {
+        "kind": "field",
+        "text": "Software"
+      }
     ]
   },
   "sources": [

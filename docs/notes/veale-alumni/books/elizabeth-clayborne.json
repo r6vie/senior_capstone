@@ -79,10 +79,8 @@
     "passages": 47
   },
   "ask_me_about": [
-    "Doing an accelerator on maternity leave",
-    "Patents and IP as a resident",
-    "Leaving full-time emergency medicine",
-    "Asking what caused the injury"
+    "Accelerator on leave",
+    "Patents as a resident"
   ],
   "about_line": "I'm an emergency physician and CEO of NasaClip, a hands-free nosebleed rescue device I invented while I was a resident.",
   "cwru": [
@@ -97,17 +95,36 @@
     }
   ],
   "facts": {
-    "organizations": [
-      "NasaClip",
-      "University of Maryland School of Medicine",
-      "PG County Hospital"
-    ],
-    "fields": [
-      "medtech",
-      "healthcare",
-      "bioethics"
-    ],
-    "stage": "funded"
+    "phrases": [
+      {
+        "kind": "organization",
+        "text": "NasaClip"
+      },
+      {
+        "kind": "organization",
+        "text": "University of Maryland School of Medicine"
+      },
+      {
+        "kind": "organization",
+        "text": "PG County Hospital"
+      },
+      {
+        "kind": "field",
+        "text": "Medtech"
+      },
+      {
+        "kind": "field",
+        "text": "Healthcare"
+      },
+      {
+        "kind": "field",
+        "text": "Bioethics"
+      },
+      {
+        "kind": "milestone",
+        "text": "Raised money for their venture"
+      }
+    ]
   },
   "sources": [
     {

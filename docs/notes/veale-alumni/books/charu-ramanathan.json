@@ -69,10 +69,10 @@
     "passages": 25
   },
   "ask_me_about": [
-    "Moving research from grants to a company",
-    "Being a female founder in business",
-    "Why work-life balance isn't realistic",
-    "Finding real problems to solve"
+    "Grants to a company",
+    "Being a female founder",
+    "Work-life balance",
+    "Finding real problems"
   ],
   "about_line": "I co-founded CardioInsight, which we sold to Medtronic, and I'm now building Vitalxchange.",
   "cwru": [
@@ -83,16 +83,32 @@
     }
   ],
   "facts": {
-    "organizations": [
-      "CardioInsight",
-      "Lokyata",
-      "Vitalxchange"
-    ],
-    "fields": [
-      "medtech",
-      "healthcare"
-    ],
-    "stage": "sold"
+    "phrases": [
+      {
+        "kind": "organization",
+        "text": "CardioInsight"
+      },
+      {
+        "kind": "organization",
+        "text": "Lokyata"
+      },
+      {
+        "kind": "organization",
+        "text": "Vitalxchange"
+      },
+      {
+        "kind": "field",
+        "text": "Medtech"
+      },
+      {
+        "kind": "field",
+        "text": "Healthcare"
+      },
+      {
+        "kind": "milestone",
+        "text": "Sold their venture"
+      }
+    ]
   },
   "sources": [
     {

@@ -91,10 +91,10 @@
     "passages": 48
   },
   "ask_me_about": [
-    "Strategic AI minimization",
-    "Defining fairness for a model",
-    "Why AI has to be boring",
-    "Observability for AI in production"
+    "Boring AI in practice",
+    "Defining fairness",
+    "Handling AI errors",
+    "Hospital AI risk"
   ],
   "about_line": "I founded Pandata, an AI consultancy for heavily regulated industries, which was acquired in 2024.",
   "cwru": [
@@ -105,17 +105,36 @@
     }
   ],
   "facts": {
-    "organizations": [
-      "Pandata",
-      "Rubrik",
-      "Further"
-    ],
-    "fields": [
-      "ai",
-      "data science",
-      "healthcare"
-    ],
-    "stage": "sold"
+    "phrases": [
+      {
+        "kind": "organization",
+        "text": "Pandata"
+      },
+      {
+        "kind": "organization",
+        "text": "Rubrik"
+      },
+      {
+        "kind": "organization",
+        "text": "Further"
+      },
+      {
+        "kind": "field",
+        "text": "Ai"
+      },
+      {
+        "kind": "field",
+        "text": "Data science"
+      },
+      {
+        "kind": "field",
+        "text": "Healthcare"
+      },
+      {
+        "kind": "milestone",
+        "text": "Sold their venture"
+      }
+    ]
   },
   "sources": [
     {

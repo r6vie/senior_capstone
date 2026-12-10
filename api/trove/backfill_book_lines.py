@@ -65,7 +65,9 @@ def needs_of(book: dict) -> Needs:
     return Needs(
         lines=[c["id"] for c in book["chapters"] if not c.get("contents_line")],
         topics=topics is None
-        or (ours and (len(topics) > MAX_TOPICS or any(len(topic) > MAX_TOPIC for topic in topics))),
+        or (ours and len(topics) > MAX_TOPICS)
+        # Any book's topic over the plate's 24 characters (Josef, 2026-12-09), a member's included: refitted in their words.
+        or any(len(topic) > MAX_TOPIC for topic in topics),
         summary=len(book.get("blurb") or "") > MAX_BLURB,
         title=len(book["title"]) > MAX_BOOK_TITLE,
     )

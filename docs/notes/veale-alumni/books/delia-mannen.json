@@ -55,10 +55,9 @@
     "passages": 13
   },
   "ask_me_about": [
-    "Human gate versus human in the loop",
-    "Moving fast with AI, carefully",
+    "Human gate with AI",
     "Comfort with ambiguity",
-    "Co-founder, close to a decade"
+    "Pitch to physicians"
   ],
   "about_line": "I co-founded Glimmer Health, a virtual chronic pain care company, and run operations and product.",
   "cwru": [
@@ -69,14 +68,27 @@
     }
   ],
   "facts": {
-    "organizations": [
-      "Glimmer Health",
-      "UPMC Enterprises",
-      "Case Alumni Association"
-    ],
-    "fields": [
-      "digital health",
-      "healthcare"
+    "phrases": [
+      {
+        "kind": "organization",
+        "text": "Glimmer Health"
+      },
+      {
+        "kind": "organization",
+        "text": "UPMC Enterprises"
+      },
+      {
+        "kind": "organization",
+        "text": "Case Alumni Association"
+      },
+      {
+        "kind": "field",
+        "text": "Digital health"
+      },
+      {
+        "kind": "field",
+        "text": "Healthcare"
+      }
     ]
   },
   "sources": [

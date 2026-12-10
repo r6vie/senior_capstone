@@ -55,10 +55,9 @@
     "passages": 14
   },
   "ask_me_about": [
-    "Handling compute with light",
     "Stepping back as CEO",
     "Being a lazy skipper",
-    "Why an opportunity came to you"
+    "Why an opportunity came"
   ],
   "about_line": "I'm CTO of Neurophos, where we handle the most expensive part of the compute process with light instead of electronics.",
   "cwru": [
@@ -69,17 +68,36 @@
     }
   ],
   "facts": {
-    "organizations": [
-      "Neurophos",
-      "Kymeta",
-      "Rendered.ai"
-    ],
-    "fields": [
-      "photonics",
-      "ai hardware",
-      "satellite antennas"
-    ],
-    "city": "Austin"
+    "phrases": [
+      {
+        "kind": "organization",
+        "text": "Neurophos"
+      },
+      {
+        "kind": "organization",
+        "text": "Kymeta"
+      },
+      {
+        "kind": "organization",
+        "text": "Rendered.ai"
+      },
+      {
+        "kind": "field",
+        "text": "Photonics"
+      },
+      {
+        "kind": "field",
+        "text": "Ai hardware"
+      },
+      {
+        "kind": "field",
+        "text": "Satellite antennas"
+      },
+      {
+        "kind": "place",
+        "text": "Austin"
+      }
+    ]
   },
   "sources": [
     {

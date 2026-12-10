@@ -71,8 +71,7 @@
   },
   "ask_me_about": [
     "Filtering microplastics",
-    "Learning from how fish filter",
-    "Testifying in front of legislators",
+    "Learning from fish",
     "Prototype iterations"
   ],
   "about_line": "I co-founded CLEANR, building a filter that catches microplastics coming out of the washing machine.",
@@ -84,15 +83,28 @@
     }
   ],
   "facts": {
-    "organizations": [
-      "CLEANR",
-      "Procter and Gamble"
-    ],
-    "fields": [
-      "cleantech",
-      "water filtration"
-    ],
-    "stage": "funded"
+    "phrases": [
+      {
+        "kind": "organization",
+        "text": "CLEANR"
+      },
+      {
+        "kind": "organization",
+        "text": "Procter and Gamble"
+      },
+      {
+        "kind": "field",
+        "text": "Cleantech"
+      },
+      {
+        "kind": "field",
+        "text": "Water filtration"
+      },
+      {
+        "kind": "milestone",
+        "text": "Raised money for their venture"
+      }
+    ]
   },
   "sources": [
     {
