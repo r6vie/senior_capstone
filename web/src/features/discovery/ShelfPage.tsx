@@ -27,6 +27,21 @@ import "./ShelfPage.css";
 import { usePageTitle } from "../../ui/usePageTitle";
 import { useRecommendation } from "./useRecommendation";
 
+/** How long the hero may wait in quiet paper before it says the Librarian is looking: past the usual answer. */
+const LOOKING_AFTER_MS = 700;
+
+/** Whether `on` has held for `ms`: false again as soon as it stops. */
+function useLate(on: boolean, ms: number): boolean {
+  const [late, setLate] = useState(false);
+  useEffect(() => {
+    setLate(false);
+    if (!on) return;
+    const timer = setTimeout(() => setLate(true), ms);
+    return () => clearTimeout(timer);
+  }, [on, ms]);
+  return on && late;
+}
+
 /** The band's words when there is no book to show: the shelf is empty, or no book could be read. */
 function pickPromotion(failed: boolean, busy: boolean) {
   if (busy)
@@ -285,10 +300,16 @@ export function ShelfPage() {
   // Too many requests, with no book to feature: the hero alone says so, with one Try again for the whole page, and
   // the shelves hold no second message (QC 2026-12-06).
   const tooBusy = !featured && (picked.busy || shelf.error === BUSY_LINE);
+  // Short of a book or a real answer (the pick came with nothing to feature, or failed), the hero is still on its
+  // way: who is reading, their book's state, the recommendation or the pick. Meanwhile the band holds its place as
+  // quiet paper with no words, so a normal load never flashes an empty state first (QC, 2026-12-10).
+  const waiting = !featured && !tooBusy && !picked.error && !(picking && picked.pick);
   // While the Librarian reads the shelves against a member's book for the first time, the band holds only its
   // spectacles and "The Librarian is looking"; the book then arrives under the same row (UI Design, 2026-12-07).
-  // A recommendation that comes back unavailable hands over to the pick: the Librarian keeps looking until it comes.
-  const looking = !featured && !tooBusy && shelved && (!picking || !(picked.pick || picked.error));
+  // Only a wait that lasts says so. A recommendation that comes back unavailable hands over to the pick: the
+  // Librarian keeps looking until it comes.
+  const looking = useLate(waiting && shelved, LOOKING_AFTER_MS);
+  const quiet = waiting && !looking;
   const promotion = tooBusy
     ? pickPromotion(true, true)
     : pickPromotion(Boolean(picked.error || (shelved && librarian.error)), picked.busy);
@@ -439,7 +460,7 @@ export function ShelfPage() {
         <section
           ref={hero}
           className="feature dark"
-          aria-labelledby={looking ? "feature-mark-words" : "feature-title"}
+          aria-labelledby={quiet ? undefined : looking ? "feature-mark-words" : "feature-title"}
           aria-busy={(picking ? !heroKnown : shelved && librarian.busy) || undefined}
           data-arriving={arriving || undefined}
         >
@@ -459,7 +480,7 @@ export function ShelfPage() {
                   </span>
                 </span>
               )}
-              {!looking && (
+              {!looking && !quiet && (
                 <h1 id="feature-title" className="page-title">
                   {featured?.title ?? promotion.title}
                 </h1>
@@ -502,7 +523,7 @@ export function ShelfPage() {
               </div>
             )}
           </div>
-          {!looking && <p className="voice feature-reason">{line}</p>}
+          {!looking && !quiet && <p className="voice feature-reason">{line}</p>}
           <div className="feature-action">
             {featured && (
               <Button
@@ -522,7 +543,7 @@ export function ShelfPage() {
                 Ask to check out
               </Button>
             )}
-            {!featured && promotion.action && (
+            {!featured && !quiet && promotion.action && (
               <Button
                 onClick={() => {
                   if (tooBusy && shelf.error) shelf.loadMore();

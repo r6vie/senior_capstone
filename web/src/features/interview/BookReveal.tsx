@@ -42,17 +42,19 @@ const STACKED_OUT_MS = 300;
 
 type Kept = { title?: string; design?: string; revealed?: boolean; own?: string };
 
-function kept(interviewId: string): Kept {
+// Kept in the browser, not just the tab, under the member and the interview: in a new tab or the next day the reveal
+// shows the cover it drew first and, once it has risen, the book already in place (QC round 2, 2026-12-10).
+function kept(store: string): Kept {
   try {
-    return JSON.parse(sessionStorage.getItem(`trove_reveal:${interviewId}`) ?? "{}") as Kept;
+    return JSON.parse(localStorage.getItem(`trove_reveal:${store}`) ?? "{}") as Kept;
   } catch {
     return {};
   }
 }
 
-function keep(interviewId: string, value: Kept) {
+function keep(store: string, value: Kept) {
   try {
-    sessionStorage.setItem(`trove_reveal:${interviewId}`, JSON.stringify({ ...kept(interviewId), ...value }));
+    localStorage.setItem(`trove_reveal:${store}`, JSON.stringify({ ...kept(store), ...value }));
   } catch {
     // Without storage a refresh shows a new random cover; nothing else depends on it.
   }
@@ -113,6 +115,7 @@ function useWaitingFill(waiting: boolean, done: boolean): number {
 
 export function BookReveal({
   interviewId,
+  member,
   stage,
   titles,
   author,
@@ -129,6 +132,8 @@ export function BookReveal({
   /** Arriving from the interview's end on this visit: the book rises in front of the centred spectacles. */
   fromEnd?: boolean;
   interviewId: string;
+  /** Whose reveal it is: what it keeps in the browser is the member's own. */
+  member?: string;
   stage: RevealStage;
   titles: TitleOption[];
   author: string;
@@ -142,7 +147,8 @@ export function BookReveal({
   /** The review, once the book opens: given the art, where the opening starts, and whether it is still opening. */
   review: (art: BookArt, from: OpeningFrom | null, opening: boolean) => ReactNode;
 }) {
-  const [memory] = useState(() => kept(interviewId));
+  const store = member ? `${member}:${interviewId}` : interviewId;
+  const [memory] = useState(() => kept(store));
   // The member's own title, kept for a refresh like the rest.
   const keptOwn = memory.own ?? "";
   const [titleId, setTitleId] = useState(
@@ -154,7 +160,7 @@ export function BookReveal({
   );
   // The first cover is a watercolour chosen at random (Josef); kept for a refresh, so the book doesn't change.
   const [art, setArt] = useState<BookArt>(() => artById(design) ?? artById(memory.design) ?? randomArt());
-  useEffect(() => keep(interviewId, { design: art.id }), [interviewId, art.id]);
+  useEffect(() => keep(store, { design: art.id }), [store, art.id]);
   // A title of the member's own (RevealPick): the cover follows as they type; left empty, the choice falls back to the
   // title chosen before it.
   const [own, setOwn] = useState(keptOwn);
@@ -298,7 +304,7 @@ export function BookReveal({
             arriveAfter={lookingOn ? LINE_OUT_MS : 0}
             fadeTitle={!typing}
             onArrived={() => {
-              keep(interviewId, { revealed: true });
+              keep(store, { revealed: true });
               setArrived(true);
             }}
           />
@@ -333,7 +339,7 @@ export function BookReveal({
                       setTyping(false);
                       setTitleId(option.id);
                       setBefore(option.id);
-                      keep(interviewId, { title: option.title });
+                      keep(store, { title: option.title });
                     }}
                   />
                   <span className="br1-check" aria-hidden="true">
@@ -367,12 +373,12 @@ export function BookReveal({
                   onBlur={() => {
                     if (titleId !== OWN || own.trim()) return;
                     setTitleId(before);
-                    keep(interviewId, { title: titleOf(before) });
+                    keep(store, { title: titleOf(before) });
                   }}
                   onChange={(event) => {
                     setTyping(true);
                     setOwn(event.target.value);
-                    keep(interviewId, {
+                    keep(store, {
                       own: event.target.value,
                       title: event.target.value.trim() || undefined,
                     });
@@ -398,7 +404,7 @@ export function BookReveal({
                     setLeaving(true);
                     void book.current?.settle();
                   }
-                  keep(interviewId, { title });
+                  keep(store, { title });
                   if (ownChosen) onOpen(before, art.id, own.trim());
                   else onOpen(titleId === OWN ? before : titleId, art.id);
                 }}

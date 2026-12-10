@@ -152,10 +152,10 @@ function useInterviewWork(wanted: boolean): InterviewWork | null | undefined {
   return work;
 }
 
-/** The design the book reveal is showing, kept for this tab under the interview's id ("me"). */
-function revealDesign(): string | undefined {
+/** The design the book reveal is showing, kept in the browser under the member and the interview's id ("me"). */
+function revealDesign(member: string): string | undefined {
   try {
-    const kept = JSON.parse(sessionStorage.getItem("trove_reveal:me") ?? "{}") as { design?: unknown };
+    const kept = JSON.parse(localStorage.getItem(`trove_reveal:${member}:me`) ?? "{}") as { design?: unknown };
     return typeof kept.design === "string" ? kept.design : undefined;
   } catch {
     return undefined;
@@ -174,7 +174,7 @@ function useRevealBook(wanted: boolean): OwnBook | null | undefined {
         if (!live) return;
         const title = data?.chosen_title ?? data?.titles?.[0]?.title ?? "";
         // Before a design is saved the reveal keeps the one it's showing (BookReveal, this tab): the same cover.
-        setBook({ id: user.id, design: data?.design ?? revealDesign(), title, authorName: user.full_name });
+        setBook({ id: user.id, design: data?.design ?? revealDesign(user.id), title, authorName: user.full_name });
       })
       .catch(() => live && setBook({ id: user.id, title: "", authorName: user.full_name }));
     return () => {
