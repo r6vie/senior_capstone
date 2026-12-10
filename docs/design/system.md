@@ -261,7 +261,7 @@ Patterns added after v1. Each entry: name, the task it solves, date, owner, snip
 - **Covers on the boards are lettered as in the app**: each watercolour cover in its art's `coverInk` (cream on
   city, mesa and lighthouse at dusk), its name on the paint with no knockout; strata covers in ink on a white knockout.
 
-### Build handoff: the Librarian's new marks (canvas page "Interview, redesigned", board `LibMarks`; approved by Josef 2026-12-08; not built yet)
+### Build handoff: the Librarian's new marks (canvas page "Interview, redesigned", board `LibMarks`; approved by Josef 2026-12-08; built 2026-12-08 in `b010167a`, `web/src/features/interview/librarian/`; a question is an underline (Josef, 12-08))
 
 The server already sends the moves `circle` and `question` (and `tick`); today the client draws circle as an
 underline and question as a plain note (`DRAWN_AS` in `web/src/features/interview/apiInterviewClient.ts`). Draw
@@ -309,7 +309,7 @@ the fill.
   (`--ink-2`) are never marked, and no line opens inside them. A mark whose anchor isn't in the settled text yet
   waits until it is.
 
-### Build handoff: speaking writes into the answer (canvas page "Interview, redesigned", board `DictateInline2`, version 1 "The waveform in the foot"; approved by Josef 2026-12-08; not built yet)
+### Build handoff: speaking writes into the answer (canvas page "Interview, redesigned", board `DictateInline2`, version 1 "The waveform in the foot"; approved by Josef 2026-12-08; built 2026-12-09 in `afdb83cf`, `web/src/features/interview/AnswerPanel.tsx`, `useSpeech.ts`; no Cancel, Speak turns into Stop)
 
 Replaces the listening state in `web/src/features/interview/AnswerPanel.tsx` (the `mode === "recording"` branches,
 `.iv-rec`, `.iv-ring`, `.iv-live`). Today, Speak swaps the answer for a 150px microphone, and the words already typed
@@ -363,7 +363,7 @@ dots)
 - Without the Librarian card (`!librarian`), use the same field, foot and waveform rather than the old `.panel
   iv-rec`.
 
-### Build handoff: My book before your book, the Librarian in a box (canvas page "My book", board `MyBookNoBook`; approved by Josef 2026-12-08; not built yet)
+### Build handoff: My book before your book, the Librarian in a box (canvas page "My book", board `MyBookNoBook`; approved by Josef 2026-12-08; built 2026-12-08 in `7eab86f3`, `web/src/features/book/MyBookPage.tsx`)
 
 Replaces the dashed `.empty` box in `NoBookYet` (`web/src/features/book/MyBookPage.tsx`) on every stage before there is
 a book. It is the checkout gate's form (`OwnBookGate` in `features/checkouts/Start.tsx`, the `st-blocked` block), set
@@ -399,7 +399,7 @@ in a box like Settings' so the page doesn't look empty. Settings stay under it, 
   handoff (the board's caption says "Reading"; `write` is right).
 - Only one pair of spectacles on screen: if the page's own Librarian block (`mb-lib`) would show before a book, hide it.
 
-### Build handoff: the phone recommendation, a round dot glow (canvas page "The shelf · phone hero", board `HeroNoRays`, third phone; approved by Josef 2026-12-08; not built yet)
+### Build handoff: the phone recommendation, a round dot glow (canvas page "The shelf · phone hero", board `HeroNoRays`, third phone; approved by Josef 2026-12-08; built 2026-12-08 in `1ad2de3e`, `web/src/features/discovery/ShelfPage.css`)
 
 Phone only (`@media (max-width: 719px)` in `features/discovery/ShelfPage.css`). **Desktop and tablet keep the streaks
 and the banner's dot shadow exactly as they are.**
@@ -416,7 +416,7 @@ and the banner's dot shadow exactly as they are.**
   `--words-end` / `--words-below` the streaks use, so the dots are gone before any word. Keep the glow as big as
   that allows.
 
-### Build handoff: shelf books an eighth bigger (canvas page "The shelf · scale", board `ShelfScale`, row A; approved by Josef 2026-12-08; not built yet)
+### Build handoff: shelf books an eighth bigger (canvas page "The shelf · scale", board `ShelfScale`, row A; approved by Josef 2026-12-08; built 2026-12-08 in `97565ae3`, `web/src/features/discovery/BookObject.tsx`)
 
 Every book on a shelf row grows by 1.125: art, lettering, spine, crease and padding together, since they all scale
 by `--bs` (`ui/styles.css`, the lettered book).
@@ -430,7 +430,7 @@ by `--bs` (`ui/styles.css`, the lettered book).
 - The hover handoff below gives its lengths for a 150px book. Scale them with the book (the hinge sits at 11/150 of
   the width, the spine copy at 12.5/150).
 
-### Build handoff: a book rises and opens on hover (canvas page "The shelf · hover", board `BookHover`, row C "Rises and opens"; approved by Josef 2026-12-08; not built yet)
+### Build handoff: a book rises and opens on hover (canvas page "The shelf · hover", board `BookHover`, row C "Rises and opens"; approved by Josef 2026-12-08; built 2026-12-08 in `07da6bfe`, `web/src/features/discovery/BookObject.tsx`)
 
 Replaces today's 4px hop (`ui/styles.css`, `.book:is(:hover, .is-hover)`) on every shelf book a member can open:
 the main shelf, the search shelf, "past meets" and any other row of books that opens the book screen. Not on covers
@@ -469,7 +469,7 @@ nothing snaps.
 tablets have no hover: a tap opens the book as now. Reduced motion: no rise, no swing; only the shadow's dots change,
 over 150ms.
 
-### Build handoff: the Terms of Use and Privacy Policy pages (canvas page "Terms and Privacy", board `LegalPage`; approved by Josef 2026-12-08; not built yet)
+### Build handoff: the Terms of Use and Privacy Policy pages (canvas page "Terms and Privacy", board `LegalPage`; approved by Josef 2026-12-08; built 2026-12-08 in `8f3717e6`, `web/src/features/legal/`)
 
 Pairs with the links handoff below (`LegalLinks`). The page uses the sign-in pages' language: the title on paper, a
 band of dots in a colour rising to an ink rule, then one serif column. Lake marks the Terms and green marks Privacy,
@@ -501,7 +501,7 @@ so you always know which one you're in. The words are the legal session's. The b
 **Gone from the old page:** no contents rail, no numbers, no margin notes, no rules between sections and no footer.
 Signed in or out, only the header changes: a visitor sees the visitor header with Join, and a member sees their own.
 
-### Build handoff: loading, the Librarian fetches (canvas page "While Trove fetches", board `LoadingStates`; approved by Josef 2026-12-08; not built yet)
+### Build handoff: loading, the Librarian fetches (canvas page "While Trove fetches", board `LoadingStates`; approved by Josef 2026-12-08; built 2026-12-08 in `2077dced`)
 
 Replaces the slow-load placeholder in `web/src/ui/Loading.tsx` (`LoadingScreen`: the T mark over the word
 "Loading", in the **Loading** addition below). Everything else in `Loading.tsx` stays as it is. Pages still appear
@@ -555,7 +555,7 @@ new: the Librarian's spectacles playing a new expression, Fetch, with no words.
 - `role="status"`, `aria-label="Loading"`.
 - Reduced motion: still spectacles with one slow blink every 3.2s, and no shadow pulse.
 
-### Build handoff: search for a visitor, the Librarian browses (canvas page "Librarian search", board `SearchVisitorA`; approved by Josef 2026-12-08; not built yet)
+### Build handoff: search for a visitor, the Librarian browses (canvas page "Librarian search", board `SearchVisitorA`; approved by Josef 2026-12-08; built 2026-12-08 in `177f8375`, `web/src/features/discovery/search/VisitorWheel.tsx`)
 
 Replaces the old Join panel ("Join Trove to search the library." in a white box). Search still needs sign-in
 (12-06). The visitor gets member search's opening, unchanged, and then a Librarian that browses while it waits.
@@ -594,7 +594,7 @@ With the keyboard up, the floor fades with the wheel (150ms), so no strip of dot
 **Reduced motion:** no drift and no lift. The spectacles stay at the hello place playing Listen, and the books
 cross-fade in place (150ms).
 
-### Build handoff: the match in bold, in a words search's quote (canvas page "Librarian search", board `MatchMark`, option C; approved by Josef 2026-12-09; not built yet)
+### Build handoff: the match in bold, in a words search's quote (canvas page "Librarian search", board `MatchMark`, option C; approved by Josef 2026-12-09; built 2026-12-09 in `66d71d96`, `web/src/features/discovery/search/WheelSearch.tsx`)
 
 When a book comes up from the words typed in search (the words search, `/discovery/words`, not a Librarian pick), the words beside the book up top (`HeroWords` in `WheelSearch.tsx`) show a quote, not the blurb. The quote is a sentence or two from the book that hold the typed words, and the matched words are set in bold.
 
@@ -604,7 +604,7 @@ When a book comes up from the words typed in search (the words search, `/discove
 - **No sentence holds the words** (for example a title or thread match): keep today's fallback, the blurb unquoted.
 - **New API data:** the words search returns only book ids today. It needs, per book, the quote (one or two sentences from a chapter), the chapter id, and the character ranges of the matches. That goes to the API seat with the orchestrator. Mark the ranges with `<strong>` in the client, never HTML from the server.
 
-### Build handoff: the book, reading and editing (canvas page "The book", boards `AuthorPage3`, `BookStates`, `MyBookEdit`; approved by Josef 2026-12-09; not built yet)
+### Build handoff: the book, reading and editing (canvas page "The book", boards `AuthorPage3`, `BookStates`, `MyBookEdit`; approved by Josef 2026-12-09; built 2026-12-10 on `josef/book-build` (`c3af93fa` and before), `web/src/features/book/` and `features/discovery/`; UI Fixes' plate touch-ups still in progress)
 
 This is one design for every open book: a reader's book, an unclaimed book, the example, and your own book in My book. The boards' notes give every measurement. The mock CSS and JS that drew the boards are in `docs/design/shelf/handoff-book/` (see its README). Where they disagree with this handoff, this handoff wins. Questions go to Trove UI Design.
 
@@ -692,7 +692,7 @@ This is one design for every open book: a reader's book, an unclaimed book, the 
 - **Remove this chapter** (quiet button) sits 18px under the text, with its confirm "Remove this chapter?" Remove · Keep it. It is gone when the book is at the minimum number of chapters, or while a save is failing.
 - **Phone:** Edit and Done take Close's place in the top bar, at least 44px high and 104px wide.
 
-### Build handoff: where the Terms of Use and Privacy Policy links live (canvas page "Terms and Privacy", board `LegalLinks`; approved by Josef 2026-12-08; not built yet)
+### Build handoff: where the Terms of Use and Privacy Policy links live (canvas page "Terms and Privacy", board `LegalLinks`; approved by Josef 2026-12-08; built 2026-12-08 in `8f3717e6`)
 
 Three places. Each is the quietest thing where it sits. There is no site footer, and this doesn't add one. The page
 itself (`LegalPage`) is not approved yet.
@@ -717,7 +717,7 @@ itself (`LegalPage`) is not approved yet.
 - The links open `/terms` and `/privacy` in the same tab. From the join form, the typed fields are kept for when
   you come back.
 
-### Build handoff: when something goes wrong, sitewide (canvas page "When things go wrong", board `ErrorPages`; approved by Josef 2026-12-07; not built yet)
+### Build handoff: when something goes wrong, sitewide (canvas page "When things go wrong", board `ErrorPages`; approved by Josef 2026-12-07; built 2026-12-07 in `8060c655`, `ErrorPage` in `web/src/ui/`)
 
 One `ErrorPage` component with a `kind`, under the site's normal header. The backend behaviour it needs (the
 "Librarian away" signal, `GET /status`, the request id) is in the orchestrator's notes,
@@ -773,7 +773,7 @@ One `ErrorPage` component with a `kind`, under the site's normal header. The bac
   (Rest, 40px wide, just before Esc). The search page on the board is a sketch, not a design: search stays exactly as
   built, the Librarian's note simply doesn't come, and nothing else changes. No message.
 
-### Build handoff: ending the adding round early (canvas page "Interview, redesigned", board `AddingEnough`; approved by Josef 2026-12-07; not built yet)
+### Build handoff: ending the adding round early (canvas page "Interview, redesigned", board `AddingEnough`; approved by Josef 2026-12-07; built 2026-12-07 in `1ebb9b50`, `web/src/features/interview/`)
 
 Replaces the `.iv-exit` text link in the adding round (`AnswerPanel`, `exit`). The first interview has no early
 finish. Ask the UI design session about anything not defined here.
@@ -807,7 +807,7 @@ changes…", then the changes to look over).
 box (under the button on a phone): "I couldn't write the changes. Your answers are kept." It rises in (200ms), the
 button returns to its label, nothing typed is lost, and a second press tries again.
 
-### Build handoff: your book and settings, one page (canvas page "My book", board `Profile`; approved by Josef 2026-12-07; not built yet)
+### Build handoff: your book and settings, one page (canvas page "My book", board `Profile`; approved by Josef 2026-12-07; built 2026-12-07 in `20be5853`, `web/src/features/book/MyBookPage.tsx`)
 
 My book retires as its own nav page, and Settings moves under the book. Source of truth:
 `docs/design/shelf/project/Profile.dc.html`. The reasons are in `decisions.md` (2026-12-07, "your book and settings,
@@ -880,7 +880,7 @@ knob sits 3px from the top and 7px from the bottom.
 
 **No red** anywhere in Settings. Red is the primary action, and nothing here is.
 
-### Build handoff: sign in and join in the new language (canvas page "Sign in and join", board `AuthUp`; approved by Josef 2026-12-07; not built yet)
+### Build handoff: sign in and join in the new language (canvas page "Sign in and join", board `AuthUp`; approved by Josef 2026-12-07; built 2026-12-07 in `7f89631e`, `web/src/features/auth/`)
 
 Revises "Build handoff: joining, confirming and signing in" below (built in `web/src/features/auth/`). Where the two
 differ, this one wins. It covers join, sign in, confirm and reset, every state, on desktop (1440×900) and phone
@@ -962,7 +962,7 @@ password; sign in after the session ended; confirm; confirm with a wrong code; c
 for the email; reset with the code and a new password; reset after a new code was sent. Phone: join, sign in,
 confirm with a wrong code, reset, and sign in while busy.
 
-### Build handoff: Librarian search, round 2: the wheel, then the best book; the bay and shadow 3 (canvas page "Librarian search", boards `SearchAI` and `ShelfShadow`; approved by Josef 2026-12-07; not built yet)
+### Build handoff: Librarian search, round 2: the wheel, then the best book; the bay and shadow 3 (canvas page "Librarian search", boards `SearchAI` and `ShelfShadow`; approved by Josef 2026-12-07; built 2026-12-07 in `2f3cee25`, `web/src/features/discovery/search/WheelSearch.tsx`)
 
 Revises "Build handoff: Librarian search" below, which is already built on `josefbroz/librarian-search`. Where the two
 differ, this one wins. Kept from it: opening under the header (1), the prompt (2), the wheel's geometry (3, "the
@@ -1328,7 +1328,7 @@ check a book out. Every state is drawn at 1440 and at 402. Search itself is left
   - The Librarian's help is one question inside the card. It drafts the card only from your answer.
   - The author sees the card, with "Their book" under it when you have one.
 
-### Build handoff: the Trove brand, manga lettering (canvas page "Brand", board `Brand`; approved by Josef 2026-12-05; not built yet)
+### Build handoff: the Trove brand, manga lettering (canvas page "Brand", board `Brand`; approved by Josef 2026-12-05; built 2026-12-05 in `98637cff`, `web/src/ui/brand/`)
 
 The new logo and marketing identity. They replace the tilted ink square and the Barlow caps wordmark.
 
@@ -1396,7 +1396,7 @@ The new logo and marketing identity. They replace the tilted ink square and the 
 - The shelf hero bursts in the approved mocks still use the conic gradient. They can move to wedges if the same
   pixelation shows on screen.
 
-### Build handoff: Trove on a phone and desktop (approved by Josef 2026-12-05; not built yet)
+### Build handoff: Trove on a phone and desktop (approved by Josef 2026-12-05; built 2026-12-05, merged in `dd926e31`; the notebook peek was later removed on purpose)
 
 Josef approved everything on canvas page "Trove on a phone" on 2026-12-05, and it is ready to build:
 - the boards MobileRedesign, DesktopFromPhone and ShelfBlocks;
