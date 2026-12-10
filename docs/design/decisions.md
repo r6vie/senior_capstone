@@ -11,6 +11,11 @@ Decisions Josef has made about Trove's look and feel. Newest first.
 - The review after the reveal is StartRevealOne frame 5, "The book opens": no Librarian line above the book (Josef had
   "Here is your book. Edit or remove anything that doesn't sound like you." taken off the frame), the open book, and
   red "Put it on the shelf" under it on the left with no shadow. It replaces StartReveal frame 6 (2026-11-24).
+## 2026-12-10: a hugging label under a blended author's name, only where measured (canvas page "The book", board CoverNames; approved by Josef)
+
+- Where the name lands on busy paint, it sits on a flat label in the cover's ground colour, as wide as its widest line. Everywhere else, no label.
+- When it shows is measured per book (more than 2% of the name's area under 3:1 with the ink), so it never appears unnecessarily. The soft wash, dot cloud and letter outline were drawn and set aside.
+
 ## 2026-12-09: no mark on the CWRU line; short rules beside The author (canvas page "The book", board CwruMark; approved by Josef)
 
 - The tick goes and nothing replaces it: "nothing before the lower line ever, no dots". Six ornament options (hedera, asterism, diamond, §, shield, dot) were drawn and set aside.
