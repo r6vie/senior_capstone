@@ -13,6 +13,7 @@ import { ArtImage } from "../../ui/art/ArtImage";
 import { coverInk, pageInk } from "../../ui/art/bookArt";
 import { Button } from "../../ui/Button";
 import { type ReaderProps, useStartChapter } from "./BookReader";
+import { cropLike } from "./coverCrop";
 import "./PhoneReader.css";
 import { CoverTitle } from "../../ui/CoverTitle";
 import { JoinSheet } from "../auth/JoinSheet";
@@ -294,6 +295,8 @@ export function PhoneReader({
               }),
             ]
           : []),
+        // From a 3D book, the art starts cropped as its front shows it and eases out to the whole cover as it grows.
+        ...artCrop(face, grown, lifted),
         // The pages are there, unseen, from the moment the cover is exactly their size.
         ...(room.current
           ? [room.current.animate([{ visibility: "hidden" }, { visibility: "hidden" }], { duration: grown })]
@@ -756,4 +759,22 @@ export function PhoneReader({
     </dialog>,
     document.body,
   );
+}
+
+/** The flying cover's art, from the crop a 3D book's front shows (coverCrop.ts) to the whole cover, as it grows. */
+function artCrop(face: HTMLElement, grown: number, lifted: number): Animation[] {
+  const art = face.querySelector<HTMLElement>(".pr-leaf-art");
+  const crop = art ? cropLike(face, art, document.querySelector("[data-reader-source]")) : null;
+  if (!art || !crop) return [];
+  art.style.transformOrigin = "0 0";
+  return [
+    art.animate(
+      [
+        { transform: crop, easing: "ease-out" },
+        { transform: crop, offset: lifted, easing: GROW_EASE },
+        { transform: "none" },
+      ],
+      { duration: grown, fill: "both" },
+    ),
+  ];
 }

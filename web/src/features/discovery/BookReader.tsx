@@ -16,6 +16,7 @@ import { Button } from "../../ui/Button";
 import { useNarrow } from "../../ui/useNarrow";
 import "./BookReader.css";
 import { AskButton } from "./AskButton";
+import { cropLike } from "./coverCrop";
 import { PhoneReader } from "./PhoneReader";
 import { useReaderBook } from "./useReaderBook";
 
@@ -225,6 +226,15 @@ function fitToCover(element: HTMLElement, book: HTMLElement) {
     element.style.setProperty("--reader-x", `${read("--reader-x", 0) + target.left - box.left}px`);
     element.style.setProperty("--reader-y", `${read("--reader-y", 0) + target.top - box.top}px`);
   }
+}
+
+/** From a 3D book, the flight's art starts cropped as its front shows it (coverCrop.ts; BookReader.css, br-art-crop). */
+function cropLikeCover(element: HTMLElement, book: HTMLElement) {
+  element.style.removeProperty("--art-crop");
+  const front = element.querySelector<HTMLElement>(".br-cover-front");
+  const art = element.querySelector<HTMLElement>(".br-cover-art");
+  const crop = front && art ? cropLike(front, art, book) : null;
+  if (crop) element.style.setProperty("--art-crop", crop);
 }
 
 // Where the pointer last was, and whether keys were used since: a closing book lands risen under the pointer or for
@@ -457,7 +467,10 @@ function SpreadReader({ bookId, card, origin, example, onDismiss, onNavigate, ch
           const source = shelfBook ?? document.querySelector<HTMLElement>("[data-reader-source]");
           // Fitted again as both are now drawn: WebKit can draw the held pose a pixel off what it measured before
           // the first paint (its 3D matrices), and the swap must be exact (book-open test, WebKit 1440 hero).
-          if (source && object.current && object.current.dataset.arrive) fitToCover(object.current, source);
+          if (source && object.current && object.current.dataset.arrive) {
+            fitToCover(object.current, source);
+            cropLikeCover(object.current, source);
+          }
           for (const animation of animationsIn(dialog.current))
             if (animation.playState === "paused") animation.play();
           // The shelf book's cover goes in the frame the flight starts, never before (ShelfPage.css). Hidden, it
@@ -571,7 +584,10 @@ function SpreadReader({ bookId, card, origin, example, onDismiss, onNavigate, ch
         landSwing.current = matchedSwing(element, origin, HOVER_ANGLE);
         matchedSwing(element, origin, pose.angle);
       }
-      if (source) fitToCover(element, source);
+      if (source) {
+        fitToCover(element, source);
+        cropLikeCover(element, source);
+      }
       // Until then the shelf book keeps its cover under the reader's: the reader's first frame can come a frame or
       // more after the click (most in Low Power Mode), and hiding the cover at once showed neither for that frame.
       if (shelfBook) shelfBook.dataset.under = "true";

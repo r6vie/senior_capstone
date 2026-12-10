@@ -1422,6 +1422,19 @@ export function WheelSearch({
 
   const pick = upCard ? search.picks.find((one) => one.book_id === upCard.id) : undefined;
 
+  /** The book up top opens, from its Open or from the book itself (Josef 2026-12-09: it turns to face the pointer
+   *  on hover, and a click opens it from there). */
+  function openUp() {
+    if (!upCard) return;
+    // Before the 3D book lands, the risen flat book is the one that opens.
+    const front =
+      heroFront.current ??
+      [...(layer.current?.querySelectorAll<HTMLElement>(".sh-book") ?? [])].find(
+        (element) => element.dataset.id === upCard.id,
+      );
+    if (front) onOpen(upCard, front, pick?.chapter_id);
+  }
+
   const heroStyle = {
     left: `${hero.bookLeft}px`,
     top: `${hero.bookTop}px`,
@@ -1537,6 +1550,7 @@ export function WheelSearch({
             arrival={up.arrival}
             yaw={phone ? PHONE_YAW : undefined}
             style={heroStyle}
+            onOpen={openUp}
           />
         )}
         {mode === "up" &&
@@ -1596,15 +1610,7 @@ export function WheelSearch({
               mark={(element) => {
                 heroMark.current = element;
               }}
-              onOpen={() => {
-                // Before the 3D book lands, the risen flat book is the one that opens.
-                const front =
-                  heroFront.current ??
-                  [...(layer.current?.querySelectorAll<HTMLElement>(".sh-book") ?? [])].find(
-                    (element) => element.dataset.id === upCard.id,
-                  );
-                if (front) onOpen(upCard, front, pick?.chapter_id);
-              }}
+              onOpen={openUp}
             />
           </article>
         )}
