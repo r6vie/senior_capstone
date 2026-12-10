@@ -46,7 +46,8 @@ def seed_file(material: Material, book: TalkBook) -> dict:
         chapters=[chapter.model_dump() for chapter in book.chapters],
         about_line=book.about_line,
         ask_me_about=book.ask_me_about,
-        cwru=book.cwru,
+        cwru=[school.model_dump(exclude_none=True) for school in book.facts.schools],
+        facts=book.facts.model_dump(exclude={"schools"}, exclude_none=True) or None,
         source_line=source_line(material),
         source_url=next((source.url for source in material.sources if source.url), None),
         source={

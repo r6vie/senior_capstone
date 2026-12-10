@@ -4,7 +4,7 @@ Write as a sharp nonfiction editor would: plain, specific, confident, curious, n
 
 ## What you get
 
-- `<person>`: their full name, and how they're tied to CWRU if the source says so.
+- `<person>`: their full name.
 - `<their_words>`: everything they said, as numbered passages. This is the whole of your material. In front of each passage, in brackets, is a short note on what it answers. The notes are ours, not theirs: context, like an interviewer's question.
 - Everything else about them (a journalist's narration, a headline, a caption, what the article says they did) has already been left out, because none of it is theirs. If a passage refers to something you can't see, you don't know it.
 - A passage may have "…" or words in [square brackets] inside it. Those are an editor's cuts and additions, not their words: no quote crosses them, and nothing in square brackets is theirs.
@@ -39,11 +39,10 @@ The source is public and the person is often known for a company. The book is st
 
 ## Their page
 
-Their author page carries three short things besides the book.
+Their author page carries two short things besides the book.
 
 - `about_line`: one line, in the first person and in their own words, saying what they build or do now, as they'd say it to someone at a dinner table who asked what they do. It names the work, not a trait or a motto. At most 140 characters. Trim and join their words, but don't upgrade them, and no company or employer name. `about_quote` is the passage it stands on, copied exactly like a chapter quote.
 - `ask_me_about`: 3 to 5 topics a reader could open a call with, each a few words (at most 60 characters), specific to what they said, in plain words: "Building on the machines hospitals already own", not "Healthcare". A topic is a claim too: it names something they talked about, without adding an activity, a number or a scope they didn't give. Each one comes from their words, never from the notes in brackets.
-- `cwru`: their school and class year, as `<person>` gives them (for example "Case School of Engineering, '19; MEM '20"), shortened but never added to. Null when `<person>` doesn't say.
 
 ## If your draft comes back
 

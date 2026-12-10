@@ -18,7 +18,9 @@ from pydantic import BaseModel
 
 from trove.ai.client import Claude
 from trove.books.service import EditRefused, check_text
+from trove.discovery.facts import Facts
 from trove.interview.engine import MAX_BLURB, MAX_CHAPTERS, MIN_CHAPTERS
+from trove.interview.facts import read_facts
 from trove.talks.sources import Material, Spend, ask
 
 WRITE_MODEL = "claude-sonnet-5-5"
@@ -61,11 +63,10 @@ class TalkDraft(BaseModel):
     about_line: str
     about_quote: str
     ask_me_about: list[str]
-    cwru: str | None
 
 
 class Problem(BaseModel):
-    # "title", "blurb", "about_line", "ask_me_about", "cwru" or "chapter N" (from 1)
+    # "title", "blurb", "about_line", "ask_me_about" or "chapter N" (from 1)
     where: str
     words: str = ""
     why: str
@@ -82,7 +83,8 @@ class TalkBook:
     chapters: list[TalkChapter]
     about_line: str | None
     ask_me_about: list[str] | None
-    cwru: str | None
+    # Hidden search facts (discovery/facts.py), CWRU degrees included: found by search, never shown.
+    facts: Facts = field(default_factory=Facts)
 
 
 @dataclass
@@ -119,7 +121,23 @@ async def write_book(claude: Claude, material: Material) -> Written:
         if not problems or round_number > MAX_REWRITES:
             break
         draft = await _write(claude, material, written.spend, draft, problems)
-    return _settle(material, draft, problems, written)
+    _settle(material, draft, problems, written)
+    if written.book is not None:
+        facts, cost = await read_facts(claude, facts_text(material), kind="notes on a public interview")
+        written.spend.dollars += cost
+        written.spend.calls += 1
+        written.book.facts = stated_schools(material, facts)
+    return written
+
+
+def facts_text(material: Material) -> str:
+    """What the facts are read from: the source's own lines about them (CWRU tie, what they do) and their words.
+    Search facts may come from the source as a whole; the book may not."""
+    lines = [f"Name: {material.full_name}"]
+    lines += [f"CWRU tie: {material.cwru_stated}"] if material.cwru_stated else []
+    lines += [f"What they do: {material.what_they_do}"] if material.what_they_do else []
+    words = "\n".join(f"- {passage.words}" for passage in material.passages)
+    return "\n".join(lines) + f"\n\nTheir words:\n{words}"
 
 
 def _settle(material: Material, draft: TalkDraft, problems: list[Problem], written: Written) -> Written:
@@ -155,9 +173,8 @@ def _settle(material: Material, draft: TalkDraft, problems: list[Problem], writt
             chapters=chapters,
             about_line=None if "about_line" in failing else draft.about_line.strip() or None,
             ask_me_about=_topics_left(draft.ask_me_about, [p for p in problems if p.where == "ask_me_about"]),
-            cwru=None if "cwru" in failing else (draft.cwru or "").strip() or None,
         )
-        written.left_off = sorted(failing & {"about_line", "ask_me_about", "cwru"})
+        written.left_off = sorted(failing & {"about_line", "ask_me_about"})
     return written
 
 
@@ -243,14 +260,6 @@ def check(material: Material, draft: TalkDraft) -> list[Problem]:
         len(t) > MAX_TOPIC or not t.strip() for t in topics
     ):
         problems.append(Problem(where="ask_me_about", why="It needs 3 to 5 topics of at most 60 characters."))
-    if draft.cwru and not _states(material.cwru_stated, draft.cwru):
-        problems.append(
-            Problem(
-                where="cwru",
-                words=draft.cwru,
-                why=f"The source ties them to CWRU only as: {material.cwru_stated or 'nothing'}.",
-            )
-        )
     for where, texts in [
         ("title", [draft.title]),
         ("blurb", [draft.blurb]),
@@ -294,9 +303,16 @@ def _topics_left(topics: list[str], problems: list[Problem]) -> list[str] | None
     return left if MIN_TOPICS <= len(left) <= MAX_TOPICS else None
 
 
-def _states(stated: str | None, cwru: str) -> bool:
-    """Every number in the CWRU line (a class year) is one the source gives."""
-    return bool(stated) and set(_DIGITS.findall(cwru)) <= set(_DIGITS.findall(stated or ""))
+def stated_schools(material: Material, facts: Facts) -> Facts:
+    """The facts with only the CWRU degrees whose class year the source states: a year in a degree is a claim
+    about them, and the tie line is the one place the source makes it."""
+    stated = set(_DIGITS.findall(material.cwru_stated or ""))
+    kept = [
+        school
+        for school in facts.schools
+        if school.year is None or {str(school.year), str(school.year)[-2:]} & stated
+    ]
+    return facts.model_copy(update={"schools": kept})
 
 
 def _grounded(material: Material, quotes: list[str]) -> list[str]:
@@ -308,8 +324,7 @@ def _grounded(material: Material, quotes: list[str]) -> list[str]:
 
 
 def _person(material: Material) -> str:
-    tie = material.cwru_stated or "not stated"
-    return f"<person>\nName: {material.full_name}\nCWRU: {tie}\n</person>"
+    return f"<person>\nName: {material.full_name}\n</person>"
 
 
 def _words(material: Material) -> str:

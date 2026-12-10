@@ -34,6 +34,10 @@ And, optionally, what search may find them by:
     facts         {organizations, fields, city, stage}: companies and organizations they built or worked at, their
                   field ("medtech"), their city, how far their venture got ("idea", "funded" or "sold").
                   With `cwru`, these are the book's search facts (discovery/facts.py): found, never shown.
+    source_line   where the book was written from, e.g. "Written from their words in Case Alumnus (2024)", and
+    source_url    the source itself. Kept on the book for the author page (Josef, 2026-12-09), not served yet.
+
+`python -m trove.talks` writes these files from a person's public interview or talk (trove/talks).
 """
 
 import json
@@ -45,7 +49,16 @@ from pathlib import Path
 from typing import Annotated, Literal
 from uuid import NAMESPACE_URL, uuid5
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, ValidationError, field_validator, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    EmailStr,
+    Field,
+    HttpUrl,
+    ValidationError,
+    field_validator,
+    model_validator,
+)
 from pymongo.asynchronous.database import AsyncDatabase
 
 from trove.auth.claims import claimed_emails, remove_claims, save_claim
@@ -67,6 +80,7 @@ MAX_QUOTE = 600
 MAX_ABOUT_LINE = 160
 MAX_TOPICS = 8
 MAX_TOPIC = 60
+MAX_SOURCE_LINE = 200
 Text = Annotated[str, Field(min_length=1)]
 
 
@@ -107,6 +121,8 @@ class SeedPerson(_Strict):
     about_line: Annotated[str, Field(min_length=1, max_length=MAX_ABOUT_LINE)] | None = None
     cwru: list[School] = []
     facts: SeedFacts | None = None
+    source_line: Annotated[str, Field(min_length=1, max_length=MAX_SOURCE_LINE)] | None = None
+    source_url: HttpUrl | None = None
 
     @field_validator("cwru", mode="before")
     @classmethod
@@ -126,6 +142,7 @@ class SeedPerson(_Strict):
                 self.title,
                 self.blurb,
                 self.about_line or "",
+                self.source_line or "",
                 *self.ask_me_about,
                 *(text for chapter in self.chapters for text in (chapter.title, chapter.text)),
             )
@@ -169,6 +186,9 @@ def book_document(person: SeedPerson) -> dict:
         "unclaimed_key": person.key,
         "ask_me_about": person.ask_me_about,
         "about_line": person.about_line,
+        # For the author page; no response model serves them until it's built.
+        "source_line": person.source_line,
+        "source_url": str(person.source_url) if person.source_url else None,
     }
 
 

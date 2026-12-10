@@ -61,13 +61,12 @@ async def material_of(claude, case: dict, spend: Spend):
 async def grade(claude, material, seed: dict, case: dict, spend: Spend) -> Grade:
     words = "\n\n".join(f"{n}. [{p.context}] {p.words}" for n, p in enumerate(material.passages, 1))
     narration = "\n".join(f"- {line}" for line in case.get("narration", []))
-    shown = {k: seed.get(k) for k in ("title", "blurb", "about_line", "ask_me_about", "cwru")}
+    shown = {k: seed.get(k) for k in ("title", "blurb", "about_line", "ask_me_about")}
     shown["chapters"] = [
         {"chapter": n, "title": c["title"], "text": c["text"]} for n, c in enumerate(seed["chapters"], 1)
     ]
     content = (
-        f"<person>\nName: {material.full_name}\nCWRU, as the source states it: {material.cwru_stated or 'not stated'}\n"
-        "</person>\n\n"
+        f"<person>\nName: {material.full_name}\n</person>\n\n"
         f"<their_words>\n{words}\n</their_words>\n\n"
         + (f"<narration>\n{narration}\n</narration>\n\n" if narration else "")
         + f"<book>\n{json.dumps(shown, indent=1, ensure_ascii=False)}\n</book>"
@@ -146,6 +145,7 @@ def render(result: dict) -> str:
         f"**About:** {seed.get('about_line')}",
         f"**Ask me about:** {' · '.join(seed.get('ask_me_about') or [])}",
         f"**CWRU:** {seed.get('cwru')}",
+        f"**Hidden facts:** {seed.get('facts')}",
         f"**Source line:** {seed.get('source_line')} ({seed.get('source_url')})",
         "",
         f"**Lints:** {len(result['lints'])}",

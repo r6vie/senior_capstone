@@ -79,6 +79,8 @@ class Material(BaseModel):
     full_name: str
     # How the source ties them to CWRU, as it says it. The only fact about them that isn't in their words.
     cwru_stated: str | None = None
+    # What the source says they do, in its words. Read for hidden search facts only, never for the book.
+    what_they_do: str | None = None
     sources: list[SourceInfo] = Field(default_factory=list)
     passages: list[Passage] = Field(default_factory=list)
 
@@ -148,6 +150,8 @@ def parse_notes(path: Path) -> Material:
             name, value = match.group("name").strip().casefold(), match.group("value").strip()
             if name == "cwru tie" and not material.sources:
                 material.cwru_stated = value or None
+            elif name == "what they do" and not material.sources:
+                material.what_they_do = value or None
             elif material.sources and name == "url":
                 material.sources[-1].url = value or None
             elif material.sources and name.startswith("publication"):

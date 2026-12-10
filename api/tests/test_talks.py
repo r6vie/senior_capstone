@@ -6,6 +6,8 @@ import pytest
 
 from tests.fakes import FakeClaude, text_message
 from trove.books.unclaimed import SeedPerson
+from trove.discovery.facts import Facts
+from trove.interview.facts import FACTS_MODEL, read_facts
 from trove.talks import seed, sources, writer
 from trove.talks.sources import Material, Passage, SourceInfo, Spend
 
@@ -57,6 +59,7 @@ def material(passages=PASSAGES) -> Material:
         key="rosa-tamm",
         full_name="Rosa Tamm",
         cwru_stated="CWR '15, chemistry",
+        what_they_do="Founder of an invented packaging company",
         sources=[SourceInfo(publication="Invented Magazine", year=2024, url="https://example.com/rosa")],
         passages=[Passage(context=f"note {n}", words=words) for n, words in enumerate(passages)],
     )
@@ -82,13 +85,28 @@ def draft(**changes) -> dict:
         "about_line": "I grow packaging that used to be alive.",
         "about_quote": "I grew the first batch in a plastic tub",
         "ask_me_about": ["Humidity in grow rooms", "Turning down a big order", "Surviving the wrap machine"],
-        "cwru": "CWR '15",
         **changes,
     }
 
 
 def reply(payload: dict) -> object:
     return text_message(json.dumps(payload))
+
+
+FACTS = {
+    "organizations": ["Invented Packaging Co"],
+    "fields": ["materials"],
+    "schools": [
+        {"school": "CWRU", "degree": "BS", "year": 2015},
+        {"school": "CWRU", "degree": "MBA", "year": 2019},
+    ],
+    "city": None,
+    "stage": "funded",
+}
+
+
+def facts() -> object:
+    return reply(FACTS)
 
 
 def audit(*problems: dict) -> object:
@@ -150,15 +168,23 @@ async def test_the_writer_can_say_there_is_no_book():
 
 
 async def test_a_clean_draft_becomes_a_seed_file_with_the_author_page():
-    claude = FakeClaude([reply(draft()), audit()])
+    claude = FakeClaude([reply(draft()), audit(), facts()])
     written = await writer.write_book(claude, material())
     assert written.refused is None and [n for n, _ in written.rounds] == [1]
-    assert [r["model"] for r in claude.requests] == [writer.WRITE_MODEL, writer.AUDIT_MODEL]
-    assert "note 0" in sent(claude, 0) and "CWR '15, chemistry" in sent(claude, 0)
+    assert [r["model"] for r in claude.requests] == [writer.WRITE_MODEL, writer.AUDIT_MODEL, FACTS_MODEL]
+    assert "note 0" in sent(claude, 0) and "chemistry" not in sent(claude, 0)
+    assert "CWRU tie: CWR '15, chemistry" in sent(claude, 2) and "What they do: Founder" in sent(claude, 2)
     file = seed.seed_file(material(), written.book)
     SeedPerson.model_validate(file)
     assert file["source_line"] == "Written from their words in Invented Magazine (2024)"
-    assert file["source_url"] == "https://example.com/rosa" and file["cwru"] == "CWR '15"
+    assert file["source_url"] == "https://example.com/rosa"
+    # The MBA year isn't in what the source states, so only the BS stands.
+    assert file["cwru"] == [{"school": "CWRU", "degree": "BS", "year": 2015}]
+    assert file["facts"] == {
+        "organizations": ["Invented Packaging Co"],
+        "fields": ["materials"],
+        "stage": "funded",
+    }
     assert file["design"] == seed.design_for("rosa-tamm")
 
 
@@ -173,6 +199,7 @@ async def test_problems_get_one_rewrite_and_are_checked_again():
             ),
             reply(draft(blurb="I grew packaging in a tub under my desk.")),
             audit(),
+            facts(),
         ]
     )
     written = await writer.write_book(claude, material())
@@ -187,7 +214,7 @@ async def test_a_chapter_still_failing_is_dropped_and_too_few_left_is_refused():
     bad = chapter(2, quote="I said no to the shoe company on the spot")
     four = draft(chapters=[chapter(0), chapter(1), chapter(2), chapter(3, quote=PASSAGES[3][:60])])
     unsupported = {"where": "chapter 4", "words": "Pallets", "why": "Unsupported."}
-    claude = FakeClaude([reply(four), audit(unsupported)] * (writer.MAX_REWRITES + 1))
+    claude = FakeClaude([*[reply(four), audit(unsupported)] * (writer.MAX_REWRITES + 1), facts()])
     written = await writer.write_book(claude, material())
     assert written.book is not None and written.dropped == ["Pallets"] and len(written.book.chapters) == 3
 
@@ -211,7 +238,9 @@ async def test_a_sentence_still_failing_is_cut_when_enough_is_left():
     )
     chapters = [chapter(0) | {"text": text}, chapter(1), chapter(2)]
     problem = {"where": "chapter 1", "words": "forty chains", "why": "She never gave a number."}
-    claude = FakeClaude([reply(draft(chapters=chapters)), audit(problem)] * (writer.MAX_REWRITES + 1))
+    claude = FakeClaude(
+        [*[reply(draft(chapters=chapters)), audit(problem)] * (writer.MAX_REWRITES + 1), facts()]
+    )
     written = await writer.write_book(claude, material())
     assert (
         written.book.chapters[0].text
@@ -226,7 +255,7 @@ async def test_a_page_line_still_failing_is_left_off_not_the_book():
         {"where": "ask_me_about", "words": "Humidity in grow rooms", "why": "She said air handling."},
     ]
     four = draft(ask_me_about=[*draft()["ask_me_about"], "Saying no from a parked car"])
-    claude = FakeClaude([reply(four), audit(*problems)] * (writer.MAX_REWRITES + 1))
+    claude = FakeClaude([*[reply(four), audit(*problems)] * (writer.MAX_REWRITES + 1), facts()])
     written = await writer.write_book(claude, material())
     assert written.book.about_line is None and written.left_off == ["about_line", "ask_me_about"]
     assert written.book.ask_me_about == [
@@ -247,7 +276,6 @@ async def test_a_page_line_still_failing_is_left_off_not_the_book():
             "only on passages",
         ),
         ({"blurb": "Write to me at rosa@example.com, any time."}, "blurb", "contact details"),
-        ({"cwru": "CWR '15, MBA '19"}, "cwru", "ties them to CWRU only as"),
         ({"ask_me_about": ["Air"]}, "ask_me_about", "3 to 5 topics"),
         ({"about_quote": "I grow packaging that used to be alive"}, "about_line", "word for word"),
         ({"chapters": [chapter(0), chapter(1)]}, "title", "2 chapters"),
@@ -319,3 +347,9 @@ def test_a_publication_is_named_without_its_notes():
         "A podcast",
         None,
     )
+
+
+async def test_reading_facts_from_nothing_costs_nothing():
+    claude = FakeClaude([])
+    assert await read_facts(claude, "  ", kind="a résumé") == (Facts(), 0.0)
+    assert claude.requests == []

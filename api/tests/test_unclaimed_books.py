@@ -405,30 +405,24 @@ async def test_visitors_see_it_with_the_full_name_and_the_unclaimed_flag(client,
     assert_private(shelf.text + opened.text)
 
 
-AUTHOR_PAGE = {
-    "about_line": "I print books nobody else will, and pay the rent with wedding invitations.",
-    "ask_me_about": ["Running a press from a garage", "Choosing the strange manuscript", "Jobbing work"],
-    "cwru": "CWR '09",
+SOURCE = {
     "source_line": "Written from their words in an invented magazine (2025)",
     "source_url": "https://example.com/interview",
 }
 
 
-def test_the_author_page_fields_are_optional_and_checked(tmp_path):
-    assert problems_for(tmp_path, **AUTHOR_PAGE) == []
-    assert problems_for(tmp_path, ask_me_about=["Only one"])
-    assert problems_for(tmp_path, about_line="Write to me at ines@example.com")
+def test_the_source_line_and_link_are_optional_and_checked(tmp_path):
+    assert problems_for(tmp_path, **SOURCE) == []
     assert problems_for(tmp_path, source_url="not a link")
+    assert problems_for(tmp_path, source_line="Write to ines@example.com")
 
 
-async def test_the_author_page_is_stored_but_not_served_until_the_page_exists(client, database, tmp_path):
-    await seed_people(database, tmp_path, {**copy.deepcopy(PERSON), **AUTHOR_PAGE})
+async def test_the_source_is_stored_but_not_served_until_the_author_page_exists(client, database, tmp_path):
+    await seed_people(database, tmp_path, {**copy.deepcopy(PERSON), **SOURCE})
     stored = await database.books.find_one({"_id": BOOK_ID})
-    assert stored["author_page"] == AUTHOR_PAGE
-    opened = await client.get(f"/books/{BOOK_ID}")
-    shelf = await client.get("/books")
-    for text in (opened.text, shelf.text):
-        assert "author_page" not in text and "wedding invitations." not in text and "CWR '09" not in text
+    assert (stored["source_line"], stored["source_url"]) == (SOURCE["source_line"], SOURCE["source_url"])
+    for response in (await client.get(f"/books/{BOOK_ID}"), await client.get("/books")):
+        assert "invented magazine" not in response.text and "example.com/interview" not in response.text
 
 
 async def test_a_members_book_is_not_marked_unclaimed(client, database, seeded):
