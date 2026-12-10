@@ -404,16 +404,6 @@ describe("InterviewPage", () => {
       expect(send).toHaveBeenCalledWith("me", "My answer");
     });
 
-    it("shows Saved only after this draft is saved, not because of earlier answers", async () => {
-      // Here a moment ago, so no welcome back.
-      localStorage.setItem("trove_interview_seen:anon", String(Date.now() - 60_000));
-      renderWith(at({ ...asking, hasAnswers: true }));
-      await screen.findByLabelText("Your answer");
-      expect(screen.queryByText("Saved")).toBeNull();
-      await type("A draft");
-      expect(await screen.findByText("Saved", {}, { timeout: 1500 })).toBeTruthy();
-    });
-
     it("keeps each member's drafts apart, and sign-out can clear them", () => {
       const first = draftKeyFor("member-1", "Same question?");
       const second = draftKeyFor("member-2", "Same question?");

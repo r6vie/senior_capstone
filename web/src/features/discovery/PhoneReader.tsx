@@ -614,7 +614,7 @@ export function PhoneReader({
           />
           {!state && example && <p className="pr-example">Example book</p>}
           {!state && book && !book.can_check_out && book.source_note && (
-            <SourceNote parts={book.source_note} />
+            <SourceNote sources={book.source_note} />
           )}
           {/* The sun runs edge to edge across the foot, under the button. */}
           {!state && (
