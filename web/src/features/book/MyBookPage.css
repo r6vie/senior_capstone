@@ -521,22 +521,29 @@
     padding: var(--s-2) var(--s-4) var(--s-5);
   }
   .mb-top {
+    flex-wrap: wrap;
     margin: 6px 0 18px;
-    gap: 14px;
+    gap: var(--s-2);
   }
+  /* "My book" stays one line beside the switch and Edit; narrower than a 390 phone, those two take their own row. */
   .mb-title {
-    font-size: 34px;
+    font-size: 28px;
+    white-space: nowrap;
+  }
+  .mb-tools {
+    gap: var(--s-2);
   }
   /* Edit and Done: at least 44 x 104 on a phone. */
   .mb-edit {
     justify-content: center;
     min-width: 104px;
     min-height: 44px;
+    padding-inline: var(--s-3);
   }
   .mb-switch {
     gap: var(--s-2);
     font-size: 12px;
-    letter-spacing: 0.1em;
+    letter-spacing: 0.08em;
   }
   .mb-switch i {
     --w: 48px;

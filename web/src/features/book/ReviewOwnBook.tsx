@@ -157,6 +157,18 @@ export function ReviewOwnBook({
         />
       ) : (
         <>
+          {/* Edit where My book has it: above the book, at its right (QC 2026-12-10). */}
+          <div className="rev-head">
+            <button
+              type="button"
+              className="button button-secondary mb-edit"
+              aria-pressed={editing}
+              onClick={() => setEditing((was) => !was)}
+            >
+              {!editing && <PencilIcon />}
+              {editing ? "Done" : "Edit"}
+            </button>
+          </div>
           {/* A phone's pages aren't an OpenBook, and the way to the shelf finds the book by this class (shelveAway.ts). */}
           <div className={narrow ? "rev-book rv-open" : "rev-book"}>
             <OwnBook
@@ -180,15 +192,6 @@ export function ReviewOwnBook({
           <div className="rv-under" ref={under}>
             {/* A phone: the way on comes first, across the page, so it is in the first view under the book. */}
             {narrow && onward}
-            <button
-              type="button"
-              className="button button-secondary mb-edit rev-edit"
-              aria-pressed={editing}
-              onClick={() => setEditing((was) => !was)}
-            >
-              {!editing && <PencilIcon />}
-              {editing ? "Done" : "Edit"}
-            </button>
             {others}
             {!narrow && onward}
           </div>

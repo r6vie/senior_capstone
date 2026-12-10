@@ -37,6 +37,8 @@ const TYPICAL_WRITE_MS = 25_000;
 const FILL_BEFORE_OPEN_MS = 300;
 /** The opening's run (the review's OPEN_MS, with its margin); after it the open book is just the book. */
 const OPENING_MS = 1050;
+/** br1-out, the stacked page's book fading before the review (BookReveal.css). */
+const STACKED_OUT_MS = 300;
 
 type Kept = { title?: string; design?: string; revealed?: boolean; own?: string };
 
@@ -197,6 +199,8 @@ export function BookReveal({
     edit.current?.focus({ preventScroll: true });
   }, [studio]);
   const [pressed, setPressed] = useState(stage === "waiting");
+  // The page beside the book has gone and the book is coming to rest, ahead of the opening.
+  const [leaving, setLeaving] = useState(false);
   // Whether the inside was still unwritten at the press. Kept from that moment: the review that follows doesn't pass
   // insideReady, and reading it live there held a ready book for a beat (QC 12-07).
   const [mustWait, setMustWait] = useState(stage === "waiting");
@@ -204,7 +208,10 @@ export function BookReveal({
   const waiting = (pressed && mustWait) || stage === "waiting";
   // Open my book refused (the write failed to start): the button is free again, with the reason beside it.
   useEffect(() => {
-    if (error && stage === "choosing") setPressed(false);
+    if (!error || stage !== "choosing") return;
+    setPressed(false);
+    setLeaving(false);
+    book.current?.release();
   }, [error, stage]);
 
   // ---------- Opening: the float eases to rest, and the review's opening takes over in the same place and size ----------
@@ -212,7 +219,6 @@ export function BookReveal({
   const [openFrom, setOpenFrom] = useState<OpeningFrom | null | undefined>(undefined);
   const fill = useWaitingFill(waiting, stage === "review");
   const opening = useRef(false);
-  const [leaving, setLeaving] = useState(false);
   useEffect(() => {
     if (stage !== "review" || opening.current) return;
     opening.current = true;
@@ -223,7 +229,12 @@ export function BookReveal({
       setLeaving(true);
       // Reduced motion: no settling, but the page still fades rather than vanishing.
       if (reducedMotion()) await new Promise((resolve) => setTimeout(resolve, 200));
-      const box = (await book.current?.settle()) ?? null;
+      // A stacked page has no cover to swing: the book fades out first, even one already at rest from the press.
+      const stacked = window.matchMedia?.("(max-width: 1099px)").matches;
+      const [box = null] = await Promise.all([
+        book.current?.settle(),
+        stacked ? new Promise((resolve) => setTimeout(resolve, STACKED_OUT_MS)) : null,
+      ]);
       if (live) setOpenFrom(box ? { x: box.x, y: box.y, width: box.width, height: box.height } : null);
     }, pause);
     return () => {
@@ -272,7 +283,14 @@ export function BookReveal({
           <LandOverSpectacles />
         </div>
       )}
-      <div className="br1" data-place={place} data-leaving={leaving || undefined}>
+      <div
+        className="br1"
+        data-place={place}
+        data-arrive={arrive || undefined}
+        data-rising={(arrive && !arrived) || undefined}
+        data-leaving={(leaving && stage !== "waiting") || undefined}
+        data-handover={stage === "review" || undefined}
+      >
         <div className="br1-stage">
           <Book3D
             ref={book}
@@ -380,6 +398,12 @@ export function BookReveal({
                   if (waiting || pressed) return;
                   setPressed(true);
                   setMustWait(!insideReady);
+                  // The inside is written, so the book is about to open: it answers the press at once, the page going and
+                  // the book turning to face them, rather than waiting on the title to be saved (QC, 2026-12-10).
+                  if (insideReady) {
+                    setLeaving(true);
+                    void book.current?.settle();
+                  }
                   keep(store, { title });
                   if (ownChosen) onOpen(before, art.id, own.trim());
                   else onOpen(titleId === OWN ? before : titleId, art.id);
