@@ -677,7 +677,11 @@ describe("D1 shelf and reader", () => {
     );
     const page = () => container.querySelector(".loading-root");
     await waitFor(() => expect(page()?.hasAttribute("data-hidden")).toBe(false));
-    expect(screen.getByText("The Librarian is looking")).toBeTruthy();
+    // A usual wait shows quiet paper: no words, and never an empty state (QC, 2026-12-10). Only a longer one says
+    // the Librarian is looking.
+    const hero = container.querySelector(".feature");
+    expect(hero?.textContent).toBe("");
+    expect(await screen.findByText("The Librarian is looking", undefined, { timeout: 2000 })).toBeTruthy();
     unavailable(response({ state: "unavailable", book: null, reason: null }));
     await waitFor(() => expect(api.GET).toHaveBeenCalledWith("/discovery/pick"));
     // The page isn't hidden again for the pick (QA 12-07, area 3): the Librarian goes on looking in place.
@@ -686,6 +690,11 @@ describe("D1 shelf and reader", () => {
     picked(response({ book: startingOver, quote: "Soil remembers.", chapter_title: "Conversation 1" }));
     expect(await screen.findByRole("heading", { name: startingOver.title })).toBeTruthy();
     expect(page()?.hasAttribute("data-hidden")).toBe(false);
+  });
+  it("says the next story is coming only once the pick has come back with no book", async () => {
+    answering({ "/discovery/pick": { book: null, quote: null } });
+    renderShelf();
+    expect(await screen.findByRole("heading", { name: "The next story is coming" })).toBeTruthy();
   });
   it("recommends the week's general pick to a shelved member whose recommendation couldn't be made", async () => {
     answering({
