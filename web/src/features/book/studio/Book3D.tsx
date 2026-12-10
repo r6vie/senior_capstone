@@ -19,19 +19,25 @@ import { drawSpineFrame } from "./spineFrame";
 // changes title and design in place, moves between places (`place`) by easing there, and comes to rest facing front
 // before the open book takes over from it in the same place and size (`settle`).
 
-/** The arrival (StartRevealOne, frame 1): the flight, then the paint-in clip, then the title. */
-const FLY_MS = 1200;
-const PAINT_FROM_MS = 1400;
+/** The arrival (StartRevealOne, frame 1): it rises slowly and settles into place on a long, soft ease-out
+ *  (Book3D.css, b3-rise), painting itself in from the moment it appears; then the title. (Josef, 2026-12-10: it rose
+ *  too fast, and the drawing waited until it had landed.) */
+const FLY_MS = 2200;
+/** From the rise's start: once the book's head has come up over the foot of the screen. */
+const PAINT_FROM_MS = 120;
 const TITLE_IN_MS = 600;
 /** A new design: back to paper first (DesignPicker's timing, kept), then its clip paints it in. */
 const TO_PAPER_MS = 400;
 /** A clip that can't start in this long (slow connection, autoplay refused) gives way to the still cover. */
 const CLIP_WAIT_MS = 1500;
-/** Moving between places: transform only, ease-out, about 0.6 s. */
-const MOVE_MS = 600;
+/** Moving between places: transform only, slow and soft at both ends (Josef, 2026-12-10: "much more slowly move to the
+ *  left when the options appear"). */
+const MOVE_MS = 1500;
+const MOVE_EASE = "cubic-bezier(0.4, 0, 0.15, 1)";
 /** Easing the float and the turn to rest before the opening. */
 const SETTLE_MS = 450;
-/** A changed title crossfades on the same cover. */
+/** A changed title crossfades on the same cover, its name with it: they are one layer, so the name takes the new
+ *  title's place in the same frame (Josef, 2026-12-10: the name snapped into place late). */
 const TITLE_SWAP_MS = 400;
 
 type Phase = "still" | "paper" | "paint";
@@ -246,7 +252,7 @@ export const Book3D = forwardRef<
       element.style.transition = "none";
       element.style.transform = `translate(${dx}px, ${dy}px) scale(${scale})`;
       element.getBoundingClientRect();
-      element.style.transition = `transform ${MOVE_MS}ms cubic-bezier(0.2, 0.7, 0.2, 1)`;
+      element.style.transition = `transform ${MOVE_MS}ms ${MOVE_EASE}`;
       element.style.transform = "";
     }
     lastPlace.current = place;
@@ -343,14 +349,16 @@ export const Book3D = forwardRef<
                     )}
                     <span className="b3-titles">
                       {titles.map((item, index) => (
-                        <CoverTitle
+                        <span
                           key={item.key}
-                          title={item.text}
+                          className="b3-lettering"
                           data-out={index < titles.length - 1 || undefined}
-                        />
+                        >
+                          <CoverTitle title={item.text} />
+                          <span className="book-author">{author}</span>
+                        </span>
                       ))}
                     </span>
-                    <span className="book-author">{author}</span>
                   </span>
                 </span>
               </div>

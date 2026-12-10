@@ -85,8 +85,9 @@ function turnStops(from: number, to: number): number[] {
   const count = Math.min(Math.abs(to - from), MAX_LEAVES);
   return Array.from({ length: count + 1 }, (_, step) => from + Math.round((step * (to - from)) / count));
 }
-/** Closing's length (BookReader.css, "Closing"). */
+/** Closing's length (BookReader.css, "Closing"), and putting a book on the shelf's, which closes it as it falls away. */
 const CLOSE_MS = 560;
+const SHELVE_MS = 950;
 /** The longest a book waits in its shelf place for its contents before it opens anyway. */
 const HOLD_MS = 600;
 const PAGE_W = 570;
@@ -265,7 +266,8 @@ export interface ReaderProps {
   /** Opens at this chapter (its id) instead of the title page: the one a Librarian's pick quoted. */
   chapter?: string;
   /** Put on the shelf from the interview's review (interview/shelveAway.ts): it starts open, its spread laid over the
-   *  review's open book (`over`), with no opening, and at once closes as it does onto the shelf, onto `closeTo`. */
+   *  review's open book (`over`), with no opening, and closes as it does onto the shelf, but onto `closeTo`, a book
+   *  below the foot of the screen, gathering speed as it goes (BookReader.css, data-shelving). */
   shelving?: { over: BookOrigin; closeTo: BookOrigin };
 }
 
@@ -553,7 +555,7 @@ function SpreadReader({ bookId, card, origin, onDismiss, onNavigate, chapter, sh
     });
     element.addEventListener("animationcancel", finish);
     // A hidden tab renders no frames, so no animation ends: close on time regardless.
-    setTimeout(finish, CLOSE_MS + 150);
+    setTimeout(finish, (shelving ? SHELVE_MS : CLOSE_MS) + 150);
   }
 
   // ---------- Opening: one move. The book, a 3D object with a cover and a page block, travels from its place

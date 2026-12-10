@@ -132,14 +132,21 @@
   z-index: 1;
   display: grid;
 }
-.b3-titles > .book-title {
+/* A title and its name, one layer: a changed title crossfades with its name. */
+.b3-lettering {
   grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
 }
-/* Only a changed title fades in; the first is simply there, like the name. */
-.b3-titles > .book-title:not(:only-child):not([data-out]) {
+.b3-lettering > .book-title {
+  align-self: stretch;
+}
+/* Only a changed title fades in; the first is simply there. */
+.b3-titles > .b3-lettering:not(:only-child):not([data-out]) {
   animation: b3-fade-in 400ms ease both;
 }
-.b3-titles > .book-title[data-out] {
+.b3-titles > .b3-lettering[data-out] {
   animation: b3-fade-out 400ms ease both;
 }
 @keyframes b3-fade-in {
@@ -194,17 +201,18 @@
   animation: b3-bob 3.6s ease-in-out infinite alternate;
 }
 .b3[data-arrive] .b3-float {
-  animation-delay: calc(1.2s + var(--arrive-after, 0ms));
+  animation-delay: calc(2.2s + var(--arrive-after, 0ms));
 }
 @keyframes b3-bob {
   to {
     transform: translateY(-10px);
   }
 }
-/* The arrival (InterviewEnd): it rises from below the screen, turning to three-quarters as it comes; one ease-out, no
-   bounce. Fully opaque the whole way, so it passes in front of the Librarian's spectacles and covers them. */
+/* The arrival (InterviewEnd): it rises from below the screen, turning to three-quarters as it comes; one long ease-out
+   that settles slowly into place, no bounce (Book3D.tsx, FLY_MS). Fully opaque the whole way, so it passes in front of
+   the Librarian's spectacles and covers them. */
 .b3[data-arrive] .b3-book {
-  animation: b3-rise 1200ms cubic-bezier(0.2, 0.7, 0.2, 1) var(--arrive-after, 0ms) both;
+  animation: b3-rise 2200ms cubic-bezier(0.22, 0.6, 0.1, 1) var(--arrive-after, 0ms) both;
 }
 @keyframes b3-rise {
   from {
@@ -221,8 +229,8 @@
   .b3[data-arrive] .b3-book {
     animation: none;
   }
-  .b3-titles > .book-title,
-  .b3-titles > .book-title[data-out] {
+  .b3-titles > .b3-lettering,
+  .b3-titles > .b3-lettering[data-out] {
     animation-duration: 150ms;
   }
 }

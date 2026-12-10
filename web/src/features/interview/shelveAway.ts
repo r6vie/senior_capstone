@@ -8,26 +8,25 @@ import { reducedMotion } from "./librarian/pen";
 // dropped thing (eased in, never out). The member simply ends up in the library.
 //
 // Where the review opens the book as a spread (wide screens), the close is the library's own: the book screen
-// (discovery/BookReader.tsx) takes over from the review's open book, laid over it exactly, and closes onto a shelf
-// book standing in the middle of the screen (ShelfPage renders it), which then drops (dropAway). On a phone the
-// review's pages are stacked, with no cover to close: they move back to the middle and drop.
+// (discovery/BookReader.tsx) takes over from the review's open book, laid over it exactly, and closes as onto a shelf
+// book, but one below the foot of the screen (ShelfPage renders it, unseen), so the book closes, moves back and
+// falls away in one motion, gathering speed (BookReader.css, data-shelving). On a phone the review's pages are
+// stacked, with no cover to close: they move back to the middle and drop.
 //
 // The library is a different route, so the interview's page is gone the moment it shows. What dissolves is a copy of
 // the page as it was at the press, laid over everything but the book screen (which is in the top layer).
 
-/** The library coming through as the page goes: as long as the book screen's close (BookReader.css, 560ms). */
-const DISSOLVE_MS = 560;
-/** The book in the middle of the screen it closes onto: this much of the window's height, a shelf book's shape. */
-const CLOSED_HEIGHT = 0.46;
+/** The library coming through as the page goes: as long as the book screen's close (BookReader.css, data-shelving). */
+const DISSOLVE_MS = 950;
+/** The book it closes onto, below the screen's foot: this much of the window's height, a shelf book's shape. */
+const CLOSED_HEIGHT = 0.3;
 const SHELF_BOOK = { width: 176, height: 257 };
-/** A phone's stacked pages move back to the middle at this size, on this curve. */
+/** A phone's stacked pages go back and down off the screen, smaller, in one motion that gathers speed (the spread's
+ *  close's own curve and length, BookReader.css). */
 const STACK_SCALE = 0.5;
-const STACK_MS = 650;
-const MOVE_EASE = "cubic-bezier(0.45, 0, 0.2, 1)";
-const FALL_MS = 650;
 const FALL_SCALE = 0.85;
-/** A drop: it gathers speed and is still falling fast as it leaves the screen. */
-const FALL_EASE = "cubic-bezier(0.55, 0, 1, 1)";
+const AWAY_MS = 950;
+const AWAY_EASE = "cubic-bezier(0.45, 0, 0.85, 0.6)";
 /** Reduced motion: the page simply fades to the library. */
 const FADE_MS = 220;
 /** Longest the book's contents and pictures may take before the close goes on without them. */
@@ -60,11 +59,32 @@ function copyOfPage(root: HTMLElement, layer: HTMLElement): HTMLElement {
   const copy = root.cloneNode(true) as HTMLElement;
   copy.removeAttribute("id");
   for (const element of copy.querySelectorAll("[id]")) element.removeAttribute("id");
-  for (const picture of copy.querySelectorAll("img")) picture.decoding = "sync";
   const from = root.querySelectorAll("canvas");
   copy.querySelectorAll("canvas").forEach((canvas, index) => {
     const source = from[index];
     if (source?.width) canvas.getContext("2d")?.drawImage(source, 0, 0);
+  });
+  // Each picture as a canvas already drawn: a copied <img> decodes again, and showed white for a frame or two.
+  const pictures = root.querySelectorAll("img");
+  copy.querySelectorAll("img").forEach((picture, index) => {
+    const source = pictures[index];
+    if (!source?.complete || !source.naturalWidth) return;
+    const canvas = document.createElement("canvas");
+    canvas.width = source.naturalWidth;
+    canvas.height = source.naturalHeight;
+    canvas.getContext("2d")?.drawImage(source, 0, 0);
+    canvas.className = picture.className;
+    canvas.setAttribute("style", picture.getAttribute("style") ?? "");
+    canvas.setAttribute("aria-hidden", "true");
+    // As the picture was laid out: its size and fit come from its classes; what the img alone gave them is set here.
+    const look = getComputedStyle(source);
+    Object.assign(canvas.style, {
+      width: look.width,
+      height: look.height,
+      objectFit: look.objectFit,
+      objectPosition: look.objectPosition,
+    });
+    picture.replaceWith(canvas);
   });
   const paper = getComputedStyle(document.body).backgroundColor;
   Object.assign(copy.style, {
@@ -97,8 +117,9 @@ function overlay(): HTMLElement {
   return layer;
 }
 
-/** Longest the shelf may take to draw before the book closes anyway. */
-const SETTLE_MAX_MS = 900;
+/** Longest the shelf may take to draw before the book closes anyway. Its own books count, not the one it closes
+ *  onto (ShelfPage's stand-in), which is there at once. */
+const SETTLE_MAX_MS = 1500;
 /** The shelf has stopped changing for this long: its books are in. */
 const QUIET_MS = 150;
 
@@ -115,7 +136,7 @@ function drawn(root: HTMLElement, max: number): Promise<void> {
     const look = () => {
       const now = performance.now();
       const pictures = [...root.querySelectorAll("img")].every((picture) => picture.complete);
-      if (now - began >= max || (now - changed >= QUIET_MS && pictures && root.querySelector(".book"))) {
+      if (now - began >= max || (now - changed >= QUIET_MS && pictures && root.querySelector(".book:not(.shelve-stand .book)"))) {
         watch.disconnect();
         resolve();
       } else requestAnimationFrame(look);
@@ -133,36 +154,6 @@ async function until<T>(found: () => T | null | undefined, max: number): Promise
     if (performance.now() - began >= max) return null;
     await frame();
   }
-}
-
-/** Drops `element` (a box on the screen) straight down off the foot of the screen, a little smaller as it goes, and
- *  takes it away. A copy falls, laid over everything, so the page under it can change as it goes. */
-export async function dropAway(element: HTMLElement): Promise<void> {
-  const box = element.getBoundingClientRect();
-  if (!box.width || reducedMotion()) return;
-  const copy = element.cloneNode(true) as HTMLElement;
-  for (const picture of copy.querySelectorAll("img")) picture.decoding = "sync";
-  Object.assign(copy.style, {
-    position: "fixed",
-    left: `${box.left}px`,
-    top: `${box.top}px`,
-    width: `${box.width}px`,
-    height: `${box.height}px`,
-    margin: "0",
-    visibility: "visible",
-    zIndex: "2147483001",
-    pointerEvents: "none",
-  });
-  copy.setAttribute("aria-hidden", "true");
-  document.body.append(copy);
-  const drop = window.innerHeight - box.top + 40;
-  if (typeof copy.animate === "function")
-    await copy.animate([{ transform: "none" }, { transform: `translateY(${drop}px) scale(${FALL_SCALE})` }], {
-      duration: FALL_MS,
-      easing: FALL_EASE,
-      fill: "forwards",
-    }).finished;
-  copy.remove();
 }
 
 /** Close the review's open book and go to the library: `go` with where the book screen takes over, where the review
@@ -198,20 +189,22 @@ export async function shelveAway(book: ShelvedBook, go: (shelving: Shelving | nu
     const width = (height * SHELF_BOOK.width) / SHELF_BOOK.height;
     go({
       over: { x: box.left, y: box.top, width: box.width, height: box.height },
-      closeTo: { x: (window.innerWidth - width) / 2, y: (window.innerHeight - height) / 2, width, height },
+      closeTo: { x: (window.innerWidth - width) / 2, y: window.innerHeight + 24, width, height },
       book,
     });
     // The book screen, over the review's book, closes once it has its pages and the shelf under the copy is drawn,
-    // so the shelf, not blank paper, dissolves in as the book closes. The review's book stays in the copy until the
-    // close starts; then only the page is left.
+    // so the shelf, not blank paper, dissolves in as the book closes.
+    // Once the book screen is drawn with its pictures, its book is the only one: the review's, in the copy, goes
+    // (left under it, it showed round its edge while the shelf loaded; Josef, 2026-12-10).
     const reader = await until(
       () => document.querySelector<HTMLElement>(".book-reader[data-shelving-ready]"),
       CLOSE_START_MAX_MS,
     );
+    await frame();
+    copied?.style.setProperty("visibility", "hidden");
     await drawn(root, SETTLE_MAX_MS);
     reader?.dispatchEvent(new Event("shelve"));
     await until(() => document.querySelector(".book-reader[data-leave]"), CLOSE_START_MAX_MS);
-    copied?.style.setProperty("visibility", "hidden");
     await page.animate([{ opacity: 1 }, { opacity: 0 }], {
       duration: DISSOLVE_MS,
       easing: "ease",
@@ -231,27 +224,21 @@ export async function shelveAway(book: ShelvedBook, go: (shelving: Shelving | nu
   await frame();
   go(null);
   const dissolve = page.animate([{ opacity: 1 }, { opacity: 0 }], {
-    duration: STACK_MS,
+    duration: AWAY_MS,
     easing: "ease",
     fill: "forwards",
   }).finished;
   if (falling) {
+    // Back (smaller) and down off the screen in one motion, gathering speed all the way.
     const centre = { x: box.left + box.width / 2, y: box.top + box.height / 2 };
-    const to = { x: window.innerWidth / 2, y: Math.min(centre.y, window.innerHeight / 2) };
-    const shift = { x: to.x - centre.x, y: to.y - centre.y };
-    const away = `translate(${shift.x}px, ${shift.y}px) scale(${STACK_SCALE})`;
-    await falling.animate([{ transform: "none" }, { transform: away }], {
-      duration: STACK_MS,
-      easing: MOVE_EASE,
-      fill: "forwards",
-    }).finished;
-    const drop = window.innerHeight - (to.y - (box.height * STACK_SCALE * FALL_SCALE) / 2) + 40;
+    const scale = STACK_SCALE * FALL_SCALE;
+    const drop = window.innerHeight + 24 + (box.height * scale) / 2 - centre.y;
     await falling.animate(
       [
-        { transform: away },
-        { transform: `translate(${shift.x}px, ${shift.y + drop}px) scale(${STACK_SCALE * FALL_SCALE})` },
+        { transform: "none" },
+        { transform: `translate(${window.innerWidth / 2 - centre.x}px, ${drop}px) scale(${scale})` },
       ],
-      { duration: FALL_MS, easing: FALL_EASE, fill: "forwards" },
+      { duration: AWAY_MS, easing: AWAY_EASE, fill: "forwards" },
     ).finished;
   }
   await dissolve;

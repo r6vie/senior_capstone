@@ -21,8 +21,8 @@ export type RevealStage = "choosing" | "waiting" | "review";
 
 /** The member's own title: the fourth row's id. */
 const OWN = "own";
-/** The floor turns to the cover's colour over the paint-in, which starts as the book lands. */
-const FLOOR_FROM_MS = 1200;
+/** The floor turns to the cover's colour over the paint-in, which starts as the book appears (Book3D.tsx). */
+const FLOOR_FROM_MS = 120;
 // From the interview's end the book rises once its line has faded (EndOfInterview.css, end-out), not under it.
 const LINE_OUT_MS = 200;
 const FLOOR_EASE_MS = 4000;
