@@ -20,7 +20,8 @@ class Settings(BaseSettings):
     trove_test_mongodb_uri: str = ""
 
     anthropic_api_key: str = ""
-    anthropic_model: str = "claude-opus-5-5"
+    # Sonnet at most in the app (Josef, 2026-12-09); smaller steps choose Haiku themselves.
+    anthropic_model: str = "claude-sonnet-5-5"
     # The ledger of real Claude calls, and the total at which the client stops making them.
     ai_usage_log: str = ""
     ai_budget_usd: float | None = None
