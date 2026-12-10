@@ -11,6 +11,452 @@ Decisions Josef has made about Trove's look and feel. Newest first.
 - The review after the reveal is StartRevealOne frame 5, "The book opens": no Librarian line above the book (Josef had
   "Here is your book. Edit or remove anything that doesn't sound like you." taken off the frame), the open book, and
   red "Put it on the shelf" under it on the left with no shadow. It replaces StartReveal frame 6 (2026-11-24).
+## 2026-12-09: no mark on the CWRU line; short rules beside The author (canvas page "The book", board CwruMark; approved by Josef)
+
+- The tick goes and nothing replaces it: "nothing before the lower line ever, no dots". Six ornament options (hedera, asterism, diamond, §, shield, dot) were drawn and set aside.
+- "The author" gets a short rule on each side: 40px, 1.5px, its own grey, 14px from the words. Short was chosen over long.
+
+## 2026-12-09: several people in search, not chosen; the match in bold (Josef)
+
+- **SearchMany (canvas page "Search: several books") is not chosen.** Josef: "I don't like the 'Three people, three ways in' designs, let's leave what we have today". Today's search stays. When the Librarian finds more than one person (up to three), the second and third picks also get the Librarian's explanation above their quote as you step sideways to them. The board is marked "Not chosen".
+- **The match, marked in the quote (board `MatchMark`, canvas page "Librarian search"; approved by Josef):** for a book found by the words you typed rather than by the Librarian, the quote is a sentence from the book that holds those words, and the matched words are set in bold. Three options were drawn on today's search (an ink underline, a dot-tone band in the book's colour, bold). Josef: "option C, just the bolding of the text looks best, approved." Bold only: the rest of the quote stays as it is. The words search returns only book ids today, so the sentence and where the words sit in it are new API data.
+
+## 2026-12-07: when something goes wrong, sitewide (canvas page "When things go wrong", board ErrorPages; approved by Josef)
+
+- **One page, four kinds:** not on the shelf, something broke, no connection, the Librarian is away. Each has one
+  line in the Librarian's voice and at most two next steps.
+- **The Librarian is the scene,** large, on a full-screen dot floor in the kind's own colour, with a dot shadow.
+  The first version (a shelf with covers) was too basic, and used strata covers, which leave the app.
+- **On a phone the Librarian sits above the words.**
+- **Calmer motion than the interview,** and one pair of spectacles on screen at a time.
+- **The Librarian away is mostly not a page:** the interview changes in place; search loses only the note, and
+  only the dozing spectacles in the field are new. The board's search page is a sketch, not a redesign.
+
+## 2026-12-07: ending the adding round early (canvas page "Interview, redesigned", board AddingEnough; approved by Josef)
+
+- **Only the adding round can end early.** Once one real answer is in, "That's enough. Write the changes" appears.
+- **A button, not a link,** styled like Speak, so the screen has one kind of secondary button. Red stays Send answer.
+- **Placement:** the head row's right end on a desktop; full width under the box on a phone.
+- **Words aren't lost:** with words in the box it reads "Send this, then write the changes".
+- **Pressed:** three dots in the button and everything else waits; a failure shows the error box and keeps the words.
+
+## 2026-12-07: your book and settings, one page (canvas page "My book", board Profile; approved by Josef, with the merger of My book and the profile)
+
+- **Josef:** retire My book as its own page. Your profile (the avatar) opens your book, and the settings sit under
+  it. My book looks good; the settings need polish.
+- **The page.** The top is My book as it is: the title, On the shelf, the open book, and the Librarian's question.
+  Settings starts under a 3px ink rule, 96px below. /settings lands on the same page at Settings.
+- **The nav.** "My book" leaves the nav and the phone menu. The avatar carries the nav's 3px underline while you are
+  on this page.
+- **One block (Josef: no free-floating settings).** All of Settings sits in the interview's setup card: white, the
+  heavy ink line, caps labels, and the setup card's chips and outlined buttons. Each part is a row inside it (the
+  label and one short line at left, the controls at right), split by 1px rules. The card's sunk foot holds Sign out
+  and Delete your account; deleting opens in that foot.
+- **The Librarian is alive (Josef).** The question's spectacles are the interview's animated Librarian on its
+  resting loop, not a still mark.
+- **The question's box takes the book's colour (Josef).** The floor's dots in the cover's colour rise from the box's
+  bottom and fade out by about 70% of its height. The answer box stays white over them.
+- **No Save buttons.** Settings save themselves, as the book's text does. A box saves when it is ticked; a field
+  saves when you leave it or pause for 1s. "✓ Saved" shows by the row's name for 2s.
+- **Email** uses the On the shelf switch, so the page has one kind of on/off. The line about account emails goes.
+- **Contact details.** The email is a locked field like LinkedIn and Phone: sunk paper, a grey line, and "Always
+  shared" in small caps inside it at the right. The black badge goes. (Josef: the email was too loud for its label.)
+- **One type scale (Josef: polish the hierarchy).** Row label in caps, 14px, ink; its line 14px, ink-2; field
+  labels 14px 500; every value, choice and switch label 16px. Nothing in a row outweighs its label.
+- **Invite an alum (Josef: simple, it's not a big deal).** One outlined button, "Copy an invite link": it makes a new
+  link and copies it. No list of links.
+- **The switch (Josef).** Redrawn: 56×32, a 22px knob rounded 3px, exactly 3px in from the edges.
+- **No red in Settings:** red is the primary action, and nothing here is.
+
+## 2026-12-06: Librarian search is its own view, small and calm (Josef)
+
+- **Round 1 is scrapped.** The lean, desk and new-shelf boards are gone. Search opens its own view with the
+  library hidden, and the books arrange and move on screen.
+- **Never the whole library on screen.** A small, pretty arrangement (about a dozen books) holds the search;
+  the rest of the collection is a swipe or a few letters away, and the full set is browsable as a list at any
+  moment, mid-query included. It must work for libraries of 100 to 300 books.
+- **The carousel it is.** Josef dropped the shelf, the room and the gathering, and asked for more ways to build
+  the carousel. Three variations drawn for his pick: the ring (SearchCarousel), the wheel (SearchWheel) and the
+  spiral (SearchSpiral).
+- **Round 3: more shapes, a new kind of question.** Josef kept the ring and the spiral and dropped the wheel. The
+  One Question must not be a choice between groups of books: it is a small interactive control of its own, and
+  the books re-sort and recycle behind it. New shapes have covers that don't all face you. To save effort, each
+  is drawn as one still in the overview (SearchMain): turntable, round bookcase, orbit and two decks, with two
+  question controls (turning words; a scale and a switch). Full step-by-step boards only for the ones he picks.
+- **Round 4: arrangements, not carousels (Josef).** Round 3's orbit, two decks, turntable and round bookcase are dropped
+  (tilted, copied or flat). Books are real 3D objects. A few at a time are set out the way a bookshop would, so where a
+  book stands says how well it fits, and the arrangement moves smoothly as the ranks change. Hovering opens any arrangement
+  into one browsable row. Drawn: the pile, the file, the table and the ledges, beside the ring and the spiral. The One
+  Question's look is on hold until the arrangement is chosen.
+- **Round 5: books rising from the bottom edge (Josef's idea).** The results peek up from under the screen. The best fit is
+  in the middle, almost whole, and the others sit lower toward the sides. Two versions are drawn: the rise (upright) and the
+  hand (fanned like cards, each over the one to its left so every title's corner shows).
+  Then nine books instead of five, with gentler height steps. The best fit lies on top of all, and the others are layered
+  outward like cards, so its title stays whole.
+  The hand refined (Josef): layering symmetric on both sides, every book further out tucked under the one inside it, and a
+  shallower bend (the fan turns about a point about twice as far below). The books just right of centre lose the first
+  letters of their titles under their neighbours.
+- **Picked: the hand (Josef, 2026-12-07).** Worked out in full on a new board, `SearchHand`, eight steps on desktop and
+  phone: the hand, typing re-deals it, the pick rises out of the middle, hover opens the row, the list, one question as
+  three small hands, answered, dealing on through the collection. On a phone the hand rises from behind the field. The
+  other arrangements and the ring and spiral boards are removed; `SearchMain` is now the overview of the hand.
+  Open for Josef: on a phone, does a first touch open the row (drawn) or the book?
+  Then (Josef): the row is the browse view, so the list and its toggle are gone (seven steps now); the row's books stand
+  straight, with no camera tilt; on a phone the hand is held whole in the middle of the screen, not cut off at the field.
+  Then (Josef): the pick stays in the hand. It rises a little, and a minimal callout stands above it (the Librarian's
+  line, the author's sentence, the way in); a second pick gets a shorter callout with a white button. The three small
+  hands for the One Question are dropped: the question now happens in the search bar, which opens into choices, a
+  scale or a choose-any set and folds back into a token. The bar has its own board, `SearchBar`, to be polished on its
+  own. The scale and choose-any copy is placeholder.
+- **The Librarian's symbol, reopened (Josef, 2026-12-07):** the thin pen nib feels generic and off the brand's new
+  direction. New board `LibrarianMark`: twelve candidates drawn with the brand's own lettering code (paper face, one
+  ink line, block depth, -7deg lean, tone from the foot), each large, small, inline and in place.
+- **Picked: the spectacles (Josef, 2026-12-07):** square reading glasses, lettered like the T of TROVE, replace the
+  pen nib wherever the Librarian speaks in search: the pick's callout, the question in the search bar, the reading dots.
+  Inline they are the plain solid shape in ink, never red; large they take the lettering's depth and tone.
+- **The pick opens its page; hover brings up a shelf (Josef, 2026-12-07):** Josef found the pick's callout ugly and
+  unbalanced, the hover row bare text on white, and two picks' overlapping bubbles unpolished. Now one component
+  serves all three: the book lifts out of the hand, turns square, and its facing page (a white card with an ink line
+  and dot shadow) slides out from under its right edge, centred on the book, holding the Librarian's line, the author's
+  sentence and the one red button. On hover the books float up onto an ink ledge (the front page's shelf) and the
+  hovered book opens the same page. A second pick rises higher in the hand, closed. On a phone the page slides out under the book, full width; two picks show as two dots.
+  The spectacles glyph was redrawn from its outline with true bounds, so it centres on the first line of text.
+- **Refined (Josef, 2026-12-07):** the pick sits higher, so there is no empty band under the bar. The small spectacles tags
+  on closed books are gone. No arrows on the pick: the arrows live on the hover shelf. On a phone the books stand in one
+  line across the top, the front one whole, its neighbours behind a paper wash, and the page slides out under the front
+  book; steps 3, 4 and 5 keep that same layout. "The rest of the collection" step is removed. Motion is specified:
+  books keep their identity between states and travel along one arc, landing with a light overshoot; text never bounces.
+- **Choices come from the shelf (Josef, 2026-12-07):** the Librarian's question and its answers are built from the books
+  that match, each answer one group of them with at least one book behind it. Never ask about a topic the library has
+  no book for. The chosen choice has an even border (no heavier left edge).
+- **The scale is a slider (Josef, 2026-12-07):** the staircase took too much room. It is now a slider in the Folio
+  style: a boxy channel with a notch at each answer, filled with ink up to the choice, and a square box to drag (white
+  face, heavy ink line, dot shadow, two grip lines) that snaps to the nearest answer. The channel runs edge to edge;
+  the end labels sit flush with the ends and the ones between are centred on their notches.
+- **The search prompt (Josef, 2026-12-07):** “Ask the shelf” is gone. The empty field shows a grey prompt,
+  “Ask anything, like “…””, which clears on the first keystroke. The quoted example changes every 5 seconds through
+  eight examples, the founder ones first, then a question, a plain keyword, a kind of alum to meet, a place and a worry,
+  each one matching a book on the shelf and
+  kept to 24 characters so it fits a phone. The list is on the search bar board.
+- **Search under the header (Josef asked and approved, 2026-12-07):** the Trove header stays on screen while
+  you search. Its own field grows into the search bar, the wordmark and avatar stay, the four links step aside, and the
+  hand, pick, question and shelf all happen under it. On a phone the field opens in the header row and the wordmark
+  becomes the T. Built as drawn: the phone field in the header at the top, the T, the links stepping aside.
+- **Librarian search approved for build (Josef, 2026-12-07):** every search board (header, hand, bar, overview, mark).
+  The open questions on the boards are settled as drawn. On a phone the hand keeps its size while typing instead of
+  shrinking above the keyboard. The build spec is in system.md, "Build handoff: Librarian search".
+- **Interview redesign started (Josef, 2026-12-07; not decided):** the Librarian's notebook goes ("a gimmick"). Board
+  `InterviewLibrarian` (page "Interview, redesigned"): the Librarian introduced by its large lettered spectacles, then only
+  the small spectacles before each question; one column for the question and the answer; no red marks; when a question
+  came from the member's words, those words are quoted above it. Open: keep the notebook's unseen work, the quote, the
+  intro book.
+- **Interview redesign 2 and the moving spectacles (Josef, 2026-12-07; not decided):** after redesign 1 Josef kept the
+  full-screen Librarian, wanted the book back and the glasses smaller, and asked for an expressive, high-quality motion
+  identity on the black glyph. Board `InterviewBook`: the open book again (title page with the small spectacles and
+  three typed lines, contents; then question and answer pages that turn), full screen only for "That's enough for a book"
+  and welcome back. Board `LibrarianExpressions`: the glyph is a spring rig (two lenses that squash, close to a solid lid
+  and lift; a bridge whose middle is its own spring, so it bends), nine expressions with anticipation, overshoot,
+  squash and stretch and overlap. Rig and timelines: `docs/design/librarian-motion/` (rig.py, motion.py).
+- **Interview: no hidden notebook, no quote (Josef, 2026-12-07):** the notebook doesn't keep working out of sight; the
+  next question is simply chosen the best way possible (engine work goes to Trove AI once the redesign is approved).
+  No quote of the member's words above a question: "they will understand that this is a personalized question."
+  `InterviewBook` updated to match.
+- **Spectacles: quiet by default (Josef, 2026-12-07):** the expressions approach is liked. Listening (looking at the
+  member) is still, with only a random blink every 6-10s; Resting comes after 15 seconds with nothing typed, and the
+  first keystroke, word spoken or click plays a new Waking expression back to Listening. The board now maps every
+  moment in the app to an expression. Fixed: the bridge poking over the lowered lids in Resting and Noted.
+- **Interview: back to today's layout, three directions (Josef, 2026-12-07; waiting for his pick):** the book version
+  (InterviewBook) and its empty full-screen moments are dropped; the interview stays as it is today, minus the
+  notebook. The red pencil stays, inside the answer box only. Board `InterviewDirections`, one screen three ways, each
+  using the screentone ground (dots masked to clear): A the floor (tone rises under the answer box), B the Librarian's
+  column (tone column with the spectacles on a white plate where the notebook was), C the caption (question as a
+  caption card on a block of tone, the answer laid over it).
+  Josef then dropped B; C "has potential". C polished (a framed tone panel the two cards break out of, corner to
+  corner) and A and C now have phone views beside the desktop.
+  Then: the phone is A, for every direction (Josef: the only one that works spatially). For the desktop, A felt too
+  basic and C a little awkward, so a new B: the spotlight, a graded halftone round the screen's edges (coarse to fine to
+  clear) with the spectacles, question and answer centred in the light. Waiting for his desktop pick (A, B or C).
+  A then lost the dot shadow under its answer box, and no direction labels the box "Your answer" (Josef: obvious).
+  Josef picked A for desktop and phone. Board `InterviewA` draws it start to finish on one screen (welcome, first
+  question, typing with the red pencil, speaking, sent and reading, next question, resting, enough, the end with the
+  chapters filling the box) plus the phone with the keyboard up: no floor, spectacles 34, question 19pt, the box down
+  to the keys with Send on top of them; a long answer folds the question to one line. Board `InterviewWelcome` has
+  three welcomes for him to pick from: the greeting, question zero, the nameplate.
+  Josef: the spectacles float gently while still. Listening now bobs and tilts slowly (4s each way, a few pixels)
+  under its blink; the welcome plays Hello once and then floats (new timeline `greet`).
+  Josef picked welcome 1 and asked for better type and an entrance. The three centred lines became one serif headline
+  ("What you tell me becomes the chapters of your book.") under a small "The Librarian" label, with the other two lines
+  as a sans line beneath. New timeline `enter`: drop in from above, squash and blink on landing, eyes wide, sway, Hello
+  and wink, then float; first visit only, Hello in place on a return, still under reduced motion. Options 2 and 3 left
+  the board. The rig now caps the right lens's lag at 3 units so a fast fall doesn't shear it.
+  Josef then dropped the welcome's sans line ("I'll ask you one question at a time. About 10 minutes. Nobody sees
+  it until you put it on the shelf."): the welcome is the spectacles, the one headline and the setup card.
+
+## 2026-12-07: sign in and join, in the new language (canvas page "Sign in and join", board AuthUp; approved by Josef)
+
+- **Josef:** polish the login and signup screens to match the new designs.
+- **Drawn:** join (with the name filling the cover), sign in and confirm, on desktop and phone.
+- **One paper page.** The split, the white form panel and the full dot field go. In their place is the floor of
+  dots fading up from the bottom.
+- **The book.** It becomes the reveal's 3D book, with no shadow, on the floor in its cover's colour. The floor
+  recolours as the paint loop paints each watercolour.
+- **The line.** The caption box goes. "You are the author…" sits under the title in plain italic serif.
+- **No Librarian on these pages (Josef).** Drawn first with the spectacles before the line; Josef removed them.
+- **The email hint is gone (Josef: no longer true).** "Students: your case.edu email. Alumni: ask a Trove member for
+  an invite link." is removed from join.
+- **Centred.** The book and the form are one group, centred on the page, with the book level with the form's middle
+  (Josef: the book was off centre).
+- **Motion (Josef).** The book bobs a few px, slowly, as it does elsewhere. Its cover plays the paint loop, and the
+  floor eases to each watercolour's colour as it paints.
+- **Phone (Josef).** The book gets its own band at the top, apart from the form. Its dots are densest just above
+  "Join Trove." and fade up behind the book, which sits in the band's upper part. A heavy ink rule caps the band
+  and separates it from the form, which sits on plain paper.
+- **Every state (Josef: "design the rest of the states").** Invite used or expired, wrong
+  password, session ended, wrong code, busy, and reset (ask, code and new password, new code sent), on desktop and
+  phone.
+  - **No invite card (Josef).** "Invited by" is hidden, and a good invite has no state of its own: the page is
+    plain join.
+  - The wrong-code error is "That code isn't right, or it has expired." ("You can ask for a new one." is cut, Josef).
+  - **Room under the titles (Josef: too tight).** 24px under the title on desktop and 18px on a phone. The join line
+    stays closer, as the title's subtitle.
+  - Errors are one white box with the heavy ink line, an ink disc with "!" and semibold text. There is no dot fill,
+    because the box can lie over the floor's dots. News, such as a new code being sent, uses the light line and a
+    plain ✓.
+  - Busy: the button keeps its size and adds three white dots that rise in turn. The other actions dim to 40%.
+  - The session-ended line sits under "Welcome back." in the join line's italic.
+- **No dots on the cover (Josef).** The mock's 3D book lit its faces with a screen of paper dots, which showed as
+  white dots over the watercolour. They are gone: the cover is the watercolour, clean.
+- **Code digits centred (Josef).** The serif's line box sat the digits high. Each box trims to cap height
+  (`text-box: trim-both cap alphabetic`), so the digit sits on the true middle; checked at 13px above and below.
+- **The invite-problem tail is dropped.** "You can still join with a case.edu email." goes with the email hint; Josef
+  approved the board as drawn without it. The API's sign-up rule is unchanged.
+- **The header.** The manga wordmark and the one link to the other page.
+- **Shade.** No dot shadows on the fields, the code boxes or the button.
+- **Unchanged:** the copy, the fields and the flows. The invite card and the reset page are not drawn; they keep
+  today's design, moved onto the new page.
+
+## 2026-12-07: shelves and book shadows, for search and the library (Josef; waiting for his pick)
+
+- Josef picked **direction 1, tidied** for the search hero. It is not yet approved: he doesn't like the shelf under the
+  books or the book shadows, and wants them changed everywhere, the library page included. The 3D hero book loses
+  its dot shadow.
+- Board `ShelfShadow` on the Librarian search page shows three shelves, each under the hero and on a strip of the
+  library page:
+  1. **The plank:** a white board face with ink lines, a narrow toned top that the books stand on, and a soft dot
+     shade fading down under its lip.
+  2. **The floor:** no board, just one fine ink line, with the floor of dots as the ground.
+  3. **The bay:** a pale dot-tone back behind the books and a heavy ink ledge under them.
+- It also shows two book shadows, close up on the plank, with today's shadow for comparison:
+  1. **Contact:** no block behind the book. A short pool of dots on the shelf at the book's foot, densest under it
+     and fading out.
+  2. **Cast:** a thin strip on the right only, with fine dots thinning to nothing 18px out, instead of the hard 8px
+     block.
+- **Josef picked the bay for the library.** In search the bay keeps only its ink ledge, with no dot back and no shade
+  under it, because search already has its full-screen floor of dots. The search designs now use this. Flow frames 6
+  and 7 now show the picked hero (direction 1, tidied) on a floor in the cover's colour, with the row on the bay's
+  ledge. The book shadow is still open: the designs show contact (shadow 1) until Josef picks.
+- **Rejected designs removed (Josef).** ShelfShadow keeps only the bay and the two shadows: the plank, the floor
+  and today's block shadow are gone, and the shadow close-ups now stand in the bay. SearchAI drops direction 1 as
+  first drawn; only the tidied version is left.
+- **Shadow 3, the wall's own dots (Josef asked).** Instead of a shadow of its own, the dots already behind a book
+  (the bay's back in the library, the floor in search) grow and darken beside its right edge, fading back to the
+  wall's tone. The patch uses the backdrop's own grid, lined up to it, so there is no second pattern; when a book
+  moves, its shadow slides over dots that stay put. A book on plain paper gets none. Cheap to render (one CSS
+  gradient and mask per book). Drawn close up, in search and on the library strip; not picked yet.
+- **Search hero clears the row (Josef: the gap was too small).** The 3D book is 276 wide (was 300) and its group
+  sits at 338 (was 352), so about 40px of floor shows between it and the row.
+- **Shadow 3 picked, sitewide (Josef: "love shadow 3").** Not yet approved for build; when it goes over, the rule
+  goes with it: **wherever two dot patterns would lie one on the other, the lower one darkens instead**, on its own
+  grid (bigger, darker dots), never a second pattern on top. Above all on the library shelf as drawn on ShelfShadow
+  (the bay's back). In search the row's books now use it, and the empty place of the book that is up (the slot)
+  is the floor's own dots, darker, in place of its own 5px dot tone (which clashed with the floor's 7px grid).
+  Build note: the patch's colour must follow the floor's (the cover's colour), since the floor keeps --halo to itself.
+- **Shadow 3 redrawn in the dots themselves (Josef: the first version only layered more cleverly).** The shade no
+  longer lies over the backdrop: each grid cell it touches gets its own paper and one dot drawn bigger and darker
+  (toward ink, and more opaque where the backdrop fades up the screen), so the texture itself darkens. The patch is
+  whole cells only, so no dot is ever cut at its edge; the empty slot is the same, its cells inside the slot
+  darker. Books with shadow 3 drop the old block shadow. Reference code: `docs/design/shelf/tone.py` (the cell maths
+  for the search floor and the bay's back); the build can draw the same thing as an SVG or canvas per shelf.
+  Then (Josef): the shade clipped white paper onto the shelf, so it is now drawn under the ledge and never shows on
+  it; and the dots grow less (to 39% of a cell, was 46%), with the same darkening.
+- **Two more search states (Josef asked; waiting for him), on SearchAI:** *the Librarian asks* (after Enter, only
+  when the matches fall into clear groups: the spectacles tilt, curious, then fly up into the bar as the question's
+  mark; the wheel stays a shade lighter and hovering an answer lifts its books; the answer folds into a token and
+  the best book of that group comes up) and *nothing on the shelf fits* (the fan draws in, the last books sink away,
+  the spectacles look along the empty floor and turn back to say "Nothing on the shelf fits that yet." with up to
+  three nearby words that have books). To confirm: whether nothing found offers more than nearby words. The
+  question's copy ("Where are you thinking of going instead?" and its four answers) is placeholder.
+- **Approved for build (Josef, 2026-12-07): SearchAI and ShelfShadow, "everything here is approved".** Spec:
+  `system.md`, "Build handoff: Librarian search, round 2". With it, from Josef:
+  - **Stepping sideways** (row or chevron): the book is up top at once, with no flight from the shelf. It only turns
+    into place, easing round from the side it came from.
+  - **One Librarian:** the spectacles move and scale from place to place, never fading out and in. They slide in
+    from the left into the question's mark and into the hero's mark.
+  - **Timing:** each step waits for the one before. While a question waits, the books do not straighten into the
+    row.
+  - **Calls:** the implementation session asks the UI design session for anything undefined.
+  - **My design calls in the spec:**
+    - When the book up top has no note, the spectacles wait small at the end of the search field (Listen).
+    - The stepping turn starts 14° further round and runs 480ms.
+    - A moving book's shade hides while it travels.
+  - Board frame 5 now says that the spectacles park in the hero's words rather than fading behind the book.
+
+## 2026-12-07: search at two speeds, two redesigns (Josef; waiting for his pick)
+
+- Josef: the Librarian's AI picks take seconds while only word matching runs, and with one book in the centre a late
+  pick swaps out the book you started reading. He asked for two redesigns built around the moving spectacles and the
+  floor of dots, one screen each. Board `SearchAI` on the Librarian search page:
+  - **1, The desk and the shelf:** word matches stand at once on a shelf on the floor. Picks are set down on the
+    Librarian's desk above as they come, where the spectacles sit reading. A pick taken from the shelf leaves its
+    place empty in dot tone, so nothing slides.
+  - **2, The Librarian walks the shelf:** one shelf on the floor. The spectacles walk along it, reading. A pick rises
+    in place, the floor under it takes the cover's colour, and its page opens above it. Books the words missed join at
+    the end of the shelf.
+  - In both, an open book is never swapped.
+- The rest of search (phone, question, hover) gets reworked once Josef picks.
+- **Both rejected (Josef).** Search keeps the wheel (the hand) and becomes one flow, now on `SearchAI` in eight
+  frames:
+  1. The books slide up from under the screen into the wheel.
+  2. The spectacles pop up from behind the middle book to the centre and say one sentence (placeholder: "What are you
+     trying to figure out?").
+  3. Typing runs the quick word match. The spectacles step sideways along the top and the wheel turns with them.
+  4. The wheel closes smoothly on just the quick matches.
+  5. Enter, or a second's pause, calls the Librarian's long search: the spectacles write. Then they pull the best book
+     up out of the wheel (or from under it, if the words missed it).
+  6. The rest straighten into one long row on the ledge below. Like the desk redesign, but larger and wider.
+  7. Chevrons either side of the big book step through the row, and clicking a row book brings it up. Its place stays
+     empty in dot tone. Only the best book carries the Librarian's note.
+  8. Open opens the book exactly as it opens from the library, with no change there (Josef). An earlier frame that
+     grew the book in place was dropped.
+- Josef: the row's books are at least the library's size (176px wide on desktop, as on the shelf). The row runs on
+  past the edge as a shelf does. The main book is closer to the row, with no big empty gap.
+- Josef: there are no more strata covers, only watercolours. The search mock now uses only the nine watercolours
+  (hills, city, blossom, lake, beach, autumn, winter, mesa, lighthouse at dusk), with no two neighbours alike. Older
+  boards still show strata as history.
+- Josef didn't like the look of the main book (a flat cover beside a white card). There are three hero directions at
+  the bottom of `SearchAI`, waiting for his pick:
+  1. **On its own floor:** the book turned three-quarters as in the reveal. The floor's dots take the cover's colour,
+     and the words sit straight on the paper.
+  2. **The open spread:** the book lies open, with the cover art and title on the left page and the words on the
+     right, joined by a dot-tone gutter.
+  3. **The book in the middle:** the book alone and square on, with the Librarian's note on its left and the
+     author's words and Open on its right. There are no boxes.
+- **Josef picked direction 1.** Directions 2 and 3 are removed from the board. The 3D book's spine is the cover art
+  carried round the edge, as on the reveal page, with no name or white title band. A tidied variant of direction 1
+  is beside it, waiting for his look:
+  - book and words are centred as one group, with the words centred on the book's height;
+  - the spectacles become the small mark beside "The Librarian" above the line, instead of hanging in its margin;
+  - the chevrons sit just outside the group.
+- Wheel motion (Josef's two moves, plus one): **the turn** happens when five or more of the nine places change. The
+  whole wheel turns a step, even for books that come back, and turns back on a delete. **The swap** happens when one
+  to four places change: a book slides down and its replacement slides up in the same place, and reordering is two
+  swaps. **Opening and closing** happens when the number of matches changes. It is the swap at the ends of the fan.
+  Books never slide sideways. The newest target always wins, and keys closer than 90ms apart are gathered into one
+  target.
+- The Librarian travels only on a turn, along the top of the wheel. On a swap it only glances (the middle three places
+  only), it nods once after 600ms still, and it leans back on a delete. It moves at most once every 600ms and at most
+  160px at a time. The `glance` expression (the lenses shift toward a place) is new and not yet in the rig.
+- **The turn, corrected (Josef).** The two arches don't swap. The books step along the arc together, like the
+  circle under the fan turning. Each book takes the next place's size, height and angle. The book to the right of
+  the front one slides up over it and becomes the front, and the old front tucks under on the left. There is always a
+  front book. On a big change the wheel keeps stepping, feeding the new matches in at the right edge in rank order,
+  and the best one stops at the front: the first step takes 160ms, the middle ones 90ms, then it eases out (under
+  700ms in all). A single book still never slides past the others. Flow frame 3 is redrawn the same way.
+- **Move 4, out and in (Josef).**
+  - **Out:** a book sinks and is not replaced. The books beyond it step one place in to close the gap, and the next
+    match rises in at the edge.
+  - **In:** a book rises between two others. The books beyond it step one place out, and the edgemost one slides off
+    the screen.
+  - For these to read naturally, the fan is laid out as one ranked list running round the circle: the best book at
+    the front, the next best to its right and onward, and the end of the list coming round on the left. This
+    replaces the old alternating layout (best in the middle, then left, right, left…). It is a layout call I made
+    for Josef to confirm.
+- Under the author's sentence, the line is only the name and the chapter's number: "Jonah Weiss · Chapter 2" (Josef),
+  on SearchAI, SearchHand, SearchHeader and SearchMain.
+- The page's button is just "Open" (was "Open Jonah's book"). This is changed on SearchHand, SearchHeader and the
+  generators.
+
+## 2026-12-07: the interview's end runs into the reveal (Josef)
+
+- Josef picked transition options 1 and 2 together. The Librarian holds the wait at the centre (Writing, with
+  "That's enough for a book."), steps up to the top and watches the book fly in, then ends as the mark beside
+  "Here is your book.". The interview's floor of dots carries into the reveal, so nothing cuts.
+- Josef: no waiting line ("The Librarian is finding your titles" is dropped). The wait is only for the three title
+  options. The inside of the book is written in parallel and never holds the reveal, since only the cover is
+  revealed. **Only one inside is generated, not one per title.** This overrides StartRevealOne's note that "every
+  title's book is already being written".
+- Board `InterviewEnd` shows two grounds for Josef to choose from. In 1, the floor gathers into the approved halo. In
+  2, the floor stays put and its dots take the cover's colour during the paint-in, replacing the halo. New Librarian
+  expressions: `write` and `watch` (in `librarian-motion/motion.py`).
+- Josef picked **variant 2**, the floor taking the colour. He also asked for a title of your own in the picker, and
+  for three options for reaching the cover design, because the Cover slab looked half empty. Board `RevealPick`
+  shows the fourth "My own title" row (dashed until used; the cover follows as you type) and three cover options:
+  a row like the titles, a secondary button beside Open my book, or a tag under the book.
+- Josef picked **cover option 2**: a white "Edit design" button beside Open my book, with no Cover section. The
+  own-title row has a grey line instead of a dashed one. The spectacles no longer move out of the way: the book
+  rises in front of them and hides them, and they come back with the page as the mark. Variant 1 (the dots
+  gathering into a ring) is removed from the board.
+- **For implementation:** the reveal's ground is now a floor of dots fading up from the bottom, not a ring around
+  the book. The design studio needs a light redesign to sit on the same floor. Not yet sent to the orchestrator:
+  Josef will approve everything first.
+- **The answer starts at the top (Josef):** the first line had sat about 55px below the box's border. That came from
+  the boards: 22px of padding, a 14px paragraph margin and a 58px line height. Now there is a small top padding, no
+  paragraph margin and an ordinary line height (1.6). Extra room, a looser line height and a little more top, comes
+  only when the red pencil adds a note. The live app's box should match this; don't carry the old gap into the
+  build.
+- Welcome: "The Librarian" sits just under the spectacles, further from the headline.
+- Removed from the "Interview, redesigned" page as rejected: `InterviewLibrarian`, `InterviewBook` and
+  `InterviewDirections` (direction A has its own board). RevealPick keeps only the chosen cover option. The page now
+  holds LibrarianExpressions, InterviewA, InterviewWelcome, InterviewEnd and RevealPick.
+
+## 2026-12-07: buttons have no dot shadow (Josef)
+
+- Josef: "I actually don't like the buttons with the shadows, let's drop those everywhere … too much." The `.btn`
+  dot shadow (`::before`, ink dots offset down and right; white dots on dark heroes) is gone from the board
+  generators and from all 17 current-system boards on the canvas. The app change is on `josef/no-button-shadow` with
+  system.md's Buttons line. Old pre-system explorations (Ident, Manga, Marble, Scandi, Shadow*, SysShelf) keep their
+  own button styles as history. Cards and the answer box are not buttons; their tone shadows are a separate call.
+- The K3 system draws the same shadow as `.pbw::before`: removed on its 14 boards too (ElevateK3, ElevateI3, the Lib*
+  boards, MyBookD2, StartInterview/Join/Now/Open/Paint/Reveal). The My Book seat did StartRevealOne, StartStudio and
+  LibrarianMarkPlaces. Unchosen Elevate A, C and K2 keep theirs as history.
+- The header avatar tile loses its dot shadow too (Josef, via the orchestrator). The app change is built on the batch
+  (cd8f5f5), with system.md's Header line. On the canvas, `.K3 .av::before` is switched off on the 19 boards that drew
+  it: the 14 above, InterviewEnd and RevealPick, and StartRevealOne, StartStudio and LibrarianMarkPlaces (published on
+  the canvas only; their repo copies belong to the My Book seat). Unchosen Elevate A, C and K2 keep theirs as history.
+
+## 2026-12-06: a search seeds "Help me write it" (Josef)
+
+- **A checkout reached from a search starts from that search.** The reader card still opens empty. "Help me
+  write it" shows what the member asked the shelf and asks its one question from there, then drafts the card
+  only from the member's answer. Reached any other way, it starts as before. Drawn on the Librarian search
+  board (SearchMain, "From a search to a checkout"); the search direction itself is still Josef's to pick.
+
+## 2026-12-06: open browsing, the board's last questions answered (Josef)
+
+- **The Librarian's pick for signed-out visitors is a sample.** It shows a different shelved book on each visit,
+  chosen without an AI call. Its line is a quote from that book's own chapters, so it stays grounded in what the
+  author said.
+- **Joining from the search panel lands you back in search,** with the field focused, because search is what you
+  came for.
+- **The reader card belongs to its checkout.** It is edited nowhere else, and a new checkout starts with an empty
+  card.
+
+## 2026-12-06: open browsing approved (Josef), ready to build (board OpenLibrary)
+
+- **Visitors browse without an account.** They can see the shelf and open books. Search and checking a book
+  out need an account. Signed out, the search field opens a Join panel.
+- **The signed-out top bar has Join only.** Sign in lives on the Join page; two buttons were one too many.
+- **One shelf block per member, by state:** Create your own book, Continue the interview, Finish and shelve,
+  Your book, and Put it back.
+- **Checking out as a visitor:** Join opens over the book, then the code, then you land back on that checkout.
+- **The reader card is the note to the author.** You write on the card directly. Its placeholder reads "Your
+  note to Maya. Who you are, and what you're trying to figure out." The separate note box was redundant.
+  "Help me write it" asks one question and drafts the card only from your answer.
+- **A checkout of another book starts with an empty card.**
+- **On the author's request, Accept is the one red button.**
+- **The phone interview opens on the stacked introduction,** with "Finish later" for anyone who came from Join.
+- **Search is left out of this board.** It will be designed as one Librarian experience, once Josef picks a
+  direction from the separate study.
 
 ## 2026-12-05: the rebrand is approved (Josef), ready to build
 
