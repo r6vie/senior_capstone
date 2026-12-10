@@ -13,6 +13,7 @@ export function ArtImage({
   srcSet,
   sizes,
   fetchPriority,
+  sync,
 }: {
   className: string;
   src: string;
@@ -21,6 +22,9 @@ export function ArtImage({
   sizes?: string;
   /** "high" for the one picture a screen is waiting on, so it isn't queued behind the rest. */
   fetchPriority?: "high";
+  /** Decode on the main thread before the first paint, for a picture that mounts mid-animation (a turning leaf's
+   *  strips): an async decode there paints the strip blank for a frame, as a vertical band. */
+  sync?: boolean;
 }) {
   const image = useRef<HTMLImageElement>(null);
   const [arrived, setArrived] = useState<string | null>(() => (arrivedOnce.has(src) ? src : null));
@@ -41,6 +45,7 @@ export function ArtImage({
       srcSet={srcSet}
       sizes={sizes}
       fetchPriority={fetchPriority}
+      decoding={sync ? "sync" : undefined}
       alt=""
       draggable={false}
       data-pending={arrived === src || arrivedOnce.has(src) ? undefined : "true"}
