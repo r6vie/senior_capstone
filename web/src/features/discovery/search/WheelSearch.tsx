@@ -148,7 +148,9 @@ const PHONE: Geometry = {
 // top edge and 8px clear of the header (UI Design 2026-12-08, polish 9).
 const PHONE_BOOK_W = 150;
 const PHONE_WATCH_W = 80;
-const PHONE_WATCH_TOP = 56 + 8;
+// Under the header, the threads' slot (UI Design 2026-12-09, A): 48px, kept whether or not there are threads.
+const PHONE_THREADS_SLOT = 48;
+const PHONE_WATCH_TOP = 56 + PHONE_THREADS_SLOT + 8;
 // The pair's ink runs a few px past its nominal 40:106 box, and the yawed cover's top edge a few px above the
 // book's top, so 5 more keeps the measured gap at 24.
 const PHONE_BOOK_TOP = Math.ceil(PHONE_WATCH_TOP + (PHONE_WATCH_W * 40) / 106 + 24 + 5);
@@ -226,6 +228,9 @@ const shelving = (ms: number, delay = 0): Look => ({
 export const SHORT_BELOW = 760;
 /** The free band on a short screen: from 24px under the header to 40px above the row's top. */
 const BAND_TOP = 24;
+// The threads' slot under the field (UI Design 2026-12-09, A): always kept, threads or not, so the book up top never
+// moves when they come or go. The book fits under it, the row stays where it was.
+const THREADS_SLOT = 44;
 const BAND_BOTTOM = 40;
 
 /** Every number of the up-top layout, for a stage this size (round 2, 2). On a short screen the book and its words
@@ -234,12 +239,13 @@ const BAND_BOTTOM = 40;
 export function heroLayout({ width, height }: Size, wordsHeight = 0) {
   const short = height + HEADER < SHORT_BELOW;
   const rowH = ROW_W * BOOK_RATIO;
-  const page = short ? Math.max(height, BAND_TOP + wordsHeight + BAND_BOTTOM + rowH + LEDGE_UP) : height;
+  const top = BAND_TOP + THREADS_SLOT;
+  const page = short ? Math.max(height, top + wordsHeight + BAND_BOTTOM + rowH + LEDGE_UP) : height;
   const rowTop = page - LEDGE_UP - rowH;
-  const band = rowTop - BAND_BOTTOM - BAND_TOP;
-  const bookH = short ? Math.min(HERO_H, band) : Math.max(220, Math.min(HERO_H, rowTop - FLOOR_GAP - 24));
+  const band = rowTop - BAND_BOTTOM - top;
+  const bookH = short ? Math.min(HERO_H, band) : Math.max(220, Math.min(HERO_H, rowTop - FLOOR_GAP - top));
   const bookW = (bookH * HERO_W) / HERO_H;
-  const centre = short ? BAND_TOP + band / 2 : rowTop - FLOOR_GAP - bookH / 2;
+  const centre = short ? top + band / 2 : rowTop - FLOOR_GAP - bookH / 2;
   let words = WORDS_W;
   const room = width - 2 * (CHEVRON + CHEVRON_OUT + 16) - (bookW + 40) - GAP;
   if (room < words) words = Math.max(340, room);
@@ -910,8 +916,15 @@ export function WheelSearch({
       play("write");
       if (phase === "reading") return;
     }
-    if (phase === "question" && search.question && scene.current === "writing") {
-      const hold = Math.max(0, WRITE_HOLD - (performance.now() - writeSince.current));
+    // A question opens whenever it comes (Josef 2026-12-09: he hardly ever saw one): after the Librarian's writing
+    // as before, once an answered question's panel has closed (the Librarian asking again), or from a book up top
+    // or "nothing fits", which go back to the wheel first.
+    if (phase === "question" && search.question && scene.current !== "asking") {
+      let hold = 0;
+      if (scene.current === "writing")
+        hold = Math.max(0, WRITE_HOLD - (performance.now() - writeSince.current));
+      else if (scene.current === "answered") hold = Math.max(0, answeredUntil.current - performance.now());
+      else if (scene.current !== "typing" && scene.current !== "hello") backToWheel();
       scene.current = "asking";
       at(hold, ask);
       return;

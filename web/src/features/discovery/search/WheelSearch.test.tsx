@@ -138,16 +138,16 @@ describe("the book up top on a short screen (UI Design, 2026-12-08)", () => {
   // The tallest compact column: mark row, a two-line note, the rule, three lines of sentence, the byline and Open.
   const column = 275;
 
-  it("fits the book in the band from 24px under the header to 40px above the row, with the words beside it", () => {
-    // A two-line note as measured at 1024×700: 247px. With the row an eighth bigger (ShelfScale, row A) that note
-    // fits the band from a 710px window; under it the page grows (next test).
-    const layout = heroLayout({ width: 1024, height: 720 - HEADER }, 247);
+  it("fits the book in the band from 24px under the threads' slot to 40px above the row, with the words beside it", () => {
+    // The threads' 44px slot under the field is kept (UI Design 2026-12-09, A), so the band starts 68px under the
+    // header. A one-line note's column, about 200px, fits it in a 720px window; under it the page grows (next test).
+    const layout = heroLayout({ width: 1024, height: 720 - HEADER }, 200);
     expect(layout.page).toBe(720 - HEADER);
-    expect(layout.bookTop).toBeCloseTo(24);
+    expect(layout.bookTop).toBeCloseTo(68);
     expect(layout.bookTop + layout.bookH).toBeCloseTo(layout.rowTop - 40);
     expect(layout.bookW).toBeLessThanOrEqual(276);
     // The column, centred beside the book, ends at least 24px above the row.
-    expect(layout.centre + 247 / 2).toBeLessThanOrEqual(layout.rowTop - 24);
+    expect(layout.centre + 200 / 2).toBeLessThanOrEqual(layout.rowTop - 24);
     expect(layout.chevronLeft).toBeGreaterThanOrEqual(0);
   });
 
@@ -480,5 +480,46 @@ describe("the words beside the book up top (Josef 2026-12-08: a book came up wit
     expect(sentence?.textContent).toBe("“We rebuilt the deck the night before.”");
     expect(sentence?.querySelector("strong")).toBeNull();
     expect(words()).toContain("The Night Before Demo Day");
+  });
+});
+
+describe("a question opens whenever it comes (Josef 2026-12-09: he hardly ever saw one)", () => {
+  const shelf = (state: Partial<Search>) => (
+    <WheelSearch
+      search={searchAt({ text: "pre-med ", matched: ["b2", "b1"], ...state })}
+      catalog={CATALOG}
+      fieldMark={createRef()}
+      onOpen={vi.fn()}
+      away={false}
+      phone={false}
+    />
+  );
+  const asking = (question: string) =>
+    ({
+      type: "question",
+      need_token: "pre-med",
+      question,
+      kind: "choose",
+      options: [
+        { label: "Getting in", token: "Getting in", book_ids: ["b2"] },
+        { label: "Staying", token: "Staying", book_ids: ["b1"] },
+      ],
+    }) as Search["question"];
+  const panel = (name: string) => screen.queryByRole("region", { name });
+
+  it("asked again after an answer, the second question opens once the first has closed", async () => {
+    const { rerender } = render(shelf({}));
+    await settle(1200);
+    rerender(shelf({ phase: "reading" }));
+    await settle(100);
+    rerender(shelf({ phase: "question", question: asking("Which part?") }));
+    await settle(4000);
+    expect(panel("Which part?")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /Staying/ }));
+    rerender(shelf({ phase: "reading" }));
+    await settle(100);
+    rerender(shelf({ phase: "question", question: asking("Still deciding, or decided?") }));
+    await settle(5000);
+    expect(panel("Still deciding, or decided?")).toBeTruthy();
   });
 });

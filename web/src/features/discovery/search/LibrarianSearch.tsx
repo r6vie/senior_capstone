@@ -296,7 +296,6 @@ export function LibrarianSearch({
     return () => document.removeEventListener("keydown", onKey);
   }, [open, close, opened]);
 
-  const picks = search.phase === "answer" ? search.picks : [];
   // On a phone the field stays one line once there is a token: the typed words clip from the start.
   const narrowTokens = narrow && search.tokens.length > 0;
   // biome-ignore lint/correctness/useExhaustiveDependencies: re-measured as the words, tokens or screen change
@@ -315,25 +314,17 @@ export function LibrarianSearch({
     return () => cancelAnimationFrame(frame);
   }, [narrowTokens, search.text, search.tokens, triggerRef, clipped]);
 
-  // Threads show once a word is complete (a space, or after the Librarian has been asked), never mid-word. They
-  // step aside while the Librarian speaks: they fade out (120ms) on Enter or the pause, and for the question or
-  // "nothing fits", and come back on the next key (round 2, calls, 2).
+  // Threads show once a word is complete (a space, or after the Librarian has been asked), never mid-word.
   const asked = useRef(false);
   if (!search.text.trim() && !search.tokens.length) asked.current = false;
   else if (search.phase !== "typing") asked.current = true;
   const chosen = new Set(search.tokens.flatMap((token) => (token.kind === "thread" ? [token.id] : [])));
-  const available = open && !picks.length ? search.threads.filter((thread) => !chosen.has(thread.id)) : [];
-  // Once the Librarian has spoken (a question, nothing fits, an answer), the threads wait for the next key: going
-  // back to typing after Esc or an answer is not a key (QC 2026-12-07).
-  const typed = `${search.text}|${search.tokens.length}`;
-  const spokeAt = useRef<string | null>(null);
-  if (search.phase !== "typing") spokeAt.current = typed;
-  else if (spokeAt.current !== null && spokeAt.current !== typed) spokeAt.current = null;
+  const available = open ? search.threads.filter((thread) => !chosen.has(thread.id)) : [];
+  // They stay whenever there are some (Josef 2026-12-09: he hardly ever saw them): while the Librarian reads, and
+  // after an answer or Esc, over a book up top too: their slot under the field is kept for them (UI Design 2026-12-09,
+  // A). They step aside only for the question's panel.
   const threadsOn =
-    available.length > 0 &&
-    search.phase === "typing" &&
-    spokeAt.current === null &&
-    (/\s$/.test(search.text) || asked.current);
+    available.length > 0 && search.phase !== "question" && (/\s$/.test(search.text) || asked.current);
   // The last threads shown stay drawn while they fade out.
   const lastThreads = useRef(available);
   if (available.length) lastThreads.current = available;
