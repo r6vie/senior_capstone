@@ -90,7 +90,13 @@
 }
 /* Start with no place chosen: the chips take a brief heavy ink ring, no words (UI Design, 2026-12-08). */
 .wl-places[data-nudge] .choice {
-  animation: wl-nudge 900ms ease-out both;
+  animation: wl-nudge 900ms ease-out;
+}
+/* The keyboard goes to the first chip, and shows there even after a mouse press: while a place is missing, its ring
+   is the mark of where to answer. */
+.wl-places[data-missing] .member-context .choice:first-child:has(input:focus) {
+  outline: var(--line-heavy) solid var(--ink);
+  outline-offset: 3px;
 }
 @keyframes wl-nudge {
   0%,

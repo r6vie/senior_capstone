@@ -234,6 +234,11 @@
   color: var(--ink);
   font-weight: 600;
 }
+.auth-email > span {
+  display: inline-block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
 .auth-form {
   display: grid;
   gap: var(--s-4);

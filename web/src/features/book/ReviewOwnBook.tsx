@@ -110,6 +110,18 @@ export function ReviewOwnBook({
     return () => clearTimeout(timer);
   }, []);
 
+  const onward = (
+    <Button
+      aria-busy={busy}
+      onClick={async () => {
+        await Promise.allSettled([...pending.current]);
+        onShelve();
+      }}
+    >
+      Put it on the shelf
+    </Button>
+  );
+
   return (
     <div
       className="rev-own"
@@ -166,6 +178,8 @@ export function ReviewOwnBook({
           {notes}
           {/* The red button ends the row, under the book's right edge (Josef, 2026-12-07). */}
           <div className="rv-under" ref={under}>
+            {/* A phone: the way on comes first, across the page, so it is in the first view under the book. */}
+            {narrow && onward}
             <button
               type="button"
               className="button button-secondary mb-edit rev-edit"
@@ -176,15 +190,7 @@ export function ReviewOwnBook({
               {editing ? "Done" : "Edit"}
             </button>
             {others}
-            <Button
-              aria-busy={busy}
-              onClick={async () => {
-                await Promise.allSettled([...pending.current]);
-                onShelve();
-              }}
-            >
-              Put it on the shelf
-            </Button>
+            {!narrow && onward}
           </div>
         </>
       )}

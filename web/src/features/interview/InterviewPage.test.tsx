@@ -209,6 +209,7 @@ describe("InterviewPage", () => {
       expect((start as HTMLButtonElement).disabled).toBe(false);
       fireEvent.click(start);
       await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText("Current student")));
+      expect(screen.getByRole("alert").textContent).toBe("Choose your place at CWRU.");
       expect(saveContext).not.toHaveBeenCalled();
       // Josef dropped both helper lines.
       expect(screen.queryByText(/Choose both when both apply/)).toBeNull();
@@ -217,6 +218,7 @@ describe("InterviewPage", () => {
       expect(screen.getByText("A résumé, if you like")).toBeTruthy();
       expect(screen.getByText("Drop a PDF here")).toBeTruthy();
       fireEvent.click(screen.getByLabelText("Current student"));
+      expect(screen.queryByRole("alert")).toBeNull();
       fireEvent.click(screen.getByLabelText("Alumni"));
       fireEvent.click(screen.getByLabelText("I am a founder"));
       fireEvent.click(start);

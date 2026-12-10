@@ -31,7 +31,7 @@ beforeEach(() => {
 describe("VerifyPage", () => {
   it("names the address the code went to and doesn't ask for it again", () => {
     renderPage();
-    expect(screen.getByText("sam@case.edu")).toBeTruthy();
+    expect(document.querySelector(".auth-email")?.textContent).toBe("sam@case.edu");
     expect(screen.queryByLabelText("Email")).toBeNull();
   });
 

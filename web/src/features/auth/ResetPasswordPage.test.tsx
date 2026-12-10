@@ -56,7 +56,7 @@ describe("ResetPasswordPage", () => {
 
   it("opens straight at the code from the email's link", () => {
     renderPage("/reset-password?email=sam%40case.edu");
-    expect(screen.getByText("sam@case.edu")).toBeTruthy();
+    expect(document.querySelector(".auth-email")?.textContent).toBe("sam@case.edu");
     expect(screen.getByText(/Enter the 6-digit code we emailed/)).toBeTruthy();
     expect(document.activeElement).toBe(screen.getByLabelText("Code"));
   });

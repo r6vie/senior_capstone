@@ -35,6 +35,14 @@
 .rev-book.rv-open {
   background: var(--paper);
 }
+@media (max-width: 719px) {
+  .rev-own > .rv-under {
+    margin-top: var(--s-3);
+  }
+  .rev-own > .rv-under > .button:first-child {
+    width: 100%;
+  }
+}
 /* The way on waits for the book to be open. */
 .rev-own[data-opening] > .rv-under {
   animation: rev-in 300ms ease 600ms both;
