@@ -3880,6 +3880,24 @@
         ],
         "title": "AuthorChapter"
       },
+      "AuthorCwru": {
+        "properties": {
+          "line": {
+            "type": "string",
+            "title": "Line"
+          },
+          "verified": {
+            "type": "boolean",
+            "title": "Verified"
+          }
+        },
+        "type": "object",
+        "required": [
+          "line",
+          "verified"
+        ],
+        "title": "AuthorCwru"
+      },
       "BookCard": {
         "properties": {
           "id": {
@@ -6279,6 +6297,16 @@
             "title": "Ask Me About",
             "default": []
           },
+          "author_cwru": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AuthorCwru"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "copies": {
             "type": "integer",
             "title": "Copies"
@@ -6948,6 +6976,16 @@
             "type": "array",
             "title": "Ask Me About",
             "default": []
+          },
+          "author_cwru": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AuthorCwru"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "source_note": {
             "anyOf": [

@@ -11,7 +11,7 @@ from pymongo import DESCENDING, ReturnDocument
 from pymongo.asynchronous.database import AsyncDatabase
 from pymongo.errors import DuplicateKeyError
 
-from trove.auth.service import full_names_of, on_account_deleted
+from trove.auth.service import cwru_lines_of, full_names_of, on_account_deleted
 from trove.books import bookmarks, covers, tombstones
 from trove.books.models import CAN_CHECK_OUT, DEFAULT_COPIES, MyBookResponse, can_be_checked_out  # noqa: F401 (contract)
 from trove.books.partners import PARTNER_SHELF_LIMIT, PARTNER_SHELVES
@@ -177,9 +177,12 @@ async def with_author_names(database: AsyncDatabase, books: list[dict]) -> list[
 
     The name stored on the book is kept only where there's no account behind it (sample books).
     """
-    names = await full_names_of(database, list({book["author_id"] for book in books}))
+    authors = list({book["author_id"] for book in books})
+    names, cwru = await asyncio.gather(full_names_of(database, authors), cwru_lines_of(database, authors))
     for book in books:
         book["author_name"] = names.get(book["author_id"]) or book.get("author_name", "")
+        # The plate's CWRU line, from the author's account. Unclaimed books have no account, so none.
+        book["author_cwru"] = cwru.get(book["author_id"])
     return books
 
 

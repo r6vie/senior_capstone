@@ -103,3 +103,16 @@ async def test_the_retitle_dry_run_saves_its_plan_and_write_saves_just_that(
         ("Mine now", None),
     ]
     assert len(claude.requests) == 1  # --write made no call
+
+
+async def test_the_plate_shows_the_authors_cwru_line(client, database, author):  # noqa: F811
+    path = f"/books/{author['book']['_id']}"
+    assert (await client.get(path)).json()["author_cwru"] is None
+    await database.users.update_one(
+        {"_id": author["id"]}, {"$set": {"program": "Computer Science", "class_year": 2027}}
+    )
+    shown = {"line": "Computer Science · 2027", "verified": False}
+    assert (await client.get(path)).json()["author_cwru"] == shown
+    assert (await my_book(client, author))["author_cwru"] == shown
+    await database.users.update_one({"_id": author["id"]}, {"$unset": {"program": ""}})
+    assert (await client.get(path)).json()["author_cwru"]["line"] == "2027"

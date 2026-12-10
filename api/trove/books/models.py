@@ -158,12 +158,21 @@ def first_topics(value: object) -> object:
 Topics = Annotated[list[str], BeforeValidator(first_topics)]
 
 
+class AuthorCwru(BaseModel):
+    # Ready to print: "Computer Science · 2027", or the program or the year alone.
+    line: str
+    # The tick beside it. False for now: nothing verifies a program or year yet (auth.service.cwru_lines_of).
+    verified: bool
+
+
 class PublicBookResponse(BookCard):
     """A book as readers see it: the author's full name, but no contacts, copy counts or grounding quotes."""
 
     chapters: list[Chapter]
     # The author's Ask me about chips, in their words. Empty: the label is left out and the plate closes up.
     ask_me_about: Topics = []
+    # The plate's CWRU line, from the author's account. Null when they gave no program or year: the line is left out.
+    author_cwru: AuthorCwru | None = None
     # An unclaimed book only: where it was written from, read in order, e.g. [{"text": "Written from Emily's 2024
     # interview with "}, {"text": "Case Alumnus", "url": "https://…"}, {"text": "."}]. Null on every other book.
     source_note: list[SourcePart] | None = None
@@ -217,6 +226,7 @@ class MyBookResponse(BaseModel):
     blurb: str | None
     chapters: list[AuthorChapter]
     ask_me_about: Topics = []
+    author_cwru: AuthorCwru | None = None
     copies: int
     status: BookStatus
     published_at: datetime | None
