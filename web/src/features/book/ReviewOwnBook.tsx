@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { BOOK_ARTS, type BookArt } from "../../ui/art/bookArt";
 import { Button } from "../../ui/Button";
@@ -20,6 +20,20 @@ function PencilIcon() {
       <path d="M4 20l1.2-4.6L15.8 4.8a2 2 0 012.8 0l.6.6a2 2 0 010 2.8L8.6 18.8z" strokeWidth="2.4" />
     </svg>
   );
+}
+
+/** The spread's scale: the book screen's own way of fitting (1180 x 724, as one object), with room kept for what
+ *  sits above the book and the row under it. */
+function useSpreadScale() {
+  const measure = () =>
+    Math.max(0.7, Math.min(1, (window.innerWidth - 48) / 1180, (window.innerHeight - 210) / 724));
+  const [scale, setScale] = useState(measure);
+  useEffect(() => {
+    const resized = () => setScale(measure());
+    window.addEventListener("resize", resized);
+    return () => window.removeEventListener("resize", resized);
+  });
+  return scale;
 }
 
 export function ReviewOwnBook({
@@ -56,6 +70,7 @@ export function ReviewOwnBook({
   notes?: ReactNode;
 }) {
   const narrow = useNarrow();
+  const scale = useSpreadScale();
   const [editing, setEditing] = useState(false);
   const [designing, setDesigning] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -96,7 +111,11 @@ export function ReviewOwnBook({
   }, []);
 
   return (
-    <div className="rev-own" data-opening={opening || undefined}>
+    <div
+      className="rev-own"
+      data-opening={opening || undefined}
+      style={{ "--rev-k": scale } as CSSProperties}
+    >
       {/* Nothing is written above the book, but a screen reader still needs the page's heading, and arriving starts the
           keyboard there. */}
       <h1 className="iv-say iv-visually-hidden" tabIndex={-1}>

@@ -764,7 +764,7 @@ export function InterviewPage({
         },
         { noHold: true },
       ),
-    [run, client, navigate],
+    [run, client, navigate, user?.id],
   );
 
   // Back from away: read the interview afresh, which writes the next question or carries the writing on. The read
