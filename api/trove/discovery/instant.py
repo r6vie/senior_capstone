@@ -419,6 +419,8 @@ class Index:
                     "book": chapter.book,
                     "chapter": chapter.chapter,
                     "excerpt": _excerpt(chapter.text, matched),
+                    # Every stem that counted, so a quote can mark the words that were searched (quotes.py).
+                    "matched": matched,
                     "score": round(score, 3),
                 }
             )

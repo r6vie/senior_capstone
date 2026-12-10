@@ -44,14 +44,16 @@ from trove.ai.client import AIAway, Claude, ClaudeRefused, text_of
 from trove.ai.prompts import load_prompt
 from trove.books.service import chapter_text, get_book_of
 from trove.discovery import facts as search_facts
-from trove.discovery import instant
+from trove.discovery import instant, quotes
 from trove.discovery.search import settings as search_settings
 from trove.discovery.sentences import sentences
 from trove.discovery.service import _normalize, stands_alone
 
 ASK_MODEL = "claude-haiku-5-5"
-# The Librarian names one book, the best (Josef, 2026-12-07). The rest of the results are the word match's.
-MAX_PICKS = 1
+# The Librarian names up to three books, best first, each with its own line and sentence (Josef, 2026-12-09: "if
+# more people found by librarian, when I scroll sideways to those books, they will also have the explanation").
+# The rest of the results are the word match's.
+MAX_PICKS = 3
 # A near pick (an adjacent topic, a call would still help) shows only when nothing exact came. The heading then
 # says plainly that it's near.
 MAX_NEAR = 1
@@ -142,7 +144,9 @@ class _Reply(BaseModel):
         description="When asking: the need in 2 to 4 of its own words, at most 24 characters."
     )
     options: list[_Option] = Field(description="The answers when asking, from the shelf; otherwise empty.")
-    picks: list[_Pick] = Field(description="The one best chapter; empty when asking or when nothing fits.")
+    picks: list[_Pick] = Field(
+        description="Up to 3 chapters, one per book, best first; empty when asking or when nothing fits."
+    )
     heading: str = Field(description="One line for an answer or for nothing; empty when asking.")
     nearby: list[str] = Field(description=_NEARBY)
 
@@ -151,7 +155,9 @@ class _FollowUp(BaseModel):
     """After the one question, or when a question didn't hold: answer or say nothing fits, never ask."""
 
     decision: Literal["answer", "nothing"]
-    picks: list[_Pick] = Field(description="The one best chapter; empty when nothing fits.")
+    picks: list[_Pick] = Field(
+        description="Up to 3 chapters, one per book, best first; empty when nothing fits."
+    )
     heading: str = Field(description="One line for an answer or for nothing.")
     nearby: list[str] = Field(description=_NEARBY)
 
@@ -260,10 +266,15 @@ class _Shelf:
     """The shelf as the member sees it, for checking picks and choices. A line may say what a book's author told
     the library (`facts`, facts.py) as well as what the book says: that is often why it's the one."""
 
-    def __init__(self, books: list[dict], facts: dict[str, str] | None = None):
+    def __init__(
+        self, books: list[dict], facts: dict[str, str] | None = None, concepts: dict[str, str] | None = None
+    ):
         self.books = {b["_id"]: b for b in books}
         self.chapters = {c["id"]: (b, c) for b in books for c in b.get("chapters", [])}
         self.facts = facts or {}
+        # A choice's label is in the member's voice ("I'm unsure what to study"), which a chapter's search concepts
+        # say far more often than its own words do: a label may use either.
+        self.concepts = concepts or {}
 
     def pick(self, raw: dict, taken: set[str]) -> dict | None:
         """The pick as the member sees it, with its fit, or None when it fails a check."""
@@ -288,7 +299,8 @@ class _Shelf:
             "book_id": book["_id"],
             "chapter_id": chapter["id"],
             "chapter_title": chapter["title"],
-            "sentence": numbered[pick.sentence - 1],
+            # Word for word, cut to a short quote when the sentence runs long (quotes.py).
+            "sentence": quotes.clip(numbered[pick.sentence - 1])[0],
             "why": why,
         }
 
@@ -300,6 +312,7 @@ class _Shelf:
                 for c in b.get("chapters", [])
             ]
             + [self.facts.get(i, "") for i in book_ids]
+            + [self.concepts.get(i, "") for i in book_ids]
         )
 
     def options(self, raw: list[dict], kind: str) -> list[dict]:
@@ -329,6 +342,16 @@ class _Shelf:
                 seen.update(books)
                 kept.append({"label": label, "token": _token(option.token, label), "book_ids": books})
         return kept
+
+
+def _concepts_of(books: list[dict], index: instant.Index) -> dict[str, str]:
+    """Each book's search concepts (concepts.py), as one text."""
+    return {
+        book["_id"]: " ; ".join(
+            concept for c in book.get("chapters", []) for concept, _ in index.concepts.get(c["id"], [])
+        )
+        for book in books
+    }
 
 
 def facts_text(books: list[dict], index: instant.Index, need: str = "") -> str:
@@ -797,7 +820,7 @@ async def _fallback(
         "book_id": book["_id"],
         "chapter_id": chapter["id"],
         "chapter_title": chapter["title"],
-        "sentence": _quote(chapter, concept, index),
+        "sentence": quotes.clip(_quote(chapter, concept, index))[0],
         "why": why,
         "match": "exact" if reply.fit == "exact" else "near",
     }
@@ -840,8 +863,8 @@ NEAR_HEADING_MANY = "Nothing on that exactly yet, but these are close."
 # Only a plural about the books themselves: "a second language" or "another subject" is about the need (Josef,
 # 2026-12-08: the Librarian's own lines were being thrown away by stray words).
 _SEVERAL = re.compile(
-    r"\b(these|those|both|two|three|several|other)\b(\s+\w+)?\s+"
-    r"(authors|founders|people|members|books|lawyers|engineers|doctors|nurses|teachers|ones)\b"
+    r"\b(these|those|both|two|three|several|other)\b(\s+\w+){0,4}?\s+"
+    r"(authors|founders|people|members|books|lawyers|engineers|doctors|nurses|teachers|ones|alumni|students|grads)\b"
     r"|\b(each of|one of them|both of them)\b",
     re.I,
 )
@@ -853,7 +876,8 @@ def _honest_heading(heading: str, picks: list[dict]) -> str:
     speak of several."""
     if len(heading) < MIN_HEADING:
         heading = ""
-    if len(picks) == 1 and _SEVERAL.search(heading):
+    # It sits over the first pick and speaks of that one book, however many follow.
+    if picks and _SEVERAL.search(heading):
         heading = ""
     if picks and all(p["match"] == "near" for p in picks):
         if heading and _ADMITS.search(heading):
@@ -1009,7 +1033,9 @@ async def librarian(
         logger.warning("The Librarian's look over the shelf failed: %s", type(error).__name__)
         yield {"type": "done", "decision": "nothing", "rejected": 0, "failed": True}
         return
-    shelf = _Shelf(read, {book["_id"]: index.described.get(book["_id"], "") for book in read})
+    shelf = _Shelf(
+        read, {book["_id"]: index.described.get(book["_id"], "") for book in read}, _concepts_of(read, index)
+    )
     shelf_text = catalog_text(read)
     found = hints(read, searched, index)
     known = facts_text(read, index, searched)

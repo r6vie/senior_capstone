@@ -1,11 +1,11 @@
 # Smart search: the Librarian's core
 
 Josef chose the **Leaning Shelf with One Question** (ideas 1 and 2 of the search study, 2026-12-06). A member
-types a need. The shelf reacts at once to a word match. Then the Librarian either answers, and the one best book
-leans out with a sentence from its chapter and one line on why, or asks one question whose choices come from the
+types a need. The shelf reacts at once to a word match. Then the Librarian either answers, and up to three books,
+best first, lean out, each with a sentence from its chapter and its own line on why, or asks one question whose choices come from the
 shelf. It can also say plainly that nothing fits. All search needs sign-in, including for members without a book.
 
-**Two stages (Josef, 2026-12-07).** The AI does only two things: it picks the one best book and says why. Every
+**Two stages (Josef, 2026-12-07).** The AI does only two things: it picks the best books (up to three since 2026-12-09) and says why. Every
 other result is the word match's, over each chapter's own text, its search concepts and its catalogue tags, with no
 AI. So search must be good without the Librarian: when the Librarian is away, the member gets the same results
 minus the pick and its line, never "nothing fits" (see "When the Librarian is away").
@@ -60,7 +60,7 @@ the screens are in docs/design/system.md, "Build handoff: Librarian search"). Co
 - **Grounded, checked in code.** A pick names a chapter and a sentence by number, and the quote shown is
   that sentence of the chapter, word for word. It can't be invented or paraphrased.
   - **Picks are dropped silently** when the chapter isn't on the shelf, the book is the member's own or
-    already picked, there is more than one pick, the why line is empty or over 160 characters, or the line
+    already picked, there are more than three picks, the why line is empty or over 160 characters, or the line
     guesses the author's pronouns ("his father", or a he or she the chapter doesn't use for someone else).
   - **Choices keep only books on the shelf.** A choice with no books left is dropped. A question with fewer
     than 2 choices left becomes "nothing".
@@ -498,8 +498,7 @@ UI Design is drawing it; the UI isn't approved, so nothing is built. Josef's ans
    returns the ids that fit and a heading. It is checked like a pick: only ids in `within`, and no line that shows a
    fact.
 4. **What comes back.**
-   - Up to 3 Librarian picks, first. The 3 belongs to the multi-book search design (SearchMany), not yet approved:
-     until it is, the first search keeps one pick (`MAX_PICKS`), and when it is, both go to up to 3 together.
+   - Up to 3 Librarian picks, first, as the first search now gives (`MAX_PICKS`).
    - Then the rest of `within` that the word match keeps, in its order.
    - A pick from before stays if it is still in; otherwise the Librarian picks again among what's left.
    - The cache key adds `within` and `refine`.
@@ -533,3 +532,22 @@ Atlas Search with `lucene.english`, `fuzzy` and a synonyms collection.
 
 Its synonym list was written with the eval in view, so its scores are optimistic. Grow the list from real
 searches that found nothing.
+
+## Josef's search feedback (2026-12-09)
+
+- **Up to three picks** in today's UI (he set the SearchMany design aside: "let's leave what we have today"). Each
+  pick has its own line and sentence, best first, and the heading sits over the first and speaks of it alone.
+- **Short quotes** (quotes.py). A quote is one sentence of the chapter, word for word, or two when the first is under
+  80 characters and both fit, at most 220 characters (`QUOTE_MAX`, the same as the weekly pick's). A longer sentence
+  is cut at a word, after a comma or a dash when one is near, and marked "…"; when the match is late in it, the quote
+  opens on "…" so the match is in view. A pick's sentence is cut the same way.
+- **The searched words, marked.** `GET /discovery/words` returns `quotes`, one per book in the hand: the sentence
+  holding most of what was searched, with `marks`, [start, end) offsets of the matched words (their synonyms, word
+  forms, typo matches, and a two-word phrase searched as one, "medical device"). A book found only by what isn't in its
+  text (search concepts, facts, tags), by its author's name or with nothing typed gets a good sentence of its own and
+  no marks. The UI waits for its design.
+- **Questions asked more often.** The prompt told the Librarian to ask about a feeling with no situation behind it,
+  then three times to answer instead; on 8 vague needs on the seeded shelf it asked 2 times. It now says, in
+  character, that a good reference librarian asks the one question rather than guess: it then asked 5 times in 8, and 4 of the questions held. A choice's
+  label may use its books' search concepts as well as their words, since labels are in the member's voice ("I never
+  found what I wanted to study") and concepts say things that way; before, a third of offered choices were dropped.
