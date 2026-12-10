@@ -1,4 +1,4 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { createRef } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { BookCard } from "../BookReader";
@@ -371,6 +371,43 @@ describe("the words beside the book up top (Josef 2026-12-08: a book came up wit
     expect(words()).toContain("Had the dreaded conversation with their parents");
     expect(words()).toContain("“The conversation he dreaded and how it actually went.”");
     expect(words()).toContain("Author p0");
+  });
+
+  it("the second pick, stepped to, has its own why over its quote, as the first has", async () => {
+    const typed = { text: "pre-med", matched: ["p0", "p2", "p1"] };
+    const { rerender } = render(shelf({}));
+    await settle(4000);
+    rerender(shelf(typed));
+    await settle(1200);
+    rerender(shelf({ ...typed, phase: "reading", looking: true }));
+    await settle(10);
+    const pick = (id: string, why: string) => ({
+      book_id: id,
+      chapter_id: `${id}-1`,
+      chapter_title: "A chapter",
+      sentence: `A sentence from ${id}.`,
+      why,
+      match: "exact",
+    });
+    rerender(
+      shelf({
+        ...typed,
+        phase: "answer",
+        picks: [
+          pick("p0", "Left the pre-med path and said so."),
+          pick("p2", "Changed course in the third year."),
+        ],
+      } as Partial<Search>),
+    );
+    await settle(4000);
+    expect(words()).toContain("Left the pre-med path and said so.");
+    const second = document.querySelector<HTMLElement>(".sw-books [aria-label$='by Author p2']");
+    expect(second).toBeTruthy();
+    fireEvent.click(second as HTMLElement);
+    await settle(1500);
+    expect(words()).toContain("The Librarian");
+    expect(words()).toContain("Changed course in the third year.");
+    expect(words()).toContain("“A sentence from p2.”");
   });
 
   it("a book with no blurb shows its title, never only its author and Open", async () => {

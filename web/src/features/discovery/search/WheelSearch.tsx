@@ -1509,7 +1509,8 @@ export function WheelSearch({
       });
       return !named || heading.includes(card.author_name) ? heading : said.why;
     }
-    return up?.best === card.id ? said.why : null;
+    // Every pick has its why over its quote, the second and third as the first (Josef 2026-12-09).
+    return said.why || null;
   }
 
   // A step cross-fades the Librarian's line (120ms) when it changes; when both books have the same line, it holds:
@@ -1885,12 +1886,17 @@ function HeroWords({
         <blockquote className="sw-sentence sw-fade" style={{ "--at": 0 } as CSSProperties}>
           “{pick.sentence}”
         </blockquote>
+      ) : card.blurb?.trim() ? (
+        // A book that isn't a pick: the cover up top already shows its title; its blurb, in the same quotation marks
+        // as a pick's sentence (Josef 2026-12-09).
+        <blockquote className="sw-sentence sw-fade" style={{ "--at": 0 } as CSSProperties}>
+          “{card.blurb.trim()}”
+        </blockquote>
       ) : (
-        // A book that isn't a pick: the cover up top already shows its title; its blurb, unquoted (UI Design,
-        // round 2 calls, 1). A book with no blurb has its title here, never only a name and Open (Josef 2026-12-08:
-        // a step to such a book left the words empty).
+        // No blurb: its title here, never only a name and Open (Josef 2026-12-08: a step to such a book left the
+        // words empty). A title isn't a quote, so it has no marks.
         <p className="sw-sentence sw-fade" style={{ "--at": 0 } as CSSProperties}>
-          {card.blurb?.trim() || card.title}
+          {card.title}
         </p>
       )}
       <p className="sw-from sw-fade" style={{ "--at": 1 } as CSSProperties}>
