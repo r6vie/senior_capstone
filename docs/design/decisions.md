@@ -2,6 +2,14 @@
 
 Decisions Josef has made about Trove's look and feel. Newest first.
 
+## 2026-12-10: top-bar tabs, polished (board NavTabs)
+
+Josef asked for the tabs to be less cheap; after three rounds of new styles were turned down ("too radical, just polish
+the current"), he approved today's tabs polished: each tab a 40px box (the wordmark's height) centred on its line, 5px
+corners, 16px/700 caps; hover ink 8%, pressed ink 14%; the current page marked by a short 3px rounded ink bar just under
+the word, inside the box, in place of the full-height underline at the bar's foot; focus a 3px ink outline. Only the tabs
+are spec; the rest of the bar on the board is a rough redraw.
+
 ## 2026-12-07: no red ink on the book; the review is StartRevealOne frame 5
 
 - Josef: "I want the red ink on the book removed from the app". The Librarian's handwritten sign-off under the title
