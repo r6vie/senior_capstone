@@ -227,6 +227,9 @@ export async function shelveAway(book: ShelvedBook, go: (shelving: Shelving | nu
   if (falling) falling.style.visibility = "visible";
   await frame();
   go(null);
+  // As on a wide screen, the library is drawn under the page before it dissolves in: it came in blank paper first,
+  // then all at once (Josef's videos, 2026-12-10).
+  await drawn(root, SETTLE_MAX_MS);
   const dissolve = page.animate([{ opacity: 1 }, { opacity: 0 }], {
     duration: AWAY_MS,
     easing: "ease",
