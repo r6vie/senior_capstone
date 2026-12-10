@@ -27,7 +27,7 @@ const FLOOR_FROM_MS = 1200;
 const LINE_OUT_MS = 200;
 const FLOOR_EASE_MS = 4000;
 /** As long as a title edit on the book may be (books/models.py MAX_BOOK_TITLE). */
-const OWN_TITLE_MAX = 80;
+const OWN_TITLE_MAX = 60;
 
 /** The page fades in beside the book once it has moved to its place. */
 const PAGE_IN_MS = 600;
