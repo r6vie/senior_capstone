@@ -14,6 +14,7 @@ from pymongo.errors import DuplicateKeyError
 from trove.auth.service import full_names_of, on_account_deleted
 from trove.books import bookmarks, covers, tombstones
 from trove.books.models import CAN_CHECK_OUT, DEFAULT_COPIES, MyBookResponse, can_be_checked_out  # noqa: F401 (contract)
+from trove.books.partners import PARTNER_SHELF_LIMIT, PARTNER_SHELVES
 
 ON_SHELF = "on_shelf"
 # Taken down by its author: not on the shelf, not openable by readers, still theirs to work on.
@@ -59,6 +60,7 @@ async def ensure_indexes(database: AsyncDatabase) -> None:
     # One book per member (docs/trove.md §3), even if two requests create one at the same moment.
     await database.books.create_index("author_id", unique=True, name="books_author_unique")
     await database.books.create_index([("status", 1), *SHELF_SORT], name="books_shelf_newest_first")
+    await database.books.create_index([("shelf", 1), ("status", 1), *SHELF_SORT], name="books_partner_shelf")
     await bookmarks.ensure_indexes(database)
 
 
@@ -71,6 +73,23 @@ async def get_public_book(database: AsyncDatabase, book_id: str) -> dict | None:
     return await _named(
         database, await database.books.find_one({"_id": book_id, "status": ON_SHELF}, PUBLIC_FIELDS)
     )
+
+
+async def partner_shelves(database: AsyncDatabase) -> list[dict]:
+    """Each partner shelf that has books on the shelf: its key, its title and its books as shelf cards, newest
+    first. Shelves with no books are left out."""
+    shelves = []
+    for key, title in PARTNER_SHELVES.items():
+        found = (
+            await database.books.find({"shelf": key, "status": ON_SHELF}, CARD_FIELDS)
+            .sort(SHELF_SORT)
+            .limit(PARTNER_SHELF_LIMIT)
+            .to_list()
+        )
+        if found:
+            await with_author_names(database, found)
+            shelves.append({"key": key, "title": title, "books": found})
+    return shelves
 
 
 async def shelf_cards(database: AsyncDatabase, book_ids: list[str]) -> list[dict]:

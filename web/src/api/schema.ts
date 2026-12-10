@@ -318,6 +318,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/books/partner-shelves": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Partner Shelves
+         * @description The partner shelves that have books (partners.py), each with its title and books, newest first. Open to
+         *     visitors, like the shelf.
+         */
+        get: operations["partner_shelves_books_partner_shelves_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/books/me": {
         parameters: {
             query?: never;
@@ -2591,6 +2612,23 @@ export interface components {
             /** Email Notifications */
             email_notifications: boolean;
         };
+        /**
+         * PartnerShelf
+         * @description A partner's shelf in the library (partners.py): its title and books, and nothing else about the partner.
+         */
+        PartnerShelf: {
+            /** Key */
+            key: string;
+            /** Title */
+            title: string;
+            /** Books */
+            books: components["schemas"]["BookCard"][];
+        };
+        /** PartnerShelves */
+        PartnerShelves: {
+            /** Shelves */
+            shelves: components["schemas"]["PartnerShelf"][];
+        };
         /** PasswordForgotRequest */
         PasswordForgotRequest: {
             /**
@@ -3800,6 +3838,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    partner_shelves_books_partner_shelves_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartnerShelves"];
                 };
             };
         };

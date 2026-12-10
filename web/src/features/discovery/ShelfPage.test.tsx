@@ -8,6 +8,7 @@ import { finishingLater, markFinishLater } from "../auth/joinReturn";
 import { forgetBookmarks } from "./bookmarks";
 import { forgetLoadedBooks } from "./bookPreload";
 import { ShelfPage } from "./ShelfPage";
+import { forgetPartnerShelves } from "./usePartnerShelves";
 import { forgetPick } from "./usePick";
 import { forgetShelf } from "./useShelf";
 
@@ -123,6 +124,7 @@ beforeEach(() => {
       return response({ book: startingOver, quote: "Soil remembers.", chapter_title: "Conversation 1" });
     if (path === "/checkouts") return response({ reading: [], lending: [] });
     if (path === "/books/bookmarks") return response({ books: [] });
+    if (path === "/books/partner-shelves") return response({ shelves: [] });
     throw new Error(`Unexpected path ${path}`);
   });
 });
@@ -133,6 +135,7 @@ afterEach(() => {
   forgetPick();
   forgetShelf();
   forgetBookmarks();
+  forgetPartnerShelves();
   vi.restoreAllMocks();
 });
 /** The default answers, with `paths` answered differently. */
@@ -189,6 +192,33 @@ describe("Bookmarks (decisions.md, 2026-12-09)", () => {
     expect(await screen.findByRole("heading", { name: "Recently added" })).toBeTruthy();
     expect(screen.queryByRole("region", { name: "Wishlist" })).toBeNull();
     expect(document.querySelector(".book-ribbon")).toBeNull();
+  });
+});
+
+describe("Partner shelves (Josef, 2026-12-09)", () => {
+  it("shows a partner's shelf by its title alone, before the Wishlist", async () => {
+    answering({
+      "/books/bookmarks": { books: [book] },
+      "/books/partner-shelves": {
+        shelves: [{ key: "veale", title: "From the Veale Institute", books: [startingOver] }],
+      },
+    });
+    renderShelf();
+    const partner = await screen.findByRole("region", { name: "From the Veale Institute" });
+    within(partner).getByRole("button", { name: `${startingOver.title}, by ${startingOver.author_name}` });
+    const regions = screen.getAllByRole("region").filter((region) => region.closest(".shelves"));
+    const wishlist = await screen.findByRole("region", { name: "Wishlist" });
+    expect(regions.at(-1)).toBe(wishlist);
+    expect(regions.at(-2)).toBe(partner);
+    // Only the title: no other words, links or images about the partner.
+    expect(within(partner).queryAllByRole("link")).toHaveLength(0);
+    expect(partner.querySelectorAll("img:not(.book img)")).toHaveLength(0);
+  });
+
+  it("has no partner shelf without books", async () => {
+    renderShelf();
+    expect(await screen.findByRole("heading", { name: "Recently added" })).toBeTruthy();
+    expect(screen.queryByRole("region", { name: "From the Veale Institute" })).toBeNull();
   });
 });
 
