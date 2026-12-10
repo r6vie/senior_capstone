@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import { markArrived } from "./ArtImage";
 import watercolor from "./watercolor/manifest.json";
 
 // Book art: watercolor set 3, 40 arts approved by Josef (docs/design/art/watercolor/set-3/README.md, 2026-12-07). It
@@ -134,7 +135,11 @@ export function loadArt(art: BookArt): Promise<void> {
     const image = new Image();
     image.src = src;
     kept.add(image);
-    return typeof image.decode === "function" ? image.decode().catch(() => undefined) : Promise.resolve();
+    const decoded = typeof image.decode === "function" ? image.decode() : Promise.resolve();
+    return decoded.then(
+      () => markArrived(src),
+      () => undefined,
+    );
   };
   const done = Promise.all([decode(art.cover), decode(art.page)]).then(() => {
     decoded.add(art.id);

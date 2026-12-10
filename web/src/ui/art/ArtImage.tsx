@@ -5,6 +5,12 @@ import { useLayoutEffect, useRef, useState } from "react";
 // rather than hidden for one.
 const arrivedOnce = new Set<string>();
 
+/** A picture already fetched and decoded (bookArt's loadArt): shown from its first frame wherever it next appears,
+ *  rather than hidden for the frame its new <img> takes to say `complete` (that frame showed white). */
+export function markArrived(src: string): void {
+  if (src) arrivedOnce.add(src);
+}
+
 /** A book's picture, kept hidden until it has fully arrived: on a slow connection it then appears whole instead
  *  of being drawn in strip by strip over the cover or page. One that fails shows nothing, as before. */
 export function ArtImage({

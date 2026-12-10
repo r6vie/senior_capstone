@@ -7,7 +7,7 @@ import { type ErrorKind, ErrorPage } from "../../ui/ErrorPage";
 import { afterFirstScreen, PageLoading } from "../../ui/Loading";
 import { useNarrow } from "../../ui/useNarrow";
 import { useAuth } from "../auth/AuthProvider";
-import { dropAway, type Shelving } from "../interview/shelveAway";
+import type { Shelving } from "../interview/shelveAway";
 import { BayBack } from "./BayBack";
 import { BookObject } from "./BookObject";
 import { type BookCard, type BookOrigin, BookReader } from "./BookReader";
@@ -260,8 +260,8 @@ export function ShelfPage() {
     place?: string;
     /** Opened from another page (a request's "Their book"): closing goes back there, not to the shelf. */
     back?: string;
-    /** Just put on the shelf from the interview: the book screen closes it onto a book in the middle of the screen,
-     *  which drops away (interview/shelveAway.ts). */
+    /** Just put on the shelf from the interview: the book screen closes it onto a book below the foot of the
+     *  screen, so it falls away as it closes (interview/shelveAway.ts). */
     shelving?: Shelving;
   } | null;
   const shelving = bookId && selected?.shelving?.book.id === bookId ? selected.shelving : undefined;
@@ -395,9 +395,8 @@ export function ShelfPage() {
   }, [bookId]);
   const heroWidth = 176 * (shortWindow ? 0.82 : 1.08);
 
-  /** Closed onto the book in the middle: it drops away as the shelf is left showing. */
+  /** Closed and gone below the screen: the shelf is left showing. */
   function shelvedOnto() {
-    if (standIn.current) void dropAway(standIn.current);
     navigate("/", { replace: true });
   }
 

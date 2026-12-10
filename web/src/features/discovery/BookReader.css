@@ -61,6 +61,17 @@
 .book-reader[data-shelving] .br-dots {
   display: none;
 }
+/* And the close, the shelf's own, goes on past the screen's foot: longer, and its move gathers speed the whole way
+   instead of slowing onto a shelf (Josef, 2026-12-10: "back and down one smooth motion, speeding up"). Given mirrored,
+   as it runs backwards (see Closing). */
+.book-reader[data-shelving][data-leave] {
+  --open-time: 950ms;
+}
+.book-reader[data-shelving][data-leave] .br-book {
+  animation:
+    br-move-plain var(--open-time) cubic-bezier(0.15, 0.4, 0.55, 1) reverse both,
+    br-swivel-close var(--open-time) ease-in-out reverse both;
+}
 .book-reader[data-leave] .br-dots {
   animation: br-dots-out var(--open-time) var(--open-ease) both;
 }
