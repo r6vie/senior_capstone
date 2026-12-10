@@ -2178,6 +2178,11 @@ export interface components {
              * @default false
              */
             is_last: boolean;
+            /**
+             * Next Ready
+             * @default false
+             */
+            next_ready: boolean;
             /** Book Id */
             book_id?: string | null;
             /** Design */
