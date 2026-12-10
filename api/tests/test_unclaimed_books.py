@@ -417,12 +417,43 @@ def test_the_source_line_and_link_are_optional_and_checked(tmp_path):
     assert problems_for(tmp_path, source_line="Write to ines@example.com")
 
 
-async def test_the_source_is_stored_but_not_served_until_the_author_page_exists(client, database, tmp_path):
+async def test_an_older_source_line_is_served_plainly_on_the_book_only(client, database, tmp_path):
     await seed_people(database, tmp_path, {**copy.deepcopy(PERSON), **SOURCE})
     stored = await database.books.find_one({"_id": BOOK_ID})
     assert (stored["source_line"], stored["source_url"]) == (SOURCE["source_line"], SOURCE["source_url"])
-    for response in (await client.get(f"/books/{BOOK_ID}"), await client.get("/books")):
-        assert "invented magazine" not in response.text and "example.com/interview" not in response.text
+    opened = (await client.get(f"/books/{BOOK_ID}")).json()
+    assert opened["source_note"] == [{"text": SOURCE["source_line"], "url": None}]
+    assert "invented magazine" not in (await client.get("/books")).text
+
+
+async def test_the_source_note_names_each_source_with_its_link(client, database, tmp_path):
+    sources = [
+        {
+            "name": "an invented magazine",
+            "url": "https://example.com/interview",
+            "year": 2024,
+            "kind": "interview",
+        }
+    ]
+    await seed_people(database, tmp_path, {**copy.deepcopy(PERSON), "sources": sources})
+    first = PERSON["full_name"].split()[0]
+    assert (await client.get(f"/books/{BOOK_ID}")).json()["source_note"] == [
+        {"text": f"Written from {first}\u2019s 2024 interview with ", "url": None},
+        {"text": "an invented magazine", "url": "https://example.com/interview"},
+        {"text": ".", "url": None},
+    ]
+
+
+def test_a_source_named_by_its_web_address_is_never_a_link():
+    person = unclaimed.SeedPerson.model_validate(
+        {
+            **copy.deepcopy(PERSON),
+            "sources": [{"name": "someone.com blog", "url": "https://someone.com", "year": 2020}],
+        }
+    )
+    assert unclaimed.source_note(person) == [
+        {"text": f"Written from {PERSON['full_name'].split()[0]}\u2019s words in a web publication (2020)."}
+    ]
 
 
 async def test_a_members_book_is_not_marked_unclaimed(client, database, seeded):

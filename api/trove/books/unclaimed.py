@@ -23,19 +23,24 @@ file per person, in the shape of `unclaimed_example/rosa-delgado.json`:
     title, blurb
     design     a watercolour cover, "watercolor/<name>" (books/models.py, Design)
     chapters   3 to 5 of {title, text, quotes}: each chapter needs at least one grounding quote, the person's own
-               words from their interview material that the chapter rests on
+               words from their interview material that the chapter rests on. Optionally `contents_line`, the
+               line under its title on the contents page (at most 90 characters; books/lines.py writes one).
     source     anything (object, list or text): what we know about them and their material. Private, never served.
 
 And, optionally, what search may find them by:
 
-    ask_me_about  up to 8 short topics a call can cover, in their words. Kept on the book, searchable.
+    ask_me_about  up to 4 short topics (40 characters each) a call can cover, in their words: the Ask me about
+                  chips on the author's plate. Searchable.
     about_line    one line about them. Kept on the book; searchable once the book shows it.
     cwru          their CWRU degrees: one or a list of {school, degree, year}, any part known.
     facts         {organizations, fields, city, stage}: companies and organizations they built or worked at, their
                   field ("medtech"), their city, how far their venture got ("idea", "funded" or "sold").
                   With `cwru`, these are the book's search facts (discovery/facts.py): found, never shown.
-    source_line   where the book was written from, e.g. "Written from their words in Case Alumnus (2024)", and
-    source_url    the source itself. Kept on the book for the author page (Josef, 2026-12-09), not served yet.
+    sources       where the book was written from: a list of {name, url, year, kind}, kind one of "interview",
+                  "podcast", "talk", "essay" or "article". It becomes the line under the plate, "Written from
+                  Emily's 2024 interview with Case Alumnus.", each source's name a link to it.
+    source_line   the older, plain form, e.g. "Written from their words in Case Alumnus (2024)", and
+    source_url    its source. Kept on the book; the line is served only when there are no `sources`.
 
 `python -m trove.talks` writes these files from a person's public interview or talk (trove/talks).
 """
@@ -69,6 +74,8 @@ from trove.books.models import (
     MAX_BOOK_TITLE,
     MAX_CHAPTER_TEXT,
     MAX_CHAPTER_TITLE,
+    MAX_TOPIC,
+    MAX_TOPICS,
     Design,
 )
 from trove.books.service import WHITE_COVER, EditRefused, check_text
@@ -78,9 +85,8 @@ from trove.interview.engine import MAX_BLURB, MAX_CHAPTERS, MIN_CHAPTERS
 PLACEHOLDER_PREFIX = "unclaimed-"
 MAX_QUOTE = 600
 MAX_ABOUT_LINE = 160
-MAX_TOPICS = 8
-MAX_TOPIC = 60
 MAX_SOURCE_LINE = 200
+MAX_CONTENTS_LINE = 90
 Text = Annotated[str, Field(min_length=1)]
 
 
@@ -93,6 +99,17 @@ class SeedChapter(_Strict):
     text: Text = Field(max_length=MAX_CHAPTER_TEXT)
     # Grounding: every chapter rests on the person's own words, as a real book's chapters do.
     quotes: list[Annotated[str, Field(min_length=1, max_length=MAX_QUOTE)]] = Field(min_length=1)
+    contents_line: Annotated[str, Field(min_length=1, max_length=MAX_CONTENTS_LINE)] | None = None
+
+
+SourceKind = Literal["interview", "podcast", "talk", "essay", "article"]
+
+
+class SeedSource(_Strict):
+    name: Text = Field(max_length=120)
+    url: HttpUrl | None = None
+    year: int | None = Field(None, ge=1900, le=2100)
+    kind: SourceKind = "article"
 
 
 class SeedFacts(_Strict):
@@ -121,6 +138,7 @@ class SeedPerson(_Strict):
     about_line: Annotated[str, Field(min_length=1, max_length=MAX_ABOUT_LINE)] | None = None
     cwru: list[School] = []
     facts: SeedFacts | None = None
+    sources: list[SeedSource] = []
     source_line: Annotated[str, Field(min_length=1, max_length=MAX_SOURCE_LINE)] | None = None
     source_url: HttpUrl | None = None
 
@@ -145,6 +163,7 @@ class SeedPerson(_Strict):
                 self.source_line or "",
                 *self.ask_me_about,
                 *(text for chapter in self.chapters for text in (chapter.title, chapter.text)),
+                *(chapter.contents_line or "" for chapter in self.chapters),
             )
         except EditRefused as error:
             raise ValueError(error.detail) from None
@@ -176,6 +195,7 @@ def book_document(person: SeedPerson) -> dict:
                 "title": chapter.title,
                 "text": chapter.text,
                 "quotes": chapter.quotes,
+                **({"contents_line": chapter.contents_line} if chapter.contents_line else {}),
             }
             for number, chapter in enumerate(person.chapters, start=1)
         ],
@@ -186,10 +206,77 @@ def book_document(person: SeedPerson) -> dict:
         "unclaimed_key": person.key,
         "ask_me_about": person.ask_me_about,
         "about_line": person.about_line,
-        # For the author page; no response model serves them until it's built.
+        "source_note": source_note(person),
+        # The plain form the note replaced, kept as written.
         "source_line": person.source_line,
         "source_url": str(person.source_url) if person.source_url else None,
     }
+
+
+_PHRASES = {
+    "interview": "interview with",
+    "podcast": "interview on",
+    "talk": "talk for",
+    "essay": "essay in",
+}
+
+
+def _linkable(source: SeedSource) -> tuple[str, str | None]:
+    """The name a source is shown by, and its link. A name that reads as a web address ("arilewis.com") would be a
+    way to reach the person before a checkout, so it's shown plainly as "a web publication", without a link."""
+    try:
+        check_text(source.name)
+    except EditRefused:
+        return "a web publication", None
+    return source.name, str(source.url) if source.url else None
+
+
+def _joined(parts: list[dict]) -> list[dict]:
+    """Neighbouring plain parts read as one."""
+    joined: list[dict] = []
+    for part in parts:
+        if joined and part.get("url") is None and joined[-1].get("url") is None:
+            joined[-1] = {"text": joined[-1]["text"] + part["text"]}
+        else:
+            joined.append(part)
+    return joined
+
+
+def source_note(person: SeedPerson) -> list[dict] | None:
+    """The line under an unclaimed book's plate, as parts the page joins: "Written from Emily's 2024 interview with
+    [Case Alumnus]." Built here, from the seed's facts, so none of it is the model's. The first name, because the
+    sources never say how a person wants to be referred to, and a name needs no pronoun."""
+    if not person.sources:
+        return [{"text": person.source_line}] if person.source_line else None
+    first = person.full_name.split()[0]
+    if len(person.sources) == 1:
+        source = person.sources[0]
+        name, url = _linkable(source)
+        year = f"{source.year} " if source.year else ""
+        if source.kind in _PHRASES:
+            lead, tail = f"Written from {first}\u2019s {year}{_PHRASES[source.kind]} ", "."
+        else:
+            lead, tail = (
+                f"Written from {first}\u2019s words in ",
+                f" ({source.year})." if source.year else ".",
+            )
+        return _joined([{"text": lead}, {"text": name, "url": url}, {"text": tail}])
+    # Several: each publication once, with its years. "Written from Emily's words in A (2022, 2023) and B."
+    grouped: dict[str, tuple[str | None, list[int]]] = {}
+    for source in person.sources:
+        name, url = _linkable(source)
+        _url, years = grouped.setdefault(name, (url, []))
+        if source.year and source.year not in years:
+            years.append(source.year)
+    parts: list[dict] = [{"text": f"Written from {first}\u2019s words in "}]
+    for n, (name, (url, years)) in enumerate(grouped.items()):
+        if n:
+            parts.append({"text": " and " if n == len(grouped) - 1 else ", "})
+        parts.append({"text": name, "url": url})
+        if years:
+            parts.append({"text": f" ({', '.join(map(str, sorted(years)))})"})
+    parts.append({"text": "."})
+    return _joined(parts)
 
 
 def search_facts_of(person: SeedPerson) -> Facts:

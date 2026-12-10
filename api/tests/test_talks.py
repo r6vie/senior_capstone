@@ -176,7 +176,12 @@ async def test_the_writer_can_say_there_is_no_book():
 
 
 async def test_a_clean_draft_becomes_a_seed_file_with_the_author_page():
-    claude = FakeClaude([reply(draft()), audit()], facts=[facts()])
+    lines = [{"chapter": n, "line": f"Line {n}"} for n in (1, 2, 3)]
+    claude = FakeClaude(
+        [reply(draft()), audit()],
+        facts=[facts()],
+        fits=[text_message(json.dumps({"lines": lines, "topics": []}))],
+    )
     written = await writer.write_book(claude, material())
     assert written.refused is None and [n for n, _ in written.rounds] == [1]
     assert [r["model"] for r in claude.requests] == [writer.WRITE_MODEL, writer.AUDIT_MODEL]
@@ -200,6 +205,13 @@ async def test_a_clean_draft_becomes_a_seed_file_with_the_author_page():
         "stage": "funded",
     }
     assert file["design"] == seed.design_for("rosa-tamm")
+    # The contents lines come from the step every book's lines come from (books/lines.py), and the sources from the notes.
+    assert [c["contents_line"] for c in file["chapters"]] == ["Line 1", "Line 2", "Line 3"][
+        : len(file["chapters"])
+    ]
+    assert file["sources"] == [
+        {"name": "Invented Magazine", "url": "https://example.com/rosa", "year": 2024, "kind": "article"}
+    ]
 
 
 async def test_problems_get_one_rewrite_and_are_checked_again():

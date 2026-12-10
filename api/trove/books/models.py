@@ -4,7 +4,7 @@ from typing import Annotated, Literal, get_args
 from pydantic import BaseModel, BeforeValidator, Field, model_validator
 
 from trove.core.models import NonEmptyText, RequestBody, SingleLineText
-from trove.interview.engine import MAX_BLURB, old_chapter_shape
+from trove.interview.engine import MAX_BLURB, MAX_BOOK_TITLE, MAX_CHAPTER_TITLE, old_chapter_shape
 
 # Books are plain white for now; the style is stored so covers can differ later without a migration.
 CoverStyle = Literal["cover-1", "cover-2", "cover-3", "cover-4", "cover-5", "cover-6", "cover-7", "cover-8"]
@@ -81,10 +81,8 @@ def current_design(value: object) -> object:
 
 # A design read back from the database.
 StoredDesign = Annotated[Design | None, BeforeValidator(current_design)]
-# The AI's chapter text and blurbs have these limits too. Titles have none in the prompts, so these
-# leave room (docs/review/decisions.md, row 30).
-MAX_BOOK_TITLE = 80
-MAX_CHAPTER_TITLE = 100
+# The Ask me about topics on the author's plate: up to four chips, each a few words (books/lines.py writes them).
+MAX_TOPICS, MAX_TOPIC = 4, 40
 # The Librarian writes 3 to 5 sentences and keeps under MAX_TEXT; this leaves the member some room past that.
 MAX_CHAPTER_TEXT = 1200
 DEFAULT_COPIES = 3
@@ -95,6 +93,10 @@ class Chapter(BaseModel):
     title: str
     # 3 to 5 sentences in the author's voice, one paragraph: a short preview of what the call is about.
     text: str
+    # One line under its title on the contents page (at most 90 characters, serif italic), written from its text
+    # (books/lines.py) and refreshed when the text changes. Null until written. Not `summary`: chapters saved before
+    # 2026-12-05 used that name for their text, and migrations.py would read one as the old shape.
+    contents_line: str | None = None
 
     @model_validator(mode="before")
     @classmethod
@@ -141,10 +143,30 @@ class BookCard(BaseModel):
         return data
 
 
+class SourcePart(BaseModel):
+    """A piece of an unclaimed book's source note. With a url, it's the source's name, shown as a link to it."""
+
+    text: str
+    url: str | None = None
+
+
+def first_topics(value: object) -> object:
+    """At most four topics are shown; a book seeded before the cap keeps its first four."""
+    return value[:MAX_TOPICS] if isinstance(value, list) else []
+
+
+Topics = Annotated[list[str], BeforeValidator(first_topics)]
+
+
 class PublicBookResponse(BookCard):
     """A book as readers see it: the author's full name, but no contacts, copy counts or grounding quotes."""
 
     chapters: list[Chapter]
+    # The author's Ask me about chips, in their words. Empty: the label is left out and the plate closes up.
+    ask_me_about: Topics = []
+    # An unclaimed book only: where it was written from, read in order, e.g. [{"text": "Written from Emily's 2024
+    # interview with "}, {"text": "Case Alumnus", "url": "https://…"}, {"text": "."}]. Null on every other book.
+    source_note: list[SourcePart] | None = None
     # Whether the signed-in member has bookmarked it (always false for a visitor). Only they ever see it.
     bookmarked: bool = False
 
@@ -182,6 +204,7 @@ class MyBookResponse(BaseModel):
     design: StoredDesign = None
     blurb: str | None
     chapters: list[AuthorChapter]
+    ask_me_about: Topics = []
     copies: int
     status: BookStatus
     published_at: datetime | None
@@ -195,16 +218,20 @@ class MyBookResponse(BaseModel):
 
 
 class BookEdit(RequestBody):
-    """The member's own words for their book's title or back cover (plain text), or its cover design."""
+    """The member's own words for their book's title, summary (`blurb`) or Ask me about topics (plain text), or its
+    cover design. Topics are the whole list as it should be: [] clears them."""
 
     title: SingleLineText | None = Field(None, max_length=MAX_BOOK_TITLE)
     blurb: NonEmptyText | None = Field(None, max_length=MAX_BLURB)
+    ask_me_about: list[Annotated[SingleLineText, Field(max_length=MAX_TOPIC)]] | None = Field(
+        None, max_length=MAX_TOPICS
+    )
     design: Design | None = None
 
     @model_validator(mode="after")
     def something_to_change(self):
-        if self.title is None and self.blurb is None and self.design is None:
-            raise ValueError("Send a title, a blurb or a design to change.")
+        if self.title is None and self.blurb is None and self.design is None and self.ask_me_about is None:
+            raise ValueError("Send a title, a summary, topics or a design to change.")
         return self
 
 

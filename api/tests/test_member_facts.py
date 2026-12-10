@@ -108,3 +108,13 @@ async def test_facts_that_cant_be_read_never_hold_up_the_book(client, database, 
     interview = await database.interviews.find_one({"user_id": person["id"]})
     assert "search_facts" not in interview
     assert await database.resume_texts.find_one({"_id": interview["_id"]}) is None
+
+
+async def test_a_new_book_gets_its_contents_lines_and_topics(client, database):
+    person = await member(client, "lines@case.edu")
+    await first_interview(client, person)
+    book = await database.books.find_one({"author_id": person["id"]})
+    assert all(chapter.get("contents_line") for chapter in book["chapters"])
+    assert 1 <= len(book["ask_me_about"]) <= 4
+    mine = (await client.get("/books/me", headers=person["headers"])).json()
+    assert mine["ask_me_about"] == book["ask_me_about"] and mine["chapters"][0]["contents_line"]

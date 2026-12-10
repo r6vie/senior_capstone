@@ -191,8 +191,11 @@ NOT_NAMES = frozenset(
         "honestly",
     ]
 )
-# The back-cover blurb fits the book's `blurb` field (B1).
-MAX_BLURB = 600
+# The author's summary on the book's plate (the `blurb` field), and the titles, fit the page as it's set: text never
+# shrinks to fit, so the caps came down instead (docs/design/system.md, "Build handoff: the book", Josef 2026-12-09).
+MAX_BLURB = 300
+MAX_BOOK_TITLE = 60
+MAX_CHAPTER_TITLE = 60
 # A chapter's text: the prompts ask for 3 to 5 sentences, about 60-110 words. Longer text is cut back to
 # its last whole sentence that fits.
 MAX_TEXT = 900
@@ -618,7 +621,7 @@ async def write_titles(
             quotes = _unused(grounded_quotes([item.quote], turns), used)
             used |= {_normalize(quote) for quote in quotes}
         grounded = len(used)
-        titles = [t for t in raw.titles if not leaks(f"{t.title} {t.why}")]
+        titles = [t for t in raw.titles if not leaks(f"{t.title} {t.why}") and len(t.title) <= MAX_BOOK_TITLE]
         if grounded >= MIN_CHAPTERS and len(titles) >= 3:
             return [t.model_copy(update={"title": _sentence_case(t.title, turns)}) for t in titles[:3]]
         if attempt == 0 and len(raw.material) < MIN_CHAPTERS and len(titles) >= 3:
@@ -776,8 +779,10 @@ def text_problems(text: str, turns: list[Turn], leaks: Callable[[str], bool] = _
 
 
 def _chapter_problems(title: str, text: str, turns: list[Turn], leaks: Callable[[str], bool]) -> list[str]:
-    return text_problems(text, turns, leaks) + (
-        ["its title uses a term the member never said"] if leaks(title) else []
+    return (
+        text_problems(text, turns, leaks)
+        + (["its title uses a term the member never said"] if leaks(title) else [])
+        + ([f"its title is over {MAX_CHAPTER_TITLE} characters"] if len(title) > MAX_CHAPTER_TITLE else [])
     )
 
 
@@ -1124,12 +1129,12 @@ def _stem(word: str) -> str:
 
 
 def _usable_blurb(blurb: str) -> str | None:
-    """The blurb if it fits. One that runs long is cut back to its last whole sentence that fits,
-    as long as two sentences remain; cutting can't add anything ungrounded."""
+    """The blurb if it fits. One that runs long is cut back to its last whole sentence that fits; cutting can't add
+    anything ungrounded."""
     blurb = blurb.strip()
     if len(blurb) > MAX_BLURB:
         ends = [m.end() for m in re.finditer(r"[.!?](?=\s|$)", blurb[: MAX_BLURB + 1])]
-        blurb = blurb[: ends[-1]] if len(ends) >= 2 else ""
+        blurb = blurb[: ends[-1]] if ends else ""
     return blurb or None
 
 

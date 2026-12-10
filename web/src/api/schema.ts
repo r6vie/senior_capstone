@@ -338,9 +338,9 @@ export interface paths {
         head?: never;
         /**
          * Edit My Book
-         * @description Change the book's title or back cover, in the member's own words, or its cover design. On a
-         *     published book it's live at once, and POST /interview/book/undo takes back words. 409 while proposed
-         *     changes wait, except for the design, which no proposal touches.
+         * @description Change the book's title, summary (`blurb`) or Ask me about topics, in the member's own words, or its cover
+         *     design. On a published book it's live at once, and POST /interview/book/undo takes back the title and summary.
+         *     409 while proposed changes wait, except for the design and topics, which no proposal touches.
          */
         patch: operations["edit_my_book_books_me_patch"];
         trace?: never;
@@ -382,7 +382,7 @@ export interface paths {
         /**
          * Edit My Chapter
          * @description Change a chapter's title or text. Its quotes stay. Text the member saves is theirs: a change of
-         *     title never writes over it.
+         *     title never writes over it. A new text gets a new contents line a moment later, in the background.
          */
         patch: operations["edit_my_chapter_books_me_chapters__chapter_id__patch"];
         trace?: never;
@@ -1687,6 +1687,8 @@ export interface components {
             title: string;
             /** Text */
             text: string;
+            /** Contents Line */
+            contents_line?: string | null;
             /** Quotes */
             quotes: string[];
         };
@@ -1723,13 +1725,16 @@ export interface components {
         };
         /**
          * BookEdit
-         * @description The member's own words for their book's title or back cover (plain text), or its cover design.
+         * @description The member's own words for their book's title, summary (`blurb`) or Ask me about topics (plain text), or its
+         *     cover design. Topics are the whole list as it should be: [] clears them.
          */
         BookEdit: {
             /** Title */
             title?: string | null;
             /** Blurb */
             blurb?: string | null;
+            /** Ask Me About */
+            ask_me_about?: string[] | null;
             /** Design */
             design?: ("watercolor/mesa" | "watercolor/hills" | "watercolor/lake" | "watercolor/winter" | "watercolor/city" | "watercolor/blossom" | "watercolor/autumn" | "watercolor/beach" | "watercolor/lighthouse-day" | "watercolor/prairie" | "watercolor/lighthouse-dusk" | "watercolor/umbrellas" | "watercolor/cranes" | "watercolor/bloom" | "watercolor/tulip" | "watercolor/rain" | "watercolor/flock" | "watercolor/thread" | "watercolor/fold" | "watercolor/ripple" | "watercolor/boat" | "watercolor/ink" | "watercolor/stars" | "watercolor/sprouts" | "watercolor/contour" | "watercolor/mountain-lake" | "watercolor/desert-arch" | "watercolor/sea-cliffs" | "watercolor/autumn-hills" | "watercolor/karst" | "watercolor/aurora" | "watercolor/long-fields" | "watercolor/lagoon" | "watercolor/lakefront" | "watercolor/forest" | "watercolor/cappadocia" | "watercolor/drift" | "watercolor/beneath" | "watercolor/sunflowers" | "watercolor/koi") | null;
         };
@@ -1780,6 +1785,8 @@ export interface components {
             title: string;
             /** Text */
             text: string;
+            /** Contents Line */
+            contents_line?: string | null;
         };
         /**
          * ChapterEdit
@@ -2430,6 +2437,11 @@ export interface components {
             blurb: string | null;
             /** Chapters */
             chapters: components["schemas"]["AuthorChapter"][];
+            /**
+             * Ask Me About
+             * @default []
+             */
+            ask_me_about: string[];
             /** Copies */
             copies: number;
             /**
@@ -2704,6 +2716,13 @@ export interface components {
             /** Chapters */
             chapters: components["schemas"]["Chapter"][];
             /**
+             * Ask Me About
+             * @default []
+             */
+            ask_me_about: string[];
+            /** Source Note */
+            source_note?: components["schemas"]["SourcePart"][] | null;
+            /**
              * Bookmarked
              * @default false
              */
@@ -2974,6 +2993,16 @@ export interface components {
              * @description The `question_id` of the question being skipped.
              */
             question_id: string;
+        };
+        /**
+         * SourcePart
+         * @description A piece of an unclaimed book's source note. With a url, it's the source's name, shown as a link to it.
+         */
+        SourcePart: {
+            /** Text */
+            text: string;
+            /** Url */
+            url?: string | null;
         };
         /** SparkRequest */
         SparkRequest: {
