@@ -58,7 +58,7 @@ import { useAnnouncer } from "./librarian/useAnnouncer";
 import type { Reaction } from "./librarian/useLibrarian";
 import { ChangesScreen, WaitBox } from "./ProposedChanges";
 import { type OpeningFrom, ReviewBook, WritingBook } from "./RevealParts";
-import { type LandingBook, ShelfLanding } from "./ShelfLanding";
+import { shelveAway } from "./shelveAway";
 import { UndoChanges } from "./UndoChanges";
 import { takeIntoPlace, Welcome, WelcomeBack, WelcomeShell } from "./Welcome";
 
@@ -300,13 +300,8 @@ export function InterviewPage({
   // Answered on My book a moment ago: straight on to the Librarian's following question, no welcome back.
   const justAnswered = Boolean((location.state as { answered?: boolean } | null)?.answered);
   const navigate = useNavigate();
-  // "Your book is on the shelf" is for the moment of shelving, from the review. Anything else that
-  // arrives at done belongs on My book.
-  const [justShelved, setJustShelved] = useState(false);
   // The title the member chose, so the book stays on screen, open, while it's written.
   const [chosenTitle, setChosenTitle] = useState<string | null>(null);
-  // Where the review's book stood when the member shelved it: the landing flies from there.
-  const [landingFrom, setLandingFrom] = useState<DOMRect | null>(null);
   // Just chosen: the book arrives closed and opens, once, on whichever open-book screen comes first.
   const [bookOpens, setBookOpens] = useState(false);
   useEffect(() => {
@@ -729,6 +724,42 @@ export function InterviewPage({
       }
     },
     [client, seenKey],
+  );
+
+  // Put it on the shelf (Josef, 2026-12-10): no screen of its own. Once the book is shelved it closes, and drops away
+  // as the library dissolves in behind it (shelveAway.ts). Sent here by a checkout's own-book gate, the way on is back
+  // to that book (Josef, 2026-12-08), with the same motion.
+  // Gone to the library: the "done" this call answers with mustn't send the member on to My book instead.
+  const shelvedAway = useRef(false);
+  const shelve = useCallback(
+    (id: string) =>
+      run(
+        "Putting your book on the shelf…",
+        async () => {
+          const next = await client.putOnShelf(id);
+          const kept = joinReturn();
+          const to = kept?.kind === "checkout" ? `/checkouts/new/${encodeURIComponent(kept.bookId)}` : "/";
+          if (kept?.kind === "checkout") setJoinReturn(null);
+          const shelved = next.stage === "done" ? next.book : null;
+          const book = {
+            id: shelved?.bookId ?? "",
+            title: shelved?.title ?? "",
+            authorName: shelved?.authorName ?? "",
+            design: shelved?.design,
+          };
+          await shelveAway(book, (shelving) => {
+            shelvedAway.current = true;
+            // Into the library by its own book screen, which closes the book as on the shelf (ShelfPage); back to a
+            // checkout, or with no spread to close, straight there.
+            if (shelving && to === "/" && book.id)
+              navigate(`/books/${encodeURIComponent(book.id)}`, { state: { shelving } });
+            else navigate(to);
+          });
+          return next;
+        },
+        { noHold: true },
+      ),
+    [run, client, navigate],
   );
 
   // Back from away: read the interview afresh, which writes the next question or carries the writing on. The read
@@ -1157,15 +1188,7 @@ export function InterviewPage({
                   onRemove={(chapterId) =>
                     run("Removing that chapter…", () => client.removeChapter(state.id, chapterId))
                   }
-                  onShelve={() => {
-                    // Where the book is now, so it can fly from there to the shelf.
-                    setLandingFrom(
-                      document.querySelector(".rv-open .ib-left")?.getBoundingClientRect() ?? null,
-                    );
-                    return run("Putting your book on the shelf…", () => client.putOnShelf(state.id), {
-                      onSuccess: () => setJustShelved(true),
-                    });
-                  }}
+                  onShelve={() => shelve(state.id)}
                 />
               )}
             />
@@ -1192,19 +1215,13 @@ export function InterviewPage({
             onRemove={(chapterId) =>
               run("Removing that chapter…", () => client.removeChapter(state.id, chapterId))
             }
-            onShelve={() => {
-              // Where the book is now, so it can fly from there to the shelf.
-              setLandingFrom(document.querySelector(".rv-open .ib-left")?.getBoundingClientRect() ?? null);
-              return run("Putting your book on the shelf…", () => client.putOnShelf(state.id), {
-                onSuccess: () => setJustShelved(true),
-              });
-            }}
+            onShelve={() => shelve(state.id)}
           />
         );
       }
       case "done":
-        if (!justShelved) return <Navigate to="/my-book" replace state={{ leftAsIs }} />;
-        return <DoneScreen book={state.book} from={landingFrom} />;
+        if (shelvedAway.current) return null;
+        return <Navigate to="/my-book" replace state={{ leftAsIs }} />;
       case "drafting":
         if (state.failed) {
           const about = state.about === "titles" ? "your titles" : "your book";
@@ -1602,87 +1619,6 @@ function ReviewScreen({
     // No line above the book (StartRevealOne frame 5, Josef 2026-12-07): the open book is the screen.
     <Frame line={false} canLeave={false} busy={Boolean(busy)} say="Your book">
       {body}
-    </Frame>
-  );
-}
-
-// ---------- Done ----------
-
-function DoneScreen({ book, from }: { book: DraftBook; from: DOMRect | null }) {
-  // Sent here by the own-book gate on a checkout: the way on is back to that book (Josef, 2026-12-08).
-  const [back] = useState(() => {
-    const kept = joinReturn();
-    return kept?.kind === "checkout" ? { to: `/checkouts/new/${encodeURIComponent(kept.bookId)}` } : null;
-  });
-  // The book lands on the real shelf (StartReveal, step 7): its own id gives its cover art, and a few of the
-  // shelf's books stand either side of it.
-  const [shelf, setShelf] = useState<{
-    id: string;
-    design?: string | null;
-    neighbours: LandingBook[];
-  } | null>(null);
-  useEffect(() => {
-    let live = true;
-    Promise.all([api.GET("/books/me"), api.GET("/books", { params: { query: { limit: 12 } } })])
-      .then(([mine, all]) => {
-        if (!live || !mine.data) return;
-        const { id, design } = mine.data;
-        const neighbours = (all.data?.books ?? [])
-          .filter((other) => other.id !== id)
-          .slice(0, 6)
-          .map((other) => ({
-            id: other.id,
-            design: other.design,
-            title: other.title,
-            authorName: other.author_name,
-          }));
-        setShelf({ id, design, neighbours });
-      })
-      .catch(() => undefined);
-    return () => {
-      live = false;
-    };
-  }, []);
-  return (
-    <Frame say="Your book is on the shelf." canLeave={false}>
-      <div className="iv-landing">
-        {shelf ? (
-          <ShelfLanding
-            book={{ id: shelf.id, design: shelf.design, title: book.title, authorName: book.authorName }}
-            neighbours={shelf.neighbours}
-            from={from}
-          />
-        ) : (
-          <div className="iv-landing-wait" aria-hidden="true" />
-        )}
-        <div className="iv-done-text">
-          <p>
-            Other members can find it now. When someone asks to check it out, you say yes or no. Your contact
-            details stay private until you say yes.
-          </p>
-          <div className="iv-row">
-            {back ? (
-              <>
-                <Link to={back.to} className="button button-primary" onClick={() => setJoinReturn(null)}>
-                  Back to book
-                </Link>
-                <Link to="/my-book" className="button button-quiet">
-                  See my book
-                </Link>
-              </>
-            ) : (
-              <>
-                <Link to="/my-book" className="button button-primary">
-                  See my book
-                </Link>
-                <Link to="/" className="button button-quiet">
-                  Go to the shelf
-                </Link>
-              </>
-            )}
-          </div>
-        </div>
-      </div>
     </Frame>
   );
 }
