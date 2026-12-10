@@ -36,6 +36,8 @@ def main(paths: list[Path], out: Path) -> int:
             encoding="utf-8",
         )
         dropped = f", dropped {len(written.dropped)}" if written.dropped else ""
+        dropped += f", cut {len(written.cut)} sentences" if written.cut else ""
+        dropped += f", left off {' and '.join(written.left_off)}" if written.left_off else ""
         print(f"wrote   {material.key} ({cost}{dropped}): {written.book.title}")
     print(f"Total ${total:.2f}")
     return 0

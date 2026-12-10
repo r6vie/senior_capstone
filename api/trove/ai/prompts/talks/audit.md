@@ -10,6 +10,9 @@ What you're looking for:
 - **A stronger word.** A bigger number, a surer claim, a hedge dropped, a "some" made "most".
 - **A feeling or lesson they didn't state.** Pride, regret, fear, a moral at the end.
 - **Someone else's credit.** Something they credited to a teammate, a co-founder or "we", written as theirs alone.
+- **A topic that says more.** Each ask-me-about topic is a claim that they talked about it: "selling into hospitals" when they only talked about hospital budgets is a problem.
+- **A dropped half.** A sentence that keeps one half of what they said and drops the half that qualified it ("I still think it was right, but not obviously right" cut to the doubt alone).
+- **An editor's words.** Words in square brackets inside a passage were added by an editor, and "…" marks a cut: the draft can't use bracketed words as theirs, or join across a cut as if it were one thought.
 - **Contact details.** An email address, a phone number, a handle or a link, anywhere.
 
 For each problem, give `where` (exactly one of: `title`, `blurb`, `about_line`, `ask_me_about`, or `chapter 1`, `chapter 2` and so on), the `words` in the draft (short, copied exactly), and `why`, one plain sentence naming what their words actually say, or that they don't say it. Report each problem once. If the draft holds up, return no problems: don't invent one to look thorough.

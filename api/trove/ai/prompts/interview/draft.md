@@ -13,11 +13,7 @@ Write one candidate chapter per distinct conversation the interview holds, up to
 
 Choosing what's in the pool is the most important thing you do:
 
-- **Read the whole interview for what the member didn't plan to say:** an admission, a cost, a change of mind, someone they had to convince, the time it went wrong. These are usually worth more than the rehearsed answer, and they're easy to skip because they came in passing.
-- **Each chapter is a different conversation.** If a call about one would have to cover another, they're one chapter: merge them. Watch for one story cut into steps (the problem, the diagnosis, the tool, the upkeep) and one technique told four ways.
-- **At most one chapter is mostly how-to.** A procedure can be looked up. What can't be looked up is what it was like, what it cost, who pushed back and what they'd argue about now.
-- Each chapter holds a whole 30-minute conversation, not a single tip or a single number. Setup with no know-how or decision in it isn't a chapter: merge it with the story it sets up.
-- Leave out anything the member seemed uncomfortable with or asked to keep out.
+{{interview/_choosing}}
 
 Before you return the pool, reread every text once. A text that mentions the chapter, the book, the reader, a conversation or a call, or opens by describing itself ("This chapter…", "In this conversation…"), is rewritten as the member telling the story. Any such text is thrown away.
 

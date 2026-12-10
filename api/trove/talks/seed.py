@@ -5,7 +5,7 @@ from typing import get_args
 
 from trove.books.models import Design
 from trove.books.unclaimed import SeedPerson
-from trove.talks.sources import Material, SourceInfo
+from trove.talks.sources import Material
 from trove.talks.writer import TalkBook
 
 DESIGNS = get_args(Design)
@@ -14,15 +14,20 @@ DESIGNS = get_args(Design)
 def source_line(material: Material) -> str | None:
     """ "Written from their words in Case Alumnus (2024)", in code so nothing in it is the model's. "Their" because
     a source never tells us how a person wants to be referred to."""
-    named = [_named(source) for source in material.sources if source.publication]
+    # One entry a publication, its years together: "Case Alumnus (2022, 2023)".
+    years: dict[str, list[int]] = {}
+    for source in material.sources:
+        if source.publication:
+            found = years.setdefault(source.publication, [])
+            if source.year and source.year not in found:
+                found.append(source.year)
+    named = [
+        f"{name} ({', '.join(map(str, sorted(found)))})" if found else name for name, found in years.items()
+    ]
     if not named:
         return None
     joined = named[0] if len(named) == 1 else ", ".join(named[:-1]) + " and " + named[-1]
     return f"Written from their words in {joined}"
-
-
-def _named(source: SourceInfo) -> str:
-    return f"{source.publication} ({source.year})" if source.year else source.publication
 
 
 def design_for(key: str) -> str:

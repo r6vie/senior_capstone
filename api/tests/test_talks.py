@@ -185,27 +185,57 @@ async def test_problems_get_one_rewrite_and_are_checked_again():
 
 async def test_a_chapter_still_failing_is_dropped_and_too_few_left_is_refused():
     bad = chapter(2, quote="I said no to the shoe company on the spot")
-    claude = FakeClaude(
-        [
-            reply(draft(chapters=[chapter(0), chapter(1), chapter(2), chapter(3, quote=PASSAGES[3][:60])])),
-            audit({"where": "chapter 4", "words": "Pallets", "why": "Unsupported."}),
-            reply(draft(chapters=[chapter(0), chapter(1), chapter(2), chapter(3, quote=PASSAGES[3][:60])])),
-            audit({"where": "chapter 4", "words": "Pallets", "why": "Still unsupported."}),
-        ]
-    )
+    four = draft(chapters=[chapter(0), chapter(1), chapter(2), chapter(3, quote=PASSAGES[3][:60])])
+    unsupported = {"where": "chapter 4", "words": "Pallets", "why": "Unsupported."}
+    claude = FakeClaude([reply(four), audit(unsupported)] * (writer.MAX_REWRITES + 1))
     written = await writer.write_book(claude, material())
     assert written.book is not None and written.dropped == ["Pallets"] and len(written.book.chapters) == 3
 
-    claude = FakeClaude([reply(draft(chapters=[chapter(0), chapter(1), bad])), audit()] * 2)
+    claude = FakeClaude(
+        [reply(draft(chapters=[chapter(0), chapter(1), bad])), audit()] * (writer.MAX_REWRITES + 1)
+    )
     written = await writer.write_book(claude, material())
     assert written.book is None and written.refused.startswith("Only 2 chapters held up")
 
 
-async def test_a_book_level_field_still_failing_refuses_the_book():
-    problem = {"where": "about_line", "words": "used to be alive", "why": "Stronger than she said."}
-    claude = FakeClaude([reply(draft()), audit(problem), reply(draft()), audit(problem)])
+async def test_a_blurb_still_failing_refuses_the_book():
+    problem = {"where": "blurb", "words": "air matters", "why": "Stronger than she said."}
+    claude = FakeClaude([reply(draft()), audit(problem)] * (writer.MAX_REWRITES + 1))
     written = await writer.write_book(claude, material())
-    assert written.book is None and "about_line: Stronger than she said." in written.refused
+    assert written.book is None and "blurb: Stronger than she said." in written.refused
+
+
+async def test_a_sentence_still_failing_is_cut_when_enough_is_left():
+    text = (
+        "I grew it in a tub. It smelled like a basement. I sold it to forty chains. The air was the problem."
+    )
+    chapters = [chapter(0) | {"text": text}, chapter(1), chapter(2)]
+    problem = {"where": "chapter 1", "words": "forty chains", "why": "She never gave a number."}
+    claude = FakeClaude([reply(draft(chapters=chapters)), audit(problem)] * (writer.MAX_REWRITES + 1))
+    written = await writer.write_book(claude, material())
+    assert (
+        written.book.chapters[0].text
+        == "I grew it in a tub. It smelled like a basement. The air was the problem."
+    )
+    assert written.cut == ["chapter 1: I sold it to forty chains."] and written.dropped == []
+
+
+async def test_a_page_line_still_failing_is_left_off_not_the_book():
+    problems = [
+        {"where": "about_line", "words": "used to be alive", "why": "Stronger than she said."},
+        {"where": "ask_me_about", "words": "Humidity in grow rooms", "why": "She said air handling."},
+    ]
+    four = draft(ask_me_about=[*draft()["ask_me_about"], "Saying no from a parked car"])
+    claude = FakeClaude([reply(four), audit(*problems)] * (writer.MAX_REWRITES + 1))
+    written = await writer.write_book(claude, material())
+    assert written.book.about_line is None and written.left_off == ["about_line", "ask_me_about"]
+    assert written.book.ask_me_about == [
+        "Turning down a big order",
+        "Surviving the wrap machine",
+        "Saying no from a parked car",
+    ]
+    file = seed.seed_file(material(), written.book)
+    assert "about_line" not in file and SeedPerson.model_validate(file)
 
 
 @pytest.mark.parametrize(
@@ -221,6 +251,7 @@ async def test_a_book_level_field_still_failing_refuses_the_book():
         ({"ask_me_about": ["Air"]}, "ask_me_about", "3 to 5 topics"),
         ({"about_quote": "I grow packaging that used to be alive"}, "about_line", "word for word"),
         ({"chapters": [chapter(0), chapter(1)]}, "title", "2 chapters"),
+        ({"title": "One two three four five six seven eight"}, "title", "Over 7 words"),
     ],
 )
 def test_what_code_checks(changes, where, why):
@@ -271,4 +302,20 @@ def test_a_source_line_names_every_source_and_no_pronoun():
     two.sources.append(SourceInfo(publication="Invented Podcast"))
     assert (
         seed.source_line(two) == "Written from their words in Invented Magazine (2024) and Invented Podcast"
+    )
+    two.sources.append(SourceInfo(publication="Invented Magazine", year=2022))
+    assert (
+        seed.source_line(two)
+        == "Written from their words in Invented Magazine (2022, 2024) and Invented Podcast"
+    )
+
+
+def test_a_publication_is_named_without_its_notes():
+    assert sources._publication("CWRU Newsroom (by A Writer, a fellow), February 23, 2026") == (
+        "CWRU Newsroom",
+        2026,
+    )
+    assert sources._publication("A podcast (host X), episode 47 (undated; after the 2019 sale)") == (
+        "A podcast",
+        None,
     )

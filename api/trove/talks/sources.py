@@ -111,8 +111,10 @@ def _unquote(text: str) -> str:
 
 def _publication(value: str) -> tuple[str, int | None]:
     """ "Case Alumnus (Case Alumni Association), January 2024" -> ("Case Alumnus", 2024)."""
-    years = [int(match.group(0)) for match in _YEAR.finditer(value)]
-    name = re.sub(r"\s*\([^)]*\)", "", value.split(",")[0]).strip()
+    # A year in brackets is a note about the source ("undated here; after the 2019 sale"), not its date.
+    plain = re.sub(r"\s*\([^)]*\)", "", value)
+    years = [int(match.group(0)) for match in _YEAR.finditer(plain)]
+    name = plain.split(",")[0].strip()
     return name, years[-1] if years else None
 
 

@@ -5,6 +5,7 @@ import json
 import sys
 from datetime import datetime
 from pathlib import Path
+from typing import Literal
 
 from anthropic import transform_schema
 from pydantic import BaseModel
@@ -27,6 +28,7 @@ class Unsupported(BaseModel):
     where: str
     words: str
     why: str
+    severity: Literal["real", "minor"]
 
 
 class Grade(BaseModel):
@@ -64,6 +66,8 @@ async def grade(claude, material, seed: dict, case: dict, spend: Spend) -> Grade
         {"chapter": n, "title": c["title"], "text": c["text"]} for n, c in enumerate(seed["chapters"], 1)
     ]
     content = (
+        f"<person>\nName: {material.full_name}\nCWRU, as the source states it: {material.cwru_stated or 'not stated'}\n"
+        "</person>\n\n"
         f"<their_words>\n{words}\n</their_words>\n\n"
         + (f"<narration>\n{narration}\n</narration>\n\n" if narration else "")
         + f"<book>\n{json.dumps(shown, indent=1, ensure_ascii=False)}\n</book>"
@@ -95,6 +99,8 @@ async def run_case(claude, case: dict) -> dict:
         "calls": extracting.calls + written.spend.calls,
         "rounds": [[number, [p.model_dump() for p in problems]] for number, problems in written.rounds],
         "dropped": written.dropped,
+        "left_off": written.left_off,
+        "cut": written.cut,
         "refused": written.refused,
         "material": material.model_dump(),
     }
@@ -122,6 +128,9 @@ def render(result: dict) -> str:
     for number, problems in result["rounds"]:
         lines.append(f"\n**Round {number} checks:** {len(problems)} problems")
         lines += [f"- {p['where']}: {p['words']!r} {p['why']}" for p in problems]
+    if result.get("cut"):
+        lines.append("\n**Cut:**")
+        lines += [f"- {line}" for line in result["cut"]]
     if result["dropped"]:
         lines.append(f"\n**Dropped:** {', '.join(result['dropped'])}")
     if result["refused"]:
@@ -148,9 +157,13 @@ def render(result: dict) -> str:
         f"**Grade:** {g['verdict']}: voice {g['voice']}, specificity {g['specificity']}, bookable {g['bookable']}, "
         f"distinct {g['distinct']}, page {g['page']}. {g['note']}",
         f"**Unsupported ({len(g['unsupported'])}):**",
-        *[f"- {u['where']}: {u['words']!r}: {u['why']}" for u in g["unsupported"]],
+        *[f"- {u['severity']} {u['where']}: {u['words']!r}: {u['why']}" for u in g["unsupported"]],
     ]
     return "\n".join(lines)
+
+
+def _real(grade: dict) -> int:
+    return sum(1 for u in grade["unsupported"] if u["severity"] == "real")
 
 
 def score_line(result: dict) -> str:
@@ -162,7 +175,8 @@ def score_line(result: dict) -> str:
     g = result["grade"]
     errors = sum(1 for f in result["lints"] if f["level"] == "error")
     return (
-        f"{line}, {len(result['seed']['chapters'])} chapters, {len(g['unsupported'])} unsupported, lint errors "
+        f"{line}, {len(result['seed']['chapters'])} chapters, {_real(g)} unsupported "
+        f"(+{len(g['unsupported']) - _real(g)} minor), left off {result['left_off'] or 'nothing'}, lint errors "
         f"{errors}, voice {g['voice']} spec {g['specificity']} book {g['bookable']} distinct {g['distinct']} "
         f"page {g['page']}, {g['verdict']}"
     )

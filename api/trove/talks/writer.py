@@ -2,7 +2,7 @@
 
     words -> thin? refuse, no call
           -> Sonnet writes (talks/write) -> not enough? refuse
-          -> code checks + Haiku audit (talks/audit) -> problems? one rewrite with them, checked again
+          -> code checks + Haiku audit (talks/audit) -> problems? a rewrite with them, checked again (twice at most)
           -> chapters still failing are dropped; a book-level field still failing, or under 3 chapters, refuses
 
 The code checks are the absolute part of the grounding rule: every quote is found word for word in their words,
@@ -25,10 +25,17 @@ WRITE_MODEL = "claude-sonnet-5-5"
 WRITE_EFFORT = "medium"
 AUDIT_MODEL = "claude-haiku-5-5"
 AUDIT_EFFORT = "medium"
+# A slip the audit names (a dropped hedge, "I" for "we") usually takes one rewrite, sometimes two.
+MAX_REWRITES = 2
 # Below this there can't be three chapters standing on words of their own, so nothing is spent finding out.
 MIN_PASSAGES, MIN_OWN_WORDS = 4, 150
 MAX_TITLE, MAX_CHAPTER_TITLE, MAX_CHAPTER_TEXT = 80, 100, 1200
 MAX_ABOUT_LINE, MAX_TOPIC = 140, 60
+# A cut keeps at least this much: a back cover is 2 to 4 sentences and a chapter 3 or 4 (interview/_blurb.md, _chapter.md).
+MIN_BLURB_SENTENCES, MIN_CHAPTER_SENTENCES = 2, 3
+_SENTENCE = re.compile(r"(?<=[.!?])\s+")
+# The book writer's own limits (interview/_chapter.md, talks/write.md), checked so the rewrite gets them as facts.
+MAX_TITLE_WORDS, MAX_CHAPTER_TITLE_WORDS = 7, 8
 MIN_TOPICS, MAX_TOPICS = 3, 5
 _DIGITS = re.compile(r"\d+")
 
@@ -73,8 +80,8 @@ class TalkBook:
     title: str
     blurb: str
     chapters: list[TalkChapter]
-    about_line: str
-    ask_me_about: list[str]
+    about_line: str | None
+    ask_me_about: list[str] | None
     cwru: str | None
 
 
@@ -86,6 +93,10 @@ class Written:
     # Every round's problems, for evals and a human reviewing a batch: (round, problems).
     rounds: list[tuple[int, list[Problem]]] = field(default_factory=list)
     dropped: list[str] = field(default_factory=list)
+    # Page fields that still failed, so they were left off the book.
+    left_off: list[str] = field(default_factory=list)
+    # Sentences cut because they still failed: "where: sentence".
+    cut: list[str] = field(default_factory=list)
 
 
 async def write_book(claude: Claude, material: Material) -> Written:
@@ -97,37 +108,42 @@ async def write_book(claude: Claude, material: Material) -> Written:
         )
         return written
     draft = await _write(claude, material, written.spend)
-    if not draft.enough:
-        written.refused = f"Not enough for a book: {draft.not_enough_because.strip() or 'no reason given'}"
-        return written
-    problems = await _problems(claude, material, draft, written.spend)
-    written.rounds.append((1, problems))
-    if problems:
-        draft = await _write(claude, material, written.spend, draft, problems)
+    for round_number in range(1, MAX_REWRITES + 2):
         if not draft.enough:
             written.refused = (
                 f"Not enough for a book: {draft.not_enough_because.strip() or 'no reason given'}"
             )
             return written
         problems = await _problems(claude, material, draft, written.spend)
-        written.rounds.append((2, problems))
+        written.rounds.append((round_number, problems))
+        if not problems or round_number > MAX_REWRITES:
+            break
+        draft = await _write(claude, material, written.spend, draft, problems)
     return _settle(material, draft, problems, written)
 
 
 def _settle(material: Material, draft: TalkDraft, problems: list[Problem], written: Written) -> Written:
-    """Drop the chapters still failing; refuse if anything the whole book needs is still failing."""
-    failing = {problem.where for problem in problems}
+    """What still fails after the rewrites: a flagged sentence is cut where enough is left without it, since a
+    cut can only take words away; otherwise the chapter is dropped, or the book refused."""
+    blurb, problems = _cut(draft.blurb, "blurb", problems, MIN_BLURB_SENTENCES, written)
     chapters = []
     for number, chapter in enumerate(draft.chapters, start=1):
-        if f"chapter {number}" in failing:
+        text, problems = _cut(chapter.text, f"chapter {number}", problems, MIN_CHAPTER_SENTENCES, written)
+        if any(p.where == f"chapter {number}" for p in problems):
             written.dropped.append(chapter.title)
         else:
-            chapters.append(chapter.model_copy(update={"quotes": _grounded(material, chapter.quotes)}))
-    # A CWRU line the source doesn't state is left off; the rest of the page can't be.
-    whole = sorted(failing & {"title", "blurb", "about_line", "ask_me_about"})
+            chapters.append(
+                TalkChapter(title=chapter.title, text=text, quotes=_grounded(material, chapter.quotes))
+            )
+    failing = {problem.where for problem in problems}
+    # The book can't go without its title or blurb. Its page can go without a line: what still fails is left
+    # off, for the person to fill in when they claim it, rather than costing them the book.
+    whole = sorted(failing & {"title", "blurb"})
     if whole:
         reasons = "; ".join(f"{p.where}: {p.why}" for p in problems if p.where in whole)
-        written.refused = f"Couldn't ground the {', '.join(whole)} after a rewrite ({reasons})."
+        written.refused = (
+            f"Couldn't ground the {' and '.join(whole)} after {MAX_REWRITES} rewrites ({reasons})."
+        )
     elif len(chapters) < MIN_CHAPTERS:
         written.refused = (
             f"Only {len(chapters)} chapters held up against their words (a book needs {MIN_CHAPTERS})."
@@ -135,12 +151,13 @@ def _settle(material: Material, draft: TalkDraft, problems: list[Problem], writt
     else:
         written.book = TalkBook(
             title=draft.title.strip(),
-            blurb=draft.blurb.strip(),
+            blurb=blurb,
             chapters=chapters,
-            about_line=draft.about_line.strip(),
-            ask_me_about=[topic.strip() for topic in draft.ask_me_about],
+            about_line=None if "about_line" in failing else draft.about_line.strip() or None,
+            ask_me_about=_topics_left(draft.ask_me_about, [p for p in problems if p.where == "ask_me_about"]),
             cwru=None if "cwru" in failing else (draft.cwru or "").strip() or None,
         )
+        written.left_off = sorted(failing & {"about_line", "ask_me_about", "cwru"})
     return written
 
 
@@ -205,8 +222,12 @@ def check(material: Material, draft: TalkDraft) -> list[Problem]:
             )
         for home in found:
             homes.setdefault(home, number)
+        if len(chapter.title.split()) > MAX_CHAPTER_TITLE_WORDS:
+            problems.append(Problem(where=where, words=chapter.title, why="Its title is over 8 words."))
         if len(chapter.title) > MAX_CHAPTER_TITLE or len(chapter.text) > MAX_CHAPTER_TEXT:
             problems.append(Problem(where=where, why="Its title or text is too long."))
+    if len(draft.title.split()) > MAX_TITLE_WORDS:
+        problems.append(Problem(where="title", words=draft.title, why="Over 7 words."))
     if len(draft.title) > MAX_TITLE:
         problems.append(Problem(where="title", why=f"Longer than {MAX_TITLE} characters."))
     if len(draft.blurb) > MAX_BLURB:
@@ -242,6 +263,35 @@ def check(material: Material, draft: TalkDraft) -> list[Problem]:
         except EditRefused:
             problems.append(Problem(where=where, why="It holds contact details."))
     return problems
+
+
+def _cut(
+    text: str, where: str, problems: list[Problem], keep: int, written: Written
+) -> tuple[str, list[Problem]]:
+    """The text without the sentences its problems quote, if every problem quotes one and `keep` sentences are
+    left. Returns the text and the problems still standing."""
+    mine = [p.words.strip() for p in problems if p.where == where]
+    sentences = _SENTENCE.split(text.strip())
+    homes = [{n for n, sentence in enumerate(sentences) if words and words in sentence} for words in mine]
+    flagged = set().union(*homes) if homes else set()
+    # Nothing to cut, or a problem that names no sentence of this text (its title, a missing quote).
+    if not mine or not all(homes) or len(sentences) - len(flagged) < keep:
+        return text.strip(), problems
+    written.cut += [f"{where}: {sentences[n]}" for n in sorted(flagged)]
+    left = " ".join(sentence for n, sentence in enumerate(sentences) if n not in flagged)
+    return left, [p for p in problems if p.where != where]
+
+
+def _topics_left(topics: list[str], problems: list[Problem]) -> list[str] | None:
+    """The topics no problem names; none at all if a problem names no topic in particular or too few are left."""
+    named = [p.words.strip().casefold() for p in problems]
+    if any(
+        not words or not any(words in t.casefold() or t.casefold() in words for t in topics)
+        for words in named
+    ):
+        return None
+    left = [t.strip() for t in topics if not any(w in t.casefold() or t.casefold() in w for w in named)]
+    return left if MIN_TOPICS <= len(left) <= MAX_TOPICS else None
 
 
 def _states(stated: str | None, cwru: str) -> bool:
