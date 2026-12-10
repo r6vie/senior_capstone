@@ -29,9 +29,12 @@ _STOP_TEXT = """
     their them then there these they this those to too try trying up us very want wants was way we well were
     what when where which while who why will with would you your
     advice help anyone tips talk advise know learn
-    alumni alumnus alumna alum alums grad grads people person members member
+    grad grads people person members member
     """
 STOP_WORDS = frozenset(_STOP_TEXT.split())
+
+# "Alumni" was a stop word while nothing said who had graduated. Search facts now do (facts.py), so it finds the
+# authors with a CWRU class year behind them. "Grad" stays one: it means a graduate and grad school alike.
 
 # Groups of words a member might use for the same thing. Kept short and checked against the eval: a loose
 # group makes every search match everything.
@@ -55,6 +58,11 @@ SYNONYMS = [
     "shortage shortages allocation",
     "grant grants funding funded",
     "fundraising donor donors",
+    "fundraising fundraise raise raising vc",
+    "medtech biomedical healthtech",
+    "biotech biotechnology pharma pharmaceutical lifescience",
+    "exit acquisition acquired acquire",
+    "alumni alumnus alumna alum alums",
     "night nights overnight",
     "professor advisor",
     "degree major",
@@ -81,6 +89,23 @@ NICKNAMES = [
     "bob rob robert",
 ]
 _NICKNAMES = [frozenset(group.split()) for group in NICKNAMES]
+# Two words a member writes for what is one thing, matched as that one: in the books and the facts, and in a
+# search, where the pair counts as one word asked ("medical device founder" asks two things, not three).
+PHRASES = {
+    "medical device": "medtech",
+    "medical devices": "medtech",
+    "med tech": "medtech",
+    "health tech": "healthtech",
+    "life science": "lifescience",
+    "life sciences": "lifescience",
+    "seed round": "fundraising",
+    "seed funding": "fundraising",
+    "venture capital": "vc",
+    "raised money": "fundraising",
+    "raise money": "fundraising",
+    "raising money": "fundraising",
+}
+_PHRASES = {tuple(phrase.split()): one for phrase, one in PHRASES.items()}
 # An agent noun meets its subject: "researcher" and "research". Only for a stem this long, so "founder" never
 # meets "found", "starter" never meets "start" and "later" never meets "late".
 AGENT_STEM = 6
@@ -97,11 +122,15 @@ PREFIX_OVERRUN = 3
 # Field weights: a word in a chapter's title says more about the chapter than one in its text. Concepts (other
 # words for the chapter, written once per book: concepts.py) and the catalogue's tags and needs (tagging.py) are
 # what the chapter is about in a member's words, never the chapter's own, so they count for less than its text.
+# A book's search facts (facts.py: its author's companies, field, school and year) are the author's own, as exact as
+# a title, and the topics they list under "Ask me about" are their own words for what a call can cover.
 FIELD_WEIGHTS = {
     "author": 3.0,
     "book_title": 2.0,
     "chapter_title": 3.0,
     "blurb": 1.0,
+    "ask_me_about": 1.5,
+    "facts": 1.5,
     "text": 1.0,
     "concepts": 0.6,
     "tags": 0.5,
@@ -159,11 +188,27 @@ def stem(word: str) -> str:
 
 
 def terms(text: str) -> list[str]:
-    """The stems of a text's words, plus each pair of neighbours joined ("pre med" also gives "premed")."""
+    """The stems of a text's words, plus each pair of neighbours joined ("pre med" also gives "premed"), plus
+    the one word a known phrase stands for ("medical device" also gives "medtech")."""
     split = words(text)
     stems = [stem(w) for w in split]
     joined = [stem(a + b) for a, b in pairwise(split) if len(a) <= 4 or len(b) <= 4]
-    return stems + joined
+    phrased = [stem(_PHRASES[pair]) for pair in pairwise(split) if pair in _PHRASES]
+    return stems + joined + phrased
+
+
+def _phrased(typed: list[str]) -> list[str]:
+    """The words typed, with a known two-word phrase made its one word ("seed round" is "fundraising")."""
+    found: list[str] = []
+    i = 0
+    while i < len(typed):
+        if i + 1 < len(typed) and (one := _PHRASES.get((typed[i], typed[i + 1]))):
+            found.append(one)
+            i += 2
+            continue
+        found.append(typed[i])
+        i += 1
+    return found
 
 
 def _edits(a: str, b: str, limit: int) -> int:
@@ -210,14 +255,19 @@ class Index:
     """Every chapter of the books given, ready to search. Build one per catalog and reuse it. `tags` is
     {chapter_id: text} of words that find a chapter without being in it; `concepts` the same, as text joined by
     " ; " or as (concept, sentence number) pairs, kept in `self.concepts` for the Librarian's look over the whole
-    shelf."""
+    shelf. `facts` is {book_id: text}, a book's search facts (facts.py), matched in each of its chapters; `described`
+    the same facts as the Librarian reads them, kept for it."""
 
     def __init__(
         self,
         books: list[dict],
         concepts: dict[str, str | list[tuple[str, int]]] | None = None,
         tags: dict[str, str] | None = None,
+        facts: dict[str, str] | None = None,
+        described: dict[str, str] | None = None,
     ):
+        self.facts = facts or {}
+        self.described = described or {}
         self.chapters: list[Chapter] = []
         self.concepts: dict[str, list[tuple[str, int]]] = {
             chapter_id: [(t.strip(), 0) for t in found.split(" ; ") if t.strip()]
@@ -237,6 +287,8 @@ class Index:
                     "book_title": book["title"],
                     "chapter_title": chapter["title"],
                     "blurb": book.get("blurb") or "",
+                    "ask_me_about": " ; ".join(book.get("ask_me_about") or []),
+                    "facts": self.facts.get(book["_id"], ""),
                     "text": entry.text,
                     "concepts": concepts.get(chapter["id"], ""),
                     "tags": tags.get(chapter["id"], ""),
@@ -246,20 +298,31 @@ class Index:
                         entry.weights[term] += FIELD_WEIGHTS[name]
                 entry.length = sum(entry.weights.values())
                 self.chapters.append(entry)
-        # Every word of a book except its author's name: a word here is a topic, whoever else it names.
-        self.topic_words = {
+        # Every word of a book except its author's name: a word here is a topic, whoever else it names. A company in
+        # someone's facts is one too ("Ford" the company, not only Ford the author).
+        self.public_words = {
             w
             for book in books
-            for value in [book["title"], book.get("blurb") or ""]
+            for value in [book["title"], book.get("blurb") or "", " ".join(book.get("ask_me_about") or [])]
             + [f"{c['title']} {chapter_text(c)}" for c in book.get("chapters", [])]
             for w in words(value)
         }
+        self.topic_words = self.public_words | {w for text in self.facts.values() for w in words(text)}
         self.books = books
         count = len(self.chapters) or 1
         self.average = sum(c.length for c in self.chapters) / count or 1.0
         frequency = Counter(term for c in self.chapters for term in c.weights)
         self.idf = {term: math.log(1 + (count - n + 0.5) / (n + 0.5)) for term, n in frequency.items()}
         self.vocabulary = set(self.idf) | set().union(*_SYNONYM_GROUPS)
+
+    def private_words(self, book_id: str) -> set[str]:
+        """The stems of a book's search facts that no reader could read anywhere on the shelf: its company, its
+        class year. A word some book writes ("medical", "Cleveland") is no secret, whoever's facts it is in."""
+        return {
+            stem(w)
+            for w in words(self.facts.get(book_id, ""))
+            if w not in STOP_WORDS and (w.isdigit() or w not in self.public_words)
+        }
 
     def _alternatives(self, term: str) -> dict[str, float]:
         """What one query term may match, with how much each counts."""
@@ -316,7 +379,7 @@ class Index:
         partial = raw.pop() if typing and raw and not query[-1:].isspace() else None
         if partial is not None and len(partial) < MIN_PREFIX:
             partial = None
-        split = [w for w in _joined(raw, self.topic_words) if w not in STOP_WORDS]
+        split = [w for w in _phrased(_joined(raw, self.topic_words)) if w not in STOP_WORDS]
         # Only the typed words are checked against the stop words, never their stems: "bees" stems to "be".
         asked = list(dict.fromkeys(stem(w) for w in split))
         # The unfinished word is one more thing asked for, under a key no whole word can have.

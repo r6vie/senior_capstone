@@ -115,7 +115,7 @@ async def librarian(
     concepts.sweep_soon(database, claude)
     shown = [b for b in snapshot.books if b["author_id"] != user["_id"]]
     # A name is answered in code, with no call to count or to need.
-    named = not body.question and not labels and ask.name_search(shown, body.need) is not None
+    named = not body.question and not labels and ask.name_search(shown, body.need, snapshot.index) is not None
     fresh = not await ask.has_answer(
         database, ask.answer_key(snapshot.books, body.need, **asked, index=snapshot.index)
     )

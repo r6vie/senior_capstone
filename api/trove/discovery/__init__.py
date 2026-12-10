@@ -13,6 +13,9 @@ Owns:
 - `search_concepts`: each shelved book's search concepts, the words a member might search with that its chapters
   don't use, one Haiku call a book, kept per chapter with a hash of its text (concepts.py,
   scripts/expand_concepts.py). Matched by the word match, never shown.
+- `search_facts`: each book's private facts (companies, field, CWRU school and class year, city, how far a venture
+  got), from the seed file or, later, what its member declares (facts.py). Matched by the word match and read by
+  the Librarian, never shown.
 - `weekly_picks`: the library's general pick for everyone without a book on the shelf, one book and quote per ISO
   week (and a runner-up for that book's own author).
 

@@ -23,7 +23,7 @@ from pymongo.asynchronous.database import AsyncDatabase
 from pymongo.errors import DuplicateKeyError
 
 from trove.books.service import list_shelf, shelf_cursor
-from trove.discovery import concepts, instant, tagging
+from trove.discovery import concepts, facts, instant, tagging
 
 SETTINGS_PATH = Path(__file__).with_name("search.yaml")
 HAND = 9
@@ -42,14 +42,15 @@ def settings() -> dict:
 
 @dataclass
 class Shelf:
-    """The shelf as readers see it, in shelf order, with its word index, its chapters' tags and their search
-    concepts."""
+    """The shelf as readers see it, in shelf order, with its word index, its chapters' tags, their search
+    concepts and its books' search facts (never shown)."""
 
     books: list[dict]
     tags: dict[str, list[dict]]
     read_at: float
     database: str
     concepts: dict[str, list[tuple[str, int]]] = field(default_factory=dict)
+    facts: dict[str, dict] = field(default_factory=dict)
     index: instant.Index = field(init=False)
 
     def __post_init__(self):
@@ -57,6 +58,8 @@ class Shelf:
             self.books,
             concepts=self.concepts,
             tags={c["_id"]: tag_words(c) for chapters in self.tags.values() for c in chapters},
+            facts={book_id: facts.words(found) for book_id, found in self.facts.items()},
+            described={book_id: facts.described(found) for book_id, found in self.facts.items()},
         )
 
 
@@ -106,7 +109,10 @@ async def shelf(database: AsyncDatabase) -> Shelf:
         async for chapter in database.catalogue.find({"book_id": {"$in": [b["_id"] for b in books]}}):
             tags.setdefault(chapter["book_id"], []).append(chapter)
         found = await concepts.load(database, books)
-        _shelf = Shelf(books=books, tags=tags, read_at=now, database=database.name, concepts=found)
+        known = await facts.load(database, [b["_id"] for b in books])
+        _shelf = Shelf(
+            books=books, tags=tags, read_at=now, database=database.name, concepts=found, facts=known
+        )
     return _shelf
 
 

@@ -40,6 +40,8 @@ PUBLIC_FIELDS = {
     # Chapters from before 2026-12-05, until scripts/migrate_chapter_text.py has run.
     "chapters.summary": 1,
     "chapters.body": 1,
+    # The topics an author lists for a call, in their words: searchable, and shown once the book page shows them.
+    "ask_me_about": 1,
     "copies": 1,
     "published_at": 1,
     # A book made for someone who hasn't joined yet (unclaimed.py). Its `author_id` is a placeholder, not a member.

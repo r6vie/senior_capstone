@@ -94,6 +94,7 @@ The concept comes from Overdue, where every person *is* a book about themselves.
 - **Résumé and file upload** (§9.3):
   - Uploading is optional.
   - The résumé tells the AI where to dig, never what to say. It is used only to personalize the interview, never as book content.
+  - Its facts may feed hidden search (Josef, 2026-12-09): companies, school, field and city extracted from it are kept as the book's search facts, found but never shown (docs/design/smart-search.md, "Search facts"). The résumé text itself is still deleted.
   - The raw file is not stored once the interview questions have been drawn from it.
 - **The reveal shows three books you could write.** It shows only their titles and covers, so nobody has to compare three long tables of contents. The author picks one.
 - **How the inside is generated** (§9.4):
@@ -119,7 +120,7 @@ The concept comes from Overdue, where every person *is* a book about themselves.
     Skips on the fixed questions cost no wait either: a skip on the first asks another of the three, then the third, then a simpler fallback, "What's something you spent a lot of your time on this past year, at school, at work, or on your own?", all with no AI call. A skip on the fallback asks the question written ahead since the start. An answer to any of them leaves the bank for the usual flow. The skips count toward the limits like any skip, and the interviewer is told which fixed questions were skipped, so it doesn't ask them again in the same words.
   - **Saved after every answer, silently.** The member can leave and resume at any time ("Last time you were telling me about…").
   - **Voice:** the browser's built-in speech recognition (no new service). An editable transcript before sending. Where it isn't supported, the member types.
-  - **Résumé:** optional PDF at the start. Its text is extracted, used only to shape questions, and deleted when the interview ends. The file is never stored.
+  - **Résumé:** optional PDF at the start. Its text is extracted, used only to shape questions, and deleted when the interview ends. The file is never stored. Only the facts drawn from it for hidden search (companies, school, field, city) are kept (Josef, 2026-12-09).
   - **Grounding, kept light:** each chapter keeps the quotes it came from (B1). Nothing more elaborate for now.
   - **Chapters:** 3–5 per book; a first book thin at the hard stop has 1–2 (see Limits).
   - **The reveal:** three titles appear one at a time, each with one line on why it's you. Covers stay white until a cover direction is chosen. The member picks one, and the book is finished to match.
@@ -173,6 +174,8 @@ The concept comes from Overdue, where every person *is* a book about themselves.
 - **D2 smart search (Alvisa, 2026-11-22):** search the public text already in each available book:
   title, author's full name, blurb, chapter titles and chapter text. Do not make another
   Claude call, and never search grounding quotes, interview answers, contacts or checkout data.
+  One exception (Josef, 2026-12-09): each book's search facts, the author's own companies, field, CWRU school and
+  class year, city and venture stage, are searched but never shown (docs/design/smart-search.md, "Search facts").
   The existing top-bar field stays visible; focusing it opens a paper-colored translucent layer
   over the current page. After two characters, results update 200 ms after typing and show the
   book cover plus one matching public excerpt. Search and Enter run immediately. The underlying
@@ -335,6 +338,8 @@ Joining (Josef, 2026-12-05, replacing the case.edu rule of 2026-11-16, A2, Danie
 - **A résumé is the most performative document a person owns.** If its lines end up in the book, the book becomes a résumé.
 - **The AI reads it for patterns** (a sudden change of field, a gap, an odd side project) and turns one into a specific, personal question. Since 2026-12-08 (Josef) that is the second question, not the first: the interview opens at once on one of three fixed questions, and the personal, pattern-based question is written while the member answers it. The second question is the hook.
 - **Book content still comes only from interview answers**, and stays grounded in quotes from them.
+- **Its facts may feed hidden search, never the book** (Josef, 2026-12-09). Companies, school, field and city are extracted and kept as the book's search facts, so readers can find the author by them. They are never shown, on the book or anywhere else. The résumé text is still deleted when the interview ends.
+- **Hidden search facts are hidden from their author too, for now** (Josef, 2026-12-09: "there will be many, it will be a mess"). An author can't see or edit them, and there is no "How people can find you" view. An author sees and edits only their one line and their "Ask me about" topics. Members may give a school or program, class year and city in the step before the interview (editable in Settings, owned by auth); those feed the facts too.
 - **Uploading is always optional.** Many students have thin résumés, and some people won't want to share one.
 
 ### 9.4 Three titles from one pool of chapters (decided)

@@ -25,6 +25,15 @@ file per person, in the shape of `unclaimed_example/rosa-delgado.json`:
     chapters   3 to 5 of {title, text, quotes}: each chapter needs at least one grounding quote, the person's own
                words from their interview material that the chapter rests on
     source     anything (object, list or text): what we know about them and their material. Private, never served.
+
+And, optionally, what search may find them by:
+
+    ask_me_about  up to 8 short topics a call can cover, in their words. Kept on the book, searchable.
+    about_line    one line about them. Kept on the book; searchable once the book shows it.
+    cwru          their CWRU degrees: one or a list of {school, degree, year}, any part known.
+    facts         {organizations, fields, city, stage}: companies and organizations they built or worked at, their
+                  field ("medtech"), their city, how far their venture got ("idea", "funded" or "sold").
+                  With `cwru`, these are the book's search facts (discovery/facts.py): found, never shown.
 """
 
 import json
@@ -33,7 +42,7 @@ import unicodedata
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import NAMESPACE_URL, uuid5
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, ValidationError, field_validator, model_validator
@@ -50,10 +59,14 @@ from trove.books.models import (
     Design,
 )
 from trove.books.service import WHITE_COVER, EditRefused, check_text
+from trove.discovery.facts import Facts, School
 from trove.interview.engine import MAX_BLURB, MAX_CHAPTERS, MIN_CHAPTERS
 
 PLACEHOLDER_PREFIX = "unclaimed-"
 MAX_QUOTE = 600
+MAX_ABOUT_LINE = 160
+MAX_TOPICS = 8
+MAX_TOPIC = 60
 Text = Annotated[str, Field(min_length=1)]
 
 
@@ -68,6 +81,17 @@ class SeedChapter(_Strict):
     quotes: list[Annotated[str, Field(min_length=1, max_length=MAX_QUOTE)]] = Field(min_length=1)
 
 
+class SeedFacts(_Strict):
+    """What search may find them by, besides their CWRU degrees (discovery/facts.py)."""
+
+    organizations: list[Annotated[str, Field(min_length=1, max_length=120)]] = Field(
+        default=[], max_length=12
+    )
+    fields: list[Annotated[str, Field(min_length=1, max_length=120)]] = Field(default=[], max_length=8)
+    city: Annotated[str, Field(min_length=1, max_length=120)] | None = None
+    stage: Literal["idea", "funded", "sold"] | None = None
+
+
 class SeedPerson(_Strict):
     key: str = Field(pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$", max_length=80)
     full_name: Text = Field(max_length=120)
@@ -77,6 +101,17 @@ class SeedPerson(_Strict):
     design: Design
     chapters: list[SeedChapter] = Field(min_length=MIN_CHAPTERS, max_length=MAX_CHAPTERS)
     source: object = None
+    ask_me_about: list[Annotated[str, Field(min_length=1, max_length=MAX_TOPIC)]] = Field(
+        default=[], max_length=MAX_TOPICS
+    )
+    about_line: Annotated[str, Field(min_length=1, max_length=MAX_ABOUT_LINE)] | None = None
+    cwru: list[School] = []
+    facts: SeedFacts | None = None
+
+    @field_validator("cwru", mode="before")
+    @classmethod
+    def one_or_more(cls, value: object) -> object:
+        return [value] if isinstance(value, dict) else value
 
     @field_validator("email")
     @classmethod
@@ -90,6 +125,8 @@ class SeedPerson(_Strict):
             check_text(
                 self.title,
                 self.blurb,
+                self.about_line or "",
+                *self.ask_me_about,
                 *(text for chapter in self.chapters for text in (chapter.title, chapter.text)),
             )
         except EditRefused as error:
@@ -130,7 +167,20 @@ def book_document(person: SeedPerson) -> dict:
         "is_sample": False,
         "unclaimed": True,
         "unclaimed_key": person.key,
+        "ask_me_about": person.ask_me_about,
+        "about_line": person.about_line,
     }
+
+
+def search_facts_of(person: SeedPerson) -> Facts:
+    found = person.facts or SeedFacts()
+    return Facts(
+        organizations=found.organizations,
+        fields=found.fields,
+        schools=person.cwru,
+        city=found.city,
+        stage=found.stage,
+    )
 
 
 @dataclass
@@ -257,7 +307,7 @@ async def seed(database: AsyncDatabase, people: list[SeedPerson]) -> list[dict]:
     now = datetime.now(UTC)
     written = []
     # Imported here because discovery imports this feature's service.
-    from trove.discovery.service import forget_chapters
+    from trove.discovery.service import forget_chapters, save_search_facts
 
     gone = await skipped(database, people)
     for person in [person for person in people if person.key not in gone]:
@@ -281,6 +331,9 @@ async def seed(database: AsyncDatabase, people: list[SeedPerson]) -> list[dict]:
             upsert=True,
         )
         await save_claim(database, book_id=book_id, key=person.key, email=person.email, source=person.source)
+        await save_search_facts(
+            database, book_id, document["author_id"], search_facts_of(person), source="seed"
+        )
         written.append(await database.books.find_one({"_id": book_id}))
     return written
 
