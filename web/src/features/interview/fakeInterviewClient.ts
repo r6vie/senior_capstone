@@ -224,6 +224,8 @@ function view(stored: Stored, authorName: string): InterviewState {
         canFinish: false,
         nearlyDone: false,
         hasAnswers: answered(stored) > 0,
+        // As the API counts: answers, never skips.
+        questionNumber: answered(stored) + 1,
         lastTopic: stored.answers.length > 0 ? previous.topic : null,
         librarian: {
           answered: stored.answers.length,

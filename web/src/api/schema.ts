@@ -2171,6 +2171,13 @@ export interface components {
             /** Dropped Words */
             dropped_words: string[] | null;
             librarian?: components["schemas"]["LibrarianState"] | null;
+            /** Question Number */
+            question_number?: number | null;
+            /**
+             * Is Last
+             * @default false
+             */
+            is_last: boolean;
             /** Book Id */
             book_id?: string | null;
             /** Design */

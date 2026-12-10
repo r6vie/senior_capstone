@@ -61,8 +61,10 @@ describe("the question count", () => {
   });
   afterEach(() => session.clear());
 
-  it("stops at twelve, the hard stop", async () => {
-    renderWith(client({}, asking({ ...SECOND, answered: 14 })));
+  it("shows the API's count, not the turns, which include skips", async () => {
+    // Fourteen turns, two of them skips: the API says this is question 12, the last.
+    const shown = asking({ ...SECOND, answered: 14 }) as Extract<InterviewState, { stage: "asking" }>;
+    renderWith(client({}, { ...shown, questionNumber: 12 }));
     expect(await screen.findByText("Question 12")).toBeTruthy();
     expect(screen.queryByText("Question 15")).toBeNull();
   });

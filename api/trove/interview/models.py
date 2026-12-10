@@ -263,6 +263,11 @@ class InterviewResponse(BaseModel):
     dropped_words: list[str] | None
     # The Librarian's marks while interviewing or adding (L1). Null otherwise.
     librarian: LibrarianState | None = None
+    # The first interview's "Question N", counted as the hard stop counts (answers, never skips), so it can't run
+    # ahead of it. MAX_QUESTIONS (12) only on the last question: answering it ends the interview. Null otherwise.
+    question_number: int | None = None
+    # Whether answering the waiting question ends the first interview at its hard stop.
+    is_last: bool = False
     # The cover: the book's id and design once the interview has made it, and while finishing the design chosen at
     # the reveal, so the book screens keep the same art through a refresh. Null design: the art comes from the id.
     book_id: str | None = None

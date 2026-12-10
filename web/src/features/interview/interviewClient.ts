@@ -110,6 +110,8 @@ export type InterviewState =
       pastLimit?: boolean;
       /** "Most of the way there." The API's word, never a count. */
       nearlyDone?: boolean;
+      /** The first interview's "Question N" from the API, counted as its hard stop counts; null in adding. */
+      questionNumber?: number | null;
     }
   | {
       id: string;

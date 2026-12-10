@@ -244,6 +244,7 @@ async function toState(response: InterviewResponse, retried = false): Promise<In
         needsMore: response.needs_more,
         pastLimit: response.past_limit,
         nearlyDone: response.nearly_done,
+        questionNumber: response.question_number ?? null,
         librarian: toLibrarian(response.librarian),
       };
     }
