@@ -1,5 +1,6 @@
 import {
   type CSSProperties,
+  type ReactNode,
   type PointerEvent as ReactPointerEvent,
   type RefObject,
   useCallback,
@@ -9,7 +10,6 @@ import {
   useMemo,
   useRef,
   useState,
-  type WheelEvent,
 } from "react";
 import { createPortal } from "react-dom";
 import { artFor } from "../../../ui/art/bookArt";
@@ -19,8 +19,9 @@ import { pageColours, Tone, type ToneGroup } from "../../../ui/Tone";
 import { reducedMotion } from "../../interview/librarian/pen";
 import type { BookCard } from "../BookReader";
 import { useChapterNumber } from "./chapterNumber";
+import type { WordsQuote } from "./contract";
 import { between, type Fit, fitStage, type Stack, underPanel } from "./fit";
-import { HERO_H, HERO_W, type HeroArrival, HeroBook } from "./HeroBook";
+import { HERO_H, HERO_W, type HeroArrival, HeroBook, RISE_EASE } from "./HeroBook";
 import { BOOK_RATIO, leaving, type Place, standing } from "./hand";
 import { spring } from "./motion";
 import { loadCheckedExamples } from "./Prompt";
@@ -84,6 +85,8 @@ const CLOSE_MS = 240;
 /** The answer folds into the field's token (its own 280ms rise) before the panel closes. */
 const FOLD_MS = 280;
 const RISE_MS = 520;
+/** When the 3D book takes over the pick's rise from the flat one: about a third of the way, while it still moves. */
+const HANDOFF_MS = 180;
 const ROW_AFTER = 260;
 const ROW_APART = 30;
 const TURN_MS = 400;
@@ -99,6 +102,10 @@ const STEP_REPEAT = 300;
 const STEP_FADE_MS = 160;
 /** A horizontal swipe this long steps to the next book (a phone). */
 const SWIPE = 40;
+/** A sideways scroll rests once its wheel events stop for this long; then the row's shade is drawn where it stands. */
+const SHIFT_REST_MS = 140;
+/** The results shelf's shade fades in over this, ending as the last book settles. Matches WheelSearch.css. */
+const SHADE_IN_MS = 360;
 
 /** Every size that differs between a wide screen and a phone (round 2, "Phone": the wheel is the desktop's at
  *  W 196, so its places scale by 196/300; the header is 56; the row is 120 wide books 132 apart from x 24 on a ledge
@@ -207,8 +214,10 @@ const travel = (ms: number, delay = 0): Look => ({
   motion: `transform ${ms}ms ${TRAVEL}, --tone ${ms}ms ease`,
   delay,
 });
-const landing = (ms: number, delay = 0): Look => ({
-  motion: `transform ${ms}ms ${spring(ms)}, --tone ${ms}ms ease`,
+/** Onto the results shelf: the same spring a little softer, so a book settles on the ledge without a wobble (Josef
+ *  2026-12-09: the books should move onto the shelf more smoothly). */
+const shelving = (ms: number, delay = 0): Look => ({
+  motion: `transform ${ms}ms ${spring(ms, 200, 27)}, --tone ${ms}ms ease`,
   delay,
 });
 
@@ -369,6 +378,14 @@ export function WheelSearch({
   const [risen, setRisen] = useState<string | null>(null);
   const [rowFormed, setRowFormed] = useState(false);
   const [rowShift, setRowShift] = useState(0);
+  // The row's live place while it scrolls: written straight to `--row-shift` on the layer each frame, with no render
+  // (a render of this page per wheel event dropped frames, most in Safari), and handed to rowShift once it rests.
+  const liveShift = useRef(0);
+  const shiftTarget = useRef(0);
+  const shiftFrame = useRef(0);
+  const shiftRest = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [shiftSet, setShiftSet] = useState(0);
+  const books_ = useRef<HTMLElement>(null);
   // A phone's row under a finger (round 2, "Phone", d).
   const drag = useRef<{ x: number; y: number; shift: number; row: boolean; moved: boolean } | null>(null);
   const dragged = useRef(false);
@@ -1047,7 +1064,7 @@ export function WheelSearch({
     });
     go("watching");
     play("watch");
-    // The rest straighten into the row once the best clears the wheel, front first, 30ms apart.
+    // The rest straighten into the row once the best clears the wheel, left to right along the shelf, 30ms apart.
     const look = new Map<string, Look>();
     const order = [...showing].sort(
       (a, b) => Math.abs(stepIn(showing, showing.indexOf(a))) - Math.abs(stepIn(showing, showing.indexOf(b))),
@@ -1057,9 +1074,10 @@ export function WheelSearch({
       const key = showing.find((book) => book.card.id === card.id)?.key;
       if (card.id === row[0]?.id) {
         look.set(key ?? `${card.id}~up`, {
-          ...landing(RISE_MS),
+          // One eased curve to the spot (no spring: its overshoot and late settle read as a snap), which the 3D book
+          // takes over part-way along (HANDOFF_MS).
+          motion: `transform ${RISE_MS}ms ${RISE_EASE}, --tone ${RISE_MS}ms ease`,
           from: key ? undefined : under(wheelPlace(0, W)),
-          enterMs: key ? undefined : RISE_MS,
         });
         continue;
       }
@@ -1069,9 +1087,9 @@ export function WheelSearch({
         const was = wheelPlace(stepIn(showing, showing.indexOf(order[wheelRank] as Keyed)), W);
         const to = rowPlace(index);
         const distance = Math.hypot(was.x - to.x, H2 - to.y);
-        const ms = Math.round(380 + 140 * Math.min(1, distance / 1100));
-        const delay = ROW_AFTER + wheelRank * ROW_APART;
-        look.set(key, landing(ms, delay));
+        const ms = Math.round(460 + 180 * Math.min(1, distance / 1100));
+        const delay = ROW_AFTER + index * ROW_APART;
+        look.set(key, shelving(ms, delay));
         last = Math.max(last, delay + ms);
       } else {
         // Not in the wheel: it rises into its place in the row after the others.
@@ -1089,13 +1107,62 @@ export function WheelSearch({
           (card.id === row[0]?.id ? `${card.id}~up` : `${card.id}~row`),
       })),
     );
-    // As the best lands it turns from flat to its three-quarter rest and the floor takes its colour.
-    at(RISE_MS, () => {
-      setUp((now) => (now ? { ...now, landed: true } : now));
+    // Part-way up, the 3D book takes over from the flat one where it stands and carries on along the same curve,
+    // turning from flat to its three-quarter rest as it comes, so the move and the turn end together (Josef
+    // 2026-12-09: one movement, not a rise and then a turn). The floor takes its colour.
+    at(HANDOFF_MS, () => {
+      const best = row[0]?.id;
+      // Without these (an older browser, a test's DOM) the 3D book simply lands where the flat one is going.
+      const able =
+        typeof DOMMatrixReadOnly !== "undefined" && typeof CSSTransition !== "undefined" && !reducedMotion();
+      const book =
+        best && able
+          ? layer.current?.querySelector<HTMLElement>(`.sw-books .sh-book[data-id="${best}"]`)
+          : null;
+      const cover = book?.querySelector<HTMLElement>(".sh-book-open");
+      const box = cover?.getBoundingClientRect();
+      // Its tilt (the wheel's fan, easing to upright) and true width: the box of a tilted book is wider than it.
+      const matrix = book ? new DOMMatrixReadOnly(getComputedStyle(book).transform) : null;
+      const angle = matrix ? Math.atan2(matrix.b, matrix.a) : 0;
+      const ratio = cover?.offsetWidth ? cover.offsetHeight / cover.offsetWidth : 1;
+      const trueWidth = box ? box.width / (Math.abs(Math.cos(angle)) + ratio * Math.abs(Math.sin(angle))) : 0;
+      // The moment that measure shows, on the clock the book's own move runs on: Chrome samples a move at the frame's
+      // time and Safari at the moment it is read, and the move's start plus its current time is right in both.
+      const going = book
+        ?.getAnimations?.()
+        .find((one) => one instanceof CSSTransition && one.transitionProperty === "transform");
+      const at =
+        going?.startTime != null && going.currentTime != null
+          ? Number(going.startTime) + Number(going.currentTime)
+          : Number(document.timeline?.currentTime ?? performance.now());
+      setUp((now) =>
+        now
+          ? {
+              ...now,
+              landed: true,
+              arrival: box?.width
+                ? {
+                    kind: "flat",
+                    fly: {
+                      from: {
+                        x: box.left + box.width / 2,
+                        y: box.top + box.height / 2,
+                        width: trueWidth,
+                        angle: (angle * 180) / Math.PI,
+                      },
+                      ms: RISE_MS - HANDOFF_MS,
+                      at,
+                    },
+                  }
+                : now.arrival,
+            }
+          : now,
+      );
       const art = row[0] ? artFor(row[0].id, row[0].design) : null;
       setFloor({ colour: art?.halo ?? null, ms: 600 });
     });
-    at(last + 40, () => setRowFormed(true));
+    // The shade under the books fades in as the last of them settle (WheelSearch.css, .sw-tone), not after.
+    at(Math.max(RISE_MS, last - SHADE_IN_MS), () => setRowFormed(true));
     // Then the spectacles park in the book's words (or, with no note, at the field's end).
     at(RISE_MS + TURN_MS, () => {
       scene.current = "up";
@@ -1287,7 +1354,7 @@ export function WheelSearch({
         // Chosen from the row (a click, a step), it slides up out of the row and dissolves as the 3D book turns in.
         fadeUp: isUp && up.arrival.kind === "side",
         instant: up.back === card.id || (isUp && up.landed),
-        shift: rising ? 0 : rowShift,
+        shift: rising ? 0 : "row",
         shiftMs: phone && !dragging ? 260 : 0,
       };
     }
@@ -1330,7 +1397,14 @@ export function WheelSearch({
         className="sw-tone"
         grid={grid}
         groups={groups}
-        style={{ top: `${floorTop}px`, width: `${size.width}px`, height: `${floorH}px` }}
+        style={
+          {
+            top: `${floorTop}px`,
+            width: `${size.width}px`,
+            height: `${floorH}px`,
+            "--drawn-shift": `${rowShift}px`,
+          } as CSSProperties
+        }
       />
     );
   }, [
@@ -1353,17 +1427,74 @@ export function WheelSearch({
   // The row scrolls sideways like a shelf.
   const rowWidth = up ? ROW_X * 2 + up.row.length * ROW_STEP - (ROW_STEP - ROW_W) : 0;
   const rowLeast = Math.min(0, size.width - rowWidth);
-  const onWheel = (event: WheelEvent) => {
-    if (mode !== "up" || phone) return;
-    const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
-    setRowShift((now) => Math.max(rowLeast, Math.min(0, now - delta)));
+  const scrolling = useRef({ on: false, least: 0 });
+  scrolling.current = { on: mode === "up" && !phone, least: rowLeast };
+  /** Puts the row at `to` now (a drag) or eases it there over the next frames (a wheel), with no render. */
+  const moveRow = (to: number, ease: boolean) => {
+    shiftTarget.current = to;
+    if (!ease) {
+      cancelAnimationFrame(shiftFrame.current);
+      shiftFrame.current = 0;
+      liveShift.current = to;
+      layer.current?.style.setProperty("--row-shift", `${to}px`);
+      return;
+    }
+    if (shiftFrame.current) return;
+    const tick = () => {
+      const gap = shiftTarget.current - liveShift.current;
+      // A trackpad's small steps are followed exactly; a mouse wheel's notch glides over a few frames.
+      liveShift.current = Math.abs(gap) > 40 ? liveShift.current + gap * 0.35 : shiftTarget.current;
+      layer.current?.style.setProperty("--row-shift", `${liveShift.current}px`);
+      shiftFrame.current = liveShift.current === shiftTarget.current ? 0 : requestAnimationFrame(tick);
+    };
+    shiftFrame.current = requestAnimationFrame(tick);
   };
+  /** The row's place becomes the page's: the shade is drawn there, and a phone's snap eases from it. */
+  const restRow = (to: number) => {
+    shiftTarget.current = to;
+    setRowShift(to);
+    setShiftSet((n) => n + 1);
+  };
+  // The committed place, written to the variable as it renders: a reset, a snap, or the end of a scroll.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: shiftSet re-writes an unchanged place after a drag
+  useLayoutEffect(() => {
+    cancelAnimationFrame(shiftFrame.current);
+    shiftFrame.current = 0;
+    liveShift.current = rowShift;
+    shiftTarget.current = rowShift;
+    layer.current?.style.setProperty("--row-shift", `${rowShift}px`);
+  }, [rowShift, shiftSet]);
+  // The row scrolls sideways like a shelf. A listener of its own, not React's: React's wheel listener is passive, so
+  // it couldn't keep a sideways swipe from going on to Safari's back and forward.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: moveRow and restRow read only refs and setters
+  useEffect(() => {
+    const element = books_.current;
+    if (!element) return;
+    const onWheel = (event: WheelEvent) => {
+      const { on, least } = scrolling.current;
+      if (!on) return;
+      const sideways = Math.abs(event.deltaX) > Math.abs(event.deltaY);
+      if (sideways) event.preventDefault();
+      const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? 400 : 1;
+      const delta = (sideways ? event.deltaX : event.deltaY) * unit;
+      const to = Math.max(least, Math.min(0, shiftTarget.current - delta));
+      moveRow(to, true);
+      if (shiftRest.current) clearTimeout(shiftRest.current);
+      shiftRest.current = setTimeout(() => restRow(shiftTarget.current), SHIFT_REST_MS);
+    };
+    element.addEventListener("wheel", onWheel, { passive: false });
+    return () => {
+      element.removeEventListener("wheel", onWheel);
+      if (shiftRest.current) clearTimeout(shiftRest.current);
+      cancelAnimationFrame(shiftFrame.current);
+    };
+  }, []);
 
   // A phone: the row is dragged sideways and snaps to a book; a swipe across the book up top or its words steps.
   const onPointerDown = (event: ReactPointerEvent) => {
     if (!phone || mode !== "up") return;
     const row = Boolean((event.target as Element).closest(".sw-books"));
-    drag.current = { x: event.clientX, y: event.clientY, shift: rowShift, row, moved: false };
+    drag.current = { x: event.clientX, y: event.clientY, shift: liveShift.current, row, moved: false };
     dragged.current = false;
   };
   const onPointerMove = (event: ReactPointerEvent) => {
@@ -1375,10 +1506,10 @@ export function WheelSearch({
       drag.current = null;
       return;
     }
+    if (!now.moved) setDragging(true);
     now.moved = true;
     dragged.current = true;
-    setDragging(true);
-    setRowShift(Math.max(rowLeast - 40, Math.min(40, now.shift + dx)));
+    moveRow(Math.max(rowLeast - 40, Math.min(40, now.shift + dx)), false);
   };
   const onPointerUp = (event: ReactPointerEvent) => {
     const now = drag.current;
@@ -1389,7 +1520,7 @@ export function WheelSearch({
       if (!now.moved) return;
       setDragging(false);
       // Snaps so a book's left edge meets the row's start.
-      setRowShift((shift) => Math.max(rowLeast, Math.min(0, Math.round(shift / ROW_STEP) * ROW_STEP)));
+      restRow(Math.max(rowLeast, Math.min(0, Math.round(liveShift.current / ROW_STEP) * ROW_STEP)));
       return;
     }
     if (Math.abs(dx) > SWIPE && Math.abs(dx) > Math.abs(event.clientY - now.y)) step(dx < 0 ? 1 : -1);
@@ -1427,7 +1558,8 @@ export function WheelSearch({
       });
       return !named || heading.includes(card.author_name) ? heading : said.why;
     }
-    return up?.best === card.id ? said.why : null;
+    // Every pick has its why over its quote, the second and third as the first (Josef 2026-12-09).
+    return said.why || null;
   }
 
   // A step cross-fades the Librarian's line (120ms) when it changes; when both books have the same line, it holds:
@@ -1548,9 +1680,9 @@ export function WheelSearch({
           </div>
         )}
         <section
+          ref={books_}
           className="sw-books"
           aria-label="Books"
-          onWheel={onWheel}
           // The lift is the wheel's alone: with a book up, the row stays on its ledge under the keyboard rather than
           // riding over the book's words (QC 2026-12-07, iOS).
           // Nor does a wheel that has dropped away (nothing found) come back up between the chips and the keyboard.
@@ -1571,6 +1703,7 @@ export function WheelSearch({
         {mode === "up" && up && upCard && up.landed && (
           <HeroBook
             key={`book-${upCard.id}-${up.turn}`}
+            after={up.back && up.arrival.kind === "side" ? SWAP_OUT_MS : 0}
             ref={heroFront}
             card={upCard}
             width={hero.bookW}
@@ -1627,6 +1760,7 @@ export function WheelSearch({
                 <HeroWords
                   card={card}
                   pick={said ?? null}
+                  quote={said ? null : (search.quotes[card.id] ?? null)}
                   note={noteFor(card)}
                   mark={() => undefined}
                   onOpen={() => undefined}
@@ -1653,6 +1787,7 @@ export function WheelSearch({
             <HeroWords
               card={upCard}
               pick={pick ?? null}
+              quote={pick ? null : (search.quotes[upCard.id] ?? null)}
               note={noteFor(upCard)}
               mark={(element) => {
                 heroMark.current = element;
@@ -1771,21 +1906,45 @@ function Chevron({ back }: { back?: boolean }) {
   );
 }
 
+/** A words-search quote with its matches in bold: at most the first two, as the server's ranges give them (offsets
+ *  into the quote as sent, so they are taken before any trim moves them). Concept quotes have none. */
+function Marked({ text, quote }: { text: string; quote: WordsQuote }) {
+  const shift = quote.quote.indexOf(text);
+  const ranges = (quote.kind === "concept" ? [] : quote.matches)
+    .flatMap(([start, end]) => (start == null || end == null ? [] : [[start - shift, end - shift] as const]))
+    .filter(([start, end]) => start >= 0 && end <= text.length && start < end)
+    .sort((a, b) => a[0] - b[0])
+    .filter((range, index, all) => index === 0 || range[0] >= (all[index - 1]?.[1] ?? 0))
+    .slice(0, 2);
+  const parts: ReactNode[] = [];
+  let at = 0;
+  for (const [start, end] of ranges) {
+    parts.push(text.slice(at, start), <strong key={start}>{text.slice(start, end)}</strong>);
+    at = end;
+  }
+  parts.push(text.slice(at));
+  return <>{parts}</>;
+}
+
 /** The words beside the book up top (round 2, 2), under the Librarian's line when the book has one (`noteFor`). */
 function HeroWords({
   card,
   pick,
+  quote,
   note,
   mark,
   onOpen,
 }: {
   card: BookCard;
   pick: { why: string; sentence: string; chapter_id: string; chapter_title: string } | null;
+  /** How a words-search book came up (not a pick): its sentence, a hidden fact, or a related idea's sentence. */
+  quote: WordsQuote | null;
   note: string | null;
   mark: (element: HTMLSpanElement | null) => void;
   onOpen: () => void;
 }) {
-  const chapter = useChapterNumber(card.id, pick?.chapter_id);
+  const chapter = useChapterNumber(card.id, pick?.chapter_id ?? quote?.chapter_id ?? undefined);
+  const said = quote?.quote.trim();
   return (
     <>
       {note && pick && (
@@ -1802,17 +1961,42 @@ function HeroWords({
         <blockquote className="sw-sentence sw-fade" style={{ "--at": 0 } as CSSProperties}>
           “{pick.sentence}”
         </blockquote>
+      ) : quote && said ? (
+        // A words-search book (board MatchMark, option C, Josef 2026-12-09): its own sentence with the typed words in
+        // bold; a hidden fact's phrase, bold but unquoted, since they aren't the author's words; or the sentence a
+        // related idea came from, unmarked, under its chapter's title.
+        <>
+          {quote.kind === "concept" && quote.chapter_title && (
+            <p className="sw-chapter sw-fade" style={{ "--at": 0 } as CSSProperties}>
+              {quote.chapter_title}
+            </p>
+          )}
+          <blockquote className="sw-sentence sw-fade" style={{ "--at": 0 } as CSSProperties}>
+            {quote.kind === "fact" ? (
+              <Marked text={said} quote={quote} />
+            ) : (
+              <>
+                “<Marked text={said} quote={quote} />”
+              </>
+            )}
+          </blockquote>
+        </>
+      ) : card.blurb?.trim() ? (
+        // A book that isn't a pick: the cover up top already shows its title; its blurb, in the same quotation marks
+        // as a pick's sentence (Josef 2026-12-09).
+        <blockquote className="sw-sentence sw-fade" style={{ "--at": 0 } as CSSProperties}>
+          “{card.blurb.trim()}”
+        </blockquote>
       ) : (
-        // A book that isn't a pick: the cover up top already shows its title; its blurb, unquoted (UI Design,
-        // round 2 calls, 1). A book with no blurb has its title here, never only a name and Open (Josef 2026-12-08:
-        // a step to such a book left the words empty).
+        // No blurb: its title here, never only a name and Open (Josef 2026-12-08: a step to such a book left the
+        // words empty). A title isn't a quote, so it has no marks.
         <p className="sw-sentence sw-fade" style={{ "--at": 0 } as CSSProperties}>
-          {card.blurb?.trim() || card.title}
+          {card.title}
         </p>
       )}
       <p className="sw-from sw-fade" style={{ "--at": 1 } as CSSProperties}>
         {card.author_name}
-        {pick && chapter ? ` · Chapter ${chapter}` : ""}
+        {(pick || quote?.chapter_id) && chapter ? ` · Chapter ${chapter}` : ""}
       </p>
       <p className="sw-open sw-fade" style={{ "--at": 2 } as CSSProperties}>
         <button type="button" className="button button-primary" onClick={onOpen}>

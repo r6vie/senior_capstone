@@ -45,8 +45,15 @@
   background: radial-gradient(circle, var(--halo) 1.7px, transparent 2.1px) 0 0 / 7px 7px;
 }
 /* Shadow 3 on the floor: the floor's own dots, darker, beside each row book and in the empty place. */
+/* The row's shade fades in over the books' last settling (WheelSearch, SHADE_IN_MS); hidden, it goes at once. */
+.sw-tone .tone-group:not([data-hidden]) {
+  transition-duration: 360ms;
+}
 .sw-tone.tone {
   z-index: 1;
+  /* While the row scrolls, the shade drawn where it last rested goes with it in whole dots (the floor's 7px), so its
+     dots stay on the floor's; it is drawn afresh where the row comes to rest (WheelSearch, SHIFT_REST_MS). */
+  translate: round(nearest, calc(var(--row-shift, 0px) - var(--drawn-shift, 0px)), 7px) 0;
 }
 /* The bay's ledge, alone: in search the floor is already the shade. */
 .sw-ledge {
@@ -56,7 +63,8 @@
   right: 0;
   height: 16px;
   background: var(--ink);
-  animation: sw-fade 260ms ease both;
+  /* It comes as the books start along it (WheelSearch, ROW_AFTER), not before them (Josef 2026-12-09). */
+  animation: sw-fade 480ms ease-out 200ms both;
 }
 
 /* ---------- The books ---------- */
@@ -64,6 +72,8 @@
   position: absolute;
   z-index: 2;
   inset: 0;
+  /* A sideways swipe here is the row's, never the browser's back and forward. */
+  overscroll-behavior-x: contain;
 }
 .sw-books .sh-stage {
   transform: none;
@@ -124,6 +134,18 @@
 .sw-sentence {
   margin: 0;
   font: 400 22px / 1.45 var(--font-serif);
+}
+/* The typed words in a words search's quote (board MatchMark, option C): the quote's own serif, bold, nothing else. */
+.sw-sentence strong {
+  font-weight: 700;
+}
+/* Over a related idea's sentence: the chapter it came from, set as the author line under it. */
+.sw-chapter {
+  margin: 0 0 10px;
+  font: 700 11.5px / 1.2 var(--font-display);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-2);
 }
 .sw-from {
   margin: 14px 0 0;
@@ -235,9 +257,10 @@
   pointer-events: none;
   transition: opacity 200ms ease;
 }
+/* Only the squares take the pointer: the band runs the page's width across the book's middle, and over the book it
+   kept the hover from ever reaching it (Josef 2026-12-09). */
 .sw-chevrons[data-shown] {
   opacity: 1;
-  pointer-events: auto;
 }
 .sw-chevron {
   position: absolute;
@@ -259,6 +282,9 @@
   transition:
     background var(--ease),
     color var(--ease);
+}
+.sw-chevrons[data-shown] .sw-chevron {
+  pointer-events: auto;
 }
 .sw-chevron:disabled {
   border-color: var(--ink-3);

@@ -10,6 +10,11 @@
 .sh-hero-book[data-turn] {
   cursor: pointer;
 }
+/* The hover is the book's own box, still as it turns: the turned faces reach past it and draw back in as it comes
+   flat, so hovering them turned it flat, lost the hover and turned it back (Josef 2026-12-09). */
+.sh-hero-book[data-turn] > .b3-move {
+  pointer-events: none;
+}
 /* Keys reach the shelf's book through its button: focused, it faces them as a hovered one does. */
 :is(button, a):focus-visible > .sh-hero-book .b3-book {
   --turn-time: 380ms;
@@ -37,7 +42,16 @@
 }
 @keyframes sh-hero-out {
   to {
-    translate: 0 calc(64px * var(--k));
+    translate: 0 calc(36px * var(--k));
+    opacity: 0;
+  }
+}
+/* And the book turning in waits for it to be gone, then fades in as it turns: never two books in the spot at once. */
+.sh-hero-book.b3[data-after] {
+  animation: sh-hero-in 260ms ease var(--hero-after) both;
+}
+@keyframes sh-hero-in {
+  from {
     opacity: 0;
   }
 }
