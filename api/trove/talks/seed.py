@@ -90,12 +90,7 @@ def seed_file(material: Material, book: TalkBook) -> dict:
         title=book.title,
         blurb=book.blurb,
         design=design_for(material.key),
-        chapters=[
-            chapter.model_dump() | ({"contents_line": line} if line else {})
-            for chapter, line in zip(
-                book.chapters, book.contents_lines or [None] * len(book.chapters), strict=True
-            )
-        ],
+        chapters=[chapter.model_dump() for chapter in book.chapters],
         about_line=book.about_line,
         ask_me_about=book.ask_me_about or [],
         cwru=[school.model_dump(exclude_none=True) for school in book.facts.schools],

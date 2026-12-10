@@ -1,4 +1,4 @@
-import { type ReactNode, useMemo } from "react";
+import { type ReactNode, useLayoutEffect, useMemo, useRef } from "react";
 import { ArtImage } from "../../ui/art/ArtImage";
 import "./BookPages.css";
 
@@ -13,8 +13,6 @@ export interface CwruLine {
   verified: boolean;
 }
 
-/** Past this many chapters the contents drop their one-line summaries. */
-export const SUMMARIES_UP_TO = 5;
 /** A name longer than this steps down a size and wraps. */
 const LONG_NAME = 22;
 
@@ -118,13 +116,16 @@ export function Topics({ topics, children }: { topics: readonly string[]; childr
 export interface ContentsChapter {
   id: string;
   title: string;
-  contents_line?: string | null;
 }
 
-/** The contents, set like a printed contents page: each title wraps freely, a dot leader runs along its last line to
- *  the number, and under it the chapter's one-line summary (none past five chapters). A line is one target, from the
+/** The contents, set like a printed contents page: each title wraps freely and a dot leader runs along its last line,
+ *  from 8px after its last word to the number, with nothing behind the words (the page's scene shows through its dot
+ *  screen, Scene's `whole`). No summaries: chapters have none (Josef, 2026-12-10). A line is one target, from the
  *  title to the number. `current` marks the chapter being read (the left page beside a chapter): it stays in ink with
- *  its summary and a filled dot in the margin, and the others go grey, titles only. */
+ *  a filled dot in the margin, and the others go grey. */
+/** The leader starts this far after a title's last word. */
+const LEADER_GAP = 8;
+
 export function Contents({
   chapters,
   current,
@@ -134,14 +135,33 @@ export function Contents({
   current?: number;
   onOpen: (chapter: number) => void;
 }) {
-  const many = chapters.length > SUMMARIES_UP_TO;
   const beside = current !== undefined;
-  const className = ["bp-toc", many && "bp-toc-many", beside && "bp-toc-beside"].filter(Boolean).join(" ");
+  const list = useRef<HTMLOListElement>(null);
+  // Where each leader starts: its title's last line box, measured, as CSS can't reach it. Again whenever the list's
+  // width changes (fonts arriving, a resize), before paint so a leader never shows under a word.
+  useLayoutEffect(() => {
+    const element = list.current;
+    if (!element) return;
+    const place = () => {
+      for (const line of element.querySelectorAll<HTMLElement>(".bp-tl")) {
+        const lines = line.querySelector("strong")?.getClientRects();
+        const last = lines?.[lines.length - 1];
+        if (!last) continue;
+        const scale = line.offsetWidth ? line.getBoundingClientRect().width / line.offsetWidth : 1;
+        const left = (last.right - line.getBoundingClientRect().left) / (scale || 1) + LEADER_GAP;
+        line.style.setProperty("--leader-from", `${Math.round(left)}px`);
+      }
+    };
+    place();
+    const watch = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(place);
+    watch?.observe(element);
+    void document.fonts?.ready.then(place);
+    return () => watch?.disconnect();
+  }, [chapters]);
   return (
-    <ol className={className}>
+    <ol ref={list} className={beside ? "bp-toc bp-toc-beside" : "bp-toc"}>
       {chapters.map((chapter, index) => {
         const here = current === index + 1;
-        const line = !many && (!beside || here) ? chapter.contents_line : null;
         return (
           <li key={chapter.id} aria-current={here ? "page" : undefined}>
             <button type="button" aria-label={chapter.title} onClick={() => onOpen(index + 1)}>
@@ -149,7 +169,6 @@ export function Contents({
                 <strong>{chapter.title}</strong>
                 <b aria-hidden="true">{index + 1}</b>
               </span>
-              {line && <span className="bp-line">{line}</span>}
             </button>
           </li>
         );
@@ -180,12 +199,39 @@ export function ChapterText({ text }: { text: string }) {
 
 /** The book's scene at the foot of a page, always below the words: it takes the room left under them, and with less
  *  than 90px left there is none (a size container query, BookPages.css), so no page has to measure itself. `sync` for
- *  a copy on a turning leaf, which mounts mid-turn and must not paint blank for a frame (ArtImage). */
-export function Scene({ src, sync }: { src: string; sync?: boolean }) {
+ *  a copy on a turning leaf, which mounts mid-turn and must not paint blank for a frame (ArtImage).
+ *  `whole`, the contents page's (board ContentsScene, Josef 2026-12-10): the whole painting fills the page behind the
+ *  words, unmasked, and the contents sit on a screen of paper dots from the page's top to 90px under their last line. */
+export function Scene({ src, sync, whole }: { src: string; sync?: boolean; whole?: boolean }) {
+  const screen = useRef<HTMLElement>(null);
+  // The screen's length: to the contents' last line, measured in the page (its parent), as the list changes.
+  useLayoutEffect(() => {
+    const element = screen.current;
+    const page = element?.parentElement;
+    if (!element || !page) return;
+    const reach = () => {
+      const rows = page.querySelectorAll(".bp-toc > li");
+      const last = rows[rows.length - 1];
+      const box = page.getBoundingClientRect();
+      const scale = page.offsetHeight ? box.height / page.offsetHeight : 1;
+      const end = last ? (last.getBoundingClientRect().bottom - box.top) / (scale || 1) : 0;
+      element.style.setProperty("--contents-end", `${Math.round(end)}px`);
+    };
+    reach();
+    const watch = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(reach);
+    watch?.observe(page);
+    const words = page.querySelector(".bp-toc");
+    if (words) watch?.observe(words);
+    void document.fonts?.ready.then(reach);
+    return () => watch?.disconnect();
+  }, []);
   return (
-    <div className="bp-scene" aria-hidden="true">
-      <ArtImage className="bp-scene-art" src={src} sync={sync} />
-    </div>
+    <>
+      <div className="bp-scene" data-whole={whole || undefined} aria-hidden="true">
+        <ArtImage className="bp-scene-art" src={src} sync={sync} />
+      </div>
+      {whole && <i ref={screen} className="bp-screen" aria-hidden="true" />}
+    </>
   );
 }
 

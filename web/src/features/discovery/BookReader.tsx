@@ -799,7 +799,7 @@ function SpreadReader({ bookId, card, origin, onDismiss, onNavigate, chapter, sh
               </h1>
               {book && !missing && <Contents chapters={chapters} onOpen={toChapter} />}
             </div>
-            <Scene src={art.page} sync={inLeaf} />
+            <Scene src={art.page} sync={inLeaf} whole />
           </>
         ) : (
           chapter && (

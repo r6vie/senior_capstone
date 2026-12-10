@@ -2022,6 +2022,14 @@
       "w": 1760,
       "x": 13160,
       "y": 0
+    },
+    "BrandMore.dc.html": {
+      "h": 3001,
+      "page": "brand",
+      "title": "Brand · three more lockups (serif caps, serif lowercase, page-block depth)",
+      "w": 1760,
+      "x": 1880,
+      "y": 0
     }
   },
   "createdOnFiles": {
@@ -2441,7 +2449,8 @@
     "ContentsScene.dc.html",
     "CoverNames.dc.html",
     "CoverNamesFix.dc.html",
-    "CoverNamesRule.dc.html"
+    "CoverNamesRule.dc.html",
+    "BrandMore.dc.html"
   ],
   "pages": [
     {

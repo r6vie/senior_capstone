@@ -749,33 +749,18 @@ def _short(text: str, limit: int) -> str:
 
 
 def _fit(text: str) -> dict:
-    """A book's contents lines and topics (books/lines.py): each chapter's first sentence, cut to fit, and the first
-    chapters' titles as topics. Only the parts asked for."""
+    """A book's topics (books/lines.py): the first chapters' titles, cut to fit. Only if asked for."""
     chapters = re.findall(r'<chapter number="(\d+)">\nTitle: ([^\n]*)\n(.*?)\n</chapter>', text, re.S)
     asked = text.rsplit("Set:", 1)[-1]
-    wanted = set(re.findall(r"\d+", asked.split(";")[0])) if "lines for chapters" in asked else set()
-    lines = [
-        {"chapter": int(number), "line": _short(re.split(r"(?<=[.!?])\s", body.strip())[0], 90)}
-        for number, _title, body in chapters
-        if number in wanted
-    ]
-    topics = [_short(title, 24) for _number, title, _body in chapters[:4]] if "topics" in asked else []
-    return {"lines": lines, "topics": topics}
+    return {
+        "topics": [_short(title, 24) for _number, title, _body in chapters[:3]] if "topics" in asked else []
+    }
 
 
 def _retitle(text: str) -> dict:
-    """Chapter titles for old books (books/retitle.py): each keeps its title, with its first sentence as the line."""
+    """Chapter titles for old books (books/retitle.py): each keeps its title."""
     chapters = re.findall(r'<chapter number="(\d+)">\nTitle: ([^\n]*)\n(.*?)\n</chapter>', text, re.S)
-    return {
-        "chapters": [
-            {
-                "chapter": int(n),
-                "title": title,
-                "line": _short(re.split(r"(?<=[.!?])\s", body.strip())[0], 90),
-            }
-            for n, title, body in chapters
-        ]
-    }
+    return {"chapters": [{"chapter": int(n), "title": title} for n, title, _body in chapters]}
 
 
 REPLIES = {

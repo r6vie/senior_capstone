@@ -40,7 +40,7 @@ def check_room_to_answer(params: dict) -> None:
 
 
 EMPTY_FACTS = '{"schools": [], "phrases": []}'
-EMPTY_FIT = '{"lines": [], "topics": []}'
+EMPTY_FIT = '{"topics": []}'
 
 
 class FakeClaude(Claude):
@@ -65,7 +65,7 @@ class FakeClaude(Claude):
         # step's reply.
         self.facts = facts
         self.fact_requests: list[dict] = []
-        # The same for a book's contents lines and topics (books/lines.py): nothing set by default.
+        # The same for a book's topics (books/lines.py): nothing set by default.
         self.fits = fits
         self.fit_requests: list[dict] = []
 

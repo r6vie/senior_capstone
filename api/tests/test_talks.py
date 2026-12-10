@@ -178,14 +178,7 @@ async def test_the_writer_can_say_there_is_no_book():
 
 
 async def test_a_clean_draft_becomes_a_seed_file_with_the_author_page():
-    lines = [
-        {"chapter": n, "line": f"The {word} line"} for n, word in ((1, "first"), (2, "second"), (3, "third"))
-    ]
-    claude = FakeClaude(
-        [reply(draft()), audit()],
-        facts=[facts()],
-        fits=[text_message(json.dumps({"lines": lines, "topics": []}))],
-    )
+    claude = FakeClaude([reply(draft()), audit()], facts=[facts()])
     written = await writer.write_book(claude, material())
     assert written.refused is None and [n for n, _ in written.rounds] == [1]
     assert [r["model"] for r in claude.requests] == [writer.WRITE_MODEL, writer.AUDIT_MODEL]
@@ -208,12 +201,8 @@ async def test_a_clean_draft_becomes_a_seed_file_with_the_author_page():
     assert file["cwru"] == [{"school": "CWRU", "degree": "BS", "year": 2015}]
     assert file["facts"] == {"phrases": PHRASES}
     assert file["design"] == seed.design_for("rosa-tamm")
-    # The contents lines come from the step every book's lines come from (books/lines.py), and the sources from the notes.
-    assert [c["contents_line"] for c in file["chapters"]] == [
-        "The first line",
-        "The second line",
-        "The third line",
-    ][: len(file["chapters"])]
+    # No contents lines (Josef, 2026-12-10), and no call for them; the sources come from the notes.
+    assert not any("contents_line" in c for c in file["chapters"]) and claude.fit_requests == []
     assert file["sources"] == [
         {"name": "Invented Magazine", "url": "https://example.com/rosa", "year": 2024, "kind": "article"}
     ]

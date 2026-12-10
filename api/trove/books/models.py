@@ -94,10 +94,6 @@ class Chapter(BaseModel):
     title: str
     # 3 to 5 sentences in the author's voice, one paragraph: a short preview of what the call is about.
     text: str
-    # One line under its title on the contents page (at most 90 characters, serif italic), written from its text
-    # (books/lines.py) and refreshed when the text changes. Null until written. Not `summary`: chapters saved before
-    # 2026-12-05 used that name for their text, and migrations.py would read one as the old shape.
-    contents_line: str | None = None
 
     @model_validator(mode="before")
     @classmethod

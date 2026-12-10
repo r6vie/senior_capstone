@@ -81,7 +81,6 @@ describe("my book, open", () => {
     const withTopics = {
       ...book,
       askMeAbout: ["Pinball", "Solenoids"],
-      chapters: book.chapters.map((c) => ({ ...c, contentsLine: `Line for ${c.title}` })),
     };
     show(client("shelf", { myBook: async () => withTopics }));
     expect(await bookShown()).toBeTruthy();
@@ -91,7 +90,7 @@ describe("my book, open", () => {
     expect(document.querySelector("img.bp-scene-art")?.getAttribute("src")).toBe(artFor("nora-book").page);
     const rows = [...document.querySelectorAll(".bp-toc li strong")].map((row) => row.textContent);
     expect(rows).toEqual(["One", "Two", "Three", "Four"]);
-    expect(screen.getByText("Line for Two")).toBeTruthy();
+    expect(document.querySelector(".bp-line")).toBeNull();
     // No back cover, no fields, no brush until Edit is pressed.
     expect(screen.queryByText("Back cover")).toBeNull();
     expect(document.querySelector("textarea")).toBeNull();

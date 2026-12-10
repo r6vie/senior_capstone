@@ -1,8 +1,8 @@
 """Give the books written before the new book page what it needs (docs/design/system.md, "Build handoff: the book"):
-a contents line under each chapter and Ask me about topics, from each book's own words (books/lines.py). A summary over
-300 characters or a title over 60 is shortened, in the book's own words (Josef, 2026-12-09: "Yes, AI shortens"), and an
-unclaimed or sample book's topics are fitted to four short ones. Safe to run again: it only fills what is missing or
-too long.
+Ask me about topics, from each book's own words (books/lines.py). A summary over 300 characters or a title over 60 is
+shortened, in the book's own words (Josef, 2026-12-09: "Yes, AI shortens"), and topics are fitted to at most three
+short ones. Chapters get no contents line any more (Josef, 2026-12-10). Safe to run again: it only fills what is
+missing or too long.
 
     python3 scripts/backfill_book_lines.py                  # dry run on your dev database: writes nothing
     python3 scripts/backfill_book_lines.py --write          # your dev database (MONGODB_DATABASE)
@@ -11,8 +11,8 @@ too long.
     python3 scripts/backfill_book_lines.py --retitle            # dry run: prints before -> after, saves the plan
     python3 scripts/backfill_book_lines.py --retitle --write    # saves exactly the titles that dry run printed
 
---retitle gives members' books chapter titles that name a core experience, with the scene the old title named moved
-to the contents line under it (books/retitle.py; Josef, 2026-12-09). Their chapter text is kept, and so is any title
+--retitle gives members' books chapter titles that name a core experience rather than a scene (books/retitle.py;
+Josef, 2026-12-09). Their chapter text is kept, and so is any title
 the member wrote. The dry run makes one Sonnet call a book and keeps what it printed in retitle-<database>.json;
 --write then saves that file as it is, with no AI, so what was spot-checked is what goes in. Delete the file for
 fresh titles.
@@ -45,7 +45,6 @@ CONCURRENT_BOOKS = 4
 
 @dataclass
 class Needs:
-    lines: list[str]
     topics: bool
     summary: bool
     title: bool
@@ -53,13 +52,10 @@ class Needs:
     trim: bool = False
 
     def any(self) -> bool:
-        return bool(self.lines) or self.topics or self.summary or self.title or self.trim
+        return self.topics or self.summary or self.title or self.trim
 
     def describe(self) -> str:
-        parts = [f"{len(self.lines)} lines"] if self.lines else []
-        return ", ".join(
-            parts + [name for name in ("topics", "summary", "title", "trim") if getattr(self, name)]
-        )
+        return ", ".join(name for name in ("topics", "summary", "title", "trim") if getattr(self, name))
 
 
 def needs_of(book: dict) -> Needs:
@@ -68,7 +64,6 @@ def needs_of(book: dict) -> Needs:
     # Any book's topic over the plate's 24 characters (Josef, 2026-12-09), a member's included: refitted in their words.
     too_long = topics is not None and any(len(topic) > MAX_TOPIC for topic in topics)
     return Needs(
-        lines=[c["id"] for c in book["chapters"] if not c.get("contents_line")],
         topics=topics is None or too_long,
         trim=topics is not None and not too_long and len(topics) > MAX_TOPICS,
         summary=len(book.get("blurb") or "") > MAX_BLURB,
@@ -77,10 +72,7 @@ def needs_of(book: dict) -> Needs:
 
 
 async def backfill(database, claude, book: dict, needs: Needs) -> lines.Fit:
-    found = await lines.fit(
-        claude, book, lines=needs.lines, topics=needs.topics, summary=needs.summary, title=needs.title
-    )
-    await lines.save_lines(database, book, found.lines)
+    found = await lines.fit(claude, book, topics=needs.topics, summary=needs.summary, title=needs.title)
     if needs.trim:
         await database.books.update_one(
             {"_id": book["_id"], "ask_me_about": book["ask_me_about"]},
@@ -109,8 +101,8 @@ def plan_path(database_name: str) -> Path:
     return Path(f"retitle-{database_name}.json")
 
 
-async def plan_retitles(claude, books: list[dict]) -> tuple[dict[str, dict[str, list[str]]], float]:
-    """Members' books, chapters retitled, printed before -> after. Book id to chapter id to [title, line]."""
+async def plan_retitles(claude, books: list[dict]) -> tuple[dict[str, dict[str, str]], float]:
+    """Members' books, chapters retitled, printed before -> after. Book id to chapter id to its new title."""
     limit = asyncio.Semaphore(CONCURRENT_BOOKS)
 
     async def one(book: dict) -> tuple[dict, retitle.Retitle | None]:
@@ -124,7 +116,7 @@ async def plan_retitles(claude, books: list[dict]) -> tuple[dict[str, dict[str, 
     for book, found in await asyncio.gather(*(one(book) for book in books)):
         spent += found.cost if found else 0.0
         if found and found.chapters:
-            plan[book["_id"]] = {chapter_id: list(new) for chapter_id, new in found.chapters.items()}
+            plan[book["_id"]] = dict(found.chapters)
         print(f"\n## {book['title']}")
         for chapter in book["chapters"]:
             new = found.chapters.get(chapter["id"]) if found else None
@@ -133,21 +125,23 @@ async def plan_retitles(claude, books: list[dict]) -> tuple[dict[str, dict[str, 
             elif new is None:
                 print(f"- {chapter['title']}  (no new title passed the checks: kept)")
             else:
-                print(f"- {chapter['title']}\n  -> {new[0]}\n     {new[1]}")
+                print(f"- {chapter['title']}\n  -> {new}")
     return plan, spent
 
 
-async def save_retitles(database, book: dict, chapters: dict[str, list[str]]) -> int:
+async def save_retitles(database, book: dict, chapters: dict[str, str | list[str]]) -> int:
     """Each onto the chapter as it was read: one the member retitled or rewrote meanwhile keeps theirs."""
     saved = 0
     for chapter in book["chapters"]:
         if (new := chapters.get(chapter["id"])) is None:
             continue
+        # A plan saved before contents lines were dropped holds [title, line]: only the title is kept.
+        title = new[0] if isinstance(new, list) else new
         match = {"c.id": chapter["id"], "c.title": chapter["title"], "c.title_edited": {"$ne": True}}
         match |= {"c.text": chapter["text"]} if "text" in chapter else {}
         await database.books.update_one(
             {"_id": book["_id"]},
-            {"$set": {"chapters.$[c].title": new[0], "chapters.$[c].contents_line": new[1]}},
+            {"$set": {"chapters.$[c].title": title}},
             array_filters=[match],
         )
         saved += 1
@@ -261,9 +255,6 @@ async def main(argv: list[str]) -> int:
                     failed.append(f"{book['title']}: {type(error).__name__}")
                     return
                 spent += found.cost
-                missed = len(needs.lines) - len(found.lines)
-                if missed:
-                    failed.append(f"{book['title']}: {missed} lines didn't pass the checks")
 
         await asyncio.gather(*(one(book, needs) for book, needs in todo))
         print(f"\n{settings.mongodb_database}: backfilled {len(todo)} books for ${spent:.3f}.")
