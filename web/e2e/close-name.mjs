@@ -2,7 +2,8 @@
 // animation the name on the title jumps down"). On a production build, in Chrome and WebKit at 1440 and 390, a book is
 // opened from a shelf and from the hero and closed with Close; every frame records where the name's letters are, on
 // the flying cover and on the shelf's. The name on the close's last frame and on the cover after the handoff must
-// match to within 1px.
+// match to within 1px. On a wide screen the cover must also land with the book's own outline and no depth showing:
+// the outline came out thicker, with a black band down one side, and both vanished at the handoff (2026-12-10).
 //
 //   TROVE_API_PORT=8000 TROVE_SESSION=<token> npm --prefix web run test:close-name
 //
@@ -53,12 +54,34 @@ function record() {
     if (!rects.length) return null;
     return [Math.min(...rects.map((r) => r.left)), Math.min(...rects.map((r) => r.top))];
   };
+  // The desktop cover's outline as drawn across and down, and how much of what gives the flying book depth still shows.
+  const outline = (front) => {
+    if (!front?.offsetWidth) return null;
+    const box = front.getBoundingClientRect();
+    const edge = getComputedStyle(front, "::after");
+    const scale = new DOMMatrix(edge.transform);
+    const line = Number.parseFloat(edge.borderLeftWidth);
+    return [
+      line * scale.a * (box.width / front.offsetWidth),
+      line * scale.d * (box.height / front.offsetHeight),
+    ];
+  };
+  const depth = () =>
+    Math.max(
+      0,
+      ...[
+        ...document.querySelectorAll(".br-board, .br-block, .br-edge, .br-cover-rim, .br-static.br-right"),
+      ].map((each) => Number(getComputedStyle(each).opacity)),
+    );
   window.__frames = [];
   const tick = () => {
     window.__frames.push({
       fly: letters(document.querySelector(".br-cover-type > span, .pr-leaf-type .book-author")),
       rest: letters(window.__cover.querySelector(".book-author")),
       open: Boolean(document.querySelector("dialog[open]")),
+      outline: outline(document.querySelector(".br-cover-front")),
+      line: Number.parseFloat(getComputedStyle(window.__cover.querySelector(".book-cover")).borderLeftWidth),
+      depth: depth(),
     });
     requestAnimationFrame(tick);
   };
@@ -115,6 +138,14 @@ async function run(browser, engine, width, where) {
       Math.abs(across) <= 1 && Math.abs(down) <= 1,
       `${at}: the name stays put at the handoff (${across.toFixed(1)}px across, ${down.toFixed(1)}px down)`,
     );
+    const end = frames[last];
+    if (end.outline) {
+      check(
+        end.outline.every((width) => Math.abs(width - end.line) <= 0.15),
+        `${at}: the outline lands as thick as the book's (${end.outline.map((w) => w.toFixed(2)).join(" x ")}px, ${end.line}px)`,
+      );
+      check(end.depth <= 0.35, `${at}: it lands flat (its depth at ${end.depth.toFixed(2)} opacity)`);
+    }
   }
   await context.close();
 }

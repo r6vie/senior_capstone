@@ -92,8 +92,6 @@ const PAGE_W = 570;
 /** The closed cover (.br-cover): 584 x 708, from the spine. */
 const COVER_W = 584;
 const COVER_H = 708;
-/** The closed cover's outline (.br-cover-front border). */
-const COVER_OUTLINE = 6;
 /** How many hinged strips a turning page bends with. More bend more smoothly and cost more layers. */
 const LEAF_STRIPS = 6;
 
@@ -365,7 +363,11 @@ function SpreadReader({ bookId, card, origin, onDismiss, onNavigate, chapter }: 
     );
     element.style.setProperty("--reader-scale-x", String(scaleX));
     element.style.setProperty("--reader-scale-y", String(scaleY));
-    const book = document.querySelector<HTMLElement>(".book[data-out]");
+    // The hero's and search's books are printed from too (data-reader-source): their outline and type differ in size
+    // from the stand-in's, and the cover must be the book it lands on.
+    const book =
+      document.querySelector<HTMLElement>(".book[data-out]") ??
+      document.querySelector<HTMLElement>("[data-reader-source]");
     if (book) printCover(element, book);
     return true;
   }
@@ -404,9 +406,13 @@ function SpreadReader({ bookId, card, origin, onDismiss, onNavigate, chapter }: 
     const px = (value: number) => `${value}px`;
     const set = (property: string, value: string) => element.style.setProperty(property, value);
     set("--print-across", String(across));
+    set("--print-down", String(down));
+    // The outline is the shelf book's own line, drawn at its size and scaled up with the cover (BookReader.css), so in
+    // flight's first and last frames it is exactly as thick as the book's.
+    set("--print-edge", px(outline || 2));
     set("--print-squash", String(down / across));
-    set("--print-left", px((titleBox.left - box.left) * across - COVER_OUTLINE));
-    set("--print-top", px((titleBox.top - box.top) * down - COVER_OUTLINE));
+    set("--print-left", px((titleBox.left - box.left) * across));
+    set("--print-top", px((titleBox.top - box.top) * down));
     set("--print-width", px(titleBox.width * across));
     // A title fitted to its cover (CoverTitle) is printed at the size it was set.
     const titleType = title.querySelector<HTMLElement>(".book-title-fit") ?? title;
@@ -416,7 +422,7 @@ function SpreadReader({ bookId, card, origin, onDismiss, onNavigate, chapter }: 
     // The name's room above for an accent is padding (the gap above is measured to its box, padding and all), so it
     // is printed too: without it the name landed that much higher than the shelf book's and dropped at the handoff.
     set("--print-name-pad", px(Number.parseFloat(getComputedStyle(name).paddingTop) * across));
-    set("--print-hinge", px((Number.parseFloat(hinge.left) + outline) * across - COVER_OUTLINE));
+    set("--print-hinge", px((Number.parseFloat(hinge.left) + outline) * across));
     set("--print-hinge-width", px(Number.parseFloat(hinge.width) * across));
     const lines = { title: linesOf(title), name: linesOf(name) };
     if (lines.title && lines.name) setPrinted({ title: lines.title, name: lines.name });
@@ -505,7 +511,8 @@ function SpreadReader({ bookId, card, origin, onDismiss, onNavigate, chapter }: 
       // rises with its own hover transition once it is back (styles.css, .book-rise): landing risen in the flight's
       // perspective never matched the swung shelf cover, and the name moved at the handoff (Josef, 2026-12-09: "do
       // what will look better").
-      if (shelfBook) fitLanding(modal, element, shelfBook);
+      const landing = shelfBook ?? document.querySelector<HTMLElement>("[data-reader-source]");
+      if (landing) fitLanding(modal, element, landing);
     } else {
       finish();
       return;
@@ -764,20 +771,21 @@ function SpreadReader({ bookId, card, origin, onDismiss, onNavigate, chapter }: 
   function leafStrip(turn: { from: number; to: number }, ahead: boolean, index: number): ReactNode {
     if (index >= LEAF_STRIPS) return null;
     const width = PAGE_W / LEAF_STRIPS;
-    // A right page's slice by the spine starts at its left edge; a left page's at its right edge.
-    const near = index * width;
-    const far = PAGE_W - (index + 1) * width;
+    // A right page's slice by the spine starts at its left edge; a left page's at its right edge. Strips are drawn a
+    // pixel wider than their share (BookReader.css), which a left page's slice must allow for: without it every left
+    // page on the leaf sat a pixel out from the spine, and the gutter rule showed beside the static one, a pixel wider.
+    const at = { right: -index * width, left: 1 - (PAGE_W - (index + 1) * width) };
     const front: Side = ahead ? "right" : "left";
     const back: Side = ahead ? "left" : "right";
     return (
       <div className="br-strip">
         <div className="br-face">
-          <div className={`br-page br-${front}`} style={{ left: -(ahead ? near : far) }}>
+          <div className={`br-page br-${front}`} style={{ left: at[front] }}>
             {pageOf(turn.from, front, true)}
           </div>
         </div>
         <div className="br-face br-face-back">
-          <div className={`br-page br-${back}`} style={{ left: -(ahead ? far : near) }}>
+          <div className={`br-page br-${back}`} style={{ left: at[back] }}>
             {pageOf(turn.to, back, true)}
           </div>
         </div>
