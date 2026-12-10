@@ -120,6 +120,10 @@ def sent(claude: FakeClaude, n: int) -> str:
     )
 
 
+def fact_sent(claude: FakeClaude) -> str:
+    return claude.fact_requests[-1]["messages"][0]["content"]
+
+
 # Their words
 
 
@@ -168,12 +172,15 @@ async def test_the_writer_can_say_there_is_no_book():
 
 
 async def test_a_clean_draft_becomes_a_seed_file_with_the_author_page():
-    claude = FakeClaude([reply(draft()), audit(), facts()])
+    claude = FakeClaude([reply(draft()), audit()], facts=[facts()])
     written = await writer.write_book(claude, material())
     assert written.refused is None and [n for n, _ in written.rounds] == [1]
-    assert [r["model"] for r in claude.requests] == [writer.WRITE_MODEL, writer.AUDIT_MODEL, FACTS_MODEL]
+    assert [r["model"] for r in claude.requests] == [writer.WRITE_MODEL, writer.AUDIT_MODEL]
+    assert [r["model"] for r in claude.fact_requests] == [FACTS_MODEL]
     assert "note 0" in sent(claude, 0) and "chemistry" not in sent(claude, 0)
-    assert "CWRU tie: CWR '15, chemistry" in sent(claude, 2) and "What they do: Founder" in sent(claude, 2)
+    assert "CWRU tie: CWR '15, chemistry" in fact_sent(claude) and "What they do: Founder" in fact_sent(
+        claude
+    )
     file = seed.seed_file(material(), written.book)
     SeedPerson.model_validate(file)
     assert file["source_line"] == "Written from their words in Invented Magazine (2024)"
@@ -199,7 +206,6 @@ async def test_problems_get_one_rewrite_and_are_checked_again():
             ),
             reply(draft(blurb="I grew packaging in a tub under my desk.")),
             audit(),
-            facts(),
         ]
     )
     written = await writer.write_book(claude, material())
@@ -214,7 +220,7 @@ async def test_a_chapter_still_failing_is_dropped_and_too_few_left_is_refused():
     bad = chapter(2, quote="I said no to the shoe company on the spot")
     four = draft(chapters=[chapter(0), chapter(1), chapter(2), chapter(3, quote=PASSAGES[3][:60])])
     unsupported = {"where": "chapter 4", "words": "Pallets", "why": "Unsupported."}
-    claude = FakeClaude([*[reply(four), audit(unsupported)] * (writer.MAX_REWRITES + 1), facts()])
+    claude = FakeClaude([reply(four), audit(unsupported)] * (writer.MAX_REWRITES + 1), facts=[facts()])
     written = await writer.write_book(claude, material())
     assert written.book is not None and written.dropped == ["Pallets"] and len(written.book.chapters) == 3
 
@@ -239,7 +245,7 @@ async def test_a_sentence_still_failing_is_cut_when_enough_is_left():
     chapters = [chapter(0) | {"text": text}, chapter(1), chapter(2)]
     problem = {"where": "chapter 1", "words": "forty chains", "why": "She never gave a number."}
     claude = FakeClaude(
-        [*[reply(draft(chapters=chapters)), audit(problem)] * (writer.MAX_REWRITES + 1), facts()]
+        [reply(draft(chapters=chapters)), audit(problem)] * (writer.MAX_REWRITES + 1), facts=[facts()]
     )
     written = await writer.write_book(claude, material())
     assert (
@@ -255,7 +261,7 @@ async def test_a_page_line_still_failing_is_left_off_not_the_book():
         {"where": "ask_me_about", "words": "Humidity in grow rooms", "why": "She said air handling."},
     ]
     four = draft(ask_me_about=[*draft()["ask_me_about"], "Saying no from a parked car"])
-    claude = FakeClaude([*[reply(four), audit(*problems)] * (writer.MAX_REWRITES + 1), facts()])
+    claude = FakeClaude([reply(four), audit(*problems)] * (writer.MAX_REWRITES + 1), facts=[facts()])
     written = await writer.write_book(claude, material())
     assert written.book.about_line is None and written.left_off == ["about_line", "ask_me_about"]
     assert written.book.ask_me_about == [
@@ -352,4 +358,4 @@ def test_a_publication_is_named_without_its_notes():
 async def test_reading_facts_from_nothing_costs_nothing():
     claude = FakeClaude([])
     assert await read_facts(claude, "  ", kind="a résumé") == (Facts(), 0.0)
-    assert claude.requests == []
+    assert claude.fact_requests == []

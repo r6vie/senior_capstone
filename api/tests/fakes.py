@@ -39,6 +39,9 @@ def check_room_to_answer(params: dict) -> None:
         )
 
 
+EMPTY_FACTS = '{"organizations": [], "fields": [], "schools": [], "city": null, "stage": null}'
+
+
 class FakeClaude(Claude):
     """Returns scripted responses in order and records every request it was sent."""
 
@@ -47,6 +50,7 @@ class FakeClaude(Claude):
         responses: list[BetaMessage] | None = None,
         model: str = "claude-opus-5-5",
         notes: list[BetaMessage] | None = None,
+        facts: list[BetaMessage] | None = None,
     ):
         self.model = model
         self.responses = list(responses or [])
@@ -54,11 +58,19 @@ class FakeClaude(Claude):
         # makes on every sent answer can't take a reply queued for the next question.
         self.notes = notes
         self.requests: list[dict] = []
+        # Hidden search facts are read beside the interview's own steps (interview/facts.py). Their replies come from
+        # here, an empty card by default, and their requests are kept apart, so they never take or shift another
+        # step's reply.
+        self.facts = facts
+        self.fact_requests: list[dict] = []
 
     async def create(self, **params) -> BetaMessage:
         """The next scripted reply. A queued exception (an SDK error, BudgetExceeded) is raised instead, through
         the same `calling` guard as the real client, so it is classified and held back the same way."""
         check_room_to_answer(params)
+        if prompt_name(params.get("system")) == "interview/facts":
+            self.fact_requests.append(self.request(params))
+            return self.facts.pop(0) if self.facts else text_message(EMPTY_FACTS)
         with calling():
             queue = self.responses
             self.requests.append(self.request(params))

@@ -95,8 +95,9 @@ def described(facts: dict) -> str:
 # Where a book's facts come from. Each source keeps its own part of the record, so one never overwrites another;
 # where two give one city or stage, the earlier source here wins: what a member declared over what was read from
 # their résumé.
-Source = Literal["declared", "resume", "seed"]
-SOURCES: tuple[str, ...] = ("declared", "resume", "seed")
+# "interview" is read from the member's own answers, so it wins over their résumé (Josef, 2026-12-09).
+Source = Literal["declared", "interview", "resume", "seed"]
+SOURCES: tuple[str, ...] = ("declared", "interview", "resume", "seed")
 
 
 def merged(by_source: dict[str, dict]) -> dict:
