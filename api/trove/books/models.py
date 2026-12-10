@@ -82,8 +82,8 @@ def current_design(value: object) -> object:
 # A design read back from the database.
 StoredDesign = Annotated[Design | None, BeforeValidator(current_design)]
 # The Ask me about topics on the author's plate: up to four chips, each a few words (books/lines.py writes them).
-# A topic fits one chip on the author plate (Josef, 2026-12-09: 24, down from 40).
-MAX_TOPICS, MAX_TOPIC = 4, 24
+# Up to three topics, each fitting one chip on the author plate (Josef, 2026-12-09: 3 of 24, down from 4 of 40).
+MAX_TOPICS, MAX_TOPIC = 3, 24
 # The Librarian writes 3 to 5 sentences and keeps under MAX_TEXT; this leaves the member some room past that.
 MAX_CHAPTER_TEXT = 1200
 DEFAULT_COPIES = 3
@@ -145,14 +145,16 @@ class BookCard(BaseModel):
 
 
 class SourcePart(BaseModel):
-    """A piece of an unclaimed book's source note. With a url, it's the source's name, shown as a link to it."""
+    """One source of an unclaimed book, for the one line under its plate: "Sources: [Weatherhead News](url), 2019 ·
+    [Personal blog](url), 2020" (Josef, 2026-12-09). The page joins them; the name links to the url when there is one."""
 
-    text: str
+    name: str
     url: str | None = None
+    year: int | None = None
 
 
 def first_topics(value: object) -> object:
-    """At most four topics are shown; a book seeded before the cap keeps its first four."""
+    """At most three topics are shown, strongest first; a book from before the cap keeps its first three."""
     return value[:MAX_TOPICS] if isinstance(value, list) else []
 
 
@@ -175,8 +177,8 @@ class PublicBookResponse(BookCard):
     # The plate's CWRU line, from the author's account, or an unclaimed book's seed. Null when there's no program or
     # year: the line is left out.
     author_cwru: AuthorCwru | None = None
-    # An unclaimed book only: where it was written from, read in order, e.g. [{"text": "Written from Emily's 2024
-    # interview with "}, {"text": "Case Alumnus", "url": "https://…"}, {"text": "."}]. Null on every other book.
+    # An unclaimed book only: its sources, at most two, the one it draws on most first, e.g. [{"name": "Weatherhead
+    # News", "url": "https://…", "year": 2019}]. Shown as "Source: …" or "Sources: … · …". Null on every other book.
     source_note: list[SourcePart] | None = None
     # Whether the signed-in member has bookmarked it (always false for a visitor). Only they ever see it.
     bookmarked: bool = False

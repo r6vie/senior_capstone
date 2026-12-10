@@ -229,70 +229,40 @@ def book_document(person: SeedPerson) -> dict:
     }
 
 
-_PHRASES = {
-    "interview": "interview with",
-    "podcast": "interview on",
-    "talk": "talk for",
-    "essay": "essay in",
+# A source named by a web address ("arilewis.com blog") is named by what it is instead (Josef, 2026-12-09).
+_PLAIN_NAMES = {
+    "interview": "Interview",
+    "podcast": "Podcast",
+    "talk": "Talk",
+    "essay": "Personal blog",
+    "article": "Article",
 }
+MAX_SOURCES = 2
 
 
-def _linkable(source: SeedSource) -> tuple[str, str | None]:
-    """The name a source is shown by, and its link. A name that reads as a web address ("arilewis.com") would be a
-    way to reach the person before a checkout, so it's shown plainly as "a web publication", without a link."""
+def _shown_name(source: SeedSource) -> tuple[str, str | None]:
+    """The name a source is shown by, and its link. A name that reads as a web address would be a way to reach the
+    person before a checkout, so it's shown by its kind, without a link."""
     try:
         check_text(source.name)
     except EditRefused:
-        return "a web publication", None
+        return _PLAIN_NAMES.get(source.kind or "", "Article"), None
     return source.name, str(source.url) if source.url else None
 
 
-def _joined(parts: list[dict]) -> list[dict]:
-    """Neighbouring plain parts read as one."""
-    joined: list[dict] = []
-    for part in parts:
-        if joined and part.get("url") is None and joined[-1].get("url") is None:
-            joined[-1] = {"text": joined[-1]["text"] + part["text"]}
-        else:
-            joined.append(part)
-    return joined
-
-
 def source_note(person: SeedPerson) -> list[dict] | None:
-    """The line under an unclaimed book's plate, as parts the page joins: "Written from Emily's 2024 interview with
-    [Case Alumnus]." Built here, from the seed's facts, so none of it is the model's. The first name, because the
-    sources never say how a person wants to be referred to, and a name needs no pronoun."""
-    if not person.sources:
-        return [{"text": person.source_line}] if person.source_line else None
-    first = person.full_name.split()[0]
-    if len(person.sources) == 1:
-        source = person.sources[0]
-        name, url = _linkable(source)
-        year = f"{source.year} " if source.year else ""
-        if source.kind in _PHRASES:
-            lead, tail = f"Written from {first}\u2019s {year}{_PHRASES[source.kind]} ", "."
-        else:
-            lead, tail = (
-                f"Written from {first}\u2019s words in ",
-                f" ({source.year})." if source.year else ".",
-            )
-        return _joined([{"text": lead}, {"text": name, "url": url}, {"text": tail}])
-    # Several: each publication once, with its years. "Written from Emily's words in A (2022, 2023) and B."
-    grouped: dict[str, tuple[str | None, list[int]]] = {}
+    """The line under an unclaimed book's plate, the same for everyone (Josef, 2026-12-09): its sources as name, link
+    and year, the page joining them. Each publication once, at most two, in the seed's order, which puts the one the
+    book draws on most first (talks/seed.py)."""
+    shown: list[dict] = []
     for source in person.sources:
-        name, url = _linkable(source)
-        _url, years = grouped.setdefault(name, (url, []))
-        if source.year and source.year not in years:
-            years.append(source.year)
-    parts: list[dict] = [{"text": f"Written from {first}\u2019s words in "}]
-    for n, (name, (url, years)) in enumerate(grouped.items()):
-        if n:
-            parts.append({"text": " and " if n == len(grouped) - 1 else ", "})
-        parts.append({"text": name, "url": url})
-        if years:
-            parts.append({"text": f" ({', '.join(map(str, sorted(years)))})"})
-    parts.append({"text": "."})
-    return _joined(parts)
+        name, url = _shown_name(source)
+        if any(part["name"] == name for part in shown):
+            continue
+        shown.append({"name": name, "url": url, "year": source.year})
+        if len(shown) == MAX_SOURCES:
+            break
+    return shown or None
 
 
 def author_cwru(person: SeedPerson) -> dict | None:

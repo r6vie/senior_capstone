@@ -3064,13 +3064,16 @@ export interface components {
         };
         /**
          * SourcePart
-         * @description A piece of an unclaimed book's source note. With a url, it's the source's name, shown as a link to it.
+         * @description One source of an unclaimed book, for the one line under its plate: "Sources: [Weatherhead News](url), 2019 ·
+         *     [Personal blog](url), 2020" (Josef, 2026-12-09). The page joins them; the name links to the url when there is one.
          */
         SourcePart: {
-            /** Text */
-            text: string;
+            /** Name */
+            name: string;
             /** Url */
             url?: string | null;
+            /** Year */
+            year?: number | null;
         };
         /** SparkRequest */
         SparkRequest: {

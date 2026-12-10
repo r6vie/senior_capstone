@@ -55,12 +55,25 @@ def kind_of(source) -> str:
     return "article"
 
 
-def sources_of(material: Material) -> list[dict]:
-    """Each source with a publication, for the line under the plate: "Written from Emily's 2024 interview with …"."""
+def sources_of(material: Material, book: TalkBook | None = None) -> list[dict]:
+    """Each source with a publication, for the line under the plate, the one the book's quotes draw on most first."""
+    drawn = [0] * len(material.sources)
+    for chapter in book.chapters if book else []:
+        for quote in chapter.quotes:
+            if (home := material.find(quote)) is not None and 0 <= material.passages[home].source < len(
+                drawn
+            ):
+                drawn[material.passages[home].source] += 1
+    order = sorted(range(len(material.sources)), key=lambda n: -drawn[n])
     return [
-        {"name": source.publication, "url": source.url, "year": source.year, "kind": kind_of(source)}
-        for source in material.sources
-        if source.publication
+        {
+            "name": material.sources[n].publication,
+            "url": material.sources[n].url,
+            "year": material.sources[n].year,
+            "kind": kind_of(material.sources[n]),
+        }
+        for n in order
+        if material.sources[n].publication
     ]
 
 
@@ -87,7 +100,7 @@ def seed_file(material: Material, book: TalkBook) -> dict:
         ask_me_about=book.ask_me_about,
         cwru=[school.model_dump(exclude_none=True) for school in book.facts.schools],
         facts=book.facts.model_dump(exclude={"schools"}, exclude_none=True) or None,
-        sources=sources_of(material),
+        sources=sources_of(material, book),
         source_line=source_line(material),
         source_url=next((source.url for source in material.sources if source.url), None),
         source={
