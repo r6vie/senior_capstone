@@ -2,7 +2,13 @@ import { useId, useRef, useState } from "react";
 import { Button } from "../../ui/Button";
 import { Floor } from "../../ui/Floor";
 import { LibrarianRig } from "../../ui/rig";
-import { type Affiliation, type MemberContext, MemberContextFields } from "../account/MemberContextFields";
+import {
+  type Affiliation,
+  type CwruDetails,
+  CwruDetailsFields,
+  type MemberContext,
+  MemberContextFields,
+} from "../account/MemberContextFields";
 import { ErrorMessage, IvTop } from "./InterviewFrame";
 import { reducedMotion } from "./librarian/pen";
 import "./Welcome.css";
@@ -39,6 +45,7 @@ export function Welcome({
   busy,
   initialAffiliations,
   initialFounder,
+  initialDetails,
   onStart,
 }: {
   userId: string;
@@ -47,8 +54,10 @@ export function Welcome({
   busy: string | null;
   initialAffiliations: Affiliation[];
   initialFounder: boolean;
-  onStart: (resume: File | null, context: MemberContext) => void;
+  initialDetails: CwruDetails;
+  onStart: (resume: File | null, context: MemberContext, details: CwruDetails) => void;
 }) {
+  const [details, setDetails] = useState(initialDetails);
   const [entrance] = useState(() => firstVisit(userId) && !reducedMotion());
   const [affiliations, setAffiliations] = useState(initialAffiliations);
   const [founder, setFounder] = useState(initialFounder);
@@ -106,6 +115,9 @@ export function Welcome({
                 onAffiliationsChange={setAffiliations}
                 onFounderChange={setFounder}
               />
+            </div>
+            <div className="wl-cwru">
+              <CwruDetailsFields value={details} onChange={setDetails} />
             </div>
             <fieldset className="wl-resume">
               <legend>A résumé, if you like</legend>
@@ -171,7 +183,7 @@ export function Welcome({
               <button
                 type="button"
                 className="iv-textlink"
-                onClick={() => onStart(null, { affiliations, founder })}
+                onClick={() => onStart(null, { affiliations, founder }, details)}
               >
                 Start without it
               </button>
@@ -201,7 +213,7 @@ export function Welcome({
                         floor: floor.getBoundingClientRect().height,
                       }
                     : null;
-                onStart(resume, { affiliations, founder });
+                onStart(resume, { affiliations, founder }, details);
               }}
               aria-busy={Boolean(busy)}
             >

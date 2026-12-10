@@ -11,6 +11,9 @@ const auth = vi.hoisted(() => ({
     email_notifications: true,
     affiliations: null as ("current_student" | "alumni" | "not_cwru")[] | null,
     founder: null as boolean | null,
+    city: null as string | null,
+    program: null as string | null,
+    class_year: null as number | null,
   },
   signOut: vi.fn(),
   refreshUser: vi.fn(),
@@ -29,6 +32,9 @@ beforeEach(() => {
     email_notifications: true,
     affiliations: null,
     founder: null,
+    city: null,
+    program: null,
+    class_year: null,
   };
   api.GET.mockResolvedValue({ data: contact });
 });
@@ -180,6 +186,45 @@ describe("Settings", () => {
         body: { affiliations: ["current_student"], founder: true },
       }),
     );
+  });
+
+  it("saves city, program and class year on leaving a field, shown as kept, clearing an emptied one", async () => {
+    auth.user = {
+      ...auth.user,
+      affiliations: ["alumni"],
+      founder: false,
+      city: "Akron",
+      program: null,
+      class_year: 2019,
+    };
+    api.PUT.mockImplementation(async (_path: string, { body }: { body: unknown }) => ({ data: body }));
+    show();
+    expect((screen.getByLabelText("City") as HTMLInputElement).value).toBe("Akron");
+    expect((screen.getByLabelText("Class year") as HTMLInputElement).value).toBe("2019");
+    fireEvent.change(screen.getByLabelText("City"), { target: { value: "" } });
+    fireEvent.change(screen.getByLabelText("Program"), { target: { value: "MBA " } });
+    fireEvent.blur(screen.getByLabelText("Program"));
+    expect(api.PUT).toHaveBeenCalledWith("/auth/me/cwru", {
+      body: { city: null, program: "MBA", class_year: 2019 },
+    });
+    expect(await screen.findByText("✓ Saved")).toBeTruthy();
+    // Leaving again with nothing changed sends nothing.
+    fireEvent.blur(screen.getByLabelText("City"));
+    expect(api.PUT).toHaveBeenCalledTimes(1);
+  });
+
+  it("waits for a class year's four digits, and says so only on leaving the field", async () => {
+    vi.useFakeTimers();
+    auth.user = { ...auth.user, affiliations: ["alumni"], founder: false };
+    show();
+    fireEvent.change(screen.getByLabelText("Class year"), { target: { value: "20" } });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2000);
+    });
+    expect(api.PUT).not.toHaveBeenCalledWith("/auth/me/cwru", expect.anything());
+    expect(screen.queryByText("A class year is four digits, like 2019.")).toBeNull();
+    fireEvent.blur(screen.getByLabelText("Class year"));
+    expect(screen.getByText("A class year is four digits, like 2019.")).toBeTruthy();
   });
 
   it("keeps the last place ticked, as the server does", () => {

@@ -149,6 +149,24 @@ class MemberContextUpdate(RequestBody):
         return value
 
 
+def _blank_is_none(value: str | None) -> str | None:
+    """One line of text, or None for an empty field (clearing it)."""
+    value = value.strip() if value is not None else None
+    if value and any(mark in value for mark in "\r\n"):
+        raise ValueError("Keep this to one line.")
+    return value or None
+
+
+class CwruDetailsUpdate(RequestBody):
+    """Where the member lives now, and what and when they studied at CWRU, in their own words: each optional, and an
+    empty one clears it (board CwruFields, Josef 2026-12-09). Only search uses them for now; the author page will
+    show program and class year once its design is approved."""
+
+    city: Annotated[str | None, Field(max_length=120), AfterValidator(_blank_is_none)] = None
+    program: Annotated[str | None, Field(max_length=120), AfterValidator(_blank_is_none)] = None
+    class_year: Annotated[int | None, Field(ge=1900, le=2100)] = None
+
+
 class DeleteAccountRequest(RequestBody):
     """Deleting an account cannot be undone, so the member types their email to confirm."""
 
@@ -172,6 +190,10 @@ class UserResponse(BaseModel):
     # Null until an existing member supplies the one-time context. A member can be both.
     affiliations: list[Affiliation] | None
     founder: bool | None
+    # Optional details a member gives (CwruDetailsUpdate); null until they do.
+    city: str | None = None
+    program: str | None = None
+    class_year: int | None = None
     # False until the member enters the code sent to their email.
     verified: bool
     # The browser's IANA zone, last sent by the web; null until then (emails then use UTC).

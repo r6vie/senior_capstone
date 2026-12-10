@@ -276,6 +276,13 @@ Patterns added after v1. Each entry: name, the task it solves, date, owner, snip
   box's sunk foot, which never moves. Listening happens inside the box (the words as they come), with Speak turned
   into Stop in its place (Josef, 2026-12-09). No "Listening…" or "This is what I heard" lines; the microphone's own
   news (it stopped, or failed) sits inside the box over the foot.
+- **City, Program and Class year** (board `CwruFields`, approved by Josef 2026-12-09; `CwruDetailsFields` in
+  `web/src/features/account/MemberContextFields.tsx`): three optional plain text fields in one row under the place
+  chips, on the welcome before the interview and in Settings, City first. No "optional", no hints, no suggestions
+  list; they stay when Not part of CWRU is ticked. Labels take their setting's style (the welcome card's small caps,
+  Settings' 14px field labels). Class year takes four digits only. On a phone City runs the width and Program and
+  Class year share the next line. The welcome's short-window step tightens the spectacles and headline a little more
+  so Start stays on the first screen at 1280 × 720; `web/e2e/cwru-fields.mjs` checks it at 1440, 1280 × 720 and 390.
 - **A screen fits a short window in one order** (2026-12-08, Josef; search): a screen whose art stands on the bottom
   edge under a stack hanging from the header closes the stack up first (it moves toward the header and its type gets
   smaller), then makes the art smaller down to a set minimum, then drops the least needed words (a member's opening

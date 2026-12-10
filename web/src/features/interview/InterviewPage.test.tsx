@@ -215,10 +215,29 @@ describe("InterviewPage", () => {
       fireEvent.click(screen.getByLabelText("I am a founder"));
       fireEvent.click(start);
       expect(await screen.findByText(/spent years getting good at/)).toBeTruthy();
-      expect(saveContext).toHaveBeenCalledWith({
-        affiliations: ["current_student", "alumni"],
-        founder: true,
-      });
+      expect(saveContext).toHaveBeenCalledWith(
+        { affiliations: ["current_student", "alumni"], founder: true },
+        { city: "", program: "", classYear: "" },
+      );
+    });
+
+    it("asks City, Program and Class year under the places, optional, and starts with what was typed", async () => {
+      const saveContext = vi.fn(async () => undefined);
+      renderWith(fake(), saveContext);
+      await skipIntro();
+      fireEvent.click(screen.getByLabelText("Alumni"));
+      fireEvent.change(screen.getByLabelText("City"), { target: { value: "Cleveland, OH" } });
+      fireEvent.change(screen.getByLabelText("Program"), { target: { value: "MBA" } });
+      // Only digits, four at most.
+      fireEvent.change(screen.getByLabelText("Class year"), { target: { value: "2019a9" } });
+      expect((screen.getByLabelText("Class year") as HTMLInputElement).value).toBe("2019");
+      fireEvent.click(screen.getByRole("button", { name: /start the interview/i }));
+      await waitFor(() =>
+        expect(saveContext).toHaveBeenCalledWith(
+          { affiliations: ["alumni"], founder: false },
+          { city: "Cleveland, OH", program: "MBA", classYear: "2019" },
+        ),
+      );
     });
 
     it("clears a file's error when another is picked", async () => {
