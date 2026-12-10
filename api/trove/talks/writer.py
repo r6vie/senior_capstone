@@ -17,7 +17,6 @@ from dataclasses import dataclass, field
 from pydantic import BaseModel
 
 from trove.ai.client import Claude
-from trove.books.lines import fit
 from trove.books.models import MAX_TOPIC as BOOK_TOPIC
 from trove.books.models import MAX_TOPICS as BOOK_TOPICS
 from trove.books.service import EditRefused, check_text
@@ -89,8 +88,6 @@ class TalkBook:
     ask_me_about: list[str] | None
     # Hidden search facts (discovery/facts.py), CWRU degrees included: found by search, never shown.
     facts: Facts = field(default_factory=Facts)
-    # Each chapter's line on the contents page, in chapter order (books/lines.py); None where none passed.
-    contents_lines: list[str | None] = field(default_factory=list)
 
 
 @dataclass
@@ -133,22 +130,7 @@ async def write_book(claude: Claude, material: Material) -> Written:
         written.spend.dollars += cost
         written.spend.calls += 1
         written.book.facts = stated_schools(material, facts)
-        await _contents_lines(claude, written)
     return written
-
-
-async def _contents_lines(claude: Claude, written: Written) -> None:
-    """The contents lines, by the same step every book's lines come from, written from the finished chapters."""
-    book = written.book
-    chapters = [{"id": str(n), "title": c.title, "text": c.text} for n, c in enumerate(book.chapters)]
-    found = await fit(
-        claude,
-        {"title": book.title, "blurb": book.blurb, "chapters": chapters},
-        lines=[c["id"] for c in chapters],
-    )
-    written.spend.dollars += found.cost
-    written.spend.calls += 1
-    book.contents_lines = [found.lines.get(c["id"]) for c in chapters]
 
 
 def facts_text(material: Material) -> str:

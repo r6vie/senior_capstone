@@ -1,8 +1,8 @@
 """New chapter titles for books written before chapters named core experiences (Josef, 2026-12-09): the title
-says what the author has done that's worth a call ("Buying a business instead of starting one"), and the scene
-the old title named moves to the contents line under it ("The Sunday a mechanic inspected every truck").
+says what the author has done that's worth a call ("Buying a business instead of starting one"), not the scene
+the old title named ("The Sunday a mechanic inspected every truck").
 
-The chapter's text stays as it is; only its title and contents line change, and a title the member wrote
+The chapter's text stays as it is; only its title changes, and a title the member wrote
 themselves is never touched. One Sonnet call a book: titles are what a reader decides on, so they get the
 stronger model. Used by the backfill (trove/backfill_book_lines.py --retitle) and for the sample books.
 """
@@ -16,7 +16,7 @@ from pydantic import BaseModel
 from trove.ai.client import Claude, text_of
 from trove.ai.prompts import load_prompt
 from trove.ai.usage import cost_of
-from trove.books.lines import _book_text, _numbers, _passes, usable_line
+from trove.books.lines import _book_text, _numbers, _passes
 from trove.books.service import chapter_text, title_edited
 from trove.interview.engine import MAX_CHAPTER_TITLE
 
@@ -28,7 +28,6 @@ MAX_TOKENS = 4000
 class _Retitled(BaseModel):
     chapter: int
     title: str
-    line: str
 
 
 class _Retitles(BaseModel):
@@ -37,8 +36,8 @@ class _Retitles(BaseModel):
 
 @dataclass
 class Retitle:
-    # Chapter id to its new (title, contents line), for each that passed the checks.
-    chapters: dict[str, tuple[str, str]] = field(default_factory=dict)
+    # Chapter id to its new title, for each that passed the checks.
+    chapters: dict[str, str] = field(default_factory=dict)
     cost: float = 0.0
 
 
@@ -55,8 +54,8 @@ def usable_title(title: str, chapter: dict, others: list[str]) -> str | None:
 
 
 async def retitle(claude: Claude, book: dict) -> Retitle:
-    """New titles and lines for the book's chapters, except those whose title the member wrote. A chapter whose
-    new title or line fails its check keeps both of its old ones."""
+    """New titles for the book's chapters, except those whose title the member wrote. A chapter whose new title
+    fails its check keeps its old one."""
     if all(title_edited(c) for c in book["chapters"]):
         return Retitle()
     moved = copy.copy(claude)
@@ -79,8 +78,7 @@ async def retitle(claude: Claude, book: dict) -> Retitle:
         if chapter is None or title_edited(chapter) or chapter["id"] in found.chapters:
             continue
         title = usable_title(item.title, chapter, taken)
-        line = title and usable_line(item.line, chapter | {"title": title})
-        if title and line:
+        if title:
             taken.append(title)
-            found.chapters[chapter["id"]] = (title, line)
+            found.chapters[chapter["id"]] = title
     return found

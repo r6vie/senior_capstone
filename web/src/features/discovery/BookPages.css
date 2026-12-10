@@ -134,14 +134,14 @@
 
 /* ---------- The contents ---------- */
 .bp-toc {
-  margin: 14px 0 0;
+  margin: 18px 0 0;
   padding: 0;
   list-style: none;
 }
 .bp-toc > li > button {
   display: block;
   width: 100%;
-  padding: 8px 0 9px;
+  padding: 9px 0 10px;
   border: 0;
   background: none;
   color: var(--ink);
@@ -154,7 +154,8 @@
   outline-offset: 4px;
   border-radius: var(--r);
 }
-/* The title wraps freely; the leader runs along its last line and stops 26px short of the number's column edge. */
+/* The title wraps freely; the leader runs along its last line, from 8px after its last word (--leader-from, measured
+   in Contents) to 26px short of the number's column edge. Nothing behind the words. */
 .bp-tl {
   position: relative;
   display: block;
@@ -164,19 +165,14 @@
 .bp-tl::before {
   content: "";
   position: absolute;
-  left: 0;
+  left: var(--leader-from, 100%);
   right: 26px;
   bottom: 0.32em;
   height: 4px;
   background: radial-gradient(circle, currentColor 1.1px, transparent 1.5px) 0 50% / 8px 4px repeat-x;
 }
-/* The title sits on the page's paper over the leader, line by line, so the leader shows only after its last word. */
 .bp-tl strong {
   position: relative;
-  padding-right: 10px;
-  background: var(--paper);
-  -webkit-box-decoration-break: clone;
-  box-decoration-break: clone;
   font: 600 21px / 1.25 var(--font-serif);
   text-wrap: pretty;
   overflow-wrap: anywhere;
@@ -188,15 +184,6 @@
   width: 46px;
   text-align: right;
   font: 700 22px / 1.25 var(--font-display);
-}
-.bp-line {
-  display: block;
-  margin-top: 3px;
-  overflow: hidden;
-  color: var(--ink-2);
-  font: italic 400 16px / 1.4 var(--font-serif);
-  white-space: nowrap;
-  text-overflow: ellipsis;
 }
 /* Hung 19px into the margin at the lowercase letters: the current chapter's dot filled, the hovered one hollow. */
 .bp-toc li[aria-current] .bp-tl strong::before,
@@ -267,6 +254,37 @@
   .bp-scene-art {
     display: none;
   }
+}
+/* The contents page's (Scene's `whole`; board ContentsScene, Josef 2026-12-10): the whole painting behind the page,
+   unmasked, pinned at its foot, and over it, under the words, a screen of paper dots (about 75% paper) from the top to
+   90px under the last line, its last 150px fading out by a mask. Dot tone only, never blur. Both sit behind the page's
+   words in the page's own stacking context. */
+:has(> .bp-scene[data-whole]) {
+  isolation: isolate;
+}
+.bp-scene[data-whole] {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  flex: none;
+  container-type: normal;
+}
+.bp-scene[data-whole] .bp-scene-art {
+  display: block;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+.bp-screen {
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: calc(var(--contents-end, 0px) + 90px);
+  background: radial-gradient(circle, var(--paper) 1.95px, transparent 2.25px) 0 0 / 4px 4px;
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 150px), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 150px), transparent);
+  pointer-events: none;
 }
 
 /* ---------- An unclaimed book's source ---------- */

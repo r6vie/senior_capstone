@@ -17,8 +17,6 @@ export interface DraftChapter {
   text: string;
   /** The member's own words behind this chapter. Only they ever see them. */
   quotes: string[];
-  /** The one line under its title in the contents. Absent on chapters written before it. */
-  contentsLine?: string | null;
 }
 
 export interface DraftBook {

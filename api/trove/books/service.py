@@ -38,7 +38,6 @@ PUBLIC_FIELDS = {
     "chapters.id": 1,
     "chapters.title": 1,
     "chapters.text": 1,
-    "chapters.contents_line": 1,
     # Chapters from before 2026-12-05, until scripts/migrate_chapter_text.py has run.
     "chapters.summary": 1,
     "chapters.body": 1,
