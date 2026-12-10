@@ -144,6 +144,14 @@ export function PhoneReader({
     example,
   );
 
+  // The book pressed in search or the hero (data-reader-source) is the reader's until it closes: then its ribbon
+  // comes back (Bookmarks.css). Only that book: a book tapped while this one flies home is the next reader's.
+  const [source] = useState(() => document.querySelector("[data-reader-source]"));
+  useEffect(() => {
+    source?.setAttribute("data-reader-source", "");
+    return () => source?.removeAttribute("data-reader-source");
+  }, [source]);
+
   // The cover in flight, from its place on the shelf to the page or back. Only with somewhere to come from.
   const [flight, setFlight] = useState<{ from: Rect; to: Rect; lift: number } | null>(null);
   const [index, setIndex] = useState(0);
