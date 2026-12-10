@@ -225,6 +225,7 @@ def interview_view(interview: dict, book: dict | None = None) -> InterviewRespon
         reading_answer=_last_reading_answer(interview) if dropped else None,
         dropped_words=interview.get("dropped_words", []) if dropped else None,
         librarian=librarian_view(interview) if stage in ASKING_STAGES else None,
+        **question_count(interview),
         book_id=book["_id"] if book else None,
         design=book.get("design")
         if book
@@ -277,6 +278,16 @@ def _question_text(current: dict) -> str:
     waiting on "Is this you?" with a playback beside it: shown together, it reads as one question."""
     playback = current.get("playback")
     return f"{playback} {current['question']}" if playback else current["question"]
+
+
+def question_count(interview: dict) -> dict:
+    """The first interview's "Question N" and whether it's the last, from the same count as the hard stop
+    (`_ends_by_limit`): a skip never moves it, and 12 shows only on the question whose answer ends the interview."""
+    if interview["stage"] != "interviewing" or not interview.get("current"):
+        return {"question_number": None, "is_last": False}
+    last = _ends_by_limit(interview)
+    number = engine.MAX_QUESTIONS if last else min(answered_count(interview) + 1, engine.MAX_QUESTIONS - 1)
+    return {"question_number": number, "is_last": last}
 
 
 def nearly_done(interview: dict, answered: int) -> bool:

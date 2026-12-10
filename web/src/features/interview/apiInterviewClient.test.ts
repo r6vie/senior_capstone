@@ -33,6 +33,8 @@ function interview(overrides: Partial<InterviewResponse>): InterviewResponse {
     reading_question_id: null,
     reading_answer: null,
     dropped_words: null,
+    question_number: null,
+    is_last: false,
     ...overrides,
   };
 }
@@ -47,6 +49,14 @@ describe("apiInterviewClient", () => {
   it("treats a missing interview as not started", async () => {
     vi.spyOn(api, "GET").mockResolvedValue(ok(null));
     expect(await apiInterviewClient.current()).toBeNull();
+  });
+
+  it("takes the question number from the API, which counts as the hard stop does", async () => {
+    vi.spyOn(api, "GET").mockResolvedValue(
+      ok(interview({ has_answers: true, question_number: 12, is_last: true })),
+    );
+    const state = await apiInterviewClient.current();
+    expect(state?.stage === "asking" && state.questionNumber).toBe(12);
   });
 
   describe("a 503", () => {

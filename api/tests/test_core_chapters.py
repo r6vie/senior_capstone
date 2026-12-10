@@ -116,3 +116,21 @@ async def test_the_plate_shows_the_authors_cwru_line(client, database, author): 
     assert (await my_book(client, author))["author_cwru"] == shown
     await database.users.update_one({"_id": author["id"]}, {"$unset": {"program": ""}})
     assert (await client.get(path)).json()["author_cwru"]["line"] == "2027"
+
+
+def test_the_question_count_moves_with_answers_not_skips():
+    """Josef, 2026-12-09: two skips made the counter say 12 twice while the hard stop waited for one more answer."""
+    from trove.interview.service import question_count
+
+    def interview(answers: list[str]) -> dict:
+        turns = [{"question": f"Q{n}", "answer": a, "phase": "dig"} for n, a in enumerate(answers, start=1)]
+        return {"stage": "interviewing", "turns": turns, "current": {"question_id": "q", "question": "Next?"}}
+
+    eleven_with_two_skips = ["", *["an answer"] * 3, "", *["an answer"] * 8]
+    assert question_count(interview(eleven_with_two_skips)) == {"question_number": 12, "is_last": True}
+    ten_with_two_skips = eleven_with_two_skips[:-1]
+    assert question_count(interview(ten_with_two_skips)) == {"question_number": 11, "is_last": False}
+    # Sixteen turns in all is a stop too: the last question says 12 however many were answered.
+    many_skips = ["", "", "", "", "", "", *["an answer"] * 9]
+    assert question_count(interview(many_skips)) == {"question_number": 12, "is_last": True}
+    assert question_count({**interview([]), "stage": "adding"}) == {"question_number": None, "is_last": False}

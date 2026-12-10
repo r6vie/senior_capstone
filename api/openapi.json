@@ -5278,6 +5278,22 @@
               }
             ]
           },
+          "question_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Question Number"
+          },
+          "is_last": {
+            "type": "boolean",
+            "title": "Is Last",
+            "default": false
+          },
           "book_id": {
             "anyOf": [
               {

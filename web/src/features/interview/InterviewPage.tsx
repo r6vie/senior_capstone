@@ -966,8 +966,8 @@ export function InterviewPage({
             </Frame>
           );
         }
-        // The count stops at the hard stop (engine.MAX_QUESTIONS), however many a saved interview holds.
-        const number = state.librarian ? Math.min(state.librarian.answered + 1, MAX_QUESTIONS) : null;
+        // From the API, counted as the hard stop counts (skips never move it): 12 only on the last question.
+        const number = state.questionNumber ?? null;
         const finishNow = async (words: string | undefined) => {
           // AddingEnough: the spectacles read while the changes are written.
           setMood(inAdding ? { expression: "read" } : { expression: "wink", next: "read" });
@@ -1477,8 +1477,6 @@ function storedTitle(interviewId: string): string | null {
 // ---------- Your book ----------
 
 const MIN_CHAPTERS = 3;
-/** The first interview's hard stop (api engine.MAX_QUESTIONS): the twelfth answer is its last. */
-const MAX_QUESTIONS = 12;
 
 function ReviewScreen({
   bare = false,
