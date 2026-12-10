@@ -58,6 +58,7 @@ let lastOwn: { book: OwnBook | null; changes: number } | undefined;
 export function forgetFrontDesk(): void {
   lastWaiting = undefined;
   lastOwn = undefined;
+  lastWork = undefined;
 }
 
 /** undefined while reading. */
@@ -106,6 +107,51 @@ function useOwnBook(wanted: boolean): OwnBook | null | undefined {
 
 /** At the reveal there is no book record yet: the block names it by the title chosen, else the first one offered
  *  (none while the titles are still being written), in the chosen design, else one of its own from the member. */
+/** Interview work open on a shelved book, in My book's words for each step, and where it happens. */
+type InterviewWork = { action: string; to: string };
+
+function interviewWork(
+  data: components["schemas"]["InterviewResponse"] | null | undefined,
+): InterviewWork | null {
+  if (!data) return null;
+  // Read-only: GET /interview never draws a question. `next_ready` says one already drawn is waiting (newer API).
+  const nextReady = (data as { next_ready?: boolean }).next_ready === true;
+  if (data.stage === "done" && nextReady) return { action: "Add to your book", to: "/interview?add" };
+  // An adding round with a real answer in it, as My book counts one (apiInterviewClient's stage).
+  if (data.stage === "adding" && data.can_finish) return { action: "Continue adding", to: "/interview" };
+  if (data.stage === "revising" && data.changes)
+    return { action: "Review the proposed changes", to: "/interview" };
+  return null;
+}
+
+let lastWork: InterviewWork | null | undefined;
+
+/** The interview work beside a shelved book; undefined while reading, null for none. */
+function useInterviewWork(wanted: boolean): InterviewWork | null | undefined {
+  const [work, setWork] = useState<InterviewWork | null | undefined>(() => (wanted ? lastWork : null));
+  useEffect(() => {
+    if (!wanted) {
+      setWork(null);
+      return;
+    }
+    let live = true;
+    api
+      .GET("/interview")
+      .then(({ data }) => interviewWork(data))
+      // A failed read just leaves the block away: the shelf is the page.
+      .catch(() => null)
+      .then((read) => {
+        lastWork = read;
+        if (!live) return;
+        setWork((now) => (now && read && now.action === read.action && now.to === read.to ? now : read));
+      });
+    return () => {
+      live = false;
+    };
+  }, [wanted]);
+  return work;
+}
+
 /** The design the book reveal is showing, kept for this tab under the interview's id ("me"). */
 function revealDesign(): string | undefined {
   try {
@@ -227,6 +273,8 @@ export function FrontDesk({ state, onChanged }: { state: BookState; onChanged: (
   const own = useOwnBook(showsBook && !reveal);
   const revealBook = useRevealBook(reveal);
   const book = reveal ? revealBook : own;
+  // A shelved book can have interview work open beside it: the next round drawn, a round going, changes to review.
+  const work = useInterviewWork(state === "shelved");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const block = blockFor(state, book);
@@ -277,7 +325,8 @@ export function FrontDesk({ state, onChanged }: { state: BookState; onChanged: (
   );
 
   // The block comes with the page, whole, rather than pushing the shelves down after it (ui/Loading.tsx).
-  const reading = waiting === undefined || (showsBook && book === undefined);
+  // The interview block is read with it, so the two come together and neither pushes the other aside.
+  const reading = waiting === undefined || (showsBook && book === undefined) || work === undefined;
 
   return (
     <div className="front-desk">
@@ -298,8 +347,9 @@ export function FrontDesk({ state, onChanged }: { state: BookState; onChanged: (
           </Link>
         </section>
       )}
-      {/* Its words wait for the book's title, so the block is drawn once, whole. */}
-      {(!showsBook || book !== undefined) && (
+      {/* Its words wait for the book's title, so the block is drawn once, whole; and for the interview block beside
+          it, so the two come together. */}
+      {(!showsBook || book !== undefined) && work !== undefined && (
         <section className="blk blk-mine" data-state={state} aria-label={block.eyebrow}>
           <span className="blk-tone" aria-hidden="true" />
           {state === "none" ? (
@@ -317,6 +367,23 @@ export function FrontDesk({ state, onChanged }: { state: BookState; onChanged: (
             </b>
           </p>
           {go}
+        </section>
+      )}
+      {(!showsBook || book !== undefined) && work && (
+        // Your interview (ShelfBlocks): the same block a book in progress gets, with My book's words for the step.
+        <section className="blk blk-mine blk-interview" data-state="in_progress" aria-label="Your interview">
+          <span className="blk-tone" aria-hidden="true" />
+          <Spectacles />
+          <p className="blk-words">
+            <span className="blk-eyebrow">Waiting for you</span>
+            <b>Your interview</b>
+          </p>
+          <Link to={work.to} className="blk-go" aria-label={work.action}>
+            <span className="button button-secondary blk-go-words">{work.action}</span>
+            <span className="blk-arrow">
+              <Chevron />
+            </span>
+          </Link>
         </section>
       )}
       {error && (

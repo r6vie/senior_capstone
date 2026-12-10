@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { api, session } from "../../api/client";
 import { BOOK_ARTS } from "../../ui/art/bookArt";
 import type { MemberContext } from "../account/MemberContextFields";
@@ -99,6 +99,11 @@ async function answer(text: string) {
 
 function stubHover(hover: boolean) {
   vi.stubGlobal("matchMedia", (query: string) => ({ matches: hover && query === "(hover: hover)" }));
+}
+
+/** Where the app went after the interview. */
+function WhereNow() {
+  return <p data-testid="where">{useLocation().pathname}</p>;
 }
 
 describe("InterviewPage", () => {
@@ -1173,22 +1178,40 @@ describe("InterviewPage", () => {
     });
   });
 
-  it("the done screen answers what happens now", async () => {
+  /** The interview at /interview, with where the app went next. */
+  function renderRouted(client: InterviewClient) {
+    render(
+      <AuthProvider>
+        <MemoryRouter initialEntries={["/interview"]}>
+          <Routes>
+            <Route path="/interview" element={<InterviewPage client={client} />} />
+            <Route path="*" element={<WhereNow />} />
+          </Routes>
+        </MemoryRouter>
+      </AuthProvider>,
+    );
+  }
+
+  // Put it on the shelf has no screen of its own (Josef, 2026-12-10): the member simply ends up in the library.
+  it("puts the book on the shelf and goes to the library, with no done screen", async () => {
+    stillMotion();
     const client = at(reviewing());
-    vi.spyOn(client, "putOnShelf").mockResolvedValue({
+    const shelve = vi.spyOn(client, "putOnShelf").mockResolvedValue({
       id: "me",
       stage: "done",
       book: bookWith("I fix schedules."),
     });
-    renderWith(client);
+    renderRouted(client);
     fireEvent.click(await screen.findByRole("button", { name: "Put it on the shelf" }));
-    expect(await screen.findByText(/you say yes or no/)).toBeTruthy();
-    expect(screen.getByText(/Your contact details stay private until you say yes/)).toBeTruthy();
-    expect(screen.getByRole("link", { name: "See my book" }).getAttribute("href")).toBe("/my-book");
-    expect(screen.getByRole("link", { name: "Go to the shelf" }).getAttribute("href")).toBe("/");
+    expect((await screen.findByTestId("where")).textContent).toBe("/");
+    expect(shelve).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText("Your book is on the shelf.")).toBeNull();
+    // The copies laid over the page for the dissolve are gone once it's over.
+    await waitFor(() => expect(document.querySelector(".shelve-away")).toBeNull());
   });
 
-  it("after the own-book gate, the done screen leads back to that checkout", async () => {
+  it("after the own-book gate, goes back to that checkout instead", async () => {
+    stillMotion();
     setJoinReturn({ kind: "checkout", bookId: "book-ingrid" });
     const client = at(reviewing());
     vi.spyOn(client, "putOnShelf").mockResolvedValue({
@@ -1196,12 +1219,9 @@ describe("InterviewPage", () => {
       stage: "done",
       book: bookWith("I fix schedules."),
     });
-    renderWith(client);
+    renderRouted(client);
     fireEvent.click(await screen.findByRole("button", { name: "Put it on the shelf" }));
-    const back = await screen.findByRole("link", { name: "Back to book" });
-    expect(back.getAttribute("href")).toBe("/checkouts/new/book-ingrid");
-    expect(screen.getByRole("link", { name: "See my book" })).toBeTruthy();
-    fireEvent.click(back);
+    expect((await screen.findByTestId("where")).textContent).toBe("/checkouts/new/book-ingrid");
     expect(joinReturn()).toBeNull();
   });
 });

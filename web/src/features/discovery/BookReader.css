@@ -57,6 +57,10 @@
     5px 5px,
     color-mix(in srgb, var(--paper) 76%, transparent);
 }
+/* Put on the shelf from the review: the library behind dissolves in from the review page instead (shelveAway.ts). */
+.book-reader[data-shelving] .br-dots {
+  display: none;
+}
 .book-reader[data-leave] .br-dots {
   animation: br-dots-out var(--open-time) var(--open-ease) both;
 }

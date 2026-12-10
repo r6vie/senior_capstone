@@ -1,4 +1,4 @@
-import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { type CSSProperties, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { Navigate, useLocation, useNavigate, useNavigationType, useParams } from "react-router-dom";
 import { BUSY_LINE, pageErrorKind, requestRef } from "../../api/errors";
 import { artFor, loadArt } from "../../ui/art/bookArt";
@@ -7,6 +7,7 @@ import { type ErrorKind, ErrorPage } from "../../ui/ErrorPage";
 import { afterFirstScreen, PageLoading } from "../../ui/Loading";
 import { useNarrow } from "../../ui/useNarrow";
 import { useAuth } from "../auth/AuthProvider";
+import { dropAway, type Shelving } from "../interview/shelveAway";
 import { BayBack } from "./BayBack";
 import { BookObject } from "./BookObject";
 import { type BookCard, type BookOrigin, BookReader } from "./BookReader";
@@ -259,7 +260,17 @@ export function ShelfPage() {
     place?: string;
     /** Opened from another page (a request's "Their book"): closing goes back there, not to the shelf. */
     back?: string;
+    /** Just put on the shelf from the interview: the book screen closes it onto a book in the middle of the screen,
+     *  which drops away (interview/shelveAway.ts). */
+    shelving?: Shelving;
   } | null;
+  const shelving = bookId && selected?.shelving?.book.id === bookId ? selected.shelving : undefined;
+  const standIn = useRef<HTMLDivElement>(null);
+  // The book the book screen closes onto, as it does onto a book on the shelf (BookReader.tsx, data-reader-source).
+  // biome-ignore lint/correctness/useExhaustiveDependencies: marked again whenever a new one is drawn
+  useEffect(() => {
+    standIn.current?.querySelector(".book")?.setAttribute("data-reader-source", "");
+  }, [shelving]);
   // The copy that is out: the one opened, while its book is open (none for a book opened from a link).
   const outPlace = bookId && selected?.card?.id === bookId ? selected.place : undefined;
   // An open book names the tab; the title is known only when it was opened from the shelf.
@@ -383,6 +394,12 @@ export function ShelfPage() {
     heroSettle.current = null;
   }, [bookId]);
   const heroWidth = 176 * (shortWindow ? 0.82 : 1.08);
+
+  /** Closed onto the book in the middle: it drops away as the shelf is left showing. */
+  function shelvedOnto() {
+    if (standIn.current) void dropAway(standIn.current);
+    navigate("/", { replace: true });
+  }
 
   function dismiss() {
     if (selected?.fromShelf) navigate(-1);
@@ -625,16 +642,50 @@ export function ShelfPage() {
           </div>
         </div>
       </main>
+      {shelving && (
+        <div
+          ref={standIn}
+          className="shelve-stand"
+          style={
+            {
+              left: shelving.closeTo.x,
+              top: shelving.closeTo.y,
+              "--bs": shelving.closeTo.height / 257,
+            } as CSSProperties
+          }
+        >
+          <BookObject
+            id={shelving.book.id}
+            design={shelving.book.design}
+            book={{ title: shelving.book.title, authorName: shelving.book.authorName }}
+            rise={false}
+          />
+        </div>
+      )}
       {bookId && (
         <BookReader
           key={bookId}
           bookId={bookId}
           card={
-            selected?.card?.id === bookId ? selected.card : shelf.books.find((book) => book.id === bookId)
+            selected?.card?.id === bookId
+              ? selected.card
+              : (shelf.books.find((book) => book.id === bookId) ??
+                (shelving && {
+                  id: shelving.book.id,
+                  title: shelving.book.title,
+                  author_name: shelving.book.authorName,
+                  design: shelving.book.design as BookCard["design"],
+                  cover_style: "cover-1",
+                  blurb: null,
+                  unclaimed: false,
+                  can_check_out: false,
+                }) ??
+                undefined)
           }
+          shelving={shelving && { over: shelving.over, closeTo: shelving.closeTo }}
           // Opened from the shelf, also in place of a book still flying home (a replace); never on back or forward.
           origin={navigationType !== "POP" ? selected?.origin : undefined}
-          onDismiss={dismiss}
+          onDismiss={shelving ? shelvedOnto : dismiss}
         />
       )}
     </div>
