@@ -65,7 +65,7 @@ async def test_details_reach_an_existing_books_search_facts(client, database):
     record = await database.search_facts.find_one({"_id": book["_id"]})
     assert record["by"]["declared"] == {
         "schools": [{"program": "BS Biomedical Engineering", "year": 2017}],
-        "city": "Akron",
+        "phrases": [{"kind": "place", "text": "Akron"}],
     }
     # Cleared, the declared part goes.
     await client.put("/auth/me/cwru", json={}, headers=person["headers"])
@@ -86,5 +86,5 @@ async def test_details_given_before_the_interview_reach_the_book_it_makes(client
     await first_interview(client, person)
     book = await database.books.find_one({"author_id": person["id"]})
     record = await database.search_facts.find_one({"_id": book["_id"]})
-    assert record["by"]["declared"]["city"] == "Cleveland"
+    assert record["by"]["declared"]["phrases"] == [{"kind": "place", "text": "Cleveland"}]
     assert record["by"]["declared"]["schools"] == [{"program": "MD", "year": 2027}]

@@ -93,7 +93,10 @@ def test_the_words_in_another_chapter_still_win_over_a_concept():
 
 def test_a_book_found_by_a_fact_shows_the_facts_phrase():
     phrases = facts.phrases(
-        {"organizations": ["Acera Surgical"], "schools": [{"degree": "BS", "year": 2015}]}
+        {
+            "phrases": [{"kind": "organization", "text": "Acera Surgical"}],
+            "schools": [{"degree": "BS", "year": 2015}],
+        }
     )
     found = explain("I spent four years building batteries.", stems("2015"), fact_phrases=phrases)
     assert found["kind"] == "fact" and found["chapter_id"] is None
@@ -119,5 +122,13 @@ def test_a_hyphenated_word_sharing_one_part_isnt_a_match():
     assert quotes.marks_in("About 90% goes to pre-fill.", stems("pre", "med", "premed")) == []
 
 
-def test_a_field_shown_alone_starts_with_a_capital():
-    assert facts.phrases({"fields": ["medtech"]}) == [("Medtech", "medtech")]
+def test_a_fact_is_shown_as_the_member_said_it():
+    phrases = facts.phrases({"phrases": [{"kind": "activity", "text": "Varsity swimming"}]})
+    found = explain("I spent four years building batteries.", stems("swimming"), fact_phrases=phrases)
+    assert found["kind"] == "fact" and found["quote"] == "Varsity swimming" and bold(found) == ["swimming"]
+
+
+def test_offsets_count_as_the_web_page_does():
+    found = explain("Our 🚀 launch day went badly.", stems("launch"))
+    a, b = found["matches"][0]
+    assert found["quote"].encode("utf-16-le")[a * 2 : b * 2].decode("utf-16-le") == "launch"

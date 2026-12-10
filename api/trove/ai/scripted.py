@@ -734,7 +734,7 @@ def _fallback(_text: str) -> dict:
 
 def _facts(_text: str) -> dict:
     """Hidden search facts: the demo finds none, so search behaves as it does for a member who said nothing."""
-    return {"organizations": [], "fields": [], "schools": [], "city": None, "stage": None}
+    return {"schools": [], "phrases": []}
 
 
 def _short(text: str, limit: int) -> str:

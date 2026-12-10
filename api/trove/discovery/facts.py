@@ -1,8 +1,11 @@
 """Search facts: what an author has told the library that members may find them by. Not printed on the book; the
 Librarian may say them (docs/design/smart-search.md, "Search facts").
 
-The demo has to find a person by the company they built, their field, where and when they studied at CWRU, their
-city and how far their venture got (Josef, 2026-12-09). A book's own words say some of that only by chance, so each
+What is kept (Josef, 2026-12-09, "Yes let's adopt this rule"): something the member shared about themselves that a
+stranger might have in common with them, or might look them up because of: a reason to reach out, or common ground
+to open with. Each is a short phrase of a kind (`KINDS`): a place, a school, an organization, an activity, a
+milestone, a field. CWRU degrees stay structured, for "class of 2015". Contact details never: they are revealed only
+on an accepted checkout. A book's own words say some of that only by chance, so each
 book may carry a private record of it. Like the employers rule of 2026-12-06 ("not tags but searchable"), these are
 the author's own facts, meant to be found: the word match (instant.py) matches them, and the Librarian reads them to
 know whose book a member is looking for and may say one as why a book fits. They aren't printed on the book.
@@ -13,23 +16,21 @@ what they declare and from their résumé, later. The author doesn't see them, f
 updated_at}, one part per source (`SOURCES`), merged when read.
 """
 
+import re
 from datetime import UTC, datetime
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 from pymongo.asynchronous.database import AsyncDatabase
 
-Stage = Literal["idea", "funded", "sold"]
 Name = Annotated[str, Field(min_length=1, max_length=120)]
+Kind = Literal["place", "school", "organization", "activity", "milestone", "field"]
+KINDS: tuple[str, ...] = ("place", "school", "organization", "activity", "milestone", "field")
 
-# How far a venture got, in the words a member searches with. "sold" says the plain word as well as the trade's.
-STAGE_WORDS: dict[str, str] = {
-    "idea": "idea early stage",
-    "funded": "funded raised money investment investors",
-    "sold": "sold exit acquired acquisition",
-}
 # A CWRU degree is what makes someone an alumnus; a year still to come, a student.
 CWRU_WORDS = "cwru case western reserve"
+# Contact details are revealed only on an accepted checkout, so never kept as a fact to be found by.
+_CONTACT = re.compile(r"@|https?://|www\.|\.(com|org|net|io|edu)\b|\+?\d[\d ().-]{7,}\d", re.I)
 
 
 class _Strict(BaseModel):
@@ -48,19 +49,53 @@ class School(_Strict):
     year: int | None = Field(default=None, ge=1900, le=2100, description="the class year")
 
 
+class Phrase(_Strict):
+    """One thing the member shared about themselves that a stranger might have in common with them, or look them up
+    for, as they'd say it: "Varsity swimming", "Sold Quellwater Medical to Stryker", "Grew up in Akron"."""
+
+    kind: Kind
+    text: Annotated[str, Field(min_length=1, max_length=80)]
+
+
 class Facts(_Strict):
-    organizations: list[Name] = Field(default=[], max_length=12, description="companies, labs, non-profits")
-    fields: list[Name] = Field(default=[], max_length=8, description='e.g. "medtech", "biotech"')
-    schools: list[School] = Field(default=[], max_length=4)
-    city: Name | None = None
-    stage: Stage | None = Field(default=None, description="the furthest their venture got")
+    # CWRU study stays structured: members search for "class of 2015" and "Weatherhead".
+    schools: list[School] = Field(
+        default=[], max_length=4, description="their CWRU degrees or study, CWRU only"
+    )
+    phrases: list[Phrase] = Field(default=[], max_length=24)
+
+    @field_validator("phrases")
+    @classmethod
+    def _no_contact_details(cls, phrases: list[Phrase]) -> list[Phrase]:
+        return [phrase for phrase in phrases if not _CONTACT.search(phrase.text)]
+
+
+def upgraded(part: dict) -> dict:
+    """A part stored in the first shape (organizations, fields, city, stage; until 2026-12-09) in this one."""
+    if not any(name in part for name in ("organizations", "fields", "city", "stage")):
+        return part
+    phrases = [{"kind": "organization", "text": name} for name in part.get("organizations", [])]
+    phrases += [{"kind": "field", "text": name[:1].upper() + name[1:]} for name in part.get("fields", [])]
+    if part.get("city"):
+        phrases.append({"kind": "place", "text": part["city"]})
+    if part.get("stage"):
+        phrases.append({"kind": "milestone", "text": _STAGE_PHRASES[part["stage"]]})
+    found = {"schools": part["schools"]} if part.get("schools") else {}
+    return {**found, "phrases": [*part.get("phrases", []), *phrases]}
+
+
+_STAGE_PHRASES = {
+    "idea": "Working on an early-stage venture",
+    "funded": "Raised money for their venture",
+    "sold": "Sold their venture",
+}
 
 
 def words(facts: dict, *, year: int | None = None) -> str:
     """The facts as the word match reads them: every name, each class year in the ways it's said ("2009", "class
     of 2009", "09"), alumni or student, and the venture's stage in plain words."""
     year = year or datetime.now(UTC).year
-    found = [*facts.get("organizations", []), *facts.get("fields", [])]
+    found = [phrase["text"] for phrase in facts.get("phrases", [])]
     for school in facts.get("schools", []):
         found += [
             school.get("program") or "",
@@ -71,19 +106,7 @@ def words(facts: dict, *, year: int | None = None) -> str:
         if graduated := school.get("year"):
             found.append(f"{graduated} class of {graduated} {graduated % 100:02d}")
             found.append("alumni" if graduated <= year else "student")
-    if facts.get("city"):
-        found.append(facts["city"])
-    if facts.get("stage"):
-        found.append(STAGE_WORDS[facts["stage"]])
     return " ; ".join(f for f in found if f)
-
-
-# A venture's stage as a member reads it in a search result.
-STAGE_PHRASES: dict[str, str] = {
-    "idea": "Working on an early-stage idea",
-    "funded": "Raised money for their venture",
-    "sold": "Sold their venture",
-}
 
 
 def phrases(facts: dict) -> list[tuple[str, str]]:
@@ -98,13 +121,7 @@ def phrases(facts: dict) -> list[tuple[str, str]]:
         )
         year = f"CWRU class of {school['year']}" if school.get("year") else "Studied at CWRU"
         found.append((f"{year}, {studied}" if studied else year, words({"schools": [school]})))
-    found += [(name, name) for name in facts.get("organizations", [])]
-    # A field is kept as said ("medtech"); shown alone, it starts a line.
-    found += [(name[:1].upper() + name[1:], name) for name in facts.get("fields", [])]
-    if facts.get("city"):
-        found.append((facts["city"], facts["city"]))
-    if facts.get("stage"):
-        found.append((STAGE_PHRASES[facts["stage"]], STAGE_WORDS[facts["stage"]]))
+    found += [(phrase["text"], phrase["text"]) for phrase in facts.get("phrases", [])]
     return found
 
 
@@ -120,14 +137,9 @@ def described(facts: dict) -> str:
         )
         year = f"CWRU class of {school['year']}" if school.get("year") else "studied at CWRU"
         parts.append(f"{year} ({studied})" if studied else year)
-    if facts.get("organizations"):
-        parts.append("companies and organizations: " + ", ".join(facts["organizations"]))
-    if facts.get("fields"):
-        parts.append("field: " + ", ".join(facts["fields"]))
-    if facts.get("city"):
-        parts.append(f"city: {facts['city']}")
-    if facts.get("stage"):
-        parts.append(f"their venture: {facts['stage']}")
+    for kind in KINDS:
+        if said := [p["text"] for p in facts.get("phrases", []) if p["kind"] == kind]:
+            parts.append(f"{kind}: " + ", ".join(said))
     return "; ".join(parts)
 
 
@@ -139,18 +151,20 @@ SOURCES: tuple[str, ...] = ("declared", "interview", "resume", "seed")
 
 
 def merged(by_source: dict[str, dict]) -> dict:
-    """One set of facts from every source's: lists joined without repeats, a single value from the first source."""
+    """One set of facts from every source's, in source order, without repeats (a phrase said again in other case
+    is a repeat). A part still in the first shape is read as it would be now."""
     found: dict = {}
+    said: set[str] = set()
     for source in SOURCES:
-        part = by_source.get(source) or {}
-        for name in ("organizations", "fields", "schools"):
-            for item in part.get(name, []):
-                if item not in found.setdefault(name, []):
-                    found[name].append(item)
-        for name in ("city", "stage"):
-            if part.get(name) and name not in found:
-                found[name] = part[name]
-    return found
+        part = upgraded(by_source.get(source) or {})
+        for school in part.get("schools", []):
+            if school not in found.setdefault("schools", []):
+                found["schools"].append(school)
+        for phrase in part.get("phrases", []):
+            if (key := phrase["text"].casefold()) not in said:
+                said.add(key)
+                found.setdefault("phrases", []).append(phrase)
+    return {name: value for name, value in found.items() if value}
 
 
 async def save(
@@ -178,3 +192,20 @@ async def load(database: AsyncDatabase, book_ids: list[str]) -> dict[str, dict]:
         if facts := merged(stored.get("by") or {}):
             found[stored["_id"]] = facts
     return found
+
+
+async def upgrade_stored(database: AsyncDatabase, *, dry_run: bool = False) -> int:
+    """One-off, 2026-12-09: every stored part in the first shape rewritten as phrases (`upgraded`). Reading already
+    does this, so it only tidies. Returns how many books' records changed."""
+    changed = 0
+    async for stored in database.search_facts.find({}, {"by": 1}):
+        updates = {
+            f"by.{source}": upgraded(part)
+            for source, part in (stored.get("by") or {}).items()
+            if upgraded(part) is not part
+        }
+        if updates:
+            changed += 1
+            if not dry_run:
+                await database.search_facts.update_one({"_id": stored["_id"]}, {"$set": updates})
+    return changed

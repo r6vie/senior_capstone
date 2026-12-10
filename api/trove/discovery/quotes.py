@@ -129,8 +129,13 @@ def _found(kind: str, shown: str, chapter: dict | None, matches: list[list[int]]
         "quote": shown,
         "chapter_id": chapter["id"] if chapter else None,
         "chapter_title": chapter["title"] if chapter else None,
-        "matches": matches[:MAX_MATCHES],
+        "matches": [[_js(shown, a), _js(shown, b)] for a, b in matches[:MAX_MATCHES]],
     }
+
+
+def _js(text: str, at: int) -> int:
+    """A character offset as the web page counts it (UTF-16), which differs past an emoji or the like."""
+    return len(text[:at].encode("utf-16-le")) // 2
 
 
 def explain(

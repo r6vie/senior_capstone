@@ -17,7 +17,7 @@ from pymongo.asynchronous.database import AsyncDatabase
 from trove.ai.client import Claude, text_of
 from trove.ai.prompts import load_prompt
 from trove.ai.usage import cost_of
-from trove.discovery.facts import Facts
+from trove.discovery.facts import Facts, upgraded
 
 logger = logging.getLogger(__name__)
 
@@ -89,7 +89,9 @@ async def share(database: AsyncDatabase, user_id: str) -> None:
     if not interview or not book:
         return
     for source, found in (interview.get("search_facts") or {}).items():
-        await save_search_facts(database, book["_id"], user_id, Facts.model_validate(found), source=source)
+        await save_search_facts(
+            database, book["_id"], user_id, Facts.model_validate(upgraded(found)), source=source
+        )
     # And what they declared before the interview (city, program, class year), now that there is a book to find.
     from trove.discovery.service import share_declared_facts
 
@@ -105,3 +107,36 @@ async def refresh_from_answers(database: AsyncDatabase, claude: Claude, intervie
         {"_id": interview["_id"]}, {"$set": {"search_facts.interview": found}}
     )
     await share(database, interview["user_id"])
+
+
+async def reread_answers(
+    database: AsyncDatabase, claude: Claude, *, dry_run: bool = False
+) -> tuple[int, float]:
+    """One-off, 2026-12-09: each member with a book has their answers read again under the new rule (what a stranger
+    might share with them or look them up for) and given to the book. Their résumés are gone, so the résumé part
+    stays as it was read, in the new shape. Returns how many members were read, and what it cost."""
+    from trove.books import service as books
+
+    read, spent = 0, 0.0
+    async for interview in database.interviews.find(
+        {"turns.0": {"$exists": True}}, {"user_id": 1, "turns": 1}
+    ):
+        text = answers_text(interview)
+        if not text or await books.get_book_of(database, interview["user_id"]) is None:
+            continue
+        read += 1
+        if dry_run:
+            continue
+        found, cost = await read_facts(claude, text, kind="their interview answers")
+        spent += cost
+        resume = (
+            ((await database.interviews.find_one({"_id": interview["_id"]}, {"search_facts": 1})) or {})
+            .get("search_facts", {})
+            .get("resume")
+        )
+        changes = {"search_facts.interview": found.model_dump(exclude_none=True, exclude_defaults=True)}
+        if resume:
+            changes["search_facts.resume"] = upgraded(resume)
+        await database.interviews.update_one({"_id": interview["_id"]}, {"$set": changes})
+        await share(database, interview["user_id"])
+    return read, spent
