@@ -1,6 +1,6 @@
 import { type RefObject, useEffect, useRef, useState } from "react";
 import { BOOK_ARTS, type BookArt } from "../../ui/art/bookArt";
-import { drawSpineFrame } from "../book/studio/spineFrame";
+import { drawCoverFrame, drawSpineFrame } from "../book/studio/spineFrame";
 import { reducedMotion } from "../interview/librarian/pen";
 
 // The blank book paints itself (Josef, 2026-11-23; board StartPaint): on the signed-out pages the white cover paints
@@ -117,6 +117,8 @@ export function PaintingCover({
   const [at, setAt] = useState(0);
   const [preload, setPreload] = useState(false);
   const video = useRef<HTMLVideoElement>(null);
+  // The clip's frames as the cover shows them, over the video (drawCoverFrame says why).
+  const frames = useRef<HTMLCanvasElement>(null);
   // The frame on the cover as the tab was left, held over the clip on return (see below).
   const hold = useRef<HTMLCanvasElement>(null);
   const holding = useRef<{ clip: HTMLVideoElement; time: number } | null>(null);
@@ -221,12 +223,14 @@ export function PaintingCover({
   }, [at, order, still, refused]);
 
   // The art wraps round the spine (Josef's rule, as on the reveal's book): the spine shows the left strip of the very
-  // frame on the cover, so the paint arrives and washes off across both at once. A new frame or a new size redraws it.
+  // frame on the cover, so the paint arrives and washes off across both at once. One loop draws both from the clip; a
+  // new frame or a new size redraws them.
   // biome-ignore lint/correctness/useExhaustiveDependencies: restarts for each cover
   useEffect(() => {
-    const canvas = spine?.current;
-    if (!canvas || !current) return;
+    if (!current) return;
     if (still || refused) {
+      const canvas = spine?.current;
+      if (!canvas) return;
       const picture = new Image();
       const draw = () => picture.complete && picture.naturalWidth && drawSpineFrame(picture, canvas);
       picture.onload = draw;
@@ -239,11 +243,13 @@ export function PaintingCover({
     let drawn = { time: -1, width: 0, height: 0 };
     const loop = () => {
       const clip = video.current;
-      // While the held frame covers the clip, the spine keeps it too.
-      if (clip && clip.readyState >= 2 && !holding.current) {
-        const now = { time: clip.currentTime, width: canvas.clientWidth, height: canvas.clientHeight };
+      const front = frames.current;
+      // While the held frame covers the clip, both keep what they had.
+      if (clip && front && clip.readyState >= 2 && !holding.current) {
+        const now = { time: clip.currentTime, width: front.clientWidth, height: front.clientHeight };
         if (now.time !== drawn.time || now.width !== drawn.width || now.height !== drawn.height) {
-          drawSpineFrame(clip, canvas);
+          drawCoverFrame(clip, front);
+          if (spine?.current) drawSpineFrame(clip, spine.current);
           drawn = now;
         }
       }
@@ -283,6 +289,7 @@ export function PaintingCover({
       >
         <Sources art={current} />
       </video>
+      <canvas key={`frames-${current.id}`} ref={frames} className="auth-paint" />
       <canvas ref={hold} className="auth-paint auth-paint-hold" />
       {preload && next && (
         // Fetches the next clip ahead, out of sight, so the next cover starts the moment this one ends.
