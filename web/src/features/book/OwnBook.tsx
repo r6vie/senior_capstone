@@ -247,7 +247,15 @@ export function OwnBook({
   /** The author's plate: as readers see it, or with the summary and the topics as fields. */
   const plate = (
     // On a phone the plate has no box and My book no fixed foot, so the sun would sit behind the words: none there.
-    <AuthorPlate author={book.authorName} summary={book.blurb} topics={topics} withSun={!narrow}>
+    // With its CWRU line, as readers see it: without it, the book screen taking over the review for Put it on the shelf
+    // added it mid-close (QC, 2026-12-10).
+    <AuthorPlate
+      author={book.authorName}
+      cwru={book.authorCwru}
+      summary={book.blurb}
+      topics={topics}
+      withSun={!narrow}
+    >
       {editing ? (
         <>
           <AutoField

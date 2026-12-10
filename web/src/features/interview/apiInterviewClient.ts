@@ -108,6 +108,7 @@ function toBook(book: MyBookResponse): DraftBook {
     chapters: book.chapters.map(({ id, title, text, quotes }) => ({ id, title, text, quotes })),
     bookId: book.id,
     design: book.design ?? null,
+    authorCwru: book.author_cwru ?? null,
   };
 }
 
