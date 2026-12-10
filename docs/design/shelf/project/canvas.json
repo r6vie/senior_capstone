@@ -1974,6 +1974,14 @@
       "w": 1760,
       "x": 20680,
       "y": 0
+    },
+    "CwruMark.dc.html": {
+      "h": 1591,
+      "page": "opening",
+      "title": "The mark on the CWRU line · options",
+      "w": 1760,
+      "x": 5640,
+      "y": 0
     }
   },
   "createdOnFiles": {
@@ -2387,7 +2395,8 @@
     "MyBookEdit.dc.html",
     "CwruFields.dc.html",
     "LibMarks.dc.html",
-    "MatchMark.dc.html"
+    "MatchMark.dc.html",
+    "CwruMark.dc.html"
   ],
   "pages": [
     {
