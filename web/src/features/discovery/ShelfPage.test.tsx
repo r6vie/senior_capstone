@@ -407,7 +407,8 @@ describe("D1 shelf and reader", () => {
     expect(dialog.querySelector(".br-leaf")).toBeNull();
     fireEvent.click(reader.getByRole("button", { name: "Contents" }));
     await finishTurn();
-    expect(reader.getByRole("heading", { name: "Contents" })).toBe(document.activeElement);
+    // Back on the contents, focus is on the book's title over them (board AuthorPage3: no "Contents" heading).
+    expect(reader.getByRole("heading", { level: 1, name: book.title })).toBe(document.activeElement);
     expect(reader.queryByRole("article", { name: "Conversation 3" })).toBeNull();
   });
   it("turns with the arrow keys", async () => {

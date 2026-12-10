@@ -1,4 +1,4 @@
-import { type CSSProperties, forwardRef, useLayoutEffect, useRef } from "react";
+import { type CSSProperties, forwardRef, useLayoutEffect, useRef, useState } from "react";
 import { ArtImage } from "../../../ui/art/ArtImage";
 import { artFor, coverInk } from "../../../ui/art/bookArt";
 import { reducedMotion } from "../../interview/librarian/pen";
@@ -32,7 +32,22 @@ const TURN_OUT_MS = 300;
 const TURN_OUT_EASE = "cubic-bezier(0.45, 0, 0.55, 1)";
 
 /** Flat (risen, turning to rest), from the side (stepping), or simply there at rest (the shelf's recommended book). */
-export type HeroArrival = { kind: "flat" } | { kind: "side"; from: 1 | -1 } | { kind: "still" };
+/** `fly`: a flat book is still travelling to this place when the 3D one takes over (search's pick rising): it
+ *  carries on from where that book is now, along the same curve, and turns as it comes (Josef 2026-12-09). */
+export type HeroArrival =
+  | {
+      kind: "flat";
+      /** `from`: the flat book's centre, width and tilt when measured; `ms` is what was
+       *  left of the rise then. `at` is the document timeline's time of the frame it was measured in. */
+      fly?: { from: { x: number; y: number; width: number; angle: number }; ms: number; at: number };
+    }
+  | { kind: "side"; from: 1 | -1 }
+  | { kind: "still" };
+/** The rise's one curve, an ease-out with no overshoot. Its tail from any point is the same curve, so a book that
+ *  takes over part-way along it carries on at the same speed. */
+export const RISE_EASE = "cubic-bezier(0.33, 1, 0.68, 1)";
+/** Turning while it travels: from still, so the angle starts easing in under the move, and settling with it. */
+const FLY_TURN_EASE = "cubic-bezier(0.4, 0, 0.2, 1)";
 
 const FACING = "rotateY(0deg) rotateX(0deg)";
 
@@ -83,12 +98,23 @@ export const HeroBook = forwardRef<
     onOpen?: () => void;
     /** The book that was up, sliding down out of its place and dissolving as another turns in (HeroBook.css). */
     leaving?: boolean;
+    /** Waits this long before it fades in and turns: a swap's leaving book is gone first (ms). */
+    after?: number;
   }
->(function HeroBook({ card, width = HERO_W, arrival, yaw: rest = REST_YAW, style, onOpen, leaving }, front) {
+>(function HeroBook(
+  { card, width = HERO_W, arrival, yaw: rest = REST_YAW, style, onOpen, leaving, after = 0 },
+  front,
+) {
   const turn = useRef<HTMLDivElement>(null);
+  const move = useRef<HTMLDivElement>(null);
+  const root = useRef<HTMLDivElement>(null);
   const art = artFor(card.id, card.design);
   const bookmarked = useBookmarked(card.id);
   const start = arrival.kind === "flat" ? 0 : arrival.kind === "side" ? rest + 14 * arrival.from : rest;
+  // Kept from its mount: the swap that set it is over a render later (its leaving book is "back"), and a wait taken
+  // away part-way showed the new book at once, over the old one.
+  const [waits] = useState(() => after > 0 && !reducedMotion());
+  const [waitMs] = useState(after);
 
   // Mounted at its start, then eased to rest; a new book is a new element (keyed by its caller).
   // biome-ignore lint/correctness/useExhaustiveDependencies: plays once, as it arrives
@@ -96,14 +122,37 @@ export const HeroBook = forwardRef<
     const node = turn.current;
     if (!node || arrival.kind === "still" || typeof node.animate !== "function" || reducedMotion()) return;
     const tilt = (yaw: number) => `rotateY(${yaw}deg) rotateX(${(3 * yaw) / REST_YAW}deg)`;
-    node.animate([{ transform: tilt(start) }, { transform: tilt(rest) }], {
-      duration: arrival.kind === "flat" ? LAND_MS : STEP_MS,
-      easing: arrival.kind === "flat" ? "cubic-bezier(0.3, 0, 0.2, 1)" : TRAVEL,
+    const fly = arrival.kind === "flat" ? arrival.fly : undefined;
+    const box = root.current?.getBoundingClientRect();
+    if (fly && box?.width && move.current) {
+      // Its flat front, before the turn: the box a hair closer for the book's depth (WheelSearch's heroFlat).
+      const depth = (44 * width) / B3_W / 2;
+      const near = 1700 / (1700 - depth);
+      const scale = fly.from.width / (box.width * near);
+      const dx = fly.from.x - (box.left + box.width / 2);
+      const dy = fly.from.y - (box.top + box.height / 2);
+      const carry = move.current.animate(
+        [
+          { transform: `translate(${dx}px, ${dy}px) rotate(${fly.from.angle}deg) scale(${scale})` },
+          { transform: "none" },
+        ],
+        { duration: fly.ms, easing: RISE_EASE },
+      );
+      // Started at the frame the flat book was measured in, not this one, so it is exactly where that book would be.
+      carry.startTime = fly.at;
+    }
+    const turning = node.animate([{ transform: tilt(start) }, { transform: tilt(rest) }], {
+      duration: fly ? fly.ms : arrival.kind === "flat" ? LAND_MS : STEP_MS,
+      easing: fly ? FLY_TURN_EASE : arrival.kind === "flat" ? "cubic-bezier(0.3, 0, 0.2, 1)" : TRAVEL,
+      delay: waits ? waitMs : 0,
+      fill: "backwards",
     });
+    if (fly && box?.width) turning.startTime = fly.at;
   }, []);
 
   return (
     <div
+      ref={root}
       className="b3 sh-hero-book"
       style={
         {
@@ -111,14 +160,16 @@ export const HeroBook = forwardRef<
           "--k": width / B3_W,
           "--halo": art.halo,
           "--b3-rest": `rotateY(${rest}deg) rotateX(${(3 * rest) / REST_YAW}deg)`,
+          ...(waits ? { "--hero-after": `${waitMs}ms` } : {}),
         } as CSSProperties
       }
       data-turn={onOpen ? "" : undefined}
       data-leaving={leaving || undefined}
+      data-after={waits || undefined}
       onClick={onOpen}
       aria-hidden="true"
     >
-      <div className="b3-move">
+      <div ref={move} className="b3-move">
         <div className="b3-scene">
           <div ref={turn} className="b3-book">
             <span className="b3-face b3-back" />

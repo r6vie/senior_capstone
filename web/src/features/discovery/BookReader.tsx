@@ -17,6 +17,7 @@ import { useNarrow } from "../../ui/useNarrow";
 import "./BookReader.css";
 import { AskButton } from "./AskButton";
 import { BookmarkButton } from "./BookmarkButton";
+import { AuthorPlate, ChapterText, Contents, type CwruLine, Scene, SourceNote } from "./BookPages";
 import { cropLike } from "./coverCrop";
 import { PhoneReader } from "./PhoneReader";
 import { useReaderBook } from "./useReaderBook";
@@ -664,106 +665,101 @@ function SpreadReader({ bookId, card, origin, example, onDismiss, onNavigate, ch
       </nav>
     );
 
-  const titlePage = (
-    <>
-      {example && <span className="caption br-caption">Example book</span>}
-      <h1 className="br-title" tabIndex={-1}>
-        {title}
-      </h1>
-      {author && <p className="byline br-byline">by {author}</p>}
-      {book?.blurb && <p className="br-blurb">{book.blurb}</p>}
-      {ask && <div className="br-ask">{ask}</div>}
-    </>
-  );
-
-  const state = missing ? (
-    // Why it's gone, and the way back (audit m13).
-    <div className="empty" role="status">
-      <p>This book isn’t on the shelf anymore. Its author has taken it down, for now or for good.</p>
-      <Button variant="secondary" onClick={closeBook}>
-        Back to the shelf
-      </Button>
-    </div>
+  // The author's CWRU line, once the API serves it (author_cwru); until then the plate closes up without it.
+  const cwru = (book as { author_cwru?: CwruLine | null } | null)?.author_cwru ?? null;
+  // Opening, failed or gone: said in the plate, in the app's words. Opening should almost never show: the book is
+  // read before the reader opens (bookPreload.ts), and this is only for a cold link on a slow connection.
+  const plateState = missing ? (
+    <p role="status">This book isn’t on the shelf anymore.</p>
   ) : error ? (
-    <div className="message message-error" role="alert">
-      <p>{error}</p>
+    <>
+      <p role="alert">{error}</p>
       <Button variant="secondary" onClick={retry}>
         Try again
       </Button>
-    </div>
+    </>
   ) : !book ? (
     <p role="status">Opening the book…</p>
   ) : null;
-
-  const contents = (compact: boolean, current?: number) => (
-    <>
-      <h2 className="br-page-name" data-page-heading={!compact || undefined} tabIndex={-1}>
-        Contents
-      </h2>
-      {state ?? (
-        <ol className={compact ? "br-toc br-toc-compact" : "br-toc"}>
-          {chapters.map((chapter, index) => (
-            <li key={chapter.id} aria-current={current === index + 1 ? "page" : undefined}>
-              <button type="button" aria-label={chapter.title} onClick={() => goTo(index + 1)}>
-                <b aria-hidden="true">{index + 1}</b>
-                <span className="br-toc-title">{chapter.title}</span>
-                <i aria-hidden="true">›</i>
-                {!compact && chapter.text && <span className="br-toc-summary">{chapter.text}</span>}
-              </button>
-            </li>
-          ))}
-        </ol>
-      )}
-    </>
+  // Under the plate: Ask and the Wishlist square, an unclaimed book's Wishlist and where it was written from, your own
+  // book's way to My book, or the example's label.
+  const under = plateState ? null : example ? (
+    <p className="br-example">Example book</p>
+  ) : (
+    ask && (
+      <>
+        <div className="br-cta">{ask}</div>
+        {book && !book.can_check_out && book.source_note && <SourceNote parts={book.source_note} />}
+      </>
+    )
   );
 
-  const chapterPage = (index: number) => {
-    const chapter = chapters[index - 1];
-    if (!chapter) return null;
-    return (
-      <article aria-label={chapter.title}>
-        <span className="br-number" aria-hidden="true">
-          {index}
-        </span>
-        <h2 className="br-chapter-title" data-page-heading tabIndex={-1}>
-          {chapter.title}
-        </h2>
-        {chapter.text && <p className="br-summary">{chapter.text}</p>}
-      </article>
-    );
-  };
+  const toChapter = (chapter: number) => goTo(chapter);
 
-  /** One page of a spread, with its head. Ask to check out goes under the contents, never under a chapter. */
-  function pageOf(at: number, side: Side): ReactNode {
+  /** One page of a spread, with its head. */
+  function pageOf(at: number, side: Side, inLeaf = false): ReactNode {
     if (side === "left") {
+      if (at === 0)
+        return (
+          <>
+            <div className="br-head">{close}</div>
+            <div className="br-plate-side">
+              <AuthorPlate
+                author={author ?? ""}
+                cwru={cwru}
+                summary={book?.blurb}
+                topics={book?.ask_me_about ?? []}
+                state={plateState}
+              />
+              {under}
+            </div>
+          </>
+        );
+      // Beside a chapter: the book's title, its author and the contents, the chapter being read in ink.
       return (
         <>
-          {/* Every left page carries the book's art behind its text, the title page and each contents page. */}
-          <ArtImage className="br-page-art" src={art.page} />
           <div className="br-head">{close}</div>
-          {at === 0 ? (
-            titlePage
-          ) : (
-            <>
-              {contents(true, at)}
-              {ask && <div className="br-ask br-ask-under">{ask}</div>}
-            </>
-          )}
-          {at > 0 && (
-            <button
-              type="button"
-              className="br-curl br-curl-back"
-              aria-label="Turn back a page"
-              onClick={back}
-            />
-          )}
+          <div className="br-words">
+            <p className="br-side-title">{title}</p>
+            {author && <p className="br-side-by">{author}</p>}
+            <Contents chapters={chapters} current={at} onOpen={toChapter} />
+            {ask && <div className="br-cta br-cta-side">{ask}</div>}
+          </div>
+          <Scene src={art.page} sync={inLeaf} />
+          <button
+            type="button"
+            className="br-curl br-curl-back"
+            aria-label="Turn back a page"
+            onClick={back}
+          />
         </>
       );
     }
+    const chapter = at > 0 ? chapters[at - 1] : undefined;
     return (
       <>
         <div className="br-head br-head-right">{tabs(at)}</div>
-        {at === 0 ? contents(false) : chapterPage(at)}
+        {at === 0 ? (
+          <>
+            <div className="br-words">
+              <h1 className="br-book-title" data-page-heading tabIndex={-1}>
+                {title}
+              </h1>
+              {book && !missing && <Contents chapters={chapters} onOpen={toChapter} />}
+            </div>
+            <Scene src={art.page} sync={inLeaf} />
+          </>
+        ) : (
+          chapter && (
+            <article className="br-chapter" aria-label={chapter.title}>
+              <p className="br-chapter-k">Chapter {at}</p>
+              <h2 className="br-chapter-title" data-page-heading tabIndex={-1}>
+                {chapter.title}
+              </h2>
+              {chapter.text && <ChapterText text={chapter.text} />}
+            </article>
+          )
+        )}
         {/* The turned-down corner is printed on the page, so it turns with it rather than coming and going. */}
         {book && !missing && at < last && (
           <button type="button" className="br-curl" aria-label="Turn the page" onClick={forward} />
@@ -786,12 +782,12 @@ function SpreadReader({ bookId, card, origin, example, onDismiss, onNavigate, ch
       <div className="br-strip">
         <div className="br-face">
           <div className={`br-page br-${front}`} style={{ left: -(ahead ? near : far) }}>
-            {pageOf(turn.from, front)}
+            {pageOf(turn.from, front, true)}
           </div>
         </div>
         <div className="br-face br-face-back">
           <div className={`br-page br-${back}`} style={{ left: -(ahead ? far : near) }}>
-            {pageOf(turn.to, back)}
+            {pageOf(turn.to, back, true)}
           </div>
         </div>
         {leafStrip(turn, ahead, index + 1)}

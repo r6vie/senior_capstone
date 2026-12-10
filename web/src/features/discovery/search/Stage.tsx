@@ -33,19 +33,21 @@ export type StagedBook = {
   shiftMs?: number;
   /** Moves and shows at once, with no transition (round 2, 5: the book that was up is back in its place at once). */
   instant?: boolean;
-  /** Sideways along a row that scrolls like a shelf (px); moves at once. */
-  shift?: number;
+  /** Sideways along a row that scrolls like a shelf (px), or "row": the row's live `--row-shift`, which a scroll moves
+   *  without a render (WheelSearch). Moves at once. */
+  shift?: number | "row";
   /** Its depth as it travels (the wheel's turn): each z from `at` ms into the move, the last its place's. `id` is the
    *  move's, so one move's path plays once. */
   depth?: { id: number; path: { z: number; at: number }[] };
 };
 
 /** A swap in search (a row book goes up, the book up top comes down): each leaving book slides its own way and
- *  dissolves, quickly, so the new book's arrival reads as one move (Josef 2026-12-09). */
-export const SWAP_OUT_MS = 240;
+ *  dissolves (Josef 2026-12-09), a short way and unhurried (Josef, later that day); the new book up top fades in once
+ *  the old one has gone (HeroBook, `after`). */
+export const SWAP_OUT_MS = 320;
 export const SWAP_OUT_EASE = "cubic-bezier(0.3, 0, 0.2, 1)";
 /** How far it slides, as a share of the book's width. */
-const FADE_UP = 0.24;
+const FADE_UP = 0.14;
 
 const keyOf = (book: StagedBook) => book.key ?? book.card.id;
 
@@ -194,7 +196,8 @@ export function Stage({
           book.shiftMs && transition !== "none" ? `, translate ${book.shiftMs}ms ${TRAVEL}` : "";
         const style = {
           transform: transformOf(place),
-          translate: book.shift ? `${book.shift}px 0` : undefined,
+          translate:
+            book.shift === "row" ? "var(--row-shift, 0px) 0" : book.shift ? `${book.shift}px 0` : undefined,
           zIndex: place.z,
           opacity: gone ? 0 : 1,
           transition: transition + shifting,

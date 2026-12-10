@@ -447,14 +447,14 @@ button.book {
   color: var(--ink-3);
   cursor: not-allowed;
 }
-/* Steps a book at a time by touch, trackpad and wheel (useBookStepping.ts): no CSS snap, which would fight
-   it and settle slowly. pan-y leaves vertical scrolling to the page while the row handles sideways.
-   Contained, so a flick that hits the end doesn't become the browser's back gesture. */
+/* The browser's own scrolling, which follows a finger or a trackpad exactly and glides off the main thread (Josef
+   2026-12-09: the scripted book-at-a-time steps felt choppy). No snap: Safari pulled a wheel turn short of half a book
+   back to where it started. The arrows still move a book at a time. Contained, so a swipe that hits the end doesn't
+   become the browser's back gesture. */
 .shelf-row .shelf-books {
   position: relative;
   overflow-x: auto;
   overscroll-behavior-x: contain;
-  touch-action: pan-y;
   scrollbar-width: none;
   /* The bay runs to the window's edges (ShelfShadow), so the scroller does too and its padding keeps the books in
      the column. Room above for the bay's back (26px over the books), the hover lift and a bookmarked cover's ribbon,

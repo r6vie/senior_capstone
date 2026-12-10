@@ -13,18 +13,19 @@ from trove.ai.client import get_claude
 from trove.main import app
 
 RESUME_FACTS = {
-    "organizations": ["Brindle Foods"],
-    "fields": ["food"],
     "schools": [{"school": "Weatherhead School of Management", "degree": "MBA", "year": 2019}],
-    "city": "Columbus",
-    "stage": None,
+    "phrases": [
+        {"kind": "organization", "text": "Brindle Foods"},
+        {"kind": "field", "text": "Food"},
+        {"kind": "place", "text": "Columbus"},
+    ],
 }
 ANSWER_FACTS = {
-    "organizations": ["The dining hall"],
-    "fields": ["operations"],
     "schools": [],
-    "city": None,
-    "stage": "idea",
+    "phrases": [
+        {"kind": "activity", "text": "Club rugby"},
+        {"kind": "field", "text": "Operations"},
+    ],
 }
 
 
@@ -67,13 +68,12 @@ async def test_resume_and_answer_facts_reach_the_books_search_record_and_the_res
     await first_interview(client, person, pdf)
     assert sorted(reads_facts) == ["answers", "resume"]
     interview = await database.interviews.find_one({"user_id": person["id"]})
-    assert interview["search_facts"]["resume"]["organizations"] == ["Brindle Foods"]
-    assert interview["search_facts"]["interview"]["stage"] == "idea"
+    assert interview["search_facts"]["resume"]["phrases"][0]["text"] == "Brindle Foods"
+    assert interview["search_facts"]["interview"]["phrases"][0] == {"kind": "activity", "text": "Club rugby"}
     assert await database.resume_texts.find_one({"_id": interview["_id"]}) is None
     record = await search_record(database, person["id"])
-    assert record["by"]["resume"]["city"] == "Columbus" and record["by"]["interview"]["fields"] == [
-        "operations"
-    ]
+    assert record["by"]["resume"]["phrases"][2]["text"] == "Columbus"
+    assert record["by"]["interview"]["phrases"][1]["text"] == "Operations"
     # Hidden: not in the book, and not in anything the author or a reader is sent.
     book = await database.books.find_one({"author_id": person["id"]})
     assert "Brindle" not in str(book)
@@ -92,7 +92,7 @@ async def test_a_round_of_adding_reads_the_answers_again(client, database, reads
     await client.post("/interview/finish", headers=person["headers"])
     assert reads_facts == ["answers", "answers"]
     record = await search_record(database, person["id"])
-    assert "resume" not in record["by"] and record["by"]["interview"]["stage"] == "idea"
+    assert "resume" not in record["by"] and record["by"]["interview"]["phrases"][0]["text"] == "Club rugby"
 
 
 async def test_facts_that_cant_be_read_never_hold_up_the_book(client, database, monkeypatch):
@@ -118,3 +118,54 @@ async def test_a_new_book_gets_its_contents_lines_and_topics(client, database):
     assert 1 <= len(book["ask_me_about"]) <= 4
     mine = (await client.get("/books/me", headers=person["headers"])).json()
     assert mine["ask_me_about"] == book["ask_me_about"] and mine["chapters"][0]["contents_line"]
+
+
+async def test_the_migration_reads_members_answers_again_and_keeps_the_resume_part(database):
+    import json
+
+    from tests.fakes import FakeClaude, text_message
+    from tests.test_growing_books import shelve_book
+    from trove.discovery import facts
+    from trove.interview.facts import reread_answers
+
+    book = await shelve_book(database, "m1")
+    await database.interviews.update_one(
+        {"user_id": "m1"},
+        {
+            "$set": {
+                "turns": [{"answer": "I swam varsity and grew up in Toledo."}],
+                "search_facts": {"resume": {"organizations": ["Brindle Foods"], "city": "Columbus"}},
+            }
+        },
+    )
+    # No book yet: their facts wait, and are read when it's made.
+    await database.interviews.insert_one({"_id": "i2", "user_id": "m2", "turns": [{"answer": "I row."}]})
+    found = {"schools": [], "phrases": [{"kind": "activity", "text": "Varsity swimming"}]}
+    claude = FakeClaude([], facts=[text_message(json.dumps(found))])
+    assert (await reread_answers(database, claude, dry_run=True))[0] == 1
+    assert await database.search_facts.count_documents({}) == 0
+    read, _ = await reread_answers(database, claude)
+    assert read == 1
+    record = (await facts.load(database, [book["_id"]]))[book["_id"]]
+    assert [p["text"] for p in record["phrases"]] == ["Varsity swimming", "Brindle Foods", "Columbus"]
+    waiting = await database.interviews.find_one({"user_id": "m1"})
+    assert waiting["search_facts"]["resume"] == {
+        "phrases": [{"kind": "organization", "text": "Brindle Foods"}, {"kind": "place", "text": "Columbus"}]
+    }
+
+
+async def test_stored_records_in_the_first_shape_are_rewritten(database):
+    from trove.discovery import facts
+
+    await database.search_facts.insert_many(
+        [
+            {"_id": "b1", "by": {"seed": {"fields": ["medtech"], "stage": "sold"}}},
+            {"_id": "b2", "by": {"seed": {"phrases": [{"kind": "place", "text": "Akron"}]}}},
+        ]
+    )
+    assert await facts.upgrade_stored(database, dry_run=True) == 1
+    assert await facts.upgrade_stored(database) == 1
+    assert (await database.search_facts.find_one({"_id": "b1"}))["by"]["seed"] == {
+        "phrases": [{"kind": "field", "text": "Medtech"}, {"kind": "milestone", "text": "Sold their venture"}]
+    }
+    assert await facts.upgrade_stored(database) == 0

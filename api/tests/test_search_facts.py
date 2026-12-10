@@ -13,12 +13,20 @@ from trove.books import unclaimed
 from trove.books.samples import sample_documents
 from trove.discovery import ask, facts, instant, search
 
+
+def said(*phrases: tuple[str, str]) -> list[dict]:
+    return [{"kind": kind, "text": text} for kind, text in phrases]
+
+
 ACME = {
-    "organizations": ["Quellwater Medical"],
-    "fields": ["medtech"],
     "schools": [{"school": "Weatherhead School of Management", "degree": "MBA", "year": 2009}],
-    "city": "Pittsburgh",
-    "stage": "sold",
+    "phrases": said(
+        ("organization", "Quellwater Medical"),
+        ("field", "Medtech"),
+        ("place", "Pittsburgh"),
+        ("milestone", "Sold Quellwater Medical"),
+        ("activity", "Varsity swimming"),
+    ),
 }
 
 
@@ -65,8 +73,8 @@ def test_a_class_year_is_said_every_way_and_makes_an_alumnus():
         "Weatherhead",
         "MBA",
         "Quellwater",
-        "exit",
-        "acquired",
+        "Sold",
+        "Varsity swimming",
     ):
         assert words in said
     student = facts.words({"schools": [{"school": "Case School of Engineering", "year": 2028}]}, year=2026)
@@ -82,6 +90,7 @@ def test_a_class_year_is_said_every_way_and_makes_an_alumnus():
         "2009 MBA",
         "medical device",
         "sold a company in pittsburgh",
+        "varsity swimming",
     ],
 )
 def test_a_book_is_found_by_its_facts(books, query):
@@ -111,7 +120,7 @@ def test_a_company_in_facts_is_a_topic_not_only_a_name(books):
     named = copy.deepcopy(books)
     named[1]["author_name"] = "Dana Ford"
     title = named[2]["title"]
-    index = with_facts(named, title, {"organizations": ["Ford"]})
+    index = with_facts(named, title, {"phrases": said(("organization", "Ford"))})
     assert index.names("Ford") is None
     assert title in top(index, "Ford")
 
@@ -195,10 +204,12 @@ SEEDED = {
     "about_line": "Editor of an invented press.",
     "cwru": {"school": "College of Arts and Sciences", "degree": "BA", "year": 2011},
     "facts": {
-        "organizations": ["Lantern Hill Press"],
-        "fields": ["publishing"],
-        "city": "Akron",
-        "stage": "funded",
+        "phrases": said(
+            ("organization", "Lantern Hill Press"),
+            ("field", "Publishing"),
+            ("place", "Akron"),
+            ("milestone", "Raised money for the press"),
+        )
     },
 }
 
@@ -214,7 +225,7 @@ async def test_seeding_keeps_the_facts_apart_from_the_book(database, tmp_path):
     assert stored["author_id"] == f"unclaimed-{book_id}" and list(stored["by"]) == ["seed"]
     seeded = stored["by"]["seed"]
     assert seeded["schools"] == [{"school": "College of Arts and Sciences", "degree": "BA", "year": 2011}]
-    assert seeded["organizations"] == ["Lantern Hill Press"] and seeded["stage"] == "funded"
+    assert seeded["phrases"][0] == {"kind": "organization", "text": "Lantern Hill Press"}
     # Removed with the book.
     await unclaimed.remove_seeded(database, [PERSON["key"]])
     assert await database.search_facts.count_documents({}) == 0
@@ -236,38 +247,81 @@ async def test_a_seeded_person_is_found_by_company_and_year_but_shows_only_the_d
     assert "2011" in (await client.get(f"/books/{book_id}", headers=headers)).json()["author_cwru"]["line"]
 
 
-def test_a_bad_stage_is_refused(tmp_path):
+def test_a_bad_kind_is_refused(tmp_path):
     from tests.test_unclaimed_books import folder_of
 
-    person = {**copy.deepcopy(SEEDED), "facts": {"stage": "unicorn"}}
+    person = {**copy.deepcopy(SEEDED), "facts": {"phrases": said(("hobby", "Chess"))}}
     problems = unclaimed.load_folder(folder_of(tmp_path, person)).problems
-    assert any("facts.stage" in problem for problem in problems), problems
+    assert any("facts.phrases" in problem for problem in problems), problems
+
+
+async def test_a_seed_file_in_the_first_shape_is_read_as_phrases(database, tmp_path):
+    first_shape = {"organizations": ["Lantern Hill Press"], "fields": ["publishing"], "stage": "funded"}
+    await seed_people(database, tmp_path, {**copy.deepcopy(SEEDED), "facts": first_shape})
+    stored = await database.search_facts.find_one({"_id": unclaimed.book_id_of(PERSON["key"])})
+    assert stored["by"]["seed"]["phrases"] == said(
+        ("organization", "Lantern Hill Press"),
+        ("field", "Publishing"),
+        ("milestone", "Raised money for their venture"),
+    )
+
+
+def test_contact_details_are_never_kept():
+    kept = facts.Facts(
+        phrases=said(
+            ("organization", "Acme"),
+            ("place", "dana@acme.com"),
+            ("field", "www.dana.dev"),
+            ("activity", "Call 216 555 0199"),
+            ("activity", "Founded in 2019"),
+        )
+    )
+    assert [p.text for p in kept.phrases] == ["Acme", "Founded in 2019"]
+
+
+def made(*phrases: tuple[str, str], **rest) -> facts.Facts:
+    return facts.Facts(phrases=said(*phrases), **rest)
 
 
 async def test_each_source_keeps_its_own_part(database):
-    await facts.save(database, "b1", "m1", facts.Facts(organizations=["Acme"], city="Akron"), source="resume")
-    declared = facts.Facts(city="Cleveland", schools=[{"year": 2012}])
+    await facts.save(
+        database, "b1", "m1", made(("organization", "Acme"), ("place", "Akron")), source="resume"
+    )
+    declared = made(("place", "Cleveland"), schools=[{"year": 2012}])
     await facts.save(database, "b1", "m1", declared, source="declared")
     found = (await facts.load(database, ["b1"]))["b1"]
-    # What they declared wins a single value; lists join.
-    assert found == {"organizations": ["Acme"], "city": "Cleveland", "schools": [{"year": 2012}]}
+    # What they declared comes first; the rest join it.
+    assert found == {
+        "schools": [{"year": 2012}],
+        "phrases": said(("place", "Cleveland"), ("organization", "Acme"), ("place", "Akron")),
+    }
     # The résumé read again replaces only its part.
-    await facts.save(database, "b1", "m1", facts.Facts(organizations=["Globex"]), source="resume")
-    assert (await facts.load(database, ["b1"]))["b1"]["organizations"] == ["Globex"]
+    await facts.save(database, "b1", "m1", made(("organization", "Globex")), source="resume")
+    assert (await facts.load(database, ["b1"]))["b1"]["phrases"] == said(
+        ("place", "Cleveland"), ("organization", "Globex")
+    )
     await facts.save(database, "b1", "m1", facts.Facts(), source="resume")
     await facts.save(database, "b1", "m1", facts.Facts(), source="declared")
     assert await database.search_facts.count_documents({}) == 0
 
 
-async def test_a_members_own_answers_outrank_their_resume(database):
-    await facts.save(database, "b1", "m1", facts.Facts(organizations=["Acme"], city="Akron"), source="resume")
+async def test_a_members_own_answers_come_before_their_resume_and_repeats_go(database):
     await facts.save(
-        database, "b1", "m1", facts.Facts(organizations=["Globex"], city="Toledo"), source="interview"
+        database, "b1", "m1", made(("organization", "Acme"), ("place", "Akron")), source="resume"
+    )
+    await facts.save(
+        database, "b1", "m1", made(("place", "Toledo"), ("organization", "ACME")), source="interview"
     )
     found = (await facts.load(database, ["b1"]))["b1"]
-    assert found["city"] == "Toledo" and sorted(found["organizations"]) == ["Acme", "Globex"]
-    await facts.save(database, "b1", "m1", facts.Facts(city="Cleveland"), source="declared")
-    assert (await facts.load(database, ["b1"]))["b1"]["city"] == "Cleveland"
+    assert [p["text"] for p in found["phrases"]] == ["Toledo", "ACME", "Akron"]
+
+
+async def test_a_part_stored_in_the_first_shape_is_read_as_phrases(database):
+    await database.search_facts.insert_one(
+        {"_id": "b1", "author_id": "m1", "by": {"resume": {"organizations": ["Acme"], "city": "Akron"}}}
+    )
+    found = (await facts.load(database, ["b1"]))["b1"]
+    assert found == {"phrases": said(("organization", "Acme"), ("place", "Akron"))}
 
 
 def test_the_books_whose_facts_match_the_need_say_so_and_come_first(books):
@@ -290,9 +344,9 @@ def test_the_books_whose_facts_match_the_need_say_so_and_come_first(books):
 
 
 async def test_a_member_declares_a_program_and_a_year(books, database):
-    declared = facts.Facts(schools=[{"program": "BS Biomedical Engineering", "year": 2019}], city="Columbus")
+    declared = made(("place", "Columbus"), schools=[{"program": "BS Biomedical Engineering", "year": 2019}])
     await facts.save(database, books[2]["_id"], "m1", declared, source="declared")
     found = (await facts.load(database, [books[2]["_id"]]))[books[2]["_id"]]
-    assert facts.described(found) == "CWRU class of 2019 (BS Biomedical Engineering); city: Columbus"
+    assert facts.described(found) == "CWRU class of 2019 (BS Biomedical Engineering); place: Columbus"
     index = with_facts(books, books[2]["title"], found)
     assert first(index, "biomedical engineering 2019") == books[2]["title"]

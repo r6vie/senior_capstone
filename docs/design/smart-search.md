@@ -441,8 +441,18 @@ and the spectacles must be within 1px of their anchor.
 The demo has to find a person by the company they built, their field, their CWRU school and class year, their city or
 how far their venture got. A book says those only by chance: a company is found only if a chapter happens to name it,
 and nothing said who graduated when. So each book may carry a private record of them (`discovery/facts.py`,
-`search_facts`): companies and organizations, fields, CWRU degrees as {school, degree, year}, city, and the venture's
-stage (`idea`, `funded` or `sold`).
+`search_facts`): CWRU degrees as {school, degree, year}, and short phrases, each with a kind.
+
+**What is kept** (Josef, 2026-12-09: "Yes let's adopt this rule"): something the member shared about themselves that a
+stranger might have in common with them, or might look them up because of: a reason to reach out, or common ground to
+open a conversation. Each is a phrase as they'd say it, of one kind: `place` (hometown, cities and countries lived
+in), `school` (programs, study abroad, labs, other schools), `organization` (employers, companies founded, teams,
+clubs, Greek life, volunteer groups), `activity` ("Varsity swimming", "Formula SAE"), `milestone` (sold a company,
+raised money, patents, publications, awards) or `field` (industries, specialties, skills, languages). Never contact
+details: those come only with an accepted checkout. One reader (`interview/facts.py`, Haiku) reads résumés, interview
+answers and notes on public interviews by this rule; `evals/facts.py` checks it. Facts stored before the rule (the
+five fields organizations, fields, city, stage) are read as phrases (`facts.upgraded`), and
+`scripts/migrate_facts.py` rewrites them and reads members' answers again.
 
 **An exception to D2, on purpose.** D2 (trove.md) searches only a book's public text. These facts aren't on the book,
 but they are the author's own, given to be found, as Josef ruled for employers on 2026-12-06 ("not tags but
@@ -450,7 +460,7 @@ searchable"). They aren't printed on the book page or as tags; they find a book,
 
 - The word match reads them as one more field of every chapter of the book, at 1.5, as exact as a title. A year is
   said every way it's typed ("2009", "class of 2009", "09"), a past year adds "alumni" and a coming one "student", and
-  a stage adds its plain words ("sold": exit, acquired, acquisition). A company in someone's facts is a topic, so
+  each phrase is matched as said. A company in someone's facts is a topic, so
   "Ford" isn't taken for an author called Ford alone.
 - The Librarian is told the facts of the books it reads (`<facts>`, after the cached shelf), to know whose book a
   member is looking for and to say why it's theirs ("Sold their first company to Workday."). The books whose facts hold a word of the need
@@ -467,7 +477,7 @@ come from two places, neither wired yet (Josef, 2026-12-09): the optional progra
 give before the interview (owned by auth, editable in Settings), and the companies, school, field and city the AI
 extracts from their résumé (never the book; the résumé text is still deleted). Both reach discovery through
 `discovery.service.save_search_facts`, as the sources "declared", "interview" (read from their own answers, again after each round of adding) and "resume". Each source keeps its own part of
-the record, merged when read (lists join; for a city or stage, what they declared wins). An author can't see or edit their search facts, for now:
+the record, merged when read (phrases join without repeats, what they declared first). An author can't see or edit their search facts, for now:
 they see only their one line and their "Ask me about" topics. When
 a seeded book is claimed, its record still names the placeholder author, so the claim flow must move it with the book.
 

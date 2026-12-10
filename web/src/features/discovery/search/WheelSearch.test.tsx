@@ -1,4 +1,4 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { createRef } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { BookCard } from "../BookReader";
@@ -40,6 +40,7 @@ function searchAt(state: Partial<Search>): Search {
     looking: false,
     matched: [],
     threads: [],
+    quotes: {},
     open: false,
     pending: false,
     favoured: [],
@@ -373,6 +374,43 @@ describe("the words beside the book up top (Josef 2026-12-08: a book came up wit
     expect(words()).toContain("Author p0");
   });
 
+  it("the second pick, stepped to, has its own why over its quote, as the first has", async () => {
+    const typed = { text: "pre-med", matched: ["p0", "p2", "p1"] };
+    const { rerender } = render(shelf({}));
+    await settle(4000);
+    rerender(shelf(typed));
+    await settle(1200);
+    rerender(shelf({ ...typed, phase: "reading", looking: true }));
+    await settle(10);
+    const pick = (id: string, why: string) => ({
+      book_id: id,
+      chapter_id: `${id}-1`,
+      chapter_title: "A chapter",
+      sentence: `A sentence from ${id}.`,
+      why,
+      match: "exact",
+    });
+    rerender(
+      shelf({
+        ...typed,
+        phase: "answer",
+        picks: [
+          pick("p0", "Left the pre-med path and said so."),
+          pick("p2", "Changed course in the third year."),
+        ],
+      } as Partial<Search>),
+    );
+    await settle(4000);
+    expect(words()).toContain("Left the pre-med path and said so.");
+    const second = document.querySelector<HTMLElement>(".sw-books [aria-label$='by Author p2']");
+    expect(second).toBeTruthy();
+    fireEvent.click(second as HTMLElement);
+    await settle(1500);
+    expect(words()).toContain("The Librarian");
+    expect(words()).toContain("Changed course in the third year.");
+    expect(words()).toContain("“A sentence from p2.”");
+  });
+
   it("a book with no blurb shows its title, never only its author and Open", async () => {
     const typed = { text: "pre-med", matched: ["p1", "p0"] };
     const { rerender } = render(shelf(typed));
@@ -385,5 +423,62 @@ describe("the words beside the book up top (Josef 2026-12-08: a book came up wit
       screen.getByRole("article", { name: "Finding the Step That Went Wrong, by Author p1" }),
     ).toBeTruthy();
     expect(words()).toContain("Finding the Step That Went Wrong");
+  });
+
+  // Board MatchMark, option C (Josef 2026-12-09): how a words-search book came up, beside it.
+  const cameUp = async (quote: Search["quotes"][string]) => {
+    const typed = { text: "pitch", matched: ["p0"], quotes: { p0: quote } };
+    const { rerender } = render(shelf(typed));
+    await settle(1200);
+    rerender(shelf({ ...typed, phase: "reading" }));
+    await settle(100);
+    rerender(shelf({ ...typed, phase: "away" }));
+    await settle(3000);
+    return document.querySelector(".sw-words:not([data-leaving]) .sw-sentence");
+  };
+
+  it("its own sentence, in quotation marks, with the first two matches in bold", async () => {
+    const said = "I was pitching, then I pitched again, and a third pitch.";
+    const sentence = await cameUp({
+      kind: "text",
+      quote: said,
+      chapter_id: null,
+      chapter_title: null,
+      matches: [
+        [6, 14],
+        [23, 30],
+        [50, 55],
+      ],
+    });
+    expect(sentence?.textContent).toBe(`“${said}”`);
+    expect([...(sentence?.querySelectorAll("strong") ?? [])].map((one) => one.textContent)).toEqual([
+      "pitching",
+      "pitched",
+    ]);
+  });
+
+  it("a hidden fact: its phrase with the word in bold, never in quotation marks", async () => {
+    const sentence = await cameUp({
+      kind: "fact",
+      quote: "Varsity swimming at CWRU",
+      chapter_id: null,
+      chapter_title: null,
+      matches: [[8, 16]],
+    });
+    expect(sentence?.textContent).toBe("Varsity swimming at CWRU");
+    expect(sentence?.querySelector("strong")?.textContent).toBe("swimming");
+  });
+
+  it("a related idea: its sentence quoted and unmarked, under its chapter's title", async () => {
+    const sentence = await cameUp({
+      kind: "concept",
+      quote: "We rebuilt the deck the night before.",
+      chapter_id: "c1",
+      chapter_title: "The Night Before Demo Day",
+      matches: [],
+    });
+    expect(sentence?.textContent).toBe("“We rebuilt the deck the night before.”");
+    expect(sentence?.querySelector("strong")).toBeNull();
+    expect(words()).toContain("The Night Before Demo Day");
   });
 });

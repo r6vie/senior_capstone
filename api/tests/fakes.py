@@ -39,7 +39,7 @@ def check_room_to_answer(params: dict) -> None:
         )
 
 
-EMPTY_FACTS = '{"organizations": [], "fields": [], "schools": [], "city": null, "stage": null}'
+EMPTY_FACTS = '{"schools": [], "phrases": []}'
 EMPTY_FIT = '{"lines": [], "topics": []}'
 
 
