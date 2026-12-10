@@ -140,7 +140,12 @@
 .wl-resume .message {
   margin: var(--s-2) 0 0;
 }
+/* Where the card runs past the window, its foot stays at the bottom edge, so Start is on the first screen at any
+   size (docs/design/system.md, "Short windows"). */
 .wl-foot {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
   display: flex;
   flex-wrap: wrap;
   align-items: center;

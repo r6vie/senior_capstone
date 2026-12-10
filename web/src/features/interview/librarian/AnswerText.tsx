@@ -303,7 +303,12 @@ export function AnswerText({
       const caret =
         selection.getRangeAt(0).getClientRects()[0] ?? selection.getRangeAt(0).getBoundingClientRect();
       const box = holder.getBoundingClientRect();
-      const room = Number.parseFloat(getComputedStyle(element).paddingBottom) || 0;
+      // The field's foot, and under the caret what's left of its line and the border, so a caret on the last line
+      // lands the box exactly at its end.
+      const style = getComputedStyle(element);
+      const px = (value: string) => Number.parseFloat(value) || 0;
+      const leading = caret.height ? Math.max(0, px(style.lineHeight) - caret.height) / 2 : 0;
+      const room = px(style.paddingBottom) + px(style.borderBottomWidth) + leading;
       if (caret.bottom + room > box.bottom) holder.scrollTop += caret.bottom + room - box.bottom;
       else if (caret.top < box.top) holder.scrollTop -= box.top - caret.top;
     },
