@@ -285,7 +285,7 @@
 
 /* ---------- The pages (board AuthorPage3, Josef 2026-12-09; the parts are BookPages.css) ---------- */
 /* The left page of the first spread: the author's plate, level with the book's title, and under it Ask and the
-   Wishlist square, centred together 30px down. */
+   Wishlist square, centred together 24px down. */
 .br-plate-side {
   display: flex;
   flex-direction: column;
@@ -293,7 +293,7 @@
   /* A long summary with many topics can outgrow the page: it scrolls, never clips Ask off the foot. */
   min-height: 0;
   overflow: hidden auto;
-  padding: 90px 60px 40px;
+  padding: 90px 40px 28px;
 }
 /* The plate clips its sun, so it must not shrink: the page scrolls instead. */
 .br-plate-side > .bp-plate {
@@ -302,7 +302,7 @@
 .br-cta {
   display: flex;
   justify-content: center;
-  margin-top: 30px;
+  margin-top: 24px;
 }
 /* A page of words over a scene: the words take what they need (scrolling if they must), the scene the rest. */
 .br-words {
