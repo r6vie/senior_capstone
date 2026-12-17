@@ -8583,31 +8583,27 @@
             ],
             "title": "Class Year"
           },
-          "role": {
-            "type": "string",
-            "enum": [
-              "student",
-              "professional"
-            ],
-            "title": "Role"
-          },
-          "affiliation": {
-            "type": "string",
-            "enum": [
-              "current_student",
-              "alumni"
-            ],
-            "title": "Affiliation"
+          "affiliations": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "current_student",
+                "alumni"
+              ]
+            },
+            "type": "array",
+            "maxItems": 2,
+            "minItems": 1,
+            "title": "Affiliations"
           }
         },
         "additionalProperties": false,
         "type": "object",
         "required": [
-          "role",
-          "affiliation"
+          "affiliations"
         ],
         "title": "WhoAreYou",
-        "description": "What \"Who are you?\" asks before there's an account. No page asks it yet. For now only people who\nstudy or studied at CWRU will be able to join (docs/trove.md \u00a79.2), so there is no \"no\" to send."
+        "description": "What Join asks before there's an account: \"At CWRU\", Student, Alum, or both. For now only people who study or\nstudied at CWRU can join (docs/trove.md \u00a79.2), so there is no \"not part of CWRU\" to send."
       },
       "WordsEvent": {
         "properties": {

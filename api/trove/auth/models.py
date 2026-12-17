@@ -157,11 +157,17 @@ class CwruDetailsUpdate(RequestBody):
 
 
 class WhoAreYou(CwruDetailsUpdate):
-    """What "Who are you?" asks before there's an account. No page asks it yet. For now only people who
-    study or studied at CWRU will be able to join (docs/trove.md §9.2), so there is no "no" to send."""
+    """What Join asks before there's an account: "At CWRU", Student, Alum, or both. For now only people who study or
+    studied at CWRU can join (docs/trove.md §9.2), so there is no "not part of CWRU" to send."""
 
-    role: Literal["student", "professional"]
-    affiliation: Literal["current_student", "alumni"]
+    affiliations: list[Literal["current_student", "alumni"]] = Field(min_length=1, max_length=2)
+
+    @field_validator("affiliations")
+    @classmethod
+    def affiliations_are_unique(cls, value: list[str]) -> list[str]:
+        if len(value) != len(set(value)):
+            raise ValueError("Choose each affiliation only once.")
+        return value
 
 
 class SignupRequest(LoginRequest):

@@ -196,11 +196,13 @@ The concept comes from Overdue, where every person *is* a book about themselves.
   match with one another. The pick stays for seven days unless either book changes or the recommended
   book leaves the shelf. A member's off-shelf book may privately shape their own recommendation, but
   an off-shelf book is never recommended to somebody else.
-- **Member context for matching (Alvisa, 2026-11-23):** before the first book interview, a member
-  records whether they are a current student, alumni, both, or not part of CWRU (§9.2), and
-  separately whether they are a founder. Existing members answer once, and the values can be changed later. They are ordinary
-  member metadata but are not shown prominently or required on the book. They provide context for
-  future matching work; the D3 scorer does not prefer or exclude a pairing because of them.
+- **Member context for matching (Alvisa, 2026-11-23; revised Josef, 2026-12-16):** joining asks one question first,
+  "At CWRU": Student, Alum, or both (§9.2). The interview's welcome asks only for optional context: city and state,
+  program and class year, then the résumé. It no longer asks whether someone is a founder or where they stand at CWRU,
+  and someone who joined before and never answered is not asked there; they can answer in Settings. The values can be
+  changed later, are ordinary member metadata, are not shown prominently or required on the book, and give context for
+  future matching work; the D3 scorer does not prefer or exclude a pairing because of them. A founder answer given
+  before 2026-12-16 stays stored, but nothing asks for it or uses it.
 - **Recommend a book:** you can recommend a book in the app to anyone you've met (your Past meets), or to anyone else by sharing a link (§9.5).
 - **No friends or follows.** Meeting someone is the only way to become connected.
 
@@ -315,28 +317,33 @@ The concept comes from Overdue, where every person *is* a book about themselves.
 
 ### 9.2 Membership and affiliation (revised 2026-11-23)
 
-There are no public affiliation badges. Before a member begins their first book interview, they
-record whether they are a current student, alumni, or both, or not part of CWRU, and independently
-whether they are a founder. "Not part of CWRU" (Josef, 2026-12-05) is for people with no CWRU tie,
-now that anyone can sign up; it can't be combined with student or alumni. Existing members can supply or change the same context in Settings. It is not shown on the
-book and does not restrict or prioritize who may match with whom. The values are member-supplied;
-the email address never infers them.
+There are no public affiliation badges. **Joining asks one question first, "At CWRU"** (Josef, 2026-12-16): tick
+Student, Alum or both, or Neither. The row comes before the name and email, so nobody types their details only to be
+turned away. It is the person's own word, with no check, and it is kept with the name and email while someone reads the
+Terms or reloads. It is the member's place for the rest of their time here; Settings shows it as "At CWRU" and lets them
+change it. The place is not shown on the book and does not restrict or prioritize who may match with whom. The
+values are member-supplied; the email address never infers them.
 
-**Next, for now: only people who study or studied at CWRU can join** (Daniel's proposal; Josef, 2026-12-16: "let's allow
-the limitation ... to go through and we'll discuss it later"). It is the person's own word, asked while joining, with no
-check. People with no CWRU connection are told they can't join. It takes effect when the new joining screens ship; until
-then the rules below are what the site does. Existing accounts keep working.
+**For now, only people who study or studied at CWRU can join** (Daniel's proposal; Josef, 2026-12-16: "let's allow the
+limitation ... to go through and we'll discuss it later"). Ticking "Neither" swaps the rest of the form, in place, for
+"Only CWRU students and alumni can join, for now. You can still open any book." and a "Browse the shelf" button; nothing
+is sent. Unticking Neither brings the form back as typed. Neither is never stored for a new member. **Existing accounts
+keep working**, including those from before the rule that said "Not part of CWRU" (Josef, 2026-12-05): they keep that
+answer and can still change it in Settings, which keeps its three choices. The sign-up request takes only student, alum
+or both, and a request without the answers still works, so a page loaded before this shipped can join. If the rule is
+lifted, "Neither" becomes an answer and the server accepts not part of CWRU again.
 
-**The joining screens are being redesigned** (Josef, 2026-12-16). Don't build on them until he approves the new boards. Already
-decided the same day: the new screens no longer ask whether someone is a founder, and the phone's join sheet over a book
-goes, so joining on a phone opens the regular page.
+There is no join sheet on a phone (Josef, 2026-12-16): asking to check out a book opens the same Join page, with that book
+in the unwritten book's place, and carries it through the email code and back to the book's checkout. The same holds for
+a kept search. Someone who joins only to borrow a book is never asked their program, class year or city; they can add
+them in Settings.
 
 Joining (Josef, 2026-12-05, replacing the case.edu rule of 2026-11-16, A2, Daniel):
 
 - **Anyone can sign up with any email address.** No case.edu address and no invite is needed.
 - **Every sign-up confirms its email** with a 6-digit code sent to it, whatever the domain. Nothing about the member is inferred from the address.
 - **Two sign-ups with different passwords** before confirming leave the account with neither. Whoever confirms is sent a second code and chooses a password straight away (bug A3, 2026-12-14).
-- **Student, alum or not part of CWRU is self-declared** in "Your place in the CWRU community", as above.
+- **Student and alum are self-declared** in "At CWRU" on Join, as above.
 - **An invite is just the sign-up link** (Josef, 2026-12-07: "not tagged to the user, just literally a link to the
   site"). "Copy an invite link" in Settings copies the site's sign-up address: nothing is made, counted or expires,
   it skips no step, and we don't record who invited whom. This replaces the single-use member links of 2026-12-05.
