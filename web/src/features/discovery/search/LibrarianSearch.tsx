@@ -258,7 +258,7 @@ export function LibrarianSearch({
     if (open && joining && narrow) triggerRef.current?.blur();
   }, [open]);
 
-  // A phone's keyboard: the wheel rises so the front book stays whole above it.
+  // A phone's keyboard: the wheel rises so the books peek out from behind it.
   useEffect(() => {
     const viewport = window.visualViewport;
     if (!open || !viewport) return;

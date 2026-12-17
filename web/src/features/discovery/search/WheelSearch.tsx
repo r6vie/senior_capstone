@@ -512,7 +512,8 @@ export function WheelSearch({
     ? phoneHero(size, wordsHeight, !lone)
     : { ...heroLayout(size, mode === "up" ? wordsHeight : 0), wordsTop: 0 };
   const pageH = hero.page;
-  // A phone's keyboard: the wheel rises so the front book stays whole, its foot 12px above the keyboard.
+  // A phone's keyboard: the wheel rises with it, so the books peek out from behind the keys just as they do from under
+  // the page's bottom edge (Josef, 2026-12-16; before, they stood whole above the keyboard).
   // Measured against the layer's own bottom (iOS Safari: the layer ends above its toolbar, where the window's
   // height does not), so the keyboard is counted only where it covers the search.
   const viewport = typeof window !== "undefined" ? window.visualViewport : null;
@@ -523,7 +524,7 @@ export function WheelSearch({
         ? keyboard
         : 0;
   // Never so far that the front book's top goes under the header.
-  const lift = covered > 0 ? Math.min(covered + 12 + 0.08 * H2, Math.max(0, size.height - 0.92 * H2 - 8)) : 0;
+  const lift = covered > 0 ? Math.min(covered, Math.max(0, size.height - 0.92 * H2 - 8)) : 0;
   // With the question up and the books at their smallest, the wheel sinks below the bottom edge rather than meet the
   // panel (fit.ts, last step), but never out of sight: the front book's top still shows.
   // The books stand on the page's bottom, which on a short window can be below the window's.
