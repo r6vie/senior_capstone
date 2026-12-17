@@ -1,5 +1,7 @@
 # The search Librarian: old vs new
 
+> **History. Don't build from this.** A comparison of two search versions, December 2026.
+
 The same searches on the eval shelf (the 20 sample books and the invented alumni shelf, with search concepts),
 read by Haiku through the real pipeline. **Old** is the prompt at josef/batch-12-07. **New** is the
 personality-led Librarian on this branch, which also knows who's asking. Searchers are invented members,

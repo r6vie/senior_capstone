@@ -1,5 +1,7 @@
 # The December release: the batch to live
 
+> **History. Don't build from this.** The December release shipped on 2026-12-14.
+
 Everything since 2026-12-05 ships as one push (Josef's hold). The batch is `josef/batch-12-07`, about 1,000 commits
 ahead of `main` (19f5769f). A merge to `main` is a release: Render deploys it (Render owner: Daniel).
 

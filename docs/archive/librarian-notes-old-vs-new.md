@@ -1,5 +1,7 @@
 # The Librarian's red pen: old, current and polished notes
 
+> **History. Don't build from this.** A comparison of two prompt versions, December 2026.
+
 The same saved answers (eval run 2026-12-08_025807, seven fixed personas), read by the red pen on Haiku the way the app reads them: a look each time a sentence ends, then the quick look after Send.
 **Old** is the notes prompt and code checks at josef/batch-12-07 ec415d6b. **Current** is the personality-led notes (741c151c). **Polished** is the margin voice on this branch, with no tick and a highlight.
 Each cell lists the mark type, the anchored words and the note (and, in the old column, the tone it was filed under).
