@@ -178,6 +178,8 @@ const LIFT = 46;
 const LIFT_CLEAR = 8;
 const PHONE_MIN_W = 110;
 const PHONE_INSET = 24;
+/** With a phone's keyboard up, the least room left over the front book: 84px spectacles (32 high) and air. */
+const SPECS_ROOM = 48;
 
 type Size = { width: number; height: number };
 type PlaceName = "hello" | "typing" | "writing" | "watching";
@@ -523,8 +525,9 @@ export function WheelSearch({
       : phone
         ? keyboard
         : 0;
-  // Never so far that the front book's top goes under the header.
-  const lift = covered > 0 ? Math.min(covered, Math.max(0, size.height - 0.92 * H2 - 8)) : 0;
+  // Never so far that the spectacles have no room between the header and the front book: on a small phone the books
+  // stay lower behind the keys.
+  const lift = covered > 0 ? Math.min(covered, Math.max(0, size.height - 0.92 * H2 - SPECS_ROOM)) : 0;
   // With the question up and the books at their smallest, the wheel sinks below the bottom edge rather than meet the
   // panel (fit.ts, last step), but never out of sight: the front book's top still shows.
   // The books stand on the page's bottom, which on a short window can be below the window's.
