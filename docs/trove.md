@@ -34,7 +34,7 @@ The concept comes from Overdue, where every person *is* a book about themselves.
 - **The main use is meeting new people.** It is not about matching people who have had the same experiences.
 - **Trove is not trying to replace LinkedIn.** It is a different place with a different job.
 - **The core difference is that Trove is non-performative.** LinkedIn rewards performing: posts, polish, personal brands. Trove is built to resist that ("think Substack"). It creates a level playing field, so a student and a VP sit on the same shelf.
-- **Launch community:** CWRU. Trove starts with CWRU's community, but anyone can join (§9.2). There are no branches and no affiliation badges.
+- **Launch community:** CWRU. Trove starts with CWRU's community, and joining will be limited to it for now (§9.2). There are no branches and no affiliation badges.
 
 ### Leaning
 
@@ -321,6 +321,11 @@ whether they are a founder. "Not part of CWRU" (Josef, 2026-12-05) is for people
 now that anyone can sign up; it can't be combined with student or alumni. Existing members can supply or change the same context in Settings. It is not shown on the
 book and does not restrict or prioritize who may match with whom. The values are member-supplied;
 the email address never infers them.
+
+**Next, for now: only people who study or studied at CWRU can join** (Daniel's proposal; Josef, 2026-12-16: "let's allow
+the limitation ... to go through and we'll discuss it later"). It is the person's own word, asked while joining, with no
+check. It takes effect when the new "Who are you?" step ships; until then the rules below are what the site does.
+Existing accounts keep working.
 
 Joining (Josef, 2026-12-05, replacing the case.edu rule of 2026-11-16, A2, Daniel):
 

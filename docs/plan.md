@@ -38,7 +38,7 @@ Small, real, and free to take. Open an issue when you start one.
 
 Nobody should build around these until they're answered. Record the answer in [trove.md](trove.md).
 
-- **Who can join?** Today anyone can, and members say whether they are a student, an alum, both or neither. The
-  sign-up step proposed in [this pull request](https://github.com/r6vie/senior_capstone/pull/87) would turn away anyone who never studied at CWRU, which includes university staff.
+- **Should joining stay limited to people who studied at CWRU?** For now it will be (Josef, 2026-12-16; trove.md §9.2),
+  to be discussed again. It also shuts out university staff who never studied there.
 - **Do we still ask whether someone is a founder?** Today the interview and Settings ask. The same proposal drops it.
 - **What are the shelf's categories,** and does a book show a stage such as "student"? (trove.md §3, §5)
