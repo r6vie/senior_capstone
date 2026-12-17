@@ -1,3 +1,5 @@
+> **History. Do not build from this.** A cover style that is not in the app. Live covers: `web/src/ui/art/watercolor`.
+
 # Blind match against the reference
 
 Josef asked for the cover art to match his reference (a voxel landscape) and for every iteration to be judged blind:

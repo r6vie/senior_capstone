@@ -1,3 +1,5 @@
+> **History. Do not build from this.** The handoff for the emails, all built since. The live emails are `api/trove/notifications/email.py` and `templates.py`.
+
 # Build handoff: every Trove email, in the brand (approved 2026-12-08)
 
 Josef approved both boards ("all of these are approved").

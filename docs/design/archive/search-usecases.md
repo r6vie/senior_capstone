@@ -1,7 +1,9 @@
+> **History. Do not build from this.** Search measurements from 2026-12-07 and 08. Search as it works now: [../smart-search.md](../smart-search.md).
+
 # Search: every way a member uses it, measured (2026-12-07)
 
 Josef's bar: "go through all usecases for search and make sure it will work amazing, as expected, and be of high
-quality." How search works is in [smart-search.md](smart-search.md). This note is the use-case matrix: each case, how
+quality." How search works is in [smart-search.md](../smart-search.md). This note is the use-case matrix: each case, how
 it was measured, and whether it passed before and after this branch.
 
 ## The fixture shelves

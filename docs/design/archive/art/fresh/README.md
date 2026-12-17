@@ -1,3 +1,5 @@
+> **History. Do not build from this.** A cover style that is not in the app. Live covers: `web/src/ui/art/watercolor`.
+
 # Three fresh cover directions
 
 Josef paused the voxel work and asked for three different directions tied to paper, books, drawing or painting,

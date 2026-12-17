@@ -1,3 +1,5 @@
+> **History. Do not build from this.** A cover style that is not in the app. Live covers: `web/src/ui/art/watercolor`.
+
 # Voxel covers
 
 Book-cover art built as small-cube (voxel) scenes and rendered in Blender, after Josef's references. Round 1 is

@@ -177,11 +177,11 @@ from a cached prompt. The rest is the decision and the first pick's own tokens. 
   $0.007 the first time after the shelf changes (a 60K-token cache write at 300 books), about $0.0006 after.
 - **Search concepts** are one Haiku call per book, at write time: about $0.001 a real book, so about $0.30 to backfill
   300 books and about $0.001 for each edited book.
-- **Spend:** the use-case work (docs/design/search-usecases.md) used 1,222 Haiku calls, $0.83 by the usage ledger.
+- **Spend:** the use-case work (docs/design/archive/search-usecases.md) used 1,222 Haiku calls, $0.83 by the usage ledger.
 
 ## The API
 
-All three routes need sign-in.
+Visitors can search too, within a daily limit; only `/recommendation` needs sign-in.
 
 **As the member types** (no AI, after a short debounce):
 
@@ -317,30 +317,6 @@ own step, not a new search.
 Josef: deleting "founder" a letter at a time, the last delete looked broken. The front book stayed while the wheel
 spun behind it, fast, through other books. He asked for one logic for every change of the results. The art and the
 feel stay the same.
-
-### Before: four moves chosen by comparing lists (round 2, `wheel.ts` `chooseMove`)
-
-The wheel was the ranked list, laid round the fan in rank order: rank 0 at the front, 1 to its right, 2 to its left
-side's far end, and so on (`stepOf`). Each change of the results compared the list on show with the new one and
-picked one move:
-
-| Change | Move | What moves |
-|---|---|---|
-| more or fewer books, one gone, one new, or fewer than five ranks differ | open, close, out, in, swap | one frame: a book that moves one place on its own side travels there (260ms, on the spring); a book that moves further, or changes side, sinks (200ms) and rises again in its new place (260ms, on the spring), middle first, 40ms apart |
-| five or more ranks differ | turn | every book steps one place along the arc per frame (160ms, then 90ms each, the last two on a spring, under 700ms in all); new books are fed in at one edge and old ones go off the other; a delete turns the other way |
-
-Depth: each book's z-index is its place's, set as its move starts.
-
-What the frames showed (Chrome and WebKit, 1440 and 390, "founder" typed and deleted):
-- **The last delete.** The turn steps until the new best is at the front (about 420ms). Then one last frame puts
-  every book where it belongs. When deleting, that frame takes the whole right side, four books, in from the left
-  edge. They fly about 1,400px behind the front book in about 150ms, through the books on the left. The front book
-  is already in place and still, so the wheel seems to spin behind it. Any turn whose new books aren't all fed in by
-  the time the best reaches the front ends the same way; the last delete was just the most visible case.
-- **Depth pops.** A book's depth changes the frame its move starts, so in every turn the book coming to the front
-  covers the one leaving the front before it has moved.
-- **Ranked places move every book.** With the fan in rank order, one new book near the top shifts every book after
-  it, so most keys turn or swap the whole wheel even when the same books are still there.
 
 ### Now: one rule for every change (`wheel.ts` `arrange`)
 
@@ -480,7 +456,7 @@ and four in four were right once marked.
   chapters; the quoted sentence must still be one of the chapter's own.
 
 For an unclaimed book the record comes from its seed file (`cwru` and `facts`, books/unclaimed.py). A member's will
-come from two places, neither wired yet (Josef, 2026-12-09): the optional program (degree and field, "BS Biomedical Engineering"), class year and city they
+come from two places (Josef, 2026-12-09): the optional program (degree and field, "BS Biomedical Engineering"), class year and city they
 give before the interview (owned by auth, editable in Settings), and the companies, school, field and city the AI
 extracts from their résumé (never the book; the résumé text is still deleted). Both reach discovery through
 `discovery.service.save_search_facts`, as the sources "declared", "interview" (read from their own answers, again after each round of adding) and "resume". Each source keeps its own part of

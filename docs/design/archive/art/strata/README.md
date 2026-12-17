@@ -1,3 +1,5 @@
+> **History. Do not build from this.** A cover style that is not in the app. Live covers: `web/src/ui/art/watercolor`.
+
 # Strata: cover art laid in slabs
 
 An exploration, not approved. It lives on the design canvas, page "Strata covers"
