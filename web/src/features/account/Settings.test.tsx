@@ -303,16 +303,16 @@ describe("Settings", () => {
           reload = done;
         }),
     );
-    auth.user = { ...auth.user, affiliations: ["current_student"], class_year: new Date().getFullYear() };
+    auth.user = { ...auth.user, affiliations: ["alumni"], class_year: 2019 };
     show();
     await act(async () => {
-      pick("I was there before");
+      pick("I’m there now");
     });
     await act(async () => {
-      pick("I’m there now");
+      pick("I was there before");
       reload();
     });
-    expect(year().value).toBe(String(new Date().getFullYear()));
+    expect(year().value).toBe("2019");
   });
 
   it("keeps a just-picked program when a search is abandoned before the save returns", async () => {
