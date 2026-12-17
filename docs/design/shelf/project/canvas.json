@@ -2058,7 +2058,7 @@
     "WhoAreYou.dc.html": {
       "h": 8050,
       "page": "auth",
-      "title": "Option 1 · Who are you? as its own page before Join (for review)",
+      "title": "Set aside 2026-12-16 · Who are you? as its own page",
       "w": 1760,
       "x": 6000,
       "y": 0
@@ -2072,9 +2072,9 @@
       "y": 0
     },
     "JoinCwru.dc.html": {
-      "h": 6216,
+      "h": 2824,
       "page": "auth",
-      "title": "Option 2 · the CWRU question on Join, the rest with the résumé (for review)",
+      "title": "Joining, without the CWRU question (Josef, 2026-12-16)",
       "w": 1760,
       "x": 7880,
       "y": 0
