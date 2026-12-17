@@ -65,7 +65,7 @@ Feature code uses variables from `styles.css`, never raw colours, sizes or radii
 | The one next step | `--red`, only through `.button-primary` |
 | The Librarian's pencil, in the interview's answer box only | `--lib`, `--font-hand` |
 | Space | `--s-1` to `--s-8`: 4, 8, 12, 16, 24, 32, 44, 64 |
-| Outlines | `--line` 2px on fields, buttons, chips; `--line-heavy` 3px on cards, sheets, messages |
+| Outlines | `--line` 2px on fields, buttons, chips; `--line-heavy` 3px on cards, messages |
 | Corners | `--r` 5px on everything; `--r-book` on books |
 | Heights | `--control` 48px for buttons and fields; nothing pressable under `--tap` 44px |
 
@@ -114,7 +114,7 @@ gradient with a hard edge, faded by a mask.
   In ink under the Librarian (`ui/Floor.tsx`); in the book's colour under a book (`.auth-floor`, 1.7px dots on a 7px
   grid; `.rl-floor` in a rail).
 - **A book's cast shadow** comes with the book. Don't add one to anything else. Cards, buttons and fields have no shadow.
-- **The scrim** (`.scrim`) lightens the page behind a sheet or dialog. Never darker.
+- **The scrim** (`.scrim`) lightens the page behind a menu or dialog. Never darker.
 - Two dot patterns never overlap; they make moiré. Let one stop where the other starts.
 - **No hatching anywhere.** The shelf's ledge is solid ink with dots under it.
 
@@ -161,8 +161,7 @@ grey blocks or a page that jumps as it fills.
 Never a grey rectangle, a flat picture or a white book. Sizes come from `--bs`. On the cover: title and name, nothing
 else. The painted scene in a book always sits at the foot of its page.
 
-**Sheet** (`ui/Sheet.tsx`). On a phone, for a short task over a page. On desktop do it in place; use a dialog only when
-it can't be.
+**A task on top of a page.** Do it in place, or give it its own page. Use a dialog only when neither can work.
 
 **The Librarian** (`ui/rig`, `LibrarianRig`; small mark `ui/Spectacles.tsx`). Solid ink spectacles, one pair on screen.
 Only with the Librarian's own first-person words, or while the Librarian works. Not on a form, a heading, a help text or
@@ -216,6 +215,7 @@ If you find one of these in an old board, an old handoff or a corner of the code
 | The slanted black band, a second dark area | Only the shelf's recommendation is dark |
 | Dotted frames for empty or error boxes (`.empty`, `.message-error`) | The empty state and message above |
 | A bottom tab bar on phones | The ☰ menu |
+| A sheet rising over a page on phones (joining) | The regular full page |
 | Wide pages with a grey panel per row (`.page-row`, `.page-rail`) | One card with rows, as Settings |
 | The Librarian's notebook, the reader card, Save and Cancel | The answer box; editing in place |
 | Grey loading blocks, spinners, "Loading…" | `<PageLoading />` |

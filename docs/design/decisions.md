@@ -4,16 +4,18 @@ Decisions Josef has made about Trove's look and feel, as a log. Mostly newest fi
 starting "Reversed", "Replaced" or "Changed" under a heading means the entry no longer holds. To build something, read
 [system.md](system.md), not this. Files named in entries from before 2026-12-05 may now be in [archive/](archive/).
 
-## 2026-12-16: "Who are you?" is its own step of joining (canvas page "Sign in and join", board WhoAreYou; approved by Josef)
+## 2026-12-16: joining, for CWRU only (canvas page "Sign in and join"; Josef is still choosing between two boards)
 
-- It is the first step, before Join. Everyone who joins is asked their place at CWRU (Current student, Alumni, Not part of CWRU, and I am a founder), program, class year, and city and state. Only a place is required. Before this, only people who started the interview were asked.
-- The closed 3D book from Join keeps floating on the left, the same on every setup screen; only the form changes (Josef: "just keep the 3d book on the left floating").
-- Program is a plain field with no predictive list, and "City" is now "City and state" (Josef).
-- The Librarian's welcome keeps only the résumé and Start, except for a member who never answered.
-- Replaces the library-card version asked before Join (2026-12-16, same day). Changes CwruFields: program and class year come before city and state.
-- Only people who study or studied at CWRU can join, for now (Josef, 2026-12-16; `docs/trove.md` §9.2). "Not part of CWRU" leads to a
-  short stop, "Trove is for Case Western Reserve.", with the shelf still open. Nothing is sent or kept. To be discussed again.
-- Still open: whether founders are asked about at all (`docs/plan.md`).
+Settled by Josef:
+
+- For now, only people who study or studied at CWRU can join; others are told so on the screen (`docs/trove.md` §9.2).
+- The closed 3D book from Join keeps floating on the left, the same on every setup screen; only the form changes.
+- Program is a plain field with no predictive list, and "City" is now "City and state". The founder question stays.
+- On a phone there is no join sheet over a book: asking to check it out opens the regular page, with the book carried through.
+- The library-card version of "Who are you?" is not used.
+
+Not settled: where the questions sit. Board WhoAreYou has its own page before Join. (He approved the page itself, when it came after the email
+code.) Board JoinCwru has one row on Join, and the other questions with the résumé.
 
 ## 2026-12-13: with no book to pick, the Librarian is reading in the pick band (canvas page "Open library", board PickEmpty, A; approved by Josef)
 

@@ -2056,9 +2056,9 @@
       "y": 0
     },
     "WhoAreYou.dc.html": {
-      "h": 8018,
+      "h": 8050,
       "page": "auth",
-      "title": "Who are you? · the first step of joining, CWRU only for now (design approved by Josef 2026-12-16)",
+      "title": "Option 1 · Who are you? as its own page before Join (for review)",
       "w": 1760,
       "x": 6000,
       "y": 0
@@ -2072,9 +2072,9 @@
       "y": 0
     },
     "JoinCwru.dc.html": {
-      "h": 6185,
+      "h": 6216,
       "page": "auth",
-      "title": "Join with the CWRU question, the rest with the résumé (for review)",
+      "title": "Option 2 · the CWRU question on Join, the rest with the résumé (for review)",
       "w": 1760,
       "x": 7880,
       "y": 0
