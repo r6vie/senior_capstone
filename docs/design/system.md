@@ -349,7 +349,7 @@ new because it is louder, it is not finished.
 **Who says yes** is in [CONTRIBUTING.md](../../CONTRIBUTING.md#what-needs-a-yes). In short: a new or changed screen
 needs a proposal with a picture of it between its neighbours, and a teammate's yes. Josef's yes is needed for the design
 language: a token, a font, another use of red, another dark area, a new kind of moving thing, or a change to the shelf,
-the open book, the Librarian, the brand or this guide's rules. A product question, such as who may join or what shows on
+the open book, the Librarian, the brand or anything under [What is firm](#what-is-firm). A product question, such as who may join or what shows on
 a book, goes to the team. The rest is yours: decide, and say in the pull request what is new. The yes is for the
 finished idea, so don't shrink the sketch to avoid asking.
 
