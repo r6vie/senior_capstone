@@ -73,7 +73,6 @@
 .who-head[data-asked] {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  align-content: center;
   column-gap: var(--s-5);
   padding-right: var(--s-6);
 }
@@ -82,6 +81,13 @@
   grid-column: 2;
   grid-row: 1 / span 2;
   align-self: center;
+}
+/* The title and its line stay together beside the taller book. */
+.who-head[data-asked] > h1 {
+  align-self: end;
+}
+.who-head[data-asked] > p {
+  align-self: start;
 }
 .who-row {
   display: grid;
@@ -281,6 +287,9 @@ form.who-card .field :is(input, select):not(.auth-code-input) {
   }
   .who-head[data-asked] > .book {
     --bs: 0.5;
+  }
+  .who-head[data-asked] > h1 {
+    font-size: 30px;
   }
   .who-row {
     grid-template-columns: minmax(0, 1fr);
