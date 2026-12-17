@@ -21,6 +21,11 @@ function SignOut() {
   );
 }
 
+function Grab({ onSignUp }: { onSignUp: (signUp: ReturnType<typeof useAuth>["signUp"]) => void }) {
+  onSignUp(useAuth().signUp);
+  return null;
+}
+
 describe("AuthProvider", () => {
   beforeEach(() => {
     localStorage.clear();
@@ -28,6 +33,19 @@ describe("AuthProvider", () => {
     api.PUT.mockReset();
     api.PUT.mockResolvedValue({ data: {}, response: { status: 200 } });
     api.GET.mockResolvedValue({ data: undefined, response: { status: 401 } });
+  });
+
+  it("sends the who-are-you answers with sign-up", async () => {
+    const who = { role: "student", affiliation: "alumni" } as const;
+    api.POST.mockResolvedValue({ data: { verified: false }, response: { status: 201 } });
+    let signUp: ReturnType<typeof useAuth>["signUp"] | undefined;
+    render(
+      <AuthProvider>
+        <Grab onSignUp={(fn) => (signUp = fn)} />
+      </AuthProvider>,
+    );
+    await act(async () => void (await signUp?.("Sam", "Lee", "sam@case.edu", "a long test passphrase", who)));
+    expect(api.POST).toHaveBeenCalledWith("/auth/signup", { body: expect.objectContaining({ who }) });
   });
 
   it("asks the server who is signed in, since the session cookie can't be read", async () => {

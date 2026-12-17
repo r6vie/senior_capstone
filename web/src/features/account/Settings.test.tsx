@@ -171,19 +171,18 @@ describe("Settings", () => {
     await waitFor(() => expect(auth.refreshUser).toHaveBeenCalled());
   });
 
+  it("has no founder checkbox", () => {
+    show();
+    expect(screen.queryByLabelText("I am a founder")).toBeNull();
+  });
+
   it("saves the member's place as each box is ticked", async () => {
     api.PUT.mockImplementation(async (_path: string, { body }: { body: unknown }) => ({ data: body }));
     show();
     fireEvent.click(screen.getByLabelText("Current student"));
     await waitFor(() =>
       expect(api.PUT).toHaveBeenLastCalledWith("/auth/me/context", {
-        body: { affiliations: ["current_student"], founder: false },
-      }),
-    );
-    fireEvent.click(screen.getByLabelText("I am a founder"));
-    await waitFor(() =>
-      expect(api.PUT).toHaveBeenLastCalledWith("/auth/me/context", {
-        body: { affiliations: ["current_student"], founder: true },
+        body: { affiliations: ["current_student"] },
       }),
     );
   });
@@ -236,28 +235,6 @@ describe("Settings", () => {
     expect(api.PUT).not.toHaveBeenCalled();
   });
 
-  it("rests founder, dimmed and silent, until a place is ticked, then saves it", async () => {
-    api.PUT.mockImplementation(async (_path: string, { body }: { body: unknown }) => ({ data: body }));
-    show();
-    const founder = screen.getByLabelText("I am a founder") as HTMLInputElement;
-    expect(founder.getAttribute("aria-disabled")).toBe("true");
-    expect(founder.disabled).toBe(false);
-    expect(screen.getByText("Choose your place at CWRU first").className).toBe("visually-hidden");
-    fireEvent.click(founder);
-    expect(founder.checked).toBe(false);
-    expect(api.PUT).not.toHaveBeenCalled();
-    expect(screen.queryByRole("alert")).toBeNull();
-
-    fireEvent.click(screen.getByLabelText("Alumni"));
-    expect(founder.hasAttribute("aria-disabled")).toBe(false);
-    fireEvent.click(founder);
-    await waitFor(() =>
-      expect(api.PUT).toHaveBeenLastCalledWith("/auth/me/context", {
-        body: { affiliations: ["alumni"], founder: true },
-      }),
-    );
-  });
-
   it("lets a member say they are not part of CWRU, which clears student and alumni", async () => {
     api.PUT.mockImplementation(async (_path: string, { body }: { body: unknown }) => ({ data: body }));
     show();
@@ -269,7 +246,7 @@ describe("Settings", () => {
     expect(outside.checked).toBe(true);
     await waitFor(() =>
       expect(api.PUT).toHaveBeenLastCalledWith("/auth/me/context", {
-        body: { affiliations: ["not_cwru"], founder: false },
+        body: { affiliations: ["not_cwru"] },
       }),
     );
   });

@@ -1,11 +1,20 @@
-import { type FormEvent, useEffect, useState } from "react";
-import { type Location, useLocation, useNavigate } from "react-router-dom";
+import { type FormEvent, useEffect, useRef, useState } from "react";
+import { Link, type Location, useLocation, useNavigate } from "react-router-dom";
 import { authFormProblem } from "../../api/errors";
 import { PageLoading } from "../../ui/Loading";
 import { TextField } from "../../ui/TextField";
 import { usePageTitle } from "../../ui/usePageTitle";
+import { Wordmark } from "../../ui/Wordmark";
 import { JoinAgreement } from "../legal/LegalLinks";
-import { AuthLayout, AuthMessage, AuthSubmit, keepJoiningName, PasswordField, QuietLink } from "./AuthLayout";
+import {
+  AuthLayout,
+  AuthMessage,
+  AuthSubmit,
+  keepJoiningName,
+  PasswordField,
+  QuietButton,
+  QuietLink,
+} from "./AuthLayout";
 import { NeedsVerification, useAuth } from "./AuthProvider";
 import {
   forgetJoin,
@@ -13,9 +22,12 @@ import {
   joinReturn,
   keepJoinDraft,
   markFinishLater,
+  NO_ANSWERS,
   takeJoinReturn,
+  whoBody,
 } from "./joinReturn";
 import { useRequestedBook } from "./RequestedBook";
+import { WhoCard } from "./WhoCard";
 
 export function AuthPage({ mode }: { mode: "sign-in" | "sign-up" }) {
   usePageTitle(mode === "sign-up" ? "Join" : "Sign in");
@@ -36,11 +48,20 @@ export function AuthPage({ mode }: { mode: "sign-in" | "sign-up" }) {
   const [lastName, setLastName] = useState(draft?.lastName ?? "");
   const [email, setEmail] = useState(draft?.email ?? "");
   const [password, setPassword] = useState("");
+  const [who, setWho] = useState(draft?.who ?? NO_ANSWERS);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
-    if (signingUp) keepJoinDraft({ firstName, lastName, email });
-  }, [signingUp, firstName, lastName, email]);
+    if (signingUp) keepJoinDraft({ firstName, lastName, email, who });
+  }, [signingUp, firstName, lastName, email, who]);
+  // Between the card and the account form: start the new step at its top, on its heading.
+  const step = useRef(who.done);
+  useEffect(() => {
+    if (step.current === who.done) return;
+    step.current = who.done;
+    window.scrollTo(0, 0);
+    document.querySelector<HTMLElement>(".auth-title, .who-head h1")?.focus({ preventScroll: true });
+  }, [who.done]);
   // Only joining uses the kept return; a plain sign-in never lands on an abandoned join's book (QC 2026-12-06).
   const joining = signingUp || Boolean(arrival?.joining);
   // A visitor who asked to check out a book: it heads the page, and they land on its request.
@@ -80,7 +101,7 @@ export function AuthPage({ mode }: { mode: "sign-in" | "sign-up" }) {
     try {
       let next = "signed-in";
       if (signingUp) {
-        next = await signUp(firstName, lastName, email, password);
+        next = await signUp(firstName, lastName, email, password, whoBody(who));
         keepJoinDraft(null);
       } else await signIn(email, password);
       // The confirm page keeps the name on the book: it travels in the navigation and this tab's storage, not the
@@ -102,6 +123,24 @@ export function AuthPage({ mode }: { mode: "sign-in" | "sign-up" }) {
   }
 
   if (requested === undefined) return <PageLoading />;
+  if (signingUp && !who.done)
+    return (
+      <div className="auth who-page">
+        <header className="auth-top">
+          <Wordmark />
+          <Link className="auth-across" to="/sign-in" state={{ joining: true }}>
+            Sign in
+          </Link>
+        </header>
+        <main>
+          <WhoCard value={who} onChange={setWho}>
+            <QuietLink to="/sign-in" state={{ joining: true }}>
+              I have an account · Sign in
+            </QuietLink>
+          </WhoCard>
+        </main>
+      </div>
+    );
   return (
     <AuthLayout
       title={signingUp ? (requested ? "Join Trove to ask." : "Join Trove.") : "Welcome back."}
@@ -160,6 +199,11 @@ export function AuthPage({ mode }: { mode: "sign-in" | "sign-up" }) {
             <QuietLink to="/sign-in" state={{ joining: true }} off={busy}>
               I have an account · Sign in
             </QuietLink>
+          )}
+          {signingUp && (
+            <QuietButton off={busy} onClick={() => setWho({ ...who, done: false })}>
+              Change who you are
+            </QuietButton>
           )}
           {!signingUp && (
             <QuietLink to="/reset-password" state={{ email: email.trim() }} off={busy}>

@@ -220,11 +220,10 @@ describe("InterviewPage", () => {
       fireEvent.click(screen.getByLabelText("Current student"));
       expect(screen.queryByRole("alert")).toBeNull();
       fireEvent.click(screen.getByLabelText("Alumni"));
-      fireEvent.click(screen.getByLabelText("I am a founder"));
       fireEvent.click(start);
       expect(await screen.findByText(/spent years getting good at/)).toBeTruthy();
       expect(saveContext).toHaveBeenCalledWith(
-        { affiliations: ["current_student", "alumni"], founder: true },
+        { affiliations: ["current_student", "alumni"] },
         { city: "", program: "", classYear: "" },
       );
     });
@@ -242,7 +241,7 @@ describe("InterviewPage", () => {
       fireEvent.click(screen.getByRole("button", { name: /start the interview/i }));
       await waitFor(() =>
         expect(saveContext).toHaveBeenCalledWith(
-          { affiliations: ["alumni"], founder: false },
+          { affiliations: ["alumni"] },
           { city: "Cleveland, OH", program: "MBA", classYear: "2019" },
         ),
       );

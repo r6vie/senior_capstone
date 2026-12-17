@@ -52,7 +52,7 @@ The concept comes from Overdue, where every person *is* a book about themselves.
   - Alumni: "I'll get flooded", "what's in it for me", "another profile to maintain", "anonymous requests feel sketchy", "students will no-show", "my employer could see this".
   - Students: "I have nothing interesting to say", "I already have LinkedIn/Handshake", "video calls with strangers are awkward", "networking is fake".
   - Everyone: "it'll be empty", "AI wrote it, so it's fake", "where does my data go".
-- **How we verify that someone is part of CWRU.** We don't, for now (Josef, 2026-12-05): anyone can sign up with any email, and members say themselves whether they are a student or alum (see §9.2).
+- **How we verify that someone is part of CWRU.** We don't, for now (Josef, 2026-12-05): members say themselves whether they are a student or alum, and only those who say they are can join (see §9.2).
 - **How members sign in.** The rebuild starts with the email and password sign-in carried over from FoundersCircle. Whether to switch to one-time email codes (as in Overdue) or add LinkedIn is still open.
 
 ## 3. The book
@@ -205,11 +205,10 @@ The concept comes from Overdue, where every person *is* a book about themselves.
   match with one another. The pick stays for seven days unless either book changes or the recommended
   book leaves the shelf. A member's off-shelf book may privately shape their own recommendation, but
   an off-shelf book is never recommended to somebody else.
-- **Member context for matching (Alvisa, 2026-11-23):** before the first book interview, a member
-  records whether they are a current student, alumni, both, or not part of CWRU (§9.2), and
-  separately whether they are a founder. Existing members answer once, and the values can be changed later. They are ordinary
-  member metadata but are not shown prominently or required on the book. They provide context for
-  future matching work; the D3 scorer does not prefer or exclude a pairing because of them.
+- **Member context for matching (Alvisa, 2026-11-23):** members say whether they are a current student or
+  alumni before joining (§9.2). Founder status is no longer asked (Daniel, 2026-12-16). It is ordinary member
+  metadata, not shown prominently or required on the book; the D3 scorer does not prefer or exclude a pairing
+  because of it.
 - **Recommend a book:** you can recommend a book in the app to anyone you've met (your Past meets), or to anyone else by sharing a link (§9.5).
 - **No friends or follows.** Meeting someone is the only way to become connected.
 
@@ -324,19 +323,29 @@ The concept comes from Overdue, where every person *is* a book about themselves.
 
 ### 9.2 Membership and affiliation (revised 2026-11-23)
 
-There are no public affiliation badges. Before a member begins their first book interview, they
-record whether they are a current student, alumni, or both, or not part of CWRU, and independently
-whether they are a founder. "Not part of CWRU" (Josef, 2026-12-05) is for people with no CWRU tie,
-now that anyone can sign up; it can't be combined with student or alumni. Existing members can supply or change the same context in Settings. It is not shown on the
-book and does not restrict or prioritize who may match with whom. The values are member-supplied;
-the email address never infers them.
+There are no public affiliation badges. **Trove is for Case Western Reserve students and alumni** (Daniel,
+2026-12-16, reversing "anyone can sign up"; Josef had it merged the same day). Before an account is made, "Who are
+you?" asks:
+
+- Right now I'm a student, or a professional (stored; nothing reads it yet).
+- Studied at Case Western Reserve? I'm there now (current student), I was there before (alumni), or No.
+- Optional: program, class year and where they live now.
+
+"No" is a soft block: a kind message and a way to the shelf, with nothing sent or saved. That includes faculty and
+staff who never studied there. It is the person's own word; no email address is checked. Founder is no longer asked,
+and stored values are left as they are.
+
+Accounts that already exist keep what they answered, including "not part of CWRU". Members who never answered are
+asked on the interview's welcome, and everyone can change their place in Settings. It is not shown on the book
+(program and class year are) and does not restrict or prioritize who may match with whom. The values are
+member-supplied; the email address never infers them.
 
 Joining (Josef, 2026-12-05, replacing the case.edu rule of 2026-11-16, A2, Daniel):
 
-- **Anyone can sign up with any email address.** No case.edu address and no invite is needed.
+- **Any email address works.** No case.edu address and no invite is needed, but see the question above.
 - **Every sign-up confirms its email** with a 6-digit code sent to it, whatever the domain. Nothing about the member is inferred from the address.
 - **Two sign-ups with different passwords** before confirming leave the account with neither. Whoever confirms is sent a second code and chooses a password straight away (bug A3, 2026-12-14).
-- **Student, alum or not part of CWRU is self-declared** in "Your place in the CWRU community", as above.
+- **Student or alum is self-declared** in "Who are you?", as above.
 - **An invite is just the sign-up link** (Josef, 2026-12-07: "not tagged to the user, just literally a link to the
   site"). "Copy an invite link" in Settings copies the site's sign-up address: nothing is made, counted or expires,
   it skips no step, and we don't record who invited whom. This replaces the single-use member links of 2026-12-05.
