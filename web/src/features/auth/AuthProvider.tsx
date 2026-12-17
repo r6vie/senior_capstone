@@ -49,6 +49,7 @@ interface AuthValue {
     lastName: string,
     email: string,
     password: string,
+    who?: components["schemas"]["WhoAreYou"],
   ) => Promise<"verify" | "signed-in">;
   verifyEmail: (email: string, code: string) => Promise<void>;
   signOut: () => Promise<void>;
@@ -201,9 +202,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const signUp = useCallback(
-    async (firstName: string, lastName: string, email: string, password: string) => {
+    async (
+      firstName: string,
+      lastName: string,
+      email: string,
+      password: string,
+      who?: components["schemas"]["WhoAreYou"],
+    ) => {
       const { data, error } = await api.POST("/auth/signup", {
-        body: { first_name: firstName, last_name: lastName, email, password },
+        body: { first_name: firstName, last_name: lastName, email, password, who },
       });
       if (!data) throw new Error(errorMessage(error));
       if (!data.verified) return "verify";

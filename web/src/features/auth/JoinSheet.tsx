@@ -6,8 +6,9 @@ import { TextField } from "../../ui/TextField";
 import { JoinAgreement } from "../legal/LegalLinks";
 import { keepJoiningName, PasswordField } from "./AuthLayout";
 import { useAuth } from "./AuthProvider";
-import { forgetJoin, joinDraft, keepJoinDraft, takeJoinReturn } from "./joinReturn";
+import { forgetJoin, joinDraft, keepJoinDraft, NO_ANSWERS, takeJoinReturn, whoBody } from "./joinReturn";
 import { AskRow, type RequestedBook } from "./RequestedBook";
+import { WhoCard } from "./WhoCard";
 import "./Auth.css";
 
 /** Join, as a sheet over the open book on a phone, for a visitor who asked to check it out (open browsing, Josef
@@ -22,11 +23,12 @@ export function JoinSheet({ book, onClose }: { book: RequestedBook; onClose: () 
   const [lastName, setLastName] = useState(draft.lastName);
   const [email, setEmail] = useState(draft.email);
   const [password, setPassword] = useState("");
+  const [who, setWho] = useState(draft.who ?? NO_ANSWERS);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   // Kept while they read the Terms or the Privacy Policy and come back.
-  useEffect(() => keepJoinDraft({ firstName, lastName, email }), [firstName, lastName, email]);
+  useEffect(() => keepJoinDraft({ firstName, lastName, email, who }), [firstName, lastName, email, who]);
 
   // Closed without joining: the kept return goes, so it can't steer a later sign-in.
   const dismiss = useCallback(() => {
@@ -59,7 +61,7 @@ export function JoinSheet({ book, onClose }: { book: RequestedBook; onClose: () 
     setError(null);
     try {
       const name = `${firstName.trim()} ${lastName.trim()}`.trim();
-      const next = await signUp(firstName, lastName, email, password);
+      const next = await signUp(firstName, lastName, email, password, whoBody(who));
       keepJoinDraft(null);
       if (next === "verify") {
         keepJoiningName(name);
@@ -93,51 +95,61 @@ export function JoinSheet({ book, onClose }: { book: RequestedBook; onClose: () 
       >
         <span className="join-sheet-grip" aria-hidden="true" />
         <AskRow book={book} />
-        <h2 id="join-sheet-title" className="join-sheet-title" tabIndex={-1}>
-          Join Trove to ask.
-        </h2>
-        <form onSubmit={submit} className="auth-form join-sheet-form">
-          <div className="auth-names">
-            <TextField
-              label="First name"
-              value={firstName}
-              onChange={setFirstName}
-              autoComplete="given-name"
-              autoCorrect="off"
-              spellCheck={false}
-            />
-            <TextField
-              label="Last name"
-              value={lastName}
-              onChange={setLastName}
-              autoComplete="family-name"
-              autoCorrect="off"
-              spellCheck={false}
-            />
-          </div>
-          <TextField label="Email" type="email" value={email} onChange={setEmail} autoComplete="email" />
-          <PasswordField
-            value={password}
-            onChange={setPassword}
-            autoComplete="new-password"
-            hint="At least 12 characters."
-          />
-          {error && (
-            <p role="alert" className="message message-error">
-              <span>!</span>
-              <span>{error}</span>
-            </p>
-          )}
-          <div className="auth-go">
-            <Button type="submit" disabled={busy} aria-busy={busy || undefined}>
-              Create account
-            </Button>
-            <JoinAgreement />
+        {who.done ? (
+          <>
+            <h2 id="join-sheet-title" className="join-sheet-title" tabIndex={-1}>
+              Join Trove to ask.
+            </h2>
+            <form onSubmit={submit} className="auth-form join-sheet-form">
+              <div className="auth-names">
+                <TextField
+                  label="First name"
+                  value={firstName}
+                  onChange={setFirstName}
+                  autoComplete="given-name"
+                  autoCorrect="off"
+                  spellCheck={false}
+                />
+                <TextField
+                  label="Last name"
+                  value={lastName}
+                  onChange={setLastName}
+                  autoComplete="family-name"
+                  autoCorrect="off"
+                  spellCheck={false}
+                />
+              </div>
+              <TextField label="Email" type="email" value={email} onChange={setEmail} autoComplete="email" />
+              <PasswordField
+                value={password}
+                onChange={setPassword}
+                autoComplete="new-password"
+                hint="At least 12 characters."
+              />
+              {error && (
+                <p role="alert" className="message message-error">
+                  <span>!</span>
+                  <span>{error}</span>
+                </p>
+              )}
+              <div className="auth-go">
+                <Button type="submit" disabled={busy} aria-busy={busy || undefined}>
+                  Create account
+                </Button>
+                <JoinAgreement />
+                <Link to="/sign-in" state={{ joining: true }} className="auth-q">
+                  I have an account · Sign in
+                </Link>
+              </div>
+            </form>
+          </>
+        ) : (
+          <WhoCard value={who} onChange={setWho} sheet>
             <Link to="/sign-in" state={{ joining: true }} className="auth-q">
               I have an account · Sign in
             </Link>
-          </div>
-        </form>
+          </WhoCard>
+        )}
       </div>
     </div>
   );

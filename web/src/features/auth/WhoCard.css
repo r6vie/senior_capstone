@@ -1,0 +1,260 @@
+/* "Who are you?" as a library card (software-factory issue 16, concept C): a hatched edge, ruled rows, a dot shadow. */
+
+.who-page {
+  padding: 0 var(--s-4) var(--s-8);
+}
+.who-card {
+  --edge: var(--s-7);
+  position: relative;
+  width: 100%;
+  max-width: 920px;
+  margin: var(--s-7) auto 0;
+  border: var(--line-heavy) solid var(--ink);
+  border-radius: var(--r);
+  background: var(--white);
+  text-align: left;
+}
+/* The shadow sits behind the card (the page is the stacking context, so the card's white covers it). The card can't
+   clip its edge, because the program list hangs outside it. */
+.who-card::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: var(--s-3) calc(-1 * var(--s-3)) calc(-1 * var(--s-3)) var(--s-3);
+  background: var(--dots);
+}
+.who-card::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--edge);
+  border-right: var(--line) solid var(--ink);
+  background: var(--hatch);
+  pointer-events: none;
+}
+.who-head,
+.who-row,
+.who-blocked,
+.who-foot {
+  padding: var(--s-4) var(--s-6) var(--s-4) calc(var(--edge) + var(--s-6));
+}
+.who-head {
+  position: relative;
+  padding-block: var(--s-5);
+  padding-right: 144px;
+}
+.who-head :is(h1, h2) {
+  margin: 0 0 var(--s-2);
+  font: 600 48px / 1.05 var(--font-serif);
+  letter-spacing: -0.015em;
+}
+.who-head p {
+  margin: 0;
+  font-size: 17px;
+}
+.who-head .spectacles {
+  position: absolute;
+  top: 50%;
+  right: var(--s-6);
+  width: 80px;
+  height: auto;
+  transform: translateY(-50%);
+}
+.who-row {
+  display: grid;
+  grid-template-columns: 224px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--s-5);
+  min-height: 80px;
+  border-top: var(--line) solid var(--ink);
+}
+.who-q {
+  display: grid;
+  font: 600 18px / 1.3 var(--font-sans);
+}
+.who-q small {
+  font: 400 14px / 1.4 var(--font-sans);
+  color: var(--ink-2);
+}
+.who-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-3);
+}
+.who-choice {
+  min-height: var(--control);
+  padding: 0 var(--s-4);
+  border: var(--line) solid var(--ink);
+  border-radius: var(--r);
+  cursor: pointer;
+}
+.who-choice input {
+  width: 20px;
+  height: 20px;
+}
+.who-choice:has(input:checked) {
+  box-shadow: inset 0 0 0 1px var(--ink);
+  font-weight: 600;
+}
+.who-choice:has(input:focus-visible) {
+  outline: var(--line-heavy) solid var(--ink);
+  outline-offset: 3px;
+}
+.who-choice input:focus-visible {
+  outline: none;
+}
+@media (hover: hover) {
+  .who-choice:hover,
+  .who-list [role="option"]:hover {
+    background: var(--paper-sunk);
+  }
+}
+.who-missed {
+  margin: var(--s-2) 0 0;
+  font-weight: 600;
+}
+.who-missed::before {
+  content: "!";
+  display: inline-block;
+  width: 20px;
+  margin-right: var(--s-2);
+  background: var(--ink);
+  color: var(--white);
+  font: 800 14px / 20px var(--font-display);
+  text-align: center;
+}
+.who-year {
+  width: 180px;
+}
+.who-combo {
+  position: relative;
+  display: grid;
+}
+.who-list {
+  position: absolute;
+  z-index: 2;
+  top: calc(100% + var(--s-1));
+  left: 0;
+  right: 0;
+  max-height: 264px;
+  overflow-y: auto;
+  border: var(--line) solid var(--ink);
+  border-radius: var(--r);
+  background: var(--white);
+}
+.who-list [role="option"] {
+  display: flex;
+  align-items: center;
+  min-height: var(--tap);
+  padding: var(--s-1) var(--s-4);
+  cursor: pointer;
+}
+.who-list [role="option"]:last-child {
+  border-top: var(--line) solid var(--ink);
+}
+.who-list [role="option"][aria-selected="true"] {
+  background: var(--ink);
+  color: var(--white);
+}
+.who-other {
+  display: grid;
+  gap: var(--s-2);
+  font: 600 14px / 1.3 var(--font-sans);
+}
+.who-foot,
+.who-blocked {
+  border-top: var(--line-heavy) solid var(--ink);
+  background: var(--paper-sunk);
+}
+.who-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-3) var(--s-5);
+}
+.who-blocked {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: var(--s-5);
+  justify-items: start;
+  padding-block: var(--s-5);
+}
+.who-blocked > * {
+  grid-column: 1;
+}
+.who-blocked h2 {
+  margin: 0;
+  font: 600 30px / 1.15 var(--font-serif);
+}
+.who-blocked p {
+  max-width: 440px;
+  font-size: 16px;
+}
+.who-blocked .button {
+  text-decoration: none;
+}
+.who-blocked .who-stamp {
+  grid-column: 2;
+  grid-row: 1 / span 3;
+  align-self: center;
+  padding: var(--s-1) var(--s-3);
+  border: var(--line-heavy) solid var(--ink);
+  border-radius: var(--r);
+  font: 800 32px / 1.2 var(--font-display);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transform: rotate(-7deg);
+}
+
+/* In the phone's join sheet the panel is the card already. */
+.who-card[data-sheet] {
+  --edge: 0px;
+  margin-top: var(--s-4);
+}
+.who-card[data-sheet]::before,
+.who-card[data-sheet]::after {
+  content: none;
+}
+
+@media (max-width: 719px) {
+  .who-card {
+    --edge: var(--s-3);
+    margin-top: var(--s-2);
+  }
+  .who-head,
+  .who-row,
+  .who-blocked,
+  .who-foot {
+    padding-inline: calc(var(--edge) + var(--s-4)) var(--s-4);
+  }
+  .who-head :is(h1, h2) {
+    font-size: 36px;
+  }
+  .who-head .spectacles {
+    display: none;
+  }
+  .who-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s-2);
+  }
+  .who-choices {
+    display: grid;
+  }
+  .who-year {
+    width: 100%;
+  }
+  .who-foot > :first-child {
+    width: 100%;
+  }
+  .who-blocked {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .who-blocked .who-stamp {
+    grid-column: 1;
+    grid-row: auto;
+    justify-self: end;
+    margin-top: var(--s-4);
+    font-size: 24px;
+  }
+}

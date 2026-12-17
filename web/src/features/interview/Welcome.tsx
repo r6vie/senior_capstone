@@ -44,7 +44,6 @@ export function Welcome({
   error,
   busy,
   initialAffiliations,
-  initialFounder,
   initialDetails,
   onStart,
 }: {
@@ -53,20 +52,22 @@ export function Welcome({
   /** What the Librarian is doing after Start, said beside the button while it works. */
   busy: string | null;
   initialAffiliations: Affiliation[];
-  initialFounder: boolean;
   initialDetails: CwruDetails;
-  onStart: (resume: File | null, context: MemberContext, details: CwruDetails) => void;
+  /** `context` is null for a member who already said who they are: there's nothing to save. */
+  onStart: (resume: File | null, context: MemberContext | null, details: CwruDetails) => void;
 }) {
   const [details, setDetails] = useState(initialDetails);
   const [entrance] = useState(() => firstVisit(userId) && !reducedMotion());
   const [affiliations, setAffiliations] = useState(initialAffiliations);
-  const [founder, setFounder] = useState(initialFounder);
   const [resume, setResume] = useState<File | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
   // Start stays red with no place chosen (Josef, 2026-12-08); pressing it then points at the chips, and says so
   // under them until one is ticked (QC, 2026-12-10: without it the button looked dead).
   const [nudge, setNudge] = useState(0);
+  // Asked when they joined, or here before: only the résumé is left.
+  const [asked] = useState(initialAffiliations.length > 0);
+  const context = asked ? null : { affiliations };
   const missing = nudge > 0 && affiliations.length === 0;
   const places = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -110,24 +111,26 @@ export function Welcome({
         </h1>
         <div className="wl-card">
           <div className="wl-fields">
-            <div
-              ref={places}
-              className="wl-places"
-              key={nudge}
-              data-nudge={nudge > 0 || undefined}
-              data-missing={missing || undefined}
-            >
-              <MemberContextFields
-                affiliations={affiliations}
-                founder={founder}
-                onAffiliationsChange={setAffiliations}
-                onFounderChange={setFounder}
-                error={missing ? "Choose your place at CWRU." : null}
-              />
-            </div>
-            <div className="wl-cwru">
-              <CwruDetailsFields value={details} onChange={setDetails} />
-            </div>
+            {!asked && (
+              <>
+                <div
+                  ref={places}
+                  className="wl-places"
+                  key={nudge}
+                  data-nudge={nudge > 0 || undefined}
+                  data-missing={missing || undefined}
+                >
+                  <MemberContextFields
+                    affiliations={affiliations}
+                    onAffiliationsChange={setAffiliations}
+                    error={missing ? "Choose your place at CWRU." : null}
+                  />
+                </div>
+                <div className="wl-cwru">
+                  <CwruDetailsFields value={details} onChange={setDetails} />
+                </div>
+              </>
+            )}
             <fieldset className="wl-resume">
               <legend>A résumé, if you like</legend>
               {/* biome-ignore lint/a11y/noStaticElementInteractions: a drop target for the mouse; "Choose a PDF" is the keyboard path */}
@@ -189,11 +192,7 @@ export function Welcome({
             </fieldset>
             <ErrorMessage message={error} />
             {error && resume && (
-              <button
-                type="button"
-                className="iv-textlink"
-                onClick={() => onStart(null, { affiliations, founder }, details)}
-              >
+              <button type="button" className="iv-textlink" onClick={() => onStart(null, context, details)}>
                 Start without it
               </button>
             )}
@@ -206,7 +205,7 @@ export function Welcome({
             )}
             <Button
               onClick={() => {
-                if (affiliations.length === 0) {
+                if (!asked && affiliations.length === 0) {
                   setNudge((n) => n + 1);
                   requestAnimationFrame(() => places.current?.querySelector("input")?.focus());
                   return;
@@ -222,7 +221,7 @@ export function Welcome({
                         floor: floor.getBoundingClientRect().height,
                       }
                     : null;
-                onStart(resume, { affiliations, founder }, details);
+                onStart(resume, context, details);
               }}
               aria-busy={Boolean(busy)}
             >

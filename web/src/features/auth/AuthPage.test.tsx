@@ -3,7 +3,7 @@ import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AuthPage } from "./AuthPage";
 import { NeedsVerification } from "./AuthProvider";
-import { joinReturn, setJoinReturn } from "./joinReturn";
+import { joinReturn, keepJoinDraft, NO_ANSWERS, setJoinReturn } from "./joinReturn";
 
 const api = vi.hoisted(() => ({ POST: vi.fn() }));
 const auth = vi.hoisted(() => ({ signIn: vi.fn(), signUp: vi.fn() }));
@@ -25,6 +25,9 @@ function Where() {
 }
 
 function renderPage(mode: "sign-in" | "sign-up", url: string | { pathname: string; state: unknown } = "/") {
+  // Past "Who are you?", which WhoStep.test.tsx covers.
+  const who = { ...NO_ANSWERS, role: "student", studied: "alumni", done: true } as const;
+  if (mode === "sign-up") keepJoinDraft({ firstName: "", lastName: "", email: "", who });
   render(
     <MemoryRouter initialEntries={[url]}>
       <Routes>
@@ -149,7 +152,8 @@ describe("AuthPage", () => {
     renderPage("sign-up");
     fillIn("sam@case.edu");
     expect(await screen.findByText("at /verify?email=sam%40case.edu")).toBeTruthy();
-    expect(auth.signUp).toHaveBeenCalledWith("Sam", "Lee", "sam@case.edu", "a long test passphrase");
+    const who = { role: "student", affiliation: "alumni" };
+    expect(auth.signUp).toHaveBeenCalledWith("Sam", "Lee", "sam@case.edu", "a long test passphrase", who);
   });
 
   it("goes back to the page the member was on after the session ended", async () => {

@@ -896,14 +896,13 @@ export function InterviewPage({
           error={error}
           started={Boolean(retry)}
           initialAffiliations={user?.affiliations ?? []}
-          initialFounder={user?.founder ?? false}
           initialDetails={cwruDetailsOf(user)}
           onStart={(resume, context, details) =>
             run(
               resume ? "The Librarian is reading your résumé…" : "The Librarian is getting ready…",
               // "Already started" means an earlier press got through: load that interview rather than refuse.
               () =>
-                persistContext(context, details)
+                (context ? persistContext(context, details) : Promise.resolve())
                   .then(() => client.start(resume))
                   .catch(async (reason) => {
                     if (!(reason instanceof InterviewError && reason.conflict)) throw reason;
@@ -1434,7 +1433,6 @@ function StartScreen({
   error,
   started,
   initialAffiliations,
-  initialFounder,
   initialDetails,
   onStart,
 }: {
@@ -1444,9 +1442,8 @@ function StartScreen({
   /** The interview exists and only its first question failed, so Try again is the one way on. */
   started: boolean;
   initialAffiliations: Affiliation[];
-  initialFounder: boolean;
   initialDetails: CwruDetails;
-  onStart: (resume: File | null, context: MemberContext, details: CwruDetails) => void;
+  onStart: (resume: File | null, context: MemberContext | null, details: CwruDetails) => void;
 }) {
   // Stays set through the retry's wait, so Start doesn't flash back while Try again is working.
   const [exists, setExists] = useState(started);
@@ -1469,7 +1466,6 @@ function StartScreen({
       error={error}
       busy={busy}
       initialAffiliations={initialAffiliations}
-      initialFounder={initialFounder}
       initialDetails={initialDetails}
       onStart={onStart}
     />

@@ -265,6 +265,14 @@ so leave the art layer out (keep a place for one image under each page's content
 
 ## Additions
 
+### "Who are you?", the library card (software-factory issue 16, concept C, picked by Daniel 2026-12-16; `web/src/features/auth/WhoCard.tsx`)
+
+Asked before an account exists, on `/sign-up` and in the phone's join sheet. One white card on paper: a 3px ink line,
+a hatched left edge, a dot shadow, ruled rows (question left, answer right; stacked on a phone), and a sunk foot with
+the one red button. Choices are boxed radios. "No" swaps the foot for the refusal and a "Not open yet" stamp inside
+the card. Two departures from older rules, both as drawn in the concept: the spectacles sit in the card's head
+although they are otherwise the Librarian's, and the button says "Continue".
+
 Patterns added after v1. Each entry: name, the task it solves, date, owner, snippet or link.
 
 - **A question beside the answer** (canvas page "Librarian search", board `SearchRefine`; 2026-12-10, Trove UI; approved by Josef 2026-12-11): when the Librarian asks while its books are already shown, the question panel unfolds from the field as before, but its choices sit in a wrapping row (36 high, 14px), and an X at the end of the question line closes it while the books stay. The X is a 40px square with the field's cross, on exactly the same centre as the field's X, so the two stack (Josef 2026-12-11). On desktop the book up top shrinks to at most 0.86 to fit between the panel (+24) and the row (−32), moving down with its words and chevrons; the row stays, and the words never come within 16px of it. On a phone the page below the field moves down by the panel's height. The spectacles sit in the question's mark while it is open and return to the note's mark on X or an answer. The panel doesn't take the focus. Esc closes the question first, then search. Built in `WheelSearch.tsx` (refine) and `QuestionPanel.tsx`.

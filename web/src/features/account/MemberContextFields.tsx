@@ -18,23 +18,14 @@ const NOT_CWRU: Affiliation = "not_cwru";
 
 export function MemberContextFields({
   affiliations,
-  founder,
   onAffiliationsChange,
-  onFounderChange,
-  founderNeedsPlace = false,
   error,
 }: {
   affiliations: Affiliation[];
-  founder: boolean;
   onAffiliationsChange: (affiliations: Affiliation[]) => void;
-  onFounderChange: (founder: boolean) => void;
-  /** Settings saves founder with a place, so with none ticked it rests, dimmed (UI Design, 2026-12-07). */
-  founderNeedsPlace?: boolean;
   /** What a place still needing to be chosen says, under the chips. */
   error?: string | null;
 }) {
-  const founderOff = founderNeedsPlace && affiliations.length === 0;
-  const whyOff = useId();
   const errorId = useId();
   function change(value: Affiliation, checked: boolean) {
     onAffiliationsChange(
@@ -60,25 +51,6 @@ export function MemberContextFields({
             <span>{label}</span>
           </label>
         ))}
-        {/* Resting stays focusable, so a screen reader can hear why; only the words it reads are added. */}
-        <label className="choice" data-off={founderOff || undefined}>
-          <input
-            type="checkbox"
-            checked={founder}
-            aria-disabled={founderOff || undefined}
-            aria-describedby={founderOff ? whyOff : undefined}
-            // Controlled: ignoring the change while resting is enough to keep the box as it was.
-            onChange={(event) => {
-              if (!founderOff) onFounderChange(event.target.checked);
-            }}
-          />
-          <span>I am a founder</span>
-        </label>
-        {founderOff && (
-          <span id={whyOff} className="visually-hidden">
-            Choose your place at CWRU first
-          </span>
-        )}
       </div>
       {error && (
         <p id={errorId} className="message member-context-error" role="alert">
