@@ -113,8 +113,9 @@ See [deploy.md](deploy.md).
 ## Testing
 
 - **API:** pytest with an async HTTP client against the real app.
-  - Database tests use a real MongoDB and a throwaway `trove_test_*` database. Locally that's
-    the cluster in `.env` (or `TROVE_TEST_MONGODB_URI`); in CI it's a MongoDB service container.
+  - Database tests use a real MongoDB and a throwaway `trove_test_*` database. Locally, set
+    `TROVE_TEST_MONGODB_URI` to one on your own machine (CONTRIBUTING.md, "Tests"); without it they use the far slower
+    shared cluster. In CI it's a MongoDB service container.
   - Claude is replaced by `FakeClaude`.
 - **Web:** Vitest with jsdom and Testing Library.
 - **CI** (`.github/workflows/ci.yml`) runs lint, format, tests, the API-client freshness check,

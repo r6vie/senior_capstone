@@ -157,8 +157,8 @@ class CwruDetailsUpdate(RequestBody):
 
 
 class WhoAreYou(CwruDetailsUpdate):
-    """What "Who are you?" asks before there's an account. Trove is for CWRU students and alumni, so there is no
-    "no" to send. A soft block: the answer is the person's own word."""
+    """What "Who are you?" asks before there's an account. No page asks it yet. Whether someone who never
+    studied at CWRU can join is an open question (docs/plan.md), so there is no "no" to send."""
 
     role: Literal["student", "professional"]
     affiliation: Literal["current_student", "alumni"]

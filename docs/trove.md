@@ -34,7 +34,7 @@ The concept comes from Overdue, where every person *is* a book about themselves.
 - **The main use is meeting new people.** It is not about matching people who have had the same experiences.
 - **Trove is not trying to replace LinkedIn.** It is a different place with a different job.
 - **The core difference is that Trove is non-performative.** LinkedIn rewards performing: posts, polish, personal brands. Trove is built to resist that ("think Substack"). It creates a level playing field, so a student and a VP sit on the same shelf.
-- **Launch community:** CWRU. For now everyone is CWRU, so there are no branches and no affiliation badges.
+- **Launch community:** CWRU. Trove starts with CWRU's community, but anyone can join (§9.2). There are no branches and no affiliation badges.
 
 ### Leaning
 
@@ -413,7 +413,7 @@ Joining (Josef, 2026-12-05, replacing the case.edu rule of 2026-11-16, A2, Danie
 | Showing when a book is fully checked out, or a "watch" list | Makes a popularity score out of scarcity |
 | Reader's notes and acknowledgments | People keep talking through their own channels after a yes |
 | Readings as events | Not now |
-| Branches or affiliation badges, including CWRU | Everyone is CWRU for now |
+| Branches or affiliation badges, including CWRU | Nobody's place is shown to others; a book stands on what's in it |
 | The book slowly becoming a real written book over years | Not needed; we're not planning for multi-year use |
 
 ## 11. Decision log

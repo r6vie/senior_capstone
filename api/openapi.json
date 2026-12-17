@@ -8607,7 +8607,7 @@
           "affiliation"
         ],
         "title": "WhoAreYou",
-        "description": "What \"Who are you?\" asks before there's an account. Trove is for CWRU students and alumni, so there is no\n\"no\" to send. A soft block: the answer is the person's own word."
+        "description": "What \"Who are you?\" asks before there's an account. No page asks it yet. Whether someone who never\nstudied at CWRU can join is an open question (docs/plan.md), so there is no \"no\" to send."
       },
       "WordsEvent": {
         "properties": {

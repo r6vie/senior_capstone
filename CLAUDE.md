@@ -39,12 +39,12 @@ Run from the repository root unless noted.
 | Run the app | `python3 scripts/dev.py` (web on :5173, API docs on :8000/docs) |
 | Second copy on free AI | `MONGODB_DATABASE=trove_dev_qc python3 scripts/dev.py --api-port 8100 --web-port 5273 --scripted-ai` |
 | See what real AI calls cost | `python3 scripts/ai_spend.py` |
-| **All checks (run before every commit)** | `python3 scripts/check.py` (`--fix` formats first) |
+| **All checks (run before every push)** | `python3 scripts/check.py` (`--fix` formats first) |
 | Fast tests (about 2 min instead of 15+) | set up a local test MongoDB once: CONTRIBUTING.md, "Tests" |
 | API tests only | `cd api && uv run pytest -q` (one file: `uv run pytest tests/test_auth.py`) |
 | Web tests only | `npm --prefix web test` |
 | Regenerate the typed API client | `python3 scripts/generate_api_client.py` (after any route or model change) |
-| Run a feature's prompt evals | `cd api && uv run python -m evals.run <feature>` (costs money) |
+| Run a prompt's evals | `cd api && uv run python -m evals.<suite>`, such as `evals.search`, `evals.interview` or `evals.librarian` (a folder in `api/evals/`; for a single file, `evals.run <name>`; costs money) |
 
 ## Layout
 
@@ -63,7 +63,8 @@ docs/design/             system.md (the design guide: start here for any UI), de
 docs/archive/            history; never build from it
 ```
 
-Features: `auth`, `notifications`, `books`, `interview`, `discovery`, `checkouts`, `messaging`, `meetings`.
+Features: `auth`, `notifications`, `books`, `interview`, `discovery`, `checkouts`, `messaging`, `meetings`
+(and `talks`, backend only).
 Each backend feature's `__init__.py` says what it covers and which collections it owns. Features own data, not people.
 
 ## Conventions

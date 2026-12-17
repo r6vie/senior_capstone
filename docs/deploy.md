@@ -3,7 +3,7 @@
 The manual for https://trovelibrary.com: how a change reaches it, what it runs on, and what to do when it breaks.
 Nothing secret is in this file, and nothing secret may be added: this repository is public.
 
-## How a change goes live
+## Two repositories: how a change goes live
 
 ```
 pull request merged into main (r6vie/senior_capstone)

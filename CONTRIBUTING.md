@@ -16,9 +16,10 @@ change is thought through before it is built, fits what is already there, and do
 4. **One idea per branch and pull request.** Aim for under 400 changed lines, not counting generated files.
 5. **Never push to `main`.** Every change goes through a pull request with passing checks. GitHub does not
    currently block a direct push, so this rule is all that stops one from going live.
-6. **Run `python3 scripts/check.py` before every commit.** Don't commit if it fails.
+6. **Run `python3 scripts/check.py` before every push.** Don't push if it fails. Set up the local test database first
+   ([Tests](#tests)): it takes a few minutes with one, and over an hour without.
 7. **Don't refactor, rename or reformat code your change doesn't need.** Note it in the pull request instead.
-8. **An agent merges only when its human says so,** for that pull request or as a standing instruction.
+8. **An agent merges only when its human says so,** for that pull request or as a standing instruction. "Get it live" counts.
 9. **Leave the docs true.** If your change makes a sentence in the docs wrong, fix it in the same pull request.
 
 ## Before you build
@@ -41,7 +42,7 @@ already has instead of fitting into it. So before writing code, the agent does t
    would do instead, before building. Agreeing and building it anyway is not helpful. If your human has heard you
    and still wants it, build it well and put the disagreement in the pull request in one line.
 
-A bug fix needs only steps 1 and 2.
+A fix only needs the bug seen first, in the place it happens, and a look at the open pull requests. A typo needs neither.
 
 ## What needs a yes
 
@@ -57,6 +58,7 @@ A bug fix needs only steps 1 and 2.
   the screen it connects to.
 - **A yes comes from a person.** An agent can't approve, and can't count its own human's request as the second yes.
   Link or quote the yes in the pull request, with the date.
+- **These are agreements, not locks.** GitHub won't stop a merge without a yes. It goes live, so don't.
 - **If you can't tell which row applies, use the stricter one.** If `docs/trove.md` doesn't answer a product
   question, ask your human, with two or three options and your recommendation. Don't guess and build it.
 - **Who to ask.** Nobody owns a feature any more, but these people know them best: Josef the book, interview,
@@ -119,7 +121,7 @@ Then:
 ### Adding a prompt
 
 Follow [api/trove/ai/prompts/README.md](api/trove/ai/prompts/README.md). Prompts are product
-decisions in text form. A prompt change needs its evals run, and the output difference
+decisions in text form. A prompt change needs its evals run (`api/evals/`), and the output difference
 described in the PR.
 
 ## Feature boundaries
@@ -132,7 +134,8 @@ organised, not who may edit it.
 
 **Files everyone touches** (keep the change small and mention it in the pull request): `api/trove/main.py`,
 `api/trove/core/*`, `api/tests/conftest.py`, `api/tests/fakes.py`, `web/src/app/App.tsx`, `web/src/ui/*`,
-`docs/design/system.md`, `CLAUDE.md`, `CONTRIBUTING.md`, `scripts/*` and `.github/*`.
+`docs/design/system.md`, `CLAUDE.md`, `CONTRIBUTING.md` and `scripts/*`. After a change to `.github/workflows/`
+nothing more goes live until Josef copies it by hand, so ask him before merging one.
 
 ## The API contract
 
