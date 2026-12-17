@@ -93,7 +93,16 @@ export function ProgramField({
             }}
           />
           {open && (
-            <div className="who-list" id={`${id}-list`} role="listbox" aria-label="Programs">
+            <div
+              className="who-list"
+              id={`${id}-list`}
+              role="listbox"
+              aria-label="Programs"
+              // Out of the Tab order (a scrolling box would be in it), and pressing it keeps focus in the box above,
+              // so the list doesn't close before a click lands.
+              tabIndex={-1}
+              onMouseDown={(event) => event.preventDefault()}
+            >
               {options.map((option, i) => (
                 // biome-ignore lint/a11y/useKeyWithClickEvents: the keyboard stays in the combobox above
                 <div
@@ -102,8 +111,6 @@ export function ProgramField({
                   role="option"
                   tabIndex={-1}
                   aria-selected={i === at}
-                  // Keeps focus in the box, so the list doesn't close before the click lands.
-                  onMouseDown={(event) => event.preventDefault()}
                   onClick={() => pick(option)}
                 >
                   {option}

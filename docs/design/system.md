@@ -1337,15 +1337,16 @@ except for two things in the question's box:
   chips and switch label). Nothing in a row outweighs its label.
 
 **The rows.**
-1. **Your place at CWRU.** The setup card's chips, in one row that wraps: Current student, Alumni, Not part of CWRU,
-   I am a founder. Each chip is 44px tall with a `--line-heavy` border, and its 22px box fills ink with a white
-   tick when on.
+1. **Who you are** (software-factory issue 18, 2026-12-16; replaces "Your place at CWRU" and its chips). The library
+   card's questions, choices and hints, stacked at Settings' type scale: student or professional, one answer to "Studied
+   at Case Western Reserve?", then program, class year and where you live. "No" shows the soft-block words and saves
+   nothing.
 2. **Contact details**, with the line "Shared only with someone whose checkout you accept, or the author who accepts
    yours. Never on your book."
    - Email is a locked field: the same label and size as the other fields, `--paper-sunk` fill, an `--ink-3` line,
      and "Always shared" in display caps 11px ink-2 inside it at the right.
    - Then LinkedIn (optional) and Phone (optional), side by side on desktop and stacked on a phone. Fields are
-     50px tall (48px on a phone).
+     one control height (`--control`).
 3. **Email.** The On the shelf switch, with "Email me about checkouts and messages". Today's line about account
    emails goes.
 4. **Invite an alum**, with no line under it (Josef, 12-07: an invite is the plain sign-up link; simple, no list of links).

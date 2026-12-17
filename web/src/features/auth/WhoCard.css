@@ -99,7 +99,7 @@ form.who-card .field :is(input, select):not(.auth-code-input) {
   border-radius: var(--r);
   cursor: pointer;
 }
-.who-choice input {
+:is(.who-card, .set-who) .who-choice input {
   width: 20px;
   height: 20px;
 }

@@ -248,8 +248,7 @@ describe("Settings", () => {
     auth.user = { ...auth.user, affiliations: ["not_cwru"], city: "Akron" };
     show();
     expect(radio("No").checked).toBe(true);
-    expect(screen.getByText(/Your account stays as it is\./)).toBeTruthy();
-    expect(screen.queryByText(/We haven’t saved that/)).toBeNull();
+    expect(screen.queryByText("Trove isn’t open to you yet.")).toBeNull();
     expect((screen.getByLabelText("Where you live now") as HTMLInputElement).value).toBe("Akron");
   });
 
@@ -266,25 +265,44 @@ describe("Settings", () => {
     expect(screen.queryByLabelText("Your program")).toBeNull();
   });
 
-  it("moves typed program words to Your program on leaving the field, not while typing", async () => {
+  it("never saves unfinished search words, and puts the saved program back", async () => {
     echo();
     vi.useFakeTimers();
-    auth.user = { ...auth.user, affiliations: ["alumni"] };
+    auth.user = { ...auth.user, affiliations: ["alumni"], program: "Nursing, BSN" };
     show();
     fireEvent.focus(program());
-    fireEvent.change(program(), { target: { value: "Alchemy" } });
+    fireEvent.change(program(), { target: { value: "eng" } });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2000);
+      fireEvent.blur(program());
+    });
+    expect(program().value).toBe("Nursing, BSN");
+    expect(api.PUT).not.toHaveBeenCalled();
+  });
+
+  it("saves Your program after a pause", async () => {
+    echo();
+    vi.useFakeTimers();
+    auth.user = { ...auth.user, affiliations: ["alumni"], program: "Alchemy" };
+    show();
+    fireEvent.change(screen.getByLabelText("Your program"), { target: { value: "Astrobiology" } });
     await act(async () => {
       await vi.advanceTimersByTimeAsync(2000);
     });
-    expect(api.PUT).not.toHaveBeenCalled();
-    await act(async () => {
-      fireEvent.blur(program());
-    });
-    expect(program().value).toBe("Not listed");
-    expect((screen.getByLabelText("Your program") as HTMLInputElement).value).toBe("Alchemy");
     expect(api.PUT).toHaveBeenCalledWith("/auth/me/cwru", {
-      body: { city: null, program: "Alchemy", class_year: null },
+      body: { city: null, program: "Astrobiology", class_year: null },
     });
+  });
+
+  it("keeps the class year when saving the new answer fails", async () => {
+    api.PUT.mockResolvedValue({ data: undefined, error: { detail: "No." } });
+    auth.user = { ...auth.user, affiliations: ["alumni"], class_year: 2019 };
+    show();
+    await act(async () => {
+      pick("I’m there now");
+    });
+    expect(screen.getByRole("alert")).toBeTruthy();
+    expect(api.PUT).toHaveBeenCalledTimes(1);
   });
 
   it("copies the plain sign-up link, as often as asked, with no API call", async () => {

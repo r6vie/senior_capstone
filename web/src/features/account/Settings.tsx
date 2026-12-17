@@ -121,12 +121,19 @@ function Choices({
 /** The signup card's questions and rules (software-factory issue 18), each answer saved as it's given. "No" is never
  *  saved. A member who answered "not part of CWRU" before keeps that until they pick another. */
 function PlaceRow() {
+  const id = useId();
   const { user, refreshUser } = useAuth();
   const [affiliations, setAffiliations] = useState<Affiliation[]>(user?.affiliations ?? []);
   const [role, setRole] = useState<string>(user?.role ?? "");
   const [pickedNo, setPickedNo] = useState(false);
+  // Kept apart, so one save going through doesn't wipe the other's failure.
   const [problem, setProblem] = useState<string | null>(null);
+  const [detailsProblem, setDetailsProblem] = useState<string | null>(null);
   const [saved, flash] = useSaved();
+  // A new answer's class year range is checked once the answer is saved, not before.
+  const yearCheck = useRef(false);
+  // What was stored on arrival stays in view while it's edited, even when emptied.
+  const [had] = useState(() => ({ school: !!user?.program || !!user?.class_year, city: !!user?.city }));
   // One save at a time, each for the latest choice, so quick presses end where the radios show.
   const latest = useRef<MemberContext | null>(null);
   const saving = useRef(false);
@@ -134,6 +141,8 @@ function PlaceRow() {
   // City, program and class year: a pick saves at once; typed words on leaving the field or after a pause.
   const [details, setDetails] = useState(() => cwruDetailsOf(user));
   const [notListed, setNotListed] = useState(() => !!user?.program && !PROGRAMS.includes(user.program));
+  const ownWords = useRef(notListed);
+  const keptProgram = useRef(details.program);
   const typedDetails = useRef(details);
   const keptDetails = useRef(JSON.stringify(cwruBody(details)));
   const pause = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -146,8 +155,8 @@ function PlaceRow() {
   const studied = pickedNo ? "not_cwru" : (stored ?? "");
   // As on the card, "No" and no answer yet ask nothing more, except what's already stored, to see or clear.
   const atCase = studied === "current_student" || studied === "alumni";
-  const caseFields = !pickedNo && (atCase || !!user?.program || !!user?.class_year);
-  const cityField = !pickedNo && (caseFields || !!user?.city);
+  const caseFields = !pickedNo && (atCase || had.school);
+  const cityField = !pickedNo && (caseFields || had.city);
   const years = classYears(studied);
   if (details.classYear && !years.includes(details.classYear)) years.push(details.classYear);
 
@@ -157,23 +166,32 @@ function PlaceRow() {
     clearTimeout(pause.current);
   }
 
+  function showOwnWords(on: boolean) {
+    ownWords.current = on;
+    setNotListed(on);
+  }
+
   async function saveDetails() {
     clearTimeout(pause.current);
     if (savingDetails.current) {
       detailsAgain.current = true;
       return;
     }
-    const body = cwruBody(typedDetails.current);
+    // Words in the search box aren't a program until one is picked: they're never sent.
+    const { program } = typedDetails.current;
+    const chosen = ownWords.current || !program || PROGRAMS.includes(program);
+    const body = cwruBody({ ...typedDetails.current, program: chosen ? program : keptProgram.current });
     if (JSON.stringify(body) === keptDetails.current) return;
     savingDetails.current = true;
     const { data, error } = await api
       .PUT("/auth/me/cwru", { body })
       .catch(() => ({ data: undefined, error: NO_CONNECTION }));
     savingDetails.current = false;
-    if (!data) setProblem(errorMessage(error));
+    if (!data) setDetailsProblem(errorMessage(error));
     else {
       keptDetails.current = JSON.stringify(body);
-      setProblem(null);
+      keptProgram.current = body.program ?? "";
+      setDetailsProblem(null);
       flash();
       await Promise.resolve(refreshUser()).catch(() => undefined);
     }
@@ -200,6 +218,14 @@ function PlaceRow() {
       else if (!latest.current) {
         flash();
         await Promise.resolve(refreshUser()).catch(() => undefined);
+        // A year the new answer can't have is cleared, as on the card.
+        const range = classYears(body.affiliations[0] as "current_student" | "alumni");
+        const year = typedDetails.current.classYear;
+        if (yearCheck.current && year && !range.includes(year)) {
+          change({ ...typedDetails.current, classYear: "" });
+          void saveDetails();
+        }
+        yearCheck.current = false;
       }
     }
     saving.current = false;
@@ -210,25 +236,22 @@ function PlaceRow() {
     setPickedNo(false);
     const next = [value as Affiliation];
     setAffiliations(next);
+    if (value !== stored) yearCheck.current = true;
     void save(next, role);
-    // A year the new answer can't have is cleared, as on the card.
-    if (value === stored || classYears(value as typeof studied).includes(typedDetails.current.classYear))
-      return;
-    change({ ...typedDetails.current, classYear: "" });
-    void saveDetails();
   }
 
   function leaveProgram() {
     const typed = typedDetails.current.program.trim();
     const listed = PROGRAMS.find((program) => program.toLowerCase() === typed.toLowerCase());
-    // Words typed but not picked show as "Not listed", so they're seen before they print on the book.
+    // Unfinished search words go back to what's saved, so nothing half-typed prints on the book.
     if (listed) change({ ...typedDetails.current, program: listed });
-    else if (typed) setNotListed(true);
+    else if (typed && !ownWords.current) change({ ...typedDetails.current, program: keptProgram.current });
+    showOwnWords(!!typedDetails.current.program && !PROGRAMS.includes(typedDetails.current.program));
     void saveDetails();
   }
 
   return (
-    <Row label="Who you are" saved={saved}>
+    <Row label="Who you are" saved={pickedNo ? null : saved}>
       <div className="set-who">
         <Choices
           question="Right now I’m"
@@ -245,13 +268,10 @@ function PlaceRow() {
           value={studied}
           onPick={pickStudied}
         />
-        {studied === "not_cwru" && (
+        {pickedNo && (
           <div className="set-no" role="status">
             <h4>Trove isn’t open to you yet.</h4>
-            <p>
-              Right now it’s only for Case Western Reserve students and alumni.{" "}
-              {pickedNo ? "We haven’t saved that." : "Your account stays as it is."}
-            </p>
+            <p>Right now it’s only for Case Western Reserve students and alumni. We haven’t saved that.</p>
           </div>
         )}
         {caseFields && (
@@ -267,15 +287,23 @@ function PlaceRow() {
                 value={{ ...NO_ANSWERS, program: details.program, notListed }}
                 onChange={(next) => {
                   const program = next.program ?? "";
-                  setNotListed(next.notListed ?? notListed);
+                  showOwnWords(next.notListed ?? ownWords.current);
                   change({ ...typedDetails.current, program });
                   if (PROGRAMS.includes(program)) void saveDetails();
+                  // "Your program" saves after a pause, like the city; search words don't.
+                  else if (ownWords.current && program)
+                    pause.current = setTimeout(() => void saveDetails(), PAUSE_MS);
                 }}
               />
             </div>
-            <label className="who-row field">
-              <span className="who-q">Class year</span>
+            <div className="who-row field">
+              <div className="who-q">
+                <label htmlFor={`${id}-year`}>Class year</label>
+                <small id={`${id}-year-hint`}>Optional. Shown on your book.</small>
+              </div>
               <select
+                id={`${id}-year`}
+                aria-describedby={`${id}-year-hint`}
                 className="who-year"
                 value={details.classYear}
                 onChange={(event) => {
@@ -288,13 +316,18 @@ function PlaceRow() {
                   <option key={year}>{year}</option>
                 ))}
               </select>
-            </label>
+            </div>
           </>
         )}
         {cityField && (
-          <label className="who-row field">
-            <span className="who-q">Where you live now</span>
+          <div className="who-row field">
+            <div className="who-q">
+              <label htmlFor={`${id}-city`}>Where you live now</label>
+              <small id={`${id}-city-hint`}>Optional. Helps people near you.</small>
+            </div>
             <input
+              id={`${id}-city`}
+              aria-describedby={`${id}-city-hint`}
               value={details.city}
               maxLength={120}
               autoComplete="address-level2"
@@ -304,10 +337,10 @@ function PlaceRow() {
               }}
               onBlur={() => void saveDetails()}
             />
-          </label>
+          </div>
         )}
       </div>
-      {problem && <Problem>{problem}</Problem>}
+      {(problem || detailsProblem) && <Problem>{problem || detailsProblem}</Problem>}
     </Row>
   );
 }
