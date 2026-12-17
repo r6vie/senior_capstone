@@ -294,6 +294,40 @@ describe("Settings", () => {
     });
   });
 
+  it("keeps the class year when the answer is switched back while the account reloads", async () => {
+    echo();
+    let reload = () => {};
+    auth.refreshUser.mockImplementationOnce(
+      () =>
+        new Promise<void>((done) => {
+          reload = done;
+        }),
+    );
+    auth.user = { ...auth.user, affiliations: ["current_student"], class_year: new Date().getFullYear() };
+    show();
+    await act(async () => {
+      pick("I was there before");
+    });
+    await act(async () => {
+      pick("I’m there now");
+      reload();
+    });
+    expect(year().value).toBe(String(new Date().getFullYear()));
+  });
+
+  it("keeps a just-picked program when a search is abandoned before the save returns", async () => {
+    api.PUT.mockReturnValue(new Promise(() => {}));
+    auth.user = { ...auth.user, affiliations: ["alumni"], program: "Nursing, BSN" };
+    show();
+    fireEvent.focus(program());
+    fireEvent.change(program(), { target: { value: "Accounting, BS" } });
+    fireEvent.change(program(), { target: { value: "zz" } });
+    await act(async () => {
+      fireEvent.blur(program());
+    });
+    expect(program().value).toBe("Accounting, BS");
+  });
+
   it("keeps the class year when saving the new answer fails", async () => {
     api.PUT.mockResolvedValue({ data: undefined, error: { detail: "No." } });
     auth.user = { ...auth.user, affiliations: ["alumni"], class_year: 2019 };

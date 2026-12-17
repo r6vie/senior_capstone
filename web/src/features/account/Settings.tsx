@@ -142,7 +142,8 @@ function PlaceRow() {
   const [details, setDetails] = useState(() => cwruDetailsOf(user));
   const [notListed, setNotListed] = useState(() => !!user?.program && !PROGRAMS.includes(user.program));
   const ownWords = useRef(notListed);
-  const keptProgram = useRef(details.program);
+  // The last program picked or written, saved yet or not.
+  const chosenProgram = useRef(details.program);
   const typedDetails = useRef(details);
   const keptDetails = useRef(JSON.stringify(cwruBody(details)));
   const pause = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -180,8 +181,9 @@ function PlaceRow() {
     // Words in the search box aren't a program until one is picked: they're never sent.
     const { program } = typedDetails.current;
     const chosen = ownWords.current || !program || PROGRAMS.includes(program);
-    const body = cwruBody({ ...typedDetails.current, program: chosen ? program : keptProgram.current });
-    if (JSON.stringify(body) === keptDetails.current) return;
+    const body = cwruBody({ ...typedDetails.current, program: chosen ? program : chosenProgram.current });
+    // Typed back to what's stored: an earlier failure no longer applies.
+    if (JSON.stringify(body) === keptDetails.current) return setDetailsProblem(null);
     savingDetails.current = true;
     const { data, error } = await api
       .PUT("/auth/me/cwru", { body })
@@ -190,7 +192,6 @@ function PlaceRow() {
     if (!data) setDetailsProblem(errorMessage(error));
     else {
       keptDetails.current = JSON.stringify(body);
-      keptProgram.current = body.program ?? "";
       setDetailsProblem(null);
       flash();
       await Promise.resolve(refreshUser()).catch(() => undefined);
@@ -216,8 +217,6 @@ function PlaceRow() {
         .catch(() => ({ data: undefined, error: NO_CONNECTION }));
       if (!data) setProblem(errorMessage(error));
       else if (!latest.current) {
-        flash();
-        await Promise.resolve(refreshUser()).catch(() => undefined);
         // A year the new answer can't have is cleared, as on the card.
         const range = classYears(body.affiliations[0] as "current_student" | "alumni");
         const year = typedDetails.current.classYear;
@@ -226,6 +225,9 @@ function PlaceRow() {
           void saveDetails();
         }
         yearCheck.current = false;
+        // After the check: an answer picked while this waits gets its own.
+        flash();
+        await Promise.resolve(refreshUser()).catch(() => undefined);
       }
     }
     saving.current = false;
@@ -245,7 +247,8 @@ function PlaceRow() {
     const listed = PROGRAMS.find((program) => program.toLowerCase() === typed.toLowerCase());
     // Unfinished search words go back to what's saved, so nothing half-typed prints on the book.
     if (listed) change({ ...typedDetails.current, program: listed });
-    else if (typed && !ownWords.current) change({ ...typedDetails.current, program: keptProgram.current });
+    else if (typed && !ownWords.current) change({ ...typedDetails.current, program: chosenProgram.current });
+    chosenProgram.current = typedDetails.current.program;
     showOwnWords(!!typedDetails.current.program && !PROGRAMS.includes(typedDetails.current.program));
     void saveDetails();
   }
@@ -289,9 +292,10 @@ function PlaceRow() {
                   const program = next.program ?? "";
                   showOwnWords(next.notListed ?? ownWords.current);
                   change({ ...typedDetails.current, program });
+                  if (ownWords.current || PROGRAMS.includes(program)) chosenProgram.current = program;
                   if (PROGRAMS.includes(program)) void saveDetails();
                   // "Your program" saves after a pause, like the city; search words don't.
-                  else if (ownWords.current && program)
+                  else if (ownWords.current && next.notListed === undefined)
                     pause.current = setTimeout(() => void saveDetails(), PAUSE_MS);
                 }}
               />
