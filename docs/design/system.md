@@ -134,8 +134,7 @@ format is hard to guess: it looks like an answer already given.
 A short answer people know by heart (program, city and state) is a plain field, with no list of suggestions.
 
 **Choices** (`.choice`; as chips in `features/account/MemberContextFields.tsx`). 44px boxes with a 2px line and a 22px tick box, the
-ticked one filled with ink, the words in IBM Plex Sans 500, 16px (not the caps face). Settings dims "I am a founder" until a
-place is chosen; elsewhere it is live. Use them for up to about five answers; they show everything at once. In a narrow column lay
+ticked one filled with ink, the words in IBM Plex Sans 500, 16px (not the caps face). Use them for up to about five answers; they show everything at once. In a narrow column lay
 them out in equal halves, so no chip is left alone on a line.
 
 **Switch** (`.set-switch` in `Settings.css`). For something that is on or off right now and saves at once. 56 × 32 with
