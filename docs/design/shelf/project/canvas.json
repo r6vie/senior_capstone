@@ -2070,6 +2070,14 @@
       "w": 1760,
       "x": -1860,
       "y": 0
+    },
+    "JoinCwru.dc.html": {
+      "h": 6185,
+      "page": "auth",
+      "title": "Join with the CWRU question, the rest with the résumé (for review)",
+      "w": 1760,
+      "x": 7880,
+      "y": 0
     }
   },
   "createdOnFiles": {
@@ -2495,7 +2503,8 @@
     "CoverNamesTune.dc.html",
     "PickEmpty.dc.html",
     "WhoAreYou.dc.html",
-    "StarterScreen.dc.html"
+    "StarterScreen.dc.html",
+    "JoinCwru.dc.html"
   ],
   "pages": [
     {
