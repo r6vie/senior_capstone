@@ -123,11 +123,13 @@ export function WhoCard({
         <h1 tabIndex={-1}>Who are you?</h1>
         <p>Trove is for Case Western Reserve students and alumni.</p>
         {requested ? (
-          <BookObject
-            id={requested.id}
-            design={requested.design}
-            book={{ title: requested.title, authorName: requested.author_name }}
-          />
+          <div className="who-book" role="img" aria-label={`${requested.title}, by ${requested.author_name}`}>
+            <BookObject
+              id={requested.id}
+              design={requested.design}
+              book={{ title: requested.title, authorName: requested.author_name }}
+            />
+          </div>
         ) : (
           <Spectacles />
         )}

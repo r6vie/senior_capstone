@@ -279,7 +279,7 @@ describe("AuthPage", () => {
       });
       renderPage("sign-up");
       await screen.findByRole("heading", { name: "Who are you?" });
-      expect(screen.getAllByText("Rowan Bell").length).toBeGreaterThan(0);
+      expect(screen.getByRole("img", { name: "Night Shifts, by Rowan Bell" })).toBeTruthy();
     });
 
     it("carries a requested book through the card to its request", async () => {
