@@ -3393,8 +3393,8 @@ export interface components {
         };
         /**
          * WhoAreYou
-         * @description What "Who are you?" asks before there's an account. No page asks it yet. For now only people who
-         *     study or studied at CWRU will be able to join (docs/trove.md §9.2), so there is no "no" to send.
+         * @description What Join asks before there's an account: "At CWRU", Student, Alum, or both. For now only people who study or
+         *     studied at CWRU can join (docs/trove.md §9.2), so there is no "not part of CWRU" to send.
          */
         WhoAreYou: {
             /** City */
@@ -3403,16 +3403,8 @@ export interface components {
             program?: string | null;
             /** Class Year */
             class_year?: number | null;
-            /**
-             * Role
-             * @enum {string}
-             */
-            role: "student" | "professional";
-            /**
-             * Affiliation
-             * @enum {string}
-             */
-            affiliation: "current_student" | "alumni";
+            /** Affiliations */
+            affiliations: ("current_student" | "alumni")[];
         };
         /** WordsEvent */
         WordsEvent: {
