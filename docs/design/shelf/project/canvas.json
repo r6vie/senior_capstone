@@ -2055,14 +2055,6 @@
       "x": 1880,
       "y": 0
     },
-    "WhoAreYou.dc.html": {
-      "h": 8050,
-      "page": "auth",
-      "title": "Set aside 2026-12-16 · Who are you? as its own page",
-      "w": 1760,
-      "x": 6000,
-      "y": 0
-    },
     "StarterScreen.dc.html": {
       "h": 5046,
       "page": "system",
@@ -2076,7 +2068,7 @@
       "page": "auth",
       "title": "Join, with the CWRU question on it (for review)",
       "w": 1760,
-      "x": 7880,
+      "x": 6000,
       "y": 0
     }
   },
@@ -2502,7 +2494,6 @@
     "SearchRefine.dc.html",
     "CoverNamesTune.dc.html",
     "PickEmpty.dc.html",
-    "WhoAreYou.dc.html",
     "StarterScreen.dc.html",
     "JoinCwru.dc.html"
   ],

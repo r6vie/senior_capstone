@@ -12,7 +12,7 @@ starting "Reversed", "Replaced" or "Changed" under a heading means the entry no 
 - The founder checkbox goes everywhere (Josef: "I just wanted the 'founder' checkbox removed").
 - The closed 3D book keeps floating on the left, unchanged. On a phone, first and last name share a line.
 - On a phone there is no join sheet over a book: asking to check it out opens the regular page, with the book carried through.
-- Set aside the same day: "Who are you?" as its own page (board WhoAreYou), and the library-card version of it.
+- Set aside the same day: "Who are you?" as its own page (its board is removed), and the library-card version of it.
 
 ## 2026-12-13: with no book to pick, the Librarian is reading in the pick band (canvas page "Open library", board PickEmpty, A; approved by Josef)
 
