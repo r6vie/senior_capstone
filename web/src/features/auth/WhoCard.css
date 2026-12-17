@@ -8,6 +8,11 @@
   padding-inline: var(--s-4);
 }
 .who-card {
+  /* The concept's cross-hatched edge. The design guide retired hatching, so the pattern lives here, not in the shared
+     tokens: it goes if the card does. */
+  --hatch:
+    repeating-linear-gradient(45deg, var(--ink) 0 1px, transparent 1px 6px),
+    repeating-linear-gradient(-45deg, var(--ink) 0 1px, transparent 1px 6px);
   --edge: var(--s-7);
   position: relative;
   width: 100%;
