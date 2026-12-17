@@ -427,7 +427,6 @@ describe("a member's search on a phone", () => {
       );
       return moved ? -Number(moved[1]) : 0;
     };
-    const tall = 196 * BOOK_RATIO;
     renderSearch(false);
     fireEvent.focus(screen.getByRole("searchbox", { name: "Search books and people" }));
     await screen.findByRole("button", { name: "Night Shifts, by Maya Chen" });
@@ -437,9 +436,10 @@ describe("a member's search on a phone", () => {
     fireEvent.change(field, { target: { value: "working nights" } });
     expect(await screen.findByText("She worked nights for six years.", {}, { timeout: 6000 })).toBeTruthy();
     expect(lift()).toBe(0);
-    // A keyboard taller than the wheel has room for: the front book stops 48px under the header, so the spectacles fit.
+    // A keyboard taller than the wheel has room for: the books get smaller, but the front one still stops 48px
+    // under the header, so the spectacles fit.
     keyboard.height = 120;
     fireEvent.change(field, { target: { value: "working nights at" } });
-    await waitFor(() => expect(lift()).toBeCloseTo(712 - 0.92 * tall - 48));
+    await waitFor(() => expect(lift()).toBeCloseTo(712 - 0.92 * 72 * BOOK_RATIO - 48));
   }, 10000);
 });

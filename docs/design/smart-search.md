@@ -380,6 +380,10 @@ each step only as far as it must, so a 900px window looks as designed:
 Below that (a window under about 330px for a member, 400 for a visitor) the books stay at their smallest. On a
 desktop the visitor's line is held to one line by width, its type at most the window's width / 20.2. Computed:
 
+Since 2026-12-16 (Josef: "for small areas the books should be smaller and more of them show") the front book also takes
+at most 56% of the height under the header (46% on a phone), before any of these steps: 266 wide at 1280×720, 170 at
+375×553. The table's books are from before that, and are now at most that size.
+
 | Window | Member: stack closed up | Member: books | Visitor: stack closed up | Visitor: books |
 |---|---|---|---|---|
 | 1440×900 | 0 | 300 | 0 | 300 |
@@ -389,6 +393,14 @@ desktop the visitor's line is held to one line by width, its type at most the wi
 | 800×500 | 1 | 220 | 1 | 199 |
 | 844×390 | 1 | 138 | 1 | 120 |
 | 390×664 (phone) | 0 | 196 | 0.50 | 196 |
+
+**A touch keyboard** (Josef, 2026-12-16: the books should "peek out from behind the keyboard just like they peek out from
+under the page", and "for small areas the books should be smaller and more of them show"). On any screen, a tablet's
+too, search fits the space left above the keys. The books stand on the keyboard's top edge, cut off as the page's edge
+cuts them, and the front one takes 58% of that space, down to 72px wide, so more of the fan shows. A member's line
+goes and the spectacles stand midway between the header and the books; a tall tablet with room for the line keeps it.
+A visitor's line and Join close up as in a window of that height. The wheel is scaled as one, so it glides up and back
+as the keyboard comes and goes.
 
 **The Librarian's question** (Josef 2026-12-09: "Yes, fix it"; the order agreed with the search session). While the
 question is up, its panel is the stack, and nothing may cover it, since it is where the member acts:
