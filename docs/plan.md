@@ -40,5 +40,4 @@ Nobody should build around these until they're answered. Record the answer in [t
 
 - **Should joining stay limited to people who studied at CWRU?** For now it will be (Josef, 2026-12-16; trove.md §9.2),
   to be discussed again. It also shuts out university staff who never studied there.
-- **Do we still ask whether someone is a founder?** Today the interview and Settings ask. The same proposal drops it.
 - **What are the shelf's categories,** and does a book show a stage such as "student"? (trove.md §3, §5)

@@ -123,7 +123,7 @@ class TimeZoneUpdate(RequestBody):
 
 class MemberContextUpdate(RequestBody):
     """How the member relates to CWRU (student, alumni, both, or not part of CWRU). It doesn't limit who they can
-    meet. Founder is no longer asked: left out, a stored value stays."""
+    meet. Founder is optional: left out, a stored value stays."""
 
     affiliations: list[Affiliation] = Field(min_length=1, max_length=2)
     founder: bool | None = None

@@ -6202,7 +6202,7 @@
           "affiliations"
         ],
         "title": "MemberContextUpdate",
-        "description": "How the member relates to CWRU (student, alumni, both, or not part of CWRU). It doesn't limit who they can\nmeet. Founder is no longer asked: left out, a stored value stays."
+        "description": "How the member relates to CWRU (student, alumni, both, or not part of CWRU). It doesn't limit who they can\nmeet. Founder is optional: left out, a stored value stays."
       },
       "Message": {
         "properties": {
