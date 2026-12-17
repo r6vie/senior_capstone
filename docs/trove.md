@@ -324,8 +324,12 @@ the email address never infers them.
 
 **Next, for now: only people who study or studied at CWRU can join** (Daniel's proposal; Josef, 2026-12-16: "let's allow
 the limitation ... to go through and we'll discuss it later"). It is the person's own word, asked while joining, with no
-check. It takes effect when the new "Who are you?" step ships; until then the rules below are what the site does.
-Existing accounts keep working.
+check. People with no CWRU connection are told they can't join. It takes effect when the new joining screens ship; until
+then the rules below are what the site does. Existing accounts keep working.
+
+**The joining screens are being redesigned** (Josef, 2026-12-16). Don't build on them until he approves the new boards. Already
+decided the same day: we keep asking whether someone is a founder, and the phone's join sheet over a book goes, so
+joining on a phone opens the regular page.
 
 Joining (Josef, 2026-12-05, replacing the case.edu rule of 2026-11-16, A2, Daniel):
 

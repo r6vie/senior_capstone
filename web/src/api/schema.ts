@@ -2471,7 +2471,7 @@ export interface components {
         /**
          * MemberContextUpdate
          * @description How the member relates to CWRU (student, alumni, both, or not part of CWRU). It doesn't limit who they can
-         *     meet. Founder is no longer asked: left out, a stored value stays.
+         *     meet. Founder is optional: left out, a stored value stays.
          */
         MemberContextUpdate: {
             /** Affiliations */
