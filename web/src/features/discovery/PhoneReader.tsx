@@ -157,7 +157,6 @@ export function PhoneReader({ bookId, card, origin, onDismiss: dismiss, onNaviga
   // The cover in flight, from its place on the shelf to the page or back. Only with somewhere to come from.
   const [flight, setFlight] = useState<{ from: Rect; to: Rect; lift: number } | null>(null);
   const [index, setIndex] = useState(0);
-  // A visitor asked to check out: Join opens over the book, which stays under the scrim.
   const indexRef = useRef(0);
   indexRef.current = index;
 
