@@ -328,8 +328,8 @@ check. People with no CWRU connection are told they can't join. It takes effect 
 then the rules below are what the site does. Existing accounts keep working.
 
 **The joining screens are being redesigned** (Josef, 2026-12-16). Don't build on them until he approves the new boards. Already
-decided the same day: we keep asking whether someone is a founder, and the phone's join sheet over a book goes, so
-joining on a phone opens the regular page.
+decided the same day: the new screens no longer ask whether someone is a founder, and the phone's join sheet over a book
+goes, so joining on a phone opens the regular page.
 
 Joining (Josef, 2026-12-05, replacing the case.edu rule of 2026-11-16, A2, Daniel):
 
