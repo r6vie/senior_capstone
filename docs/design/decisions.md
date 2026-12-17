@@ -6,12 +6,14 @@ starting "Reversed", "Replaced" or "Changed" under a heading means the entry no 
 
 ## 2026-12-16: "Who are you?" is its own step of joining (canvas page "Sign in and join", board WhoAreYou; approved by Josef)
 
-- After the email code and before the shelf, everyone who joins is asked their place at CWRU (Current student, Alumni, Not part of CWRU, and I am a founder), program, class year, and city and state. Only a place is required. Before this, only people who started the interview were asked.
+- It is the first step, before Join. Everyone who joins is asked their place at CWRU (Current student, Alumni, Not part of CWRU, and I am a founder), program, class year, and city and state. Only a place is required. Before this, only people who started the interview were asked.
 - The closed 3D book from Join keeps floating on the left, the same on every setup screen; only the form changes (Josef: "just keep the 3d book on the left floating").
 - Program is a plain field with no predictive list, and "City" is now "City and state" (Josef).
 - The Librarian's welcome keeps only the résumé and Start, except for a member who never answered.
 - Replaces the library-card version asked before Join (2026-12-16, same day). Changes CwruFields: program and class year come before city and state.
-- Still open: whether someone who is not part of CWRU may join. The board draws both; the recommendation is yes.
+- Only people who study or studied at CWRU can join, for now (Josef, 2026-12-16; `docs/trove.md` §9.2). "Not part of CWRU" leads to a
+  short stop, "Trove is for Case Western Reserve.", with the shelf still open. Nothing is sent or kept. To be discussed again.
+- Still open: whether founders are asked about at all (`docs/plan.md`).
 
 ## 2026-12-13: with no book to pick, the Librarian is reading in the pick band (canvas page "Open library", board PickEmpty, A; approved by Josef)
 

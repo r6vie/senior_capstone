@@ -1,8 +1,8 @@
 # Trove design guide
 
 Read this before you build or change any screen. It describes the app **as it looks now**. Every rule here was checked
-against the running app on 2026-12-16. If this guide and a screen disagree, trust the newest screen Josef approved and
-fix the guide.
+against the running app on 2026-12-16. If this guide and a screen disagree, ask, then fix
+whichever is wrong.
 
 - The tokens and shared styles: [`web/src/ui/styles.css`](../../web/src/ui/styles.css). It is the only source.
 - What the finished app looks like: the pictures in [`reference/`](reference/). **Open them.** They teach faster than the words.
@@ -36,7 +36,7 @@ Pick the one closest to your task and start from its structure. Each has a phone
 
 | Screen | Copy this from it | Code |
 |---|---|---|
-| ![](reference/join.webp) **Join** [big](reference/join.webp) · [phone](reference/join-phone.webp) · [error](reference/join-error.webp) | A form with an object beside it. Book left, 500px form column right, centred as a pair, on a floor of dots in the cover's colour. On a phone the book gets a band on top, closed by an ink line. Use for anything in joining or signing in. The book is the same floating 3D book on every setup step; only the form changes. | `features/auth/AuthLayout.tsx`, `Auth.css` |
+| ![](reference/join.webp) **Join** [big](reference/join.webp) · [phone](reference/join-phone.webp) · [error](reference/join-error.webp) | A form with an object beside it. Book left, 500px form column right, centred as a pair, on a floor of dots in the cover's colour. On a phone the book gets a band on top, closed by an ink line. Use for anything in joining or signing in. The book is the same floating 3D book on every setup step. It paints itself a new cover every half minute or so, which is why the pictures differ; only the form changes. The other way in ("Sign in") sits top right until the account exists. | `features/auth/AuthLayout.tsx`, `Auth.css` |
 | ![](reference/welcome.webp) **Interview welcome** [big](reference/welcome.webp) · [phone](reference/welcome-phone.webp) | The Librarian speaks, then one white card with a sunk foot that holds the red button. All centred, ink dots rising from below. | `features/interview/Welcome.tsx` |
 | ![](reference/question.webp) **A question** [big](reference/question.webp) · [phone](reference/question-phone.webp) | One question in the serif, one box to answer it, every control in the box's foot: quiet things left, red right. | `features/interview/InterviewPage.tsx`, `AnswerPanel.tsx` |
 | ![](reference/settings.webp) **Settings** [big](reference/settings.webp) · [phone](reference/settings-phone.webp) | Many small controls without clutter: one card, rows split by thin grey lines, caps label left, controls right. No red, because nothing here is the next step. | `features/account/Settings.tsx`, `Settings.css` |
@@ -95,8 +95,8 @@ Sentences are never in caps. Titles end in a full stop when they are sentences (
 
 ## Layout
 
-- **The wordmark never moves between pages.** Every top bar is `--bar-height` tall with `--bar-inline` padding
-  (80/36px at 1100 and wider, 80/24 from 720, 56/16 on a phone). Don't give a bar its own height. Inside the app,
+- **The wordmark never moves between pages.** Every top bar is `--bar-height` tall with `--bar-inline` at its sides: 80px tall
+  and 36px at the sides from 1100px wide, 80 and 24 from 720, 56 and 16 on a phone. Don't give a bar its own height. Inside the app,
   `AppShell` draws it.
 - One column of content, centred, with room around it: 760px for a task, up to 1176px for lists, 1268px for an open
   book. There is no standard page width; pick the one the content needs.
@@ -123,18 +123,19 @@ gradient with a hard edge, faded by a mask.
 Use these before you make a new one. Class names are in `web/src/ui/styles.css` unless another file is given.
 
 **Button** (`ui/Button.tsx`). Primary is red, once per screen, with words that say what happens: "Ask to check out",
-"Send answer". "Continue" is fine only when the step truly is just the next one. It stays red when something is missing;
+"Send answer". "Continue" is right for a middle step of a longer path, like joining. It stays red when something is missing;
 pressing it says what. Secondary is white with an ink line and fills with ink on hover. Quiet is underlined text. While
 busy it keeps its size and shows three dots. Put the red button first in a form column, or at the right end of a card's
 foot. A destructive action is never red: quiet, then asked again in place.
 
-**Field** (`ui/TextField.tsx`, `.field`). White, 2px ink, label above. Optional fields just stay optional; most need no
-word about it. Helper text only for a rule people can't guess ("At least 12 characters."). Placeholders show an example
-and never replace the label.
+**Field** (`ui/TextField.tsx`, `.field`). White, 2px ink, label above. An optional field needs no word about it unless the
+fields beside it are required. Helper text only for a rule people can't guess ("At least 12 characters."). No grey example text inside a field, unless the
+format is hard to guess: it looks like an answer already given.
 A short answer people know by heart (program, city and state) is a plain field, with no list of suggestions.
 
-**Choices** (`.choice`; as chips in `features/account/MemberContextFields.tsx`). 44px boxes with a 22px tick box, the
-ticked box filled with ink. Use them for up to about five answers; they show everything at once. In a narrow column lay
+**Choices** (`.choice`; as chips in `features/account/MemberContextFields.tsx`). 44px boxes with a 2px line and a 22px tick box, the
+ticked one filled with ink, the words in IBM Plex Sans 500, 16px (not the caps face). Settings dims "I am a founder" until a
+place is chosen; elsewhere it is live. Use them for up to about five answers; they show everything at once. In a narrow column lay
 them out in equal halves, so no chip is left alone on a line.
 
 **Switch** (`.set-switch` in `Settings.css`). For something that is on or off right now and saves at once. 56 × 32 with
@@ -145,7 +146,8 @@ a square knob.
 
 **Row in a card** (`.set-row`). Caps label left (300px), controls right, 30px above and below, a 1px `--rule` between.
 
-**Message.** In place, next to what it is about: white box, 3px ink, an ink "!" disc, one semibold sentence
+**Message.** Directly under the thing it is about (under the chips, not down by the button); about the whole form, just above the
+button: white box, 3px ink, an ink "!" disc, one semibold sentence
 (`AuthMessage` in `AuthLayout.tsx`). News is the same with a 2px line and a ✓. Say what to do ("Enter your first and
 last name."). A failed page uses `ui/ErrorPage.tsx`; a failed action never takes the page away.
 
@@ -185,7 +187,7 @@ the row is tinted instead. Hover styles sit inside `@media (hover: hover)`.
 
 Under 720px. Design it as its own screen, not a squeezed desktop.
 
-- 16px side padding on working pages (20px on joining). One column. The red button runs the full width.
+- Content sits 16px from the sides on working pages and 20px on joining; the top bar is always 16. One column. The red button runs the full width.
 - The object (a book, the spectacles) goes on top, smaller; the task starts in the top half of the screen.
 - Where a label would wrap or crowd a row, show a shorter one (`label-wide` / `label-phone`) and keep the full words in
   `aria-label`.
@@ -242,12 +244,14 @@ is worth more than a match. What has to stay is the voice: ink, paper, dots, one
 Build from the real components, then put a screenshot beside its neighbours. If you can tell which one is new because it
 is louder, it is not finished.
 
-**Stop and ask Josef** (through the person you work for) when: a product rule is unclear, such as who may join or what
-shows on a book; you want another red, font, colour or dark area; you would add a new kind of object or a moving thing;
-you would change the shelf, the open book, the Librarian or the brand. Otherwise decide, and say what you decided.
+**Who says yes** is in [CONTRIBUTING.md](../../CONTRIBUTING.md#what-needs-a-yes). In short: a new or changed screen needs a proposal
+with a picture of it between its neighbours, and a teammate's yes. Josef's yes is needed for the design language: a token, a font, another
+use of red, another dark area, a new kind of moving thing, or a change to the shelf, the open book, the Librarian, the brand or
+this guide's rules. A product question, such as who may join or what shows on a book, goes to the team. The rest is yours: decide, and
+say in the pull request what is new.
 
-A part used twice gets a short entry under Parts. A choice Josef makes goes in `decisions.md`. If one replaces a
-rule here, edit the rule; never add a second one below it. Keep this file under 400 lines.
+Once something new is approved and live, and used twice, it gets a short entry under Parts. A choice Josef makes goes in
+`decisions.md`. If it replaces a rule here, edit the rule; never add a second one below it. Keep this file under 400 lines.
 
 ## Before you ship
 
