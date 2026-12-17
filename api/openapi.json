@@ -6150,6 +6150,21 @@
               }
             ],
             "title": "Founder"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "student",
+                  "professional"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role"
           }
         },
         "additionalProperties": false,
@@ -8348,6 +8363,21 @@
               }
             ],
             "title": "Class Year"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "student",
+                  "professional"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role"
           },
           "verified": {
             "type": "boolean",

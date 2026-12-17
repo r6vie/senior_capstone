@@ -54,6 +54,7 @@ USER_FIELDS = {
     "city": 1,
     "program": 1,
     "class_year": 1,
+    "role": 1,
     "created_at": 1,
 }
 
@@ -92,6 +93,7 @@ def public_user(user: dict) -> UserResponse:
         city=user.get("city"),
         program=user.get("program"),
         class_year=user.get("class_year"),
+        role=user.get("role"),
         verified=user.get("verified", True),
         created_at=user["created_at"],
         time_zone=user.get("time_zone"),

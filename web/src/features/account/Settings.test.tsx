@@ -14,6 +14,7 @@ const auth = vi.hoisted(() => ({
     city: null as string | null,
     program: null as string | null,
     class_year: null as number | null,
+    role: null as "student" | "professional" | null,
   },
   signOut: vi.fn(),
   refreshUser: vi.fn(),
@@ -35,6 +36,7 @@ beforeEach(() => {
     city: null,
     program: null,
     class_year: null,
+    role: null,
   };
   api.GET.mockResolvedValue({ data: contact });
 });
@@ -176,79 +178,113 @@ describe("Settings", () => {
     expect(screen.queryByLabelText("I am a founder")).toBeNull();
   });
 
-  it("saves the member's place as each box is ticked", async () => {
+  const radio = (name: string) => screen.getByRole("radio", { name }) as HTMLInputElement;
+  const pick = (name: string) => fireEvent.click(radio(name));
+  const program = () => screen.getByRole("combobox", { name: "Program" }) as HTMLInputElement;
+  const year = () => screen.getByLabelText("Class year") as HTMLSelectElement;
+  const echo = () =>
     api.PUT.mockImplementation(async (_path: string, { body }: { body: unknown }) => ({ data: body }));
+  const sent = (path: string, body: unknown) =>
+    waitFor(() => expect(api.PUT).toHaveBeenCalledWith(path, { body }));
+
+  it("asks Who you are with radios, showing a stored two-value answer as there now, saving nothing", () => {
+    echo();
+    auth.user = { ...auth.user, affiliations: ["current_student", "alumni"], role: "student" };
     show();
-    fireEvent.click(screen.getByLabelText("Current student"));
-    await waitFor(() =>
-      expect(api.PUT).toHaveBeenLastCalledWith("/auth/me/context", {
-        body: { affiliations: ["current_student"] },
-      }),
+    expect(screen.getByRole("region", { name: "Who you are" })).toBeTruthy();
+    expect(screen.getByRole("radiogroup", { name: "Right now I’m" })).toBeTruthy();
+    expect(screen.getByRole("radiogroup", { name: "Studied at Case Western Reserve?" })).toBeTruthy();
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    expect([radio("A student").checked, radio("I’m there now").checked]).toEqual([true, true]);
+    expect(api.PUT).not.toHaveBeenCalled();
+    pick("A professional");
+    expect(api.PUT).toHaveBeenCalledWith("/auth/me/context", {
+      body: { affiliations: ["current_student", "alumni"], role: "professional" },
+    });
+  });
+
+  it("holds a role until the first affiliation, and shows the fields only then", async () => {
+    echo();
+    show();
+    expect(screen.queryByLabelText("Class year")).toBeNull();
+    expect(screen.queryByRole("combobox")).toBeNull();
+    expect(screen.queryByLabelText("Where you live now")).toBeNull();
+    pick("A student");
+    expect(api.PUT).not.toHaveBeenCalled();
+    pick("I’m there now");
+    await sent("/auth/me/context", { affiliations: ["current_student"], role: "student" });
+    expect(program()).toBeTruthy();
+    expect(year()).toBeTruthy();
+    expect(screen.getByLabelText("Where you live now")).toBeTruthy();
+  });
+
+  it("leaves out an unknown role, and clears a class year the new answer can't have", async () => {
+    echo();
+    auth.user = { ...auth.user, affiliations: ["alumni"], city: "Akron", class_year: 2019 };
+    show();
+    pick("I’m there now");
+    await sent("/auth/me/context", { affiliations: ["current_student"] });
+    await sent("/auth/me/cwru", { city: "Akron", program: null, class_year: null });
+    expect(year().value).toBe("");
+    const now = new Date().getFullYear();
+    expect([...year().options].slice(1).map((o) => Number(o.value))).toEqual(
+      Array.from({ length: 8 }, (_, i) => now + i),
     );
   });
 
-  it("saves city, program and class year on leaving a field, shown as kept, clearing an emptied one", async () => {
-    auth.user = {
-      ...auth.user,
-      affiliations: ["alumni"],
-      founder: false,
-      city: "Akron",
-      program: null,
-      class_year: 2019,
-    };
-    api.PUT.mockImplementation(async (_path: string, { body }: { body: unknown }) => ({ data: body }));
+  it("saves nothing for No, and hides only fields with nothing stored", () => {
+    echo();
     show();
-    expect((screen.getByLabelText("City") as HTMLInputElement).value).toBe("Akron");
-    expect((screen.getByLabelText("Class year") as HTMLInputElement).value).toBe("2019");
-    fireEvent.change(screen.getByLabelText("City"), { target: { value: "" } });
-    fireEvent.change(screen.getByLabelText("Program"), { target: { value: "MBA " } });
-    fireEvent.blur(screen.getByLabelText("Program"));
-    expect(api.PUT).toHaveBeenCalledWith("/auth/me/cwru", {
-      body: { city: null, program: "MBA", class_year: 2019 },
-    });
-    expect(await screen.findByText("✓ Saved")).toBeTruthy();
-    // Leaving again with nothing changed sends nothing.
-    fireEvent.blur(screen.getByLabelText("City"));
-    expect(api.PUT).toHaveBeenCalledTimes(1);
-  });
-
-  it("waits for a class year's four digits, and says so only on leaving the field", async () => {
-    vi.useFakeTimers();
-    auth.user = { ...auth.user, affiliations: ["alumni"], founder: false };
-    show();
-    fireEvent.change(screen.getByLabelText("Class year"), { target: { value: "20" } });
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(2000);
-    });
-    expect(api.PUT).not.toHaveBeenCalledWith("/auth/me/cwru", expect.anything());
-    expect(screen.queryByText("A class year is four digits, like 2019.")).toBeNull();
-    fireEvent.blur(screen.getByLabelText("Class year"));
-    expect(screen.getByText("A class year is four digits, like 2019.")).toBeTruthy();
-  });
-
-  it("keeps the last place ticked, as the server does", () => {
-    auth.user = { ...auth.user, affiliations: ["alumni"], founder: false };
-    show();
-    const alumni = screen.getByLabelText("Alumni") as HTMLInputElement;
-    fireEvent.click(alumni);
-    expect(alumni.checked).toBe(true);
+    pick("I’m there now");
+    api.PUT.mockClear();
+    pick("No");
+    expect(screen.getByText("Trove isn’t open to you yet.")).toBeTruthy();
+    expect(screen.getByText(/We haven’t saved that\./)).toBeTruthy();
+    expect(screen.queryByLabelText("Class year")).toBeNull();
     expect(api.PUT).not.toHaveBeenCalled();
   });
 
-  it("lets a member say they are not part of CWRU, which clears student and alumni", async () => {
-    api.PUT.mockImplementation(async (_path: string, { body }: { body: unknown }) => ({ data: body }));
+  it("keeps a stored not_cwru member's answer and details in view", () => {
+    auth.user = { ...auth.user, affiliations: ["not_cwru"], city: "Akron" };
     show();
-    const student = screen.getByLabelText("Current student") as HTMLInputElement;
-    const outside = screen.getByLabelText("Not part of CWRU") as HTMLInputElement;
-    fireEvent.click(student);
-    fireEvent.click(outside);
-    expect(student.checked).toBe(false);
-    expect(outside.checked).toBe(true);
-    await waitFor(() =>
-      expect(api.PUT).toHaveBeenLastCalledWith("/auth/me/context", {
-        body: { affiliations: ["not_cwru"] },
-      }),
-    );
+    expect(radio("No").checked).toBe(true);
+    expect(screen.getByText(/Your account stays as it is\./)).toBeTruthy();
+    expect(screen.queryByText(/We haven’t saved that/)).toBeNull();
+    expect((screen.getByLabelText("Where you live now") as HTMLInputElement).value).toBe("Akron");
+  });
+
+  it("keeps a stored year and unlisted program, and saves a picked program at once", async () => {
+    echo();
+    auth.user = { ...auth.user, affiliations: ["alumni"], program: "Alchemy", class_year: 1920 };
+    show();
+    expect(year().value).toBe("1920");
+    expect(program().value).toBe("Not listed");
+    expect((screen.getByLabelText("Your program") as HTMLInputElement).value).toBe("Alchemy");
+    fireEvent.focus(program());
+    fireEvent.click(screen.getByRole("option", { name: "Nursing, BSN" }));
+    await sent("/auth/me/cwru", { city: null, program: "Nursing, BSN", class_year: 1920 });
+    expect(screen.queryByLabelText("Your program")).toBeNull();
+  });
+
+  it("moves typed program words to Your program on leaving the field, not while typing", async () => {
+    echo();
+    vi.useFakeTimers();
+    auth.user = { ...auth.user, affiliations: ["alumni"] };
+    show();
+    fireEvent.focus(program());
+    fireEvent.change(program(), { target: { value: "Alchemy" } });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2000);
+    });
+    expect(api.PUT).not.toHaveBeenCalled();
+    await act(async () => {
+      fireEvent.blur(program());
+    });
+    expect(program().value).toBe("Not listed");
+    expect((screen.getByLabelText("Your program") as HTMLInputElement).value).toBe("Alchemy");
+    expect(api.PUT).toHaveBeenCalledWith("/auth/me/cwru", {
+      body: { city: null, program: "Alchemy", class_year: null },
+    });
   });
 
   it("copies the plain sign-up link, as often as asked, with no API call", async () => {

@@ -103,7 +103,7 @@ form.who-card .field :is(input, select):not(.auth-code-input) {
   width: 20px;
   height: 20px;
 }
-.who-card .who-choice:active {
+:is(.who-card, .set-who) .who-choice:active {
   background: var(--rule);
 }
 .who-choice:has(input:checked) {
@@ -147,7 +147,7 @@ form.who-card .field :is(input, select):not(.auth-code-input) {
   display: grid;
 }
 /* It drops down, so it wears the same chevron as Class year. */
-.who-card .who-combo > input[role="combobox"] {
+:is(.who-card, .set-who) .who-combo > input[role="combobox"] {
   padding-right: 44px;
   background:
     var(--white)

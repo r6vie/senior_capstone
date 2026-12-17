@@ -80,3 +80,15 @@ async def test_saving_a_place_without_founder_keeps_the_stored_value(client, dat
     assert changed.status_code == 200
     user = await database.users.find_one({"email": SAM["email"]})
     assert (user["affiliations"], user["founder"]) == (["current_student"], True)
+
+
+async def test_settings_reads_and_saves_the_role_and_keeps_it_when_left_out(client, database):
+    await client.post("/auth/signup", json=SAM)
+    await client.post("/auth/login", json={k: SAM[k] for k in ("email", "password")})
+    assert (await client.get("/auth/me")).json()["role"] is None
+    body = {"affiliations": ["alumni"], "role": "professional"}
+    saved = await client.put("/auth/me/context", json=body)
+    assert (saved.status_code, saved.json()["role"]) == (200, "professional")
+    kept = await client.put("/auth/me/context", json={"affiliations": ["current_student"]})
+    assert (kept.status_code, kept.json()["role"]) == (200, "professional")
+    assert (await stored(database))["role"] == "professional"

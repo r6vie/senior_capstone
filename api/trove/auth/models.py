@@ -127,6 +127,7 @@ class MemberContextUpdate(RequestBody):
 
     affiliations: list[Affiliation] = Field(min_length=1, max_length=2)
     founder: bool | None = None
+    role: Literal["student", "professional"] | None = None
 
     @field_validator("affiliations")
     @classmethod
@@ -204,6 +205,8 @@ class UserResponse(BaseModel):
     city: str | None = None
     program: str | None = None
     class_year: int | None = None
+    # "Who are you?": null for members who joined before it was asked.
+    role: Literal["student", "professional"] | None = None
     # False until the member enters the code sent to their email.
     verified: bool
     # The browser's IANA zone, last sent by the web; null until then (emails then use UTC).

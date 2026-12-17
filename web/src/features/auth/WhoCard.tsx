@@ -10,18 +10,18 @@ import "./WhoCard.css";
 // "Who are you?", asked before there's an account (software-factory issue 16, concept C, the library card). "No" is a
 // soft block: nothing is sent or kept, and name, email and password are never shown.
 
-const ROLES = [
+export const ROLES = [
   ["student", "A student"],
   ["professional", "A professional"],
 ] as const;
-const STUDIED = [
+export const STUDIED = [
   ["current_student", "I’m there now"],
   ["alumni", "I was there before"],
   ["not_cwru", "No"],
 ] as const;
 
 /** There now: this year and the seven after. There before: this year back to 1940. */
-function classYears(studied: WhoDraft["studied"]): string[] {
+export function classYears(studied: WhoDraft["studied"]): string[] {
   const now = new Date().getFullYear();
   const length = studied === "current_student" ? 8 : now - 1939;
   return Array.from({ length }, (_, i) => String(studied === "current_student" ? now + i : now - i));

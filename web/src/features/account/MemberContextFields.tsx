@@ -72,8 +72,7 @@ export function cwruDetailsOf(user: Member | null | undefined): CwruDetails {
   };
 }
 
-/** What the API is sent: an empty field clears it. A class year that isn't four digits yet is null: `yearUnfinished`
- *  says so, for Settings to wait for the rest of it. */
+/** What the API is sent: an empty field clears it, and so does a class year that isn't four digits. */
 export function cwruBody(details: CwruDetails): CwruDetailsUpdate {
   const year = details.classYear.trim();
   return {
@@ -82,7 +81,6 @@ export function cwruBody(details: CwruDetails): CwruDetailsUpdate {
     class_year: /^\d{4}$/.test(year) ? Number(year) : null,
   };
 }
-export const yearUnfinished = (details: CwruDetails) => /^\d{1,3}$/.test(details.classYear.trim());
 
 /** The three optional fields under Your place at CWRU: City (where they live now, so it leads), then Program (degree
  *  and field as people say it: "MBA", "BS Biomedical Engineering") and Class year. Plain text, no hints, no

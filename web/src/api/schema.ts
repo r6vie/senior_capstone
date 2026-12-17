@@ -2453,6 +2453,8 @@ export interface components {
             affiliations: ("current_student" | "alumni" | "not_cwru")[];
             /** Founder */
             founder?: boolean | null;
+            /** Role */
+            role?: ("student" | "professional") | null;
         };
         /** Message */
         Message: {
@@ -3308,6 +3310,8 @@ export interface components {
             program?: string | null;
             /** Class Year */
             class_year?: number | null;
+            /** Role */
+            role?: ("student" | "professional") | null;
             /** Verified */
             verified: boolean;
             /** Time Zone */

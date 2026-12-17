@@ -4,14 +4,17 @@ import { api } from "../../api/client";
 import { errorMessage, NO_CONNECTION } from "../../api/errors";
 import { Button } from "../../ui/Button";
 import { useAuth } from "../auth/AuthProvider";
+import { NO_ANSWERS } from "../auth/joinReturn";
+import { ProgramField } from "../auth/ProgramField";
+import PROGRAMS from "../auth/programs.json";
+import { classYears, ROLES, STUDIED } from "../auth/WhoCard";
 import { LegalShort } from "../legal/LegalLinks";
 import {
   type Affiliation,
-  CwruDetailsFields,
+  type CwruDetails,
   cwruBody,
   cwruDetailsOf,
-  MemberContextFields,
-  yearUnfinished,
+  type MemberContext,
 } from "./MemberContextFields";
 import "./Settings.css";
 
@@ -86,32 +89,76 @@ function Row({
   );
 }
 
+function Choices({
+  question,
+  options,
+  value,
+  onPick,
+}: {
+  question: string;
+  options: typeof ROLES | typeof STUDIED;
+  value: string;
+  onPick: (value: string) => void;
+}) {
+  const id = useId();
+  return (
+    <div className="who-row">
+      <span className="who-q" id={id}>
+        {question}
+      </span>
+      <div className="who-choices" role="radiogroup" aria-labelledby={id}>
+        {options.map(([option, label]) => (
+          <label className="choice who-choice" key={option}>
+            <input type="radio" name={id} checked={value === option} onChange={() => onPick(option)} />
+            <span>{label}</span>
+          </label>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** The signup card's questions and rules (software-factory issue 18), each answer saved as it's given. "No" is never
+ *  saved. A member who answered "not part of CWRU" before keeps that until they pick another. */
 function PlaceRow() {
   const { user, refreshUser } = useAuth();
   const [affiliations, setAffiliations] = useState<Affiliation[]>(user?.affiliations ?? []);
+  const [role, setRole] = useState<string>(user?.role ?? "");
+  const [pickedNo, setPickedNo] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [saved, flash] = useSaved();
-  // One save at a time, each for the latest choice, so quick ticks end where the boxes show.
-  const latest = useRef<{ affiliations: Affiliation[] } | null>(null);
+  // One save at a time, each for the latest choice, so quick presses end where the radios show.
+  const latest = useRef<MemberContext | null>(null);
   const saving = useRef(false);
 
-  // City, program and class year: saved on leaving a field or after a pause in typing, like the contact details.
+  // City, program and class year: a pick saves at once; typed words on leaving the field or after a pause.
   const [details, setDetails] = useState(() => cwruDetailsOf(user));
+  const [notListed, setNotListed] = useState(() => !!user?.program && !PROGRAMS.includes(user.program));
   const typedDetails = useRef(details);
-  typedDetails.current = details;
   const keptDetails = useRef(JSON.stringify(cwruBody(details)));
   const pause = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const savingDetails = useRef(false);
   const detailsAgain = useRef(false);
   useEffect(() => () => clearTimeout(pause.current), []);
 
-  async function saveDetails(paused = false) {
+  // Someone back at Case after graduating is "there now" (both could be ticked before this).
+  const stored = (["current_student", "alumni", "not_cwru"] as const).find((a) => affiliations.includes(a));
+  const studied = pickedNo ? "not_cwru" : (stored ?? "");
+  // As on the card, "No" and no answer yet ask nothing more, except what's already stored, to see or clear.
+  const atCase = studied === "current_student" || studied === "alumni";
+  const caseFields = !pickedNo && (atCase || !!user?.program || !!user?.class_year);
+  const cityField = !pickedNo && (caseFields || !!user?.city);
+  const years = classYears(studied);
+  if (details.classYear && !years.includes(details.classYear)) years.push(details.classYear);
+
+  function change(next: CwruDetails) {
+    typedDetails.current = next;
+    setDetails(next);
     clearTimeout(pause.current);
-    // A class year half typed waits for the rest of it at a pause; leaving the field says why it can't be kept.
-    if (yearUnfinished(typedDetails.current)) {
-      if (!paused) setProblem("A class year is four digits, like 2019.");
-      return;
-    }
+  }
+
+  async function saveDetails() {
+    clearTimeout(pause.current);
     if (savingDetails.current) {
       detailsAgain.current = true;
       return;
@@ -132,12 +179,14 @@ function PlaceRow() {
     }
     if (detailsAgain.current) {
       detailsAgain.current = false;
-      void saveDetails(paused);
+      void saveDetails();
     }
   }
 
-  async function save(next: { affiliations: Affiliation[] }) {
-    latest.current = next;
+  async function save(next: Affiliation[], nextRole: string) {
+    // The server keeps at least one affiliation, so a role picked before any waits for it.
+    if (next.length === 0) return;
+    latest.current = { affiliations: next, ...(nextRole && { role: nextRole as MemberContext["role"] }) };
     if (saving.current) return;
     saving.current = true;
     while (latest.current) {
@@ -156,28 +205,108 @@ function PlaceRow() {
     saving.current = false;
   }
 
+  function pickStudied(value: string) {
+    if (value === "not_cwru") return setPickedNo(true);
+    setPickedNo(false);
+    const next = [value as Affiliation];
+    setAffiliations(next);
+    void save(next, role);
+    // A year the new answer can't have is cleared, as on the card.
+    if (value === stored || classYears(value as typeof studied).includes(typedDetails.current.classYear))
+      return;
+    change({ ...typedDetails.current, classYear: "" });
+    void saveDetails();
+  }
+
+  function leaveProgram() {
+    const typed = typedDetails.current.program.trim();
+    const listed = PROGRAMS.find((program) => program.toLowerCase() === typed.toLowerCase());
+    // Words typed but not picked show as "Not listed", so they're seen before they print on the book.
+    if (listed) change({ ...typedDetails.current, program: listed });
+    else if (typed) setNotListed(true);
+    void saveDetails();
+  }
+
   return (
-    <Row label="Your place at CWRU" saved={saved}>
-      <div className="set-chips">
-        <MemberContextFields
-          affiliations={affiliations}
-          onAffiliationsChange={(next) => {
-            // The last place stays ticked: the server keeps one, so the boxes do too.
-            if (next.length === 0) return;
-            setAffiliations(next);
-            void save({ affiliations: next });
+    <Row label="Who you are" saved={saved}>
+      <div className="set-who">
+        <Choices
+          question="Right now I’m"
+          options={ROLES}
+          value={role}
+          onPick={(value) => {
+            setRole(value);
+            void save(affiliations, value);
           }}
         />
+        <Choices
+          question="Studied at Case Western Reserve?"
+          options={STUDIED}
+          value={studied}
+          onPick={pickStudied}
+        />
+        {studied === "not_cwru" && (
+          <div className="set-no" role="status">
+            <h4>Trove isn’t open to you yet.</h4>
+            <p>
+              Right now it’s only for Case Western Reserve students and alumni.{" "}
+              {pickedNo ? "We haven’t saved that." : "Your account stays as it is."}
+            </p>
+          </div>
+        )}
+        {caseFields && (
+          <>
+            {/* Leaving the whole program control, not moving between its box and "Your program". */}
+            {/* biome-ignore lint/a11y/noStaticElementInteractions: it only hears focus leave the controls inside */}
+            <div
+              onBlur={(event) => {
+                if (!event.currentTarget.contains(event.relatedTarget)) leaveProgram();
+              }}
+            >
+              <ProgramField
+                value={{ ...NO_ANSWERS, program: details.program, notListed }}
+                onChange={(next) => {
+                  const program = next.program ?? "";
+                  setNotListed(next.notListed ?? notListed);
+                  change({ ...typedDetails.current, program });
+                  if (PROGRAMS.includes(program)) void saveDetails();
+                }}
+              />
+            </div>
+            <label className="who-row field">
+              <span className="who-q">Class year</span>
+              <select
+                className="who-year"
+                value={details.classYear}
+                onChange={(event) => {
+                  change({ ...typedDetails.current, classYear: event.target.value });
+                  void saveDetails();
+                }}
+              >
+                <option value="">Choose a year</option>
+                {years.map((year) => (
+                  <option key={year}>{year}</option>
+                ))}
+              </select>
+            </label>
+          </>
+        )}
+        {cityField && (
+          <label className="who-row field">
+            <span className="who-q">Where you live now</span>
+            <input
+              value={details.city}
+              maxLength={120}
+              autoComplete="address-level2"
+              onChange={(event) => {
+                change({ ...typedDetails.current, city: event.target.value });
+                pause.current = setTimeout(() => void saveDetails(), PAUSE_MS);
+              }}
+              onBlur={() => void saveDetails()}
+            />
+          </label>
+        )}
       </div>
-      <CwruDetailsFields
-        value={details}
-        onChange={(next) => {
-          setDetails(next);
-          clearTimeout(pause.current);
-          pause.current = setTimeout(() => void saveDetails(true), PAUSE_MS);
-        }}
-        onBlur={() => void saveDetails()}
-      />
       {problem && <Problem>{problem}</Problem>}
     </Row>
   );

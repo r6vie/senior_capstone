@@ -16,7 +16,6 @@
   outline: none;
 }
 .set-card {
-  overflow: hidden;
   border: var(--line-heavy) solid var(--ink);
   border-radius: var(--r);
   background: var(--white);
@@ -159,15 +158,52 @@
   outline-offset: 3px;
 }
 
-/* ---------- Your place at CWRU: the setup card's chips, a box inside each ---------- */
-.set-chips .member-context legend {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
+/* ---------- Who you are: the signup card's controls, stacked, at Settings' type scale ---------- */
+.set-who {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
 }
+.set-who .who-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 7px;
+  min-height: 0;
+  border: 0;
+}
+.set-who .who-q {
+  min-height: 0;
+  font: 500 14px / 1.2 var(--font-sans);
+}
+.set-who .who-q small {
+  margin-top: 4px;
+}
+.set-who .choice.who-choice {
+  height: var(--control);
+  min-height: var(--control);
+}
+.set-card .set-who .field :is(input:not([type="radio"]), select) {
+  height: var(--control);
+  min-height: var(--control);
+}
+.set-who .who-year {
+  justify-self: start;
+}
+.set-no {
+  padding: 16px;
+  border: var(--line) solid var(--ink);
+  border-radius: var(--r);
+  background: var(--paper-sunk);
+}
+.set-no h4 {
+  margin: 0 0 6px;
+  font: 600 22px / 1.2 var(--font-serif);
+}
+.set-no p {
+  margin: 0;
+  font: 400 15px / 1.5 var(--font-sans);
+}
+
 /* ---------- Email: the On the shelf switch ---------- */
 .set-switch {
   display: inline-flex;
@@ -258,6 +294,7 @@
   gap: 26px;
   padding: 16px 40px;
   border-top: var(--line-heavy) solid var(--ink);
+  border-radius: 0 0 2px 2px;
   background: var(--paper-sunk);
 }
 .set-foot[data-deleting] {
