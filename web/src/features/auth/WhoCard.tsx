@@ -4,6 +4,7 @@ import { Button } from "../../ui/Button";
 import { Spectacles } from "../../ui/Spectacles";
 import { forgetJoin, NO_ANSWERS, type WhoDraft } from "./joinReturn";
 import { ProgramField } from "./ProgramField";
+import PROGRAMS from "./programs.json";
 import "./WhoCard.css";
 
 // "Who are you?", asked before there's an account (software-factory issue 16, concept C, the library card). "No" is a
@@ -48,7 +49,13 @@ export function WhoCard({
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (value.role && studied && !blocked) return set({ done: true });
+    if (value.role && studied && !blocked) {
+      const typed = value.program.trim().toLowerCase();
+      const listed = PROGRAMS.find((program) => program.toLowerCase() === typed);
+      // Words typed but not picked: show them as "Not listed", to be seen before they print on a book.
+      if (typed && !listed && !value.notListed) return set({ notListed: true });
+      return set({ done: true, program: listed ?? value.program });
+    }
     setTried(true);
     const missed = value.role ? "studied" : "role";
     event.currentTarget.querySelector<HTMLInputElement>(`input[name="${id}-${missed}"]`)?.focus();
@@ -163,7 +170,7 @@ export function WhoCard({
         </>
       )}
       {blocked ? (
-        <div className="who-blocked" role="status">
+        <div className="who-blocked" role="status" ref={(el) => el?.scrollIntoView?.({ block: "nearest" })}>
           <h2>Trove isn’t open to you yet.</h2>
           <p>
             Right now it’s only for Case Western Reserve students and alumni. We haven’t saved your answers.

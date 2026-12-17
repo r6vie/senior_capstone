@@ -1,14 +1,18 @@
 /* "Who are you?" as a library card (software-factory issue 16, concept C): a hatched edge, ruled rows, a dot shadow. */
 
 .who-page {
-  padding: 0 var(--s-4) var(--s-8);
+  padding-bottom: var(--s-8);
+}
+/* The gutter is the card's, not the header's: the wordmark never moves. */
+.who-page main {
+  padding-inline: var(--s-4);
 }
 .who-card {
   --edge: var(--s-7);
   position: relative;
   width: 100%;
   max-width: 920px;
-  margin: var(--s-7) auto 0;
+  margin: var(--s-8) auto 0;
   border: var(--line-heavy) solid var(--ink);
   border-radius: var(--r);
   background: var(--white);
@@ -63,13 +67,15 @@
 .who-row {
   display: grid;
   grid-template-columns: 224px minmax(0, 1fr);
-  align-items: center;
+  align-items: start;
   gap: var(--s-5);
   min-height: 80px;
   border-top: var(--line) solid var(--ink);
 }
 .who-q {
   display: grid;
+  align-content: center;
+  min-height: var(--control);
   font: 600 18px / 1.3 var(--font-sans);
 }
 .who-q small {
@@ -81,8 +87,13 @@
   flex-wrap: wrap;
   gap: var(--s-3);
 }
-.who-choice {
+/* One height for everything in the card. */
+.who-card .choice.who-choice,
+.who-card .field :is(input, select) {
+  height: var(--control);
   min-height: var(--control);
+}
+.who-choice {
   padding: 0 var(--s-4);
   border: var(--line) solid var(--ink);
   border-radius: var(--r);
@@ -91,6 +102,9 @@
 .who-choice input {
   width: 20px;
   height: 20px;
+}
+.who-choice:active {
+  background: var(--rule);
 }
 .who-choice:has(input:checked) {
   box-shadow: inset 0 0 0 1px var(--ink);
@@ -110,14 +124,16 @@
   }
 }
 .who-missed {
+  display: flex;
+  gap: var(--s-2);
   margin: var(--s-2) 0 0;
   font-weight: 600;
 }
 .who-missed::before {
   content: "!";
-  display: inline-block;
+  flex: none;
   width: 20px;
-  margin-right: var(--s-2);
+  height: 20px;
   background: var(--ink);
   color: var(--white);
   font: 800 14px / 20px var(--font-display);
@@ -130,14 +146,24 @@
   position: relative;
   display: grid;
 }
+/* It drops down, so it wears the same chevron as Class year. */
+.who-card .who-combo > input[role="combobox"] {
+  padding-right: 44px;
+  background:
+    var(--white)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='10' viewBox='0 0 16 10' fill='none' stroke='%23111' stroke-width='2.4'%3E%3Cpath d='M2 2l6 6 6-6'/%3E%3C/svg%3E")
+    right 16px center / 16px 10px no-repeat;
+}
 .who-list {
   position: absolute;
   z-index: 2;
   top: calc(100% + var(--s-1));
   left: 0;
   right: 0;
-  max-height: 264px;
+  /* Six rows and a half, so it's plain there are more. */
+  max-height: 286px;
   overflow-y: auto;
+  overscroll-behavior: contain;
   border: var(--line) solid var(--ink);
   border-radius: var(--r);
   background: var(--white);
@@ -149,7 +175,7 @@
   padding: var(--s-1) var(--s-4);
   cursor: pointer;
 }
-.who-list [role="option"]:last-child {
+.who-list [role="option"]:last-child:not(:first-child) {
   border-top: var(--line) solid var(--ink);
 }
 .who-list [role="option"][aria-selected="true"] {
@@ -185,6 +211,7 @@
 .who-blocked h2 {
   margin: 0;
   font: 600 30px / 1.15 var(--font-serif);
+  text-wrap: balance;
 }
 .who-blocked p {
   max-width: 440px;
@@ -217,6 +244,11 @@
   content: none;
 }
 
+@media (max-width: 879px) {
+  .who-row {
+    grid-template-columns: 180px minmax(0, 1fr);
+  }
+}
 @media (max-width: 719px) {
   .who-card {
     --edge: var(--s-3);
@@ -237,6 +269,9 @@
   .who-row {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--s-2);
+  }
+  .who-q {
+    min-height: 0;
   }
   .who-choices {
     display: grid;

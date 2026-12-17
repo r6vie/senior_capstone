@@ -1,4 +1,4 @@
-import { type FormEvent, useEffect, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import { Link, type Location, useLocation, useNavigate } from "react-router-dom";
 import { authFormProblem } from "../../api/errors";
 import { PageLoading } from "../../ui/Loading";
@@ -54,6 +54,14 @@ export function AuthPage({ mode }: { mode: "sign-in" | "sign-up" }) {
   useEffect(() => {
     if (signingUp) keepJoinDraft({ firstName, lastName, email, who });
   }, [signingUp, firstName, lastName, email, who]);
+  // Between the card and the account form: start the new step at its top, on its heading.
+  const step = useRef(who.done);
+  useEffect(() => {
+    if (step.current === who.done) return;
+    step.current = who.done;
+    window.scrollTo(0, 0);
+    document.querySelector<HTMLElement>(".auth-title, .who-head h1")?.focus({ preventScroll: true });
+  }, [who.done]);
   // Only joining uses the kept return; a plain sign-in never lands on an abandoned join's book (QC 2026-12-06).
   const joining = signingUp || Boolean(arrival?.joining);
   // A visitor who asked to check out a book: it heads the page, and they land on its request.

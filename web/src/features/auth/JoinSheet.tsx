@@ -37,7 +37,6 @@ export function JoinSheet({ book, onClose }: { book: RequestedBook; onClose: () 
   }, [onClose]);
 
   useEffect(() => {
-    panel.current?.querySelector<HTMLElement>("h2")?.focus({ preventScroll: true });
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
       // The reader closes on Escape too; this closes only the sheet.
@@ -48,6 +47,13 @@ export function JoinSheet({ book, onClose }: { book: RequestedBook; onClose: () 
     document.addEventListener("keydown", onKey, true);
     return () => document.removeEventListener("keydown", onKey, true);
   }, [dismiss]);
+
+  // Each step starts at its top, on its heading.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the step changing is what moves focus
+  useEffect(() => {
+    if (panel.current) panel.current.scrollTop = 0;
+    panel.current?.querySelector<HTMLElement>("h2")?.focus({ preventScroll: true });
+  }, [who.done]);
 
   async function submit(event: FormEvent) {
     event.preventDefault();

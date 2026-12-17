@@ -152,7 +152,9 @@ export function AuthLayout({
           <AuthBook author={author} requested={requested} onColour={setColour} />
         </div>
         <main className="auth-form-col" ref={column}>
-          <h1 className="auth-title">{title}</h1>
+          <h1 className="auth-title" tabIndex={-1}>
+            {title}
+          </h1>
           {line && <p className="auth-line">{line}</p>}
           {children}
         </main>

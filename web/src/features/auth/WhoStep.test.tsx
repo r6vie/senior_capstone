@@ -101,6 +101,23 @@ describe("Who are you?", () => {
     });
   });
 
+  it("replaces a picked program when typed over, and shows half-typed words before keeping them", async () => {
+    show();
+    fireEvent.click(radio("A student"));
+    fireEvent.click(radio("I’m there now"));
+    pickProgram("computer sci", "Computer Science, BS");
+    fireEvent.blur(program());
+    fireEvent.focus(program());
+    expect([program().selectionStart, program().selectionEnd]).toEqual([0, "Computer Science, BS".length]);
+    fireEvent.change(program(), { target: { value: "nurs" } });
+    fireEvent.blur(program());
+    press("Continue");
+    expect(screen.queryByLabelText("First name")).toBeNull();
+    expect((screen.getByLabelText("Your program") as HTMLInputElement).value).toBe("nurs");
+    type("Your program", "Nursing");
+    expect((await createAccount())?.[4]).toMatchObject({ program: "Nursing" });
+  });
+
   it("says what was missed and moves to the first missed question", async () => {
     show();
     const first = "Choose student or professional.";

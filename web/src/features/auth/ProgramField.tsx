@@ -6,7 +6,7 @@ import PROGRAMS from "./programs.json";
 const NOT_LISTED = "Not listed";
 
 /** A drop-down you can type in. Its own list, not a <datalist>, so it looks like Trove and can offer "Not listed",
- *  which opens a plain box. Typed words that match nothing are kept as written. */
+ *  which opens a plain box. Words typed but not picked become "Not listed" at Continue (WhoCard). */
 export function ProgramField({
   value,
   onChange,
@@ -61,7 +61,12 @@ export function ProgramField({
             maxLength={120}
             placeholder="Type to search"
             value={value.notListed ? NOT_LISTED : value.program}
-            onFocus={() => show(true)}
+            // What's there is selected, so typing replaces a picked program instead of adding to it.
+            onFocus={(event) => {
+              event.target.select();
+              show(true);
+            }}
+            onMouseUp={(event) => event.preventDefault()}
             onClick={() => setOpen(true)}
             onBlur={() => show(false)}
             onChange={(event) => {
