@@ -161,6 +161,8 @@ class WhoAreYou(CwruDetailsUpdate):
     studied at CWRU can join (docs/trove.md §9.2), so there is no "not part of CWRU" to send."""
 
     affiliations: list[Literal["current_student", "alumni"]] = Field(min_length=1, max_length=2)
+    # What they are now. Optional: a page loaded before the signup card asks doesn't send it.
+    role: Literal["student", "professional"] | None = None
 
     @field_validator("affiliations")
     @classmethod
@@ -206,6 +208,8 @@ class UserResponse(BaseModel):
     # Null until an existing member supplies the one-time context. A member can be both.
     affiliations: list[Affiliation] | None
     founder: bool | None
+    # Given on the signup card; null for everyone who joined before it.
+    role: Literal["student", "professional"] | None = None
     # Optional details a member gives (CwruDetailsUpdate); null until they do.
     city: str | None = None
     program: str | None = None

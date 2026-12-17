@@ -49,7 +49,7 @@ interface AuthValue {
     lastName: string,
     email: string,
     password: string,
-    affiliations: ("current_student" | "alumni")[],
+    who: components["schemas"]["WhoAreYou"],
   ) => Promise<"verify" | "signed-in">;
   // `needsPassword`: the account has none now, and a reset code was emailed to set one.
   verifyEmail: (email: string, code: string) => Promise<{ needsPassword: boolean }>;
@@ -208,7 +208,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       lastName: string,
       email: string,
       password: string,
-      affiliations: ("current_student" | "alumni")[],
+      who: components["schemas"]["WhoAreYou"],
     ) => {
       const { data, error } = await api.POST("/auth/signup", {
         body: {
@@ -216,7 +216,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           last_name: lastName,
           email,
           password,
-          who: { affiliations },
+          who,
         },
       });
       if (!data) throw new Error(errorMessage(error));

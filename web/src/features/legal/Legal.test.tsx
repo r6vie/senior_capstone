@@ -1,6 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { joinDraft, keepJoinDraft } from "../auth/joinReturn";
+import { joinDraft, keepJoinDraft, NO_ANSWERS } from "../auth/joinReturn";
 import { JoinAgreement, LegalShort } from "./LegalLinks";
 import { PrivacyPage } from "./PrivacyPage";
 import { TermsPage } from "./TermsPage";
@@ -64,22 +64,12 @@ describe("Legal pages", () => {
   });
 
   it("a join form's fields are kept for coming back, never the password", () => {
-    keepJoinDraft({
-      firstName: "Ingrid",
-      lastName: "Solberg",
-      email: "ingrid@example.com",
-      affiliations: ["current_student", "alumni"],
-      neither: false,
-    });
-    expect(joinDraft()).toEqual({
-      firstName: "Ingrid",
-      lastName: "Solberg",
-      email: "ingrid@example.com",
-      affiliations: ["current_student", "alumni"],
-      neither: false,
-    });
+    const who = { ...NO_ANSWERS, role: "student", studied: "alumni", city: "Akron", done: true } as const;
+    const draft = { firstName: "Ingrid", lastName: "Solberg", email: "ingrid@example.com", who };
+    keepJoinDraft(draft);
+    expect(joinDraft()).toEqual(draft);
     expect(sessionStorage.getItem("trove_join_draft")).not.toMatch(/password/);
     keepJoinDraft(null);
-    expect(joinDraft()).toEqual({ firstName: "", lastName: "", email: "", affiliations: [], neither: false });
+    expect(joinDraft()).toEqual({ firstName: "", lastName: "", email: "" });
   });
 });

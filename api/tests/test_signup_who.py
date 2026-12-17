@@ -1,4 +1,4 @@
-"""The answers Join sends with sign-up: At CWRU (Student, Alum or both) and the optional details."""
+"""The answers Join's "Who are you?" card sends with sign-up: role, Studied at CWRU, and the optional details."""
 
 import pytest
 
@@ -6,7 +6,12 @@ from trove.core.config import get_settings
 
 SAM = {"first_name": "Sam", "last_name": "Lee", "email": "sam@case.edu", "password": "a long test passphrase"}
 OWNER = {**SAM, "password": "the owners own passphrase"}
-WHO = {"affiliations": ["alumni"], "program": "Nursing, BSN", "class_year": 2019}
+WHO = {
+    "role": "professional",
+    "affiliations": ["alumni"],
+    "program": "Nursing, BSN",
+    "class_year": 2019,
+}
 ASKED = ("role", "affiliations", "program", "class_year", "city")
 
 
@@ -15,39 +20,71 @@ async def stored(database) -> dict:
     return {key: user[key] for key in ASKED if key in user}
 
 
-async def test_sign_up_stores_the_answers_and_leaves_out_blank_ones(client, database):
-    response = await client.post("/auth/signup", json={**SAM, "who": {**WHO, "city": "  "}})
+async def me(client) -> dict:
+    signed_in = await client.post("/auth/login", json={k: SAM[k] for k in ("email", "password")})
+    assert signed_in.status_code == 200
+    return (await client.get("/auth/me")).json()
+
+
+@pytest.mark.parametrize("role", ["student", "professional"])
+async def test_sign_up_stores_the_role_and_returns_it(client, database, role):
+    who = {**WHO, "role": role, "city": "  "}
+    response = await client.post("/auth/signup", json={**SAM, "who": who})
     assert response.status_code == 201
+    assert response.json()["role"] == role
     assert await stored(database) == {
+        "role": role,
         "affiliations": ["alumni"],
         "program": "Nursing, BSN",
         "class_year": 2019,
     }
+    assert (await me(client))["role"] == role
 
 
-async def test_sign_up_takes_both_a_student_and_an_alum(client, database):
-    both = ["current_student", "alumni"]
-    assert (await client.post("/auth/signup", json={**SAM, "who": {"affiliations": both}})).status_code == 201
-    assert await stored(database) == {"affiliations": both}
+@pytest.mark.parametrize("affiliations", [["alumni"], ["current_student", "alumni"]], ids=["one", "both"])
+async def test_an_already_loaded_page_can_sign_up_without_a_role(client, database, affiliations):
+    response = await client.post("/auth/signup", json={**SAM, "who": {"affiliations": affiliations}})
+    assert response.status_code == 201
+    assert await stored(database) == {"affiliations": affiliations}
+    account = await me(client)
+    assert "role" in account
+    assert account["role"] is None
 
 
 async def test_an_old_client_can_still_sign_up_without_the_answers(client, database):
     assert (await client.post("/auth/signup", json=SAM)).status_code == 201
     assert await stored(database) == {}
+    account = await me(client)
+    assert "role" in account
+    assert account["role"] is None
 
 
 @pytest.mark.parametrize(
     "who",
     [
-        {"affiliations": ["not_cwru"]},
-        {"affiliations": ["alumni", "not_cwru"]},
-        {"affiliations": []},
-        {"affiliations": ["alumni", "alumni"]},
-        {"affiliations": ["alumni", "current_student", "alumni"]},
-        {"program": "Nursing, BSN"},
-        {"affiliation": "alumni"},
+        {"role": "student", "affiliations": ["not_cwru"]},
+        {"role": "student", "affiliations": ["alumni", "not_cwru"]},
+        {"role": "student", "affiliations": []},
+        {"role": "student", "affiliations": ["alumni", "alumni"]},
+        {"role": "student", "affiliations": ["alumni", "current_student", "alumni"]},
+        {"role": "student"},
+        {"role": "student", "affiliation": "alumni"},
+        {"role": "founder", "affiliations": ["alumni"]},
+        {"role": "alumni", "affiliations": ["alumni"]},
+        {"role": "", "affiliations": ["alumni"]},
     ],
-    ids=["not-cwru", "not-cwru-too", "none", "twice", "three", "no-affiliation", "the-old-single-value"],
+    ids=[
+        "not-cwru",
+        "not-cwru-too",
+        "none",
+        "twice",
+        "three",
+        "no-affiliation",
+        "the-old-single-value",
+        "unknown-role",
+        "affiliation-as-role",
+        "blank-role",
+    ],
 )
 async def test_refused_answers_make_no_account(client, database, who):
     refused = await client.post("/auth/signup", json={**SAM, "who": who})
@@ -72,8 +109,7 @@ async def test_the_owner_reclaiming_an_address_drops_a_strangers_answers(client,
 
     first = await client.post("/auth/signup", json={**SAM, "who": {**WHO, "city": "Akron"}})
     assert first.status_code == 201
-    # An answer stored before `role` stopped being asked goes too.
-    await database.users.update_one({"email": SAM["email"]}, {"$set": {"role": "student"}})
+    assert (await stored(database))["role"] == "professional"
     await client.post("/auth/signup", json=OWNER)
     email = {"email": SAM["email"]}
     if by == "sign-up code":
@@ -86,12 +122,18 @@ async def test_the_owner_reclaiming_an_address_drops_a_strangers_answers(client,
     assert await stored(database) == {}
 
 
-async def test_saving_a_place_without_founder_keeps_the_stored_value(client, database):
-    await client.post("/auth/signup", json=SAM)
-    signed_in = await client.post("/auth/login", json={k: SAM[k] for k in ("email", "password")})
-    assert signed_in.status_code == 200
+async def test_settings_neither_takes_nor_changes_the_role(client, database):
+    await client.post("/auth/signup", json={**SAM, "who": WHO})
+    await me(client)
     await database.users.update_one({"email": SAM["email"]}, {"$set": {"founder": True}})
+    sent_role = {"affiliations": ["current_student"], "role": "student"}
+    assert (await client.put("/auth/me/context", json=sent_role)).status_code == 422
     changed = await client.put("/auth/me/context", json={"affiliations": ["current_student"]})
     assert changed.status_code == 200
+    assert changed.json()["role"] == "professional"
     user = await database.users.find_one({"email": SAM["email"]})
-    assert (user["affiliations"], user["founder"]) == (["current_student"], True)
+    assert (user["role"], user["affiliations"], user["founder"]) == (
+        "professional",
+        ["current_student"],
+        True,
+    )

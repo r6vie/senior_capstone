@@ -1,3 +1,5 @@
+import type { components } from "../../api/schema";
+
 // Where a visitor goes once they have joined (open browsing, docs/design/system.md Additions, approved by Josef
 // 2026-12-06).
 //   - "checkout": they asked to check out a book; they land on that book's request.
@@ -103,14 +105,38 @@ export function finishJoin(joining: boolean): Landing {
 // What's typed into a join form, kept in this tab while the visitor reads the Terms of Use or the Privacy Policy and
 // comes back (board LegalLinks, approved by Josef 2026-12-08). Never the password.
 const JOIN_DRAFT_KEY = "trove_join_draft";
-export type JoinDraft = {
-  firstName: string;
-  lastName: string;
-  email: string;
-  /** "At CWRU": Student and/or Alum, and Neither, which counts as an answer here but is never sent. */
-  affiliations: ("current_student" | "alumni")[];
-  neither: boolean;
+export type JoinDraft = { firstName: string; lastName: string; email: string; who?: WhoDraft };
+
+/** "Who are you?" as answered so far. `done`: Continue was pressed, so the account form is showing. */
+export type WhoDraft = {
+  role: "" | "student" | "professional";
+  studied: "" | "current_student" | "alumni" | "not_cwru";
+  program: string;
+  notListed: boolean;
+  classYear: string;
+  city: string;
+  done: boolean;
 };
+export const NO_ANSWERS: WhoDraft = {
+  role: "",
+  studied: "",
+  program: "",
+  notListed: false,
+  classYear: "",
+  city: "",
+  done: false,
+};
+
+/** The answers as sign-up sends them, without the empty ones. */
+export function whoBody(who: WhoDraft): components["schemas"]["WhoAreYou"] {
+  return {
+    role: who.role as "student" | "professional",
+    affiliations: [who.studied as "current_student" | "alumni"],
+    ...(who.program.trim() && { program: who.program.trim() }),
+    ...(who.classYear && { class_year: Number(who.classYear) }),
+    ...(who.city.trim() && { city: who.city.trim() }),
+  };
+}
 
 export function joinDraft(): JoinDraft {
   try {
@@ -120,24 +146,18 @@ export function joinDraft(): JoinDraft {
         firstName: String(kept.firstName ?? ""),
         lastName: String(kept.lastName ?? ""),
         email: String(kept.email ?? ""),
-        affiliations: Array.isArray(kept.affiliations)
-          ? (["current_student", "alumni"] as const).filter((one) => kept.affiliations.includes(one))
-          : [],
-        neither: kept.neither === true,
+        who: kept.who && { ...NO_ANSWERS, ...kept.who },
       };
   } catch {
     // Unreadable: start empty.
   }
-  return { firstName: "", lastName: "", email: "", affiliations: [], neither: false };
+  return { firstName: "", lastName: "", email: "" };
 }
 
 export function keepJoinDraft(draft: JoinDraft | null): void {
-  const empty =
-    !draft ||
-    (!draft.firstName &&
-      !draft.lastName &&
-      !draft.email &&
-      draft.affiliations.length === 0 &&
-      !draft.neither);
-  write(JOIN_DRAFT_KEY, empty ? null : JSON.stringify(draft));
+  // "No" is never kept: the card says the answers aren't saved.
+  const who = draft?.who?.studied === "not_cwru" ? undefined : draft?.who;
+  const answered = who && (who.role || who.studied);
+  const empty = !draft || (!draft.firstName && !draft.lastName && !draft.email && !answered);
+  write(JOIN_DRAFT_KEY, empty ? null : JSON.stringify({ ...draft, who }));
 }

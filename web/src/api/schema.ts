@@ -3327,6 +3327,8 @@ export interface components {
             affiliations: ("current_student" | "alumni" | "not_cwru")[] | null;
             /** Founder */
             founder: boolean | null;
+            /** Role */
+            role?: ("student" | "professional") | null;
             /** City */
             city?: string | null;
             /** Program */
@@ -3405,6 +3407,8 @@ export interface components {
             class_year?: number | null;
             /** Affiliations */
             affiliations: ("current_student" | "alumni")[];
+            /** Role */
+            role?: ("student" | "professional") | null;
         };
         /** WordsEvent */
         WordsEvent: {

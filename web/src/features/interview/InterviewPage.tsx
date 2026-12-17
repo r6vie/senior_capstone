@@ -908,6 +908,7 @@ export function InterviewPage({
           error={error}
           started={Boolean(retry)}
           initialDetails={cwruDetailsOf(user)}
+          asked={Boolean(user?.role)}
           onStart={(resume, details) =>
             run(
               resume ? "The Librarian is reading your résumé…" : "The Librarian is getting ready…",
@@ -1444,6 +1445,7 @@ function StartScreen({
   error,
   started,
   initialDetails,
+  asked,
   onStart,
 }: {
   userId: string;
@@ -1452,6 +1454,7 @@ function StartScreen({
   /** The interview exists and only its first question failed, so Try again is the one way on. */
   started: boolean;
   initialDetails: CwruDetails;
+  asked: boolean;
   onStart: (resume: File | null, details: CwruDetails) => void;
 }) {
   // Stays set through the retry's wait, so Start doesn't flash back while Try again is working.
@@ -1470,7 +1473,14 @@ function StartScreen({
   }
 
   return (
-    <Welcome userId={userId} error={error} busy={busy} initialDetails={initialDetails} onStart={onStart} />
+    <Welcome
+      userId={userId}
+      error={error}
+      busy={busy}
+      initialDetails={initialDetails}
+      asked={asked}
+      onStart={onStart}
+    />
   );
 }
 

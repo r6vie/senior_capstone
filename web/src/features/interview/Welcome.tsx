@@ -38,6 +38,7 @@ export function Welcome({
   error,
   busy,
   initialDetails,
+  asked,
   onStart,
 }: {
   userId: string;
@@ -45,6 +46,8 @@ export function Welcome({
   /** What the Librarian is doing after Start, said beside the button while it works. */
   busy: string | null;
   initialDetails: CwruDetails;
+  /** Said on the signup card already, so only the résumé is left. */
+  asked: boolean;
   onStart: (resume: File | null, details: CwruDetails) => void;
 }) {
   const [details, setDetails] = useState(initialDetails);
@@ -93,9 +96,11 @@ export function Welcome({
         </h1>
         <div className="wl-card">
           <div className="wl-fields">
-            <div className="wl-cwru">
-              <CwruDetailsFields value={details} onChange={setDetails} />
-            </div>
+            {!asked && (
+              <div className="wl-cwru">
+                <CwruDetailsFields value={details} onChange={setDetails} />
+              </div>
+            )}
             <fieldset className="wl-resume">
               <legend>A résumé, if you like</legend>
               {/* biome-ignore lint/a11y/noStaticElementInteractions: a drop target for the mouse; "Choose a PDF" is the keyboard path */}

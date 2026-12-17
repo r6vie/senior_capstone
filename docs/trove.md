@@ -196,9 +196,9 @@ The concept comes from Overdue, where every person *is* a book about themselves.
   match with one another. The pick stays for seven days unless either book changes or the recommended
   book leaves the shelf. A member's off-shelf book may privately shape their own recommendation, but
   an off-shelf book is never recommended to somebody else.
-- **Member context for matching (Alvisa, 2026-11-23; revised Josef, 2026-12-16):** joining asks one question first,
-  "At CWRU": Student, Alum, or both (§9.2). The interview's welcome asks only for optional context: city and state,
-  program and class year, then the résumé. It no longer asks whether someone is a founder or where they stand at CWRU,
+- **Member context for matching (Alvisa, 2026-11-23; revised 2026-12-17):** joining asks "Who are you?" first
+  (§9.2), with the optional city, program and class year on the same card. The interview's welcome asks for the
+  résumé, and for those three only from members who joined without the card. It no longer asks whether someone is a founder or where they stand at CWRU,
   and someone who joined before and never answered is not asked there; they can answer in Settings. The values can be
   changed later, are ordinary member metadata, are not shown prominently or required on the book, and give context for
   future matching work; the D3 scorer does not prefer or exclude a pairing because of them. A founder answer given
@@ -317,21 +317,27 @@ The concept comes from Overdue, where every person *is* a book about themselves.
 
 ### 9.2 Membership and affiliation (revised 2026-11-23)
 
-There are no public affiliation badges. **Joining asks one question first, "At CWRU"** (Josef, 2026-12-16): tick
-Student, Alum or both, or Neither. The row comes before the name and email, so nobody types their details only to be
-turned away. It is the person's own word, with no check, and it is kept with the name and email while someone reads the
-Terms or reloads. It is the member's place for the rest of their time here; Settings shows it as "At CWRU" and lets them
-change it. The place is not shown on the book and does not restrict or prioritize who may match with whom. The
-values are member-supplied; the email address never infers them.
+There are no public affiliation badges. **Joining starts with its own step, "Who are you?"** (Daniel, 2026-12-17,
+replacing the "At CWRU" row of 2026-12-16; **Josef decides at review**), a library card shown before name, email and
+password:
+
+- Right now I'm a student, or a professional (stored; nothing reads it yet).
+- Studied at Case Western Reserve? One answer: I'm there now (current student), I was there before (alumni), or No.
+- Optional: program (from CWRU's list, or "Not listed"), class year and where they live now.
+
+It is the person's own word, with no check; no email address is read. The answers are kept in the tab while someone
+reads the Terms or reloads, the member is not asked for them again on the interview's welcome, and Settings shows their
+place as "At CWRU" and lets them change it. The place is not shown on the book and does not restrict or prioritize who
+may match with whom.
 
 **For now, only people who study or studied at CWRU can join** (Daniel's proposal; Josef, 2026-12-16: "let's allow the
-limitation ... to go through and we'll discuss it later"). Ticking "Neither" swaps the rest of the form, in place, for
-"Only CWRU students and alumni can join, for now. You can still open any book." and a "Browse the shelf" button; nothing
-is sent. Unticking Neither brings the form back as typed. Neither is never stored for a new member. **Existing accounts
-keep working**, including those from before the rule that said "Not part of CWRU" (Josef, 2026-12-05): they keep that
-answer and can still change it in Settings, which keeps its three choices. The sign-up request takes only student, alum
-or both, and a request without the answers still works, so a page loaded before this shipped can join. If the rule is
-lifted, "Neither" becomes an answer and the server accepts not part of CWRU again.
+limitation ... to go through and we'll discuss it later"). "No" swaps the card's foot for "Trove isn't open to you
+yet." and a "Look around the shelf" button; nothing is sent, and "No" is never stored for a new member. **Existing
+accounts keep working**, including those from before the rule that said "Not part of CWRU" (Josef, 2026-12-05): they
+keep that answer and can still change it in Settings, which keeps its three choices. The sign-up request takes student,
+alum or both, with or without the student-or-professional answer, and a request without any answers still works, so a
+page loaded before a release can join. If the rule is lifted, "No" becomes an answer and the server accepts not part
+of CWRU again.
 
 There is no join sheet on a phone (Josef, 2026-12-16): asking to check out a book opens the same Join page, with that book
 in the unwritten book's place, and carries it through the email code and back to the book's checkout. The same holds for
@@ -343,7 +349,7 @@ Joining (Josef, 2026-12-05, replacing the case.edu rule of 2026-11-16, A2, Danie
 - **Anyone can sign up with any email address.** No case.edu address and no invite is needed.
 - **Every sign-up confirms its email** with a 6-digit code sent to it, whatever the domain. Nothing about the member is inferred from the address.
 - **Two sign-ups with different passwords** before confirming leave the account with neither. Whoever confirms is sent a second code and chooses a password straight away (bug A3, 2026-12-14).
-- **Student and alum are self-declared** in "At CWRU" on Join, as above.
+- **Student and alum are self-declared** in "Who are you?" on Join, as above.
 - **An invite is just the sign-up link** (Josef, 2026-12-07: "not tagged to the user, just literally a link to the
   site"). "Copy an invite link" in Settings copies the site's sign-up address: nothing is made, counted or expires,
   it skips no step, and we don't record who invited whom. This replaces the single-use member links of 2026-12-05.

@@ -8360,6 +8360,21 @@
             ],
             "title": "Founder"
           },
+          "role": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "student",
+                  "professional"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role"
+          },
           "city": {
             "anyOf": [
               {
@@ -8595,6 +8610,21 @@
             "maxItems": 2,
             "minItems": 1,
             "title": "Affiliations"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "student",
+                  "professional"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role"
           }
         },
         "additionalProperties": false,
