@@ -46,6 +46,8 @@ A fix only needs the bug seen first, in the place it happens, and a look at the 
 
 ## What needs a yes
 
+Agreed by Josef, 2026-12-16.
+
 | Change | Before building | Before merging |
 |---|---|---|
 | **Fix:** a bug, a typo, speed, tests, docs that had become untrue; nothing a member would call new | nothing | passing checks |
