@@ -294,7 +294,7 @@ describe("Settings", () => {
     });
   });
 
-  it("keeps the class year when the answer is switched back while the account reloads", async () => {
+  it("clears a year when its answer saves, never after a later answer", async () => {
     echo();
     let reload = () => {};
     auth.refreshUser.mockImplementationOnce(
@@ -308,11 +308,14 @@ describe("Settings", () => {
     await act(async () => {
       pick("I’m there now");
     });
+    // Cleared while its own answer is still the one showing, before the reload comes back.
+    expect(year().value).toBe("");
+    api.PUT.mockClear();
     await act(async () => {
       pick("I was there before");
       reload();
     });
-    expect(year().value).toBe("2019");
+    expect(api.PUT.mock.calls.map(([path]) => path)).toEqual(["/auth/me/context"]);
   });
 
   it("keeps a just-picked program when a search is abandoned before the save returns", async () => {
