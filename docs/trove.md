@@ -34,7 +34,7 @@ The concept comes from Overdue, where every person *is* a book about themselves.
 - **The main use is meeting new people.** It is not about matching people who have had the same experiences.
 - **Trove is not trying to replace LinkedIn.** It is a different place with a different job.
 - **The core difference is that Trove is non-performative.** LinkedIn rewards performing: posts, polish, personal brands. Trove is built to resist that ("think Substack"). It creates a level playing field, so a student and a VP sit on the same shelf.
-- **Launch community:** CWRU. For now everyone is CWRU, so there are no branches and no affiliation badges.
+- **Launch community:** CWRU. Trove starts with CWRU's community, and joining will be limited to it for now (§9.2). There are no branches and no affiliation badges.
 
 ### Leaning
 
@@ -53,7 +53,7 @@ The concept comes from Overdue, where every person *is* a book about themselves.
   - Students: "I have nothing interesting to say", "I already have LinkedIn/Handshake", "video calls with strangers are awkward", "networking is fake".
   - Everyone: "it'll be empty", "AI wrote it, so it's fake", "where does my data go".
 - **How we verify that someone is part of CWRU.** We don't, for now (Josef, 2026-12-05): anyone can sign up with any email, and members say themselves whether they are a student or alum (see §9.2).
-- **How members sign in.** The rebuild starts with the email and password sign-in carried over from FoundersCircle. Whether to switch to one-time email codes (as in Overdue) or add LinkedIn is still open.
+- **How members sign in:** email and password, with an emailed code to confirm the address or reset the password (§9.2).
 
 ## 3. The book
 
@@ -73,9 +73,10 @@ The concept comes from Overdue, where every person *is* a book about themselves.
   - **A chapter is one text** (Josef, 2026-12-05, replacing the summary and the separate chapter text of 2026-11-24: "There should be only one."): 3–5 sentences in one paragraph, in the member's first person and built from their own sentences near-verbatim. It's a short preview of that conversation: specific enough to believe, open enough that someone wants to ask. It tells the story and holds back the full how-to, which is what the call is for. It's grounded like everything else in the book, and the member can edit it; a change of title keeps the member's own text, and an improvement they approve replaces it.
   - Copies default to 3 (1–10). Readers never see the number.
   - A book is a draft or on the shelf. Only books on the shelf are visible to readers, newest first.
-  - Covers are plain white for now. Each book stores a cover style so covers can differ later.
-  - Every book page and the shelf need sign-in.
-- **Sample books** (B1): about 20 invented books, seeded only into a developer's own database. They're marked as samples in the database so the seed can remove them, but readers don't see a "sample" label for now. Like a book whose author hasn't joined, a sample stays on the shelf and in search but can't be checked out, and is never the weekly pick or a recommendation (decided 2026-12-07).
+  - Covers are watercolour art, chosen by the author (`docs/design/system.md`).
+  - The shelf and every book on it are public. Checking a book out needs an account (§5, §6).
+- **Sample books** (B1): about 20 invented books, for a developer's own database. They're marked as samples in the database so the seed can remove them, but readers don't see a "sample" label for now. Like a book whose author hasn't joined, a sample stays on the shelf and in search but can't be checked out, and is never the weekly pick or a recommendation (decided 2026-12-07).
+- **Books of people who haven't joined** (December 2026): the live shelf also holds books drafted from public interviews, talks and articles of CWRU founders, grouped on a partner's shelf. They can be read and found, but not checked out, and are never the weekly pick. How their authors claim, correct or remove them isn't built.
 
 ### Open
 
@@ -122,7 +123,7 @@ The concept comes from Overdue, where every person *is* a book about themselves.
     Skips on the fixed questions cost no wait either: a skip on the first asks another of the three, then the third, then a simpler fallback, "What's something you spent a lot of your time on this past year, at school, at work, or on your own?", all with no AI call. A skip on the fallback asks the question written ahead since the start. An answer to any of them leaves the bank for the usual flow. The skips count toward the limits like any skip, and the interviewer is told which fixed questions were skipped, so it doesn't ask them again in the same words.
   - **Saved after every answer, silently.** The member can leave and resume at any time ("Last time you were telling me about…").
   - **Voice:** the browser's built-in speech recognition (no new service). An editable transcript before sending. Where it isn't supported, the member types.
-  - **Résumé:** optional PDF at the start. Its text is extracted, used only to shape questions, and deleted when the interview ends. The file is never stored. Only the facts drawn from it for hidden search (companies, school, field, city) are kept (Josef, 2026-12-09).
+  - **Résumé:** optional PDF at the start. Its text is extracted, used to shape questions, and deleted when the book is written, or after 30 days if the interview is abandoned. The file is never stored. Only the facts drawn from it for hidden search (companies, school, field, city) are kept (Josef, 2026-12-09).
   - **Grounding, kept light:** each chapter keeps the quotes it came from (B1). Nothing more elaborate for now.
   - **Chapters:** 3–5 per book; a first book thin at the hard stop has 1–2 (see Limits).
   - **The reveal:** three titles appear one at a time, each with one line on why it's you. Covers stay white until a cover direction is chosen. The member picks one, and the book is finished to match.
@@ -140,13 +141,9 @@ The concept comes from Overdue, where every person *is* a book about themselves.
 - **Built early, waiting on teammates' pieces to run for real** (§9.9; choices in `docs/review/decisions.md`):
   - **Sparks from other books: dropped** (2026-11-19). The book screen no longer has "I have one like this", and sparks are not part of Trove.
   - **Each reading grows the book:** after "Did you meet?", the author answers one quick question, "What did they ask you about that surprised you?". The answer can become a new chapter or improve one, with the author's approval (through I3).
-- **The Librarian reads over the member's shoulder** (decided 2026-11-19; L1; `docs/librarian-plan.md`).
-  - While the member types, it marks the answer in red handwriting and keeps a notebook beside it. The notebook holds chapters taking shape, connections, questions it's saving, bets, and short clips of the member's own words.
-  - The notebook drives the next question.
-  - Each of the first 4 answers gets one notebook entry, unless it's a silent subject (2026-11-24, after the demo, where answers 1–4 left the notebook empty). After that it writes only when it has something sharp.
+- **The Librarian reads over the member's shoulder** (decided 2026-11-19; the notebook removed 2026-12-07).
+  - While the member types, it marks the answer in red handwriting. There is no notebook, and nothing works out of sight.
   - Its voice is a sharp senior editor: dry and wry, teasing the writing, never the person. It goes silent on sensitive topics.
-  - Only clips, which are the member's own words, can reach the book.
-  - The notebook is hidden after the reveal and comes back, trimmed, when the author adds to the book.
   - It runs on Haiku 5.5.
 - **On hold until the interview works:** bursts on strong lines, the card drawer for the sweep, bookmark tabs, the pencil-to-ink spine, the shelf stamp and live cleanup of spoken answers. A practical "how-to" chapter is welcome but not enforced.
 
@@ -154,7 +151,6 @@ The concept comes from Overdue, where every person *is* a book about themselves.
 
 - The Librarian's more playful voice (on hold with the interactive layer).
 - Free-text editing of the book by the author.
-- Whether an abandoned interview's résumé text should expire (recommended: after 30 days).
 - Later ideas, not planned: asking someone who knows you (answers shape questions only; needs a privacy decision), chapters in progress for members early on, a free-talk "ramble" mode, and a private timeline sketch.
 
 ## 5. Discovery
@@ -173,17 +169,12 @@ The concept comes from Overdue, where every person *is* a book about themselves.
   Reduced-motion users get the same reader without the movement.
 
 - **Shelves will be grouped by categories.** The categories are still to be defined, and they will not be genres.
-- **D2 smart search (Alvisa, 2026-11-22):** search the public text already in each available book:
-  title, author's full name, blurb, chapter titles and chapter text. Do not make another
-  Claude call, and never search grounding quotes, interview answers, contacts or checkout data.
-  One exception (Josef, 2026-12-09): each book's search facts, the author's own companies, field, CWRU school and
-  class year, city and venture stage, are searched, and the Librarian may say them as why a book fits; they aren't printed on the book (docs/design/smart-search.md, "Search facts").
-  The existing top-bar field stays visible; focusing it opens a paper-colored translucent layer
-  over the current page. After two characters, results update 200 ms after typing and show the
-  book cover plus one matching public excerpt. Search and Enter run immediately. The underlying
-  page remains faintly visible but cannot be used until Search is closed. Selecting a result lifts
-  that cover forward into the same full-screen book reader while the search results stay dimmed
-  behind it; closing the book returns it to its result and preserves the query and results.
+- **Search is the Librarian** (Josef, 2026-12-07, replacing D2's overlay of 2026-11-22). A member says who they're looking
+  for in their own words; matching words find books at once while they type, and the Librarian then picks books and says
+  why each fits. It reads only the public text of books and their search facts (the author's companies, field, CWRU
+  school and class year, places), which it may say but which aren't printed on the book. It never reads grounding
+  quotes, interview answers, contacts or checkouts. A member gets 30 fresh answers an hour. Details:
+  `docs/design/smart-search.md`.
 - **Visitors search too, a few times a day** (Josef, 2026-12-14, reversing 2026-12-06's "search and checking a book
   out need an account"): signed out, the search is the member's, with the real Librarian. A search is one finished
   Librarian answer; the word match while typing, a cached answer, a dropped call and the rerun after a refine
@@ -331,6 +322,11 @@ now that anyone can sign up; it can't be combined with student or alumni. Existi
 book and does not restrict or prioritize who may match with whom. The values are member-supplied;
 the email address never infers them.
 
+**Next, for now: only people who study or studied at CWRU can join** (Daniel's proposal; Josef, 2026-12-16: "let's allow
+the limitation ... to go through and we'll discuss it later"). It is the person's own word, asked while joining, with no
+check. It takes effect when the new "Who are you?" step ships; until then the rules below are what the site does.
+Existing accounts keep working.
+
 Joining (Josef, 2026-12-05, replacing the case.edu rule of 2026-11-16, A2, Daniel):
 
 - **Anyone can sign up with any email address.** No case.edu address and no invite is needed.
@@ -386,7 +382,6 @@ Joining (Josef, 2026-12-05, replacing the case.edu rule of 2026-11-16, A2, Danie
 
 - **There's no other channel before the yes.** Contact details are hidden until the author accepts, so the checkout message and early back-and-forth have to go through Trove. The only alternative is relaying emails between people without exposing their addresses. That's more fragile, not less: incoming email has to be parsed, spam filtered, and delivery kept reliable.
 - **Scheduling needs a home.** Shared times, the meeting slot, the video link and "Did you meet?" all belong in the same place as the conversation.
-- **Most of it already exists.** `backend/connections.py` already has requests, accept/decline, a message thread per request, and email notifications (`backend/notifications.py`). Building messaging mostly means repurposing that code, not starting over.
 
 **What to leave out:**
 
@@ -423,10 +418,12 @@ Joining (Josef, 2026-12-05, replacing the case.edu rule of 2026-11-16, A2, Danie
 | Showing when a book is fully checked out, or a "watch" list | Makes a popularity score out of scarcity |
 | Reader's notes and acknowledgments | People keep talking through their own channels after a yes |
 | Readings as events | Not now |
-| Branches or affiliation badges, including CWRU | Everyone is CWRU for now |
+| Branches or affiliation badges, including CWRU | Nobody's place is shown to others; a book stands on what's in it |
 | The book slowly becoming a real written book over years | Not needed; we're not planning for multi-year use |
 
 ## 11. Decision log
+
+Kept as it was decided at the time. Where a line here differs from the sections above, the sections are current.
 
 - **2026-11-05, first session:**
   - Renamed to Trove and committed to the book pivot.

@@ -1,5 +1,7 @@
 # The Librarian in the interview: plan
 
+> **History. Don't build from this.** The notebook planned here was removed on 2026-12-07; only the red marks on an answer remain. Its sections on the Librarian's voice still hold.
+
 Status: **scope approved by Josef, 2026-11-19.** The backend is on main (L1). The screen is being designed
 with the Trove UI Design session and needs Josef's approval there before the frontend is built.
 
