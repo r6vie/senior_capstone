@@ -1,4 +1,4 @@
-"""The layout every email shares (docs/design/archive/emails-build-2026-12-08.md): the wordmark on paper, a white card with
+"""The layout every email shares (docs/design/system.md, "Emails"): the wordmark on paper, a white card with
 a 2px ink line, at most one red button, and the footer line. A template is a function that returns an `Email` built
 from the blocks below; each block writes its own HTML and its own plain text, so the two say the same words.
 

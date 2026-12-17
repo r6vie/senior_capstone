@@ -4,6 +4,13 @@ Decisions Josef has made about Trove's look and feel, as a log. Mostly newest fi
 starting "Reversed", "Replaced" or "Changed" under a heading means the entry no longer holds. To build something, read
 [system.md](system.md), not this. Files named in entries from before 2026-12-05 may now be in [archive/](archive/).
 
+## 2026-12-16: the design guide is a base, not a fence (Josef)
+
+- "Fill the gaps but still allow for freedom in design and building on top of this, this should serve as a base, it doesnt prohibit other
+  designs or unique implementations where the use case demands one."
+- `system.md` now lists what is firm in one short section; everything else in it is a default with its reason. New entries: picking
+  times, dialogs, menus, files, the cover studio, emails, words, accessibility.
+
 ## 2026-12-16: joining, for CWRU only (canvas page "Sign in and join", board JoinCwru; approved by Josef)
 
 - For now, only people who study or studied at CWRU can join (`docs/trove.md` §9.2). Join asks it in one row titled "At CWRU" (Josef): Student,

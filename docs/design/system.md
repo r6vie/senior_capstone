@@ -1,17 +1,19 @@
 # Trove design guide
 
-Read this before you build or change any screen. It describes the app **as it looks now**. Every rule here was checked
-against the running app on 2026-12-16. If this guide and a screen disagree, ask, then fix
+Read this before you build or change any screen. It describes the app **as it looks now** (checked against it on
+2026-12-16), as a base to build on. Use what fits. When your case calls for something of its own, design that: a screen
+shaped by its task beats one poured into an existing layout. If this guide and a screen disagree, ask, then fix
 whichever is wrong.
 
 - The tokens and shared styles: [`web/src/ui/styles.css`](../../web/src/ui/styles.css). It is the only source.
-- What the finished app looks like: the pictures in [`reference/`](reference/). **Open them.** They teach faster than the words.
-- A blank screen with the real parts laid out, to copy: board
-  [StarterScreen](https://claude.ai/artifact/33uQU8UKZ4gtxcv4ZNof1D#artboard-StarterScreen) on the canvas
-  (its file: [`shelf/project/StarterScreen.dc.html`](shelf/project/StarterScreen.dc.html)).
-- Why a thing was decided: [`decisions.md`](decisions.md). Signs of a default, generic design: [`ai-tells.md`](ai-tells.md).
-- [`archive/`](archive/) is history. **Never build from it.** A code comment that names a section not found here
-  ("Build handoff: …", "round 2, 1.4") means [`archive/system-2026-12.md`](archive/system-2026-12.md).
+- What the finished app looks like: the pictures in [`reference/`](reference/). **Open them first.**
+- A blank screen with the real parts laid out, to start from: board
+  [StarterScreen](https://claude.ai/artifact/33uQU8UKZ4gtxcv4ZNof1D#artboard-StarterScreen) on the canvas (its file:
+  [`shelf/project/StarterScreen.dc.html`](shelf/project/StarterScreen.dc.html)).
+- Why a thing was decided: [`decisions.md`](decisions.md). Signs of a default, generic design:
+  [`ai-tells.md`](ai-tells.md).
+- [`archive/`](archive/) is history. **Never build from it.** A code comment that names a section not found here ("Build
+  handoff: …", "round 2, 1.4") means [`archive/system-2026-12.md`](archive/system-2026-12.md).
 
 ## The idea
 
@@ -24,17 +26,34 @@ the interface stays quiet around them.
 2. **One thing to do.** Each screen has one focal point (a book, a question, the Librarian) and at most one red button.
    Red means "this is the next step", so it only works if nothing else is red.
 3. **Say it once, plainly.** A label, a value, a button. If a control needs a sentence under it, redesign the control.
-4. **Show it, don't explain it.** On Join, your name letters onto a book cover as you type. Nobody has to be told
-   where the name will appear. Look for that kind of answer first.
+4. **Show it, don't explain it.** On Join, your name letters onto a book cover as you type. Nobody has to be told where
+   the name will appear. Look for that kind of answer first.
 5. **No performance.** No counts of likes, views or followers, no "popular", no rankings. A student's book and a vice
    president's book look the same.
 6. **The Librarian is a character, not a logo.** The spectacles appear when the Librarian is speaking or working.
 
+## What is firm
+
+Josef decided these, or someone would be shut out without them:
+
+- Red is only the one next step. Ink, paper and dots make the interface; colour comes from books. The three typefaces.
+- No shadows, blur, glow or hatching on the interface, and no stamps, tape or other fake paper objects.
+- Covers are the watercolours, with title and full name. The painted scene sits at the foot of its page.
+- The spectacles appear only with the Librarian's own words or work.
+- No sentence that explains a control. What is edited in place saves by itself. No counts of popularity.
+- Everything works by keyboard, is at least 44px to the finger, has working text at 4.5:1, never relies on colour alone,
+  and has a still version for people who ask for less motion.
+
+**Everything else here is a default**: what works today, usually with its reason. Leave one when the reason doesn't hold
+for your case, and say so in the pull request.
+
 ## Look at these first
 
-Pick the one closest to your task and start from its structure. Each has a phone version: `<name>-phone.webp`.
+Open the two or three nearest your task and take from each what helps. If none has the shape of your task, take the
+voice and find the shape yourself ([Designing something new](#designing-something-new)). Phone versions:
+`<name>-phone.webp`.
 
-| Screen | Copy this from it | Code |
+| Screen | What to learn from it | Code |
 |---|---|---|
 | ![](reference/join.webp) **Join** [big](reference/join.webp) · [phone](reference/join-phone.webp) · [error](reference/join-error.webp) | A form with an object beside it. Book left, 500px form column right, centred as a pair, on a floor of dots in the cover's colour. On a phone the book gets a band on top, closed by an ink line. Use for anything in joining or signing in. The book is the same floating 3D book on every setup step. It paints itself a new cover every half minute or so, which is why the pictures differ; only the form changes. The other way in ("Sign in") sits top right until the account exists. | `features/auth/AuthLayout.tsx`, `Auth.css` |
 | ![](reference/welcome.webp) **Interview welcome** [big](reference/welcome.webp) · [phone](reference/welcome-phone.webp) | The Librarian speaks, then one white card with a sunk foot that holds the red button. All centred, ink dots rising from below. | `features/interview/Welcome.tsx` |
@@ -51,7 +70,8 @@ Pick the one closest to your task and start from its structure. Each has a phone
 
 ## Tokens
 
-Feature code uses variables from `styles.css`, never raw colours, sizes or radii.
+Feature code uses variables from `styles.css`, not raw colours or radii, so one change reaches every screen. A drawing
+of its own (a calendar's rows, a book) can have its own measures.
 
 | For | Use |
 |---|---|
@@ -69,8 +89,8 @@ Feature code uses variables from `styles.css`, never raw colours, sizes or radii
 | Corners | `--r` 5px on everything; `--r-book` on books |
 | Heights | `--control` 48px for buttons and fields; nothing pressable under `--tap` 44px |
 
-Errors, success and selection are **ink**, not colour: a heavier line, a filled box, a "!" disc. State that only
-colour carries is lost on many people, and it would spend the red.
+Errors, success and selection are **ink**, not colour: a heavier line, a filled box, a "!" disc. State that only colour
+carries is lost on many people, and it would spend the red.
 
 A colour from a book comes from the app's own data (the cover's `halo` in `ui/art/bookArt.ts`, or the colour
 `AuthLayout` reads off the painting), not from a hex you pick.
@@ -95,89 +115,164 @@ Sentences are never in caps. Titles end in a full stop when they are sentences (
 
 ## Layout
 
-- **The wordmark never moves between pages.** Every top bar is `--bar-height` tall with `--bar-inline` at its sides: 80px tall
-  and 36px at the sides from 1100px wide, 80 and 24 from 720, 56 and 16 on a phone. Don't give a bar its own height. Inside the app,
-  `AppShell` draws it.
-- One column of content, centred, with room around it: 760px for a task, up to 1176px for lists, 1268px for an open
-  book. There is no standard page width; pick the one the content needs.
-- White space does the grouping. Put a card around things you act on together, not around every block. No cards in cards.
-- Left-aligned by default. Centre only when the Librarian is speaking to one person about one thing.
-- Align to what is already there: title, card edge and buttons share a left edge.
-- 72px between two big parts of a page, 24–32px between blocks, 12–18px between fields, 6–8px from label to field.
+- **The wordmark never moves between pages.** Every top bar is `--bar-height` tall with `--bar-inline` at its sides:
+  80px tall and 36px at the sides from 1100px wide, 80 and 24 from 720, 56 and 16 on a phone. Don't give a bar its own
+  height. Inside the app, `AppShell` draws it.
+- Content is as wide as it needs: 760px for a task, up to 1176px for lists, 1268px for an open book today. Often one
+  centred column; two sides when one thing is worked on while another is looked at (a checkout, the studio).
+- White space does the grouping. A card holds things you act on together; around every block, or inside another card, it
+  stops meaning that.
+- Left-aligned, because it scans. Centred suits a moment with one thing in it: the Librarian speaking, an email's hour.
+- Title, card edge and buttons share a left edge.
+- The usual rhythm: 72px between two big parts of a page, 24–32px between blocks, 12–18px between fields, 6–8px from
+  label to field. Another rhythm is fine if it is one.
 
 ## Dots
 
-Dots are the only shade: no blur, soft shadow, glow or smooth gradient on the interface. A dot pattern is a flat radial
-gradient with a hard edge, faded by a mask.
+Dots are the only shade on the interface. A dot pattern is a flat radial gradient with a hard edge, faded by a mask.
 
-- **A floor** rises from the bottom edge and fades out upwards. Behind the content, never behind running text.
-  In ink under the Librarian (`ui/Floor.tsx`); in the book's colour under a book (`.auth-floor`, 1.7px dots on a 7px
-  grid; `.rl-floor` in a rail).
-- **A book's cast shadow** comes with the book. Don't add one to anything else. Cards, buttons and fields have no shadow.
+- **A floor** rises from the bottom edge and fades out upwards. Behind the content, never behind running text. In ink
+  under the Librarian (`ui/Floor.tsx`); in the book's colour under a book (`.auth-floor`, 1.7px dots on a 7px grid;
+  `.rl-floor` in a rail).
+- **A book's cast shadow** comes with the book. Don't add one to anything else.
 - **The scrim** (`.scrim`) lightens the page behind a menu or dialog. Never darker.
 - Two dot patterns never overlap; they make moiré. Let one stop where the other starts.
-- **No hatching anywhere.** The shelf's ledge is solid ink with dots under it.
+- The shelf's ledge is solid ink with dots under it.
 
 ## Parts
 
-Use these before you make a new one. Class names are in `web/src/ui/styles.css` unless another file is given.
+They exist, they are tested, and members know them. Start here, and bend a part to its task: a chip can hold two lines,
+or need a state nobody has drawn yet (allowed but not advised, say). Make such states in ink, with a fill, a line or a
+word. When no part does the job, make a new one. Class names are in `web/src/ui/styles.css` unless another file is
+given.
 
 **Button** (`ui/Button.tsx`). Primary is red, once per screen, with words that say what happens: "Ask to check out",
-"Send answer". "Continue" is right for a middle step of a longer path, like joining. It stays red when something is missing;
-pressing it says what. Secondary is white with an ink line and fills with ink on hover. Quiet is underlined text. While
-busy it keeps its size and shows three dots. Put the red button first in a form column, or at the right end of a card's
-foot. A destructive action is never red: quiet, then asked again in place.
+"Send answer". "Continue" is right for a middle step of a longer path, like joining. In a form it stays red when
+something is missing, and pressing it says what. Where it repeats a choice ("Confirm Sunday at 3:00"), it is grey until
+there is one. Secondary is white with an ink line and fills with ink on hover. Quiet is underlined text. While busy it
+keeps its size and shows three dots. The red button usually comes first in a form column, or at the right end of a
+card's foot. A destructive action is never red: quiet, then asked again in place.
 
-**Field** (`ui/TextField.tsx`, `.field`). White, 2px ink, label above. An optional field needs no word about it unless the
-fields beside it are required. Helper text only for a rule people can't guess ("At least 12 characters."). No grey example text inside a field, unless the
-format is hard to guess: it looks like an answer already given.
-A short answer people know by heart (program, city and state) is a plain field, with no list of suggestions.
+**Field** (`ui/TextField.tsx`, `.field`). White, 2px ink, label above. An optional field needs no word about it unless
+the fields beside it are required. Helper text only for a rule people can't guess ("At least 12 characters."). Grey text
+inside a field looks like an answer already given, so it is kept for a lone box that has no label ("Write to Rowan"). A
+short answer people know by heart (program, city and state) is a plain field, with no list of suggestions.
 
-**Choices** (`.choice`; as chips in `features/account/MemberContextFields.tsx`). 44px boxes with a 2px line and a 22px tick box, the
-ticked one filled with ink, the words in IBM Plex Sans 500, 16px (not the caps face). Use them for up to about five answers; they show everything at once. In a narrow column lay
-them out in equal halves, so no chip is left alone on a line.
+**Choices** (`.choice`; as chips in `features/account/MemberContextFields.tsx`). 44px boxes with a 2px line and a 22px
+tick box, the ticked one filled with ink, the words in IBM Plex Sans 500, 16px (not the caps face). They suit about five
+answers, all in view at once. In a narrow column lay them out in equal parts, so no chip is left alone on a line.
 
-**Switch** (`.set-switch` in `Settings.css`). For something that is on or off right now and saves at once. 56 × 32 with
-a square knob.
+**Switch** (`.set-switch` in `Settings.css`). On or off right now, saved at once. 56 × 32, square knob.
 
 **Card** (`.wl-card`, `.set-card`, `.cd`). White, 3px ink, `--r`, no shadow. When it has actions, they sit in a foot:
 `--paper-sunk`, a 3px ink line above it, quiet left, main right. In a short window the foot sticks to the bottom.
 
 **Row in a card** (`.set-row`). Caps label left (300px), controls right, 30px above and below, a 1px `--rule` between.
 
-**Message.** Directly under the thing it is about (under the chips, not down by the button); about the whole form, just above the
-button: white box, 3px ink, an ink "!" disc, one semibold sentence
-(`AuthMessage` in `AuthLayout.tsx`). News is the same with a 2px line and a ✓. Say what to do ("Enter your first and
-last name."). A failed page uses `ui/ErrorPage.tsx`; a failed action never takes the page away.
+**Message.** Directly under the thing it is about (under the chips, not down by the button); about the whole form, just
+above the button: white box, 3px ink, an ink "!" disc, one semibold sentence (`AuthMessage` in `AuthLayout.tsx`). News
+is the same with a 2px line and a ✓. Say what to do ("Enter your first and last name."). A failed page uses
+`ui/ErrorPage.tsx`; a failed action never takes the page away.
 
 **Empty state.** One short sentence and one next step. Either the frame the real thing will fill (Checkouts), or the
 Librarian in a white box if the Librarian can help (My book).
 
-**Waiting.** Pages appear whole (`ui/Loading.tsx`: render `<PageLoading />` until you have what you need). Never spinners,
-grey blocks or a page that jumps as it fills.
+**Waiting.** Pages appear whole (`ui/Loading.tsx`: render `<PageLoading />` until you have what you need). Never
+spinners, grey blocks or a page that jumps as it fills.
 
-**Book** (`features/discovery/BookObject.tsx`). Always the real component with the member's own art, title and full name.
-Never a grey rectangle, a flat picture or a white book. Sizes come from `--bs`. On the cover: title and name, nothing
-else. The painted scene in a book always sits at the foot of its page.
+**Book** (`features/discovery/BookObject.tsx`). Always the real component with the member's own art, title and full
+name, and nothing else on the cover. Sizes come from `--bs`.
 
-**A task on top of a page.** Do it in place, or give it its own page. Use a dialog only when neither can work.
+**Dialog** ([picture](reference/dialog.webp), [phone](reference/dialog-phone.webp); `.rp` in `checkouts/Report.tsx`).
+There is one today, Report a problem: it can be opened from anywhere in a checkout, and the page has to stay as it was.
+Most tasks do better in place or on a page of their own, where nothing is covered. White, 3px ink, up to 520px wide, on
+a screen of dots that lightens the page; serif title, quiet left of red at the bottom right. On a phone it rises from
+the foot, full width. "Are you sure?" is asked in the page, beside the work (Cancel the meeting).
+
+**Menus.** The phone's ☰ ([picture](reference/menu-phone.webp); `PhoneMenu` in `ui/AppShell.tsx`) drops from the top bar
+over the scrim: places large in caps, the current one on `--paper-sunk` with an ink bar, then Settings and Sign out in
+plain text. The avatar is a link to My book, not a menu. The ••• in a checkout (`MoreMenu`) is a small white box, 2px
+ink, plain items, for things people rarely need. Anything they need often stays in view.
+
+**File** (`interview/Welcome.tsx`). A dashed box that takes a drop, with a "Choose a PDF" button in it for everyone
+else. Chosen, the box shows the file's name and Remove. A wrong file is answered under the box, with the way on: "That
+isn't a PDF. Choose a PDF, or start without one."
+
+**Picking times** ([painting your own](reference/calendar.webp), [picking](reference/calendar-pick.webp),
+[phone](reference/calendar-phone.webp); `checkouts/WeekGrid.tsx`). A week of half-hours, 7 AM to 11 PM, opened at the
+first free time, with its time zone named. Your own free time is painted in ink by dragging down a day, or a press per
+half-hour. The other person's free time is in the book's colour, the half-hour you pick an ink chip with a ✓, a time
+already agreed a dashed box, "Now". Past hours are grey. A phone has no room to drag: seven day tabs, then that day's
+half-hours as chips, three across. The card's foot holds the way out on the left and, in red, the time itself.
+
+**Cover studio** ([picture](reference/studio.webp); `book/studio/DesignStudio.tsx`). The member's book large in 3D on
+its floor; beside it every design as *their* cover, the one tried on in full colour and the rest faded. Choosing one
+repaints the big book and the floor. Nothing is kept until "Use this design". Borrow it when a choice can be tried on.
 
 **The Librarian** (`ui/rig`, `LibrarianRig`; small mark `ui/Spectacles.tsx`). Solid ink spectacles, one pair on screen.
-Only with the Librarian's own first-person words, or while the Librarian works. Not on a form, a heading, a help text or
-an empty corner. Give it one expression that fits (`hello`, `listen`, `curious`…), and "The Librarian" in small caps under it.
+With the Librarian's own first-person words or work, not on a form, a heading or an empty corner. Give it one expression
+that fits (`hello`, `listen`, `curious`…), and "The Librarian" in small caps under it.
 
 **Links and hover.** Quiet links are underlined all the time. Chapter titles and rows don't grow an underline on hover;
-the row is tinted instead. Hover styles sit inside `@media (hover: hover)`.
+the row is tinted instead. Hover styles sit inside `@media (hover: hover)`, and nothing is reachable by hover alone.
 
-**Saving.** Anything edited in place saves by itself, with "Saved" for a moment beside it. No Save or Cancel.
+**Saving.** In place and by itself, with "Saved" for a moment beside it.
+
+## Emails
+
+[Picture](reference/email.webp). Built from blocks in `api/trove/notifications/email.py`; the words are in
+`templates.py`, the covers drawn by `books/covers.py`. The wordmark on paper, one white card with a 2px ink line, at
+most one red button, a footer line. The card's content decides its shape: **a code or a notice** states one thing, with
+a band of dots at the card's foot; **a moment** (a checkout, a yes, the day of a meeting) opens with the cover or the
+hour large on a band in the book's colour; **a closed checkout** is quiet, with no band and no red, and never says why.
+The note that asks for a book is in its email; after that, messages and contact details never are. Mail apps limit the
+craft: one 600px table column, inline styles, PNG pictures at 2x with alt text, Georgia and Arial when the fonts don't
+load, under 102 KB. The plain-text part says the same words.
+
+## Words
+
+Plain, short and specific, the way a good librarian talks. Sentences, with "you", and no praise, hype or exclamation.
+Name the person and the thing. A refusal says what happened, then what to do, and that nothing was lost if so.
+
+| Trove says | Not |
+|---|---|
+| Ask to check out · Confirm Sunday at 3:00 | Submit · Get started |
+| That didn't send. Try again. | Oops! Something went wrong. |
+| That didn't reach the Librarian. Your answer is still here. | Error: request failed |
+| Enter your first and last name. | This field is required |
+| No free time this day. | No results found |
+| Answer by Tuesday, December 23, or the checkout closes quietly. | Hurry, this request expires soon! |
+| Only the Trove team reads this. | We value your privacy and safety |
+
+The last one earns its place: it tells people something they need and can't see, not how to use the control. The words
+for things are book, author, reader, chapter, shelf, checkout, the Librarian; not profile, user, match, request or AI.
+
+## Accessibility
+
+- **Contrast.** Ink on paper is about 18:1, `--ink-2` 7.2, white on red 5.0. `--ink-3` is 3.2, so it never carries text.
+  Lettering on a painting is checked per cover (`ui/art/nameLabel.ts`).
+- **Focus.** A 3px ink ring, 3px off (`:focus-visible`). None on touch, or on a book given its focus back after a press.
+  A new view moves focus to its heading, which draws no ring.
+- **On top of a page:** the page behind is inert, Esc closes, and focus returns to the button that opened it. The ☰ menu
+  does all three; copy it.
+- **What is heard.** Icon buttons and book covers have names. A failure is `role="alert"`; progress, "Saved" and new
+  messages are polite. The Librarian's line is read once, whole, not letter by letter. Dots, scenes and hour lines are
+  hidden. A half-hour says its day and time, and whether it is picked.
+- **Another way in.** Whatever can be dragged, dropped or swiped can also be pressed.
 
 ## Motion
 
 - Motion answers what someone did, or shows where something went: the book you press flies forward and opens.
-- Things arrive with a quiet fade (150–400ms, at most 8px of travel). Hover and press change colour in 120ms (`--ease`).
-- Two things move by themselves: the Librarian (small, calm, alive) and the painting book on Join. Don't add a third
-  without asking.
-- No bounce, no page-wide slide-ups, no counting numbers. Nothing already on screen jumps when something else loads.
+- **A book** lifts and opens a little under the pointer. Pressed, it comes off the shelf and opens in one move (850ms);
+  a page turns about the spine (700ms), several for a long jump; closing puts it back where it came from. On a phone it
+  fills the screen and pages follow the finger. Never cut this into two steps or let another book do it differently
+  (`BookReader.tsx`, `PhoneReader.tsx`).
+- Ordinary things arrive with a quiet fade (150–400ms, at most 8px of travel); a rare moment, like a finished book, can
+  take seconds. Hover and press change colour in 120ms (`--ease`).
+- Two things move by themselves: the Librarian (small, calm, alive) and the painting book on Join. A third needs Josef's
+  yes, because each one takes the eye.
+- Bounce, page-wide slide-ups and counting numbers make it feel like a template. Nothing already on screen jumps when
+  something else loads.
 - Write the `prefers-reduced-motion` version with the motion: the end state, at most a short fade.
 - Play it through in Safari and in Chrome, at every position, before you call it done.
 
@@ -185,8 +280,11 @@ the row is tinted instead. Hover styles sit inside `@media (hover: hover)`.
 
 Under 720px. Design it as its own screen, not a squeezed desktop.
 
-- Content sits 16px from the sides on working pages and 20px on joining; the top bar is always 16. One column. The red button runs the full width.
-- The object (a book, the spectacles) goes on top, smaller; the task starts in the top half of the screen.
+- Content sits 16px from the sides on working pages and 20px on joining; the top bar is always 16. Usually one column,
+  with the red button the full width.
+- An object (a book, the spectacles) goes on top, smaller, so the task still starts in the top half.
+- What needs a mouse gets its own phone form: the week becomes days and chips.
+- When the task is longer than the screen, its foot sticks to the bottom, so the red button stays in reach.
 - Where a label would wrap or crowd a row, show a shorter one (`label-wide` / `label-phone`) and keep the full words in
   `aria-label`.
 - Text in fields is 16px or more, or iPhones zoom in. Think about what the keyboard will cover.
@@ -200,7 +298,8 @@ gets smaller first, then the gaps, in `max-height` steps. Below that the page sc
 
 ## Retired
 
-If you find one of these in an old board, an old handoff or a corner of the code, don't copy it.
+Looks Josef has dropped. Don't copy one from an old board, handoff or corner of the code. The table is about these
+looks, not about the needs behind them: a new answer to the same need is welcome.
 
 | Gone | Instead |
 |---|---|
@@ -214,7 +313,7 @@ If you find one of these in an old board, an old handoff or a corner of the code
 | The slanted black band, a second dark area | Only the shelf's recommendation is dark |
 | Dotted frames for empty or error boxes (`.empty`, `.message-error`) | The empty state and message above |
 | A bottom tab bar on phones | The ☰ menu |
-| A sheet rising over a page on phones (joining) | The regular full page |
+| Joining in a sheet over the open book, on phones | The regular full page |
 | Wide pages with a grey panel per row (`.page-row`, `.page-rail`) | One card with rows, as Settings |
 | The Librarian's notebook, the reader card, Save and Cancel | The answer box; editing in place |
 | Grey loading blocks, spinners, "Loading…" | `<PageLoading />` |
@@ -223,34 +322,40 @@ If you find one of these in an old board, an old handoff or a corner of the code
 
 ## Designing something new
 
-You have real freedom here. A new screen may need a layout, an object or a moment nothing above covers, and a good idea
-is worth more than a match. What has to stay is the voice: ink, paper, dots, one red step, the books as colour.
+Please do. The best screens here were nobody's pattern first: your name lettering itself onto a cover, a week you paint,
+a book that opens where it stood. Each came from its own task, and none could have been copied from another screen. What
+carries over is the voice: ink, paper, dots, one red step, the books as colour.
 
 1. **Find the job.** One sentence: who is here, what did they just do, what do they need next. Ask whether the screen
    should exist, or whether an existing one could carry it. List every piece of information and drop what nothing uses.
-2. **Find its neighbours.** Open the screens before and after yours, running, on desktop and phone. Yours must feel like
-   the step between them: same shell, title in the same place, the same object carried along.
+2. **Find its neighbours.** Open the screens before and after yours, running, on desktop and phone. Yours should feel
+   like the step between them, usually by the same shell and the same object carried along. It needn't share their
+   layout.
 3. **Look for the idea.** What could *show* the answer instead of explaining it? Usually it is a book, doing something
-   real. Skip this if the screen is plain work; Settings has no idea, only good order, and that's right.
-4. **Try two or three options that truly differ** in structure, not in colour or spacing. Keep one recommended, and say
-   in a sentence why the others lost. For a small change, one is enough.
+   real. It can be a new object or control too, if the task has a shape of its own. Skip this if the screen is plain
+   work: Settings has only good order, and that's right.
+4. **Try two or three options that truly differ** in structure, not in colour or spacing, at least one of them not based
+   on a screen that exists. Keep one recommended, and say in a sentence why the others lost. For a small change, one is
+   enough.
 5. **Draw every state with real content**: empty, filled, the longest real name and title, error, busy, done. Both
    widths.
 6. **Finish it.** Polished here means: edges line up; gaps come from a rhythm you can name; the eye lands on one thing
    first; text is never cramped against a line; nothing jumps between states; and nothing is there only to decorate.
    Take one thing away and see if anyone would miss it.
 
-Build from the real components, then put a screenshot beside its neighbours. If you can tell which one is new because it
-is louder, it is not finished.
+Build from the real components where they fit, then put a screenshot beside its neighbours. If you can tell which one is
+new because it is louder, it is not finished.
 
-**Who says yes** is in [CONTRIBUTING.md](../../CONTRIBUTING.md#what-needs-a-yes). In short: a new or changed screen needs a proposal
-with a picture of it between its neighbours, and a teammate's yes. Josef's yes is needed for the design language: a token, a font, another
-use of red, another dark area, a new kind of moving thing, or a change to the shelf, the open book, the Librarian, the brand or
-this guide's rules. A product question, such as who may join or what shows on a book, goes to the team. The rest is yours: decide, and
-say in the pull request what is new.
+**Who says yes** is in [CONTRIBUTING.md](../../CONTRIBUTING.md#what-needs-a-yes). In short: a new or changed screen
+needs a proposal with a picture of it between its neighbours, and a teammate's yes. Josef's yes is needed for the design
+language: a token, a font, another use of red, another dark area, a new kind of moving thing, or a change to the shelf,
+the open book, the Librarian, the brand or this guide's rules. A product question, such as who may join or what shows on
+a book, goes to the team. The rest is yours: decide, and say in the pull request what is new. The yes is for the
+finished idea, so don't shrink the sketch to avoid asking.
 
 Once something new is approved and live, and used twice, it gets a short entry under Parts. A choice Josef makes goes in
-`decisions.md`. If it replaces a rule here, edit the rule; never add a second one below it. Keep this file under 400 lines.
+`decisions.md`. If it replaces a rule here, edit the rule; never add a second one below it. Keep this file under 400
+lines.
 
 ## Before you ship
 
@@ -263,7 +368,8 @@ Take screenshots at 1440 × 900, 1280 × 720 and 390 × 844, and answer from the
 5. Is the wordmark exactly where it is on the pages before and after?
 6. Do the left edges line up? Is any gap different for no reason? Is a lone item wrapped onto its own line?
 7. Does the longest real text fit? Does anything touch an edge?
-8. Placed beside its closest reference picture, does it look like the same hand made it?
+8. Beside the reference pictures, does it look like the same hand made it? And does it have the shape of its own task,
+   or did I fill in an existing screen?
 9. Is there a picture of the error, the empty and the busy state?
 10. By keyboard: can I see where I am (a 3px ink ring), in order?
 
