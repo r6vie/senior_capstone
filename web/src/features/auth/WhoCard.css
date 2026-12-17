@@ -89,7 +89,7 @@
 }
 /* One height for everything in the card. */
 .who-card .choice.who-choice,
-.who-card .field :is(input, select) {
+form.who-card .field :is(input, select):not(.auth-code-input) {
   height: var(--control);
   min-height: var(--control);
 }
@@ -103,7 +103,7 @@
   width: 20px;
   height: 20px;
 }
-.who-choice:active {
+.who-card .who-choice:active {
   background: var(--rule);
 }
 .who-choice:has(input:checked) {

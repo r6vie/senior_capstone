@@ -53,7 +53,11 @@ export function WhoCard({
       const typed = value.program.trim().toLowerCase();
       const listed = PROGRAMS.find((program) => program.toLowerCase() === typed);
       // Words typed but not picked: show them as "Not listed", to be seen before they print on a book.
-      if (typed && !listed && !value.notListed) return set({ notListed: true });
+      if (typed && !listed && !value.notListed) {
+        const card = event.currentTarget;
+        requestAnimationFrame(() => card.querySelector<HTMLInputElement>(".who-other input")?.focus());
+        return set({ notListed: true });
+      }
       return set({ done: true, program: listed ?? value.program });
     }
     setTried(true);
