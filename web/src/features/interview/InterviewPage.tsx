@@ -914,7 +914,8 @@ export function InterviewPage({
               resume ? "The Librarian is reading your résumé…" : "The Librarian is getting ready…",
               // "Already started" means an earlier press got through: load that interview rather than refuse.
               () =>
-                persistDetails(details)
+                // Said on the signup card: sending the hidden values back could undo a newer change in Settings.
+                (user?.role ? Promise.resolve() : persistDetails(details))
                   .then(() => client.start(resume))
                   .catch(async (reason) => {
                     if (!(reason instanceof InterviewError && reason.conflict)) throw reason;

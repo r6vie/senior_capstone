@@ -2,9 +2,11 @@ import { type FormEvent, type ReactNode, useId, useState } from "react";
 import { Link } from "react-router-dom";
 import { Button } from "../../ui/Button";
 import { Spectacles } from "../../ui/Spectacles";
+import { BookObject } from "../discovery/BookObject";
 import { forgetJoin, NO_ANSWERS, type WhoDraft } from "./joinReturn";
 import { ProgramField } from "./ProgramField";
 import PROGRAMS from "./programs.json";
+import type { RequestedBook } from "./RequestedBook";
 import "./WhoCard.css";
 
 // "Who are you?", asked before there's an account (software-factory issue 16, concept C, the library card). "No" is a
@@ -30,10 +32,13 @@ function classYears(studied: WhoDraft["studied"]): string[] {
 export function WhoCard({
   value,
   onChange,
+  requested,
   children,
 }: {
   value: WhoDraft;
   onChange: (next: WhoDraft) => void;
+  /** The book a visitor asked to check out, so the reason they're here never leaves (Josef, 2026-12-06). */
+  requested?: RequestedBook | null;
   /** The quiet link beside Continue. */
   children: ReactNode;
 }) {
@@ -114,10 +119,18 @@ export function WhoCard({
 
   return (
     <form className="who-card" onSubmit={submit} noValidate>
-      <div className="who-head">
+      <div className="who-head" data-asked={requested ? true : undefined}>
         <h1 tabIndex={-1}>Who are you?</h1>
         <p>Trove is for Case Western Reserve students and alumni.</p>
-        <Spectacles />
+        {requested ? (
+          <BookObject
+            id={requested.id}
+            design={requested.design}
+            book={{ title: requested.title, authorName: requested.author_name }}
+          />
+        ) : (
+          <Spectacles />
+        )}
       </div>
       {choices("role", "Right now I’m", ROLES, "Choose student or professional.")}
       {choices(

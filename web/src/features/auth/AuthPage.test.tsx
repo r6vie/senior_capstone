@@ -269,6 +269,19 @@ describe("AuthPage", () => {
       expect(auth.signUp.mock.calls[0]?.[4]).toEqual({ role: "student", affiliations: ["alumni"] });
     });
 
+    it("stands the requested book on the card", async () => {
+      localStorage.setItem(
+        "trove_join_return",
+        JSON.stringify({ kind: "checkout", bookId: "b1", until: Date.now() + 60_000 }),
+      );
+      api.GET.mockResolvedValue({
+        data: { id: "b1", title: "Night Shifts", author_name: "Rowan Bell", design: null },
+      });
+      renderPage("sign-up");
+      await screen.findByRole("heading", { name: "Who are you?" });
+      expect(screen.getAllByText("Rowan Bell").length).toBeGreaterThan(0);
+    });
+
     it("carries a requested book through the card to its request", async () => {
       setJoinReturn({ kind: "checkout", bookId: "b1" });
       aBook();

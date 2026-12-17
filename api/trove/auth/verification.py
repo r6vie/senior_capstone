@@ -21,7 +21,7 @@ RESEND_SECONDS = 60
 CODES_PER_EMAIL = 5
 CODES_PER_EMAIL_SECONDS = 3600
 # What Join asked, as sign-up stored it: on a contested account it may be a stranger's, and program and class year
-# print on the book, so it goes with their password. (`role` is no longer asked; it is still cleared if stored.)
+# print on the book, so it goes with their password. `role` is one of them.
 SIGNUP_ANSWERS = dict.fromkeys(("role", "affiliations", "program", "class_year", "city"), "")
 
 

@@ -133,7 +133,7 @@ export function AuthPage({ mode }: { mode: "sign-in" | "sign-up" }) {
           </Link>
         </header>
         <main>
-          <WhoCard value={who} onChange={setWho}>
+          <WhoCard value={who} onChange={setWho} requested={requested}>
             <QuietLink to="/sign-in" state={{ joining: true }}>
               I have an account · Sign in
             </QuietLink>
